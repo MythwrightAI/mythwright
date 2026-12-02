@@ -12,6 +12,11 @@
 //! as a telling finds them ([`talk::Channels::whom`]); somebody with no
 //! box is not named, and said to be passed over.
 //!
+//! Where it is said for an agent, it may name agents it asks
+//! (`naming`), each by its name before the question whether or not it has
+//! a box: being named on a card is what asks an agent there
+//! (`agents::carded`), and what is said keeps whom it named so.
+//!
 //! It is the same done twice: what is said keeps which saying it is (the
 //! step's own words, `once`, or else the step that said it), and a step
 //! done again after a stop looks for that before it says anything.
@@ -96,7 +101,15 @@ pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
             "which asking it is, in words of the step's own: a run begun again with the same words, or this step \
              done again, says nothing a second time",
         )
+        .arg(
+            "naming",
+            T::List,
+            "agents it asks, each by its name, named with @ before it whether or not they have an inbox: on a card \
+             that asks each of them there, as a person naming them would (`asker` being an agent). Nobody, where it \
+             holds none",
+        )
         .output("named", "each actor named, who is told where they may read the record")
+        .output("at", "the number it was said at, or was said at before where it is said once")
         .output("passed", "each the words named who has no inbox, and was not named")
         .output("nobody", "whether it named nobody")
         .idempotent(),
@@ -115,6 +128,15 @@ pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
                     return Err(ActionError::new(format!("`to` is a list of whom it is put to; it was given {other}")));
                 }
             };
+            let naming: Vec<String> = match args.get("naming") {
+                Some(Value::Array(names)) => names
+                    .iter()
+                    .map(kernel::text::display)
+                    .map(|name| name.trim().trim_start_matches('@').to_string())
+                    .filter(|name| !name.is_empty())
+                    .collect(),
+                _ => Vec::new(),
+            };
             let came = studio.channels.whom(cx.principal(), &to).await?;
             let mut named = Vec::new();
             let mut words = Vec::new();
@@ -130,6 +152,17 @@ pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
                     None => passed.push(actor),
                 }
             }
+            // An agent asked by naming is named first, the one who leads.
+            let mut asks = Vec::new();
+            for name in &naming {
+                if !asks.contains(name) {
+                    asks.push(name.clone());
+                }
+                named.push(format!("agent:{name}"));
+            }
+            words.retain(|word| !asks.contains(word));
+            asks.extend(words);
+            let words = asks;
             let nobody = named.is_empty();
             let mut body = words.iter().map(|word| format!("@{word} ")).collect::<String>() + says.trim();
             if let Some(otherwise) = text(&args, "otherwise").filter(|_| nobody) {
@@ -141,12 +174,17 @@ pub(crate) fn register(registry: &mut Registry, studio: &Studio) {
             let asker = text(&args, "asker").unwrap_or_default();
             let decided = asker_of(&studio, &asker).await;
             let through = Through { decided, ..through(&cx) };
-            if !(looks && studio.records.said_once(&id, &once).await?) {
-                let saying =
-                    Saying { body: &body, public: false, anchor: None, once: Some(&once), asker: Some(&asker), parent: None, answered: false };
-                studio.records.say_on(&id, saying, cx.principal(), Some(&through)).await?;
+            // Named for nobody's words, an agent is not asked by it.
+            let naming = if through.decided.is_some() { naming } else { Vec::new() };
+            let mut at = match looks {
+                true => studio.records.once_at(&id, &once).await?,
+                false => None,
+            };
+            if at.is_none() {
+                let saying = Saying { once: Some(&once), asker: Some(&asker), naming: &naming, ..Saying::plain(&body) };
+                at = Some(studio.records.say_on(&id, saying, cx.principal(), Some(&through)).await?.1);
             }
-            Ok(json!({ "named": named, "passed": passed, "nobody": nobody }))
+            Ok(json!({ "named": named, "passed": passed, "nobody": nobody, "at": at }))
         },
     );
 }

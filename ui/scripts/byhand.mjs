@@ -20,7 +20,7 @@
 //     somebody looks at it: sorting, filtering, gathering, a figure,
 //     freezing, hiding, moving; gathering by a column there does what it
 //     says, and the edge that makes a column wider is there;
-//   - the gear writes it out as a CSV file and reads none in;
+//   - its Details write it out as a CSV file and read none in;
 //   - a row opened is read in the drawer, every field closed and saying
 //     why, with no Save, and taken away to the Trash by its Remove;
 //   - a row added from a terminal while the page is open is shown;
@@ -42,7 +42,7 @@ import { drawerAtRest, sideSettled } from './drawer.mjs';
 import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
-import { linesOf, menuOf, openGear } from './gear.mjs';
+import { closeTools, detailLines, openDetails } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -102,7 +102,7 @@ await mkdir(home, { recursive: true });
 // The daemon and the command line are given a home of their own, so that
 // nothing here reads or writes what a factory already on this machine keeps.
 const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
   cwd: repo,
   env,
   stdio: ['ignore', 'pipe', 'inherit'],
@@ -162,7 +162,7 @@ try {
   /** Shows one of the project's tables, from the side panel. */
   const show = async (page, table, touch = false) => {
     const press = (locator) => (touch ? locator.tap() : locator.click());
-    if (touch) await press(page.getByRole('button', { name: 'Expand the side panel' }));
+    if (touch) await press(page.getByRole('button', { name: 'Expand the side panel', exact: true }));
     await sideSettled(page);
     const resources = page.locator('.rail').getByRole('button', { name: 'Resources', exact: true });
     if ((await resources.getAttribute('aria-pressed')) !== 'true') await press(resources);
@@ -172,7 +172,7 @@ try {
     const twist = nav.getByRole('button', { name: 'Unfold Shop', exact: true });
     if (await twist.count()) await press(twist);
     const called = table.charAt(0).toUpperCase() + table.slice(1);
-    await press(nav.locator('[data-project="shop"]').getByRole('button', { name: new RegExp(`${called}$`) }).first());
+    await press(nav.locator('[data-project="shop"]').getByRole('button', { name: called, exact: true }).first());
     await page.getByRole('heading', { name: `Shop ${table}`, level: 1 }).waitFor();
     await page.locator('table.grid tbody tr[data-row]').first().waitFor();
   };
@@ -212,10 +212,9 @@ try {
   for (const line of ['Options', 'Insert left', 'Insert right', 'Duplicate column']) expect(`the notes' Status offering ${line}: ${notesMenu.join(' | ')}`, notesMenu.includes(line));
   expect('a name to write in at the head of the notes\' column menu', (await menu(page).locator('.headmenu-column input').count()) === 1);
   await shut(page);
-  await openGear(page);
-  expect('the notes read in from a CSV file', (await linesOf(page)).some((line) => line.startsWith('Import or merge a CSV')));
-  await page.keyboard.press('Escape');
-  await menuOf(page).waitFor({ state: 'detached' });
+  await openDetails(page);
+  expect('the notes read in from a CSV file', (await detailLines(page)).some((line) => line.startsWith('Import or merge a CSV')));
+  await closeTools(page);
 
   // The runs: said at the head, and nothing that writes.
   await show(page, 'runs');
@@ -254,13 +253,12 @@ try {
   await menu(page).waitFor({ state: 'detached' });
   await grid(page).locator('tr.grid-gathered').first().waitFor({ state: 'detached' });
 
-  // The gear: written out, and none read in.
-  await openGear(page);
-  const gear = await linesOf(page);
-  expect(`the runs written out as a CSV file: ${gear.join(' | ')}`, gear.some((line) => line.startsWith('Export as CSV')));
-  expect(`no CSV read in: ${gear.join(' | ')}`, !gear.some((line) => line.startsWith('Import or merge a CSV')));
-  await page.keyboard.press('Escape');
-  await menuOf(page).waitFor({ state: 'detached' });
+  // The Details: written out, and none read in.
+  await openDetails(page);
+  const offered = await detailLines(page);
+  expect(`the runs written out as a CSV file: ${offered.join(' | ')}`, offered.some((line) => line.startsWith('Export as CSV')));
+  expect(`no CSV read in: ${offered.join(' | ')}`, !offered.some((line) => line.startsWith('Import or merge a CSV')));
+  await closeTools(page);
 
   // A row added from a terminal is shown, with the page not read again.
   await cli('record', 'add', 'shop', 'runs', 'title=Nov 22, 10:30 AM', 'result=passed', 'seconds=150', 'commit=d9e0f1a2');

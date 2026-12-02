@@ -59,6 +59,11 @@ pub async fn add(
         return agents.ensure(spec, who).await;
     }
     agents.may_ensure(spec.clone(), who, false).await?;
+    // Asked once everything else it takes is, so that whoever could not
+    // do it elevated either is told why first.
+    if past_its_wall(&spec, existing.as_ref()) {
+        who.require("elevated:grant")?;
+    }
     let brought = agents.brought_by(&name, engine).await?;
     if let Brought::By(_) = brought {
         return agents.ensure(spec, who).await;
@@ -97,6 +102,21 @@ pub async fn add(
         _ => applied(engine, &name, params, project, environment, who).await?,
     }
     agents.slot(&name).await
+}
+
+/// Whether what is said lets an agent's program further past its wall than
+/// it was: no wall where it had one (or is new), or a place of the device
+/// shown to it that was not. Handing a program the device is handing power
+/// on, which a person does elevated (`elevated:grant`); a fleet's row that
+/// says it was written so (`std/fleet`'s `agents`).
+fn past_its_wall(spec: &SlotSpec, existing: Option<&Slot>) -> bool {
+    let unwalled = spec.wall == Some(false) && existing.is_none_or(|slot| slot.wall);
+    let more = |said: &Option<Vec<String>>, had: Option<&Vec<String>>| {
+        said.as_ref().is_some_and(|said| said.iter().any(|place| !had.is_some_and(|had| had.contains(place))))
+    };
+    unwalled
+        || more(&spec.reads, existing.map(|slot| &slot.reads))
+        || more(&spec.changes, existing.map(|slot| &slot.changes))
 }
 
 /// Changes what an agent holds: by applying its text again where it was
@@ -258,6 +278,9 @@ pub fn params_of(slot: &Slot) -> Fields {
         ("signins", json!(slot.signins)),
         ("outlives", json!(on(slot.outlives))),
         ("web", json!(on(slot.web))),
+        ("steps", json!(on(slot.steps))),
+        ("on_stop", json!(slot.on_stop)),
+        ("order", json!(slot.order)),
     ] {
         params.insert(name.into(), value);
     }
@@ -286,6 +309,9 @@ fn said(spec: &SlotSpec) -> Fields {
         ("signins", spec.signins.as_ref().map(|said| json!(said))),
         ("outlives", on(&spec.outlives)),
         ("web", on(&spec.web)),
+        ("steps", on(&spec.steps)),
+        ("on_stop", spec.on_stop.as_ref().map(|said| json!(said))),
+        ("order", spec.order.as_ref().map(|said| json!(said))),
         ("joins", spec.channel.as_ref().map(|said| json!(said))),
     ] {
         if let Some(value) = value {
@@ -334,6 +360,8 @@ fn taken_in(spec: &mut SlotSpec, more: &mut Fields) -> Result<()> {
     spec.signins = spec.signins.take().or_else(|| list(more, "signins"));
     spec.git = spec.git.take().or_else(|| text(more, "git"));
     spec.channel = spec.channel.take().or_else(|| text(more, "joins"));
+    spec.on_stop = spec.on_stop.take().or_else(|| text(more, "on_stop"));
+    spec.order = spec.order.take().or_else(|| text(more, "order"));
     if spec.wall.is_none() {
         spec.wall = word(text(more, "wall"))?;
     }
@@ -343,11 +371,17 @@ fn taken_in(spec: &mut SlotSpec, more: &mut Fields) -> Result<()> {
     if spec.web.is_none() {
         spec.web = word(text(more, "web"))?;
     }
+    if spec.steps.is_none() {
+        spec.steps = word(text(more, "steps"))?;
+    }
     // What was said both ways is said by name: under `params` it is passed over.
     for name in ["role", "rank", "instructions", "adapter", "model", "permission", "holds", "reads"] {
         more.remove(name);
     }
-    for name in ["changes", "secrets", "signins", "git", "joins", "wall", "outlives", "web"] {
+    for name in [
+        "changes", "secrets", "signins", "git", "joins", "wall", "outlives", "web", "steps", "on_stop",
+        "order",
+    ] {
         more.remove(name);
     }
     Ok(())
@@ -359,7 +393,8 @@ pub fn came_to(before: Option<&Slot>, after: &Slot) -> Option<String> {
     let before = before?;
     fn program(slot: &Slot) -> impl PartialEq + '_ {
         let words = (&slot.adapter, &slot.model, &slot.permission_mode, &slot.git, &slot.environment);
-        (words, slot.wall, &slot.reads, &slot.changes, slot.web, slot.outlives, &slot.signins, &slot.secrets)
+        let more = (slot.web, slot.outlives, slot.steps);
+        (words, slot.wall, &slot.reads, &slot.changes, more, &slot.signins, &slot.secrets)
     }
     let mut came = Vec::new();
     if !before.active && after.active {
@@ -373,6 +408,13 @@ pub fn came_to(before: Option<&Slot>, after: &Slot) -> Option<String> {
     }
     if before.scopes != after.scopes {
         came.push("what it may ask of the factory is the new list from the next thing it asks, in work it has in hand too".into());
+    }
+    if (&before.on_stop, &before.order) != (&after.on_stop, &after.order) {
+        came.push(format!(
+            "what waits for it is taken {} from now, and stopping it does `{}` with what waits",
+            after.order.replace('_', " "),
+            after.on_stop
+        ));
     }
     if before.project != after.project {
         let project =

@@ -107,7 +107,7 @@ async fn a_blueprint_says_the_order_of_a_views_columns_what_it_is_frozen_up_to_a
         ),
         (
             "        rows: { kind: gallery, group: status }\n",
-            "says `group: status`, which is for a board, an order or a table",
+            "says `group: status`, which is for a board, an order, a table or a list",
         ),
     ];
     for (views, wanted) in cases {

@@ -6,6 +6,7 @@ mod archived;
 mod branches;
 mod briefed;
 mod came;
+mod commits;
 mod contended;
 mod conversation;
 mod council;
@@ -34,6 +35,7 @@ mod standin;
 mod tasked;
 mod together;
 mod walls;
+mod worded;
 
 /// The stand-in for a program that the tests here start
 /// (`crates/hosting/standin`): this crate's own copy, built with this
@@ -238,6 +240,24 @@ pub fn own() -> studio::Reader {
     studio::Channels::daemon("a test reads and writes what its own rig holds")
 }
 
+/// What a test keeps of what an agent was told, word for word: the file
+/// `tests/suite/told/<name>.txt`, which `text` must be byte for byte, or
+/// which is written from it where `WRITE_TOLD` is set. The words were
+/// written in the code before they were files of `prompts/`; what was
+/// kept then is what they still come to as they ship.
+pub fn as_kept(name: &str, text: &str) {
+    let at = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("tests/suite/told/{name}.txt"));
+    if std::env::var_os("WRITE_TOLD").is_some() {
+        std::fs::create_dir_all(at.parent().unwrap()).unwrap();
+        std::fs::write(&at, text).unwrap();
+        return;
+    }
+    let kept = std::fs::read_to_string(&at).unwrap_or_else(|_| {
+        panic!("nothing is kept as `{name}`: WRITE_TOLD=1 cargo test -p agents writes it")
+    });
+    assert!(text == kept, "what was told is not what is kept as `{name}`:\n{text}\n--- kept:\n{kept}");
+}
+
 pub fn ada() -> Principal {
     Principal {
         kind: PrincipalKind::User,
@@ -245,6 +265,7 @@ pub fn ada() -> Principal {
         name: "Ada".into(),
         scopes: vec!["*".into()],
         key: None,
+        held_back: Vec::new(),
     }
 }
 

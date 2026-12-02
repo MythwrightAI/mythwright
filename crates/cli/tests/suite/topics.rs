@@ -156,3 +156,113 @@ async fn a_topic_made_from_a_terminal_has_no_status_until_one_is_said_and_loses_
     assert!(line.starts_with(&format!("@-topics-2  {} Which store", " ".repeat(9))), "cleared: {listed}");
     assert!(listed.contains("standing  Naming branches"), "{listed}");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pages_icon_is_set_to_an_emoji_or_a_name_and_taken_away_from_a_terminal() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["topic", "make", "Handbook"]).await.ok();
+    let icon = || async { rig.run(&["record", "show", "@-topics-1", "--json"]).await.ok() };
+
+    let given = rig.run(&["topic", "icon", "handbook", "📘"]).await.ok();
+    assert!(given.starts_with("its icon is 📘: @-topics-1"), "{given}");
+    assert!(icon().await.contains("\"icon\": \"📘\""), "{}", icon().await);
+    let named = rig.run(&["topic", "icon", "@-topics-1", "Book-Open"]).await.ok();
+    assert!(named.starts_with("its icon is book-open:"), "{named}");
+    // In a colour of the theme's, said after a colon or apart.
+    let blue = rig.run(&["topic", "icon", "Handbook", "rocket:blue"]).await.ok();
+    assert!(blue.starts_with("its icon is rocket:blue:"), "{blue}");
+    let green = rig.run(&["topic", "icon", "Handbook", "book-open", "--colour", "green"]).await.ok();
+    assert!(green.starts_with("its icon is book-open:green:"), "{green}");
+    let mauve = rig.run(&["topic", "icon", "Handbook", "book-open", "--colour", "mauve"]).await;
+    assert!(mauve.err.contains("one of the theme's") && mauve.err.contains("`mauve`"), "{}", mauve.err);
+    rig.run(&["topic", "icon", "Handbook", "book-open"]).await.ok();
+
+    let wrong = rig.run(&["topic", "icon", "Handbook", "a book"]).await;
+    assert_ne!(wrong.code, 0);
+    assert!(wrong.err.contains("one emoji") && wrong.err.contains("`none`"), "{}", wrong.err);
+    assert!(icon().await.contains("\"icon\": \"book-open\""), "refused, it is as it was");
+
+    let none = rig.run(&["topic", "icon", "Handbook", "none"]).await.ok();
+    assert!(none.starts_with("it has the plain page's icon:"), "{none}");
+    assert!(!icon().await.contains("book-open"), "{}", icon().await);
+    // The same field, as any record's is set.
+    rig.run(&["record", "set", "@-topics-1", "icon=🚀"]).await.ok();
+    assert!(icon().await.contains("\"icon\": \"🚀\""), "{}", icon().await);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_pages_cover_is_one_of_the_gallerys_a_picture_from_a_file_or_of_its_library_and_taken_away_from_a_terminal()
+ {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
+    rig.run(&["topic", "make", "Handbook", "--project", "shop"]).await.ok();
+    let data = || async { rig.run(&["record", "show", "@-topics-1", "--json"]).await.ok() };
+
+    let dusk = rig.run(&["topic", "cover", "handbook", "Dusk"]).await.ok();
+    assert!(dusk.starts_with("its cover is gradient:dusk: @-topics-1"), "{dusk}");
+    let blue = rig.run(&["topic", "cover", "@-topics-1", "colour:blue"]).await.ok();
+    assert!(blue.starts_with("its cover is colour:blue:"), "{blue}");
+
+    // A picture from a file is attached to the page, and made its cover; shown from where it is said.
+    let file = rig.dir.join("harbour.png");
+    std::fs::write(&file, b"\x89PNG a harbour").unwrap();
+    let file = file.to_string_lossy().into_owned();
+    let pictured = rig.run(&["topic", "cover", "Handbook", "--file", &file, "--position", "30"]).await.ok();
+    assert!(
+        pictured.starts_with("its cover is attachment:ratt_") && pictured.contains("30% down"),
+        "{pictured}"
+    );
+    let listed = rig.run(&["record", "attachments", "@-topics-1"]).await.ok();
+    assert!(listed.contains("harbour.png"), "{listed}");
+    let moved = rig.run(&["topic", "cover", "Handbook", "--position", "70"]).await.ok();
+    assert!(moved.contains("attachment:ratt_") && moved.contains("70% down"), "the same picture: {moved}");
+
+    let library = rig.run(&["topic", "cover", "Handbook", "--library", "docs/map.png"]).await.ok();
+    assert!(library.starts_with("its cover is library:docs/map.png:"), "{library}");
+    assert!(data().await.contains("\"cover\": \"library:docs/map.png\""), "{}", data().await);
+
+    for wrong in
+        [&["https://example.com/a.png"][..], &["rainbow"], &["--library", "../a.png"], &["--position", "120"]]
+    {
+        let said = [&["topic", "cover", "Handbook"][..], wrong].concat();
+        let refused = rig.run(&said).await;
+        assert_ne!(refused.code, 0, "{wrong:?}");
+        assert!(
+            refused.err.contains("a cover") || refused.err.contains("0 to 100"),
+            "{wrong:?}: {}",
+            refused.err
+        );
+    }
+    assert!(data().await.contains("library:docs/map.png"), "refused, it is as it was");
+
+    let none = rig.run(&["topic", "cover", "Handbook", "none"]).await.ok();
+    assert!(none.starts_with("it has no cover:"), "{none}");
+    assert!(!data().await.contains("library:"), "{}", data().await);
+    // The same field, as any record's is set.
+    rig.run(&["record", "set", "@-topics-1", "cover=gradient:sea"]).await.ok();
+    assert!(data().await.contains("\"cover\": \"gradient:sea\""), "{}", data().await);
+}
+
+#[tokio::test]
+async fn a_visual_of_a_pages_words_is_asked_for_and_taken_away_from_a_terminal_and_a_page_of_no_project_is_told_why_not()
+ {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "--bare", "Learn"]).await.ok();
+    rig.run(&["topic", "make", "Linear maps", "--body", "A matrix moves every point.", "--project", "learn"])
+        .await
+        .ok();
+    let asked =
+        rig.run(&["topic", "visualise", "Linear maps", "A", "matrix", "moves", "every", "point."]).await.ok();
+    assert_eq!(asked.trim(), "v1 is being made, as visuals/linear-maps-1.html in learn");
+    let gone = rig.run(&["topic", "unvisualise", "Linear maps", "v1"]).await.ok();
+    assert!(gone.starts_with("v1 taken away, its file into the Trash"), "{gone}");
+    rig.run(&["topic", "make", "Loose page", "--body", "Words."]).await.ok();
+    let refused = rig.run(&["topic", "visualise", "Loose page", "Words."]).await;
+    assert!(refused.code != 0 && refused.err.contains("of no project"), "{}", refused.err);
+    assert!(
+        rig.run(&["help", "topic"])
+            .await
+            .ok()
+            .contains("topic visualise <topic> [<words...>] [--heading H] [--simulation] [--agent A]")
+    );
+}

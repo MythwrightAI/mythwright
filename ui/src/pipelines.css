@@ -97,3 +97,5 @@ button.pipelines-fold { display: flex; align-items: center; gap: 6px; width: 100
   .pipeline-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; }
   .pipeline-strip { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; }
 }
+/* The pipeline its line in the side panel was pressed for. */
+.pipeline-row.current { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); }

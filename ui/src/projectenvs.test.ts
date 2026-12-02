@@ -12,12 +12,12 @@ const prod: Environment = {
   made: 0,
   by_name: 'Ada',
 };
-const stage: Environment = { name: 'stage', vars: {}, made: 0, by_name: 'Ada' };
+const stage: Environment = { name: 'stage', vars: {}, made: 0, by_name: 'Ada', members: ['user:ada'] };
 
-test('the table says each environment with its variables, its secrets, what agents are handed and what runs under it', () => {
+test('the table says each environment with its variables, its secrets, what agents are handed, what runs under it and whether it is kept to its members', () => {
   assert.deepEqual(rowsOf([prod, stage], [{ environment: 'prod' }, { environment: 'prod' }, { environment: '' }, {}]), [
-    { name: 'prod', vars: 3, secrets: 2, agents: 2, running: 2 },
-    { name: 'stage', vars: 0, secrets: null, agents: 0, running: 0 },
+    { name: 'prod', vars: 3, secrets: 2, agents: 2, running: 2, kept: false },
+    { name: 'stage', vars: 0, secrets: null, agents: 0, running: 0, kept: true },
   ]);
   assert.equal(counted(0, 'variable'), 'none');
   assert.equal(counted(1, 'variable'), '1 variable');

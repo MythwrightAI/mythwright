@@ -13,6 +13,7 @@
 // record of a table has is read once for the table and again when a line
 // of something said is written for one of them.
 
+import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api, call } from '../api.ts';
 import type { HistoryLine } from '../api.ts';
@@ -23,8 +24,10 @@ import { coalesce } from '../events.ts';
 import { comments, happened } from '../journey.ts';
 import type { Comment } from '../journey.ts';
 import { attempt, draftOf, keepDraft } from '../store.ts';
-import { OfRecord, Written } from './pathlink.tsx';
-import { useEvents } from '../ui.tsx';
+import { OfRecord } from './pathlink.tsx';
+import { Prose, useEvents } from '../ui.tsx';
+import { isTopicId } from '../topicpage.ts';
+import { TagBox } from './tagbox.tsx';
 import { classes, when } from '../util.ts';
 import { Lines, useJourney } from './journey.tsx';
 import { useKept } from './returned.tsx';
@@ -82,8 +85,11 @@ export function CommentMark({ count, title, onOpen }: { count: number; title: st
  * What is being written on a record and is not sent yet. It is kept in the store: the page it is written on is put
  * away when another tab is shown. On a few words of a document (`on`), it is kept for those words and sent with them.
  */
-function useSaying(record: string, asked = 0, on?: Anchor): { saying: string; write: (text: string) => void; say: () => Promise<void> } {
-  const unsaid = on ? `say:${record}@${keyOf(on)}` : `say:${record}`;
+/** Where what is being written of a comment is kept, by its record and the words it is on. */
+export const saidAs = (record: string, on?: Anchor): string => (on ? `say:${record}@${keyOf(on)}` : `say:${record}`);
+
+function useSaying(record: string, asked = 0, on?: Anchor, parent?: number): { saying: string; write: (text: string) => void; say: () => Promise<void> } {
+  const unsaid = saidAs(record, on);
   const [saying, setSaying] = useState(draftOf(unsaid)?.text ?? '');
   // Another record shown where this one was has its own; and asked for, what was being written may have been begun
   // elsewhere (a block's Comment), and is read again.
@@ -94,7 +100,10 @@ function useSaying(record: string, asked = 0, on?: Anchor): { saying: string; wr
   };
   const say = async () => {
     const words = saying.trim();
-    if (words && (await attempt(() => api.say(record, words, false, on)))) write('');
+    if (!words) return;
+    if (await attempt(() => api.say(record, words, false, on, parent))) {
+      write('');
+    }
   };
   return { saying, write, say };
 }
@@ -115,11 +124,15 @@ export function commentBegun(record: string, begun: (draft: string) => string, a
  * The line a comment is added by. Enter sends it and Shift with Enter
  * begins another line; it is as tall as what is written in it. `asked`
  * counts the times the comments were asked for by name, and puts the
- * cursor here each time.
+ * cursor here each time. Who can be named is offered as an `@` is typed,
+ * as the composer offers them (`TagBox`): named, they are told in their
+ * inbox; in a topic's (a comment on its words), every agent, and `[[`
+ * offers its pages.
  */
-export function AddComment({ record, asked, on }: { record: string; asked?: number; on?: Anchor }) {
-  const { saying, write, say } = useSaying(record, asked, on);
+export function AddComment({ record, asked, on, parent }: { record: string; asked?: number; on?: Anchor; parent?: number }) {
+  const { saying, write, say } = useSaying(record, asked, on, parent);
   const box = useRef<HTMLTextAreaElement>(null);
+  const topic = isTopicId(record);
   useEffect(() => {
     const area = box.current;
     if (!area) return;
@@ -137,13 +150,15 @@ export function AddComment({ record, asked, on }: { record: string; asked?: numb
   }, [asked]);
   return (
     <div class="comment-add">
-      <textarea
-        ref={box}
+      <TagBox
+        boxRef={box}
         rows={1}
         value={saying}
-        aria-label="Add a comment"
-        placeholder="Add a comment…"
-        onInput={(event) => write(event.currentTarget.value)}
+        label="Add a comment"
+        placeholder="Add a comment… Name somebody with @"
+        among={topic ? 'topic' : 'record'}
+        page={topic ? record : null}
+        onInput={write}
         onKeyDown={(event) => {
           if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
           event.preventDefault();
@@ -161,27 +176,34 @@ export function AddComment({ record, asked, on }: { record: string; asked?: numb
  * Comments as they are read: who, when, whether it was marked public, and the words. One on a few words of a
  * document says what they were where it is shown away from them (`onWords`: whether they are still in the text).
  */
-export function CommentList({ list, onWords }: { list: Comment[]; onWords?: (anchor: Anchor) => boolean }) {
+export function CommentList({ list, onWords, record }: { list: Comment[]; onWords?: (anchor: Anchor) => boolean; record?: string }) {
   return (
     <ol class="comment-list">
-      {list.map(({ line, said }) => (
-        <li key={line.seq} class="comment">
-          {said.on && onWords && <span class={classes('comment-on', !onWords(said.on) && 'gone')}>{saidOn(said.on, onWords(said.on))}</span>}
-          <span class="comment-by faint">
-            <strong class="comment-who">{said.who}</strong>
-            {said.asks ? ' asked' : ''} · <time dateTime={new Date(line.ts).toISOString()}>{when(line.ts)}</time>
-            {said.public && (
-              <span class="journey-public" title="Marked public by whoever said it: it may be told outside the factory. What is not marked stays here.">
-                public
-              </span>
-            )}
-          </span>
-          <span class="comment-words">
-            <Written text={said.words} />
-          </span>
-        </li>
+      {list.map((one) => (
+        <CommentLine key={one.line.seq} comment={one} onWords={onWords} record={record} />
       ))}
     </ol>
+  );
+}
+
+/** One comment of a list: what it is on, who said it and when, and its words, which `words` may draw otherwise (folded). */
+export function CommentLine({ comment: { line, said }, onWords, record, words }: { comment: Comment; onWords?: (anchor: Anchor) => boolean; record?: string; words?: (drawn: ComponentChildren) => ComponentChildren }) {
+  // Drawn as a channel's message is: links (to pages too), code, emphasis, and names as mentions.
+  const drawn = <Prose text={said.words} {...(record ? { attached: record } : {})} />;
+  return (
+    <li class="comment" data-seq={line.seq}>
+      {said.on && onWords && <span class={classes('comment-on', !onWords(said.on) && 'gone')}>{saidOn(said.on, onWords(said.on))}</span>}
+      <span class="comment-by faint">
+        <strong class="comment-who">{said.who}</strong>
+        {said.asks ? ' asked' : ''} · <time dateTime={new Date(line.ts).toISOString()}>{when(line.ts)}</time>
+        {said.public && (
+          <span class="journey-public" title="Marked public by whoever said it: it may be told outside the factory. What is not marked stays here.">
+            public
+          </span>
+        )}
+      </span>
+      {words ? words(drawn) : <div class="comment-words">{drawn}</div>}
+    </li>
   );
 }
 
@@ -203,7 +225,7 @@ export function Commented({ record, path, empty }: { record: string; path: strin
         {lines !== null && said.length === 0 && <p class="faint">Nobody has commented on it yet.</p>}
         {said.length > 0 && (
           <OfRecord record={record}>
-            <CommentList list={said} />
+            <CommentList list={said} record={record} />
           </OfRecord>
         )}
         <AddComment record={record} />

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ALL, belongsTo, choiceOf, gathered, heldOf, holdsChannel, holdsTopic, leftOut, listed, mostWaiting, removeClosed, sameHeld, spaceNear, spaceOf, spaceOfChannel, spaceOfTopic, standing, unseen, usualOf, waitingIn } from './workspaces.ts';
+import { ALL, SPACES_TRIES, belongsTo, choiceOf, gathered, heldOf, holdsChannel, holdsTopic, leftOut, listed, mostWaiting, readAgainAfter, removeClosed, sameHeld, spaceNear, spaceOf, spaceOfChannel, spaceOfTopic, spacesAgainAfter, standing, unseen, usualOf, waitingIn } from './workspaces.ts';
 import type { Held, Workspace } from './workspaces.ts';
 
 const space = (id: string, projects: string[] = [], channels: string[] = [], more: Partial<Workspace> = {}): Workspace => ({ id, name: id, created: 0, projects, channels, ...more });
@@ -295,4 +295,10 @@ test('the panel lists the topics of the workspace it is of, and every topic befo
   assert.equal(holdsTopic(back, topic(null, 'shop'), all, projects), false);
   assert.equal(holdsTopic(back, topic('back', null), all, projects), true);
   assert.equal(holdsTopic(ALL, topic('front', null), [], projects), true);
+});
+
+test('a reading of the workspaces that never came back is asked again by itself a few times, each after longer, and one refused is not', () => {
+  assert.deepEqual([0, 1, 2, 3, 4].map(spacesAgainAfter), [null, 250, 500, 1000, null]);
+  assert.equal(SPACES_TRIES, 3);
+  assert.deepEqual([0, 500, 503, 401, 403, 404].map(readAgainAfter), [true, true, true, false, false, false]);
 });

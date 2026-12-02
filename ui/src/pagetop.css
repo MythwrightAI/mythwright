@@ -1,0 +1,45 @@
+/* The top row a page read or written in place has (views/pagetop.tsx), on a document (views/docpage.tsx) and on a
+   page run live (views/livepage.tsx) as on a page of a wiki (`.topic-top`, topicpage.css): where it is at the left, what
+   the page offers at the right, ending in the gear that opens its drawer. */
+
+/* Under the top row of a page that is not scrolled whole, a line between it and what it shows. */
+.split > .page-top { position: static; border-bottom: 1px solid var(--line); }
+.page-top .crumbs { font-size: calc(14px * var(--size)); color: var(--dim); }
+/* Where it is reads as a topic's path does: in the theme's greys, the way up underlined as it is pointed at. */
+.page-top .crumbs button.link { color: var(--dim); }
+.page-top .crumbs button.link:hover, .page-top .crumbs button.link:focus-visible { color: var(--text); text-decoration: underline; }
+.page-top .crumbs h1, .page-top .crumbs .live-file { color: var(--text); }
+.page-top .head-title { min-width: 0; flex: 1 1 auto; }
+/* Where it is, and how saving stands beside its name: what gives way, so that nothing of the row scrolls sideways. */
+.doc-where { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; }
+.doc-where > .topic-saved { min-width: 0; text-align: left; }
+/* A quiet word pressed (Source, Preview) is drawn as a chosen pill is, in the theme's greys. */
+.page-top .topic-head-acts > button.ghost[aria-pressed="true"] { background: var(--bg2); color: var(--text); box-shadow: 0 0 0 1px var(--line-strong); }
+
+/* What a document's drawer holds (views/doctools.tsx): its tab's body, its details and what can be done with it. */
+.doc-drawer-body { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.doc-doings { display: grid; gap: 2px; padding-top: calc(8px * var(--density)); border-top: 1px solid var(--line); }
+.doc-doing { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; height: calc(30px * var(--tall)); padding: 0 8px; color: var(--text); font-size: calc(13px * var(--size)); text-align: left; }
+.doc-doing-mark { display: inline-flex; flex: none; width: 16px; justify-content: center; color: var(--dim); }
+.doc-doing.grave, .doc-doing.grave .doc-doing-mark { color: var(--bad); }
+.doc-doing[aria-pressed="true"] { background: var(--bg2); }
+
+/* A running page's drawer (views/livedrawer.tsx): how it is shown, and what it is. */
+.live-settings .pills { flex-wrap: wrap; }
+.live-details code { overflow-wrap: anywhere; }
+
+/* The drawer lies over the right of the workbench, the top of the page too: while it is open on a wide window, what the
+   row offers is left in the part of it the drawer leaves in sight, the gear that puts it away among it. Narrower, the
+   drawer lies over it as it does over a topic's, and is put away by its own arrow or Escape. */
+@media (min-width: 1200px) {
+  .main:has(> aside.drawer) :is(.split, .api-page) > .page-top { padding-right: min(calc(var(--drawer-width, 400px) + 30px), 60%); }
+}
+
+@media (max-width: 760px) {
+  /* Where it is has a line of its own, its name whole however long, and what the page offers the line under it. */
+  .split > .page-top { flex-wrap: wrap; }
+  .page-top > .doc-where, .page-top > .head-title { flex: 1 1 100%; }
+  .page-top .crumbs.truncate { white-space: normal; overflow-wrap: anywhere; }
+  .split > .page-top .topic-head-acts > button { min-height: calc(40px * var(--tall)); }
+  .doc-doing { height: calc(40px * var(--tall)); }
+}

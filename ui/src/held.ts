@@ -7,7 +7,10 @@
 // Held this way, the width goes straight onto the layout, at most once
 // a frame with the last place winning, and whoever keeps the width is
 // told once, when the edge is let go. What the width may be is worked
-// out once as the drag begins, not at every step.
+// out once as the drag begins, not at every step. What `draw` puts on is
+// the edge's to say: the side panel's lays out only the panel at each
+// frame and moves the page beside it without laying it out
+// (`views/sideedge.tsx`).
 
 export interface Holding {
   /** The pointer is at `x` now. */
@@ -26,7 +29,7 @@ export interface Held {
   towards: 1 | -1;
   /** The width it may have for the one that was asked. */
   fit: (asked: number) => number;
-  /** Puts a width straight onto the layout. */
+  /** Puts a width onto the page. */
   draw: (width: number) => void;
   /** Asks to be called at the next frame, and takes the asking back: the browser's, but for a test. */
   frame?: (work: () => void) => number;
@@ -35,7 +38,7 @@ export interface Held {
 
 /** Takes hold of an edge. Nothing is drawn until the pointer moves. */
 export function hold(held: Held): Holding {
-  const frame = held.frame ?? ((work) => requestAnimationFrame(work));
+  const frame = held.frame ?? ((work) => requestAnimationFrame(() => work()));
   const unframe = held.unframe ?? ((asked) => cancelAnimationFrame(asked));
   let wanted = held.width;
   let drawn = held.width;
@@ -48,6 +51,7 @@ export function hold(held: Held): Holding {
   };
   const settle = (width: number) => {
     if (asked !== null) unframe(asked);
+    asked = null;
     wanted = width;
     draw();
     return drawn;

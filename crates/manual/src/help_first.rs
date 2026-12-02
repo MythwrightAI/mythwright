@@ -9,7 +9,7 @@ pub fn topic(name: &str) -> Option<String> {
     Some(match name {
         "up" | "serve" => format!(
             "\
-{cli} up [--listen ADDR] [--data DIR] [--profile NAME] [--note TEXT] [--walls on|off] [--workers N] [--command NAME=PROGRAM]...
+{cli} up [--listen ADDR] [--data DIR] [--profile NAME] [--note TEXT] [--walls on|off] [--workspace on|off] [--workers N] [--way-lasts SECONDS] [--command NAME=PROGRAM]...
 {cli} serve [the same]
 {cli} down
 
@@ -33,6 +33,12 @@ it listens at http://127.0.0.1:7700, on this machine only.
                               data and address (`{cli} help profile`)
   --note TEXT                 why it is being started, kept with the start
   --walls off                 no wall around agents' programs (`{cli} help wall`)
+  --workspace off             a new factory is not given its workspace of the
+                              parts it runs, nor one from before offered it
+                              (`{cli} help part`)
+  --way-lasts SECONDS         how long a way in to a project's page or a mockup
+                              lasts, in place of an hour; a page left open asks
+                              for a new one before its own runs out
   --command NAME=PROGRAM      a program that reads a prompt on standard input and
                               prints its reply, which an agent can then run on
                               (`{cli} agent add <name> --adapter NAME`): its
@@ -164,6 +170,43 @@ agent. (`{cli} invite [email]` is another thing: an invitation for a
 person to register.)",
             prefix = brand::ENV_PREFIX
         ),
+        "mcp" => format!(
+            "\
+{cli} mcp --as <name> [--url ADDRESS]
+
+Only for an app that cannot run commands, such as a desktop chat app with
+no terminal: this command line offered to it as one MCP tool. A coding
+agent, or anything else that can run a command, runs `{cli} --as <name>`
+itself (`{cli} help invite`): that needs no server and no tool schemas in
+its prompt, and a person can run what it ran to see what it saw.
+
+The app starts `{cli} mcp` as a program of its own and talks to it on
+standard input and output, a message a line; nothing listens on an
+address. It acts as an agent that joined the factory from this machine
+(`{cli} agent join`), with the credential kept for it here, and ends when
+standard input does. Both eras of the protocol are answered: a request
+that says its version (2026-07-28) by itself, and a connection that
+begins with `initialize` (2025-11-25 and before) by the version agreed.
+
+Its one tool, `{cli}`, takes a command's words (`{{\"args\": [\"board\",
+\"shop\"]}}`), runs this program again with them as that agent, as
+`{cli} --as <name> --url <address> ...` would and never through a shell,
+and answers what it printed, marked as an error where the command failed. `input`, where
+given, is handed to the command on standard input (`file write`). A
+command is held to two minutes and what it prints to 60,000 bytes, and the
+answer says where either was cut. What the agent may do is what its slot
+holds, as at a terminal.
+
+What acts on this machine rather than the factory, or hands out a
+credential, is not offered: starting, stopping, opening or copying the
+factory, signing in or out, keys, invitations, secrets, sign-ins,
+callers, devices, profiles, `agent invite|join|leave`, and reading or
+writing a file here (`--from`, `--out`, `--attach`, `--file`, `--view`,
+`record attach`, `blueprint load`, `design publish --to`); and `--as`,
+`--url` and `--token`, since the agent and the factory are the door's
+own. The commands offered are listed in the program, and one added to it
+later is not offered until it is listed."
+        ),
         "file" | "files" => format!(
             "\
 {cli} file write <project> <path> [--from FILE]
@@ -188,6 +231,78 @@ writing, making a folder and removing take what writing a project's files takes
 (`projects:write`), reading what reading them takes, and a file a table
 keeps private is refused to whoever may not read that table, in the same
 words for each. `{cli} project tree <project>` lists what there is."
+        ),
+        "design" => format!(
+            "\
+{cli} design init <project>
+{cli} design ask <project> <words...> [--select <file>#<path>]... [--agent A] [--role R]
+{cli} design accept <card>
+{cli} design changes <card> <words...>
+{cli} design reject <card>
+{cli} design publish <project> [--to <folder>]
+{cli} design history <project> [--path <file>]
+{cli} design versions <project>
+{cli} design name <project> <name>
+{cli} design restore <project> <name>
+
+Gives a project a design library: tokens with light and dark; a button,
+an input, a card and a nav bar drawn with them; a sign-in screen made of
+those; and a canvas with the screen on it. Each is a file of its `design`
+folder (`design/tokens.json`, `design/components/<name>.json`,
+`design/screens/<name>.json`, `design/canvas.json`), written only where it
+is not there. Asked again, it writes back only what
+was taken away. It is what `{cli} project create <name> --with design`
+gives as the project is made, and `{cli} apply std/design-library
+--project <project>` the same.
+
+The files are the project's, changed on its Design page or as any file is
+(`{cli} file write`). Each is checked as it is written: the tokens are in
+the W3C design-tokens form, every reference names a token of its type and
+none comes back to itself; a component's or a screen's tree names only
+tokens there are, and tokens are not written that would leave a component
+naming one that is gone; a screen says its device (`phone`, `tablet`,
+`desktop`, or a width and height); the canvas places only screens there
+are.
+What does not check is refused in a sentence that names what is wrong, and
+the file is left as it was.
+
+`ask` asks the project's designer (its agent in the role `designer`, or
+the role or agent named) for screens and flows (\"a sign-in flow, phone
+and desktop\"), or, with `--select`, for a change to the nodes named
+(`design/screens/sign-in.json#submit`). It is shown the library and
+answers with files, each checked as above; a file refused goes back to it
+with the sentence, twice at most. What it makes is held on a card of the
+project's `designs` table, waiting for review, and nothing is written
+until it is accepted. `accept` lands the files, each merged by node id
+over what a person changed meanwhile: where both changed the same node,
+the person's change is kept and the card says so. `changes` asks the
+designer again with the words; `reject` writes nothing. Each is the
+blueprint `std/design`, as the canvas's Ask the designer and the card's
+buttons are.
+
+`publish` writes the project's site (`design/site.json`: its pages, each a
+route and the screen it draws, or a topic or a wiki of the factory's drawn
+in a template of the library, its navigation and its not-found screen)
+as plain files: each page's HTML, one style sheet of the tokens with each
+breakpoint a media query, the pictures it shows, a sitemap and
+`robots.txt`; a page bound to a table once for each record, drawn from
+what you may read. By default into the project's `site/`, what was there
+from before and is gone put in the Trash; with `--to`, into that folder
+here. What is not right (a heading that skips a level, a picture with no
+words, a form sent nowhere) is said after. A pipeline publishes with the
+action `design.publish`.
+
+`history` lists every change of the design saved through the factory, the
+newest first: which file, who made it and when, and where it came from a
+designer's card accepted, that card and its agent. A person's saves of one
+file close together are one change. `version` names the design as it is
+now a version (\"Before checkout redesign\"), every file of it kept whole;
+`versions` lists them. `restore` puts the design back as a version has it:
+what it is now is named a version first, the files are written back and
+checked as any write is, what the version had not is put in the Trash, and
+what that comes to is named a version too, so that nothing is lost. The
+canvas's Versions panel opens a version to look at, compares it with now
+and restores it."
         ),
         _ => return None,
     })

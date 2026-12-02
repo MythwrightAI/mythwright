@@ -4,14 +4,20 @@
 
 import { isBoxLanguage } from '../boxes.ts';
 import type { BoxLanguage } from '../boxes.ts';
+import type { Offered } from '../layoutoffered.ts';
 
 export interface Block {
-  id: 'text' | 'h1' | 'h2' | 'h3' | 'bullets' | 'numbers' | 'quote' | 'code' | 'divider' | 'picture' | BoxLanguage;
+  id: 'text' | 'h1' | 'h2' | 'h3' | 'bullets' | 'numbers' | 'quote' | 'code' | 'divider' | 'picture' | 'offered' | BoxLanguage;
   label: string;
   hint: string;
   /** Other words someone might type for it. */
   also: string;
+  /** What it puts in, as Markdown: one of what a page's design library offers (`layoutoffered.ts`). */
+  text?: string;
 }
+
+/** What a page's design library offers (`layoutoffered.ts`), as blocks of the menu, after those every document has. */
+export const offeredBlocks = (offered: readonly Offered[]): Block[] => offered.map((one) => ({ id: 'offered', label: one.title, hint: one.says, also: one.also, text: one.text }));
 
 /** The blocks the `/` menu offers, in the order it shows them. */
 export const BLOCKS: Block[] = [
@@ -35,24 +41,32 @@ export const BLOCKS: Block[] = [
 /** The blocks that are an article's boxes. */
 export const isBox = (id: Block['id']): id is BoxLanguage => isBoxLanguage(id);
 
-/** The blocks whose name, or another word for them, starts with what was typed after `/`. */
-export function matching(typed: string): Block[] {
+/** The blocks whose name, or another word for them, starts with what was typed after `/`: of every document's, and then of `more`. */
+export function matching(typed: string, more: readonly Block[] = []): Block[] {
+  const all = [...BLOCKS, ...more];
   const wanted = typed.trim().toLowerCase();
-  if (wanted === '') return BLOCKS;
-  const words = (block: Block) => `${block.label} ${block.also}`.toLowerCase().split(' ');
-  const starts = BLOCKS.filter((block) => block.label.toLowerCase().startsWith(wanted));
-  const rest = BLOCKS.filter((block) => !starts.includes(block) && words(block).some((word) => word.startsWith(wanted)));
+  if (wanted === '') return all;
+  const words = (block: Block) => `${block.label} ${block.also}`.toLowerCase().split(/\s+/);
+  const starts = all.filter((block) => block.label.toLowerCase().startsWith(wanted));
+  const rest = all.filter((block) => !starts.includes(block) && words(block).some((word) => word.startsWith(wanted)));
   return [...starts, ...rest];
 }
 
+/** The HTML comments a file begins with, each on lines of its own, and the blank lines after them. */
+const COMMENTS = /^(?:(?:[ \t]*\r?\n)*<!--(?:(?!-->)[\s\S])*-->[ \t]*(?:\r?\n|$))+(?:[ \t]*\r?\n)*/;
+
 /**
- * A file's settings block (`---` … `---` at its very head) and the rest.
- * The block editor is given only the rest, and the head is put back as it
- * was when the document is saved.
+ * A file's head and the rest: the HTML comments it begins with (a guide's
+ * `<!-- public -->`, which its Public property says) and its settings
+ * block (`---` … `---` at its very head, or after those comments). The
+ * block editor is given only the rest, and the head is put back as it was
+ * when the document is saved.
  */
 export function splitHead(text: string): { head: string; body: string } {
-  const found = /^---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/.exec(text);
-  return found ? { head: found[0], body: text.slice(found[0].length) } : { head: '', body: text };
+  const lead = COMMENTS.exec(text)?.[0] ?? '';
+  const found = /^---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/.exec(text.slice(lead.length));
+  const head = lead + (found ? found[0] : '');
+  return { head, body: text.slice(head.length) };
 }
 
 /**

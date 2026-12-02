@@ -1,0 +1,33 @@
+/* A project's page, run live: in a tab of its own, at a width, and drawn
+ * among the words of a document or a topic with a bar over it and a foot
+ * to make it taller by (`views/livepage.tsx`). Colours are the theme's;
+ * the page is its own and is given a white ground to start from. */
+
+.live-place .live-file { font-weight: 600; }
+.live-stage { flex: 1; min-height: 0; overflow: auto; display: flex; justify-content: center; padding: 0 20px 20px; }
+.live-holder { flex: 0 0 auto; max-width: 100%; min-height: 320px; display: flex; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); overflow: hidden; background: #fff; }
+.live-holder .live-frame { flex: 1; width: 100%; height: 100%; min-height: 320px; }
+.live-frame { display: block; width: 100%; border: 0; background: #fff; }
+.live-missing { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 120px; padding: 12px; font-size: calc(12px * var(--size)); text-align: center; background: var(--bg1); }
+
+/* Among words: as wide as the column, a bar over it, a foot under it. */
+.live-among { margin: 10px 0; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); overflow: hidden; background: var(--bg1); user-select: none; }
+.live-bar { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 4px 6px 4px 10px; border-bottom: 1px solid var(--line); font-size: calc(12px * var(--size)); }
+.live-bar button { height: calc(24px * var(--tall)); padding: 0 8px; font-size: inherit; }
+.live-foot { height: 10px; cursor: ns-resize; border-top: 1px solid var(--line); background: var(--bg1); touch-action: none; }
+.live-foot::after { content: ''; display: block; width: 36px; height: 3px; margin: 3px auto 0; border-radius: calc(2px * var(--round)); background: var(--faint); opacity: 0.5; }
+.live-foot:hover::after, .live-foot:focus-visible::after { opacity: 1; }
+.live-foot:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+/* While its foot is held the page takes no pointer, so that the drag is the foot's however fast it goes. */
+.live-among.held .live-frame { pointer-events: none; }
+
+/* On a phone a page among words is as wide as the screen, past the column's margins. */
+@media (max-width: 640px) {
+  .live-among { margin-left: -12px; margin-right: -12px; border-left: 0; border-right: 0; border-radius: 0; }
+  .live-stage { padding: 0 0 12px; }
+}
+
+/* A page among words is a stop the keys go to (`]v`), and is played by them where it follows the protocol: the one ring
+   while it has the keyboard, and what it says of itself in its bar. */
+.live-among:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.live-bar .sim-said { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

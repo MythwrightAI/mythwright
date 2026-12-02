@@ -241,8 +241,11 @@ pub struct Worked {
     /// its agent sees to before it says it is done (`crate::finished`). A
     /// turn that came to `on` is held to what its agent said of each.
     pub finish: Vec<String>,
-    /// How often it has been given again for being nearly done.
+    /// How often it has been given again for being nearly done, and how
+    /// often it may be at most (`crate::finished::AGAIN_MOST` where none
+    /// is said).
     pub given: i64,
+    pub again_most: Option<i64>,
     /// Its time ran out, its program was stopped, and what it said is
     /// what it said when asked then what it had done.
     pub cut: bool,
@@ -363,17 +366,18 @@ pub fn worked(asked: &Worked) -> Result<WorkedCame, String> {
             }
             // How it is finished, where that was said, or what a turn
             // whose time ran out said when asked.
+            let given = (asked.given, asked.again_most.unwrap_or(crate::finished::AGAIN_MOST).max(0));
             let checked = match (asked.seats > 0, came.came, asked.cut && asked.decision.is_empty()) {
                 (true, ..) => None,
                 (false, _, true) if asked.finish.is_empty() => {
-                    Some(crate::finished::cut(&asked.item, &asked.by, &asked.reply, asked.given))
+                    Some(crate::finished::cut(&asked.item, &asked.by, &asked.reply, given))
                 }
                 (false, "on", _) => crate::finished::checked(
                     &asked.item,
                     &asked.by,
                     &asked.finish,
                     &asked.reply,
-                    asked.given,
+                    given,
                     asked.cut,
                 ),
                 _ => None,
@@ -473,7 +477,8 @@ pub fn register(registry: &mut Registry) {
         .output("asker", "for `asks`: who asked")
         .output("question", "for `asks`: what")
         .idempotent(),
-        move |_, args| async move {
+        move |cx, args| async move {
+            let tell = crate::prompts::now(&cx);
             let ends = ends_of(&args).map_err(ActionError::new)?;
             let answer = Answer {
                 item: said(&args, "item"),
@@ -492,7 +497,8 @@ pub fn register(registry: &mut Registry) {
             // Those who look at once are counted by two words, and are
             // not told how the work is finished: that is whoever did it's.
             let finish = if ends.of_a_council() { Vec::new() } else { listed(&args, "finish") };
-            let checklist = crate::finished::told(&answer.item, &finish, &listed(&args, "later"), &said(&args, "text"));
+            let (later, text) = (listed(&args, "later"), said(&args, "text"));
+            let checklist = crate::finished::told(&answer.item, &finish, &later, &text, &tell);
             let (asking, given) = (said(&args, "asking"), args.get("given").and_then(Value::as_i64).unwrap_or(0));
             let asking = match (asking.is_empty(), given > 0) {
                 (false, true) => format!("{asking}:again{given}"),
@@ -502,7 +508,7 @@ pub fn register(registry: &mut Registry) {
             Ok(json!({
                 "options": options, "came": came.came, "chose": came.chose, "says": came.says,
                 "why": came.why, "asker": came.asker, "question": came.question,
-                "after": crate::finished::after(&answer.item, &checklist),
+                "after": crate::finished::after(&answer.item, &checklist, &tell),
                 "checklist": checklist, "asking": asking, "cut": cut,
             }))
         },

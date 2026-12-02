@@ -276,6 +276,7 @@ fn once(decision: &Decision) -> Step {
             .as_ref()
             .map(|took| Timing { source: took.clone(), fixed: kernel::duration::parse(took).ok() }),
         retry: decision.retry.as_ref().and_then(retried),
+        recoveries: decision.recoveries.map(|most| most.min(u64::from(u32::MAX)) as u32),
         allow_failure: decision.does != "fail" && !decision.must,
         again: decision.again,
         watch: decision.watch.iter().filter_map(watched).collect(),

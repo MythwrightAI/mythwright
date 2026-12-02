@@ -23,7 +23,8 @@ with more authority than whoever asked for it.
   - an event is emitted with `emit:<topic>`, from a step as from outside;
   - a handler that counts what its own children emit says `scope: own`;
   - giving an agent work takes holding what it holds
-    (`agents::actions::pick`);
+    (`agents::actions::pick`), naming one on a card among it
+    (`agents::carded`, `Agents::not_asked`);
   - a blueprint that acts for whoever did something else calls
     `actor.holds` on the event's `source.actor` (`std/pass-by-hand` before
     it merges for whoever moved a card).
@@ -154,12 +155,24 @@ with more authority than whoever asked for it.
   (`channels:read`), what a group holds by `admin`. An agent removed
   leaves every group in the same write (`groups::forget_member`, from
   `Agents::remove`).
+- Nothing is sent off the factory but by somebody, or something, holding
+  `http:send`: a saved request whose path is an address
+  (`requests::outside`, which asks it before a byte is sent, by
+  `outside::may_send`, whose refusal names the scope and who gives it),
+  and a blueprint's `http.request` (its capability). The factory's owner
+  holds it without being given it; a member, a key made with no scopes
+  said and an agent do not, until given it (`mw give`, an agent's
+  `--scope`). Such a request goes straight to its address, with no proxy
+  and no redirect followed. Tests send only to a stand-in on loopback
+  (the API suite's `checked.rs`). Something new that sends to an address
+  outside asks `may_send` first.
 - The factory's owner holds `private`; a member does not. A test that
   keeps a table private and reads it as somebody else gives that key the
-  scope.
+  scope. What reads a kept channel one is not in is `elevated:read`,
+  held only while elevated (*Elevated access*).
 - An agent holds no `blueprints:run` unless its slot says so
   (`AGENT_SCOPES`). A test that has an agent apply gives it `blueprints`.
-- An agent's answer to what it was asked in a channel or a topic is said
+- An agent's answer to what it was asked in a channel, a topic or on a card is said
   by the daemon as the agent, on the leave of whoever asked it there
   (`Channels::post_answer`, `Records::answer`): its own scopes are not
   asked and nothing is given to it. Nothing an agent does with its own
@@ -175,6 +188,210 @@ with more authority than whoever asked for it.
   weakly through `conductor::Downgraded`). Something new that changes a
   slot, or writes such a row, checks the same; tests in the API suite's
   `slotted.rs`.
+
+## Elevated access: what the owner holds for minutes
+
+The factory's owner holds every scope (`Account::principal_with`), and
+whoever can read the data folder signs in as them (`/auth/once/asked`,
+`/auth/once/proved`). That stays: on a program run on somebody's own
+machine, whoever holds the machine holds the data, and a role that said
+otherwise would be a promise nothing keeps. What is closed is the rest of
+what makes such a power dangerous: holding it all the time, handing it to
+programs, and doing it where nobody can see (card 700).
+
+### What is held only while elevated
+
+One area of scopes, `elevated` (`kernel::principal::ELEVATED`, three lines
+of `SCOPES`). Each is a person's act, done directly, never by a program:
+
+- **`elevated:read`: reading what is kept from you.** A kept channel one is
+  not in (`talk::kept::EVERYTHING`, which was `private`). Other people's
+  drafts and private views are not here because nobody reaches them at
+  all, the owner included (*Views kept to whoever made them*).
+- **`elevated:grant`: handing power on.** Giving and taking a scope
+  (`Identity::give`, `take`), making, changing and removing a group and who
+  is in it (`people::groups`), trusting a project's own files to stand in
+  for the blueprints that ship (`Projects::trust`, trusting only), letting
+  an agent's program past its wall (no wall where it had one, or a place of
+  the device shown to it that was not: `setup::byhand::past_its_wall`, at
+  the door a person adds or changes an agent by), and how long elevation
+  lasts.
+- **`elevated:erase`: what cannot be put back.** Deleting from the Trash for
+  good (`Trash::forget`), saying the Trash keeps things for fewer days than
+  it does (nought among them; `projects::trashed::keep_for`), removing a
+  channel for good (`Channels::remove`), starting a profile over
+  (`/profiles/{name}/reset`).
+
+The owner holds the area by their role. Somebody else holds a part of it
+only by being given it (`mw give`) by an elevated person who holds it, and
+they too hold it only while elevated.
+
+Deliberately not on the list:
+
+- *Tables kept private* (`private`, `private:<word>`): the owner reads them
+  by their role, as the scope says; a table has no owner of its own to keep
+  it from them, and a step-up would not keep them from whoever holds the
+  machine. For hosted teams the answer is per-person encryption (below).
+- *Secrets* (`environments:secrets`, `secrets:use`): nothing reads a secret
+  back, from any route, command or page (*Secrets*). Setting one is not
+  reading it.
+- *`http:send`, `admin`, `shell`*: day-to-day work (saved requests,
+  packages, devices, sign-ins, a fleet's steps). The parts of `admin` that
+  are dangerous are asked as `elevated:*` besides; the rest stays `admin`.
+- *Removing an agent* (`Agents::remove`): its slot goes, nothing of
+  people's work does, and it is added again in one command.
+- *A copy of the factory written out* (`factory.snapshot`) and *a project
+  taken up from a folder elsewhere*: both stay on the machine whose holder
+  is root anyway; the data folder and the command line's settings home are
+  refused as a project (`Projects::outside_the_factory`).
+- *What a terminal does to the data folder directly* (`mw profile`'s
+  copies, `mw up --walls off`): the machine's holder, not a request.
+
+Something new that is dangerous in the same way asks an `elevated:*` scope
+besides what it asked; a new kind of danger is a new line of that area,
+said here.
+
+### Held at rest, raised by proving again
+
+- What a credential holds is worked out where it always was
+  (`Identity::known`, `Identity::holder`), by one rule
+  (`Principal::at_rest`, `for_later`): every `elevated:*` scope is out of
+  `scopes`, unless the credential is a person's session that is elevated
+  now. A person's session at rest keeps it in `held_back`, so that a
+  refusal says to confirm; a key, an agent's credential, and any actor
+  `holder` finds (what a blueprint's `actor.holds` asks) are told nothing
+  of it.
+- A session is elevated by proving again, by `POST /api/me/elevate`
+  (`people::elevated`, `api::routes::elevated`):
+  - with the account's password, counted against wrong tries as signing in
+    is, apart from it (`MAX_ATTEMPTS`);
+  - or, for the owner, by the data folder (`nonce` from `/auth/once/asked`,
+    `proof` by `link::own::Own::proves`): what a terminal on this machine
+    can do;
+  - or, for a page that can do neither, from a terminal: the page asks for
+    a code (`POST /api/me/elevate/asked`, good for two minutes, in memory),
+    shows it, and the terminal answers `mw elevate <code>` with the data
+    folder's proof; the page's session is elevated.
+- It lasts the factory's minutes (`elevation.minutes` in the journal's
+  `kv`, ten unless said, from 1 to 60; `PUT /api/system/elevation`, which
+  takes `elevated:grant`) from when it was proved, and is not stretched by
+  use.
+- It ends when that time comes (`Identity::expire_elevations`, one task the
+  node keeps, asleep on the journal's clock until the first ends: a row of
+  *Being told, not looking* in `docs/architecture.md`), when the
+  person ends it (`DELETE /api/me/elevate`, `mw elevate --end`, End), when
+  the session signs out, when it is elevated again, and when the daemon
+  stops: which sessions are elevated is kept in process memory alone, as
+  links are, and a start closes in the record what the daemon before left
+  (`close_left`). Each end tells whatever goes on answering the session to
+  ask again (`Identity::withdrawn`), so a stream of events stops hearing
+  what it heard by being elevated.
+- One request is elevated by itself with the header `x-elevate:
+  <nonce>.<proof>` beside the owner's session, never a key
+  (`api::routes::elevated::layer`, read by `state::who` as `Once`): how
+  `mw` does a dangerous command without leaving the terminal's session
+  elevated, and how the API suite's rig does (`Rig::sent`).
+- A route asks `require("elevated:erase")` as it asks any scope. A refusal
+  for a scope held back is its own kind (`ErrorKind::Elevate`, `403`,
+  `"kind": "elevate"`), in a sentence that says to confirm (your password,
+  or the command line's `elevate` in a terminal on this machine) and ask
+  again. A key or an agent is told it never holds it.
+
+### Never handed to a program
+
+- A key, an agent, a group with an agent in it, the bot's ceiling and a
+  list a table gives to agents (`takes: each`) never hold an `elevated:*`
+  scope: refused where it would be kept, by one rule
+  (`kernel::principal::refuse_kept`, asked by `Identity::issue_with`,
+  `Agents::said`, `groups` where a member is an agent, `Speaker::hold`,
+  `fields::may_set`), and stripped wherever a credential is read
+  (`at_rest`), so a row from anywhere holds nothing more. A key made with
+  no scopes said holds what its maker holds at rest.
+- What the runner applies with is at rest (`Engine::apply_once` and
+  `apply_again` call `Principal::for_later`, and
+  `runs::store::principal_text` writes it so; a comparison keeps what its
+  starter held at rest): an instance applied by somebody elevated runs with
+  what they hold at rest. A dangerous act is never something a blueprint
+  does.
+- A key that carries elevation (made inside one, named, expiring) is not
+  made: a key is a bearer token that leaves the person's hands (a script, a
+  log, another machine), and one that carried elevation would be an
+  elevation anybody holding it could use. A script on this machine is
+  elevated as its terminal is; a script elsewhere does nothing dangerous.
+- An agent's approved ask (`told::asks`) stays one change made as the agent
+  with every check asked of the approver: where the change takes an
+  `elevated:*` scope the approver is asked it as they approve (their
+  principal, elevated or not), and nothing of it outlives that write.
+
+### The record
+
+- Elevations are kept, with what was done in them, in two tables of the
+  factory's own (`people::elevated::STEP`): `elevations` (who, the session
+  by a short digest of its digest, how it was proved, what asked for it,
+  when it began, until when, how and when it ended) and `elevated_did`
+  (the elevation, when, the method, the path, the answer's status). Every
+  request made elevated is written down by the layer around every route
+  after it is answered: every change, and the first read of each path.
+  Nothing changes a row of either but filling in once how an elevation
+  ended, and nothing removes one: not a route, a command, a page, the
+  journal's housekeeping, *keep logs* days, or a channel removed for good.
+  A test reads the source for any statement that does
+  (`crates/api/tests/suite/elevated.rs`).
+- Events `identity.elevation.began` and `identity.elevation.ended` are heard
+  by the person they are about (`member:own:<actor>`); every change made
+  elevated, and so every dangerous act, is said as
+  `identity.elevation.did` (who, the method, the route as it is written,
+  the answer: never the address, which may name what `admin` may not
+  read), heard by `admin`, in the write that keeps it in the record; and
+  each act says
+  what it always said besides (`identity.given`, `identity.group.*`,
+  `project.trusted`, `trash.gone`, ...).
+- The record is read by `GET /api/elevations`, by a person signed in and
+  never with a key (`all=true` takes `admin`; otherwise one's own),
+  `mw elevations`, and Settings, *Elevated access*, in the client: a plain
+  table, with the addresses asked at.
+- What the API can do to history: no route deletes or rewrites an event or
+  a record's history line. Events go only by the daemon's housekeeping
+  (older than 14 days once a journal keeps more than 50,000), the owner's
+  *keep logs* days (the runner's step detail, never how a run ended), and a
+  channel removed for good (its messages' events, so that a copy does not
+  carry what nobody can open).
+
+### What the client and the terminal show
+
+- `/api/me` says `elevation` (until when, how proved) or nothing, and the
+  principal's `held_back`. The client offers what `scopes` and `held_back`
+  cover together (`heldOnce` in `ui/src/elevate.ts`), so a dangerous action
+  is offered to whoever could do it once elevated.
+- A refusal of kind `elevate` is answered in one place (`call` in
+  `ui/src/api.ts`): *Confirm it's you* (`ui/src/views/elevated.tsx`), with
+  the password where the account has one and the terminal's code
+  otherwise, then the request once more. Closed, nothing is done.
+- While elevated, a quiet line over the side panel's foot, in neutral
+  colours (*Elevated · 8 min*, End), the palette's *End elevated access*,
+  and Profile's *Confirm it's you* to elevate before anything asks.
+- `mw` answers a refusal of kind `elevate` itself: where this terminal can
+  read the data folder of the factory it asks, the one request is sent
+  again with `x-elevate` and says so on standard error; else, at a
+  terminal, it asks for the password; else it prints the daemon's
+  sentence. `mw elevate`, `mw elevate <code>`, `mw elevate --end`,
+  `mw elevations`; `mw whoami` says how long is left.
+
+### Honest limits
+
+- **Whoever holds the machine is root.** Whoever can read the data folder
+  reads every table, message and kept secret, can elevate as the owner and
+  can change the record. Elevation keeps a session, a key, an agent and a
+  person's mistake from the dangerous acts; it does not keep the factory
+  from the machine.
+- **So is whatever runs unwalled as the user that runs the daemon**: an
+  agent whose wall is off (every agent on Windows and macOS, which hold no
+  wall), and a command that a `shell` step, a pipeline or a device runs,
+  which reads the data folder as its user can. Walling those commands is
+  its own card, after this one.
+- **Per-person encryption** of what is kept private (tables, kept channels,
+  drafts) is the later answer for hosted teams, where the machine's holder
+  is not the people whose things are kept. It is not built.
 
 ## Keys
 
@@ -389,6 +606,44 @@ with more authority than whoever asked for it.
   handler does with what it heard is its applier's to emit and is not
   checked.
 
+## Members of a project's environments
+
+- A project's environments, and each of them, may be kept to members
+  (`environments::members`; `docs/working/projects.md`). Open by default.
+  Kept, whoever is not a member is refused the page with a sentence and
+  does not find a kept environment at all (answered as missing, left out
+  of every list), and nothing is started under one for them, an agent's
+  turn under one does not start, and an agent's instance reads nothing of
+  it.
+- Whoever holds `environments:secrets` manages them: sees every one and
+  says who the members are, as they say its rules. Membership only keeps
+  things from people and agents and gives nobody more than their scopes,
+  so it is not `elevated:grant`, and the owner sees them by their role as
+  they read tables kept private (*Elevated access*, deliberately not on
+  the list).
+- Not kept: the events of a kept environment (`project.environment.*`)
+  name it, never with a value, to whoever may read the project, since what
+  decides who is told (`Journal::members_with`) answers for kept channels
+  alone.
+
+## Views kept to whoever made them, and drafts
+
+- A view of a table is shared or private (`typed::whose`). A private one is its owner's alone:
+  whoever asks is handed only the views they see, by every route that hands a table out
+  (`api::routes::views::seen`, `one`), a window of rows by a view they cannot see is refused as
+  missing, and what says one was saved, renamed or taken away takes being its owner
+  (`member:own:<actor>`), so nobody else hears even its name. Nobody's scope reaches another's
+  private view, `admin` and the factory's owner included, and an agent's actor is never an owner.
+  A name only somebody else's private view has is made free rather than refused. Something new
+  that hands a table out goes through `seen`.
+- What somebody changed of a shared view and keeps to themselves (`people::drafted`) is a row of
+  the factory's own, under their account, as their arrangement of the side panel is: handed to
+  them alone, heard by them alone (`drafted.kept`), kept for a person only (an agent or a device
+  keeps none). Keeping one takes reading the table; saving it for everybody takes what saving the
+  view takes. Private means private from the factory's other people, not from whoever runs the
+  machine: the data folder holds every view and draft.
+- API suite `ownviews.rs`.
+
 ## Secrets
 
 - The installation's secret (`<data>/installation.secret`) is in no
@@ -426,6 +681,16 @@ with more authority than whoever asked for it.
   (`/api/secrets?named=true`), read from agents' rows, services' specs and
   live instances' texts (`names_in` in `crates/api/src/routes/secrets.rs`).
   A new place a secret can be named is added there.
+- A saved request of the API (`requests`) names an environment's secret
+  as `{{name}}`; the daemon fills it into the request it hands its own
+  routes (`requests::sent`) and nowhere else. What came back, what was
+  sent, and the row of `responses` it is kept as write the value as its
+  name (`environments::filled::hidden`), and no event says it. Filling one
+  takes `secrets:use`; an agent is filled only with what is marked for
+  agents. A saved request never says `Authorization` or `Cookie`: it is
+  sent as whoever sends it or a key of theirs by its id, which only the
+  key's maker, signed in, or the key itself sends as (anybody else sends
+  as themselves), so no token is kept to send one.
 - Git at a remote as a key (`key` of `std/fleet`, passed to
   `std/lane-round`) is told, in this order, that it has no credential
   helper (`-c credential.helper=`, which shuts out the daemon user's own)
@@ -460,6 +725,9 @@ with more authority than whoever asked for it.
   cannot send a header, and counts with what its address carries beside
   the cookie (`by`, `shown` in `ui/src/api.ts`): a new address of that kind
   is made with `shown` and added to `state::shown`, and only if it reads.
+  A picture or a font the factory's own stylesheet names
+  (`/api/parts/style/file`) is one: the daemon writes the `by` the page
+  asked for the sheet with into each such address it makes (`kernel::sheet`).
   The cookie alone reads nothing. A cookie is sent to every port of the
   machine.
 - A page the browser opens at its address and then follows the links of
@@ -479,15 +747,54 @@ with more authority than whoever asked for it.
   as a link and never fetched (`ui/src/pictures.ts`).
 - The client's page fetches only from its own daemon
   (`served::client::CLIENT_POLICY`); something from another address is
-  fetched by the daemon and served, or not shown.
+  fetched by the daemon and served, or not shown. Besides the daemon it
+  may read (`connect-src`) only `blob:` and `data:`, which are already in
+  the page and reach nothing: the model viewer (`ui/src/model/drawing.ts`)
+  reads a picture a binary glTF holds as a `blob:` its loader made, and a
+  buffer or picture a glTF holds in its address as `data:`. Nothing else
+  was widened for it. The policy names no `script-src` or `worker-src`, so
+  the decoders of compressed glTF run as they are written to, each in a
+  worker made from a `blob:` of what was read and compiling WebAssembly
+  there: Draco's and Basis Universal's are served beside the client
+  (`/lib/draco/`, `/lib/basis/`, put there by `ui/build.mjs` from three's
+  own copies), meshopt's is built into the viewer's part, and none is ever
+  fetched from elsewhere. A glTF that names a file at an address elsewhere,
+  or out of the project, is refused before anything is read
+  (`ui/src/model/known.ts`), and the viewer's loaders hand any address it
+  did not find in the project nothing. A model is read as bytes from
+  `/raw` and drawn: nothing in it runs. Should a `script-src` ever be set,
+  it needs `'wasm-unsafe-eval'` and `worker-src blob:` for the decoders,
+  and `ui/scripts/models.mjs` fails on any refusal of the policy.
 - A library page is somebody's document and is sent with a policy that
   lets nothing in it run (`served::library::PAGE_POLICY`). Anything else
   served from a project's files needs the same thought.
+- A project's file handed over as it is (`GET /api/projects/{id}/raw`)
+  is the kind its name says (`kernel::brought::media_of`), `nosniff`, and
+  sandboxed, with one exception: a PDF is sent without `sandbox` (still
+  `default-src 'none'` and `frame-ancestors 'self'`), since the browser's
+  own viewer opens none that is sandboxed, and it is that viewer, apart
+  from the page's origin, that runs anything the PDF holds. A file
+  brought in (`POST /api/projects/{id}/files`) is named by the daemon and
+  never written over anything (`Projects::bring`); an SVG with script is
+  only ever a file there (`kernel::brought::holds_script`, the rule a
+  library written out uses too). What it is put in is asked as writing
+  any file of the project is, so a folder a table keeps private is not
+  written in by whoever may not read it (`crates/api/tests/suite/dropped.rs`).
 - A mockup's page runs scripts and is never served as one of the daemon's
   own pages: everything under a way in (`served::mockups`) is sent with
   `sandbox` in its policy and sources limited to that way in. A way in
   (`/mockups/in/<name>/`) is not a credential and must never become one:
   it reads one folder for a while, checked only by `Ways::leads`.
+- A project's page (`.html`) runs scripts the same way, under a way in
+  to its project's pages (`/pages/in/<name>/`, `served::pages`, the
+  machinery in `served::ways`), sent with the same policy. That way in is
+  its reader's: it holds who asked, every file read through it is asked
+  of `Projects::may_read_path` as them, and nothing hidden or in a folder
+  never listed (`kernel::walked::IGNORED_DIRS`) is served, as written or
+  as a link leads (`ways::listed`). One reader is never handed another's.
+  It is no credential either: tested in `crates/api/tests/suite/livepages.rs`
+  and, in a browser, by `ui/scripts/livepages.mjs` (the page's own
+  `fetch('/api/me')` is refused before it is sent).
 ## Devices and links
 
 - A device has no credential but the key it proves. Its link is a Noise
@@ -546,3 +853,15 @@ with more authority than whoever asked for it.
   only a folder it wrote (`.exported` lists it); `studio::site::put` never
   deletes anything not on that list, and a test that writes into an
   exported folder expects the next export to be refused.
+- A page's block of code (`ran`) runs as whoever asked, behind a wall
+  that reaches no network (`Shown::offline`: not the daemon either) and
+  shows neither the factory's data nor the home of whoever runs the
+  daemon; held to the system's limits of memory, the processor and a
+  file's size, and stopped by the daemon at its time. Running one takes
+  `extensions:<package>` of the package that says the runners, and
+  reading the page; a run is heard by whoever may read the page, or by
+  who ran it alone where its project keeps runs so (`code.ran`). Where no
+  wall can be held on Linux nothing runs; with none held at all a person
+  is asked once (`open`), and an agent is refused. The GPU's devices are
+  given only to a runner that says `gpu`, after the person allowed it
+  once. New ways of running somebody's code go through `ran`.

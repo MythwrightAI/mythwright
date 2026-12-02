@@ -77,6 +77,8 @@ async fn the_client_may_frame_only_what_this_daemon_serves() {
     let (rig, client) = rig_with_client("one").await;
     std::fs::create_dir_all(client.join("lib")).unwrap();
     std::fs::write(client.join("lib/chart.js"), "/* draws charts */").unwrap();
+    std::fs::create_dir_all(client.join("lib/draco")).unwrap();
+    std::fs::write(client.join("lib/draco/draco_decoder.wasm"), b"\0asm\x01\0\0\0").unwrap();
     let policy = async |path: &str| {
         let response = rig.client.get(format!("{}{path}", rig.url)).send().await.unwrap();
         let said = response
@@ -89,11 +91,18 @@ async fn the_client_may_frame_only_what_this_daemon_serves() {
     // else wrote is a request its reader's browser makes.
     let held = api::ui::CLIENT_POLICY;
     assert!(held.contains("frame-src 'self'") && held.contains("img-src 'self' data: blob:"), "{held}");
-    assert!(held.contains("connect-src 'self'"), "{held}");
+    // Besides the daemon, only what is in the page already: what it made
+    // (`blob:`) and what an address holds (`data:`), which reach nothing.
+    let connect = held.split(';').map(str::trim).find(|one| one.starts_with("connect-src")).unwrap();
+    assert_eq!(connect, "connect-src 'self' blob: data:", "{held}");
     assert_eq!(policy("/").await, (StatusCode::OK, Some(held.to_string())));
     assert_eq!(policy("/some/tab/of/the/client").await.1.as_deref(), Some(held));
     // What a view draws with is beside the client, for anyone: a view has nobody's session to ask with.
     assert_eq!(policy("/lib/chart.js").await, (StatusCode::OK, None));
+    // And what the model viewer decodes with, which it runs from there and from nowhere else.
+    let decoder = rig.client.get(format!("{}/lib/draco/draco_decoder.wasm", rig.url)).send().await.unwrap();
+    assert_eq!(decoder.status(), StatusCode::OK);
+    assert_eq!(decoder.headers()["content-type"], "application/wasm");
 }
 
 #[tokio::test]

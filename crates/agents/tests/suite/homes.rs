@@ -30,7 +30,14 @@ fn mira() -> Principal {
     let mut scopes: Vec<String> =
         kernel::principal::MEMBER_SCOPES.iter().map(|scope| scope.to_string()).collect();
     scopes.push("secrets:use".into());
-    Principal { kind: PrincipalKind::User, id: "mira".into(), name: "mira".into(), scopes, key: None }
+    Principal {
+        kind: PrincipalKind::User,
+        id: "mira".into(),
+        name: "mira".into(),
+        scopes,
+        key: None,
+        held_back: Vec::new(),
+    }
 }
 
 /// A channel kept to its members with `builder` in it: its id.

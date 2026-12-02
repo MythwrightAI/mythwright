@@ -40,10 +40,6 @@ pub const NAME: &str = "std/merge-train";
 pub const KEEPER: &str = "std/merge-train-keeper";
 pub const VERSION: &str = "1";
 
-/// How many times at most one train is gathered in one run: once, again
-/// for each card sent back, and again where `into` moved meanwhile.
-const ATTEMPTS: usize = 12;
-
 /// How many things a card's own instance hears at most while it waits on
 /// its train: what became of it, and each time somebody routed it.
 const HEARD: usize = 16;
@@ -298,9 +294,17 @@ impl Default for Keeper {
                 // A card moved out of its column by somebody while it waits.
                 hears("moved", "board.item.moved", json!({ "from": "${params.here}" })),
             ],
-            does: ["record.list", "place.gather", "place.forward", "place.clear", "board.add", "board.get"]
-                .map(str::to_string)
-                .to_vec(),
+            does: [
+                "record.list",
+                "place.gather",
+                "place.forward",
+                "place.clear",
+                "board.add",
+                "board.get",
+                "text.put",
+            ]
+            .map(str::to_string)
+            .to_vec(),
             ends: vec!["on".into()],
             one_at_a_time: true,
             ..Meta::default()
@@ -483,7 +487,7 @@ fn tried(plan: &mut Plan<'_>, merging: &Merging, tag: &str, group: &[String]) ->
     // train (keyed by what set the train off), so that a cancel heard while
     // they run cuts them off.
     let seq = plan.view.heard.get("seq").and_then(Value::as_u64).unwrap_or_default();
-    let gates = json!({
+    let mut gates = json!({
         "blueprint": behaviour::named(gating::NAME, gating::VERSION),
         "as": format!("gates-{seq}-{tag}"),
         "with": {
@@ -491,6 +495,9 @@ fn tried(plan: &mut Plan<'_>, merging: &Merging, tag: &str, group: &[String]) ->
             "cwd": text_at(&gathered, "/dir"), "cards": group.join(" "),
         },
     });
+    if merging.rerun_most != merging::RAN {
+        gates["with"]["runs"] = json!(merging.rerun_most);
+    }
     let ran = match plan.tried(&format!("gates-{tag}"), "call", gates)? {
         Ok(ran) if ran.get("error").is_none() => Ok(ran.clone()),
         Ok(ran) => Err(text_at(ran, "/error").to_string()),
@@ -550,7 +557,7 @@ fn train(plan: &mut Plan<'_>, merging: &Merging, now: Vec<Value>) -> Option<()> 
     // whole, so what is merged first is the same however they arrived.
     let mut group = ids(&riding);
     group.sort_by_key(|card| (card.len(), card.clone()));
-    for attempt in 1..=ATTEMPTS {
+    for attempt in 1..=merging.train_most {
         if group.is_empty() {
             break;
         }
@@ -567,10 +574,25 @@ fn train(plan: &mut Plan<'_>, merging: &Merging, now: Vec<Value>) -> Option<()> 
                 }
             }
             Tested::Failed(words) if merging.on_fail == "fix" => {
+                // The card's words, for the agent that takes it, in words a person may change.
+                let onto = merging.into.as_deref().unwrap_or("the project's branch");
+                let with = json!({ "cards": group.join(", "), "gates": merging.gates, "onto": onto, "words": words });
+                let put = |file: &str| json!({ "parts": [{ "from": file, "with": with }] });
+                let (title, body) = (format!("fix-title-{tag}"), format!("fix-body-{tag}"));
+                let told = vec![
+                    (title.clone(), "text.put", put("merge/train-fix-title.md")),
+                    (body.clone(), "text.put", put("merge/train-fix-body.md")),
+                ];
+                if !plan.all(told) {
+                    return None;
+                }
+                let said = |key: &str| {
+                    plan.view.done(key).and_then(|done| done.ended()).map(|out| text_at(out, "/text"))
+                };
                 let mut fix = json!({
                     "project": project,
-                    "title": format!("Put right what the train of {} breaks", group.join(", ")),
-                    "body": format!("`{}` fails on {} gathered onto {}:\n\n{words}", merging.gates, group.join(", "), merging.into.as_deref().unwrap_or("the project's branch")),
+                    "title": said(&title).unwrap_or_default(),
+                    "body": said(&body).unwrap_or_default(),
                     "fields": { "fixes": group },
                 });
                 // For the role `fixer` names: in the column of the stage
@@ -646,7 +668,11 @@ fn train(plan: &mut Plan<'_>, merging: &Merging, now: Vec<Value>) -> Option<()> 
         }
     }
     for card in std::mem::take(&mut group) {
-        let why = format!("{} was gathered {ATTEMPTS} times and never landed", name_of(merging));
+        let times = match merging.train_most {
+            1 => "once".to_string(),
+            most => format!("{most} times"),
+        };
+        let why = format!("{} was gathered {times} and never landed", name_of(merging));
         say(plan, "train.left", &card, "stuck", &why)?;
     }
     plan.needed("landed", "set", json!({ "riding": [] }))?;

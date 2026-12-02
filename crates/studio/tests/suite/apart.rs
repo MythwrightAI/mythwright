@@ -26,26 +26,30 @@ async fn told_apart(rig: &Rig) -> Vec<(String, Vec<(String, Option<String>)>)> {
         // Whoever makes a channel is in it under their own name: a row
         // of who is in one is named after its channel.
         "channel_members" => "(SELECT name FROM channels WHERE id = kept.channel)",
-        // So is what a channel keeps to hand.
-        "channel_docs" => "(SELECT name FROM channels WHERE id = kept.channel)",
+        // So is what a channel keeps to hand, and the tabs it pins.
+        "channel_docs" | "channel_pins" => "(SELECT name FROM channels WHERE id = kept.channel)",
         // So are its discussions, and what it offers of them.
         "discussing" | "discussions" => "(SELECT name FROM channels WHERE id = kept.channel)",
         "messages" => "kept.body",
         "attachments" => "kept.name",
-        "record_history" => "kept.record",
+        "record_history" | "record_earlier" => "kept.record",
         "sessions" => "kept.token",
         "invites" => "kept.code",
         // A choice of theme is the account's that made it.
         "themes_chosen" => "kept.account",
-        // So is how somebody arranged the side panel.
-        "arranged" => "kept.account",
-        "clocked" | "appearance" => "kept.account",
+        // So is how somebody arranged the side panel, and what they changed of a view.
+        "arranged" | "drafted" => "kept.account",
+        "clocked" | "appearance" | "keymaps" => "kept.account",
         "group_members" => "kept.actor",
+        // What was done while somebody was elevated, by the elevation.
+        "elevated_did" => "kept.elevation",
         // What somebody follows, and what changed in it, by who.
         "follows" | "follow_changes" => "kept.who",
         "workspace_channels" => "kept.channel",
         // What is in the Trash by what it was: a record of the project.
         "trash" => "kept.thing",
+        // Who looked at what, by the table looked at.
+        "page_views" => "kept.collection",
         _ => "kept.id",
     };
     let mut found = Vec::new();

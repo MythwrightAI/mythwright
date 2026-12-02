@@ -2,8 +2,8 @@
 // with the panel open beside the channel of a project whose board has the card: the card's own form, as
 // the drawer beside its board has it, every part the drawer draws there too (what it is called, what it
 // says, its labels, its column, whom it is given to, its day, what it comes after, its priority and what it
-// is part of; where it is and who added it; Delete and Save, under Details; Comments, with Say and Public,
-// and History, in the one row of tabs beside Details; what it offers to be pressed); nothing of it over anything else, outside the panel or scrolling sideways at the
+// is part of; where it is and who added it; Delete and Save, under Details; Stages, how it is worked;
+// Comments, with Say and Public, and History, in the one row of tabs beside Details; what it offers to be pressed); nothing of it over anything else, outside the panel or scrolling sideways at the
 // panel's usual width, dragged as narrow as it goes and on a phone; what was typed there kept while the
 // tab is away; saved, and the daemon holding what was saved; and somebody who may read the board and not
 // change a card shown each part and offered nothing to change it with.
@@ -13,8 +13,9 @@ import { taggedWhole } from './offered.mjs';
 /** What a card's tabs draw to be read and filled as they stand, each by what it is called, in order: the same list wherever it is drawn. */
 const shown = (tabs) =>
   tabs.evaluate((one) => {
-    const named = (el) => el.getAttribute('aria-label') || el.labels?.[0]?.textContent.trim().split('\n')[0].trim() || el.textContent.trim();
-    const controls = [...one.querySelectorAll('input, select, textarea, button')].filter((el) => el.getClientRects().length > 0 && !el.closest('.card-cost')).map((el) => `${el.tagName.toLowerCase()}:${named(el)}`);
+    // A tab by its name, without how many it holds, which follows what each has read so far.
+    const named = (el) => el.getAttribute('aria-label') || el.dataset.name || el.labels?.[0]?.textContent.trim().split('\n')[0].trim() || el.textContent.trim();
+    const controls = [...one.querySelectorAll('input, select, textarea, button, [contenteditable]')].filter((el) => el.getClientRects().length > 0 && !el.closest('.card-cost')).map((el) => `${el.tagName.toLowerCase()}:${named(el)}`);
     const said = [...one.querySelectorAll('.field-many > span, .journey')].filter((el) => el.getClientRects().length > 0).map((el) => (el.classList.contains('journey') ? 'history' : el.textContent.trim()));
     return { controls, said, where: [...one.querySelectorAll('p.faint')].some((p) => p.getClientRects().length > 0 && /^In \w+ · added .+ by /.test(p.textContent.trim())) };
   });
@@ -23,7 +24,9 @@ const shown = (tabs) =>
 const parts = async (on) => {
   const tabs = on.locator('.card-tabs');
   const tab = (name) => tabs.getByRole('tab', { name, exact: true });
-  const row = (await tabs.locator('[role="tablist"]').first().getByRole('tab').allInnerTexts()).map((one) => one.trim());
+  const row = (await tabs.locator('[role="tablist"]').first().getByRole('tab').allInnerTexts()).map((one) => one.trim().replace(/^(Comments|History|Members) \(\d+\)$/, '$1'));
+  // The card's details are written in a box that is loaded as the form is drawn, its tools above it.
+  await tabs.getByRole('textbox', { name: 'Details', exact: true }).waitFor();
   const details = await shown(tabs);
   await tab('Comments').click();
   await tabs.getByLabel('Say something on this card').waitFor();
@@ -99,8 +102,8 @@ export async function toolsCard({ page, out, expect, cli, url, until, title, sig
   await opened(panel);
   const here = await parts(panel);
   const { details, comments } = here;
-  expect(`one row of tabs, Details, Comments and History first, got ${JSON.stringify(here.row)}`, here.row.slice(0, 3).join('|') === 'Details|Comments|History');
-  for (const label of ['Title', 'Details', 'Column', 'Assigned to', 'Due', 'After', 'Priority', 'Part of']) expect(`the card's ${label} to be offered in the panel, got ${details.controls.join(' | ')}`, details.controls.some((one) => !one.startsWith('button:') && one.includes(`:${label}`)));
+  expect(`one row of tabs, Details, Stages, Comments, Members and History first, got ${JSON.stringify(here.row)}`, here.row.slice(0, 5).join('|') === 'Details|Stages|Comments|Members|History');
+  for (const label of ['Title', 'Details', 'Column', 'Assigned to', 'Due', 'Waits on', 'Fixes', 'Priority', 'Part of']) expect(`the card's ${label} to be offered in the panel, got ${details.controls.join(' | ')}`, details.controls.some((one) => !one.startsWith('button:') && one.includes(`:${label}`)));
   expect(`its labels, Delete and Save under Details, got ${JSON.stringify(details)}`, details.said.includes('Labels') && details.controls.includes('button:Delete') && details.controls.includes('button:Save') && details.where);
   expect(`what was said, Say and Public under Comments, got ${JSON.stringify(comments)}`, comments.said.includes('history') && comments.controls.includes('textarea:Say something on this card') && comments.controls.includes('input:Public'));
   // And the drawer beside its board draws the same parts.
@@ -146,7 +149,7 @@ export async function toolsCard({ page, out, expect, cli, url, until, title, sig
   await page.locator('.tabs').getByRole('tab', { name: /riverside-workshop-annex$/ }).first().click();
   await toolsAtRest(page).waitFor();
   await form.getByLabel('Title', { exact: true }).waitFor();
-  const kept = [await form.getByLabel('Title', { exact: true }).inputValue(), await form.getByLabel('Details', { exact: true }).inputValue(), await form.getByLabel(/^Priority/).inputValue()];
+  const kept = [await form.getByLabel('Title', { exact: true }).inputValue(), (await form.getByLabel('Details', { exact: true }).textContent()).trim(), await form.getByLabel(/^Priority/).inputValue()];
   expect(`what was typed in the card's form to be kept while the tab was away, got ${JSON.stringify(kept)}`, kept.join('|') === `${was}, level|Two brackets and a spirit level.|high`);
   await form.getByRole('button', { name: 'Save', exact: true }).click();
   await panel.locator('.context-row', { hasText: `${was}, level` }).waitFor();
@@ -193,6 +196,8 @@ export async function toolsCard({ page, out, expect, cli, url, until, title, sig
   const read = theirs.locator('form.card-form');
   const closed = await read.evaluate((one) => [...one.querySelectorAll('input, select, textarea')].filter((el) => !el.closest('.card-cost')).map((el) => [el.getAttribute('aria-label') || el.labels?.[0]?.textContent.trim().split('\n')[0], el.matches(':disabled')]));
   expect(`each part shown and closed to somebody who may not change a card, got ${JSON.stringify(closed)}`, closed.length >= 8 && closed.every(([, off]) => off));
+  // The card's details, written in as a document is, are shown and cannot be written in.
+  expect('the details shown and closed to them', (await read.getByLabel('Details', { exact: true }).getAttribute('contenteditable')) === 'false');
   expect(`what it is called shown to them, got ${await read.getByLabel('Title', { exact: true }).inputValue()}`, (await read.getByLabel('Title', { exact: true }).inputValue()) === `${was}, level`);
   const offered = await read.getByRole('button').allInnerTexts();
   expect(`nothing to change it with offered to them (no Save, Delete or Say), got ${offered.join(' | ')}`, !offered.some((one) => ['Save', 'Delete', 'Say', 'Send back'].includes(one.trim())));

@@ -35,6 +35,36 @@ export interface Handing {
   close(): void;
   /** Begins a comment on the document, saying which block it is about. Where there is none, the document takes no comments. */
   comment?: (begun: (draft: string) => string) => void;
+  /** What a heading's or a diagram's menu does with visuals, where the page asks agents for them: whether one is known for that part, showing it, and asking for a simulation of it. */
+  visual?: {
+    knows(part: Part): boolean;
+    see(part: Part): void;
+    simulate(part: Part): void;
+  };
+}
+
+/** A part of a document a visual may be of: the heading of its section, and its words (the section under a heading, or a diagram's text). */
+export interface Part {
+  heading: string;
+  passage: string;
+}
+
+/** The part the block at `index` stands for: under a heading, its section to the next heading as great; a diagram, its text, under the heading before it. */
+export function partOf(doc: Node, index: number): Part {
+  const node = doc.child(index);
+  if (node.type.name === 'heading') {
+    const level = Number(node.attrs.level);
+    const words: string[] = [];
+    for (let at = index + 1; at < doc.childCount; at++) {
+      const next = doc.child(at);
+      if (next.type.name === 'heading' && Number(next.attrs.level) <= level) break;
+      words.push(next.textContent);
+    }
+    return { heading: node.textContent, passage: words.filter(Boolean).join('\n\n') };
+  }
+  let heading = '';
+  for (let at = index - 1; at >= 0 && !heading; at--) if (doc.child(at).type.name === 'heading') heading = doc.child(at).textContent;
+  return { heading, passage: node.textContent };
 }
 
 const carriedKey = new PluginKey<number | null>('carried');
@@ -282,6 +312,12 @@ export function blockHandle(host: HTMLElement, handing: Handing): Plugin {
         hide();
         handing.comment?.((draft) => commentOn(words, draft));
         return;
+      } else if (line.act === 'see' || line.act === 'simulate') {
+        const part = partOf(v.state.doc, index);
+        hide();
+        if (line.act === 'see') handing.visual?.see(part);
+        else handing.visual?.simulate(part);
+        return;
       }
     }
     v.focus();
@@ -292,7 +328,9 @@ export function blockHandle(host: HTMLElement, handing: Handing): Plugin {
     if (!v) return;
     show(index);
     const node = v.state.doc.child(index);
-    const lines = linesOf({ kind: kindOf({ type: node.type.name, level: node.attrs.level }), at: index, of: v.state.doc.childCount, comments: Boolean(handing.comment) });
+    const visual = handing.visual;
+    const visuals = visual ? { known: visual.knows(partOf(v.state.doc, index)) } : undefined;
+    const lines = linesOf({ kind: kindOf({ type: node.type.name, level: node.attrs.level }), at: index, of: v.state.doc.childCount, comments: Boolean(handing.comment), visuals });
     handing.menu(grip, lines, chose(index));
   };
 

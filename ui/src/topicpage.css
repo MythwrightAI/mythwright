@@ -1,11 +1,10 @@
 /* A forum's topic as a page of its own (views/topicpage.tsx): its head, its summary in a band at its top, the
    reply that answered it, its post written as blocks and its replies as a tree, each part in one column a reader's width
-   with the room at its sides the head's. A topic that is an article has two tabs under its head, Article and Talk, each
-   a panel of those parts (`.topic-parts`); a thread draws them on the page itself. */
+   with the room at its sides the head's. A topic that is an article is its article alone, its replies in its drawer's
+   Comments (`.topic-drawer`); a thread draws them on the page itself. */
 .topic-page { min-height: 0; overflow-y: auto; padding-bottom: 32px; }
 .topic-page-head { align-items: baseline; }
 .topic-page-title { min-width: 0; overflow-wrap: anywhere; }
-.topic-page-where { font-size: calc(13px * var(--size)); overflow-wrap: anywhere; }
 .topic-status { padding: 1px 8px; border: 1px solid var(--line-strong); border-radius: calc(10px * var(--round)); font-size: calc(12px * var(--size)); color: var(--dim); white-space: nowrap; }
 .topic-status.is-answered { border-color: color-mix(in srgb, var(--accent) 60%, transparent); color: var(--text); }
 .topic-status.is-closed { color: var(--faint); }
@@ -28,7 +27,7 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-doc .writer .ProseMirror { min-height: 3.4em; }
 .topic-post .topic-doc .writer .ProseMirror { min-height: 6em; }
 .topic-doc-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; min-height: calc(28px * var(--tall)); font-size: calc(12.5px * var(--size)); }
-.topic-doc-read { font-size: calc(15px * var(--size)); line-height: 1.55; overflow-wrap: anywhere; }
+.topic-doc-read { position: relative; font-size: calc(15px * var(--size)); line-height: 1.55; overflow-wrap: anywhere; }
 .topic-doc-empty { margin: 0; font-size: calc(13px * var(--size)); }
 /* The replies: each under the one it answers, a line down from it to what answers it. */
 .topic-replies, .topic-replies-under { list-style: none; margin: 0; padding: 0; min-width: 0; }
@@ -40,6 +39,14 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-reply-who { overflow-wrap: anywhere; }
 .topic-reply-head time { font-size: calc(12px * var(--size)); }
 .topic-answered-mark { color: var(--accent); font-size: calc(12px * var(--size)); }
+/* A chain begun on a few words of the article quotes them; pressed, the page is brought to them (`topicwords.tsx`). */
+.topic-reply .topic-reply-on { display: block; max-width: 100%; margin: 4px 0 2px; padding: 0 0 0 8px; border: 0; border-left: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); border-radius: 0; color: var(--dim); font-size: calc(13px * var(--size)); text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.topic-reply-on q { quotes: '“' '”'; }
+.topic-reply button.topic-reply-on:hover { color: var(--text); background: transparent; }
+.topic-reply .topic-reply-on.gone { border-left-color: var(--line-strong); }
+.topic-reply.resolved .topic-reply-on { border-left-color: var(--line-strong); }
+.topic-resolved-mark { color: var(--faint); font-size: calc(12px * var(--size)); }
+.topic-words-aside { margin-bottom: calc(12px * var(--density)); }
 .topic-reply-words { margin-top: 2px; font-size: calc(14px * var(--size)); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .topic-reply-acts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
 .topic-reply-acts button, .topic-reply-more { height: calc(24px * var(--tall)); padding: 0 6px; font-size: calc(12px * var(--size)); color: var(--dim); }
@@ -57,7 +64,7 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-path-page { color: var(--dim); text-decoration: none; overflow-wrap: anywhere; min-width: 0; }
 .topic-path-page:hover, .topic-path-page:focus-visible { color: var(--text); text-decoration: underline; }
 .topic-path-fold { height: calc(22px * var(--tall)); padding: 0 6px; color: var(--dim); }
-.topic-path + .topic-page-head { padding-top: calc(6px * var(--density)); }
+.topic-top + .topic-page-head { padding-top: calc(6px * var(--density)); }
 /* The field is as wide as what is written in it, so that how the page stands follows its title as the words do, and wraps
    as a long title does; its words stand where the title's would, the room about them drawn into the head's gutter. */
 .topic-title-form { display: flex; flex-direction: column; flex: 0 1 auto; min-width: 0; max-width: calc(100% + 7px); margin-left: -7px; }
@@ -78,12 +85,26 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-pages-status { flex: none; font-size: calc(12px * var(--size)); }
 .topic-new-page { margin-top: 4px; height: calc(28px * var(--tall)); padding: 0 8px; font-size: calc(13px * var(--size)); color: var(--dim); }
 .topic-reply.asked > .topic-reply-body { padding: 6px 10px; border: 1px solid var(--accent); border-radius: calc(8px * var(--round)); background: var(--bg1); }
-/* Article and Talk, on the head's last line, ruled under as a page's tabs are; Talk's count faint beside it. */
-.topic-tabs { margin-top: calc(4px * var(--density)); }
-.topic-tab-count { font-weight: 400; }
+/* The drawer of a topic's page (views/topicdrawer.tsx): its tabs as a card's, and under them its details as a list of
+   what each is beside what it is called, or its replies or its revisions in the drawer's width, with no room at their
+   sides but the drawer's own. */
+.topic-drawer { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.topic-drawer .topic-parts > section, .topic-drawer .topic-history { max-width: none; margin: 0 0 calc(14px * var(--density)); padding: 0; }
+.topic-details-list { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: calc(8px * var(--density)) 14px; margin: 0; min-width: 0; }
+.topic-details-list dt { color: var(--dim); font-size: calc(12px * var(--size)); }
+.topic-details-list dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; min-width: 0; font-size: calc(13.5px * var(--size)); overflow-wrap: anywhere; }
+.topic-details-move { height: calc(24px * var(--tall)); padding: 0 6px; font-size: calc(12.5px * var(--size)); color: var(--dim); }
+.topic-drawer-open { align-self: center; }
 /* The article's column, a reader's width, with room at its left for its contents and at its right for boxes beside it,
    each where the page hands one: on a narrow page those go above and under it. */
-.topic-article { display: flex; flex-wrap: wrap; align-items: flex-start; min-width: 0; }
+.topic-article { position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; min-width: 0; }
+/* The cards of what was said on its words, beside their words in the margin at its right (views/topicmargin.tsx): placed
+   by the page, each hidden until it is. */
+.topic-margin { position: absolute; top: 0; left: 0; width: 100%; height: 0; }
+.topic-margin-card { position: absolute; top: 0; z-index: 3; visibility: hidden; }
+.topic-margin-card:not(.active) { cursor: pointer; }
+.topic-margin-card:not(.active) .words-thread { box-shadow: none; }
+.topic-margin-card.active .words-thread { border-color: color-mix(in srgb, var(--accent) 55%, var(--line-strong)); }
 .topic-article-main { flex: 1 1 0; min-width: min(100%, 20em); max-width: calc(var(--column) + 40px); }
 .topic-article-contents, .topic-article-boxes { flex: none; min-width: 0; max-width: 100%; box-sizing: border-box; padding: 0 20px; }
 .topic-doc-remove { height: calc(26px * var(--tall)); padding: 0 8px; color: var(--dim); }
@@ -92,7 +113,7 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 @media (max-width: 760px) {
   .topic-page > section, .topic-parts > section { padding: 0 12px; }
   .topic-article-main { max-width: none; }
-  .topic-path { padding: calc(10px * var(--density)) 12px 0; }
+  .topic-top { padding: calc(10px * var(--density)) 12px 0; }
   .topic-path-page, .topic-pages-line, .topic-new-page, .topic-path-fold { min-height: calc(40px * var(--tall)); }
   .topic-path-page { display: inline-flex; align-items: center; }
   .topic-reply-acts button, .topic-reply-more { min-height: calc(40px * var(--tall)); }
@@ -107,3 +128,42 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-linked-fold .faint { font-size: calc(12px * var(--size)); }
 .topic-linked-series .topic-pages-list { padding-left: calc(18px * var(--density)); }
 @media (max-width: 760px) { .topic-linked-fold { min-height: calc(40px * var(--tall)); } }
+/* A topic's page is written in place (views/topicheld.tsx): while a document has the keyboard the head stays in sight as the
+   page scrolls, with the tools on a line under it, its height said as `--held-head` to what else stays in sight (the
+   Contents column, the editor's headings scrolled to, the bar over words chosen). How saving stands is said small at the
+   head, and nothing moves as it is said. */
+.topic-page-head:has(> .topic-editing-tools) { padding-bottom: calc(6px * var(--density)); border-bottom: 1px solid transparent; }
+.topic-page-head.is-writing { position: sticky; top: var(--top-row, 0px); z-index: 4; border-bottom-color: var(--line); background: var(--bg0); }
+.topic-top { display: flex; align-items: center; gap: 4px 12px; padding: calc(8px * var(--density)) 20px 0; min-height: calc(30px * var(--tall)); }
+/* The top row (where it is, and what the page offers) stays in sight as the page scrolls; a cover under it scrolls away.
+   Its height is said as `--top-row` on the page (views/topicpage.tsx), and what else stays in sight stands under it. */
+.topic-top { position: sticky; top: 0; z-index: 5; background: var(--bg0); padding-bottom: calc(6px * var(--density)); }
+.topic-top > .topic-path { padding: 0; flex: 1 1 auto; }
+.topic-head-acts { display: flex; align-items: center; gap: calc(4px * var(--density)); margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
+.topic-saved { align-self: center; min-width: 5.5em; font-size: calc(12px * var(--size)); color: var(--faint); white-space: nowrap; text-align: right; }
+.topic-saved[data-said="Not saved"] { color: var(--bad); }
+.topic-editing-tools { display: flex; flex: 1 0 100%; min-width: 0; margin-top: -4px; }
+/* Over the article's reading column, its edges the column's text's and its buttons in its middle (`useOverColumn` in
+   views/topicheld.tsx, which measures where the column is): not over its Contents, however the page stands. */
+.topic-editing-tools.over-column { flex: 1 1 100%; justify-content: center; margin-left: var(--over-left); margin-right: var(--over-right); }
+/* Its line is kept while no document has the keyboard, and shown as one has it: nothing under it moves as it comes. */
+.topic-page-head:not(.is-writing) > .topic-editing-tools { visibility: hidden; }
+/* The drawer lies over the right of the workbench, its head too: while it is open, the head's tools are left in the part
+   of it the drawer leaves in sight. */
+@media (min-width: 761px) {
+  .main:has(> aside.drawer) .topic-page-head.is-writing { padding-right: min(calc(var(--drawer-width, 400px) + 30px), 60%); }
+}
+/* Where a save and a change made elsewhere changed the same lines differently (views/topicchoose.tsx): over the document,
+   each such place with both sides, a side chosen by a press on it. */
+.topic-choose { display: grid; gap: calc(10px * var(--density)); margin: 0 0 calc(12px * var(--density)); padding: 10px 12px; border: 1px solid color-mix(in srgb, var(--bad) 45%, var(--line)); border-radius: calc(8px * var(--round)); background: var(--bg1); font-size: calc(13px * var(--size)); }
+.topic-choose-says { margin: 0; overflow-wrap: anywhere; }
+.topic-choose-place { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16em), 1fr)); gap: 8px; min-width: 0; }
+.topic-choose-side { display: grid; gap: 4px; align-content: start; height: auto; min-width: 0; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: calc(6px * var(--round)); background: var(--bg0); color: var(--text); text-align: left; white-space: normal; }
+.topic-choose-side[aria-checked="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.topic-choose-side > .faint { font-size: calc(11.5px * var(--size)); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.topic-choose-side > pre { margin: 0; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+.topic-choose-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+/* Comment at the end of the tools of what is being written (views/topicheld.tsx): on the words chosen, or on the page. */
+.topic-editing-tools > .format-rule { flex: none; width: 1px; align-self: stretch; margin: 6px 6px; background: var(--line); }
+.topic-comment-tool { display: inline-flex; flex: none; align-items: center; gap: 6px; height: calc(30px * var(--tall)); padding: 0 8px; color: var(--dim); font-size: calc(12.5px * var(--size)); }
+.topic-comment-tool:hover { color: var(--text); }

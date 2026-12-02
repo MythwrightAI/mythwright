@@ -11,7 +11,8 @@
 //
 // The same agent has the card throughout, in one conversation, and is told
 // when the card's words are changed, when something is said on it, and
-// when it is sent back to this column with what was wrong: so many times
+// when it is sent back to this column with what was wrong (a move said late
+// as the daemon came back is the card coming, and no sending back: 7): so many times
 // and no more (`rounds`), after which the card is left for a person. Moved
 // out of the column, the card is somebody else's, and this ends. Who has
 // the card and whether it may be put to them again is `agent.round`'s.
@@ -23,7 +24,7 @@
 
 var meta = {
   name: "std/proposal",
-  version: 6,
+  version: 7,
   takes: [
     { name: "project", kind: "text", sentence: "The project it works in." },
     { name: "item", kind: "text", sentence: "The card's id." },
@@ -81,6 +82,15 @@ var meta = {
         heard: { topic: "board.item.moved", data: { to: "ready" } }, done: [],
       },
       answer: { do: [{ key: "gone", do: "stop", with: {}, must: true }] },
+    },
+    {
+      name: "a move into its column said late is the card coming, which began it, and no sending back",
+      view: {
+        about: { project: "shop", item: "shop-1", from: "draft", channel: "c1" },
+        kept: { begun: true, open: true, rounds: 1, next: "a1", whom: "a1" }, by: "moved",
+        heard: { topic: "board.item.moved", seq: 9, data: { from: "done", to: "draft", late: true } }, done: [],
+      },
+      answer: { end: "on" },
     },
     {
       name: "a card gone round as often as it may is left for a person",
@@ -195,6 +205,10 @@ function truthy(value) {
 function moved(s, about, state, heard) {
   var data = heard.data || {};
   var here = data.to == about.from;
+  // Said late, as the daemon came back, a move into the column is the card
+  // coming: what began this, when the stage looked at its column before the
+  // move was said (card 629). A card sent back is said as it is moved.
+  if (here && truthy(data.late)) return;
   if (!here) s.need("gone", "stop", {});
   if (s.when("round", here && state.rounds > 0 && truthy(state.open))) {
     round(s, about, state, heard, { agent: state.next, why: "back", note: or(data.note, "") }, false);

@@ -41,24 +41,25 @@ test('a table is headed by its name, and opened by its name as it is kept', () =
   assert.deepEqual(besideLines([{ table: table('open-questions'), rows: [] }])[1], { label: 'Open questions', hint: 'no open-questions yet', does: 'open-questions' });
 });
 
-test('a board\'s tools are four lines in one order, each with its word on what it does: at the end of its line, or under it where the name is long', () => {
-  assert.deepEqual(boardLines(['backlog', 'ready', 'doing', 'review', 'done'], 'Board'), [
+test('a board\'s tools are three lines in one order, each with its word on what it does: at the end of its line, or under it where the name is long', () => {
+  assert.deepEqual(boardLines(['backlog', 'ready', 'doing', 'review', 'done']), [
     { label: 'Add a card', hint: 'to backlog', does: 'card' },
     { label: 'Add a column', hint: 'after done', does: 'column' },
     { label: 'Arrange the columns', note: 'Change their order, or take one away.', does: 'arrange' },
-    { label: 'Layout', hint: 'Board', does: 'layout' },
   ]);
-  // How the view is laid out is said as it is now.
-  assert.equal(boardLines(['todo'], 'Table')[3]!.hint, 'Table');
 });
 
 test('a board with one column adds a card to it and a column after it; one with none says of none', () => {
-  const one = boardLines(['todo'], 'Board');
+  const one = boardLines(['todo']);
   assert.deepEqual([one[0]!.hint, one[1]!.hint], ['to todo', 'after todo']);
   const none = boardLines([]);
-  assert.deepEqual(none.map((line) => line.hint), [undefined, undefined, undefined, undefined]);
+  assert.deepEqual(none.map((line) => line.hint), [undefined, undefined, undefined]);
   // What is said under a line is said whatever columns there are, and of no other line.
-  assert.deepEqual(none.map((line) => line.note), [undefined, undefined, 'Change their order, or take one away.', undefined]);
+  assert.deepEqual(none.map((line) => line.note), [undefined, undefined, 'Change their order, or take one away.']);
   // Every line is still there, and each does what it did.
-  assert.deepEqual(none.map((line) => line.does), ['card', 'column', 'arrange', 'layout']);
+  assert.deepEqual(none.map((line) => line.does), ['card', 'column', 'arrange']);
+});
+
+test("a board's Settings are no line of its tools: they are the Settings tab of its panel", () => {
+  assert.ok(boardLines(['todo']).every((line) => !/Settings/.test(line.label)));
 });

@@ -1,0 +1,1 @@
+from what the factory says of it and the standing instructions it was given. A change made here is written over at its next turn: its standing instructions are changed where the agent is (its row, the Tools panel).

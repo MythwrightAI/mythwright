@@ -4,13 +4,19 @@
 //! with what was said on each, and the documents of every library, which
 //! are files of a project's folder and found as documents.
 //!
-//! Whoever may read what is found is not decided here: a hit says which
-//! table it is of (`link.at`, `link.table`), and whoever hands it to
-//! somebody asks that table, as every other way of reading a row does.
+//! Who may read what is found is asked of whoever keeps the tables
+//! ([`Rows::may_read`]), a table at a time, as every other way of reading
+//! a row asks it.
 
-use serde_json::{Value, json};
+use std::collections::HashMap;
+use std::sync::Arc;
 
-use crate::{Asked, Doc};
+use kernel::{Event, Principal};
+use serde_json::{Map, Value, json};
+
+use crate::index::{Entry, Gone};
+use crate::sources::{Changes, Pending, Source, by, text};
+use crate::{Asked, Hit, Kept};
 
 /// Something said on a topic.
 #[derive(Clone, Debug)]
@@ -40,6 +46,11 @@ pub struct Row {
     pub replies: Vec<Reply>,
     /// When it was last changed: what tells the index it is to be read again.
     pub updated: i64,
+    /// Its fields that are not words (a choice, a number, a day), by name,
+    /// to hold a search to.
+    pub fields: Map<String, Value>,
+    /// Who made it, as an actor.
+    pub created_by: String,
 }
 
 /// A library: the folder of a project whose Markdown files are its documents.
@@ -73,6 +84,8 @@ pub trait Rows: Send + Sync {
     /// a page of a wiki (what each is under is said of each): without what
     /// was said on any. Nothing where it is not one the index holds.
     fn row<'a>(&'a self, id: &'a str) -> Asked<'a, Vec<Row>>;
+    /// Whether `who` may read the rows of the table `table` kept at `at`.
+    fn may_read<'a>(&'a self, at: &'a str, table: &'a str, who: &'a Principal) -> Asked<'a, bool>;
 }
 
 pub(crate) fn row_ref(id: &str) -> String {
@@ -87,37 +100,51 @@ fn kind(row: &Row) -> &'static str {
     if row.topic { "topic" } else { "record" }
 }
 
-pub(crate) fn row_doc(row: &Row) -> Doc {
-    Doc {
+fn fields(row: &Row) -> Map<String, Value> {
+    let mut fields = row.fields.clone();
+    fields.insert("table".into(), json!(row.table));
+    fields
+}
+
+pub(crate) fn row_entry(row: &Row) -> Entry {
+    Entry {
         reference: row_ref(&row.id),
         // Where it is goes with when it changed: a page whose wiki was
         // called something else is written again.
         stamp: format!("{}:{}", row.updated, row.place),
-        kind: kind(row),
+        kind: kind(row).into(),
         project: row.project.clone(),
         title: row.title.clone(),
-        body: row.text.clone(),
+        // Its words as they read: a colour it is written in is no word of it.
+        body: kernel::inked::unmarked(&row.text).into_owned(),
         link: link(row),
+        by: by(&row.created_by, ""),
+        fields: fields(row),
+        updated: row.updated,
+        ..Entry::default()
     }
 }
 
-pub(crate) fn reply_doc(row: &Row, reply: &Reply) -> Doc {
+pub(crate) fn reply_entry(row: &Row, reply: &Reply) -> Entry {
     let mut link = link(row);
     link["reply"] = json!(reply.seq);
-    Doc {
+    Entry {
         reference: format!("{}/r{}", row_ref(&row.id), reply.seq),
         stamp: reply.seq.to_string(),
-        kind: kind(row),
+        kind: kind(row).into(),
         project: row.project.clone(),
         title: row.title.clone(),
         body: reply.body.clone(),
         link,
+        fields: fields(row),
+        updated: row.updated,
+        ..Entry::default()
     }
 }
 
 /// A document of a library: called by the heading it begins with, or by
 /// its file's name where it begins with none.
-pub(crate) fn document_doc(library: &Library, path: &str, stamp: String, text: String) -> Doc {
+pub(crate) fn document_entry(library: &Library, path: &str, stamp: String, text: String) -> Entry {
     let parts = pages::document::parts(&text);
     let name = pages::document::stem(path);
     let within = path.strip_prefix(&library.folder).unwrap_or(path).trim_start_matches('/');
@@ -126,13 +153,123 @@ pub(crate) fn document_doc(library: &Library, path: &str, stamp: String, text: S
         Some(folders) => format!("{} › {folders}", library.name),
         None => library.name.clone(),
     };
-    Doc {
-        reference: crate::file_ref(&library.project, path),
+    Entry {
+        reference: crate::files::file_ref(&library.project, path),
         stamp,
-        kind: "document",
+        kind: "document".into(),
         project: Some(library.project.clone()),
-        title: parts.heading.unwrap_or_else(|| name.to_string()),
-        body: text,
+        title: parts
+            .heading
+            .map_or_else(|| name.to_string(), |heading| kernel::inked::unmarked(&heading).into_owned()),
+        body: kernel::inked::unmarked(&text).into_owned(),
         link: json!({ "path": path, "library": library.name, "where": place }),
+        fields: crate::fts::fields([("path".into(), json!(path)), ("library".into(), json!(library.name))]),
+        ..Entry::default()
+    }
+}
+
+/// Every table's rows as a source, the topics among them with what was
+/// said on each.
+pub(crate) struct Tables {
+    pub(crate) kept: Arc<Kept>,
+}
+
+const HEARS: &[&str] = &[
+    "record.created",
+    "record.updated",
+    "record.removed",
+    "record.commented",
+    "topic.moved",
+    "topic.placed",
+];
+
+impl Tables {
+    /// A row as it is now, with the pages under it: nothing where there is
+    /// nobody to read it or it is none the index holds.
+    async fn read(&self, id: &str) -> Vec<Row> {
+        let Some(rows) = self.kept.rows() else { return Vec::new() };
+        rows.row(id).await.unwrap_or_default()
+    }
+}
+
+impl Source for Tables {
+    fn name(&self) -> &'static str {
+        "rows"
+    }
+
+    fn holds(&self, kind: &str) -> bool {
+        matches!(kind, "record" | "topic")
+    }
+
+    fn prefix(&self) -> &'static str {
+        "row:"
+    }
+
+    fn hears(&self) -> &'static [&'static str] {
+        HEARS
+    }
+
+    fn everything(&self) -> Asked<'_, Vec<Pending>> {
+        Box::pin(async move {
+            let Some(rows) = self.kept.rows() else { return Ok(Vec::new()) };
+            let mut all = Vec::new();
+            for row in rows.rows().await? {
+                all.extend(row.replies.iter().map(|reply| Pending::ready(reply_entry(&row, reply))));
+                all.push(Pending::ready(row_entry(&row)));
+            }
+            Ok(all)
+        })
+    }
+
+    fn heard<'a>(&'a self, event: &'a Event) -> Asked<'a, Changes> {
+        Box::pin(async move {
+            let rows = |read: Vec<Row>| {
+                Changes::put(read.iter().map(|row| Pending::ready(row_entry(row))).collect())
+            };
+            Ok(match event.topic.as_str() {
+                "record.removed" => {
+                    let row = row_ref(&text(event, "id"));
+                    Changes::gone(vec![Gone::Under(format!("{row}/")), Gone::One(row)])
+                }
+                "record.created" | "record.updated" => rows(self.read(&text(event, "id")).await),
+                "topic.moved" | "topic.placed" => rows(self.read(&text(event, "record")).await),
+                "record.commented" => {
+                    // Said on a topic: found as what was said there, from what
+                    // the event says, as the topic's history may not have it yet.
+                    let read = self.read(&text(event, "id")).await;
+                    let Some(row) = read.first().filter(|row| row.topic) else { return Ok(rows(read)) };
+                    let reply = Reply { seq: event.seq, body: text(event, "body") };
+                    let mut changes = rows(read.clone());
+                    changes.put.push(Pending::ready(reply_entry(row, &reply)));
+                    changes
+                }
+                _ => Changes::default(),
+            })
+        })
+    }
+
+    fn readable<'a>(&'a self, who: &'a Principal, hits: &'a [Hit]) -> Asked<'a, Vec<bool>> {
+        Box::pin(async move {
+            let Some(rows) = self.kept.rows().filter(|_| who.can("records:read")) else {
+                return Ok(vec![false; hits.len()]);
+            };
+            let mut tables: HashMap<(String, String), bool> = HashMap::new();
+            let mut may = Vec::with_capacity(hits.len());
+            for hit in hits {
+                let said =
+                    |key: &str| hit.link.get(key).and_then(Value::as_str).unwrap_or_default().to_string();
+                let table = (said("at"), said("table"));
+                let reads = match tables.get(&table) {
+                    Some(reads) => *reads,
+                    None => {
+                        let reads = rows.may_read(&table.0, &table.1, who).await.unwrap_or(false);
+                        tables.insert(table, reads);
+                        reads
+                    }
+                };
+                may.push(reads);
+            }
+            Ok(may)
+        })
     }
 }

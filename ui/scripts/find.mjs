@@ -18,7 +18,8 @@ import { saysWhere } from './where.ts';
 
 /** Turns the side panel to a view on the rail, unless it is showing already: Resources with what it has read unfolded, as everything there starts folded (`folded.mjs`). */
 async function side(page, name) {
-  const button = page.getByRole('button', { name, exact: true });
+  // The rail's: the Resources panel has lines called Channels and Settings too.
+  const button = page.locator('.rail').getByRole('button', { name, exact: true });
   if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
   if (name === 'Resources') await unfoldAll(page);
 }
@@ -62,7 +63,7 @@ const times = (text, words, { exact = false, whole = false } = {}) => {
 await mkdir(out, { recursive: true });
 for (const dir of [data, home, shop]) await rm(dir, { recursive: true, force: true });
 await mkdir(home, { recursive: true });
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
   cwd: repo,
   stdio: ['ignore', 'pipe', 'inherit'],
 });
@@ -395,7 +396,8 @@ try {
   expect(`the marks to go with the bar, got ${away.marked}`, away.marked === 0);
   expect('no line of the text to move as the bar goes', JSON.stringify(before.first) === JSON.stringify(away.first) && before.scrolled === away.scrolled);
   const chosen = await page.evaluate(() => {
-    const drawn = document.querySelector('.cm-selectionBackground')?.getBoundingClientRect();
+    // The selection of the editor with the keyboard: another editor elsewhere in the page may show one of its own.
+    const drawn = (document.querySelector('.cm-editor.cm-focused .cm-selectionBackground') ?? document.querySelector('.view[data-focused="true"] .cm-selectionBackground') ?? document.querySelector('.cm-selectionBackground'))?.getBoundingClientRect();
     return drawn ? { left: drawn.left, top: drawn.top, width: drawn.width } : null;
   });
   expect(`the match it was at to be what is chosen in the text, got ${JSON.stringify(chosen)} for ${JSON.stringify(before.selected)}`, chosen && Math.abs(chosen.left - before.selected.left) < 2 && Math.abs(chosen.top - before.selected.top) < 6 && Math.abs(chosen.width - before.selected.width) < 2);

@@ -1,109 +1,63 @@
-// The panel beside a document, opened from the speech bubble at the end
-// of its head's row, just after the gear: what was said on it, what it is
-// and what happened to it, a tab each (`doctools.ts`), as the Tools panel
-// is beside a channel.
+// The drawer of a document, opened from the gear at the end of its top row
+// (`docpage.tsx`), as a topic's is from its own (`topicdrawer.tsx`): what is
+// of the document beside what it says, a tab each (`doctools.ts`).
 //
-// It comes in and goes out as the Tools panel does (`toolsslide.ts`): the
-// document is laid out once for an open and once for a close, and only the
-// panel moves. It is as wide as it was left, dragged by its edge as that
-// one is (`edge.tsx`), and kept in the browser apart from it. On a phone it
-// has the screen, with the way back at its head. Whether it is open and
-// which tab shows are the document's tab's (`useKept`, in `file.tsx`), so
-// that it is as it was left when the tab is shown again.
+// - **Details**: what it is (where, of which library, how big, when it was
+//   changed and by whom, whether it is public, how many comments), the way
+//   to its history, and what can be done with it: seen as the page it
+//   would be published as, a copy made beside it, a copy saved from the
+//   browser, its path and its address copied, its project's activity and
+//   measurements, and, for whoever may write the project's files, the file
+//   taken off the disk behind a question.
+// - **Comments**, where it is a document of a library: every comment on it,
+//   on the whole of it and on a few of its words, oldest first, each on
+//   words saying what it is on and whether those words are still there,
+//   with the line one is added by; and, where a mark of the text was opened
+//   with no room for its card beside the column, that mark's comments at
+//   its head.
+// - **History**, the same: everything that happened to it.
 //
-// Comments are every comment on the document, on the whole of it and on a
-// few of its words, oldest first, each on words saying what it is on and
-// whether those words are still there, with the line one is added by; and,
-// where a mark of the text is opened in a page with no room beside its
-// column, that mark's comments at its head. Nothing here is read on a
-// timer: what was said is the document's history, read once and again
-// when a line is written to it.
+// The page says what it has to its drawer as it is drawn (`sayDoc`), and
+// the drawer draws what its page said last. Nothing here is read on a
+// timer: what was said is the document's history, read once by the page
+// and again when a line is written to it.
 
-import { signal } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import type { ComponentChildren } from 'preact';
 import { api } from '../api.ts';
 import type { Collection, HistoryLine } from '../api.ts';
 import type { Thread } from '../anchored.ts';
 import type { Anchor } from '../anchors.ts';
 import { tableCalled } from '../called.ts';
-import { DEFAULT_WIDTH, LEAST_WIDTH, widthOf } from '../context.ts';
-import { DOC_TABS, detailsOf } from '../doctools.ts';
+import { DOC_TABS, detailsOf, docTabs, gearSaid } from '../doctools.ts';
 import type { DocTab } from '../doctools.ts';
-import { drawn } from '../drawer.ts';
 import { saidOf } from '../edited.ts';
 import { comments } from '../journey.ts';
-import { phone } from '../phone.ts';
-import { trees } from '../store.ts';
+import { narrowTo, openTab, projectName, trees } from '../store.ts';
 import { useEvents } from '../ui.tsx';
 import { fileSize } from '../util.ts';
 import { ThreadCard } from './anchored.tsx';
 import { AddComment, CommentList } from './comments.tsx';
-import { Edge, PANEL_WIDTH } from './edge.tsx';
 import { useFileEdited } from './filehead.tsx';
 import { Lines } from './journey.tsx';
+import { copy, copyLinkTo } from './pagehead.tsx';
+import { DrawerTabs, saidTo } from './pagetop.tsx';
 import { OfRecord } from './pathlink.tsx';
 import { marksPublic } from './shared.tsx';
-import type { Slides } from './toolsslide.ts';
+import { signs } from './signs.tsx';
 
-/** How the panel slides in and out beside the document's text (`toolsslide.ts`). */
-export const DOC_SLIDES: Slides = { panel: 'doc-tools', coming: 'doc-tools-coming', leaving: 'doc-tools-leaving', of: 'Comments and details' };
-
-/** Where how wide it was left is kept in the browser: the reader's, as the Tools panel's width is. */
-const SAVED_WIDTH = 'client.doctools.width';
-
-function keptWidth(): string | null {
-  try {
-    return localStorage.getItem(SAVED_WIDTH);
-  } catch {
-    return null;
-  }
-}
-
-const docWidth = signal<number>(widthOf(keptWidth()));
-/** Whether the reader has said how wide it is: until they do it is the usual width, which grows with the size of text. */
-const docWidthSaid = signal<boolean>(keptWidth() !== null);
-
-function setDocWidth(width: number, done: boolean): void {
-  docWidth.value = width;
-  docWidthSaid.value = true;
-  if (!done) return;
-  try {
-    localStorage.setItem(SAVED_WIDTH, String(width));
-  } catch {
-    /* not remembered */
-  }
-}
-
-/**
- * The style of what holds the document and the panel: the text, and the
- * panel beside it where it is open, as wide as it was left or as much of
- * that as leaves the text its share. The width is a property of the grid,
- * so that the panel's edge sets it straight onto the layout while it is
- * held (`edge.tsx`).
- */
-export function besideStyle(beside: boolean): Record<string, string> {
-  const width = docWidthSaid.value ? `${docWidth.value}px` : `calc(${docWidth.value}px * var(--size))`;
-  return {
-    [PANEL_WIDTH]: width,
-    // The text keeps the greater share of a narrow tab: a heading's long word is not cut off for the panel.
-    gridTemplateColumns: beside ? `minmax(min(360px, 60%), 1fr) minmax(min(${LEAST_WIDTH}px, 40%), var(${PANEL_WIDTH}))` : 'minmax(0, 1fr)',
-  };
-}
-
-interface Props {
+/** What a document's page says of it to its drawer, as it is drawn. */
+export interface DocLive {
   project: string;
   path: string;
-  /** The document it is, and the library it is of. */
-  of: { library: Collection; record: string };
+  /** The document it is, and the library it is of, where it is one. */
+  of: { library: Collection; record: string } | null;
   /** Its history as the page read it, and how many lines its text has. */
   lines: HistoryLine[] | null;
   textLines: number;
-  tab: DocTab;
-  onTab: (tab: DocTab) => void;
-  /** Puts the panel away. */
-  onAway: () => void;
-  /** Whether it comes in now, or is simply there (`toolsslide.ts`). */
-  coming: boolean;
+  /** The tab last chosen, kept by the page's tab. */
+  pane: DocTab;
+  choose: (pane: DocTab) => void;
   /** How many times its comments were asked for by name: the line one is added by has the keyboard each time. */
   asked: number;
   /** A mark's comments opened here, with how many times one was asked for, and what puts them away. */
@@ -112,99 +66,134 @@ interface Props {
   onCloseThread: () => void;
   /** Whether the words a comment is on are in the text as it is. */
   isFound: (anchor: Anchor) => boolean;
+  /** Whether it is seen as the page it would be published as, and what turns that on or off. */
+  previewing: boolean;
+  onPreview: () => void;
+  /** What can be done with the file through the daemon (`useFileDoings` in `filehead.tsx`); each is there where it may be done. */
+  duplicate?: () => void;
+  saveCopy: () => void;
+  remove?: () => void;
 }
 
-export function DocTools(props: Props) {
-  const { tab, onTab } = props;
-  const named = DOC_TABS.find((one) => one.id === tab)?.name ?? 'Comments';
+/** What each document's page said last of its document, by its tab. */
+const { said: live, say } = saidTo<DocLive>();
+
+/**
+ * Says what a document's page has of its document now, for its drawer to draw. A page drawn again (its tab shown
+ * again, its drawer brought back with it) reads the document's history afresh: until it has, its drawer goes on
+ * showing what it was last told rather than Reading.
+ */
+export function sayDoc(of: string, now: DocLive): void {
+  const was = live.peek()[of]?.lines ?? null;
+  say(of, now.lines === null && was !== null ? { ...now, lines: was } : now);
+}
+
+/** The drawer of the document its tab `of` shows. */
+export function DocDrawer({ of }: { of: string }) {
+  const now = live.value[of];
+  if (!now) return <p class="faint">Reading the document</p>;
+  const library = now.of !== null;
+  const tabs = docTabs(library);
+  const shown = tabs.includes(now.pane) ? now.pane : 'details';
+  const said = now.lines ? comments(now.lines).length : null;
+  const panes = DOC_TABS.filter((one) => tabs.includes(one.id)).map((one) => ({ ...one, count: one.id === 'comments' ? said : null }));
+  const named = DOC_TABS.find((one) => one.id === shown)?.name ?? 'Details';
   return (
-    // It says when it is where it will be, as the Tools panel does: at once where nothing slides it in.
-    <aside class={props.coming ? `doc-tools ${DOC_SLIDES.coming}` : 'doc-tools'} aria-label="Comments and details" ref={drawn}>
-      <Edge what="panel of comments and details" usual={DEFAULT_WIDTH} onWidth={setDocWidth} />
-      <div class="context-tabs tabs-ruled">
-        {/* On a phone the panel has the screen, and the way back is at its own head. */}
-        {phone.value && (
-          <button class="ghost icon context-away" aria-label="Back to the document" onClick={props.onAway}>
-            <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
-              <path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-          </button>
-        )}
-        <div role="tablist" aria-label="Comments and details" class="view-tabs-list">
-          {DOC_TABS.map((one) => (
-            <button key={one.id} role="tab" class="view-tab" aria-selected={one.id === tab} onClick={() => onTab(one.id)}>
-              {one.name}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div class="context-body doc-tools-body" role="tabpanel" aria-label={named}>
-        {tab === 'comments' && <Said {...props} />}
-        {tab === 'details' && <Details {...props} />}
-        {tab === 'history' && (
+    <div class="record-tabs topic-drawer doc-drawer" data-doc={of} data-pane={shown}>
+      <DrawerTabs panes={panes} shown={shown} label={gearSaid(library)} kind="doc" of={of} onChoose={now.choose} />
+      <div class="doc-drawer-body" role="tabpanel" id={`doc-${shown}-${of}`} aria-labelledby={`doc-pane-${shown}-${of}`} aria-label={named}>
+        {shown === 'details' && <Details now={now} />}
+        {shown === 'comments' && now.of && <Said now={now} record={now.of.record} />}
+        {shown === 'history' && (
           <Lines
-            lines={props.lines}
+            lines={now.lines}
             empty="Nothing has been kept of this document yet. What is written, changed and said through here is; what another program does to the file is not, since nobody saw who did it."
           />
         )}
       </div>
-    </aside>
+    </div>
   );
 }
 
 /** Every comment, oldest first, the line one is added by under them, and a mark's comments over them where one was opened here. */
-function Said({ of, lines, asked, thread, threadAsked, onCloseThread, isFound }: Props) {
+function Said({ now, record }: { now: DocLive; record: string }) {
+  const { lines, asked, thread, threadAsked, onCloseThread, isFound } = now;
   const said = comments(lines ?? []);
   const box = useRef<HTMLElement>(null);
   // The newest is the last, by the line one is added by: in sight when it is added, and when the comments are asked for.
   const last = said.at(-1)?.line.seq;
   useEffect(() => {
-    const body = box.current?.closest('.doc-tools-body');
+    const body = box.current?.closest('.drawer-body');
     if (body && !thread) body.scrollTop = body.scrollHeight;
   }, [last, asked]);
   // A mark's comments are at the head, and in sight as they are opened.
   useEffect(() => {
-    const body = box.current?.closest('.doc-tools-body');
+    const body = box.current?.closest('.drawer-body');
     if (body && thread) body.scrollTop = 0;
   }, [thread, threadAsked]);
   return (
     <section class="doc-comments" aria-label="Comments" ref={box}>
-      {thread && <ThreadCard key={JSON.stringify(thread.anchor)} record={of.record} thread={thread} asked={threadAsked} onClose={onCloseThread} aside />}
+      {thread && <ThreadCard key={JSON.stringify(thread.anchor)} record={record} thread={thread} asked={threadAsked} onClose={onCloseThread} aside />}
       {thread && <h3>Every comment</h3>}
       {lines === null && <p class="faint">Reading</p>}
       {lines !== null && said.length === 0 && <p class="faint">Nobody has commented on it yet. What is said here is kept with the document and seen by whoever reads it.</p>}
       {said.length > 0 && (
-        <OfRecord record={of.record}>
-          <CommentList list={said} onWords={isFound} />
+        <OfRecord record={record}>
+          <CommentList list={said} onWords={isFound} record={record} />
         </OfRecord>
       )}
-      <AddComment record={of.record} asked={asked} />
+      <AddComment record={record} asked={asked} />
     </section>
   );
 }
 
-/** What the document is: where, of which library, how big, when it was changed and by whom, whether it is public, and the way to its history. */
-function Details({ project, path, of, lines, textLines, onTab }: Props) {
-  const edited = useFileEdited(project, path, of.record);
-  const marks = marksPublic(of.library);
+/** A line of what can be done with the document: its drawing and what it is called. */
+function Doing({ mark, label, onPress, grave = false, pressed }: { mark: ComponentChildren; label: string; onPress: () => void; grave?: boolean; pressed?: boolean }) {
+  return (
+    <button type="button" class={grave ? 'ghost doc-doing grave' : 'ghost doc-doing'} aria-pressed={pressed} onClick={onPress}>
+      <span class="doc-doing-mark" aria-hidden="true">
+        {mark}
+      </span>
+      {label}
+    </button>
+  );
+}
+
+/** What the document is: where, of which library, how big, when it was changed and by whom, whether it is public; the way to its history; and what can be done with it. */
+function Details({ now }: { now: DocLive }) {
+  const { project, path, of, lines, textLines } = now;
+  const edited = useFileEdited(project, path, of?.record ?? null);
+  const marks = of !== null && marksPublic(of.library);
   const [shown, setShown] = useState<boolean | null>(null);
   // Whether it is marked public is the record's, read where its library has the mark, and again as it is changed.
   const read = () => {
-    if (marks) void api.record(of.record).then((row) => setShown(row.data.public === true), () => setShown(null));
+    if (of && marks) void api.record(of.record).then((row) => setShown(row.data.public === true), () => setShown(null));
   };
-  useEffect(read, [of.record, marks]);
-  useEvents(['record.updated', 'project.file.changed'], (event) => event.data?.project === project && read(), [project, of.record, marks]);
+  useEffect(read, [of?.record, marks]);
+  useEvents(['record.updated', 'project.file.changed'], (event) => event.data?.project === project && read(), [project, of?.record, marks]);
   const entry = (trees.value[project] ?? []).find((one) => one.path === path);
-  const rows = detailsOf({
-    path,
-    library: tableCalled(of.library),
-    size: entry ? fileSize(entry.size) : null,
-    lines: textLines,
-    edited: edited ? saidOf(edited).whole : null,
-    public: shown,
-    marks,
-    comments: lines === null ? null : comments(lines).length,
-  });
+  const size = entry ? fileSize(entry.size) : null;
+  const rows = of
+    ? detailsOf({
+        path,
+        library: tableCalled(of.library),
+        size,
+        lines: textLines,
+        edited: edited ? saidOf(edited).whole : null,
+        public: shown,
+        marks,
+        comments: lines === null ? null : comments(lines).length,
+      })
+    : ([
+        ['Path', path],
+        ['Size', [size, textLines === 1 ? '1 line' : `${textLines} lines`].filter(Boolean).join(' · ')],
+        ...(edited ? [['Changed', saidOf(edited).whole]] : []),
+      ] as [string, string][]);
+  const called = projectName(project);
+  const narrowed = (to: Parameters<typeof openTab>[0]) => () => {
+    narrowTo(project);
+    openTab(to);
+  };
   return (
     <section class="doc-details" aria-label="Details">
       <dl>
@@ -215,9 +204,21 @@ function Details({ project, path, of, lines, textLines, onTab }: Props) {
           </div>
         ))}
       </dl>
-      <button type="button" class="ghost link doc-history" onClick={() => onTab('history')}>
-        Its history
-      </button>
+      {of && (
+        <button type="button" class="ghost link doc-history" onClick={() => now.choose('history')}>
+          Its history
+        </button>
+      )}
+      <div class="doc-doings" role="group" aria-label="What can be done with it">
+        <Doing mark={signs.openOut()} label="Preview as published" pressed={now.previewing} onPress={now.onPreview} />
+        {now.duplicate && <Doing mark={signs.copy()} label="Duplicate" onPress={now.duplicate} />}
+        <Doing mark={signs.down()} label={of ? 'Export as Markdown' : 'Save a copy'} onPress={now.saveCopy} />
+        <Doing mark={signs.path()} label="Copy path" onPress={() => void copy(path, `Copied ${path}`)} />
+        <Doing mark={signs.link()} label="Copy link" onPress={() => copyLinkTo({ kind: 'file', project, path })} />
+        <Doing mark={<span class="glyph">↻</span>} label={`Activity of ${called}`} onPress={narrowed({ kind: 'activity' })} />
+        <Doing mark={<span class="glyph">◔</span>} label={`Measurements of ${called}`} onPress={narrowed({ kind: 'metrics' })} />
+        {now.remove && <Doing mark={signs.bin()} label="Delete this file…" grave onPress={now.remove} />}
+      </div>
     </section>
   );
 }

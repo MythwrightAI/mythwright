@@ -10,7 +10,7 @@
 //! any of the words of `ends`, each with what it comes to; or, given
 //! `seats`, so many look at once, each for itself. Where its time ran out
 //! it is asked once, briefly, what is done and what is left; nearly done,
-//! it is given the card once more. Each decision's key is the text's
+//! it is given the card once more, or as often as `again_most` says. Each decision's key is the text's
 //! step's name, and its agent's turn is asked for by the word the text
 //! asks with, so a turn in hand is found again whichever began it.
 
@@ -20,7 +20,7 @@ use serde_json::{Value, json};
 use crate::stepped::{Did, Stands, Steps, beside, ended, meta, takes, truthy};
 
 pub const NAME: &str = "std/turn";
-pub const VERSION: &str = "9";
+pub const VERSION: &str = "10";
 
 pub fn behaviour() -> Stands {
     let (text, int) = (|default: &str| Some(json!(default)), |default: i64| Some(json!(default)));
@@ -29,6 +29,13 @@ pub fn behaviour() -> Stands {
         ("project", "text", None, "The project it works in."),
         ("item", "text", None, "The card."),
         ("channel", "text", text(""), "Where its answer is posted, if anywhere."),
+        (
+            "posts",
+            "text",
+            text("turn"),
+            "Who says its agent's answer: `turn`, this, in `channel`, as always; `card`, whatever asked for the \
+             round, on the card first, from what this gives out (`reported`), and this posts it nowhere.",
+        ),
         ("agent", "text", text(""), "Which agent; whoever the card is given to, or of the role, if empty."),
         ("role", "text", text(""), "The role whose agents the card is given to."),
         ("picks", "text", text("first"), "Which of the role's agents takes it the first time."),
@@ -75,12 +82,27 @@ pub fn behaviour() -> Stands {
         ("later", "list", list(), "With `finish`: what somebody else checks after it."),
         ("lasts", "text", text(""), "How long its turn may take, as `45m`; no bound, if empty."),
         ("given", "int", int(0), "How often it was given again for being nearly done."),
+        (
+            "again_most",
+            "int",
+            int(1),
+            "How often at most it is given again for being nearly done, or for its time running out, before \
+             it is left for a person.",
+        ),
     ]);
     let does = ["board.get", "turn.came", "text.put", "agent.task", "work.worked"];
     Stands {
         meta: meta(NAME, VERSION, takes, &does, &["board", "channels", "agents", "blueprints:run"]),
         next,
     }
+}
+
+/// The same under the version before whatever asks for a round could say
+/// its agent's answer itself (9): asked for under it, it is as now.
+pub fn was() -> Stands {
+    let mut was = behaviour();
+    was.meta.version = "9".into();
+    was
 }
 
 /// What is next for `view`.
@@ -135,7 +157,7 @@ fn turned(steps: &mut Steps) -> Option<Value> {
             "cwd": dir,
             "hidden": steps.about("hidden"),
             "not": steps.about("not"),
-            "channel": steps.text("channel"),
+            "channel": if steps.text("posts") == "card" { String::new() } else { steps.text("channel") },
             "options": words.at("/options"),
             "prompt": asks.at("/text"),
             "seats": steps.about("seats"),
@@ -181,16 +203,18 @@ fn turned(steps: &mut Steps) -> Option<Value> {
             "refused_means": steps.text("refused_means"),
             "finish": steps.about("finish"),
             "given": steps.about("given"),
+            "again_most": steps.about("again_most"),
             "cut": turn.or("/cut", json!(false)),
         }),
     )?;
-    // Nearly done: given again once, to the same agent in the same
-    // conversation, told what is left of how it is finished.
+    // Nearly done: given again, as often as `again_most` says, to the same
+    // agent in the same conversation, told what is left of how it is
+    // finished.
     let mut again = Did::skipped();
     if comes.holds("/nearly") {
         let with = beside(
             &steps.view.about,
-            json!({ "agent": turn.at("/slot"), "note": comes.at("/why"), "given": 1 }),
+            json!({ "agent": turn.at("/slot"), "note": comes.at("/why"), "given": steps.int("given") + 1 }),
         );
         let called = json!({ "blueprint": NAME, "as": format!("again-{item}"), "with": with });
         again = steps.must("again", "call", called)?;
@@ -212,7 +236,19 @@ fn turned(steps: &mut Steps) -> Option<Value> {
         Value::Null => turn.text_or(path, ""),
         said => crate::stepped::shown(said),
     };
+    // Said on the card first by whatever asked for the round: its agent's
+    // answer, or those who looked together, given out to be said there. A
+    // question is the round's to put on the card.
+    let mut reported = Vec::new();
+    let answered = match steps.int("seats") > 0 {
+        true => turn.text_or("/words", ""),
+        false => chosen("/reply"),
+    };
+    if steps.text("posts") == "card" && either("/came", "") != "asks" && !answered.trim().is_empty() {
+        reported.push(json!({ "by": turn.text_or("/slot", ""), "says": answered }));
+    }
     Some(json!({
+        "reported": reported,
         "came": either("/came", "nothing"),
         "says": either("/says", ""),
         "why": either("/why", ""),
@@ -220,6 +256,7 @@ fn turned(steps: &mut Steps) -> Option<Value> {
         "question": either("/question", ""),
         "left_as": either("/left_as", ""),
         "refused": turn.or("/refused", json!([])),
+        "permission": turn.text_or("/permission", ""),
         "slot": turn.text_or("/slot", ""),
         "there": turn.or("/available", json!(false)),
         "decision": chosen("/decision"),

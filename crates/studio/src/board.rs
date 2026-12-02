@@ -31,12 +31,17 @@ mod adding;
 mod approved;
 mod changing;
 mod legacy;
+mod membered;
 mod moving;
+mod parts;
 
 pub use adding::New;
 pub use approved::Approval;
 pub use changing::{Changes, Doing};
 pub(crate) use legacy::LEGACY;
+pub use membered::Membered;
+pub(crate) use membered::may_act;
+pub use parts::{Named, PART_OF, Parts};
 
 /// The name of the collection that is a project's board, which what a
 /// table takes to read and change goes by (`typed`).
@@ -137,6 +142,9 @@ pub struct Item {
     pub created_by: String,
     pub created: i64,
     pub updated: i64,
+    /// When it was last edited, and by whom (`windowed::Record::edited`).
+    pub edited: i64,
+    pub edited_by: Option<String>,
 }
 
 /// A card on a board is read as the card it is: `item.title`, and not
@@ -182,6 +190,8 @@ pub(crate) fn item(record: Record) -> Item {
         created_by: record.created_by,
         created: record.created,
         updated: record.updated,
+        edited: record.edited,
+        edited_by: record.edited_by,
     }
 }
 
@@ -201,12 +211,7 @@ pub fn spec(columns: &[String], store: Store) -> Spec {
             name: BOARD.into(),
             kind: "board".into(),
             by: Some(COLUMN.into()),
-            saved: false,
-            hides: None,
-            group: None,
-            done: None,
-            only: None,
-            shown: Default::default(),
+            ..View::default()
         }],
         history: rules(),
         store,
@@ -215,6 +220,7 @@ pub fn spec(columns: &[String], store: Store) -> Spec {
         takes: None,
         reads: None,
         steers: None,
+        fields_kept: Default::default(),
         shown: Default::default(),
         through: None,
         anew: false,
@@ -234,7 +240,8 @@ pub fn rules() -> Vec<Rule> {
             "board.item.moved",
             "{actor} moved it from {from} to {to}[, saying: {note}][, giving it more rounds: {given}]",
         ),
-        says("board.item.updated", "{actor} changed its {changed}"),
+        says("board.item.updated", kernel::became::NOW_SAID),
+        says("board.item.updated.due", "changed its due date from {was} to {now}"),
         says("board.item.removed", "{actor} took it away"),
         // What is said on the card itself: whatever anyone says, and what
         // an agent asked instead of guessing, which a lane says of its card.
@@ -312,6 +319,7 @@ impl Board {
                 takes: board.takes.clone(),
                 reads: None,
                 steers: board.steers.clone(),
+                fields_kept: Default::default(),
                 shown: board.shown.clone(),
                 through: None,
                 anew: false,
@@ -431,7 +439,9 @@ impl Board {
     pub async fn remove(&self, id: &str, by: &Principal) -> Result<Option<String>> {
         by.require("board:write")?;
         let (board, record) = self.card(id).await?;
-        let data = json!({ "id": record.id, "project": record.project });
+        let card = Card::read(record.data.clone());
+        may_act(&card, by, None, id)?;
+        let data = json!({ "id": record.id, "project": record.project, "status": card.status });
         let removed = Say::new("board.item.removed", (Source::actor(by.actor()), data));
         Ok(self.collections.trash_saying(&board, &record, vec![removed], by).await?.trash)
     }

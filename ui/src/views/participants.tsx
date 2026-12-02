@@ -12,6 +12,7 @@
 // each, and what it refuses is said in its sentence with the dialog
 // staying.
 
+import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import type { Channel, Member } from '../api.ts';
@@ -60,31 +61,50 @@ function kindOf(member: Member): string {
   return member.actor === me.value?.actor ? 'human · you' : 'human';
 }
 
+/** Somebody among faces: who, their name, and under it in fewer words what they are. */
+export interface FaceOf {
+  actor: string;
+  name: string;
+  kind: string;
+}
+
+/** A face: the initials of a name, in the colour of what kind of somebody it is. */
+export function Face({ actor, name }: { actor: string; name: string }) {
+  return <span class={classes('avatar', 'face', actorKind(actor))}>{initials(name)}</span>;
+}
+
+/** People first: theirs are the faces, while there are any. */
+export function peopleFirst<T extends { actor: string }>(all: readonly T[]): T[] {
+  const order = { user: 0, agent: 1, bot: 2, system: 3 };
+  return [...all].sort((a, b) => order[actorKind(a.actor)] - order[actorKind(b.actor)]);
+}
+
 /**
- * Who is in the channel, in its head: a few faces, one over the edge of
- * the next, and how many there are. Pressing it lists them all, over the
- * page and moving nothing, and the list ends, set apart under them, in
- * the one line that adds somebody (`lineCalled`), which opens the one
- * dialog, for whoever may add anybody; nobody else has the line.
+ * Who is somewhere: a few faces, one over the edge of the next, and how
+ * many there are, `after` the number saying what they are. Pressing it
+ * lists them all, over the page and moving nothing; `line`, where there
+ * is one, ends the list, set apart under them (`children` is drawn beside,
+ * as what that line opens). It is what a channel's head shows of who is
+ * in it, and a card's Comments of who is here.
  *
- * The arrows, Home and End go through what can be pressed in the list,
- * which is that line: who is in it has nothing to press, and the keyboard
- * passes them by, as a menu passes by a line that only says something.
- * Opened from the keyboard, the list has it at the line; Escape puts the
- * list away and gives it back to what opened it.
+ * With `pick`, each of them is pressed to open them (a card's members);
+ * without, who is in it has nothing to press. The arrows, Home and End go
+ * through what can be pressed in the list, and the keyboard passes by a
+ * line that only says something, as a menu does. Opened from the
+ * keyboard, the list has it at the first that can be pressed; Escape puts
+ * the list away and gives it back to what opened it.
  */
-export function Participants({ members, channel }: { members: Member[]; channel: Channel }) {
+export function FacesMenu({ people, after, label, line, pick, class: also, children }: { people: FaceOf[]; after: (count: number) => string; label: string; line?: { called: string; press: () => void } | null; pick?: (one: FaceOf) => void; class?: string; children?: ComponentChildren }) {
   const [open, setOpen] = useState<false | 'pointer' | 'keys'>(false);
-  const [adding, setAdding] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
-  const line = useRef<HTMLButtonElement>(null);
-  const called = lineCalled(offeredHere(channel));
+  const lineAt = useRef<HTMLButtonElement>(null);
   // Listened to from the frame the list is drawn in, which the line is reached from at once; opened from the
   // keyboard, the list has it at its line as it is drawn.
   useLayoutEffect(() => {
     if (!open) return;
-    if (open === 'keys') line.current?.focus();
+    const pressable = () => [...(box.current?.querySelectorAll<HTMLElement>('.menu [role="menuitem"]:not([aria-disabled="true"])') ?? [])];
+    if (open === 'keys') (pressable()[0] ?? box.current?.querySelector<HTMLElement>('.menu'))?.focus();
     const away = (event: Event) => {
       if (event instanceof KeyboardEvent) {
         if (event.key === 'Escape') {
@@ -93,9 +113,12 @@ export function Participants({ members, channel }: { members: Member[]; channel:
           if (had) opener.current?.focus();
           return;
         }
-        if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key) && line.current) {
+        const all = pressable();
+        if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key) && all.length > 0) {
           event.preventDefault();
-          line.current.focus();
+          const at = all.indexOf(document.activeElement as HTMLElement);
+          const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: all.length - 1 }[event.key] ?? 0;
+          all[(to + all.length) % all.length]!.focus();
         }
         return;
       }
@@ -108,69 +131,106 @@ export function Participants({ members, channel }: { members: Member[]; channel:
       window.removeEventListener('keydown', away);
     };
   }, [open]);
-  // People first: theirs are the faces, while there are any.
-  const order = { user: 0, agent: 1, bot: 2, system: 3 };
-  const all = [...members].sort((a, b) => order[actorKind(a.actor)] - order[actorKind(b.actor)]);
-  const face = (member: Member) => <span class={classes('avatar', 'face', actorKind(member.actor))}>{initials(member.name)}</span>;
+  const all = peopleFirst(people);
   return (
-    <div class="menu-anchor" ref={box}>
+    <div class={classes('menu-anchor', also)} ref={box}>
       <button
         ref={opener}
+        type="button"
         class="ghost participants"
         aria-haspopup="menu"
         aria-expanded={!!open}
-        aria-label={all.length === 1 ? '1 participant' : `${all.length} participants`}
+        aria-label={`${all.length}${after(all.length)}`}
         onClick={(event) => setOpen(open ? false : event.detail === 0 ? 'keys' : 'pointer')}
       >
         <span class="faces" aria-hidden="true">
-          {all.slice(0, 3).map((member) => (
-            <span key={member.actor}>{face(member)}</span>
+          {all.slice(0, 3).map((one) => (
+            <span key={one.actor}>
+              <Face actor={one.actor} name={one.name} />
+            </span>
           ))}
         </span>
         <span>
           {all.length}
-          {/* The word is left out where there is no room for it: the faces say what is counted. */}
-          <span class="roomy">{all.length === 1 ? ' participant' : ' participants'}</span>
+          {/* The words are left out where there is no room for them: the faces say what is counted. */}
+          <span class="roomy">{after(all.length)}</span>
         </span>
       </button>
       {open && (
-        <div class="menu people" role="menu" aria-label="Participants">
+        <div class="menu people" role="menu" aria-label={label} tabIndex={-1}>
           {/* Who is in it scrolls where they are many, and the line that adds stays in view under them. */}
           <div class="people-list" role="none">
-            {all.map((member) => (
+            {all.map((one) => (
               // The name, and under it in fewer words what they are: a long name wraps whole within the list, which
               // is never wider than the window and never scrolls sideways.
-              <div key={member.actor} class="person" role="menuitem" aria-disabled="true">
-                {face(member)}
-                <span class="person-said">
-                  <strong class="person-name">{member.name}</strong>
-                  <span class="faint person-kind">{kindOf(member)}</span>
-                </span>
-              </div>
+              pick ? (
+                <button
+                  key={one.actor}
+                  type="button"
+                  class="person person-pressed"
+                  role="menuitem"
+                  data-actor={one.actor}
+                  title={`Open ${one.name}`}
+                  onClick={() => {
+                    setOpen(false);
+                    pick(one);
+                  }}
+                >
+                  <Face actor={one.actor} name={one.name} />
+                  <span class="person-said">
+                    <strong class="person-name">{one.name}</strong>
+                    <span class="faint person-kind">{one.kind}</span>
+                  </span>
+                </button>
+              ) : (
+                <div key={one.actor} class="person" role="menuitem" aria-disabled="true" data-actor={one.actor}>
+                  <Face actor={one.actor} name={one.name} />
+                  <span class="person-said">
+                    <strong class="person-name">{one.name}</strong>
+                    <span class="faint person-kind">{one.kind}</span>
+                  </span>
+                </div>
+              )
             ))}
           </div>
-          {called && (
+          {line && (
             <button
-              ref={line}
+              ref={lineAt}
               type="button"
               class="people-add"
               role="menuitem"
               aria-haspopup="dialog"
               onClick={() => {
                 setOpen(false);
-                setAdding(true);
+                line.press();
               }}
             >
               <span class="people-add-mark" aria-hidden="true">
                 {signs.plus()}
               </span>
-              <span>{called}</span>
+              <span>{line.called}</span>
             </button>
           )}
         </div>
       )}
-      {adding && <AddChannelMember channel={channel} onClose={() => setAdding(false)} />}
+      {children}
     </div>
+  );
+}
+
+/** Who is in the channel, in its head (`FacesMenu`), the list ending in the one line that adds somebody (`lineCalled`), for whoever may add anybody; nobody else has the line. */
+export function Participants({ members, channel }: { members: Member[]; channel: Channel }) {
+  const [adding, setAdding] = useState(false);
+  const called = lineCalled(offeredHere(channel));
+  return (
+    <FacesMenu
+      people={members.map((member) => ({ actor: member.actor, name: member.name, kind: kindOf(member) }))}
+      after={(count) => (count === 1 ? ' participant' : ' participants')}
+      label="Participants"
+      line={called ? { called, press: () => setAdding(true) } : null}
+    >
+      {adding && <AddChannelMember channel={channel} onClose={() => setAdding(false)} />}
+    </FacesMenu>
   );
 }
 

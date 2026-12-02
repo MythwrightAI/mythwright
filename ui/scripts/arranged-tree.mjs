@@ -25,7 +25,8 @@
 // arrangement forgotten behind a question, the panel as it was before. The
 // menus and dialogs by their boxes at three widths, dragged narrow and on
 // a phone, where the lines are offered by touch; somebody who does not
-// hold `projects:write` (a page told so) offered none of it, and a key that
+// hold `projects:write` (a page told so) offered none of it (a thing's
+// menu offers them only hiding it from their tree), and a key that
 // only reads projects refused by every route. The environment variables
 // are those of walkthrough.mjs; `LOOK` is worn as every check wears it.
 import { execFile, spawn } from 'node:child_process';
@@ -39,7 +40,7 @@ import { sideSettled } from './drawer.mjs';
 import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { resourcesOf, unfold, unfoldAll } from './folded.mjs';
-import { openGear } from './gear.mjs';
+import { openDetails } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -58,7 +59,7 @@ const TABLES = blueprint({
   steps: [['test-runs', { title: 'Test runs' }], ['deployments'], ['notes']].map(([name, more]) => ({ key: name, do: 'collection.ensure', with: { name, ...more, fields: { title: { type: 'text', required: true } } } })),
 });
 const as = (dir) => ({ ...process.env, HOME: dir, XDG_CONFIG_HOME: join(dir, 'config'), XDG_DATA_HOME: join(dir, 'share') });
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
   cwd: repo,
   env: as(home),
   stdio: ['ignore', 'pipe', 'inherit'],
@@ -112,7 +113,7 @@ try {
     await page.getByLabel('Password').fill('correct horse');
     await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
     if (how.isMobile) {
-      await page.getByRole('button', { name: 'Expand the side panel' }).tap();
+      await page.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
       await sideSettled(page);
     }
     await unfoldAll(page);
@@ -212,7 +213,7 @@ try {
 
   // ── Nobody arranged it ──────────────────────────────────────────────────
   const page = await signedIn();
-  const usual = ['Board', 'Deployments', 'Notes', 'Test runs', 'Blueprints'];
+  const usual = ['Board', 'Deployments', 'Notes', 'Test runs'];
   await drawn(page, usual, 'Shop as nobody arranged it, the runs by what their blueprint calls them');
   const second = await signedIn();
 
@@ -236,9 +237,9 @@ try {
   const places = await moveTo(page, 'Test runs: more', 'Insights', 'b-move-to');
   expect(`Move to… to offer the top and Insights, got ${places.join(', ')}`, JSON.stringify(places) === JSON.stringify(['Shop', 'Insights']));
   await moveTo(page, 'Deployments: more', 'Insights');
-  await drawn(page, ['Board', 'Notes', 'Blueprints', 'Insights/', 'Insights/Test runs', 'Insights/Deployments'], 'the two tables in Insights');
+  await drawn(page, ['Board', 'Notes', 'Insights/', 'Insights/Test runs', 'Insights/Deployments'], 'the two tables in Insights');
   await unfoldFolder(second, 'Insights');
-  await drawn(second, ['Board', 'Notes', 'Blueprints', 'Insights/', 'Insights/Test runs', 'Insights/Deployments'], 'the same on the page never read again');
+  await drawn(second, ['Board', 'Notes', 'Insights/', 'Insights/Test runs', 'Insights/Deployments'], 'the same on the page never read again');
   await page.screenshot({ path: `${out}/arranged-tree-c-moved.png` });
 
   // ── A folder in it, called something else and moved to the top ───────────
@@ -248,7 +249,7 @@ try {
   await newFolder(page);
   await named(page, 'Runs');
   await page.locator('.modal').waitFor({ state: 'detached' });
-  await drawn(page, ['Board', 'Notes', 'Blueprints', 'Insights/', 'Insights/Test runs', 'Insights/Deployments', 'Insights/Runs/'], 'Runs made in Insights');
+  await drawn(page, ['Board', 'Notes', 'Insights/', 'Insights/Test runs', 'Insights/Deployments', 'Insights/Runs/'], 'Runs made in Insights');
   await menuOf(page, 'Runs: more');
   await press(page, line(page, 'Rename…'));
   // Called what a folder beside it is called, it is refused before anything is asked.
@@ -256,20 +257,20 @@ try {
   await page.locator('.modal').getByRole('button', { name: 'Save' }).isDisabled();
   await named(page, 'Older runs', 'c-rename-folder');
   await page.locator('.modal').waitFor({ state: 'detached' });
-  await drawn(second, ['Board', 'Notes', 'Blueprints', 'Insights/', 'Insights/Test runs', 'Insights/Deployments', 'Insights/Older runs/'], 'the folder called something else on the page never read again');
+  await drawn(second, ['Board', 'Notes', 'Insights/', 'Insights/Test runs', 'Insights/Deployments', 'Insights/Older runs/'], 'the folder called something else on the page never read again');
   await moveTo(page, 'Older runs: more', 'Shop');
-  await drawn(page, ['Board', 'Notes', 'Blueprints', 'Insights/', 'Insights/Test runs', 'Insights/Deployments', 'Older runs/'], 'Older runs at the top');
+  await drawn(page, ['Board', 'Notes', 'Insights/', 'Insights/Test runs', 'Insights/Deployments', 'Older runs/'], 'Older runs at the top');
 
   // ── A folder removed, what was in it where it was, and Undo ─────────────
   await menuOf(page, 'Insights: more');
   await press(page, line(page, 'Remove folder'));
-  await drawn(page, ['Board', 'Notes', 'Blueprints', 'Test runs', 'Deployments', 'Older runs/'], 'what was in Insights where it was');
+  await drawn(page, ['Board', 'Notes', 'Test runs', 'Deployments', 'Older runs/'], 'what was in Insights where it was');
   await page.getByRole('button', { name: 'Undo' }).click();
-  await drawn(page, ['Board', 'Notes', 'Blueprints', 'Insights/', 'Insights/Test runs', 'Insights/Deployments', 'Older runs/'], 'Insights given back by Undo, unfolded as it was');
+  await drawn(page, ['Board', 'Notes', 'Insights/', 'Insights/Test runs', 'Insights/Deployments', 'Older runs/'], 'Insights given back by Undo, unfolded as it was');
   // On the page never read again its fold went with it, and it is given back folded.
-  await drawn(second, ['Board', 'Notes', 'Blueprints', 'Insights/', 'Older runs/'], 'Insights given back on the page never read again');
+  await drawn(second, ['Board', 'Notes', 'Insights/', 'Older runs/'], 'Insights given back on the page never read again');
   await unfoldFolder(second, 'Insights');
-  await drawn(second, ['Board', 'Notes', 'Blueprints', 'Insights/', 'Insights/Test runs', 'Insights/Deployments', 'Older runs/'], 'what was in it in it again');
+  await drawn(second, ['Board', 'Notes', 'Insights/', 'Insights/Test runs', 'Insights/Deployments', 'Older runs/'], 'what was in it in it again');
 
   // ── The project called something else ────────────────────────────────────
   await menuOf(page, 'More for Shop');
@@ -291,21 +292,21 @@ try {
   await press(page, line(page, 'Rename…'));
   await named(page, 'Field notes', 'e-rename-table');
   await page.locator('.modal').waitFor({ state: 'detached' });
-  await drawn(second, ['Board', 'Field notes', 'Blueprints', 'Insights/', 'Insights/Test runs', 'Insights/Deployments', 'Older runs/'], 'the table called something else on the page never read again');
+  await drawn(second, ['Board', 'Field notes', 'Insights/', 'Insights/Test runs', 'Insights/Deployments', 'Older runs/'], 'the table called something else on the page never read again');
   await shop(second).locator('.nav-item', { hasText: 'Field notes' }).click();
   await second.locator('.view-head h1', { hasText: 'Field notes' }).waitFor();
   expect('its tab to say what it is called', (await second.locator('.tab', { hasText: 'Field notes' }).count()) > 0);
-  // From its page's gear: called by its name again by leaving the name empty.
-  await openGear(second);
-  await crowded(second, "the table page's gear", ['.row-menu']);
-  await second.locator('.row-menu').getByRole('menuitem', { name: 'Rename…', exact: true }).click();
+  // From its page's Details: called by its name again by leaving the name empty.
+  const details = await openDetails(second);
+  await crowded(second, "the table page's Details", ['.table-details']);
+  await details.getByRole('button', { name: 'Rename…', exact: true }).click();
   await named(second, '');
   await second.locator('.modal').waitFor({ state: 'detached' });
-  await drawn(page, ['Board', 'Notes', 'Blueprints', 'Insights/', 'Insights/Test runs', 'Insights/Deployments', 'Older runs/'], 'the table called by its name again from its page');
+  await drawn(page, ['Board', 'Notes', 'Insights/', 'Insights/Test runs', 'Insights/Deployments', 'Older runs/'], 'the table called by its name again from its page');
   await second.locator('.view-head h1', { hasText: /notes$/ }).waitFor();
 
   // ── The board shown as something else for everybody, kept, and as it was again ──
-  const arranged = ['Notes', 'Blueprints', 'Insights/', 'Insights/Test runs', 'Insights/Deployments', 'Older runs/'];
+  const arranged = ['Notes', 'Insights/', 'Insights/Test runs', 'Insights/Deployments', 'Older runs/'];
   await menuOf(page, 'Board: more');
   const ofBoard = await lines(page);
   expect(`the board's menu to offer Rename… above Move to…, got ${ofBoard.join(', ')}`, ofBoard.includes('Rename…') && ofBoard.indexOf('Rename…') < ofBoard.indexOf('Move to…'));
@@ -339,7 +340,7 @@ try {
   const narrow = await signedIn({ how: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 } });
   await narrow.locator('nav[aria-label="Resources"] [data-project="shop"] .nav-item', { hasText: 'Roadmap' }).first().tap();
   // The panel lies over the page on a phone: put away, the head is seen.
-  if ((await narrow.getByRole('button', { name: 'Collapse the side panel' }).count()) > 0) await narrow.getByRole('button', { name: 'Collapse the side panel' }).first().tap();
+  if ((await narrow.getByRole('button', { name: 'Collapse the side panel', exact: true }).count()) > 0) await narrow.getByRole('button', { name: 'Collapse the side panel', exact: true }).first().tap();
   await sideSettled(narrow);
   await boardHead(narrow, "the board's page on a phone");
   await narrow.screenshot({ path: `${out}/arranged-tree-e4-board-named-phone.png` });
@@ -377,7 +378,7 @@ try {
   await unfoldFolder(phone, 'Insights');
   await crowded(phone, "the side panel at a phone's width");
   await moveTo(phone, 'Deployments: more', 'Shop front', 'h-phone');
-  await drawn(phone, ['Board', 'Notes', 'Blueprints', 'Insights/', 'Insights/Test runs', 'Older runs/', 'Deployments'], 'Deployments moved to the end of the top by touch');
+  await drawn(phone, ['Board', 'Notes', 'Insights/', 'Insights/Test runs', 'Older runs/', 'Deployments'], 'Deployments moved to the end of the top by touch');
 
   // ── Forgotten behind a question ────────────────────────────────────────────
   await menuOf(page, 'More for Shop front');
@@ -388,14 +389,20 @@ try {
   await page.screenshot({ path: `${out}/arranged-tree-i-forget.png` });
   await question.getByRole('button', { name: 'Forget it' }).click();
   await question.waitFor({ state: 'detached' });
-  await drawn(second, ['Board', 'Deployments', 'Notes', 'Test runs', 'Blueprints'], 'Shop as it was before anybody arranged it');
+  await drawn(second, ['Board', 'Deployments', 'Notes', 'Test runs'], 'Shop as it was before anybody arranged it');
 
   // ── Somebody who may not: offered none of it, and refused by the routes ───
   const lacking = await signedIn({ lacking: true });
   await menuOf(lacking, 'More for Shop front');
   const theirs = await lines(lacking);
   expect(`nothing that arranges or renames offered to somebody who does not write projects, got ${theirs.join(', ')}`, !['New…', 'Rename…', 'Forget the arrangement…'].some((one) => theirs.includes(one)));
-  expect('no menu on a table line for them', (await resourcesOf(lacking).getByRole('button', { name: 'Notes: more', exact: true }).count()) === 0);
+  await lacking.keyboard.press('Escape');
+  await rowMenu(lacking).waitFor({ state: 'detached' });
+  // Hiding a line from the tree is theirs alone, and is all a table line's menu offers them.
+  await menuOf(lacking, 'Notes: more');
+  const ofNotes = await lines(lacking);
+  expect(`a table line's menu to offer them only hiding it, got ${ofNotes.join(', ')}`, ofNotes.join() === "Hide from this project's tree");
+  await lacking.keyboard.press('Escape');
   const key = JSON.parse((await cli('key', 'reader', '--scope', 'projects:read', '--json')).stdout).token;
   const asked = (method, path, body) =>
     fetch(`${url}/api${path}`, { method, headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify(body) }).then((one) => one.status);

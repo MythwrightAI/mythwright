@@ -14,8 +14,8 @@
 // rung comes to her the line is raised and is still one line, its page
 // (never read again) saying that it was told twice. Grace, told by the
 // first rung, has her own line of it in hers, told once. Each line's page
-// says what it is about, and that opens the card on its board, in
-// review, with its drawer. Each page and line by its boxes at three
+// is headed by the card it is about, which opens the card on its board,
+// in review, with its drawer. Each page and line by its boxes at three
 // widths, and Grace's at a phone's, where a line tapped opens its page
 // and that the card. The environment variables are those of
 // walkthrough.mjs; with `LOOK` the pages wear that look.
@@ -27,7 +27,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { drawerAtRest, sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
-import { tablesRead } from './gear.mjs';
+import { closeTools, detailTables } from './gear.mjs';
 import { unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
 
@@ -47,7 +47,7 @@ const as = (dir) => ({ ...process.env, HOME: dir, XDG_CONFIG_HOME: join(dir, 'co
 const works = join(home, 'works.sh');
 await writeFile(works, "#!/bin/sh\ncat >/dev/null\necho lamp >> LAMP.md\necho 'I put the lamp up.'\n");
 await chmod(works, 0o755);
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--walls', 'off', '--command', `works=${works}`], { cwd: repo, env: as(home), stdio: ['ignore', 'pipe', 'inherit'] });
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--walls', 'off', '--command', `works=${works}`], { cwd: repo, env: as(home), stdio: ['ignore', 'pipe', 'inherit'] });
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env: as(home) });
@@ -124,8 +124,10 @@ try {
     expect(`${what}: nothing over anything else or outside its place, got ${found.wrong.join('; ')}`, found.wrong.length === 0);
     expect(`${what}: nothing to scroll sideways, got ${found.sideways}px of the page and ${found.within}px of itself`, found.sideways <= 0 && found.within <= 0);
   };
-  const LINE = '.inbox-from, .inbox-when, .inbox-words, .inbox-away';
-  const PAGE = '.inbox-page-title, .inbox-page-from, .inbox-page-when, .inbox-page-times, .inbox-page-words, .inbox-page-label, .inbox-page-opens, .inbox-page-acts button';
+  // Its × is not among them: pointed at, it lies over the end of the line's first row on a fade, as every row's buttons do
+  // (`rowacts.css`, checked by rowacts.mjs); under a finger it is in its own room, and is among them there.
+  const LINE = '.inbox-from, .inbox-when, .inbox-words';
+  const PAGE = '.inbox-page-title, .inbox-state, .inbox-page-from, .inbox-page-when, .inbox-page-times, .inbox-page-words, .inbox-page-label, .inbox-page-opens, .inbox-card-open, .inbox-card-field, .inbox-page-acts button';
   const laidOut = async (on, what) => {
     for (const one of await boxOf(on).locator('.inbox-line').all()) await apart(one, LINE, `a line of the box ${what}`);
     if ((await on.locator('.inbox-page').count()) > 0) await apart(on.locator('.inbox-page'), PAGE, `the page of a line ${what}`);
@@ -142,11 +144,11 @@ try {
     await shown.locator('.inbox-page-words', { hasText: words }).waitFor();
     return shown;
   };
-  // What a line's page is about opens the card on its board, in review, with its drawer.
+  // The card that heads a line's page opens it on its board, in review, with its drawer.
   const opensTheCard = async (on, shown, press, what) => {
-    const about = shown.locator('.inbox-page-about .inbox-page-opens');
-    const says = await about.innerText();
-    expect(`what ${what} is about to say the card, got "${says}"`, says.includes('Add a lamp') && says.includes('card shop-1 on the Shop board'));
+    const about = shown.locator('.inbox-card-link');
+    const says = `${await about.innerText()} (${await about.getAttribute('title')})`;
+    expect(`the card ${what} is about to head it, got "${says}"`, (await about.locator('.inbox-card-title').innerText()) === 'Add a lamp' && (await about.getAttribute('title')) === 'Open card shop-1 on the Shop board');
     await press(about);
     const drawer = drawerAtRest(on);
     await drawer.getByLabel('Title').waitFor();
@@ -168,9 +170,9 @@ try {
   await ada.locator('.nav').getByText('Shop', { exact: true }).click();
   await ada.locator('.nav [data-project="shop"]').getByText('Board', { exact: true }).click();
   await ada.locator('.column', { hasText: 'ready' }).first().waitFor();
-  const tables = await tablesRead(ada);
-  expect(`the gear of the board's head to list the chain among its tables with its two rows, got ${tables.join(' | ')}`, tables.some((one) => one.startsWith('Chain 2')));
-  await ada.keyboard.press('Escape');
+  const tables = await detailTables(ada);
+  expect(`the Details of the board to list the chain among its tables with its two rows, got ${tables.join(' | ')}`, tables.some((one) => one.startsWith('Chain 2')));
+  await closeTools(ada);
 
   // ── A card comes to wait in review: Ada is told by the fleet, Grace by the first rung ──
   await cli('board', 'move', 'shop-1', 'ready');
@@ -218,12 +220,12 @@ try {
 
   // ── On a phone: the box has the screen, a line tapped opens its page, and that the card ──
   const phone = await signedIn('grace@example.com', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  await phone.getByRole('button', { name: 'Expand the side panel' }).tap();
+  await phone.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
   await sideSettled(phone);
   await phone.locator('.rail').getByRole('button', { name: 'Inbox', exact: true }).tap();
   const small = line(boxOf(phone), WAITS);
   await small.waitFor();
-  await apart(small, LINE, 'a line of the box on a phone');
+  await apart(small, `${LINE}, .inbox-away`, 'a line of the box on a phone');
   await small.locator('.inbox-press').tap({ position: { x: 24, y: 10 } });
   const onPhone = await pageOf(phone, WAITS);
   await apart(onPhone, PAGE, 'the page of a line on a phone');

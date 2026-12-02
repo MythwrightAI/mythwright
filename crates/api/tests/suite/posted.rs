@@ -1,4 +1,4 @@
-//! A file of a project posted as that file (`routes/posted.rs`): an agent
+//! A file of a project posted as that file (`served::attachments`): an agent
 //! that attaches a file of the channel's project, saying where it has it
 //! as the command line does, posts a message that names the file and
 //! keeps no copy of it; whoever reads the message reads the file as it is
@@ -207,6 +207,8 @@ async fn a_private_channels_posted_file_is_told_nobody_outside_it_and_is_kept_as
  {
     let shared = Shared::new();
     let rig = shared.factory("prod").await;
+    // The owner, who reads every kept channel only while elevated, is.
+    crate::kept::elevated(&rig).await;
     rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let root = shop(&rig).await;
     let (mira, otto) = (person(&rig, "Mira").await, person(&rig, "Otto").await);

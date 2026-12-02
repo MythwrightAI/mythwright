@@ -21,6 +21,7 @@ pub fn routes() -> Router<App> {
         .route("/services/{name}/log", get(service_log))
         .route("/search", get(search))
         .route("/search/status", get(search_status))
+        .route("/search/settings", get(search_settings).put(search_tune))
         .route("/search/reindex", post(search_reindex))
         .route("/metrics", get(metrics))
         .route("/metrics/labels", get(metric_labels))
@@ -203,7 +204,7 @@ async fn fleet(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>
         "hub": app.gateway.uplink(),
         "taking_up": app.resuming.said(&app.engine),
         "last_seq": last_seq,
-        "cursor": crate::cursor::at(&now),
+        "cursor": journal::cursor::at(&now),
     })))
 }
 
@@ -234,78 +235,77 @@ struct SearchQuery {
     kind: Option<String>,
     project: Option<String>,
     limit: Option<usize>,
+    /// The project being looked at, whose things count for more.
+    here: Option<String>,
 }
+
+/// What is found only by what it is called, never in the index.
+const NAMED: &[&str] = &["project", "channel", "person", "agent", "run"];
 
 async fn search(
     State(app): State<App>,
     Auth(who): Auth,
-    Query(query): Query<SearchQuery>,
+    Query(asked): Query<SearchQuery>,
 ) -> ApiResult<Json<Value>> {
     who.require("search")?;
-    let (kind, project) = (query.kind.as_deref(), query.project.as_deref());
-    let limit = query.limit.unwrap_or(30).clamp(1, 200);
+    let limit = asked.limit.unwrap_or(30).clamp(1, 200);
+    let query = studio::search::query::read(&asked.q);
+    let mut kinds = query.kinds.clone();
+    kinds.extend(asked.kind.as_deref().map(studio::search::query::kind));
+    let mut projects = query.projects.clone();
+    projects.extend(asked.project.clone());
     // What is found by what it is called first, listed as its asker may
-    // read it, and no more of it than leaves room for what is written.
-    let named = crate::searched::named(&app, &who, kind, project, &query.q).await?;
-    let mut found =
-        studio::search::found(&query.q, named, if kind.is_some() { limit } else { limit.div_ceil(3) });
-    // Then what is written in things, asked for more of than is handed:
-    // some of it may be kept from whoever asks.
-    let indexed = match kind {
-        Some("project" | "channel" | "person" | "agent" | "run") => Vec::new(),
-        _ => app.studio.search.query(&query.q, kind, project, (limit * 3).min(200)).await?,
+    // read it, and no more of it than leaves room for what is written:
+    // none where the search is held to what a name says nothing of.
+    let names = query.words.join(" ");
+    let reading = served::named::Reading { studio: &app.studio, engine: &app.engine, agents: &app.agents };
+    let named = match query.narrowed() || names.is_empty() {
+        true => Vec::new(),
+        false => served::named::named(reading, &who, &kinds, &projects, &names).await?,
     };
-    // What was said in a channel kept to its members, by them.
-    let indexed = app.studio.search.readable(indexed, &who).await?;
-    let mut tables = std::collections::HashMap::new();
-    for hit in indexed {
-        if found.len() >= limit {
-            break;
-        }
-        if readable(&app, &who, &hit, &mut tables).await {
-            found.push(hit);
-        }
+    let mut found =
+        studio::search::found(&names, named, if kinds.is_empty() { limit.div_ceil(3) } else { limit });
+    // Then what is written in things, as its asker may read it.
+    let only_named = !kinds.is_empty() && kinds.iter().all(|kind| NAMED.contains(&kind.as_str()));
+    let mut instead = None;
+    if !only_named && found.len() < limit {
+        let seeking = studio::search::Seeking {
+            text: asked.q.clone(),
+            kinds: asked.kind.into_iter().collect(),
+            projects: asked.project.into_iter().collect(),
+            here: asked.here,
+            limit: limit - found.len(),
+            correct: found.is_empty(),
+        };
+        let finding = app.studio.search.find(seeking, Some(&who)).await?;
+        found.extend(finding.hits);
+        instead = finding.instead;
     }
-    Ok(Json(json!({ "hits": found, "index": app.studio.search.status().await })))
+    Ok(Json(json!({
+        "hits": found,
+        "index": app.studio.search.status().await,
+        "instead": instead,
+        "unread": query.unread,
+    })))
 }
 
-/// Whether `who` may be shown something the index found: as each kind is
-/// read. A passage of a message is the channel's to show, a card's the
-/// board's, a row's its table's (asked once a table, in `tables`), and a
-/// file or a document is its project's, and of nobody a table that keeps
-/// it private keeps it from.
-async fn readable(
-    app: &App,
-    who: &kernel::Principal,
-    hit: &studio::Hit,
-    tables: &mut std::collections::HashMap<(String, String), bool>,
-) -> bool {
-    let reads = match hit.kind.as_str() {
-        "message" => "channels:read",
-        "card" => "board:read",
-        "record" | "topic" => "records:read",
-        _ => "projects:read",
-    };
-    if !who.can(reads) {
-        return false;
-    }
-    let link = |key: &str| hit.link.get(key).and_then(Value::as_str).unwrap_or_default().to_string();
-    if matches!(hit.kind.as_str(), "record" | "topic") {
-        let table = (link("at"), link("table"));
-        if let Some(may) = tables.get(&table) {
-            return *may;
-        }
-        let may = match app.studio.collections.get(&table.0, &table.1).await {
-            Ok(collection) => collection.may_read(who).is_ok(),
-            Err(_) => false,
-        };
-        tables.insert(table, may);
-        return may;
-    }
-    match (&hit.project, hit.link.get("path").and_then(Value::as_str)) {
-        (Some(project), Some(path)) => app.studio.projects.may_read_path(project, path, who).await.is_ok(),
-        _ => true,
-    }
+/// The search's settings, each with what it is where nobody says and
+/// what it is for, and the indexes that may be chosen.
+async fn search_settings(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
+    who.require("search")?;
+    let search = &app.studio.search;
+    Ok(Json(json!({ "settings": search.tuning().shown(), "index": search.index().name() })))
+}
+
+/// Changes the search's settings: each by its name, nothing for its default.
+async fn search_tune(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Json(changes): Json<serde_json::Map<String, Value>>,
+) -> ApiResult<Json<Value>> {
+    who.require("admin")?;
+    let tuning = app.studio.search.tune(changes, &who).await?;
+    Ok(Json(json!({ "settings": tuning.shown(), "index": app.studio.search.index().name() })))
 }
 
 async fn search_status(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
@@ -346,27 +346,13 @@ async fn metrics(
     Query(query): Query<MetricsQuery>,
 ) -> ApiResult<Json<Value>> {
     who.require("fleet:read")?;
-    let window = millis(&query.since, 3_600_000)?;
-    let step = millis(&query.step, 0)?;
     let now = app.journal.now_ms();
-    let series = app
-        .journal
-        .query_metrics(MetricQuery {
-            name: query.name,
-            since_ms: now - window as i64,
-            until_ms: 0,
-            group_by: query
-                .by
-                .iter()
-                .flat_map(|by| by.split(','))
-                .map(|key| key.trim().to_string())
-                .filter(|k| !k.is_empty())
-                .collect(),
-            step_minutes: (step / 60_000) as i64,
-            labels: pairs(&query.labels),
-        })
-        .await?;
-    Ok(Json(json!({ "series": with_units(series), "since": now - window as i64, "until": now })))
+    let (since, by, step, labels) =
+        (query.since.as_deref(), query.by.as_deref(), query.step.as_deref(), query.labels.as_deref());
+    let asked = MetricQuery::written(query.name, since, by, step, labels, now)?;
+    let since = asked.since_ms;
+    let series = app.journal.query_metrics(asked).await?;
+    Ok(Json(json!({ "series": with_units(series), "since": since, "until": now })))
 }
 
 /// Series as they are handed out: each says what its values are of where
@@ -384,24 +370,6 @@ pub(crate) fn with_units(series: Vec<journal::MetricSeries>) -> Value {
         one
     };
     series.into_iter().map(said).collect()
-}
-
-/// A length of time as it is written in a query, or `default`.
-fn millis(text: &Option<String>, default: u64) -> Result<u64, Error> {
-    match text {
-        Some(text) => kernel::duration::parse(text).map_err(Error::invalid),
-        None => Ok(default),
-    }
-}
-
-/// `key:value,key:value` as it is written in a query.
-fn pairs(labels: &Option<String>) -> Vec<(String, String)> {
-    labels
-        .iter()
-        .flat_map(|labels| labels.split(','))
-        .filter_map(|pair| pair.split_once(':'))
-        .map(|(key, value)| (key.trim().to_string(), value.trim().to_string()))
-        .collect()
 }
 
 #[derive(Deserialize)]
@@ -423,13 +391,9 @@ async fn metric_labels(
     Query(query): Query<LabelsQuery>,
 ) -> ApiResult<Json<Value>> {
     who.require("fleet:read")?;
-    let window = millis(&query.since, 3_600_000)?;
-    let asked = MetricQuery {
-        name: query.name.unwrap_or_else(|| "*".to_string()),
-        since_ms: app.journal.now_ms() - window as i64,
-        labels: pairs(&query.labels),
-        ..MetricQuery::default()
-    };
+    let name = query.name.unwrap_or_else(|| "*".to_string());
+    let (since, labels) = (query.since.as_deref(), query.labels.as_deref());
+    let asked = MetricQuery::written(name, since, None, None, labels, app.journal.now_ms())?;
     let found = app.journal.metric_labels(asked, behaviour::labels::TAKEN).await?;
     Ok(Json(json!({ "labels": found })))
 }
@@ -696,7 +660,9 @@ async fn credential_issue(
         ))
         .into());
     }
-    let scopes = asked.unwrap_or_else(|| who.scopes.clone());
+    // Told nothing, what its maker holds at rest: a key never holds what
+    // is held only while elevated, made by somebody elevated or not.
+    let scopes = asked.unwrap_or_else(|| who.for_later().scopes);
     let name = text(&body, "name").unwrap_or("key");
     // Made with a key, it is withdrawn with that key (`people::keys`).
     let token = app

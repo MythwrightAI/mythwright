@@ -43,7 +43,7 @@ await mkdir(out, { recursive: true });
 for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
 await mkdir(home, { recursive: true });
 const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
@@ -217,9 +217,9 @@ try {
   // ---- by the rail's place pressed again, and by the button that stands in for the panel's ----------------
   await foldedAway('folded by its place on the rail pressed again', () => page.getByRole('button', { name: 'Resources', exact: true }).click(), wide);
   await gone('folded by its place on the rail');
-  await broughtBack('brought back by the button that stands in for it', () => page.getByRole('button', { name: 'Expand the side panel' }).click());
+  await broughtBack('brought back by the button that stands in for it', () => page.getByRole('button', { name: 'Expand the side panel', exact: true }).click());
   await rested('brought back by the button');
-  await foldedAway("folded by the button at the panel's head", () => panel.getByRole('button', { name: 'Collapse the side panel' }).click(), wide);
+  await foldedAway("folded by the button at the panel's head", () => panel.getByRole('button', { name: 'Collapse the side panel', exact: true }).click(), wide);
   await gone("folded by the button at the panel's head");
   await broughtBack('brought back by a place of the rail', () => page.getByRole('button', { name: 'Channels', exact: true }).click());
   await rested('brought back by a place of the rail');
@@ -231,7 +231,7 @@ try {
   await panel.waitFor({ state: 'detached' });
   await page.locator('.side-leaving').waitFor({ state: 'detached' });
   await watchSideComing(page);
-  await page.getByRole('button', { name: 'Expand the side panel' }).first().click();
+  await page.getByRole('button', { name: 'Expand the side panel', exact: true }).first().click();
   await panel.waitFor();
   const phoneSlid = await page.evaluate(() => window.sideSlid);
   expect(`on a phone the rail and the panel to come in together, in the drawer's time, got ${JSON.stringify(phoneSlid)}`, phoneSlid.name === 'side-in-phone' && phoneSlid.rail === 'side-in-phone' && phoneSlid.took >= 240 && phoneSlid.took <= 280);
@@ -279,7 +279,7 @@ try {
 
   // Where less movement is asked for, the page beside them is dimmed and lit again at once, with nothing standing in.
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.getByRole('button', { name: 'Expand the side panel' }).first().click();
+  await page.getByRole('button', { name: 'Expand the side panel', exact: true }).first().click();
   await sideAtRest(page).waitFor();
   const dimmedAtOnce = await page.evaluate(() => [Number(getComputedStyle(document.querySelector('.shell > .side-under')).opacity), document.querySelector('.shell > .side-under').getAnimations().length]);
   expect(`on a phone with less movement the page beside them wholly dimmed at once, moved by nothing, got ${dimmedAtOnce}`, dimmedAtOnce.join() === '1,0');
@@ -288,7 +288,7 @@ try {
   expect('on a phone with less movement nothing standing in for the dimming, and no copy', (await page.locator('.side-under-leaving, .side-leaving').count()) === 0);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.setViewportSize(desk);
-  await page.getByRole('button', { name: 'Expand the side panel' }).first().click();
+  await page.getByRole('button', { name: 'Expand the side panel', exact: true }).first().click();
   await playOn(page);
   await sideAtRest(page).waitFor();
 

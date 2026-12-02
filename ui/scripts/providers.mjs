@@ -19,7 +19,8 @@ import { saysWhere } from './where.ts';
 
 /** Turns the side panel to a view on the rail, unless it is showing already. */
 async function side(page, name) {
-  const button = page.getByRole('button', { name, exact: true });
+  // The rail's: the Resources panel has lines called Channels and Settings too.
+  const button = page.locator('.rail').getByRole('button', { name, exact: true });
   if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
 }
 
@@ -33,7 +34,7 @@ const config = join(out, 'providers-config');
 
 await mkdir(out, { recursive: true });
 for (const dir of [data, config]) await rm(dir, { recursive: true, force: true });
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0'], { cwd: repo, stdio: ['ignore', 'pipe', 'inherit'] });
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0'], { cwd: repo, stdio: ['ignore', 'pipe', 'inherit'] });
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 // Only this client's session goes elsewhere; the agents' programs are signed in under the real home.

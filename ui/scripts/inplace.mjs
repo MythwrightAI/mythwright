@@ -11,14 +11,15 @@
 // it was left (the board's drawer given back to it); the page read again at
 // an address shows that thing. Something half written in a document is
 // kept when it is left by Back and is there by Forward, with nothing asked;
-// left by a press in place, the reader is asked first, Stay keeping it
-// there and Discard them going on and leaving it read anew by Back. A line
+// left by a press in place, it saves itself, as a document does, nobody
+// is asked, and Back finds it as it was saved. A line
 // of the side panel pressed with Ctrl, by the middle button, and "Open in a
 // new tab" of a line's menu each open the thing in a tab of the browser's
 // own, at its address, signed in, the page it was pressed on unchanged. The
-// browser's tab says what shows. With the side panel folded away the bar
-// over what shows holds what brings it back, and at a phone's width it is
-// there always; nothing lies over anything else or scrolls sideways at
+// browser's tab says what shows. The bar over what shows is always there,
+// with Help and the bell at its right (the top right of the window); with
+// the side panel folded away it holds what brings it back too, and at a
+// phone's width that is there always; nothing lies over anything else or scrolls sideways at
 // three widths and a phone's. The environment variables are those of
 // walkthrough.mjs; `LOOK` as every check.
 import { execFile, spawn } from 'node:child_process';
@@ -46,7 +47,7 @@ const shop = join(out, `${own}-shop`);
 await mkdir(out, { recursive: true });
 for (const dir of [data, home, shop]) await rm(dir, { recursive: true, force: true });
 await mkdir(home, { recursive: true });
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
   cwd: repo,
   stdio: ['ignore', 'pipe', 'inherit'],
 });
@@ -193,22 +194,15 @@ try {
   expect('nobody asked anything by Back', (await page.getByRole('dialog').count()) === 0);
   await page.goForward();
   await page.locator('.view .writer h1', { hasText: 'Notes of the shop' }).waitFor();
-  // Left by a press in place, the reader is asked first.
+  // Left by a press in place, nobody is asked: a document saves itself as it is left, as a topic does, and is read
+  // back as it was saved.
   await side('Resources');
   await resources.getByRole('button', { name: /^\W*Activity$/ }).click();
-  const asked = page.getByRole('dialog');
-  await asked.getByText('has changes that are not saved').waitFor();
-  await page.screenshot({ path: `${out}/inplace-3-asked-before-leaving.png` });
-  const inDialog = await pageCrowded(page, '.modal');
-  expect(`nothing of the question over anything else of it or outside the window: ${inDialog.join('; ')}`, inDialog.length === 0);
-  await asked.getByRole('button', { name: 'Stay', exact: true }).click();
-  await showing('/shop/repo/notes.md', 'file:shop:notes.md', 'the document still showing once Stay is pressed');
-  await page.locator('.view .writer h1', { hasText: 'Notes of the shop' }).waitFor();
-  await resources.getByRole('button', { name: /^\W*Activity$/ }).click();
-  await asked.getByRole('button', { name: 'Discard them', exact: true }).click();
-  await showing('/activity', 'activity', 'Activity, once what was written is discarded');
+  await showing('/activity', 'activity', 'Activity, the document left with nothing asked');
+  expect('nobody asked anything by a press in place', (await page.getByRole('dialog').count()) === 0);
+  await page.screenshot({ path: `${out}/inplace-3-left-saved.png` });
   await page.goBack();
-  await page.locator('.view .writer h1', { hasText: /^Notes$/ }).waitFor();
+  await page.locator('.view .writer h1', { hasText: 'Notes of the shop' }).waitFor();
 
   // ---- a new tab of the browser's own: Ctrl, the middle button, and the line's menu
   const opened = async (press, path, what) => {
@@ -246,18 +240,27 @@ try {
   // A narrow window may have folded the side panel away: it is brought back as a person would.
   await side('Resources');
   await sideSettled(page);
-  expect('no bar over what shows while the side panel is there', (await page.locator('.placebar').count()) === 0);
-  await page.getByRole('button', { name: 'Collapse the side panel' }).first().click();
+  // The bar is there with the side panel too, holding Help and then the bell at its right, and nothing that brings the panel back.
+  const bar = page.locator('.placebar');
+  expect('the bar over what shows, with nothing in it that brings the side panel back while it is there', (await bar.count()) === 1 && (await bar.getByRole('button', { name: 'Expand the side panel', exact: true }).count()) === 0);
+  const corner = await bar.evaluate((held) => {
+    const end = held.querySelector(':scope > .tabs-tail');
+    const box = (one) => one?.getBoundingClientRect();
+    return { parts: [...(end?.children ?? [])].map((one) => one.className), right: box(end)?.right ?? 0, bar: box(held).right, width: window.innerWidth };
+  });
+  expect(`Help and then the bell at the bar's right, at the window's: ${JSON.stringify(corner)}`, corner.parts.length === 2 && corner.parts[0].includes('tabs-help') && corner.parts[1].includes('bell') && Math.abs(corner.right - corner.width) <= 1 && Math.abs(corner.bar - corner.width) <= 1);
+  await page.screenshot({ path: `${out}/inplace-4-bar.png` });
+  await page.getByRole('button', { name: 'Collapse the side panel', exact: true }).first().click();
   await sideSettled(page);
-  await page.locator('.placebar').getByRole('button', { name: 'Expand the side panel' }).waitFor();
+  await page.locator('.placebar').getByRole('button', { name: 'Expand the side panel', exact: true }).waitFor();
   const crowded = await pageCrowded(page);
   expect(`nothing over anything else with the side panel folded away: ${crowded.join('; ')}`, crowded.length === 0);
   await page.screenshot({ path: `${out}/inplace-5-folded.png` });
-  await page.locator('.placebar').getByRole('button', { name: 'Expand the side panel' }).click();
+  await page.locator('.placebar').getByRole('button', { name: 'Expand the side panel', exact: true }).click();
   await sideSettled(page);
   await page.setViewportSize({ width: 390, height: 780 });
   await page.waitForTimeout(200);
-  await page.locator('.placebar').getByRole('button', { name: 'Expand the side panel' }).waitFor();
+  await page.locator('.placebar').getByRole('button', { name: 'Expand the side panel', exact: true }).waitFor();
   const phoned = await pageCrowded(page);
   expect(`nothing over anything else at a phone's width: ${phoned.join('; ')}`, phoned.length === 0);
   await page.screenshot({ path: `${out}/inplace-6-phone.png` });

@@ -23,7 +23,8 @@ import { saysWhere } from './where.ts';
 
 /** Turns the side panel to a view on the rail, unless it is showing already: Resources with what it has read unfolded, as everything there starts folded (`folded.mjs`). */
 async function side(page, name) {
-  const button = page.getByRole('button', { name, exact: true });
+  // The rail's: the Resources panel has lines called Channels and Settings too.
+  const button = page.locator('.rail').getByRole('button', { name, exact: true });
   if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
   if (name === 'Resources') await unfoldAll(page);
 }
@@ -41,7 +42,7 @@ await mkdir(home, { recursive: true });
 // The daemon and the command line are given a home of their own, so that
 // nothing here reads or writes what a factory already on this machine keeps.
 const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
   cwd: repo,
   env,
   stdio: ['ignore', 'pipe', 'inherit'],
@@ -113,13 +114,13 @@ try {
 
   // Mockups is under the project that has some, and not under the one that has none.
   const project = (name) => nav.locator(':scope > .tree > [data-project]', { has: page.locator(':scope > .nav-row', { hasText: name }) });
-  await project('Shop').getByRole('button', { name: / Mockups$/ }).waitFor();
+  await project('Shop').getByRole('button', { name: 'Mockups', exact: true }).waitFor();
   // Depot is drawn too: what it lacks is not lacking because nothing of it is there yet. Nobody said a
   // folder for either, so neither lists any Repo.
   await project('Depot').locator(':scope > .nav-row').waitFor();
-  expect('Depot, which has no mockups, to have no Mockups line', (await project('Depot').getByRole('button', { name: / Mockups$/ }).count()) === 0);
+  expect('Depot, which has no mockups, to have no Mockups line', (await project('Depot').getByRole('button', { name: 'Mockups', exact: true }).count()) === 0);
   expect('neither project, each in a folder the factory made, to list any Repo', (await nav.getByRole('button', { name: 'Repo', exact: true }).count()) === 0);
-  await project('Shop').getByRole('button', { name: / Mockups$/ }).click();
+  await project('Shop').getByRole('button', { name: 'Mockups', exact: true }).click();
   await page.getByRole('heading', { name: 'Shop mockups', level: 1 }).waitFor();
 
   // The gallery: each as it is now, small and live, a variant beside what it varies.

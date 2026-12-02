@@ -157,6 +157,42 @@ async fn files_that_cannot_be_watched_are_looked_at_instead_when_that_is_asked_f
     let _ = std::fs::remove_dir_all(dir);
 }
 
+/// What follows files people save and acts on each (a branch moved, a
+/// part of the factory or a project's settings edited) is not told of
+/// them where the system gives no more watches, which it gives a user
+/// only so many of, for everything they run: a busy machine had a branch
+/// that moved never said. Asked to, it looks instead, and hears a file
+/// made, written or removed, in a folder followed all the while or from
+/// now; and a file not yet there being made.
+#[tokio::test]
+async fn folders_nothing_is_told_of_are_looked_at_slowly_when_that_is_asked_for() {
+    let watch = Watch::new();
+    watch.close();
+    let (one, two) = (folder("slowly-one"), folder("slowly-two"));
+    let mut changes = watch.within(&[&one]).or_looking_slowly();
+    assert!(!changes.told());
+    append(&one.join("HEAD"), "ref: refs/heads/main\n");
+    soon("a file made there", changes.next()).await;
+    append(&one.join("HEAD"), "more\n");
+    soon("the same file written to", changes.next()).await;
+    std::fs::remove_file(one.join("HEAD")).unwrap();
+    soon("the file removed", changes.next()).await;
+
+    // Made to follow a second folder, a change to the first made before is kept.
+    append(&one.join("kept"), "x");
+    assert_eq!(watch.within_now(&mut changes, &[&one, &two]), [one.as_path(), two.as_path()]);
+    soon("what changed before the folders followed changed", changes.next()).await;
+    append(&two.join("new"), "y");
+    soon("a file in the folder followed from now", changes.next()).await;
+
+    let made = two.join("made");
+    let mut file = watch.files(&[&made]).or_looking_slowly();
+    std::fs::create_dir(&made).unwrap();
+    soon("the file made", file.next()).await;
+    let _ = std::fs::remove_dir_all(one);
+    let _ = std::fs::remove_dir_all(two);
+}
+
 /// Linux's alone: only its notifications say that whoever was writing a
 /// file let go of it, having written nothing.
 #[cfg(target_os = "linux")]

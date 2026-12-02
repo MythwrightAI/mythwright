@@ -388,6 +388,7 @@ impl Identity {
     /// the factory and holds each of them.
     pub async fn make_group(&self, name: &str, holds: &[String], by: &Principal) -> Result<Group> {
         by.require("admin")?;
+        by.require("elevated:grant")?;
         let (name, holds) = (name_of(name)?, holds_of(holds)?);
         gives(by, &holds, "the group would hold")?;
         let _turn = self.groups.turn.lock().await;
@@ -433,6 +434,7 @@ impl Identity {
         let _turn = self.groups.turn.lock().await;
         let old = self.group(word)?;
         not_its_own(by, Some(&old), None)?;
+        by.require("elevated:grant")?;
         if old.name == name {
             return Ok(Changed { group: Some(old), changed: false, keys: 0 });
         }
@@ -464,11 +466,17 @@ impl Identity {
         let _turn = self.groups.turn.lock().await;
         let old = self.group(word)?;
         not_its_own(by, Some(&old), None)?;
+        by.require("elevated:grant")?;
         if old.holds == holds {
             return Ok(Changed { group: Some(old), changed: false, keys: 0 });
         }
         let added: Vec<String> = holds.iter().filter(|scope| !covers(&old.holds, scope)).cloned().collect();
         gives(by, &added, "the group would hold")?;
+        // An agent holds what its group holds: never what is held only
+        // while elevated.
+        if old.members.iter().any(|member| member.starts_with("agent:")) {
+            kernel::principal::refuse_kept(&holds, &format!("`{}`, which has an agent in it,", old.name))?;
+        }
         let narrows = old.holds.iter().any(|scope| !covers(&holds, scope));
         let new = Group { holds: holds.clone(), ..old.clone() };
         let (id, name, members, actor) =
@@ -503,6 +511,7 @@ impl Identity {
         let _turn = self.groups.turn.lock().await;
         let old = self.group(word)?;
         not_its_own(by, Some(&old), Some(member))?;
+        by.require("elevated:grant")?;
         let account = match member.split_once(':') {
             Some(("user", id)) if !id.is_empty() => Some(id.to_string()),
             Some(("agent", name)) if !name.is_empty() && !name.contains(char::is_whitespace) => None,
@@ -517,6 +526,12 @@ impl Identity {
             return Ok(Changed { group: Some(old), changed: false, keys: 0 });
         }
         gives(by, &old.holds, &format!("whoever is put in `{}` holds", old.name))?;
+        if account.is_none() {
+            kernel::principal::refuse_kept(
+                &old.holds,
+                &format!("an agent, by being put in `{}`,", old.name),
+            )?;
+        }
         let mut new = old.clone();
         new.members.push(member.to_string());
         new.members.sort();
@@ -557,6 +572,7 @@ impl Identity {
         let _turn = self.groups.turn.lock().await;
         let old = self.group(word)?;
         not_its_own(by, Some(&old), Some(member))?;
+        by.require("elevated:grant")?;
         if !old.members.iter().any(|one| one == member) {
             return Err(Error::conflict(format!("`{member}` is not in `{}`: nothing was changed", old.name)));
         }
@@ -586,6 +602,7 @@ impl Identity {
         let _turn = self.groups.turn.lock().await;
         let old = self.group(word)?;
         not_its_own(by, Some(&old), None)?;
+        by.require("elevated:grant")?;
         let (id, name, members, actor) =
             (old.id.clone(), old.name.clone(), old.members.clone(), actor_of(by));
         let changed = self

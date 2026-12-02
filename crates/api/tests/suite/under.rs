@@ -273,10 +273,9 @@ async fn what_a_project_starts_with_is_given_it_under_no_environment_though_it_h
     shop(&rig).await;
     // As the client's switch gives them: under no environment, since they
     // look after the project's tables, which are its whatever it deploys to.
-    let given =
-        rig.send("/api/projects/shop/starts", json!({ "names": ["board", "fleet", "features"] })).await;
+    let given = rig.send("/api/projects/shop/starts", json!({ "names": ["board", "fleet", "ab"] })).await;
     assert!(given["left"].is_null(), "{given}");
-    for start in ["board", "fleet", "features"] {
+    for start in ["board", "fleet", "ab"] {
         let instance = given[start].as_str().unwrap_or_else(|| panic!("{start}: {given}"));
         let info = rig.read(&format!("/api/instances/{instance}")).await;
         assert_eq!(info["instance"]["environment"], "", "{start}: {info}");

@@ -1,0 +1,1 @@
+- ${name} (${media}, ${size}), attached by ${who}: `${cli} attachment ${id} --out <file>`

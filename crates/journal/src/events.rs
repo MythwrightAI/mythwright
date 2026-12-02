@@ -136,9 +136,11 @@ impl Held {
 /// own, written with what it is of (something said in a channel), and
 /// names no project. And what is said of somebody's themes (`theme.`):
 /// a theme is a row of the factory's own, kept with an account. And what
-/// is said of how somebody arranged the side panel (`arranged.`), and of
+/// is said of how somebody arranged the side panel (`arranged.`), of what
+/// they changed of a view and keep to themselves (`drafted.`), and of
 /// how a time is written for them (`clock.`), and of how what they read
-/// looks for them (`appearance.`), kept the same way. One
+/// looks for them (`appearance.`), and of the keys they bound themselves
+/// (`keymap.`), kept the same way. One
 /// list, so that the two
 /// cannot part: an event said here whose topic is not on it is refused
 /// where the program is built to be tested.
@@ -154,9 +156,12 @@ pub const HERE: &[&str] = &[
     "inbox.",
     "theme.",
     "arranged.",
+    "drafted.",
     "clock.",
     "appearance.",
+    "keymap.",
     "topic.",
+    "code.",
 ];
 
 /// Whether an event on `topic` is the factory's for good ([`HERE`]).

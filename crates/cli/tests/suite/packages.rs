@@ -340,45 +340,77 @@ impl Stage {
     /// before the handler it was waiting for had asked it.
     async fn run_of(&self, handler: &str, place: &str, step: &Value) {
         let handler = format!("on.{handler}");
+        let waiting = format!("{}: the run of `{handler}`", self.case);
+        // Everything said from the place on, and not only that runs
+        // finished: what else is said is how the run is seen to go on.
         let mut stream = reqwest::Client::new()
-            .get(format!(
-                "{}/api/events?{}",
-                self.daemon.url,
-                asked(&[("since", place), ("topics", "run.finished")])
-            ))
+            .get(format!("{}/api/events?{}", self.daemon.url, asked(&[("since", place)])))
             .bearer_auth(self.reader().await)
             .send()
             .await
             .unwrap();
-        let finished = soon(&format!("{}: the run of `{handler}`", self.case), async {
-            // That a run finished is passed on and not kept, where nothing
-            // hears it: one that finished before the stream was there is
-            // found among the runs, as they are written.
-            if let Some(ended) = self.ended_already(&handler, place, step).await {
-                return ended;
-            }
-            let mut buffer = String::new();
-            loop {
-                let Some(end) = buffer.find("\n\n") else {
-                    let chunk = stream.chunk().await.unwrap().expect("the events ended");
-                    buffer.push_str(&String::from_utf8_lossy(&chunk));
-                    continue;
-                };
-                let frame: String = buffer.drain(..end + 2).collect();
-                let Some(data) = frame.lines().find_map(|line| line.strip_prefix("data:")) else { continue };
-                let Ok(event) = serde_json::from_str::<Value>(data.trim()) else { continue };
-                let of = step["in"].as_str().is_none_or(|of| runs_as(&event["data"]["blueprint"], of));
-                if event["data"]["flow"] == handler.as_str() && of {
-                    let run = event["source"]["run"].as_str().unwrap_or_default();
-                    if self.set_off_after(run, place).await {
-                        let mut finished = event["data"].clone();
-                        finished["run"] = json!(run);
-                        return finished;
+        // That a run finished is passed on and not kept, where nothing
+        // hears it: one that finished before the stream was there is found
+        // among the runs, as they are written.
+        let finished = match soon(&waiting, self.ended_already(&handler, place, step)).await {
+            Some(ended) => ended,
+            None => {
+                // A run is waited for while the daemon says something, and
+                // given up on once it has said nothing for as long as
+                // anything here is waited for. A run that has hundreds of
+                // things to do, each a step written down, may take minutes
+                // on a machine that is crowded: three hundred things said
+                // on an issue, on two processors shared by four copies of
+                // this test, took more than the forty seconds one wait is
+                // given, while doing something all along. One that is
+                // stuck says nothing, and is found so as soon as before;
+                // one that never ends is given up on at `LONGEST`.
+                let began = std::time::Instant::now();
+                let mut quiet_from = tokio::time::Instant::now();
+                let mut buffer = String::new();
+                loop {
+                    let Some(end) = buffer.find("\n\n") else {
+                        let chunk = tokio::time::timeout_at(quiet_from + crate::SOON, stream.chunk()).await;
+                        let chunk = chunk.unwrap_or_else(|_| {
+                            panic!(
+                                "timed out waiting for: {waiting}, the daemon having said nothing meanwhile"
+                            )
+                        });
+                        buffer.push_str(&String::from_utf8_lossy(&chunk.unwrap().expect("the events ended")));
+                        continue;
+                    };
+                    let frame: String = buffer.drain(..end + 2).collect();
+                    // What says only that the stream is still there is
+                    // no word of the daemon's.
+                    let Some(data) = frame.lines().find_map(|line| line.strip_prefix("data:")) else {
+                        continue;
+                    };
+                    quiet_from = tokio::time::Instant::now();
+                    assert!(began.elapsed() < LONGEST, "{waiting}: it had not ended in {LONGEST:?}");
+                    // Following everything, the stream may fall behind what
+                    // is said, and what is only passed on meanwhile, a run
+                    // finishing among it, is gone: it is read among the runs.
+                    if frame.lines().any(|line| line.trim() == "event: behind")
+                        && let Some(ended) = soon(&waiting, self.ended_already(&handler, place, step)).await
+                    {
+                        break ended;
+                    }
+                    let Ok(event) = serde_json::from_str::<Value>(data.trim()) else { continue };
+                    if event["topic"] != "run.finished" {
+                        continue;
+                    }
+                    let of = step["in"].as_str().is_none_or(|of| runs_as(&event["data"]["blueprint"], of));
+                    if event["data"]["flow"] == handler.as_str() && of {
+                        let run = event["source"]["run"].as_str().unwrap_or_default();
+                        if soon(&waiting, self.set_off_after(run, place)).await {
+                            let mut finished = event["data"].clone();
+                            finished["run"] = json!(run);
+                            break finished;
+                        }
                     }
                 }
             }
-        })
-        .await;
+        };
         let case = &self.case;
         match step["fails"].as_str() {
             Some(sentence) => {
@@ -669,6 +701,11 @@ impl Stage {
     }
 }
 
+/// The longest a run a case waits for is waited for while it goes on
+/// (`Stage::run_of`): far beyond what any has taken, which is there to
+/// end a test whose daemon never stops doing something.
+const LONGEST: std::time::Duration = std::time::Duration::from_secs(600);
+
 /// Plays one case.
 async fn play(package: &Path, example: &Path) -> Played {
     let case: Value = serde_json::from_str(&std::fs::read_to_string(example).unwrap())
@@ -793,8 +830,12 @@ pub(crate) async fn play_case(package: &Path, case: Value, said: String) -> Play
 
 #[tokio::test(flavor = "multi_thread")]
 async fn every_package_here_that_brings_behaviours_does_what_its_cases_say() {
-    let cases = cases();
+    let mut cases = cases();
     assert!(!cases.is_empty(), "there are packages whose blueprints are held to their word");
+    // The largest first. A case that has its program hold hundreds of
+    // things takes several times what any other does, and begun where its
+    // name put it, it was still being played long after the rest were over.
+    cases.sort_by_cached_key(|(_, example)| std::cmp::Reverse(held(example)));
     // Each has a daemon of its own, so they do not wait for one another,
     // but only as many are played at once as there are processors: every
     // one of them started together, forty daemons on four processors, a
@@ -821,6 +862,14 @@ async fn every_package_here_that_brings_behaviours_does_what_its_cases_say() {
         }
     }
     assert!(failed.is_empty(), "{} case(s) failed; each says which above", failed.len());
+}
+
+/// How many things a case has its program hold: what its steps that are
+/// written many times (`times`) write, together.
+fn held(example: &Path) -> u64 {
+    let case: Value =
+        serde_json::from_str(&std::fs::read_to_string(example).unwrap_or_default()).unwrap_or_default();
+    case["steps"].as_array().into_iter().flatten().filter_map(|step| step["times"].as_u64()).sum()
 }
 
 /// Whether what is named `named` runs what a case says by `of`: the text of

@@ -18,7 +18,15 @@ the test program in `crates/hosting/standin`.
   `ManualClock` and wait on events, not on the wall clock.
 - A test does not wait for what the system will not report
   (`Watch::problem`): the suites run many nodes at once and can use up
-  the system's file watches.
+  the system's file watches (on Linux, 128 ways of being told for all of
+  a user's programs). What the daemon follows of files people save, and
+  acts on, looks for itself where it is not told
+  (`Changes::or_looking_slowly`), so a test may wait for that. To see a
+  test with no watches at all, run its program in a user namespace of its
+  own whose limit is none:
+  `unshare -U -r sh -c 'echo 0 > /proc/sys/user/max_inotify_instances && exec <suite> --exact <test>'`
+  (from the crate's folder, with `CARGO_MANIFEST_DIR` set); crowding alone
+  does not use them up.
 - A rig that starts a node asks it what it emitted (`held`) when it puts
   it away, so every emitted event is checked against its description.
 - A wait in the API suite that times out prints the last events
@@ -416,6 +424,11 @@ the test program in `crates/hosting/standin`.
   `packages.rs`) waits for the run that step set off, found by what set
   it off (`Stage::set_off_after`), never the first run of that handler to
   finish. A case's daemon is given the suite's `JOURNAL_GATHERS`.
+  That run is waited for while the daemon says something, and given up
+  on after as long as any wait of nothing said (`Stage::run_of`): a run
+  of hundreds of steps on a crowded machine goes on well past one wait,
+  and a stuck one is still found as soon. The largest cases are begun
+  first.
 
 ## The gate
 

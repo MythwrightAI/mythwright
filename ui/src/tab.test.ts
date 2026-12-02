@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { RESERVED, addressOf, fromKept, isReserved, isServedApart, keptAs, tabAt, tabKey, thingOfLink } from './tab.ts';
+import { RESERVED, addressOf, asOpened, fromKept, isPage, isReserved, isServedApart, keptAs, tabAt, tabKey, thingOfLink } from './tab.ts';
 import type { Known, Shown, Tab } from './tab.ts';
 
 // What the page has read of the projects' tables: shop's, with a library kept in a folder of its own name, one
@@ -41,6 +41,7 @@ const THINGS: [Tab, Shown, string][] = [
   [{ kind: 'git', project: 'shop' }, {}, '/shop/git'],
   [{ kind: 'environments', project: 'shop' }, {}, '/shop/environments'],
   [{ kind: 'pipelines', project: 'shop' }, {}, '/shop/pipelines'],
+  [{ kind: 'design', project: 'shop' }, {}, '/shop/design'],
   [{ kind: 'blueprints', project: 'shop' }, {}, '/shop/blueprints'],
   [{ kind: 'instance', id: 'in_4f2a' }, {}, '/instance/in_4f2a'],
   [{ kind: 'run', id: 'run_1m85442mg8j93j1c' }, {}, '/run/run_1m85442mg8j93j1c'],
@@ -100,6 +101,10 @@ test('a project’s Git page says the tab it shows after the #, and an address o
   assert.deepEqual(tabAt('/shop/git#pulls', known), { tab: { kind: 'git', project: 'shop' }, shown: { part: 'pulls' } });
   assert.deepEqual(tabAt('/shop/git#sample.pulls', known), { tab: { kind: 'git', project: 'shop' }, shown: { part: 'sample.pulls' } });
   assert.deepEqual(tabAt('/shop/git', known), { tab: { kind: 'git', project: 'shop' }, shown: {} });
+  // A commit's view is said with its colon as it is written, and read either way.
+  assert.equal(addressOf({ kind: 'git', project: 'shop' }, known, { part: 'commit:8f340d97' }), '/shop/git#commit:8f340d97');
+  assert.deepEqual(tabAt('/shop/git#commit:8f340d97', known), { tab: { kind: 'git', project: 'shop' }, shown: { part: 'commit:8f340d97' } });
+  assert.deepEqual(tabAt('/shop/git#commit%3A8f340d97', known), { tab: { kind: 'git', project: 'shop' }, shown: { part: 'commit:8f340d97' } });
 });
 
 test('an address written before addresses were paths opens what it always did', () => {
@@ -149,6 +154,7 @@ test('a channel, a package’s page and the factory’s own pages each have an a
     [{ kind: 'releases' }, '/releases'],
     [{ kind: 'about' }, '/about'],
     [{ kind: 'profile' }, '/profile'],
+    [{ kind: 'graph' }, '/graph'],
   ];
   for (const [tab, address] of pages) {
     assert.equal(addressOf(tab, known), address);
@@ -170,7 +176,10 @@ test('the Members page is at its People tab by the old way of saying a thing, an
   // A bookmark, a link in a guide or `mw open` from when the agents were a page of their own opens them where they are now.
   assert.deepEqual(tabAt('/agents', known), { tab: { kind: 'members', at: 'agents' }, shown: { part: 'agents' } });
   assert.deepEqual(thingOfLink('http://127.0.0.1:7700/agents', { origin: 'http://127.0.0.1:7700' }, known), { tab: { kind: 'members', at: 'agents' }, shown: { part: 'agents' } });
-  for (const address of ['/agents/more', '/#/members/more']) assert.equal(tabAt(address, known), null, address);
+  // The bots have an address of their own under the page's.
+  assert.equal(addressOf({ kind: 'members' }, known, { part: 'bots' }), '/#/members/bots');
+  assert.deepEqual(tabAt('/#/members/bots', known), { tab: { kind: 'members', at: 'bots' }, shown: {} });
+  for (const address of ['/agents/more', '/#/members/more', '/#/members/bots/more']) assert.equal(tabAt(address, known), null, address);
   // A project may be called `members`: its page is its own, since the Members page took no word from projects.
   assert.equal(addressOf({ kind: 'project', id: 'members' }, known), '/members');
   assert.deepEqual(tabAt('/members', known), { tab: { kind: 'project', id: 'members' }, shown: {} });
@@ -267,22 +276,29 @@ test("a page of a wiki is addressed by its wiki's title and its own, two parts w
   assert.equal(keptAs(page), '/topic/%40-topics-9');
 });
 
-test("a topic's address names its talk after the `#`, and a reply in it; the topic alone is its article", () => {
+test("a topic's address names its drawer's comments after the `#`, and a reply in them, read from its talk as it was called; the topic alone is its page", () => {
   const tab: Tab = { kind: 'topic', id: '@-topics-3', title: 'Which linker' };
   assert.equal(addressOf(tab), '/topic/Which%20linker');
-  assert.equal(addressOf(tab, undefined, { part: 'talk' }), '/topic/Which%20linker#talk');
-  assert.equal(addressOf(tab, undefined, { part: 'talk', at: 42 }), '/topic/Which%20linker#talk/r-42');
+  assert.equal(addressOf(tab, undefined, { part: 'comments' }), '/topic/Which%20linker#comments');
+  assert.equal(addressOf(tab, undefined, { part: 'comments', at: 42 }), '/topic/Which%20linker#comments/r-42');
+  assert.equal(addressOf(tab, undefined, { part: 'details' }), '/topic/Which%20linker#details');
+  // What no tab of its drawer is called says nothing after the `#`.
+  assert.equal(addressOf(tab, undefined, { part: 'talk' }), '/topic/Which%20linker');
   const opened = { kind: 'topic', id: 'Which linker', title: 'Which linker' };
   assert.deepEqual(tabAt('/topic/Which%20linker'), { tab: opened, shown: {} });
-  assert.deepEqual(tabAt('/topic/Which%20linker#talk'), { tab: opened, shown: { part: 'talk' } });
-  assert.deepEqual(tabAt('/topic/Which%20linker#talk/r-42'), { tab: opened, shown: { part: 'talk', at: 42 } });
+  assert.deepEqual(tabAt('/topic/Which%20linker#comments'), { tab: opened, shown: { part: 'comments' } });
+  assert.deepEqual(tabAt('/topic/Which%20linker#comments/r-42'), { tab: opened, shown: { part: 'comments', at: 42 } });
+  assert.deepEqual(tabAt('/topic/Which%20linker#details'), { tab: opened, shown: { part: 'details' } });
+  // An address written while its replies were its talk opens its comments.
+  assert.deepEqual(tabAt('/topic/Which%20linker#talk'), { tab: opened, shown: { part: 'comments' } });
+  assert.deepEqual(tabAt('/topic/Which%20linker#talk/r-42'), { tab: opened, shown: { part: 'comments', at: 42 } });
   const shownBy = (address: string) => {
     const asked = tabAt(address);
     return asked && 'shown' in asked ? asked.shown : null;
   };
-  assert.deepEqual(shownBy('/topic/Handbook/Rolling%20back#talk/r-7'), { part: 'talk', at: 7 });
-  // What it does not know after the `#` shows the article.
-  for (const after of ['article', 'talk/42', 'talk/r-', 'replies']) assert.deepEqual(shownBy(`/topic/Which%20linker#${after}`), {}, after);
+  assert.deepEqual(shownBy('/topic/Handbook/Rolling%20back#comments/r-7'), { part: 'comments', at: 7 });
+  // What it does not know after the `#` shows the page alone.
+  for (const after of ['article', 'talk/42', 'talk/r-', 'comments/r-', 'comments/7', 'details/3', 'replies']) assert.deepEqual(shownBy(`/topic/Which%20linker#${after}`), {}, after);
 });
 
 test("a topic's address names its history after the `#`, and a revision in it by its number", () => {
@@ -320,4 +336,32 @@ test("a topic's address names a heading of its article after `#s/`, by its slug,
   for (const after of ['s/', 's', 's/a/b', 's/-a', 's/A', 's/a%20b', 'section/a']) assert.deepEqual(shownBy(`/topic/Which%20linker#${after}`), {}, after);
   // Said of anything but a topic, it is no heading.
   assert.equal(addressOf({ kind: 'channel', id: 'general' }, undefined, { section: 'a' }), '/channels/general');
+});
+
+test('a page of a project is a tab of its own, run, at `/<project>/run/<path>`, and its file is the file of the same path', () => {
+  const page: Tab = { kind: 'page', project: 'shop', path: 'web/index.html' };
+  assert.equal(tabKey(page), 'page:shop:web/index.html');
+  assert.equal(addressOf(page), '/shop/run/web/index.html');
+  assert.deepEqual(tabAt('/shop/run/web/index.html'), { tab: page, shown: {} });
+  assert.equal(tabAt('/shop/run'), null, 'a page is a file of the project');
+  assert.equal(keptAs(page), '/page/shop/web/index.html');
+  assert.deepEqual(fromKept('#/page/shop/web/index.html'), page);
+  // A table called as the word is said under `tables/`.
+  assert.equal(addressOf({ kind: 'table', project: 'shop', name: 'run' }), '/shop/tables/run');
+  // Pressed, a file that is a page opens as the page; anything else as what it is.
+  assert.deepEqual(asOpened({ kind: 'file', project: 'shop', path: 'web/index.html' }), page);
+  assert.deepEqual(asOpened({ kind: 'file', project: 'shop', path: 'web/Old.HTM' }), { kind: 'page', project: 'shop', path: 'web/Old.HTM' });
+  assert.deepEqual(asOpened({ kind: 'file', project: 'shop', path: 'web/main.js' }), { kind: 'file', project: 'shop', path: 'web/main.js' });
+  assert.equal(isPage('a/b.html'), true);
+  assert.equal(isPage('a/b.html.md'), false);
+});
+
+test('a link to a project’s page, as its file, as the page run or as its served address, opens the page run', () => {
+  const here = { origin: 'http://127.0.0.1:7700' };
+  const page = { tab: { kind: 'page', project: 'shop', path: 'web/index.html' }, shown: {} };
+  assert.deepEqual(thingOfLink('http://127.0.0.1:7700/shop/repo/web/index.html', here), page);
+  assert.deepEqual(thingOfLink('http://127.0.0.1:7700/shop/run/web/index.html', here), page);
+  assert.deepEqual(thingOfLink('http://127.0.0.1:7700/pages/shop/web/index.html', here), page);
+  assert.equal(thingOfLink('http://127.0.0.1:7700/pages/in/abc/web/index.html', here), null, 'a way in is the daemon’s');
+  assert.deepEqual(thingOfLink('http://127.0.0.1:7700/shop/repo/web/main.js', here), { tab: { kind: 'file', project: 'shop', path: 'web/main.js' }, shown: {} });
 });

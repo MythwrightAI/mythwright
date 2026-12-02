@@ -4,7 +4,7 @@
 //
 // The shop's fleet has two roles that each write a change (`otter` and
 // `slate`), a judge and a reviewer, each a stand-in of a few lines of shell.
-// A/B tests are given to the project from the gear of its board's page,
+// A/B tests are given to the project from the Details of its board's page,
 // as a person gives them. A card's drawer then has a tab for them beside
 // the card itself, called what `std/ab` called it: a test begun there
 // from `+ New contest` opens whole in the drawer, and is set up from a
@@ -22,7 +22,7 @@
 // merged, and that the judge took the other, whose branch is kept.
 // A third card's judge decides nothing, and its test asks a person: the
 // question is said on the card naming whoever applied the fleet, says
-// where what it names is marked and leads there, the card's A/B testing
+// where what it names is marked and leads there, the card's Testing
 // tab, where the test that asks and each attempt it names are marked.
 // Nothing of the tab lies over anything else, leaves the drawer or
 // scrolls sideways at three widths and a phone's. The attempts' own table
@@ -41,7 +41,7 @@ import { pageCrowded } from './crowded.mjs';
 import { drawerAtRest, sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
-import { linesOf, openGear } from './gear.mjs';
+import { closeTools, detailTables, openDetails } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -78,7 +78,7 @@ agent:
       reply: \${ event.text }
 `;
 
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--walls', 'off'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--walls', 'off'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
@@ -144,7 +144,7 @@ try {
   const page = await signedIn({ viewport: { width: 1280, height: 860 } });
   const board = async (on, touch = false) => {
     const press = (locator) => (touch ? locator.tap() : locator.click());
-    if (touch) await press(on.getByRole('button', { name: 'Expand the side panel' }));
+    if (touch) await press(on.getByRole('button', { name: 'Expand the side panel', exact: true }));
     await sideSettled(on);
     const resources = on.getByRole('button', { name: 'Resources', exact: true });
     if ((await resources.getAttribute('aria-pressed')) !== 'true') await press(resources);
@@ -153,21 +153,20 @@ try {
   };
   await board(page);
 
-  // ── Given from the gear of the board's page, as a person gives them ──
-  const menu = await openGear(page);
-  await menu.getByRole('menuitemcheckbox', { name: 'A/B testing', exact: true }).click();
-  await menu.locator('[role="menuitemcheckbox"][aria-checked="true"]', { hasText: 'A/B testing' }).waitFor({ timeout: 30000 });
-  await page.keyboard.press('Escape');
-  await menu.waitFor({ state: 'detached' });
+  // ── Given from the Details of the board's page, as a person gives them ──
+  const details = await openDetails(page);
+  await details.getByRole('switch', { name: 'A/B testing', exact: true }).click();
+  await page.waitForFunction(() => document.querySelector('.table-details input[role="switch"][aria-label="A/B testing"]')?.checked === true, null, { timeout: 30000 });
+  await closeTools(page);
 
   // ── The card's drawer has a tab for its tests, called what std/ab called it ──
   const card = page.locator('.card', { hasText: 'Add a cart' });
   await card.click();
   const drawer = drawerAtRest(page);
-  const tab = drawer.getByRole('tab', { name: 'A/B testing' });
+  const tab = drawer.getByRole('tab', { name: 'Testing' });
   await tab.waitFor({ timeout: 20000 });
-  const named = (await drawer.getByRole('tab').allInnerTexts()).map((one) => one.trim());
-  expect(`Details, Comments, History and Attachments first, then the tests, in one row, got ${JSON.stringify(named)}`, named.join('|') === 'Details|Comments|History|Attachments|A/B testing');
+  const named = (await drawer.getByRole('tab').allInnerTexts()).map((one) => one.trim().replace(/^(Comments|History|Members) \(\d+\)$/, '$1'));
+  expect(`Details, Stages, Comments, Members, History and Attachments first, then the tests (Testing), in one row, got ${JSON.stringify(named)}`, named.join('|') === 'Details|Stages|Comments|Members|History|Attachments|Testing');
   await tab.click();
   await drawer.getByText('No test of this card yet.').waitFor();
   await page.screenshot({ path: `${out}/contested-1-empty.png` });
@@ -175,11 +174,15 @@ try {
   const arranged = async () => (await cli('events', '--topics', 'fleet.arranged', '--limit', '100', '--json')).stdout.trim().split('\n').filter(Boolean).length;
   const was = await arranged();
   await drawer.getByRole('button', { name: '+ New test' }).click();
+  // Waited for before the drawer is put away: the daemon can have answered a terminal before the page, and an
+  // answer that came after Escape opened the test over the board, where it took the press meant for the card (card 584).
+  await drawerAtRest(page).locator('.sits-back').waitFor();
   const tests = await json('record', 'list', 'shop', 'contests');
   const begun = (tests.records ?? tests).find((row) => row.data.card === 'shop-1');
   expect(`a test of the card begun from its tab, got ${JSON.stringify(tests)}`, begun !== undefined);
   await cli('record', 'set', begun.id, 'contenders=otter,slate', 'judges=judge');
   await page.keyboard.press('Escape');
+  await drawerAtRest(page).waitFor({ state: 'detached' });
   // Laid into the card's list, and the fleet has taken that: a card made ready before it has is worked as any card.
   for (let tries = 0; (await arranged()) < was + 1; tries += 1) {
     if (tries > 300) throw new Error("the fleet never took the test into the card's list");
@@ -200,7 +203,7 @@ try {
   });
   await done.click();
   const opened = drawerAtRest(page);
-  await opened.getByRole('tab', { name: 'A/B testing' }).click();
+  await opened.getByRole('tab', { name: 'Testing' }).click();
   const test = opened.locator(`.about-card .about-card-row[data-row="${begun.id}"]`);
   await test.waitFor();
   const entries = (await json('record', 'list', 'shop', 'entries')).records ?? [];
@@ -234,6 +237,7 @@ try {
   const commit = test.locator(`.about-card-named[data-row="${lost.id}"] .about-card-commit`);
   await commit.waitFor();
   expect(`where its branch is, got ${await commit.innerText()}`, (await commit.innerText()).includes(`shop-1: ${lost.data.way}`));
+  expect('the commit its branch is at a link to its view on the Git page', (await commit.locator('a.commit-link').count()) === 1);
   await page.screenshot({ path: `${out}/contested-2-judged.png` });
 
   // ── Nothing over anything else, at three widths and a phone's ──
@@ -304,7 +308,7 @@ try {
   await tillDone.waitFor({ timeout: 120000 });
   await tillDone.click();
   const shadowed = drawerAtRest(page);
-  await shadowed.getByRole('tab', { name: 'A/B testing' }).click();
+  await shadowed.getByRole('tab', { name: 'Testing' }).click();
   const shadowTests = await json('record', 'list', 'shop', 'contests');
   const shadowTest = (shadowTests.records ?? shadowTests).find((row) => row.data.card === till);
   const shadowRow = shadowed.locator(`.about-card .about-card-row[data-row="${shadowTest.id}"]`);
@@ -333,7 +337,7 @@ try {
 
   // ── A test the judge decides nothing of asks a person ──
   // Its question is said on the card for the test, by the factory's bot, naming whoever applied the fleet, says that what
-  // it names is marked in the card's A/B testing tab, and leads there: the test that asks and each attempt its question
+  // it names is marked in the card's Testing tab, and leads there: the test that asks and each attempt its question
   // names are marked.
   await shadowed.getByRole('button', { name: 'Close', exact: true }).click();
   await shadowed.waitFor({ state: 'detached' });
@@ -358,9 +362,9 @@ try {
   // Whose it is, the test's, is read a moment after the line.
   await question.locator('.journey-for', { hasText: 'the contest of' }).waitFor();
   const questionSays = await question.innerText();
-  expect(`the question said for the test, naming Ada and saying where what it names is marked, got ${questionSays}`, questionSays.includes('for the contest of') && questionSays.includes('@ada') && questionSays.includes("Each is marked in the card's A/B testing tab."));
+  expect(`the question said for the test, naming Ada and saying where what it names is marked, got ${questionSays}`, questionSays.includes('for the contest of') && questionSays.includes('@ada') && questionSays.includes("Each is marked in the card's Testing tab."));
   await question.locator('.journey-tab').click();
-  await asking.locator('[role="tab"][aria-selected="true"]', { hasText: 'A/B testing' }).waitFor();
+  await asking.locator('[role="tab"][aria-selected="true"]', { hasText: 'Testing' }).waitFor();
   const lampTest = ((await json('record', 'list', 'shop', 'contests')).records ?? []).find((row) => row.data.card === lamp);
   const asks = asking.locator(`.about-card .about-card-row[data-row="${lampTest.id}"]`);
   await asks.waitFor();
@@ -380,10 +384,9 @@ try {
 
   // ── Each table called what std/ab calls it, its rows counted in its words, and what it is for under its head ──
   await page.setViewportSize({ width: 1280, height: 860 });
-  await openGear(page);
-  const gearSays = await linesOf(page);
-  expect(`the tests beside the board as the A/B tests, counted as tests, got ${JSON.stringify(gearSays)}`, gearSays.includes('A/B tests 3 tests'));
-  await page.keyboard.press('Escape');
+  const besideIt = await detailTables(page);
+  expect(`the tests beside the board as the A/B tests, counted as tests, got ${JSON.stringify(besideIt)}`, besideIt.includes('A/B tests 3 tests'));
+  await closeTools(page);
   await page.goto(`${url}/#/table/shop/entries`);
   const head = page.locator('.view-head').first();
   await head.getByRole('heading', { name: /A\/B attempts$/ }).waitFor();
@@ -415,7 +418,7 @@ try {
   await board(phone, true);
   await phone.locator('.column', { hasText: 'done' }).locator('.card', { hasText: 'Add a cart' }).tap();
   const small = drawerAtRest(phone);
-  await small.getByRole('tab', { name: 'A/B testing' }).tap();
+  await small.getByRole('tab', { name: 'Testing' }).tap();
   await small.locator(`.about-card .about-card-row[data-row="${begun.id}"] .about-card-named`).first().waitFor();
   await laidOut(phone, "at a phone's width");
   await phone.screenshot({ path: `${out}/contested-4-phone.png` });
@@ -424,7 +427,7 @@ try {
   await small.waitFor({ state: 'detached' });
   await phone.locator('.column', { hasText: 'done' }).locator('.card', { hasText: 'Add a till' }).tap();
   const smallShadow = drawerAtRest(phone);
-  await smallShadow.getByRole('tab', { name: 'A/B testing' }).tap();
+  await smallShadow.getByRole('tab', { name: 'Testing' }).tap();
   await smallShadow.locator(`.about-card .about-card-row[data-row="${shadowTest.id}"] .about-card-named`).first().waitFor();
   await laidOut(phone, "with a shadow test at a phone's width");
   await phone.screenshot({ path: `${out}/contested-6-shadow-phone.png` });

@@ -1,0 +1,145 @@
+//! A card's path across its board as whoever may read the card is shown
+//! it: where it has been, read from its history, and where it is expected
+//! to go, from the project's `stages`, who is in each role of its
+//! `agents` and the card's own settings (`deciding::path`). What is given
+//! of the card's own review policy and where its worker's questions go is
+//! tried over what the card holds, so that what a change would do is seen
+//! before it is made; nothing is written. Read as it is each time it is
+//! asked, and nothing is kept for it. What `GET
+//! /api/board/items/{id}/path`, `mw board path` and a card's Stages tab
+//! say.
+
+use std::collections::BTreeMap;
+
+use deciding::path::{Ahead, ahead, been, tried};
+use deciding::spent::{self, Said, Turn};
+use kernel::{Error, Principal, Result};
+use serde_json::{Map, Value, json};
+
+use crate::Agents;
+
+/// The table of a board's rules, and the one of who is in each role.
+const STAGES: &str = "stages";
+const AGENTS: &str = "agents";
+
+impl Agents {
+    /// The path of the card `id` as `by` is shown it, with `over` tried over
+    /// what it holds of how it is worked.
+    pub async fn path(&self, id: &str, over: &Map<String, Value>, by: &Principal) -> Result<Value> {
+        by.require("board:read")?;
+        let studio = &self.inner.studio;
+        let card = studio.board.get(id).await?;
+        let (collection, _) = studio.collections.record(id).await?;
+        collection.may_read(by)?;
+        let project = card.project.clone();
+        let columns = studio.board.columns(&project).await?;
+        let rows = self.rows_of(&project, STAGES, by).await?;
+        let mut roles: BTreeMap<String, i64> = BTreeMap::new();
+        for (_, cells) in self.rows_of(&project, AGENTS, by).await? {
+            let title = cells.get("title").and_then(Value::as_str).unwrap_or_default();
+            let role = match cells.get("role").and_then(Value::as_str).filter(|role| !role.is_empty()) {
+                Some(role) => role.to_string(),
+                None => kernel::rows::slug(title),
+            };
+            let count = cells.get("count").and_then(Value::as_f64).unwrap_or(1.0).max(0.0) as i64;
+            *roles.entry(role).or_default() += count;
+        }
+        let fields = tried(&card.card.data(), over).map_err(Error::invalid)?;
+        let lines = studio.collections.history(id).await?;
+        let said: Vec<Said> = lines
+            .iter()
+            .map(|line| Said {
+                seq: line.seq,
+                topic: line.topic.clone(),
+                ts: line.ts,
+                who: line.who.clone(),
+                said: line.said.clone(),
+                data: line.data.clone(),
+            })
+            .collect();
+        let assignee = card.card.assignee.clone().unwrap_or_default();
+        let number = |name: &str| card.card.more.get(name).and_then(Value::as_i64).unwrap_or(0);
+        let asked = Ahead {
+            bot: studio.channels.speaker.name(),
+            columns: columns.clone(),
+            rows,
+            roles,
+            card: fields,
+            status: card.card.status.clone(),
+            taken: card.card.more.get("taken").and_then(Value::as_str).unwrap_or_default().to_string(),
+            assignee: assignee.clone(),
+            sent: number("rounds"),
+            given: card.card.given as i64,
+        };
+        let turns = self.turns_in(&spent::conversations(id), by).await?;
+        let now = self.now_on(id, &turns, &lines, &assignee).await?;
+        let times = crate::timeline::times_of(&columns, &lines, Self::of_card(id, turns.clone()));
+        let rounds = spent::rounds(&columns, &said, Self::of_card(id, turns));
+        let past = been(&columns, &said, &card.card.status, &assignee, &rounds);
+        Ok(json!({
+            "card": id,
+            "project": project,
+            "columns": columns,
+            "status": card.card.status,
+            "past": past,
+            "expected": ahead(&asked),
+            "tried": over,
+            "now": now,
+            "times": times,
+        }))
+    }
+
+    /// The turns agents took on the card `id`, by the conversations an
+    /// agent holds about it, as `by` may be told them: what its cost and
+    /// its path are laid out from.
+    pub async fn card_turns(&self, id: &str, by: &Principal) -> Result<Vec<Turn>> {
+        Ok(Self::of_card(id, self.turns_in(&spent::conversations(id), by).await?))
+    }
+
+    /// The turns of the card `id`, as its cost and its path lay them out.
+    pub(crate) fn of_card(id: &str, turns: Vec<(String, crate::turns::TurnInfo)>) -> Vec<Turn> {
+        turns
+            .into_iter()
+            .filter_map(|(thread, turn)| {
+                let (does, way) = (spent::does(&thread, id)?, spent::way(&thread, id));
+                let took = turn.started.zip(turn.finished).map(|(began, ended)| ended - began);
+                let (nth, begun) =
+                    (turn.nth(), spent::begun_by(turn.asking.as_deref(), turn.asked_by.as_deref()));
+                Some(Turn {
+                    id: turn.id,
+                    agent: turn.slot,
+                    does,
+                    status: turn.status,
+                    chose: turn.decision,
+                    sent: turn.input_tokens,
+                    wrote: turn.output_tokens,
+                    cost_usd: turn.cost_usd,
+                    cost_said: turn.cost_said,
+                    asked: turn.created,
+                    nth,
+                    begun,
+                    took_ms: took,
+                    kept_from: turn.kept_from,
+                    way,
+                })
+            })
+            .collect()
+    }
+
+    /// The rows of one of `project`'s tables, each its id and cells, where
+    /// the project has it and `by` may read it; none where it has not.
+    async fn rows_of(
+        &self,
+        project: &str,
+        table: &str,
+        by: &Principal,
+    ) -> Result<Vec<(String, Map<String, Value>)>> {
+        let studio = &self.inner.studio;
+        Ok(match studio.collections.get(project, table).await {
+            Ok(kept) if kept.may_read(by).is_ok() => {
+                studio.collections.records(&kept).await?.into_iter().map(|row| (row.id, row.data)).collect()
+            }
+            _ => Vec::new(),
+        })
+    }
+}

@@ -16,7 +16,7 @@
 // never fetched. In a reply, `[[amph` offers "Amphibians" and the link
 // is posted; a link to a page that is not there is drawn as a page you
 // cannot open, without the words written. Each topic says something, so
-// each is an article: its replies are on Talk. A question is a thread, with
+// each is an article: its replies are in its drawer's Comments. A question is a thread, with
 // no tabs, and its post's sources are listed under it, over its replies.
 // A link to a page, pointed at a
 // moment, shows a card of where it leads: the page's title, its wiki and
@@ -36,6 +36,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { endsWithThis } from './ends.mjs';
+import { openPane } from './topicdrawer.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -54,7 +55,7 @@ await mkdir(out, { recursive: true });
 for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
 await mkdir(home, { recursive: true });
 const as = (dir) => ({ ...process.env, HOME: dir, XDG_CONFIG_HOME: join(dir, 'config'), XDG_DATA_HOME: join(dir, 'share') });
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env: as(home), stdio: ['ignore', 'pipe', 'inherit'] });
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env: as(home), stdio: ['ignore', 'pipe', 'inherit'] });
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env: as(home) });
@@ -118,8 +119,7 @@ try {
   const page = await signedIn('Frogs');
   const post = page.locator('.topic-post');
   const editor = post.locator('.ProseMirror');
-  // Read until Edit is pressed.
-  await page.locator('.topic-page-head').getByRole('button', { name: 'Edit', exact: true }).click();
+  // Written in place, from the first.
   await editor.locator('p').first().click();
   await page.keyboard.press('End');
   await page.keyboard.type(' Of [[chy');
@@ -139,8 +139,8 @@ try {
   await editorCard.waitFor();
   expect('the source in the card', (await editorCard.innerText()).includes('Ada Lovelace'));
   await page.screenshot({ path: shot('1-writing') });
-  await post.getByRole('button', { name: 'Save', exact: true }).click();
-  await post.getByText('Not saved yet').waitFor({ state: 'detached' });
+  await page.keyboard.press('Control+s');
+  await page.waitForFunction(() => document.querySelector('.topic-page-head .topic-saved')?.textContent === 'Saved', null, { timeout: 15000 });
   const body = await bodyOf(frogs);
   expect(`the post kept as text with its link and its footnote, got ${JSON.stringify(body)}`, body.includes(`Many frogs died. Of [Chytrid fungus](topic:${fungus}).[^1]`) && body.includes(`[^1]: ${SOURCE}`));
   // Its article ends with References, the source numbered and its address a link.
@@ -152,8 +152,8 @@ try {
   await crowded(page, 'written');
 
   // ── Followed: the page it links to is linked from this one ──────────────
-  // Saved, the post is read again, its link a link to follow.
-  await post.locator('.topic-doc-read a.page-link').click();
+  // Its link, pressed in the article written, followed.
+  await editor.locator('a[href^="topic:"]').click();
   await page.locator(`.topic-page[data-topic="${fungus}"]`).waitFor();
   const linkedFrom = page.locator(`.topic-page[data-topic="${fungus}"] .topic-linked`);
   await linkedFrom.getByRole('link', { name: /Frogs/ }).waitFor();
@@ -185,9 +185,8 @@ try {
   // ── A reply: [[ in its box, and a link to a page that is not there ──────
   await page.goto(`${url}/topic/Frogs`);
   await page.locator(`.topic-page[data-topic="${frogs}"]`).waitFor();
-  // Its post says something, so it is an article: its replies are on Talk.
-  await page.locator('.topic-tabs').getByRole('tab', { name: /^Talk/ }).click();
-  await page.locator('.topic-page[data-shows="talk"]').waitFor();
+  // Its post says something, so it is an article: its replies are in its drawer's Comments.
+  await openPane(page, 'comments');
   const replyBox = page.getByLabel('Reply to the topic', { exact: true });
   await replyBox.click();
   await replyBox.pressSequentially('See [[amph');
@@ -210,7 +209,7 @@ try {
   await page.goto(`${url}/topic/${encodeURIComponent(asked)}`);
   const thread = page.locator(`.topic-page[data-topic="${asked}"][data-shows="thread"]`);
   await thread.locator('.topic-references li[data-note="1"]').waitFor();
-  expect('a thread with no tabs', (await thread.locator('.topic-tabs').count()) === 0);
+  expect('a thread with no tabs', (await thread.getByRole('tablist').count()) === 0);
   const under = await thread.evaluate((one) => {
     const post = one.querySelector('.topic-post').getBoundingClientRect();
     const refs = one.querySelector('.topic-references').getBoundingClientRect();
@@ -242,9 +241,8 @@ try {
     await preview.waitFor({ state: 'detached' });
   }
   expect(`the page not read again for its card, got ${fungusRead.length - readBefore} more`, fungusRead.length === readBefore);
-  // The replies' links are on Talk, "Frogs" being an article.
-  await reader.locator('.topic-tabs').getByRole('tab', { name: /^Talk/ }).click();
-  await reader.locator('.topic-page[data-shows="talk"]').waitFor();
+  // The replies' links are in its drawer's Comments, "Frogs" being an article.
+  await openPane(reader, 'comments');
   const linking = reader.locator('.topic-reply-words').last();
   const toToads = linking.getByRole('link', { name: 'Toads', exact: true });
   await toToads.waitFor();
@@ -297,8 +295,7 @@ try {
   await phone.locator('.topic-post .cite-mark').blur();
   await crowded(phone, 'on a phone');
   // A link's card on a phone, from the keyboard, fits the window; a tap opens the page and shows no card.
-  await phone.locator('.topic-tabs').getByRole('tab', { name: /^Talk/ }).click();
-  await phone.locator('.topic-page[data-shows="talk"]').waitFor();
+  await openPane(phone, 'comments');
   const phoneToads = phone.locator('.topic-reply-words').last().getByRole('link', { name: 'Toads', exact: true });
   await phone.keyboard.press('Shift');
   await phoneToads.focus();

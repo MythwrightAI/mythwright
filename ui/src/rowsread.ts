@@ -34,7 +34,7 @@ import type { Answer, Asked, Counted, Read } from './rowsapi.ts';
 import { useEvents } from './ui.tsx';
 import { countOf, fromOf, keptRead, keyOf, kept, LIMIT, markOf, missing, readOf } from './window.ts';
 import type { Asking, Next, Run } from './window.ts';
-import { bandOfRow, GATHER, heardBoth, MANY, NONE, seenOf } from './rowslive.ts';
+import { bandOfRow, GATHER, heardAgain, heardBoth, MANY, NONE, SEE_TRIES, seenOf } from './rowslive.ts';
 import type { Heard, Live } from './rowslive.ts';
 import { useKeptRef } from './views/returned.tsx';
 
@@ -107,6 +107,8 @@ interface Held {
   /** The ids heard and not yet asked about, an id asked about now, and what was counted of the changes. */
   heard: Record<string, Heard>;
   seeing: boolean;
+  /** How many times running asking about what was heard was not answered. */
+  unanswered: number;
   live: Live;
   mine: Set<string>;
   /** How many ids were heard, and when each was last: a window asked before an id was heard may hold it as it was. */
@@ -130,11 +132,11 @@ export function useRowsRead(project: string, name: string, asking: Asking, on = 
   const draw = () => state.alive && drawAgain((n) => n + 1);
   const held = useKeptRef<Held>(keep, {
     mark: '', counted: null, bands: {}, error: null, wanted: {}, asking: new Set(), stale: new Set(), counting: false, recount: false, turn: 0,
-    heard: {}, seeing: false, live: NONE, mine: new Set(), said: 0, lately: new Map(), placed: null, marked: null,
+    heard: {}, seeing: false, unanswered: 0, live: NONE, mine: new Set(), said: 0, lately: new Map(), placed: null, marked: null,
     now: { project, name, asking, mark, on, draw },
   }).current;
   held.now = { project, name, asking, mark, on, draw };
-  const asked = (band: string | null): Asked => ({ view: held.now.asking.view, sort: held.now.asking.sort, find: held.now.asking.find ?? null, band });
+  const asked = (band: string | null): Asked => ({ view: held.now.asking.view, sort: held.now.asking.sort, zone: held.now.asking.zone ?? null, find: held.now.asking.find ?? null, band });
 
   const count = () => {
     // Asked again while a counting is on its way: what it answers may be of before a change, so it is asked once more after.
@@ -143,7 +145,7 @@ export function useRowsRead(project: string, name: string, asking: Asking, on = 
     held.recount = false;
     const turn = held.turn;
     const { project, name, asking } = held.now;
-    rowsApi.counted(project, name, { view: asking.view, sort: asking.sort, find: asking.find ?? null }).then(
+    rowsApi.counted(project, name, { view: asking.view, sort: asking.sort, zone: asking.zone ?? null, find: asking.find ?? null }).then(
       (counted) => {
         held.counting = false;
         if (turn !== held.turn) return count();
@@ -237,6 +239,7 @@ export function useRowsRead(project: string, name: string, asking: Asking, on = 
     rowsApi.seen(project, name, asked(null), ids).then(
       (answer) => {
         held.seeing = false;
+        held.unanswered = 0;
         if (held.mark !== mark) return see();
         const runs = Object.fromEntries(Object.entries(held.bands).map(([key, band]) => [key, band.runs]));
         const by = (asking.says as { group?: string | null } | null)?.group ?? null;
@@ -254,6 +257,11 @@ export function useRowsRead(project: string, name: string, asking: Asking, on = 
       },
       () => {
         held.seeing = false;
+        // Not answered (dropped on its way, as a browser drops what is in flight when the network changes, or the
+        // daemon away a moment): what it asked about is asked again, or a row changed twice in a moment stays drawn as
+        // the first change left it until it changes again. A few times, and then at the next word of a change.
+        held.heard = heardAgain(held.heard, heard);
+        if (++held.unanswered <= SEE_TRIES) soonSee();
       },
     );
   };
@@ -345,11 +353,13 @@ export function useRowsRead(project: string, name: string, asking: Asking, on = 
   }, [on]);
 
   useEvents(
-    ['record.created', 'record.updated', 'record.removed', 'collection.ensured', 'collection.fields'],
+    ['record.created', 'record.updated', 'record.removed', 'record.commented', 'collection.ensured', 'collection.fields'],
     (event) => {
       if (!on || event.data?.project !== project || (event.data?.collection ?? event.data?.name) !== name) return;
       const id = event.data?.id;
-      if (event.topic.startsWith('record.') && typeof id === 'string') hear(id, event.topic.slice('record.'.length) as Heard);
+      // Something said on a row is when it was last edited (`stamps.ts`): the row is read again as one changed is.
+      const heard = event.topic === 'record.commented' ? 'updated' : event.topic.slice('record.'.length);
+      if (event.topic.startsWith('record.') && typeof id === 'string') hear(id, heard as Heard);
       // What the table is made of changed: read again whole.
       else soon();
     },

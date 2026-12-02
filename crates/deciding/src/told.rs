@@ -76,6 +76,10 @@ pub struct Telling {
     pub asks: String,
     pub unasked: String,
     pub untold: String,
+    /// Whose words it hands on, where they are an agent's: of a card left,
+    /// the agent that said why (`agent` of what was said); of something
+    /// asked, who asked it. Nothing otherwise.
+    pub agent: String,
 }
 
 /// What is said where something was asked and no row names anybody to
@@ -252,7 +256,22 @@ pub fn whom(
         (Of::Slow, false) => format!("slow {thing} {asking} {}", word(said, &["command"])),
         _ => String::new(),
     };
-    Ok(Telling { of, to, says, about: about.to_string(), once, asks, unasked, untold })
+    let agent = match of {
+        Of::Left | Of::Blocked => word(said, &["agent"]),
+        Of::Asked => who,
+        _ => "",
+    };
+    Ok(Telling {
+        of,
+        to,
+        says,
+        about: about.to_string(),
+        once,
+        asks,
+        unasked,
+        untold,
+        agent: agent.to_string(),
+    })
 }
 
 /// What is said of a command that has run longer than its row says it
@@ -302,7 +321,8 @@ pub fn register(registry: &mut Registry) {
         .arg(
             "said",
             T::Any,
-            "what the event that said so carried: which `card` or `record`, who (`asker`, `agent`), the \
+            "what the event that said so carried: which `card` or `record`, who (`asker`, `agent`: of a card \
+             left, the agent whose words `why` is), the \
              `question`, how many `rounds`, `why`, `as` (a card left that says `blocked` is told of as that), \
              the `reason`, what a card held `says`; of a command run for a card, the `command`, how long it \
              may run (`after`), how long it has (`running_ms`) and which coming of the card it is (`asking`)",
@@ -318,6 +338,7 @@ pub fn register(registry: &mut Registry) {
         .output("asks", "of something asked: what is asked, in the words it was asked in; nothing otherwise")
         .output("unasked", "of something asked: what is said where it was asked, where nobody is asked it; nothing otherwise")
         .output("untold", "of something asked: what is said where the fleet reports, where nobody is asked it, naming what it was asked on; nothing otherwise")
+        .output("agent", "whose words it hands on, where they are an agent's, for `agent` of `inbox.tell`: of a card left, the agent that said why; of something asked, who asked; nothing otherwise")
         .idempotent(),
         |_, args| async move {
             let text = |key: &str| args.get(key).and_then(Value::as_str).unwrap_or_default();
@@ -346,6 +367,7 @@ pub fn register(registry: &mut Registry) {
                 "asks": telling.asks,
                 "unasked": telling.unasked,
                 "untold": telling.untold,
+                "agent": telling.agent,
             }))
         },
     );

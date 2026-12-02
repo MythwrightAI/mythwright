@@ -42,6 +42,7 @@ windowed = { path = "crates/windowed" }
 conductor = { path = "crates/conductor" }
 projects = { path = "crates/projects" }
 pages = { path = "crates/pages" }
+design = { path = "crates/design" }
 blocks = { path = "crates/blocks" }
 talk = { path = "crates/talk" }
 workspaces = { path = "crates/workspaces" }
@@ -55,16 +56,20 @@ trash = { path = "crates/trash" }
 places = { path = "crates/places" }
 told = { path = "crates/told" }
 outline = { path = "crates/outline" }
+analytics = { path = "crates/analytics" }
 topics = { path = "crates/topics" }
+requests = { path = "crates/requests" }
 extensions = { path = "crates/extensions" }
 agents = { path = "crates/agents" }
 behaviours = { path = "crates/behaviours" }
+ran = { path = "crates/ran" }
 gateway = { path = "crates/gateway" }
 folders = { path = "crates/folders" }
 setup = { path = "crates/setup" }
 settings = { path = "crates/settings" }
 served = { path = "crates/served" }
 modules = { path = "crates/modules" }
+shaped = { path = "crates/shaped" }
 api = { path = "crates/api" }
 
 serde = { version = "1.0.229", features = ["derive"] }
@@ -120,6 +125,9 @@ toml = { version = "0.8.2", default-features = false, features = ["parse"] }
 # system's GUI toolkit, which takes minutes to build and is not on servers.
 wry = "0.57.2"
 tao = "0.37.2"
+# On Linux, the room a screen leaves for windows (its work area), which
+# `tao` does not say; the same version `tao` builds, so nothing more is built.
+gtk = "0.18.2"
 # What runs a behaviour loaded while the daemon runs (`modules`): a
 # script, by one JavaScript engine built ahead of time into WebAssembly
 # (`crates/modules/engine/`), or a module of its own. Only what that

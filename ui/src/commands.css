@@ -1,0 +1,54 @@
+/* ---- the palette of commands, the keys drawn as caps, and Settings › Keys ---- */
+
+/* Keys as caps: each press its caps side by side, presses one after another a little apart. */
+.keys { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.keys-press { display: inline-flex; gap: 4px; }
+.shortcut .keys-all { margin-left: auto; display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+
+/* A command: its name, its id under it at a phone's width or beside it on a desk, and its keys at the end. */
+.command-line { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; height: auto; min-height: calc(36px * var(--tall)); padding: 6px 10px; border: 0; border-radius: calc(8px * var(--round)); background: transparent; text-align: left; justify-content: flex-start; white-space: nowrap; }
+.command-line[aria-selected="true"], .command-line:hover { background: var(--bg2); }
+.command-name { flex: 0 1 auto; min-width: 0; }
+.command-id { flex: 1 1 0; min-width: 0; font: calc(11.5px * var(--size)) var(--mono); }
+.command-line .keys { flex-shrink: 0; margin-left: auto; }
+
+.keys-body { gap: 10px; padding: 12px 16px; }
+.keys-sought { max-width: 360px; }
+.keys-list { display: grid; gap: 2px; }
+.keys-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: calc(36px * var(--tall)); padding: 4px 6px; border-radius: calc(6px * var(--round)); }
+.keys-line:hover { background: var(--bg1); }
+.keys-line.clashing { box-shadow: inset 3px 0 0 var(--bad); }
+.keys-what { display: grid; flex: 1 1 260px; min-width: 0; }
+.keys-name, .keys-id { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.keys-id { font: calc(11.5px * var(--size)) var(--mono); }
+.keys-bound { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
+.keys-acts { display: inline-flex; gap: 4px; margin-left: auto; }
+.keys-pressing { border-style: dashed; color: var(--accent); }
+.keys-clashes { display: grid; gap: 4px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: calc(8px * var(--round)); background: var(--bg1); }
+.keys-clash { margin: 0; color: var(--dim); }
+.keys-clash-mark { color: var(--bad); }
+.keys-json { width: 100%; min-height: 180px; font: calc(12.5px * var(--size)) var(--mono); }
+.keys-refused { margin: 0; color: var(--bad); }
+
+@media (pointer: coarse), (max-width: 760px) {
+  /* The id under the name, so that a long name and its keys are never squeezed off the line. */
+  .command-line { flex-wrap: wrap; white-space: normal; row-gap: 2px; padding: 8px 10px; }
+  .command-name { flex: 1 1 100%; }
+  .command-id { flex: 1 1 auto; }
+  .keys-what { flex-basis: 100%; }
+  .keys-acts { margin-left: 0; }
+}
+
+/* ---- Vim mode: its status line, Normal mode's cursor, and its switch in Settings › Keys ---- */
+.vim-line { position: fixed; z-index: 60; display: inline-flex; align-items: center; gap: 8px; height: 26px; max-width: calc(100vw - 16px); padding: 0 8px; border: 1px solid var(--line-strong); border-radius: calc(6px * var(--round)); background: var(--bg1); font: calc(11.5px * var(--size)) var(--mono); pointer-events: none; }
+.vim-mode { font-weight: 600; letter-spacing: 0.04em; color: var(--dim); }
+.vim-mode[data-mode="INSERT"] { color: var(--accent); }
+.vim-mode[data-mode^="VISUAL"] { color: var(--accent); }
+.vim-keys { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Normal mode's cursor is a block on the letter, as Vim's is; the caret itself is not shown. */
+.ProseMirror[data-vim="normal"] { caret-color: transparent; }
+.vim-cursor { background: var(--accent); color: var(--accent-ink); border-radius: calc(1px * var(--round)); }
+.vim-cursor-end { display: inline-block; width: 0.55em; height: 1.1em; vertical-align: text-bottom; }
+.keys-vim { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: calc(8px * var(--round)); }
+.keys-vim label { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.keys-vim .faint { flex: 1 1 260px; min-width: 0; }

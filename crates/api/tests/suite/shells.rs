@@ -40,13 +40,22 @@ const LET_THROUGH: &[(&str, &str, &str)] = &[
          program that holds walls, which only Linux has. It starts no program of anybody's",
     ),
     (
+        "crates/ran/src/limited.rs",
+        "vec![\"/bin/sh\".into(), \"-c\".into(), script, \"sh\".into()]",
+        "a page's block of code held to the system's own limits of a process (memory, the processor, a file's \
+         size): set by the system's shell inside the wall, in a line written here with no word of anybody's in \
+         it, just before it becomes the block's program, which inherits them. The standard library sets no such \
+         limit on a program it starts, and one set on it after it started would come too late for what it \
+         started first",
+    ),
+    (
         "crates/cli/src/serve.rs",
         "(\"cmd\", &[\"/C\", \"start\", \"\"])",
         "opening the client in a person's browser where the system is Windows: `start` is a word of that \
          shell and no program. It is asked once, by `up --open`, of nothing the factory runs",
     ),
     (
-        "crates/search/src/lib.rs",
+        "crates/search/src/files.rs",
         "\"go\", \"sh\", \"sql\"",
         "a kind of file the search index reads, by how its name ends: nothing is run",
     ),

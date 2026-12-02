@@ -31,7 +31,7 @@ async fn what_a_blueprint_says_is_said_by_the_factorys_bot_and_which_blueprint_i
     let up = said.iter().find(|message| message["body"].as_str().unwrap().contains("is up")).unwrap();
     assert_eq!(up["author"], "bot:conductor", "{up}");
     assert_eq!(up["author_name"], "conductor", "{up}");
-    assert_eq!(up["said_by"]["blueprint"], "std/fleet@34", "{up}");
+    assert_eq!(up["said_by"]["blueprint"], "std/fleet@35", "{up}");
     assert_eq!(up["said_by"]["step"], "up", "{up}");
     for part in ["instance", "run"] {
         assert!(up["said_by"][part].as_str().is_some_and(|id| !id.is_empty()), "{up}");

@@ -11,6 +11,7 @@ pub fn topic(name: &str) -> Option<String> {
             "{cli} profiles                  the factories on this device that have a profile
 {cli} up --profile NAME         start the factory of that profile
 {cli} --profile NAME <command>  any command, to that factory
+{cli} profile reset NAME        that profile started over, its data put aside
 
 A factory is one daemon with its own data folder: its own database, accounts,
 credentials and address. It can be given a profile, a name such as `prod` or
@@ -26,6 +27,15 @@ environment is a project's own (dev, staging, prod): `help environments`.
   {cli} --profile dev1 status     {prefix}_PROFILE=dev1, exported, says it for every command
   {cli} --profile dev1 open       its client; the page says dev1 at all times
   {cli} profiles                  each one's name, address and whether it is answering
+
+A profile kept to see what a new person sees is worth starting over now and
+then. `{cli} profile reset NAME` asks twice (its name, then yes), stops its
+factory where it is running, and puts its data folder aside, dated, beside
+where it was (`<folder>.before-2026-12-01-093012`): nothing is deleted, and
+renamed back with the factory stopped it is as it was. Its next start is a
+first start. The factory's own folder is never started over, nor the
+factory the command is asked of. Settings does the same for another profile
+on the device.
 
 A data folder belongs to one profile for good: started with another name it
 is refused, and started with none it is what it was. To give a factory that

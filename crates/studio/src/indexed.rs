@@ -21,6 +21,10 @@ fn card(item: &Item) -> Card {
         title: item.title.clone(),
         status: item.status.clone(),
         body: item.body.clone(),
+        labels: item.labels.clone(),
+        assignee: item.assignee.clone(),
+        due: item.due.clone(),
+        created_by: item.created_by.clone(),
         updated: item.updated,
     }
 }
@@ -53,5 +57,14 @@ impl search::Indexed for Indexed {
 
     fn card<'a>(&'a self, id: &'a str) -> Asked<'a, Card> {
         Box::pin(async move { Ok(card(&self.board.get(id).await?)) })
+    }
+
+    fn may_read_path<'a>(
+        &'a self,
+        project: &'a str,
+        path: &'a str,
+        who: &'a kernel::Principal,
+    ) -> std::pin::Pin<Box<dyn Future<Output = bool> + Send + 'a>> {
+        Box::pin(async move { self.projects.may_read_path(project, path, who).await.is_ok() })
     }
 }

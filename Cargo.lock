@@ -55,6 +55,21 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "57b212daf2e827b1ccdd778b7eb48ba433e58cb0e4f27b43cd6b7a608425a014"
 
 [[package]]
+name = "analytics"
+version = "0.2.0"
+dependencies = [
+ "behaviour",
+ "conductor",
+ "journal",
+ "kernel",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "studio",
+ "tokio",
+]
+
+[[package]]
 name = "anyhow"
 version = "1.0.105"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -65,6 +80,7 @@ name = "api"
 version = "0.2.0"
 dependencies = [
  "agents",
+ "analytics",
  "axum",
  "base64",
  "behaviour",
@@ -74,6 +90,8 @@ dependencies = [
  "comparisons",
  "conductor",
  "deciding",
+ "design",
+ "environments",
  "extensions",
  "folders",
  "futures-util",
@@ -85,9 +103,12 @@ dependencies = [
  "manual",
  "modules",
  "outline",
+ "pages",
  "people",
  "places",
  "projects",
+ "ran",
+ "requests",
  "reqwest",
  "runs",
  "rusqlite",
@@ -97,6 +118,7 @@ dependencies = [
  "settings",
  "setup",
  "sha2 0.11.1",
+ "shaped",
  "studio",
  "talk",
  "tokio",
@@ -104,6 +126,7 @@ dependencies = [
  "topics",
  "tower",
  "trash",
+ "windowed",
 ]
 
 [[package]]
@@ -463,8 +486,10 @@ dependencies = [
  "kernel",
  "manual",
  "notify",
+ "people",
  "reqwest",
  "rustix",
+ "search",
  "serde_json",
  "sha2 0.11.1",
  "tokio",
@@ -875,6 +900,7 @@ name = "deciding"
 version = "0.2.0"
 dependencies = [
  "behaviour",
+ "blocks",
  "brand",
  "conductor",
  "kernel",
@@ -943,10 +969,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "design"
+version = "0.2.0"
+dependencies = [
+ "behaviour",
+ "conductor",
+ "journal",
+ "kernel",
+ "projects",
+ "regex-lite",
+ "rusqlite",
+ "serde_json",
+]
+
+[[package]]
 name = "desktop"
 version = "0.2.0"
 dependencies = [
  "brand",
+ "gtk",
  "kernel",
  "serde_json",
  "tao",
@@ -1211,6 +1252,7 @@ dependencies = [
  "journal",
  "kernel",
  "projects",
+ "ran",
  "runs",
  "rusqlite",
  "serde",
@@ -2355,6 +2397,7 @@ name = "modules"
 version = "0.2.0"
 dependencies = [
  "behaviour",
+ "design",
  "journal",
  "kernel",
  "serde_json",
@@ -2727,6 +2770,7 @@ name = "pages"
 version = "0.2.0"
 dependencies = [
  "kernel",
+ "manual",
  "projects",
  "pulldown-cmark",
  "serde",
@@ -3103,6 +3147,26 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf"
 
 [[package]]
+name = "ran"
+version = "0.2.0"
+dependencies = [
+ "behaviour",
+ "brand",
+ "conductor",
+ "extensions",
+ "hosting",
+ "journal",
+ "kernel",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sha2 0.11.1",
+ "studio",
+ "tokio",
+ "topics",
+]
+
+[[package]]
 name = "raw-window-handle"
 version = "0.6.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3147,6 +3211,25 @@ name = "regex-lite"
 version = "0.1.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cab834c73d247e67f4fae452806d17d3c7501756d98c8808d7c9c7aa7d18f973"
+
+[[package]]
+name = "requests"
+version = "0.2.0"
+dependencies = [
+ "axum",
+ "behaviour",
+ "brand",
+ "conductor",
+ "environments",
+ "futures-util",
+ "hosting",
+ "kernel",
+ "regex-lite",
+ "reqwest",
+ "serde_json",
+ "studio",
+ "tokio",
+]
 
 [[package]]
 name = "reqwest"
@@ -3285,7 +3368,9 @@ checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
 name = "search"
 version = "0.2.0"
 dependencies = [
+ "behaviour",
  "brand",
+ "conductor",
  "journal",
  "kernel",
  "pages",
@@ -3402,15 +3487,19 @@ dependencies = [
 name = "served"
 version = "0.2.0"
 dependencies = [
+ "agents",
  "axum",
+ "base64",
  "behaviour",
  "brand",
  "conductor",
+ "design",
  "folders",
  "futures-util",
  "hosting",
  "journal",
  "kernel",
+ "manual",
  "rusqlite",
  "serde",
  "serde_json",
@@ -3485,6 +3574,33 @@ dependencies = [
  "cfg-if",
  "cpufeatures 0.3.1",
  "digest 0.11.3",
+]
+
+[[package]]
+name = "shaped"
+version = "0.2.0"
+dependencies = [
+ "agents",
+ "behaviour",
+ "behaviours",
+ "brand",
+ "conductor",
+ "deciding",
+ "hosting",
+ "journal",
+ "kernel",
+ "modules",
+ "people",
+ "projects",
+ "runs",
+ "serde",
+ "serde_json",
+ "settings",
+ "setup",
+ "studio",
+ "talk",
+ "tokio",
+ "toml",
 ]
 
 [[package]]
@@ -4040,6 +4156,7 @@ dependencies = [
  "behaviour",
  "brand",
  "conductor",
+ "design",
  "journal",
  "kernel",
  "rusqlite",
@@ -4702,6 +4819,7 @@ checksum = "712e227841d057c1ee1cd2fb22fa7e5a5461ae8e48fa2ca79ec42cfc1931183f"
 name = "windowed"
 version = "0.2.0"
 dependencies = [
+ "jiff",
  "journal",
  "kernel",
  "rusqlite",

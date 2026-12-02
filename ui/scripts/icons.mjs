@@ -73,7 +73,7 @@ await mkdir(home, { recursive: true });
 // The daemon and the command line are given a home of their own, so that
 // nothing here reads or writes what a factory already on this machine keeps.
 const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
   cwd: repo,
   env,
   stdio: ['ignore', 'pipe', 'inherit'],
@@ -141,7 +141,7 @@ try {
   /** Shows one of the project's tables, from the side panel. */
   const show = async (page, table, touch = false) => {
     const press = (locator) => (touch ? locator.tap() : locator.click());
-    if (touch) await press(page.getByRole('button', { name: 'Expand the side panel' }));
+    if (touch) await press(page.getByRole('button', { name: 'Expand the side panel', exact: true }));
     await sideSettled(page);
     const resources = page.locator('.rail').getByRole('button', { name: 'Resources', exact: true });
     if ((await resources.getAttribute('aria-pressed')) !== 'true') await press(resources);
@@ -151,7 +151,7 @@ try {
     const twist = nav.getByRole('button', { name: 'Unfold Shop', exact: true });
     if (await twist.count()) await press(twist);
     const called = table.charAt(0).toUpperCase() + table.slice(1);
-    await press(nav.locator('[data-project="shop"]').getByRole('button', { name: new RegExp(`${called}$`) }).first());
+    await press(nav.locator('[data-project="shop"]').getByRole('button', { name: called, exact: true }).first());
     if (table !== 'board') await page.getByRole('heading', { name: `Shop ${table}`, level: 1 }).waitFor();
   };
   /** The head of a column, by what the column is called. */
@@ -244,6 +244,8 @@ try {
   await pressed(page, 'Title').click();
   await menu(page).getByRole('menuitemcheckbox', { name: 'Sort ascending' }).click();
   await menu(page).waitFor({ state: 'detached' });
+  // The view's sort is kept with the view as the reader's draft: its head says so once that is written.
+  await page.waitForFunction(() => [...document.querySelectorAll('table.grid thead th')].some((th) => th.textContent.includes('Title') && th.getAttribute('aria-sort') === 'ascending'), null, { timeout: 5000 }).catch(() => undefined);
   expect('the menu of a column\'s head to sort by it', (await head(page, 'Title').getAttribute('aria-sort')) === 'ascending');
   // The daemon sorts a table's rows and the window it answers comes a moment after the head says so.
   await page

@@ -19,6 +19,7 @@ use conductor::{ActionError, Registry};
 use serde_json::{Value, json};
 
 use crate::add;
+use crate::prompts::{self, Teller};
 
 /// What an item said to be due a review is asked of.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -59,6 +60,9 @@ pub struct Owed {
     /// where nobody of the role is there to: it reviews as one of the
     /// role would (`std/chain`).
     pub by: String,
+    /// The agents the item names to sit in its review, by name
+    /// (`crate::policy::REVIEWERS`): they sit, whoever of the role is there.
+    pub named: Vec<String>,
 }
 
 /// What it comes to.
@@ -177,6 +181,7 @@ pub fn owed(asked: &Owed) -> Result<OwedCame, String> {
         );
         OwedCame::Left { rounds: behind, said }
     } else if !asked.by.is_empty()
+        || !asked.named.is_empty()
         || (asked.agents > 0 && asked.agents >= asked.seats && asked.needed <= asked.seats)
     {
         OwedCame::Review
@@ -219,6 +224,9 @@ pub struct Verdict {
     /// What putting it with the rest came to, once that was asked:
     /// `merged`, `nothing`, `conflict`, `stuck`; empty before it is.
     pub merged: String,
+    /// The item's branch, as what was asked said it: `lane/<item>` where
+    /// nothing said otherwise.
+    pub branch: String,
     /// Asking that failed outright, and why, or why it is stuck.
     pub failed: bool,
     pub why: String,
@@ -228,6 +236,9 @@ pub struct Verdict {
     /// into the item's where it was worked, and these files conflict.
     pub begun: bool,
     pub files: Vec<String>,
+    /// How many of those files are named, git naming the rest: [`NAMED`]
+    /// where nothing is said (0).
+    pub named: i64,
     /// Who decided it, what they said, and how many of how many.
     pub by: String,
     pub words: String,
@@ -294,7 +305,7 @@ pub const VERDICT_WORDS: &[&str] = &["merge", "on", "back", "stuck", "left", "no
 /// What a verdict on an item comes to, and what is said of it where the
 /// work is reported, if its row says verdicts are said there (nothing,
 /// otherwise).
-pub fn verdict(asked: &Verdict) -> Result<(VerdictCame, String), String> {
+pub fn verdict(asked: &Verdict, tell: Teller<'_>) -> Result<(VerdictCame, String), String> {
     if asked.here.is_empty() {
         return Err("`here` is the column whose items are looked at, and none is said".into());
     }
@@ -322,7 +333,7 @@ pub fn verdict(asked: &Verdict) -> Result<(VerdictCame, String), String> {
             };
             let of = if several { format!(", {} of {}", asked.approved, asked.seats) } else { String::new() };
             let on = |merged: bool| {
-                let was = if merged { format!("; lane/{item} was merged") } else { String::new() };
+                let was = if merged { format!("; {} was merged", branch_of(asked)) } else { String::new() };
                 VerdictCame::On(format!("{did} by {}{of}{was}", asked.by))
             };
             let came = if asked.pass.is_empty() || !there {
@@ -336,13 +347,11 @@ pub fn verdict(asked: &Verdict) -> Result<(VerdictCame, String), String> {
                     "" => VerdictCame::Merge,
                     "merged" => on(true),
                     "nothing" => on(false),
-                    "conflict" if asked.begun => VerdictCame::Back(behind(asked)),
+                    "conflict" if asked.begun => VerdictCame::Back(behind(asked, tell)),
                     "conflict" if !asked.why.is_empty() => stuck(asked, ""),
-                    "conflict" => VerdictCame::Back(format!(
-                        "It was {did}, and its branch lane/{item} no longer merges into the project's branch as \
-                         that is now. Merge the project's branch into yours, put right what conflicts, and hand it \
-                         in again. What git said: {}",
-                        asked.conflict
+                    "conflict" => VerdictCame::Back(tell(
+                        &prompts::CONFLICT,
+                        &[("did", did), ("item", item.as_str()), ("conflict", &asked.conflict)],
                     )),
                     "stuck" => stuck(asked, "the merge failed"),
                     other => {
@@ -383,33 +392,26 @@ pub fn verdict(asked: &Verdict) -> Result<(VerdictCame, String), String> {
 }
 
 /// How many files that conflict are named in what whoever works an item
-/// is told; git names the rest.
-const NAMED: usize = 20;
+/// is told where its stage's row says nothing (`conflicts_named`); git
+/// names the rest.
+pub const NAMED: usize = 20;
 
 /// What whoever works an item is told where its branch no longer merged,
-/// and the project's branch is being merged into it for them.
-fn behind(asked: &Verdict) -> String {
-    let item = &asked.item;
-    let mut files = asked.files.iter().take(NAMED).map(String::as_str).collect::<Vec<_>>().join(", ");
-    if asked.files.len() > NAMED {
-        files = format!(
-            "{files} and {} more (`git diff --name-only --diff-filter=U` lists them all)",
-            asked.files.len() - NAMED
-        );
+/// and the project's branch is being merged into it for them: the words
+/// of `merge/behind.md`, as `tell` tells them.
+fn behind(asked: &Verdict, tell: Teller<'_>) -> String {
+    let named = usize::try_from(asked.named).ok().filter(|named| *named > 0).unwrap_or(NAMED);
+    let mut files = asked.files.iter().take(named).map(String::as_str).collect::<Vec<_>>().join(", ");
+    if asked.files.len() > named {
+        let more = (asked.files.len() - named).to_string();
+        files = tell(&prompts::BEHIND_MORE, &[("files", &files), ("more", &more)]);
     }
-    let said = if asked.conflict.trim().is_empty() {
-        String::new()
-    } else {
-        format!(" What git said: {}", asked.conflict.trim())
+    let said = match asked.conflict.trim() {
+        "" => String::new(),
+        conflict => format!(" {}", tell(&prompts::GIT_SAID, &[("conflict", conflict)])),
     };
     let did = if asked.person { "passed" } else { "approved" };
-    format!(
-        "It was {did}, and its branch lane/{item} no longer merges into the project's branch as that is now. \
-         The project's branch is being merged into yours where you work, and that merge is under way for you: \
-         what conflicts is marked in {files}, as git marks it. Put each right, keeping what both sides meant, and \
-         leave no marker. Change files and nothing else: do not run git to commit, merge or call the merge off. \
-         What you leave is committed as the end of that merge, and it is looked at again.{said}"
-    )
+    tell(&prompts::BEHIND, &[("did", did), ("item", &asked.item), ("files", &files), ("said", &said)])
 }
 
 /// The sentence for a merge something is in the way of.
@@ -418,16 +420,27 @@ fn stuck(asked: &Verdict, otherwise: &str) -> VerdictCame {
     // A person's pass has moved it on already, unmerged.
     if asked.person {
         return VerdictCame::Stuck(format!(
-            "{} was passed by {}, and its branch lane/{} could not be merged into the project's: {why}. It is in \
+            "{} was passed by {}, and its branch {} could not be merged into the project's: {why}. It is in \
              {}, and is not merged; when what is in the way is put right, merge it.",
-            asked.item, asked.by, asked.item, asked.pass
+            asked.item,
+            asked.by,
+            branch_of(asked),
+            asked.pass
         ));
     }
     VerdictCame::Stuck(format!(
-        "{} was approved by {}, and its branch lane/{} could not be merged into the project's: {why}. It stays in \
+        "{} was approved by {}, and its branch {} could not be merged into the project's: {why}. It stays in \
          {}; when what is in the way is put right, merge it and move it on.",
-        asked.item, asked.by, asked.item, asked.here
+        asked.item,
+        asked.by,
+        branch_of(asked),
+        asked.here
     ))
+}
+
+/// The item's branch, as what was asked said it, or as it always was called.
+fn branch_of(asked: &Verdict) -> String {
+    if asked.branch.is_empty() { format!("lane/{}", asked.item) } else { asked.branch.clone() }
 }
 
 /// A review that is over having said nothing of how it came out (it was
@@ -523,12 +536,24 @@ pub fn register(registry: &mut Registry) {
                 held: false,
                 role: text("role"),
                 by: text("by"),
+                named: args
+                    .get("own")
+                    .and_then(|own| own.get(crate::policy::REVIEWERS))
+                    .and_then(Value::as_array)
+                    .into_iter()
+                    .flatten()
+                    .filter_map(Value::as_str)
+                    .map(str::to_string)
+                    .collect(),
             };
             // An agent can be named only to the review that ships, which
             // its stage tells what becomes of its agents at a restart: a
             // project's own is given what it always was, and nothing more.
             let ships = args.get("own").is_some_and(|own| own["restarting"] == true);
-            let asked = Owed { by: if ships { asked.by } else { String::new() }, ..asked };
+            let asked = match ships {
+                true => asked,
+                false => Owed { by: String::new(), named: Vec::new(), ..asked },
+            };
             if !ships && !text("by").is_empty() {
                 return Ok(json!({ "came": "nothing", "rounds": 0, "said": "" }));
             }
@@ -559,6 +584,13 @@ pub fn register(registry: &mut Registry) {
                 first.with.insert("seats".into(), json!(1));
                 first.with.insert("needed".into(), json!(1));
             }
+            // Named by the item, those it names sit, the first seats theirs,
+            // and there are as many seats at least; any seat over is the role's.
+            if asked.by.is_empty() && !asked.named.is_empty() {
+                let seats = first.with.get("seats").and_then(Value::as_i64).unwrap_or(asked.seats);
+                first.with.insert("agent".into(), json!(asked.named.join(" ")));
+                first.with.insert("seats".into(), json!(seats.max(asked.named.len() as i64)));
+            }
             Ok(json!({
                 "came": came.word(), "rounds": rounds, "said": said, "row": first.row, "order": first.order,
                 "lists": first.lists, "usual": first.usual, "with": first.with,
@@ -583,11 +615,13 @@ pub fn register(registry: &mut Registry) {
         .arg("fail", T::String, "where an item is sent back to")
         .arg("merge", T::Bool, "what was done is put with the rest before the item goes on")
         .arg("merged", T::String, "what putting it with the rest came to, once asked; empty before")
+        .arg("branch", T::String, "the item's branch, as what merged it said; `lane/<item>`, if not said")
         .arg("failed", T::Bool, "asking that failed outright")
         .arg("why", T::String, "why it failed, or why it is stuck")
         .arg("conflict", T::String, "what was said of a conflict")
         .arg("begun", T::Bool, "where it no longer merged: the project's branch is being merged into the item's where it was worked, for whoever works it")
         .arg("files", T::List, "and the files that conflict there")
+        .arg("named", T::Int, "how many of those files are named, git naming the rest; 20, if 0 or not said")
         .arg("by", T::String, "who decided it")
         .arg("words", T::String, "what they said")
         .arg("approved", T::Int, "how many approved")
@@ -601,7 +635,7 @@ pub fn register(registry: &mut Registry) {
         .output("word", "the same as the word a thing done with an item ends with: `on`, `back`, `left` (for `stuck` too), `nothing`; empty for `merge`")
         .output("behind", "for `back`: it goes back only to be brought up to date with the project's branch, which is no verdict on it and is not counted among the times it was sent back")
         .idempotent(),
-        move |_, args| async move {
+        move |cx, args| async move {
             let text = |key: &str| args.get(key).and_then(Value::as_str).unwrap_or_default().to_string();
             let flag = |key: &str| args.get(key).and_then(Value::as_bool).unwrap_or(false);
             let count = |key: &str| args.get(key).and_then(Value::as_i64).unwrap_or(0);
@@ -614,6 +648,7 @@ pub fn register(registry: &mut Registry) {
                 fail: text("fail"),
                 merge: flag("merge"),
                 merged: text("merged"),
+                branch: text("branch"),
                 failed: flag("failed"),
                 why: text("why"),
                 conflict: text("conflict"),
@@ -623,6 +658,7 @@ pub fn register(registry: &mut Registry) {
                     .and_then(Value::as_array)
                     .map(|files| files.iter().filter_map(Value::as_str).map(str::to_string).collect())
                     .unwrap_or_default(),
+                named: count("named"),
                 by: text("by"),
                 words: text("words"),
                 approved: count("approved"),
@@ -631,7 +667,7 @@ pub fn register(registry: &mut Registry) {
                 reports: flag("reports"),
                 person: flag("person"),
             };
-            let (came, told) = verdict(&asked).map_err(ActionError::new)?;
+            let (came, told) = verdict(&asked, &crate::prompts::now(&cx)).map_err(ActionError::new)?;
             let word = crate::decided::word(&came);
             let behind = matches!(came, VerdictCame::Back(_)) && asked.merged == "conflict";
             Ok(json!({ "came": came.word(), "says": came.words(), "told": told, "word": word, "behind": behind }))

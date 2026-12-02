@@ -23,6 +23,7 @@ import { Laid, ViewsHead, useViews } from './laid.tsx';
 import { TableActs } from './tablehead.tsx';
 import { Titled } from './pagehead.tsx';
 import { headWord, ThingWas } from './thingwas.tsx';
+import { useWayIn } from './livepage.tsx';
 
 /** What of a page of mockups is kept while its tab is not showing: which is open, what is beside it, how wide. */
 interface Shown {
@@ -153,7 +154,8 @@ export function MockupsView({ project, name }: { project: string; name: string }
   }
 
   const folder = folderOf(kept);
-  const gallery = (
+  // Drawn of the mockups the view shows: what it is held to and what is typed in its search (`Laid`).
+  const gallery = (shown: Row[]) => (
     <div class="mockup-gallery">
       {rows === null && <p class="faint">Reading</p>}
       {rows?.length === 0 && (
@@ -161,7 +163,8 @@ export function MockupsView({ project, name }: { project: string; name: string }
           Begin one here, ask an agent for one in the project's channel, or put a folder with an <code>index.html</code> in {folder ? <code>{folder}/</code> : 'the project'}: it is a mockup as soon as it is there.
         </Empty>
       )}
-      {groups(all).map((group) => (
+      {rows !== null && rows.length > 0 && shown.length === 0 && <p class="faint">No mockup here fits this view's search and filter.</p>}
+      {groups(shown).map((group) => (
         <section key={group.first.id} class="mockup-group" aria-label={titleOf(group.first)}>
           {[group.first, ...group.variants].map((row) => (
             <div key={row.id} class={`mockup-card${row.id === group.first.id ? '' : ' variant'}`}>
@@ -208,7 +211,7 @@ export function MockupsView({ project, name }: { project: string; name: string }
       </div>
       <Laid
         views={views}
-        own={{ gallery: () => gallery }}
+        own={{ gallery }}
         fields={columnsOf(kept.fields)}
         rows={all}
         people={[]}
@@ -238,23 +241,12 @@ function Pane({ row, across, drawn, named }: { row: Row; across: number | null; 
 
 /**
  * A mockup, in a frame that is a place of its own. Its address is a way
- * in to its files that is asked for as it is shown; `drawn` moves when
+ * in to its files that is asked for as it is shown, and again before it
+ * runs out and as the daemon starts again (`useWayIn`); `drawn` moves when
  * one of its files has changed, and the frame is then drawn again.
  */
 function Frame({ id, title, drawn, small }: { id: string; title: string; drawn: number; small?: boolean }) {
-  const [way, setWay] = useState<string | null>(null);
-  const [why, setWhy] = useState('');
-  useEffect(() => {
-    let live = true;
-    setWhy('');
-    api.way(id).then(
-      (found) => live && setWay(found.path),
-      (failed: unknown) => live && setWhy(failed instanceof Error ? failed.message : String(failed)),
-    );
-    return () => {
-      live = false;
-    };
-  }, [id]);
+  const { way, why } = useWayIn(() => api.way(id), [id]);
   if (why) return <div class="mockup-missing faint">{why}</div>;
   if (!way) return <div class="mockup-missing faint">Opening</div>;
   return <iframe key={`${way}:${drawn}`} class={small ? 'mockup-small' : 'mockup-frame'} title={title} sandbox="allow-scripts allow-forms allow-modals" src={way} tabIndex={small ? -1 : 0} />;

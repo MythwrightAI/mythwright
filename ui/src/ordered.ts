@@ -12,6 +12,7 @@
 
 import type { Field, Named, Row } from './table.ts';
 import { idsOf, named, said } from './table.ts';
+import { holds as stampHolds, stampsOf } from './stamps.ts';
 
 /** What is asked of a record to put it in order: what it waits on, and whether it is done. */
 export interface Waits {
@@ -198,7 +199,8 @@ function shared(field: Field, rows: Row[]): boolean {
 
 /**
  * The fields a view of this table can gather its records by, as its
- * layout offers them: one that names a record of another table, a choice
+ * layout offers them: one that names a record of another table, or of
+ * its own that two of the `rows` name (a card's parent), a choice
  * other than the one its columns come from, or who; a text or a list
  * that two of the `rows` share a thing of, which is one that names
  * something and not words of a record's own; and whatever it is gathered
@@ -210,7 +212,7 @@ export function groupable(fields: Field[], table: string, columnsBy: string | nu
     (field) =>
       field.name === now ||
       (!field.hidden &&
-        ((field.kind === 'record' && field.of[0] !== table) ||
+        ((field.kind === 'record' && (field.of[0] !== table || shared(field, rows))) ||
           (field.kind === 'choice' && field.name !== columnsBy) ||
           field.kind === 'actor' ||
           ((field.kind === 'text' || several(field)) && shared(field, rows)))),
@@ -226,57 +228,14 @@ export type Only = Record<string, string[]>;
  * longer has holds nothing back, and a view held to nothing shows all.
  */
 export function shown(rows: Row[], only: Only | null | undefined, fields: Field[]): Row[] {
+  // What every row has is held to as the daemon holds it, where no field of the table is called the same (`stamps.ts`).
+  const all = [...fields, ...stampsOf(fields)];
   const by = Object.entries(only ?? {}).flatMap(([name, any]) => {
-    const field = fields.find((one) => one.name === name);
+    const field = all.find((one) => one.name === name);
     return field && any.length > 0 ? [{ field, any }] : [];
   });
   if (by.length === 0) return rows;
-  return rows.filter((row) => by.every(({ field, any }) => holds(row, field).some((thing) => any.includes(thing))));
-}
-
-/** A field a view can be held by, with the things there are to hold it to. */
-export interface Holding {
-  field: Field;
-  things: string[];
-}
-
-/**
- * What a view of this table can be held to, as its layout offers it: for
- * each field that holds several things, two records sharing one of them
- * (so that it names something), the things any of the `rows` holds
- * there, for each choice other than the one its columns come from
- * what can be chosen, and whatever the view is held to `now` whether or
- * not a record still holds it. In the order of what can be chosen for a choice, and by name
- * for anything else. A field nothing is held in offers nothing.
- */
-export function holdable(fields: Field[], columnsBy: string | null, rows: Row[], now: Only | null | undefined = null): Holding[] {
-  return fields
-    .filter((field) => !field.hidden && ((several(field) && (shared(field, rows) || (now?.[field.name]?.length ?? 0) > 0)) || (field.kind === 'choice' && field.name !== columnsBy)))
-    .map((field) => {
-      // A choice offers what can be chosen, held by a record yet or not; a list only what some record holds.
-      const there = new Set([...(field.kind === 'choice' ? field.of : []), ...rows.flatMap((row) => holds(row, field)), ...(now?.[field.name] ?? [])]);
-      const at = (thing: string) => (field.kind === 'choice' ? (field.of.indexOf(thing) + field.of.length + 1) % (field.of.length + 1) : 0);
-      return { field, things: [...there].sort((a, b) => at(a) - at(b) || a.localeCompare(b)) };
-    })
-    .filter((one) => one.things.length > 0);
-}
-
-/**
- * What a view can be held to by one column, as the column's own menu
- * offers it: for a choice what can be chosen, and for anything else that
- * names something (a record or several, who, a text, a list) the things
- * the `rows` hold there, where two of them share one; with whatever the
- * view is held to there `now`. No things, where every row says something
- * of its own or nothing: a record's own words are not held to. `null`
- * for a column a view is never held by: a number, a day, a tick.
- */
-export function holdableBy(field: Field, rows: Row[], now: Only | null | undefined = null): Holding | null {
-  if (!['record', 'records', 'choice', 'actor', 'text', 'list'].includes(field.kind)) return null;
-  const held = now?.[field.name] ?? [];
-  const some = field.kind === 'choice' || held.length > 0 || shared(field, rows);
-  const there = new Set(some ? [...(field.kind === 'choice' ? field.of : []), ...rows.flatMap((row) => holds(row, field)), ...held] : []);
-  const at = (thing: string) => (field.kind === 'choice' ? (field.of.indexOf(thing) + field.of.length + 1) % (field.of.length + 1) : 0);
-  return { field, things: [...there].sort((a, b) => at(a) - at(b) || a.localeCompare(b, undefined, { numeric: true })) };
+  return rows.filter((row) => by.every(({ field, any }) => (field.stamp ? stampHolds(row, field, any) : holds(row, field).some((thing) => any.includes(thing)))));
 }
 
 /** What a view is held to once a thing is turned on or off in a field: nothing at all, when nothing is left. */
@@ -285,19 +244,4 @@ export function holding(only: Only | null | undefined, field: string, thing: str
   const next: Only = { ...only, [field]: on ? [...rest, thing] : rest };
   if (next[field]!.length === 0) delete next[field];
   return Object.keys(next).length > 0 ? next : null;
-}
-
-/** What a view is held to, in words: `labels before-preview or landed`, and between fields `and`. */
-export function heldTo(only: Only | null | undefined, fields: Field[]): string {
-  return heldBy(only, fields)
-    .map(({ words, any }) => `${words} ${any.join(' or ')}`)
-    .join(', and ');
-}
-
-/** The same a part at a time, for whoever draws it: each field a view is held by, what it is called in a sentence, and the things. */
-export function heldBy(only: Only | null | undefined, fields: Field[]): { field: Field; words: string; any: string[] }[] {
-  return Object.entries(only ?? {}).flatMap(([name, any]) => {
-    const field = fields.find((one) => one.name === name);
-    return field && any.length > 0 ? [{ field, words: name.replace(/[-_]/g, ' '), any }] : [];
-  });
 }

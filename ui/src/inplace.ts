@@ -81,9 +81,12 @@ export function named(said: string | null | undefined): Tab | null {
 /**
  * Whether the bar over what is shown is drawn, in a browser: where it has
  * something to hold, which is what brings the side panel back while it is
- * folded away; and on a phone always, where the panel is away whenever
- * what is shown is. In the window the row of tabs is that bar, always.
+ * folded away, and what stands at the top right of the window (`corner`:
+ * Help and the bell, `views/help.tsx` and `views/bell.tsx`, which the
+ * client always draws now); and on a phone always, where the panel is away
+ * whenever what is shown is. In the window the row of tabs is that bar,
+ * always.
  */
-export function barShown(side: boolean, phone: boolean): boolean {
-  return phone || !side;
+export function barShown(side: boolean, phone: boolean, corner = false): boolean {
+  return phone || !side || corner;
 }

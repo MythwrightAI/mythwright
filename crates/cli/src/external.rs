@@ -121,6 +121,7 @@ pub async fn join(client: &Client, args: &Args) -> Result<(), String> {
     }
     // Kept before anything is said: the credential is answered once.
     let kept = crate::joined::keep(name, &client.url, token)?;
+    let instructions = instructions(name, &client.url);
     // Said without the credential, as JSON too.
     let said = json!({
         "agent": name,
@@ -128,11 +129,12 @@ pub async fn join(client: &Client, args: &Args) -> Result<(), String> {
         "scopes": joined["scopes"],
         "project": joined["project"],
         "kept": kept,
+        "instructions": instructions,
     });
     show(client, &said, || {
         let cli = brand::CLI;
         let holds: Vec<&str> = list(&joined["scopes"]).iter().filter_map(Value::as_str).collect();
-        [
+        let mut lines = vec![
             format!("joined {} as the agent `{name}`", client.url),
             format!(
                 "Its credential is kept in {}, which only you can read; it is not shown.",
@@ -144,10 +146,40 @@ pub async fn join(client: &Client, args: &Args) -> Result<(), String> {
                 brand::env_var("AGENT"),
                 holds.join(", ")
             ),
-        ]
-        .join("\n")
+            String::new(),
+            "A coding agent that is to work as it needs only these lines in the instructions its program reads \
+             (AGENTS.md, or its program's own file of them):"
+                .to_string(),
+            String::new(),
+        ];
+        lines.extend(instructions.lines().map(|line| format!("  {line}")));
+        lines.push(String::new());
+        lines.push(format!(
+            "An app that cannot run commands (a chat app with no terminal) is given `{cli} mcp --as {name} --url {}` \
+             instead (`{cli} help mcp`).",
+            client.url
+        ));
+        lines.join("\n")
     });
     Ok(())
+}
+
+/// What a coding agent's standing instructions need, to work in the
+/// factory at `url` as the agent `name`: where it is, who it is there,
+/// and the one command, whose help says the rest.
+fn instructions(name: &str, url: &str) -> String {
+    let (cli, product) = (brand::CLI, brand::DISPLAY);
+    [
+        format!("A {product} factory is at {url}, and you are its agent `{name}`."),
+        format!("Act on it with its command line, as that agent: `{cli} --as {name} --url {url} <command>`."),
+        format!(
+            "`{cli} --as {name} --url {url} help` lists every command; `help <command>` says one in full."
+        ),
+        format!(
+            "What you do there is said to be done by `{name}`, and what waits for you is in its `inbox`."
+        ),
+    ]
+    .join("\n")
 }
 
 pub async fn leave(client: &Client, _args: &Args) -> Result<(), String> {

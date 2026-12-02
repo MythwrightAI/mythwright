@@ -21,6 +21,28 @@ export function fitSide(asked: number, room: number): number {
   return Math.round(Math.min(Math.max(asked, LEAST_SIDE), most));
 }
 
+/** How far a press of an arrow on the edge moves it, and with Shift held. */
+export const SIDE_STEP = 24;
+export const SIDE_LEAP = 96;
+
+/** The least and the most the side panel can be in a window `room` across, as its edge says them. */
+export function sideRange(room: number): { least: number; most: number } {
+  return { least: LEAST_SIDE, most: fitSide(MOST_SIDE, room) };
+}
+
+/**
+ * The width a key pressed on the edge asks for, from `width`, in a window `room` across: a step for an arrow,
+ * a bigger one with Shift held, the least and the most for Home and End; null for a key that is not the edge's.
+ */
+export function sideKeyed(key: string, shift: boolean, width: number, room: number): number | null {
+  const step = shift ? SIDE_LEAP : SIDE_STEP;
+  if (key === 'ArrowRight') return fitSide(width + step, room);
+  if (key === 'ArrowLeft') return fitSide(width - step, room);
+  if (key === 'Home') return sideRange(room).least;
+  if (key === 'End') return sideRange(room).most;
+  return null;
+}
+
 /** The width that was kept, or the usual one where none was or it makes no sense. */
 export function sideOf(saved: string | null | undefined): number {
   const kept = Number(saved);

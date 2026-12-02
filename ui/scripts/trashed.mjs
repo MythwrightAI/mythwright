@@ -35,6 +35,7 @@ import { endsWithThis } from './ends.mjs';
 import { fillsPage } from './filled.mjs';
 import { unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
+import { confirmItsYou } from './confirming.mjs';
 
 const run = promisify(execFile);
 const out = resolve(process.argv[2] ?? 'shots');
@@ -49,7 +50,7 @@ await mkdir(home, { recursive: true });
 // The daemon and the command line are given a home of their own, so that
 // nothing here reads or writes what a factory already on this machine keeps.
 const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
@@ -103,7 +104,7 @@ try {
     if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
     if (name === 'Resources') await unfoldAll(on);
   };
-  const trashLine = (on) => on.getByRole('navigation', { name: 'Resources' }).getByRole('button', { name: /Trash$/ });
+  const trashLine = (on) => on.getByRole('navigation', { name: 'Resources' }).getByRole('button', { name: 'Trash', exact: true });
   await side(other, 'Resources');
   await trashLine(other).click();
   await other.getByRole('heading', { name: 'Trash', level: 1 }).waitFor();
@@ -150,11 +151,11 @@ try {
   await page.locator('.toast', { hasText: 'Opening hours: Moved to Trash, kept 30 days.' }).waitFor();
   await row.waitFor({ state: 'detached' });
 
-  // A file, from its gear, behind a question that says it goes to the Trash.
+  // A file, from the drawer its gear opens (a document's, `views/docpage.tsx`), behind a question that says it goes to the Trash.
   await go(page, '/file/shop/docs/overview.md');
   await page.getByRole('heading', { name: 'overview.md', level: 1 }).waitFor();
-  await page.locator('.view-head .head-acts').getByRole('button', { name: 'More for this page', exact: true }).click();
-  await page.locator('.row-menu').getByRole('menuitem', { name: 'Delete this file…', exact: true }).click();
+  await page.locator('.doc-top .topic-drawer-open').click();
+  await page.locator('.drawer[data-rest]').getByRole('button', { name: 'Delete this file…', exact: true }).click();
   const asks = page.getByRole('dialog');
   await asks.getByRole('heading', { name: 'Move overview.md to the Trash?' }).waitFor();
   await page.screenshot({ path: `${out}/trashed-1-file-asked.png` });
@@ -298,6 +299,8 @@ try {
   await asks.getByRole('heading', { name: 'Delete Opening hours forever?' }).waitFor();
   await page.screenshot({ path: `${out}/trashed-4-forever.png` });
   await asks.getByRole('button', { name: 'Delete forever', exact: true }).click();
+  // What cannot be put back: the owner confirms it's them first (`elevated.mjs`).
+  await confirmItsYou(page, { password: 'correct horse' });
   await page.getByText('The Trash is empty').waitFor();
   await other.getByText('The Trash is empty').waitFor();
 

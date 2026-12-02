@@ -1,14 +1,17 @@
-// The foot of the side panel: Help, and the menu of the workspace beside it.
+// The foot of the side panel, the menu of the workspace there, and Help
+// at the top right of the window.
 //
 //   DAEMON=../target/debug/factory node scripts/foot.mjs [out-dir]
 //
 // A factory always has a workspace, the one made for its owner as they
-// registered, so the foot says it from the first; and Help is at its
-// right: a round button, with a dot on it while the newest release is
-// one this browser has not been shown. Its
-// menu opens upward, on the screen, moves nothing, stays as the pointer
-// crosses to it, is gone through by the arrows, Home and End, left by
-// Escape and put away by pressing the button again. With no address for
+// registered, so the foot says it from the first, and its menu opens
+// upward. Help is at the top right, at the end of the row of tabs that
+// reaches the window's right and before the bell: a button with a dot on
+// it while the newest release is one this browser has not been shown. Its
+// menu opens downward with its right edge at the button's, inside the
+// window, moves nothing, stays as the pointer crosses to it, is gone
+// through by the arrows, Home and End, left by Escape and put away by
+// pressing the button again. With no address for
 // support written into the product it holds no line that opens one: what
 // somebody would say in a report is copied (the program and its version,
 // the daemon's system, the browser) and said to be, and under What's new
@@ -23,8 +26,8 @@
 // holds the icons ever asked for.
 //
 // Then another workspace is made from a terminal and chosen, and its menu
-// is read from its head down: the workspace with how many projects it
-// has, who is signed in, the workspaces, a new one, and set apart at its
+// is read from its head down: the workspace with how many workspaces there
+// are, who is signed in, the workspaces, a new one, and set apart at its
 // foot Settings and Log out. Settings opens Settings with the workspace's
 // part in view (calling it something else and taking it away are there:
 // spaces.mjs does both). Inviting is offered only to somebody who may
@@ -57,7 +60,7 @@ const SUPPORT = 'https://example.invalid/help';
 await mkdir(out, { recursive: true });
 for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
 await mkdir(home, { recursive: true });
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
   cwd: repo,
   stdio: ['ignore', 'pipe', 'inherit'],
 });
@@ -131,7 +134,8 @@ try {
   const tabs = async () => (await page.locator('.tabs .tab').allInnerTexts()).map((tab) => tab.trim()).join(' | ');
   const resources = page.getByRole('navigation', { name: 'Resources' });
   const panel = page.getByRole('navigation', { name: 'Channels' });
-  const help = (nav) => nav.locator('.space-foot').getByRole('button', { name: /^Help/ });
+  // Help is at the top right of the window, whichever panel is showing: what is handed for a panel is not looked at.
+  const help = () => page.locator('.tabs-tail').getByRole('button', { name: /^Help/ });
   const helpMenu = page.getByRole('menu', { name: 'Help', exact: true });
   const spaceMenu = page.getByRole('menu', { name: 'Workspace', exact: true });
   const focused = () => page.evaluate(() => `${document.activeElement?.getAttribute('role')}:${document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.querySelector('.truncate')?.textContent}`);
@@ -140,18 +144,18 @@ try {
     await menu.waitFor();
     await page.waitForFunction(() => document.activeElement?.closest('.row-menu') !== null && document.activeElement?.closest('.row-menu') !== undefined);
   };
-  const openHelp = async (nav) => {
-    await help(nav).click();
+  const openHelp = async () => {
+    await help().click();
     await opened(helpMenu);
   };
   const lines = async (menu) => (await menu.getByRole('menuitem').allInnerTexts()).map((line) => line.trim()).join(' | ');
   const says = async (menu) => (await menu.locator('.menu-said').allInnerTexts()).map((line) => line.replace(/\s+/g, ' ').trim()).join(' | ');
 
   // The foot of a panel, by the boxes themselves: at the panel's foot and on the screen, the list ending above it,
-  // what it holds side by side and inside it, Help at its right, and nothing scrolling sideways.
+  // what it holds side by side and inside it, and nothing scrolling sideways. Help is in it no longer.
   const strip = async (name, where, holds) => {
     const nav = page.getByRole('navigation', { name });
-    await help(nav).waitFor();
+    await nav.locator('.space-foot').waitFor();
     const got = await nav.evaluate((bar) => {
       const round = (figure) => Math.round(figure * 10) / 10;
       const box = (one) => {
@@ -167,7 +171,7 @@ try {
         strip: box(foot),
         // What of it is drawn: what only pushes two things apart has no size, and is nothing to lie over.
         parts: [...foot.children].map(box).filter((at) => at.right - at.left > 0.5 && at.bottom - at.top > 0.5).sort((one, other) => one.left - other.left),
-        help: box(foot.querySelector('.foot-help')),
+        help: foot.querySelectorAll('.foot-help, .tabs-help').length,
         sideways: Math.max(bar.scrollWidth - bar.clientWidth, list.scrollWidth - list.clientWidth, foot.scrollWidth - foot.clientWidth, document.documentElement.scrollWidth - window.innerWidth),
       };
     });
@@ -177,7 +181,7 @@ try {
     expect(`the foot of ${name} to hold ${holds} ${holds === 1 ? 'thing' : 'things'} ${where}: ${told}`, got.parts.length === holds);
     expect(`the foot to be at the foot of ${name}, on the screen, with the list ending above it ${where}: ${told}`, got.list.bottom <= got.strip.top + 0.5 && got.strip.bottom <= got.bar.bottom + 0.5 && got.strip.bottom <= got.screen.height + 0.5 && got.strip.bottom >= got.bar.bottom - 40);
     expect(`nothing of the foot of ${name} to lie over anything else of it, and all of it to be inside the panel ${where}: ${told}`, apart && inside && got.strip.left >= got.bar.left - 0.5 && got.strip.right <= got.bar.right + 0.5);
-    expect(`Help to be at the right of the foot of ${name}, and large enough to press ${where}: ${told}`, got.help.right >= got.strip.right - 12 && got.help.right - got.help.left >= 24 && got.help.bottom - got.help.top >= 24);
+    expect(`Help to be at the top right and not at the foot of ${name} ${where}: ${told}`, got.help === 0);
     expect(`nothing of ${name} to scroll sideways ${where}: ${told}`, got.sideways <= 0);
     return got;
   };
@@ -225,6 +229,33 @@ try {
     await menu.waitFor({ state: 'detached' });
     expect('the button to say that its menu is put away', (await button.getAttribute('aria-expanded')) === 'false');
   };
+  // Help's menu, opened: it hangs under its button at the top right with its right edge at the button's, on the screen,
+  // the row of tabs where it was, and it is there still when the pointer has crossed from the button to it.
+  const underhead = async (button, menu, where, picture) => {
+    const places = () => page.evaluate(() => [...document.querySelectorAll('.tabs, .tabs-tail, .placebar')].map((one) => {
+      const box = one.getBoundingClientRect();
+      return [box.left, box.top, box.width, box.height].map((figure) => Math.round(figure * 10) / 10).join(',');
+    }).join(' '));
+    const before = await places();
+    await button.click();
+    await opened(menu);
+    const [over, from, screen] = [await menu.boundingBox(), await button.boundingBox(), page.viewportSize()];
+    const told = JSON.stringify({ over, from, screen });
+    expect(`Help to be at the top right of the window, and large enough to press ${where}: ${told}`, from.y <= 8 && from.x + from.width >= screen.width - 160 && from.width >= 24 && from.height >= 24);
+    expect(`the menu to open downward from its button ${where}: ${told}`, over.y >= from.y + from.height - 0.5);
+    expect(`the menu's right edge to be at the button's, or kept inside the window ${where}: ${told}`, Math.abs(over.x + over.width - (from.x + from.width)) <= 8 || over.x <= 4.5);
+    expect(`the menu to be on the screen ${where}: ${told}`, over.x >= -0.5 && over.y >= -0.5 && over.x + over.width <= screen.width + 0.5 && over.y + over.height <= screen.height + 0.5);
+    expect(`the menu to push nothing about ${where}: "${before}" and then "${await places()}"`, (await places()) === before);
+    expect('the button to say that its menu is open', (await button.getAttribute('aria-expanded')) === 'true');
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.move(over.x + over.width - 40, over.y + 12, { steps: 8 });
+    await page.mouse.move(over.x + over.width - 40, over.y + over.height - 12, { steps: 8 });
+    expect(`the menu to be there still when the pointer has crossed to it ${where}`, await menu.isVisible());
+    if (picture) await page.screenshot({ path: `${out}/${picture}` });
+    await page.keyboard.press('Escape');
+    await menu.waitFor({ state: 'detached' });
+    expect('the button to say that its menu is put away', (await button.getAttribute('aria-expanded')) === 'false');
+  };
   // The page read again, signed in as before, once it has read what there is to say of releases.
   const again = async () => {
     const read = page.waitForResponse((response) => response.url() === `${url}/api/releases`);
@@ -238,23 +269,23 @@ try {
   // ---- the foot: the workspace made for the factory's owner, and Help at its right
   expect(`the notes to tell of a release: ${RELEASES}`, RELEASES.length > 0);
   await side('Resources');
-  await resources.locator('.space-foot .foot-new').waitFor();
+  await page.locator('.tabs-tail .help-new').waitFor();
   await listed(() => resources.locator('.space-foot .space-said strong').innerText(), 'Ada\'s workspace', 'the foot to say the workspace the factory has from the first');
   expect('nothing of the panel to say no workspace', !/no workspace/i.test(await page.locator('.sidebar').innerText()));
-  expect(`Help to say that something is new, got "${await help(resources).getAttribute('aria-label')}"`, (await help(resources).getAttribute('aria-label')) === 'Help: there is something new');
-  await strip('Resources', 'with the owner\'s workspace', 2);
+  expect(`Help to say that something is new, got "${await help().getAttribute('aria-label')}"`, (await help().getAttribute('aria-label')) === 'Help: there is something new');
+  await strip('Resources', 'with the owner\'s workspace', 1);
   await page.mouse.move(820, 560);
   await page.screenshot({ path: `${out}/foot-00-the-owners-workspace.png` });
 
   // ---- Help's menu: nothing that opens an address while none is written, what to say in a report, and what is new
   const NEW = [...RELEASES.slice(0, 5), 'View all releases'].join(' | ');
-  await openHelp(resources);
+  await openHelp();
   expect(`Help to offer the guide, what to say in a report and the releases, and no way to an address, got "${await lines(helpMenu)}"`, (await lines(helpMenu)) === `Setup Guide | Copy what to say in a report | ${NEW}`);
   expect(`the releases to be under their heading, got "${await says(helpMenu)}"`, (await says(helpMenu)) === "What's new");
   expect(`the menu to begin at its first line, got ${await focused()}`, (await focused()) === 'menuitem:Setup Guide');
   // Shown the list, what is newest is new no longer: the dot is gone, and nothing has moved for it.
-  await page.locator('.foot-new').waitFor({ state: 'detached' });
-  expect(`Help to say nothing of anything new once the list was shown, got "${await help(resources).getAttribute('aria-label')}"`, (await help(resources).getAttribute('aria-label')) === 'Help');
+  await page.locator('.help-new').waitFor({ state: 'detached' });
+  expect(`Help to say nothing of anything new once the list was shown, got "${await help().getAttribute('aria-label')}"`, (await help().getAttribute('aria-label')) === 'Help');
   await page.keyboard.press('ArrowDown');
   expect(`the arrow to go to the next line, got ${await focused()}`, (await focused()) === 'menuitem:Copy what to say in a report');
   await page.keyboard.press('ArrowDown');
@@ -269,16 +300,16 @@ try {
   await helpMenu.waitFor({ state: 'detached' });
   expect(`Help to have the keyboard again, got ${await focused()}`, (await focused()) === 'null:Help');
   // Pressed again while it is open, the button puts its menu away.
-  await openHelp(resources);
-  await help(resources).click();
+  await openHelp();
+  await help().click();
   await helpMenu.waitFor({ state: 'detached' });
   expect(`nothing to have been opened by leaving the menu, got "${await tabs()}"`, !(await tabs()).includes("What's new"));
-  await overhead('Resources', help(resources), helpMenu, 'at the usual width', 'foot-01-help-opened.png');
+  await underhead(help(), helpMenu, 'at the usual width', 'foot-01-help-opened.png');
 
   // The guide of first steps is the menu's first line, and leads back to the start page from whatever is showing.
   await page.locator('.nav').getByText('Activity', { exact: true }).click();
   await listed(async () => String((await tabs()).includes('Activity')), 'true', 'another page to be showing');
-  await openHelp(resources);
+  await openHelp();
   await helpMenu.getByRole('menuitem', { name: 'Setup Guide', exact: true }).click();
   await helpMenu.waitFor({ state: 'detached' });
   await page.getByRole('heading', { name: 'Setup Guide' }).waitFor();
@@ -286,7 +317,7 @@ try {
 
   // What to say in a report is copied, and said to be: by the keyboard, the menu's second line.
   const meta = await page.evaluate(() => fetch('/api/meta').then((answer) => answer.json()));
-  await help(resources).focus();
+  await help().focus();
   await page.keyboard.press('Enter');
   await opened(helpMenu);
   await page.keyboard.press('ArrowDown');
@@ -299,7 +330,7 @@ try {
   expect(`what was copied to say the daemon's system and the browser, got ${JSON.stringify(copied)}`, /^System: \S+/.test(copied[1]) && copied[2] === `Browser: ${agent}`);
 
   // ---- a release pressed: the notes as a page in a tab, at that release, with nothing in it run
-  await openHelp(resources);
+  await openHelp();
   await helpMenu.getByRole('menuitem', { name: RELEASES[0], exact: true }).click();
   await helpMenu.waitFor({ state: 'detached' });
   const notes = page.locator('.releases iframe.page-frame.whole');
@@ -320,7 +351,7 @@ try {
   await page.mouse.move(820, 560);
   await page.screenshot({ path: `${out}/foot-02-the-notes.png` });
   // All of them is the same page, in the one tab.
-  await openHelp(resources);
+  await openHelp();
   await helpMenu.getByRole('menuitem', { name: 'View all releases', exact: true }).click();
   await helpMenu.waitFor({ state: 'detached' });
   expect(`the notes to be one tab however often they are opened, got "${await tabs()}"`, (await tabs()).split("What's new").length === 2);
@@ -329,12 +360,12 @@ try {
   expect(`the newest release this browser was shown to be kept, got "${await seen()}"`, (await seen()) === RELEASES[0]);
   await again();
   await side('Resources');
-  expect('the dot to stay gone when the page is read again', (await page.locator('.foot-new').count()) === 0 && (await help(resources).getAttribute('aria-label')) === 'Help');
+  expect('the dot to stay gone when the page is read again', (await page.locator('.help-new').count()) === 0 && (await help().getAttribute('aria-label')) === 'Help');
   // Forgotten, it is new again: the dot is by what was kept and nothing else.
   await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('client.releases.seen')).forEach((key) => localStorage.removeItem(key)));
   await again();
   await side('Resources');
-  await resources.locator('.space-foot .foot-new').waitFor();
+  await page.locator('.tabs-tail .help-new').waitFor();
 
   // ---- with an address for support: a line that opens it in a tab of its own, and nothing fetched by this page
   await page.route('**/api/meta', async (route) => {
@@ -343,7 +374,7 @@ try {
   });
   await again();
   await side('Resources');
-  await openHelp(resources);
+  await openHelp();
   expect(`Help to offer the way to support first, got "${await lines(helpMenu)}"`, (await lines(helpMenu)) === `Get support or report a problem | Setup Guide | Copy what to say in a report | ${NEW}`);
   await page.screenshot({ path: `${out}/foot-03-with-support.png` });
   const before = asked.length;
@@ -362,7 +393,7 @@ try {
   await page.unroute('**/api/meta');
   await again();
   await side('Resources');
-  await openHelp(resources);
+  await openHelp();
   expect(`no way to an address again once none is said, got "${await lines(helpMenu)}"`, (await lines(helpMenu)) === `Setup Guide | Copy what to say in a report | ${NEW}`);
   await page.keyboard.press('Escape');
   await helpMenu.waitFor({ state: 'detached' });
@@ -380,8 +411,8 @@ try {
     await listed(async () => String(Math.round((await nav.boundingBox()).width)), '180', 'the side panel dragged as narrow as it goes');
   };
   await narrowed(resources);
-  await strip('Resources', 'with the panel dragged narrow', 2);
-  await overhead('Resources', help(resources), helpMenu, 'with the panel dragged narrow', 'foot-04-help-narrow.png');
+  await strip('Resources', 'with the panel dragged narrow', 1);
+  await underhead(help(), helpMenu, 'with the panel dragged narrow', 'foot-04-help-narrow.png');
   await edge.dblclick();
   await listed(async () => String(Math.round((await resources.boundingBox()).width)), '252', 'the side panel as wide as it usually is again');
 
@@ -407,7 +438,7 @@ try {
   );
   await listed(() => resources.locator('.space-foot .space-said strong').innerText(), 'Shop front', 'the foot to say the workspace chosen');
   expect(`the workspace to be drawn by the first letter of its name, got "${await pick(resources).locator('.space-face').innerText()}"`, (await pick(resources).locator('.space-face').innerText()) === 'S');
-  await strip('Resources', 'with a workspace', 2);
+  await strip('Resources', 'with a workspace', 1);
   const openSpace = async (nav) => {
     await pick(nav).click();
     await opened(spaceMenu);
@@ -423,7 +454,7 @@ try {
       return got;
     },
     // Each workspace is drawn with the first letter of its name before it, and the one showing with a tick after.
-    `S Shop front 1 project | Signed in as Ada || ${DOES} || A Ada's workspace | S Shop front ✓`,
+    `S Shop front 2 workspaces | Signed in as Ada || ${DOES} || A Ada's workspace | S Shop front ✓`,
     'the menu to say the workspace with what it holds and who is signed in, to offer what is done, and each workspace',
   );
   // Settings and signing out are set apart at the foot of the menu: a line is drawn over Settings, and none between it and Log out.
@@ -435,7 +466,7 @@ try {
   await page.keyboard.press('Escape');
   await spaceMenu.waitFor({ state: 'detached' });
   await overhead('Resources', pick(resources), spaceMenu, 'at the usual width', 'foot-05-the-workspace-opened.png');
-  await overhead('Resources', help(resources), helpMenu, 'beside a workspace', 'foot-06-help-beside-a-workspace.png');
+  await underhead(help(), helpMenu, 'beside a workspace', 'foot-06-help-beside-a-workspace.png');
 
   // Settings is opened from there, showing the part for the workspace the menu is of. In a short window who is here
   // is further down that page than is showing.
@@ -474,23 +505,31 @@ try {
   // ---- with the panel dragged as narrow as it goes, and at a phone's width
   await side('Channels');
   await narrowed(panel);
-  await strip('Channels', 'with a workspace and the panel dragged narrow', 2);
+  await strip('Channels', 'with a workspace and the panel dragged narrow', 1);
   await overhead('Channels', pick(panel), spaceMenu, 'with the panel dragged narrow', 'foot-08-the-workspace-narrow.png');
-  await overhead('Channels', help(panel), helpMenu, 'with the panel dragged narrow', 'foot-09-help-narrow-beside-a-workspace.png');
+  await underhead(help(), helpMenu, 'with the panel dragged narrow', 'foot-09-help-narrow-beside-a-workspace.png');
   await edge.dblclick();
   await listed(async () => String(Math.round((await panel.boundingBox()).width)), '252', 'the side panel as wide as it usually is again');
   await page.setViewportSize({ width: 390, height: 844 });
   await again();
-  await page.getByRole('button', { name: 'Expand the side panel' }).click();
+  await page.getByRole('button', { name: 'Expand the side panel', exact: true }).click();
   await sideSettled(page);
   await page.locator('.sidebar').waitFor();
   await side('Resources');
   await pick(resources).waitFor();
-  const reach = await strip('Resources', "at a phone's width", 2);
-  expect(`Help to be large enough for a finger at a phone's width: ${JSON.stringify(reach.help)}`, reach.help.right - reach.help.left >= 40 && reach.help.bottom - reach.help.top >= 40);
+  await strip('Resources', "at a phone's width", 1);
   await page.screenshot({ path: `${out}/foot-10-at-390.png` });
   await overhead('Resources', pick(resources), spaceMenu, "at a phone's width", 'foot-11-the-workspace-opened-at-390.png');
-  await overhead('Resources', help(resources), helpMenu, "at a phone's width", 'foot-12-help-opened-at-390.png');
+  // The panel put away, what is shown is under the row with Help at its right, a finger's size.
+  await page.getByRole('button', { name: 'Collapse the side panel', exact: true }).first().click();
+  await sideSettled(page);
+  const reach = await help().boundingBox();
+  expect(`Help to be large enough for a finger at a phone's width: ${JSON.stringify(reach)}`, reach.width >= 40 && reach.height >= 36);
+  await underhead(help(), helpMenu, "at a phone's width", 'foot-12-help-opened-at-390.png');
+  // And the panel brought back, for its foot.
+  await page.getByRole('button', { name: 'Expand the side panel', exact: true }).first().click();
+  await sideSettled(page);
+  await side('Resources');
 
   // ---- nothing was asked of anywhere but this daemon, and the icons' part of the client never
   const elsewhere = asked.filter((one) => !one.startsWith(`${url}/`) && !one.startsWith('data:') && !one.startsWith('blob:') && !one.startsWith('about:'));

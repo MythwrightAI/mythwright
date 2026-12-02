@@ -59,7 +59,7 @@ impl RuleChanged {
             row
         };
         json!([
-            { "title": "work", "column": "ready", "does": "work", "role": "worker", "pass": "c" },
+            { "title": "work", "column": "ready", "does": "work", "asks_first": "channel", "role": "worker", "pass": "c" },
             review("c", "b", json!({ "into": "train/c", "routes": "std/next-column", "reroute": mode })),
             review("b", "a", b.as_object().map(|b| { let mut b = b.clone(); b.insert("into".into(), json!("train/b")); Value::Object(b) }).unwrap()),
             review("a", "done", json!({})),

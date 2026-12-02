@@ -33,14 +33,15 @@ fn read_from(row: &rusqlite::Row<'_>, skip: usize) -> rusqlite::Result<Message> 
         thread: row.get(skip + 8)?,
         said_by: said_by.and_then(|said| serde_json::from_str(&said).ok()),
         mark: row.get(skip + 10)?,
-        replies: row.get::<_, i64>(skip + 11)? as u32,
+        about: row.get(skip + 11)?,
+        replies: row.get::<_, i64>(skip + 12)? as u32,
         // Read separately, for all the messages asked for at once.
         attachments: Vec::new(),
     })
 }
 
 /// The same, read back, with how many messages are under it.
-const MESSAGE: &str = "id, channel, author, author_name, body, reply_to, created, model, thread, said_by, mark, \
+const MESSAGE: &str = "id, channel, author, author_name, body, reply_to, created, model, thread, said_by, mark, about, \
                        (SELECT COUNT(*) FROM messages AS under WHERE under.thread = messages.id)";
 
 impl Channels {
@@ -151,8 +152,8 @@ impl Channels {
         Ok(None)
     }
 
-    /// What the factory's bot said lately, under the name it has now,
-    /// newest first and `most` at most: only in a channel `by` reads, so
+    /// What the factory's bot said lately, under each name it has had
+    /// while it had it (`Speaker::said_as`), newest first and `most` at most: only in a channel `by` reads, so
     /// that what is handed is what reading each channel would hand them;
     /// nothing for somebody who reads no channel. Read a page at a time
     /// from the newest, for whoever reads about the bot.
@@ -161,18 +162,20 @@ impl Channels {
             return Ok(Vec::new());
         }
         let reads: HashSet<String> = self.readable(by).await?.into_iter().map(|channel| channel.id).collect();
-        let author = crate::channels::bot_actor(&self.speaker.name());
+        // Under every name it has had, each while it had it.
+        let authors = serde_json::to_string(&self.speaker.actors()).unwrap_or_default();
         let (mut said, mut before) = (Vec::new(), i64::MAX);
         while said.len() < most {
-            let author = author.clone();
+            let authors = authors.clone();
             let page: Vec<(i64, Message)> = self
                 .journal
                 .db()
                 .call(move |connection| {
                     let mut statement = connection.prepare(&format!(
-                        "SELECT rowid, {MESSAGE} FROM messages WHERE author = ?1 AND rowid < ?2 ORDER BY rowid DESC LIMIT 200"
+                        "SELECT rowid, {MESSAGE} FROM messages WHERE author IN (SELECT value FROM json_each(?1)) \
+                         AND rowid < ?2 ORDER BY rowid DESC LIMIT 200"
                     ))?;
-                    let rows = statement.query_map(params![author, before], |row| Ok((row.get(0)?, read_from(row, 1)?)));
+                    let rows = statement.query_map(params![authors, before], |row| Ok((row.get(0)?, read_from(row, 1)?)));
                     rows?.collect()
                 })
                 .await?;
@@ -181,7 +184,8 @@ impl Channels {
             said.extend(
                 page.into_iter()
                     .map(|(_, message)| message)
-                    .filter(|message| reads.contains(&message.channel)),
+                    .filter(|message| reads.contains(&message.channel))
+                    .filter(|message| self.speaker.said_as(&message.author, message.created)),
             );
         }
         said.truncate(most);

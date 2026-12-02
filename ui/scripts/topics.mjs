@@ -14,7 +14,7 @@
 // channels directly with no node and no heading over them, and what the
 // two nodes were kept as is dropped. The rail's places are Channels,
 // Topics, Resources, the inbox and Extensions, each as big as the others;
-// Alt and 5 shows the topics, which their place pressed again puts away.
+// Alt and 2 shows the topics, which their place pressed again puts away.
 // Ada, with no topic yet, is offered the first topic and Nell is told there
 // is none; topics made from a terminal (which sets the topics up, as whoever
 // manages the factory), one of a project of the workspace, one answered
@@ -33,14 +33,17 @@
 // asking no place, opens it with its title in a field in its line, which a
 // title that is nothing leaves Untitled and Enter saves, and the tab is
 // called what it was called, on Nell's page listed with nothing read
-// again. The wiki made has no status: none at its page's head, where Add
-// status is offered, and no Mark as the answer under its reply; Open
-// chosen there shows it and brings Mark as the answer, and Not tracked
-// takes both away again, its line in the panel saying nothing of it. It
-// is a thread, its reply drawn on the page with no tabs; Add summary at its
-// head brings a band that, written and then emptied, goes; Write an article
-// brings Article and Talk, Talk counting its reply, and what is written is
-// an article still once the page is read again, on the tab it was on.
+// again. The wiki made has no status: none at its page's head, and in the
+// Details of the drawer its head's gear opens Add status is offered, and
+// no Mark as the answer under its reply; Open chosen there shows it by the
+// title and brings Mark as the answer, and Not tracked, chosen in Details
+// opened by the status by the title, takes both away again, its line in
+// the panel saying nothing of it. It is a thread, its reply drawn on the
+// page with no tabs; Add summary, beside Add icon and Add cover over its title, brings a band that, written
+// and then emptied, goes; Write an article makes it the article alone,
+// its reply in its drawer's Comments, counted, and what is written is an
+// article still once the page is read again, the drawer at Comments by the
+// address that says so.
 // Nothing of either panel lies over anything else, leaves it or scrolls
 // sideways at 1280, 1000 and 800 wide, with the panel dragged as
 // narrow as it goes, and at a phone's, touched; the lines are one tree.
@@ -55,6 +58,7 @@ import { pageCrowded } from './crowded.mjs';
 import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
 import { sideSettled } from './drawer.mjs';
+import { closePane, inPane, openPane, paneTab } from './topicdrawer.mjs';
 import { joined } from './joined.mjs';
 
 const run = promisify(execFile);
@@ -69,7 +73,7 @@ await mkdir(out, { recursive: true });
 for (const dir of [data, home, hers]) await rm(dir, { recursive: true, force: true });
 for (const dir of [home, hers]) await mkdir(dir, { recursive: true });
 const as = (dir) => ({ ...process.env, HOME: dir, XDG_CONFIG_HOME: join(dir, 'config'), XDG_DATA_HOME: join(dir, 'share') });
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env: as(home), stdio: ['ignore', 'pipe', 'inherit'] });
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env: as(home), stdio: ['ignore', 'pipe', 'inherit'] });
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env: as(home) });
@@ -177,21 +181,21 @@ try {
   await laid(page, 'as it opens', 'Channels');
   await page.screenshot({ path: `${out}/topics-01-channels.png` });
 
-  // ── The rail: Topics just after Channels, as big as the rest; Alt and 5, and pressed again put away ──
+  // ── The rail: Topics just after Channels, as big as the rest; Alt and 2, and pressed again put away ──
   const rail = await page.evaluate(() => {
     const strip = document.querySelector('.rail').getBoundingClientRect();
     return { strip: { left: strip.left, right: strip.right }, places: [...document.querySelectorAll('.rail > .rail-button')].map((one) => ({ name: one.getAttribute('aria-label').replace(/, \d+ unread$/, ''), box: one.getBoundingClientRect().toJSON() })) };
   });
-  const order = ['Channels', 'Topics', 'Resources', 'Inbox', 'Packages'];
-  expect(`the rail's places to be ${order.join(', ')}, got ${rail.places.map((one) => one.name).join(', ')}`, rail.places.slice(0, 5).map((one) => one.name).join() === order.join());
-  rail.places.slice(1, 5).forEach((one, nth) => {
+  const order = ['Channels', 'Topics', 'Resources', 'Inbox', 'Search', 'Packages'];
+  expect(`the rail's places to be ${order.join(', ')}, got ${rail.places.map((one) => one.name).join(', ')}`, rail.places.slice(0, 6).map((one) => one.name).join() === order.join());
+  rail.places.slice(1, 6).forEach((one, nth) => {
     const up = rail.places[nth].box;
     expect(`${one.name} under ${rail.places[nth].name}, as big and in the rail, got ${JSON.stringify({ up, it: one.box })}`, one.box.top >= up.bottom - 0.5 && Math.abs(one.box.width - up.width) < 0.5 && Math.abs(one.box.height - up.height) < 0.5 && Math.abs(one.box.left - up.left) < 0.5 && one.box.right <= rail.strip.right + 0.5);
   });
   expect('Topics drawn by a few strokes of its own, and no icon of the set', (await railOf(page, 'Topics').locator('svg.sign path').count()) === 1);
-  await page.keyboard.press('Alt+5');
+  await page.keyboard.press('Alt+2');
   await panel.waitFor();
-  expect('Alt and 5 to show the topics, their place of the rail pressed', (await railOf(page, 'Topics').getAttribute('aria-pressed')) === 'true' && (await railOf(page, 'Channels').getAttribute('aria-pressed')) === 'false');
+  expect('Alt and 2 to show the topics, their place of the rail pressed', (await railOf(page, 'Topics').getAttribute('aria-pressed')) === 'true' && (await railOf(page, 'Channels').getAttribute('aria-pressed')) === 'false');
   expect('the panel to say what it is at its head', (await panel.locator('.brand > span').first().innerText()).trim() === 'Topics');
   expect('New topic, Collapse all and Expand all at its head', (await panel.locator('.brand').getByRole('button', { name: 'New topic', exact: true }).count()) === 1 && (await panel.locator('.brand').getByRole('button', { name: 'Collapse all', exact: true }).count()) === 1 && (await panel.locator('.brand').getByRole('button', { name: 'Expand all', exact: true }).count()) === 1);
   expect('its box under its head', (await panel.getByRole('searchbox', { name: 'Search these topics', exact: true }).count()) === 1);
@@ -219,9 +223,9 @@ try {
   const said = (await cli('topic', 'reply', 'Payment provider options', 'The one with the lowest fees.')).stdout.trim().replace('said at ', '');
   await cli('topic', 'answer', 'Payment provider options', said);
   await cli('record', 'set', '@-topics-1', 'summary=It is the linker, on Windows alone.');
-  const listed = '¶Why the build is slow on Windows | ¶Payment provider options(answered · Shop) | ▸Closed[1]';
+  const listed = '¶Why the build is slow on Windows | ¶Payment provider options(answered) | ▸Closed[1]';
   const open = `${listed.replace('▸Closed[1]', '▾Closed[1]')} | ¶An old question`;
-  await until(page, open, "the topics of the workspace, each a wiki in the order they were made, each with how it stands and its project, and Closed unfolded as Ada's browser kept it under the Topics node");
+  await until(page, open, "the topics of the workspace, each a wiki in the order they were made, each with how it stands (its project said where it is pointed at, not in the line), and Closed unfolded as Ada's browser kept it under the Topics node");
   await until(theirs, listed, "on Nell's page, never read again, Closed folded as it starts");
   await laid(page, 'with its topics');
   await page.mouse.move(900, 700);
@@ -244,8 +248,8 @@ try {
   };
   await typed('slow windows', '¶Why the build is slow on Windows', 'a topic found by its title');
   await typed('linker', '¶Why the build is slow on Windows', 'a topic found by the first line of its summary');
-  await typed('answered', '¶Payment provider options(answered · Shop)', 'a topic found by how it stands');
-  await typed('shop', '¶Payment provider options(answered · Shop)', 'a topic found by its project');
+  await typed('answered', '¶Payment provider options(answered)', 'a topic found by how it stands');
+  await typed('shop', '¶Payment provider options(answered)', 'a topic found by its project');
   await typed('old question', '▾Closed[1] | ¶An old question', 'a closed one under Closed, held open');
   expect('the held arrow to fold nothing', (await closedFold(panel).getAttribute('aria-disabled')) === 'true');
   await typed('topics', 'Nothing listed here says “topics”.', 'nothing found by the panel being called Topics');
@@ -297,7 +301,7 @@ try {
   await until(theirs, made, "it listed on Nell's page, never read again");
   await page.screenshot({ path: `${out}/topics-04-made.png` });
 
-  // ── A status, chosen at the page's head: none to begin with, Open, then Not tracked ──────────
+  // ── A status, chosen in the drawer's Details: none to begin with, Open, then Not tracked ──────────
   const wiki = page.locator('.topic-page');
   const head = wiki.locator('.topic-page-head');
   const marks = wiki.getByRole('button', { name: 'Mark as the answer', exact: true });
@@ -311,16 +315,22 @@ try {
     if (picture) await page.screenshot({ path: `${out}/${picture}` });
     await line.click();
   };
-  await pick(head.getByRole('button', { name: 'Add status', exact: true }), 'Open', 'topics-07-choosing.png');
-  await shown(page, head.locator('.topic-status', { hasText: 'open' }), 'Open chosen at its head, and shown there');
+  expect('no Add status at its head', (await head.getByRole('button', { name: 'Add status', exact: true }).count()) === 0);
+  const details = await openPane(page, 'details', 'its drawer opened at Details by the gear');
+  await pick(details.getByRole('button', { name: 'Add status', exact: true }), 'Open', 'topics-07-choosing.png');
+  await shown(page, head.locator('.topic-status', { hasText: 'open' }), 'Open chosen in Details, and shown by its title');
+  await closePane(page);
   await shown(page, marks.first(), 'Mark as the answer under its reply once it is open');
   await page.screenshot({ path: `${out}/topics-08-status.png` });
   await laid(page, 'with a status chosen');
   const crowdedHead = await pageCrowded(page, '.topic-page-head');
   expect(`nothing of the page's head over anything else with a status chosen: ${crowdedHead.join('; ')}`, crowdedHead.length === 0);
   expect(`the terminal to read it open, got ${(await cli('topic', 'list')).stdout}`, /open\s+Card fees on refunds/.test((await cli('topic', 'list')).stdout));
-  await pick(head.locator('.topic-status'), 'Not tracked');
-  await head.getByRole('button', { name: 'Add status', exact: true }).waitFor();
+  await head.locator('.topic-status').click();
+  await inPane(page, 'details', 'the status by its title pressed opening Details');
+  await pick(details.locator('.topic-status'), 'Not tracked');
+  await details.getByRole('button', { name: 'Add status', exact: true }).waitFor();
+  await closePane(page);
   await marks.first().waitFor({ state: 'detached' });
   expect('no status at its head once it is not tracked', (await head.locator('.topic-status').count()) === 0);
   await until(page, made, 'its line in the panel with no status beside it');
@@ -328,7 +338,7 @@ try {
   // ── A thread: no article, its replies drawn directly; a summary added and emptied; an article written ──────────
   expect('a wiki made with nothing in it a thread: no tabs, its reply drawn on the page', (await wiki.getAttribute('data-shows')) === 'thread' && (await wiki.getByRole('tablist').count()) === 0);
   expect('no summary drawn, and none of its post', (await wiki.locator('.topic-summary, .topic-post').count()) === 0);
-  await head.getByRole('button', { name: 'Add summary', exact: true }).click();
+  await wiki.locator('.topic-icon-row').getByRole('button', { name: 'Add summary', exact: true }).click();
   const band = wiki.locator('.topic-summary');
   await shown(page, band.locator('.ProseMirror'), 'Add summary bringing a summary band to write in');
   await band.locator('.ProseMirror').click();
@@ -336,32 +346,33 @@ try {
   await page.keyboard.press('Control+s');
   await band.locator('.topic-doc.unsaved').waitFor({ state: 'detached' });
   await shown(page, band.locator('.ProseMirror', { hasText: 'Only partial refunds cost a fee.' }), 'the summary as it was saved');
-  expect('Add summary offered no more', (await head.getByRole('button', { name: 'Add summary', exact: true }).count()) === 0);
+  expect('Add summary offered no more', (await wiki.locator('.topic-icon-row').getByRole('button', { name: 'Add summary', exact: true }).count()) === 0);
   await page.screenshot({ path: `${out}/topics-09-summary.png` });
   await band.locator('.ProseMirror').click();
   await page.keyboard.press('Control+a');
   await page.keyboard.press('Backspace');
   await page.keyboard.press('Control+s');
   await band.waitFor({ state: 'detached' });
-  await head.getByRole('button', { name: 'Add summary', exact: true }).waitFor();
+  await wiki.locator('.topic-icon-row').getByRole('button', { name: 'Add summary', exact: true }).waitFor();
   const summed = JSON.parse((await cli('topic', 'show', 'Card fees on refunds', '--json')).stdout).topic.data?.summary;
   expect(`the terminal to read no summary, got ${JSON.stringify(summed)}`, !summed);
-  await head.getByRole('button', { name: 'Write an article', exact: true }).click();
-  const tabs = wiki.getByRole('tablist', { name: 'Article, talk and history' });
-  await shown(page, tabs.getByRole('tab', { name: 'Article', exact: true, selected: true }), 'Write an article bringing the tabs, on Article');
-  expect('Talk to count its reply', (await tabs.getByRole('tab', { name: /^Talk/ }).innerText()).replace(/\s+/g, ' ') === 'Talk 1');
+  await wiki.locator('.topic-top').getByRole('button', { name: 'Write an article', exact: true }).click();
+  await shown(page, page.locator('.topic-page[data-shows="article"]'), 'Write an article making it an article');
+  expect('no tabs on the article', (await wiki.getByRole('tablist').count()) === 0);
+  expect('its reply on the page no more', (await wiki.locator('.topic-reply').count()) === 0);
   await wiki.locator('.topic-post .ProseMirror').click();
   await page.keyboard.type('Card fees are charged on partial refunds only.');
   await page.keyboard.press('Control+s');
   await wiki.locator('.topic-post .topic-doc.unsaved').waitFor({ state: 'detached' });
   await page.screenshot({ path: `${out}/topics-10-article.png` });
-  await tabs.getByRole('tab', { name: /^Talk/ }).click();
-  await shown(page, wiki.locator('.topic-talk .topic-reply', { hasText: 'Only on partial refunds.' }), 'its reply on Talk');
-  await page.waitForFunction(() => location.hash === '#talk');
+  const comments = await openPane(page, 'comments', 'its drawer at Comments');
+  await shown(page, comments.locator('.topic-talk .topic-reply', { hasText: 'Only on partial refunds.' }), 'its reply in Comments');
+  expect('Comments to count its reply', (await paneTab(page, 'comments').innerText()).replace(/\s+/g, ' ').trim() === 'Comments (1)');
+  await page.waitForFunction(() => location.hash === '#comments');
   await page.reload();
-  await shown(page, page.locator('.topic-page .topic-tab[aria-selected="true"][data-part="talk"]'), 'an article on Talk still once the page is read again, its address saying so');
-  await page.locator('.topic-page').getByRole('tab', { name: 'Article', exact: true }).click();
+  await inPane(page, 'comments', 'an article with its drawer at Comments still once the page is read again, its address saying so');
   await shown(page, page.locator('.topic-page .topic-post', { hasText: 'partial refunds only' }), 'the article it was written as, read again');
+  await closePane(page);
   await panel.waitFor();
 
   // ── By the boxes ────────────────────────────────────────────────────────
@@ -383,7 +394,7 @@ try {
   await page.screenshot({ path: `${out}/topics-05-narrow.png` });
 
   const phone = await signedIn('nell@example.com', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-  await phone.getByRole('button', { name: 'Expand the side panel' }).tap();
+  await phone.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
   await sideSettled(phone);
   const topicsRail = railOf(phone, 'Topics');
   if ((await topicsRail.getAttribute('aria-pressed')) !== 'true') await topicsRail.tap();

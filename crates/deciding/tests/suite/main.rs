@@ -6,6 +6,7 @@
 //! is played where the fleet is (the API's suite).
 
 mod ahead;
+mod asks;
 mod away;
 mod begun;
 mod chain;
@@ -16,20 +17,24 @@ mod decided;
 mod finished;
 mod gathered;
 mod passed;
+mod path;
 mod policy;
 mod pressed;
 mod reviews;
 mod rounds;
+mod rules;
 mod segments;
 mod setups;
 mod shadowed;
 mod sides;
 mod spent;
 mod tally;
+mod templated;
 mod tickets;
 mod timed;
 mod told;
 mod triggered;
 mod turn;
 mod unkept;
+mod worded;
 mod work;

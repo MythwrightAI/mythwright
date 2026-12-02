@@ -5,29 +5,39 @@ mod addressed;
 mod anchor;
 mod answered;
 mod approvals;
+mod became;
 mod branches;
+mod brought;
 mod columns;
-mod compared;
 mod contents;
 mod discussed;
 mod experiments;
 mod flags;
 mod following;
 mod go;
+mod graph;
+mod inked;
+mod members;
+mod merged;
 mod outline;
+mod pagesettings;
 mod parts;
 mod partsread;
+mod pinned;
 mod pressed;
+mod queues;
 mod ranked;
 mod repository;
-mod rolled;
 mod scopes;
+mod shared;
+mod sheet;
 mod sought;
+mod talked;
 mod text;
 mod topics;
 mod trash;
+mod visuals;
 mod whole;
-mod window;
 mod worded;
 
 use std::sync::Arc;
@@ -166,6 +176,7 @@ fn scopes_grant_by_area_verb_or_wildcard() {
         name: "builder".into(),
         scopes: vec!["board".into(), "channels:read".into()],
         key: None,
+        held_back: Vec::new(),
     };
     assert!(agent.can("board:write") && agent.can("board:read"));
     assert!(agent.can("channels:read") && !agent.can("channels:write"));
@@ -214,6 +225,7 @@ fn leave_to_use_one_extension_package_is_not_leave_for_another_or_for_a_shell() 
         name: "builder".into(),
         scopes: scopes.iter().map(|scope| scope.to_string()).collect(),
         key: None,
+        held_back: Vec::new(),
     };
     let one = with(&["extensions:example"]);
     assert!(one.can("extensions:example"));
@@ -367,6 +379,7 @@ fn every_scope_the_system_checks_is_in_one_area_and_holding_the_area_holds_each_
         name: "a".into(),
         scopes: scopes.iter().map(|scope| scope.to_string()).collect(),
         key: None,
+        held_back: Vec::new(),
     };
     let whole = holds(&["board"]);
     assert!(board.verbs.iter().all(|verb| whole.can(&format!("board:{}", verb.verb))));

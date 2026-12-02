@@ -28,10 +28,15 @@
 //! view one (its access, groups) is still to be built.
 
 pub mod context;
+pub mod designs;
 pub mod events;
+mod graph;
 mod linked;
+pub mod live;
+mod picked;
 mod revised;
 mod tree;
+pub mod visuals;
 
 use std::sync::Arc;
 
@@ -50,15 +55,21 @@ pub const BEHAVIOUR: &str = "std/topics";
 const FACTORY: &str = kernel::place::FACTORY;
 
 /// What this crate says, among what the factory describes.
-pub fn register(registry: &mut conductor::Registry) {
+pub fn register(registry: &mut conductor::Registry, journal: &Journal, studio: &Studio) {
     registry.emits(events::events());
+    visuals::register(registry, Topics::new(journal.clone(), studio.clone(), None));
+    picked::register(registry, Topics::new(journal.clone(), studio.clone(), None));
 }
 
-/// A topic as it is handed out: its row, and where it is. Its `status` is
+/// A topic as it is handed out: its row, and where it is, its visuals each as an object. Its `status` is
 /// null where it has none.
 pub fn shown(record: &Record) -> Value {
     let mut data = Value::Object(record.data.clone());
     data["status"] = json!(kernel::topics::status_of(&record.data));
+    // Its visuals as they are, each kept as JSON as a record keeps a list's items.
+    if let Some(held) = record.data.get(kernel::topics::visual::VISUALS) {
+        data[kernel::topics::visual::VISUALS] = json!(kernel::topics::visual::visuals_of(Some(held)));
+    }
     json!({
         "id": record.id,
         "number": record.number,
@@ -70,7 +81,9 @@ pub fn shown(record: &Record) -> Value {
     })
 }
 
-/// A reply, as the topic's page and `topic show` read it.
+/// A reply, as the topic's page and `topic show` read it: on a few words of the
+/// topic where `on` says which, marking what was said on them resolved or
+/// open again where `resolved` says so.
 fn reply_of(line: &studio::history::Line) -> Value {
     json!({
         "seq": line.seq,
@@ -79,6 +92,8 @@ fn reply_of(line: &studio::history::Line) -> Value {
         "who": line.who,
         "body": line.data.get("body"),
         "at": line.ts,
+        "on": line.data.get(studio::records::ANCHOR),
+        "resolved": line.data.get(studio::records::RESOLVED),
     })
 }
 
@@ -245,6 +260,8 @@ impl Topics {
                 replies.push(json!({
                     "seq": event.seq, "parent": event.data.get("parent"), "by": event.source.actor,
                     "who": who, "body": event.data.get("body"), "at": event.ts,
+                    "on": event.data.get(studio::records::ANCHOR),
+                    "resolved": event.data.get(studio::records::RESOLVED),
                 }));
             }
         }
@@ -349,8 +366,8 @@ impl Topics {
         let mut fields = Map::new();
         match reply {
             Some(reply) => {
-                let lines = self.studio.collections.history(&found.id).await?;
-                if !lines.iter().any(|line| line.seq == reply && line.topic == studio::records::COMMENTED) {
+                // A reply said a moment ago may not be a line of the history yet (`Records::said_on`).
+                if !self.studio.records.said_on(&now, reply).await? {
                     return Err(Error::not_found(format!(
                         "nothing was said in `{title}` at {reply}: what answered a topic is one of its replies"
                     )));
@@ -368,6 +385,168 @@ impl Topics {
             Checking::Change(checked) => self.studio.records.write(*checked, by, None).await?,
         };
         Ok(shown(&record))
+    }
+
+    /// Saves what a topic's page says of it, as the page saves itself while
+    /// it is written (`PATCH /api/topics/{id}`): `fields` as any change of
+    /// its row has them, `base` what the page began from of each document
+    /// it saves (its body, its summary), and the `sitting` it is part of
+    /// (`kernel::topics::folds`). Where a document was changed elsewhere
+    /// meanwhile (another person, an agent's whole text), the two are put
+    /// together a line at a time (`kernel::merged`). Where both changed the
+    /// same lines differently nothing is written, and never both kept
+    /// silently: each such document is handed back (`conflicts`) with what
+    /// it says now (`there`) and its places (`kernel::merged::places`),
+    /// each place both changed with both sides, for whoever saves to
+    /// choose and save again from what is there now.
+    pub async fn save(
+        &self,
+        named: &str,
+        mut fields: Map<String, Value>,
+        base: &Map<String, Value>,
+        sitting: Option<String>,
+        by: &Principal,
+    ) -> Result<(Record, Map<String, Value>)> {
+        by.require("records:write")?;
+        let found = self.find(named, by).await?;
+        let _turn = self.studio.collections.changing(&found.id).await;
+        let (table, now) = self.studio.collections.record(&found.id).await?;
+        table.may_change(by)?;
+        let mut conflicts = Map::new();
+        for field in ["body", "summary"] {
+            let (Some(Value::String(mine)), Some(Value::String(began))) =
+                (fields.get(field), base.get(field))
+            else {
+                continue;
+            };
+            let there = now.data.get(field).and_then(Value::as_str).unwrap_or_default();
+            if there == began || there == mine {
+                continue;
+            }
+            let merged = kernel::merged::merge_both(began, mine, there);
+            if merged.conflicts > 0 {
+                conflicts.insert(
+                    field.to_string(),
+                    json!({ "there": there, "places": kernel::merged::places(began, mine, there) }),
+                );
+            }
+            fields.insert(field.to_string(), json!(merged.text));
+        }
+        if !conflicts.is_empty() {
+            return Ok((now, conflicts));
+        }
+        let says = fields.clone();
+        let record = match self.studio.records.checked(&found.id, fields, by).await? {
+            Checking::Same(record) => record,
+            Checking::Change(checked) => {
+                let _asked = revised::asking(&found.id, sitting, &says);
+                self.studio.records.write(*checked, by, None).await?
+            }
+        };
+        Ok((record, conflicts))
+    }
+
+    /// Joins the document `field` of a topic open to be written by several at
+    /// once (`live`): the text the room's steps go from and the version it is
+    /// at, the steps since, the version they come to, and who is here.
+    pub async fn join(&self, rooms: &live::Rooms, named: &str, field: &str, by: &Principal) -> Result<Value> {
+        let record = self.find(named, by).await?;
+        let field = live_field(field)?;
+        let saved = record.data.get(field).and_then(Value::as_str).unwrap_or_default();
+        let joined = rooms.join(&record.id, field, saved);
+        Ok(json!({
+            "topic": record.id, "field": field, "room": joined.room, "base": joined.base, "based": joined.based,
+            "version": joined.version, "steps": joined.steps.iter().map(stepped).collect::<Vec<_>>(),
+            "here": rooms.present(&record.id, self.journal.now_ms()),
+        }))
+    }
+
+    /// Steps of the document `field` of a topic, sent by the page `client`
+    /// at `version` of the room `room`: taken, and passed on to whoever may read it
+    /// (`topic.live.steps`, never kept); or what the page is to do first:
+    /// take the steps it has not seen (`steps`, to `version`), join afresh
+    /// (`rejoin`), or save (`save`).
+    pub async fn send(
+        &self,
+        rooms: &live::Rooms,
+        named: &str,
+        (field, room, client, version): (&str, &str, &str, u64),
+        steps: Vec<Value>,
+        by: &Principal,
+    ) -> Result<Value> {
+        by.require("records:write")?;
+        let record = self.find(named, by).await?;
+        let (table, _) = self.studio.collections.record(&record.id).await?;
+        table.may_change(by)?;
+        let field = live_field(field)?;
+        match rooms.send(&record.id, field, (room, client), version, steps) {
+            Ok((now, taken)) => {
+                let mut said = revised::about(&record.id, &record.data);
+                said["field"] = json!(field);
+                said["from"] = json!(version);
+                said["version"] = json!(now);
+                said["steps"] = json!(taken.iter().map(|one| one.step.clone()).collect::<Vec<_>>());
+                said["client"] = json!(client);
+                said["room"] = json!(room);
+                said["by"] = json!(by.actor());
+                let source = Source::actor(by.actor()).taking(table.reads.as_deref());
+                self.journal.pass_on("topic.live.steps", source, said).await?;
+                Ok(json!({ "taken": true, "version": now }))
+            }
+            Err(live::Refused::Behind { steps, version }) => Ok(json!({
+                "taken": false, "version": version, "steps": steps.iter().map(stepped).collect::<Vec<_>>(),
+            })),
+            Err(live::Refused::Unknown) => Ok(json!({ "taken": false, "rejoin": true })),
+            Err(live::Refused::Full) => Ok(json!({ "taken": false, "save": true })),
+        }
+    }
+
+    /// Says where the page `client` of whoever asks is in a topic (`here`:
+    /// the document, its cursor and the other end of its selection, at a
+    /// version), or that it went (`here` nothing): passed on to whoever may
+    /// read the topic (`topic.live.here`), and held in memory alone.
+    pub async fn here(
+        &self,
+        rooms: &live::Rooms,
+        named: &str,
+        client: &str,
+        here: Option<live::Said>,
+        by: &Principal,
+    ) -> Result<Value> {
+        let record = self.find(named, by).await?;
+        let (table, _) = self.studio.collections.record(&record.id).await?;
+        let mut said = revised::about(&record.id, &record.data);
+        match here {
+            Some((field, anchor, head, version)) => {
+                let field = field.as_deref().map(live_field).transpose()?.map(str::to_string);
+                let now = live::Here {
+                    client: client.to_string(),
+                    actor: by.actor(),
+                    name: by.name.clone(),
+                    field,
+                    anchor,
+                    head,
+                    version,
+                    at: self.journal.now_ms(),
+                    agent: by.kind == PrincipalKind::Agent,
+                    writes: by.can("records:write") && table.may_change(by).is_ok(),
+                    canvas: None,
+                };
+                for (key, value) in rooms.here(&record.id, now).as_object().into_iter().flatten() {
+                    said[key] = value.clone();
+                }
+                said["gone"] = json!(false);
+            }
+            None => {
+                rooms.gone(&record.id, client);
+                said["client"] = json!(client);
+                said["by"] = json!(by.actor());
+                said["gone"] = json!(true);
+            }
+        }
+        let source = Source::actor(by.actor()).taking(table.reads.as_deref());
+        self.journal.pass_on("topic.live.here", source, said).await?;
+        Ok(json!({ "here": rooms.present(&record.id, self.journal.now_ms()) }))
     }
 
     /// Each revision of a topic, oldest first, each with who made it by
@@ -404,6 +583,22 @@ impl Topics {
         }
         Ok(revisions)
     }
+}
+
+/// A document of a topic written by several at once: its body or its summary.
+fn live_field(field: &str) -> Result<&'static str> {
+    match field {
+        "body" => Ok("body"),
+        "summary" => Ok("summary"),
+        other => Err(Error::invalid(format!(
+            "a topic's page is written together as its `body` or its `summary`, not `{other}`"
+        ))),
+    }
+}
+
+/// A step as it is handed to a page: the version it made, what it says, and which page sent it.
+fn stepped(one: &live::Stepped) -> Value {
+    json!({ "version": one.version, "step": one.step, "client": one.client })
 }
 
 /// Makes a topic of `table`, at `place`, under the page `under` where one
@@ -451,12 +646,18 @@ fn none(named: &str) -> Error {
 /// how many steps of them this build knows; and each table, which goes
 /// into a copy of the factory as it is.
 pub const KNOWS: &[(&str, usize)] = &[("topics", kernel::topics::STEPS.len())];
-pub const TABLES_COPIED: &[&str] = &["topic_revisions"];
+/// A design's history and versions (`designs`, `design::history`) are kept beside them, and go too.
+pub const TABLES_COPIED: &[&str] = &["topic_revisions", "design_revisions", "design_versions"];
 
 /// The keeper's own tables, each with how its rows are told apart by
 /// project: a revision of a topic is the factory's, whatever project the
-/// topic is of, since a topic is a row of the factory's own table.
-pub const APART: &[(&str, journal::apart::Told)] = &[("topic_revisions", journal::apart::Told::Factory)];
+/// topic is of, since a topic is a row of the factory's own table; a
+/// change or a version of a design is its project's, as its row says.
+pub const APART: &[(&str, journal::apart::Told)] = &[
+    ("topic_revisions", journal::apart::Told::Factory),
+    ("design_revisions", journal::apart::Told::Says("project")),
+    ("design_versions", journal::apart::Told::Says("project")),
+];
 
 /// The categories' table is the topics' too: what `std/topics` declares.
 pub const TABLES: &[&str] = &[TOPICS, CATEGORIES];

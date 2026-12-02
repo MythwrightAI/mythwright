@@ -1,0 +1,39 @@
+/* A field of a form written in as a document is (`views/writebox.tsx`): its name over it as a label's, the
+   composer's tools along its top, and what it holds shown as it reads, in the form's letters. */
+.write-field { display: grid; gap: 4px; min-width: 0; font-size: calc(12px * var(--size)); color: var(--dim); }
+.write-field-name { cursor: default; }
+.write-box { min-width: 0; border: 1px solid var(--line-strong); border-radius: calc(6px * var(--round)); background: var(--bg0); color: var(--text); font-size: calc(13px * var(--size)); line-height: 1.5; }
+.write-box:focus-within { border-color: var(--dim); }
+fieldset:disabled .write-box { background: var(--bg1); color: var(--dim); }
+.write-box-tools { display: flex; align-items: center; gap: 2px; min-width: 0; padding: 1px 4px; border-bottom: 1px solid var(--line); }
+.write-box-tools > .format { min-width: 0; }
+.write-box-source { flex: none; height: calc(24px * var(--tall)); padding: 0 8px; font-size: calc(12px * var(--size)); color: var(--faint); }
+.write-box-source.on { background: var(--bg3); color: var(--text); }
+.write-box-link { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px; border-bottom: 1px solid var(--line); }
+.write-box-link input { flex: 1 1 180px; min-width: 0; }
+/* As tall as `--lines` lines as it opens, and as what it holds past that, up to most of the window, where it scrolls.
+   It stands that tall before the editor is drawn in it, so nothing below it moves as it comes. */
+.write-box-host { display: grid; min-height: calc(var(--lines, 20) * 1lh + 12px); max-height: 70vh; overflow-y: auto; }
+.write-box-text { padding: 6px 9px; outline: none; white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; }
+.write-box-source-text { display: block; line-height: calc(13px * var(--size) * 1.5) !important; min-height: calc(var(--lines, 20) * 1lh + 12px); max-height: 70vh; field-sizing: content; border: 0; border-radius: 0 0 calc(6px * var(--round)) calc(6px * var(--round)); background: transparent; resize: none; line-height: 1.5; }
+.write-box-text > :first-child { margin-top: 0; }
+.write-box-text > :last-child { margin-bottom: 0; }
+.write-box-text p { margin: 0.35em 0; }
+.write-box-text :is(h1, h2, h3) { margin: 0.7em 0 0.3em; line-height: 1.3; font-weight: 700; }
+.write-box-text h1 { font-size: 1.45em; }
+.write-box-text h2 { font-size: 1.25em; }
+.write-box-text h3 { font-size: 1.1em; }
+.write-box-text :is(ul, ol) { margin: 0.35em 0; padding-left: 1.6em; }
+.write-box-text li > p { margin: 0.1em 0; }
+.write-box-text blockquote { margin: 0.5em 0; padding: 0 0 0 10px; border-left: 3px solid var(--line-strong); color: var(--dim); }
+.write-box-text code { font: 0.92em var(--mono, ui-monospace, monospace); background: var(--bg2); padding: 0.05em 0.3em; border-radius: calc(4px * var(--round)); }
+.write-box-text pre { margin: 0.5em 0; padding: 8px 10px; background: var(--bg2); border-radius: calc(6px * var(--round)); white-space: pre-wrap; }
+.write-box-text pre code { background: none; padding: 0; }
+.write-box-text a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+.write-box-text hr { border: 0; border-top: 1px solid var(--line-strong); margin: 1em 0; }
+.write-box-text img { max-width: 100%; }
+.write-box-text .ProseMirror-selectednode { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* On a phone the composer's tools are one line scrolled sideways; over a field of a form they all show, on two lines where they need them. */
+@media (max-width: 760px), (pointer: coarse) and (max-height: 520px) {
+  .write-box-tools > .format { flex: 1 1 auto; flex-wrap: wrap; overflow-x: visible; }
+}

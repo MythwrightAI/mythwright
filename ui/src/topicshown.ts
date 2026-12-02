@@ -1,39 +1,43 @@
-// A topic's page asked to show one of its tabs, and at one of its replies
-// or revisions: an address that names its talk (`/topic/<title>#talk`,
-// `#talk/r-42`) or its history (`#history`, `#history/3`), or one that names
-// it alone, which is its article, or its article at a heading (`#s/<slug>`);
-// an inbox line of somebody
-// named in a reply, which opens its talk at that reply, marked and brought
-// into view. Said here and taken up by the page as it is drawn; and which tab the page
-// shows now, which the address bar says while it shows (`address.ts`,
-// `shownNow`), as a Git page's is (`gitshown.ts`).
+// A topic's page asked to show its drawer at one of its tabs, and at one of
+// its replies or revisions: an address that names its comments
+// (`/topic/<title>#comments`, `#comments/r-42`, and `#talk` as they were
+// called before), its history (`#history`, `#history/3`) or its details
+// (`#details`), or one that names it alone, which is the page with no
+// drawer, or its article at a heading (`#s/<slug>`); an inbox line of
+// somebody named in a reply, a search hit or a link to a reply, which opens
+// its comments at that reply, marked and brought into view (on a thread, the
+// reply on the page itself: `answerTo` in `topicdrawer.ts`). Said here and
+// taken up by the page as it is drawn; and what the page shows now, which
+// the address bar says while it shows (`address.ts`, `shownNow`), as a Git
+// page's is (`gitshown.ts`).
 
 import { signal } from '@preact/signals';
 import { openTab } from './store.ts';
-import type { TopicPart } from './topicpage.ts';
+import type { TopicAsk, TopicPane } from './topicdrawer.ts';
 
-/** The tab, the reply or revision (`seq`) and the heading of its article (`section`, by its slug) a topic's page is asked to show, until the page takes it up. */
-export const topicAsked = signal<{ topic: string; part: TopicPart; seq: number | null; section?: string } | null>(null);
+/** What a topic's page is asked to show, until the page takes it up. */
+export const topicAsked = signal<TopicAsk | null>(null);
 
-/** Asks a topic's page to show a tab, at a reply, revision or heading where one is said, without opening it: whoever asks opens it. */
-export function askTopic(topic: string, part: TopicPart, seq: number | null = null, section?: string): void {
-  topicAsked.value = section ? { topic, part, seq, section } : { topic, part, seq };
+/** Asks a topic's page to show its drawer at a tab (the page alone where none), at a reply, revision or heading where one is said, without opening it: whoever asks opens it. */
+export function askTopic(topic: string, pane: TopicPane | null, seq: number | null = null, section?: string): void {
+  topicAsked.value = section ? { topic, pane, seq, section } : { topic, pane, seq };
 }
 
-/** Opens a topic's page on its talk, at the reply said at `seq`. */
+/** Opens a topic's page with its comments at the reply said at `seq`. */
 export function showReply(topic: string, seq: number): void {
-  askTopic(topic, 'talk', seq);
+  askTopic(topic, 'comments', seq);
   openTab({ kind: 'topic', id: topic });
 }
 
 /**
- * What each topic's page shows now, by the topic's id: `talk`, or `history`
- * at the revision shown, and nothing for its article or a thread; and the
- * heading of its article it was last taken to (`section`).
+ * What each topic's page shows now, by the topic's id: the tab its drawer
+ * is open at (`comments`, `details`, or `history` at the revision shown),
+ * nothing where it is put away; and the heading of its article it was last
+ * taken to (`section`).
  */
 export const topicShowing = signal<Record<string, { part: string; at?: number; section?: string }>>({});
 
-/** Says which tab a topic's page shows now, the revision shown on its history, and the heading its article was taken to, as the page chooses them. */
+/** Says what a topic's page shows now, as the page chooses it. */
 export function sayTopicShowing(topic: string, part: string, at?: number, section?: string): void {
   const was = topicShowing.peek()[topic];
   if ((was?.part ?? '') === part && was?.at === at && was?.section === section) return;

@@ -1,6 +1,10 @@
-// A project's files: its folder, browsed a folder at a time. The folder's
-// entries, and under them its README, where it has one, as the page it
-// would be published as.
+// A project's files: its folder as a tree that unfolds in place, as the
+// side panel's does (`repotree.tsx`), each folder's entries under it and a
+// file opening in a tab; and under the tree the README of the folder it is
+// of, where it has one, as the page it would be published as. The tree is
+// of the top of the folder, or of a folder a path led to (a file's, or one
+// just made): where it is of is said at its head, each folder above it a
+// way up.
 //
 // Nothing here knows about any kind of source control, or what the files
 // are of: it is the folder as it is, for a project that is code and for
@@ -17,12 +21,14 @@ import { api } from '../api.ts';
 import type { Entry } from '../api.ts';
 import { attempt, fileVersions, folders, lookAt, openFolder, openTab, projects, trees } from '../store.ts';
 import { Empty, NotTrusted } from '../ui.tsx';
-import { ago, fileSize, parentOf } from '../util.ts';
+import { parentOf } from '../util.ts';
 import { PagePreview } from './file.tsx';
 import { PageActs, Titled } from './pagehead.tsx';
 import { askToMake, makeLines, mayMake } from './repomade.tsx';
 import { useKept } from './returned.tsx';
+import { RepoTree } from './repotree.tsx';
 import { headWord, ThingWas } from './thingwas.tsx';
+import { asOpened } from '../tab.ts';
 
 /** The file that says what a folder is for. */
 export const README = /^readme\.(md|markdown)$/i;
@@ -36,9 +42,7 @@ export function RepoView({ project: id }: { project: string }) {
   const entries = trees.value[id] ?? [];
   const asked = folders.value[id] ?? '';
   const folder = asked !== '' && entries.some((entry) => entry.dir && entry.path === asked) ? asked : '';
-  const here = entries
-    .filter((entry) => parentOf(entry.path) === folder)
-    .sort((a, b) => Number(b.dir) - Number(a.dir) || a.name.localeCompare(b.name));
+  const here = entries.filter((entry) => parentOf(entry.path) === folder);
   const about = here.find((entry) => !entry.dir && README.test(entry.name));
 
   useEffect(() => lookAt(id), [id]);
@@ -83,7 +87,7 @@ export function RepoView({ project: id }: { project: string }) {
         {making.includes('folder') && <button onClick={() => askToMake('folder', id, folder)}>New folder</button>}
       </div>
       <div class="view-body stack" style="gap:20px">
-        <Files project={id} name={project.name} folder={folder} here={here} />
+        <Files project={id} name={project.name} folder={folder} here={here} entries={entries} />
         {about && (
           <div class="panel">
             <div class="panel-head">
@@ -109,7 +113,7 @@ export function RepoView({ project: id }: { project: string }) {
                       if (part === '..') at.pop();
                       else if (part !== '.' && part !== '') at.push(decodeURIComponent(part));
                     }
-                    if (at.length > 0) openTab({ kind: 'file', project: id, path: at.join('/') });
+                    if (at.length > 0) openTab(asOpened({ kind: 'file', project: id, path: at.join('/') }));
                   }}
                 />
               </div>
@@ -122,10 +126,10 @@ export function RepoView({ project: id }: { project: string }) {
 }
 
 /**
- * A folder of the project: where it is, and what is in it, folders first.
- * A folder is opened here; a file opens in a tab of its own.
+ * The project's folder as a tree, of the folder `folder`: where that is, each folder above it a way up, and what is in
+ * it, folders first. A folder unfolds in place; a file opens in a tab of its own.
  */
-function Files({ project, name, folder, here }: { project: string; name: string; folder: string; here: Entry[] }) {
+function Files({ project, name, folder, here, entries }: { project: string; name: string; folder: string; here: Entry[]; entries: Entry[] }) {
   const parts = folder === '' ? [] : folder.split('/');
   return (
     <div class="panel files">
@@ -157,35 +161,7 @@ function Files({ project, name, folder, here }: { project: string; name: string;
           Look again
         </button>
       </div>
-      <table>
-        <tbody>
-          {folder !== '' && (
-            <tr class="clickable" onClick={() => openFolder(project, parentOf(folder))}>
-              <td colSpan={3}>
-                <span class="glyph">▴</span> ..
-              </td>
-            </tr>
-          )}
-          {here.map((entry) => (
-            <tr
-              key={entry.path}
-              class="clickable"
-              onClick={() => (entry.dir ? openFolder(project, entry.path) : openTab({ kind: 'file', project, path: entry.path }))}
-            >
-              <td>
-                <span class="glyph">{entry.dir ? '▸' : '·'}</span> {entry.dir ? <strong>{entry.name}</strong> : entry.name}
-              </td>
-              <td class="num muted">{entry.dir ? '' : fileSize(entry.size)}</td>
-              <td class="num muted">{ago(entry.modified)}</td>
-            </tr>
-          ))}
-          {here.length === 0 && (
-            <tr>
-              <td class="faint">This folder is empty.</td>
-            </tr>
-          )}
-        </tbody>
-      </table>
+      <RepoTree project={project} folder={folder} entries={entries} />
     </div>
   );
 }

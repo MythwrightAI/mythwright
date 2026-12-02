@@ -42,7 +42,7 @@ await mkdir(out, { recursive: true });
 for (const dir of [data, home, hers]) await rm(dir, { recursive: true, force: true });
 for (const dir of [home, hers]) await mkdir(dir, { recursive: true });
 // No walls: an agent this factory starts is then in no private channel, and so in no conversation, which the daemon says in a sentence this reads.
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--walls', 'off'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--walls', 'off'], {
   cwd: repo,
   stdio: ['ignore', 'pipe', 'inherit'],
 });
@@ -146,7 +146,9 @@ try {
   const WIDTHS = [1280, 1000, 800];
   const COMPOSE = 'h2, .conversed-field > label, .conversed-to, .conversed-offered, form > label > input, form > label > textarea, .conversed-note, .row button';
   const CHOSEN = '.conversed-chosen, #conversed-to';
-  const LINE = '.inbox-from, .inbox-when, .inbox-where, .inbox-words, .inbox-away';
+  // Its × is not among them: pointed at, it lies over the end of the line's first row on a fade, as every row's buttons do
+  // (`rowacts.css`, checked by rowacts.mjs); under a finger it is in its own room, and is among them there.
+  const LINE = '.inbox-from, .inbox-when, .inbox-where, .inbox-words';
   const HEAD = '.view-head > *:not(.grow)';
   const say = async (on, words) => {
     const box = on.locator('.channel > .split .composer textarea');
@@ -327,7 +329,7 @@ try {
   await cli('to', '@nell', '--subject', 'The gate', 'who', 'hangs', 'it,', 'and', 'when', 'is', 'the', 'latch', 'to', 'be', 'put', 'on', 'the', 'garden', 'side?');
   const phone = await signedIn('nell@example.com', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
   // The side panel starts put away there, and lies over the page once it is brought.
-  await phone.getByRole('button', { name: 'Expand the side panel' }).tap();
+  await phone.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
   await sideSettled(phone);
   await phone.getByRole('navigation', { name: 'Channels' }).waitFor();
   await waits(phone, 1, 'on a phone');

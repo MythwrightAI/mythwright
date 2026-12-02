@@ -1,0 +1,28 @@
+[
+  {
+    "permission": "read",
+    "args": ["-p", "--output-format", "stream-json", "--trust", "--mode", "ask", "<system>\n\n<prompt>"]
+  },
+  {
+    "permission": "full",
+    "args": ["-p", "--output-format", "stream-json", "--trust", "--force", "--sandbox", "disabled", "<system>\n\n<prompt>"]
+  },
+  {
+    "permission": "full",
+    "model": "example-model",
+    "session": "c6b62c6f-0000-4000-8000-000000000001",
+    "args": [
+      "-p", "--output-format", "stream-json", "--trust",
+      "--force", "--sandbox", "disabled",
+      "--model", "example-model",
+      "--resume", "c6b62c6f-0000-4000-8000-000000000001",
+      "<prompt>"
+    ]
+  },
+  {
+    "permission": "read",
+    "web": true,
+    "cli": false,
+    "args": ["-p", "--output-format", "stream-json", "--trust", "--mode", "ask", "<system>\n\n<prompt>"]
+  }
+]

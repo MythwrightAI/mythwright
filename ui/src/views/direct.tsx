@@ -25,7 +25,10 @@
 // The people are read from the daemon's one list of who has an account
 // here (`GET /people`, which whoever reads channels may read), once the
 // stream is there and again when somebody registers; the agents are the
-// store's, followed as they always are.
+// store's, followed as they always are. After them the bots, the
+// factory's own first and then those of the workspace's channels
+// (`botLines`, read in `bots.tsx`), each pressed to open it as the Members
+// page's Bots tab opens it.
 
 import { computed, effect, signal } from '@preact/signals';
 import { useState } from 'preact/hooks';
@@ -33,6 +36,8 @@ import { api, call } from '../api.ts';
 import type { Channel, Member, Message } from '../api.ts';
 import { held } from '../chosen.ts';
 import { mayWrite } from '../conversed.ts';
+import { botLines } from '../bots.ts';
+import type { BotLine } from '../bots.ts';
 import { directWith, lineTitle, memberActs, membersListed, waitingAll, waitsIn } from '../direct.ts';
 import type { MemberLine } from '../direct.ts';
 import { stream } from '../events.ts';
@@ -41,14 +46,15 @@ import { lines as inboxLines } from '../inboxed.ts';
 import { holds, ofMembers, shows } from '../panelsought.ts';
 import type { Found } from '../panelsought.ts';
 import { workspaces } from '../spaces.ts';
-import { agents, channels, me, openTab, unread } from '../store.ts';
+import { agents, channels, me, openTab, projects, unread } from '../store.ts';
 import { Modal, useFocus } from '../ui.tsx';
 import { classes } from '../util.ts';
 import { Standing } from './who.tsx';
 import { signs } from './signs.tsx';
 import { agentActs } from './agentacts.tsx';
+import { bots, openBot } from './bots.tsx';
 import { showPermissions } from './given.tsx';
-import { Fold } from './navtree.tsx';
+import { Line } from './navtree.tsx';
 import { offer, offeredBy, putAway } from './rowmenu.tsx';
 import type { Offered } from './rowmenu.tsx';
 import { readAbout } from './seen.tsx';
@@ -92,6 +98,9 @@ export const everybody = computed<MemberLine[]>(() => {
   return membersListed(people.value, agents.value, who ? { actor: who.actor, name: who.principal.name } : null, held.value, workspaces.value);
 });
 
+/** The bots the part lists after everybody, as things stand: of the workspace the panel is of. */
+export const botsListed = computed<BotLine[]>(() => botLines(bots.value, held.value, workspaces.value, projects.value));
+
 /** Somebody a direct message is being written to, until it is sent or put away. */
 const writing = signal<MemberLine | null>(null);
 /** What was written to each, kept while the dialog is away. */
@@ -125,18 +134,22 @@ export function MembersFold({ found }: { found: Found | null }) {
   const waiting = waitingAll(lines.map((line) => (line.kind === 'you' ? 0 : waitingWith(line.actor))));
   return (
     <div class="members-part">
-      <Fold
+      <Line
         at={FACTORY_FOLDS.members}
+        mark={{ sign: 'person' }}
         label="Members"
         tab={{ kind: 'members' }}
         held={holds(found, ofMembers.part)}
         count={waiting}
         // Read anew as it is unfolded by hand, so that whoever registered since is listed; a box that holds it open asks nothing.
-        onOpen={() => void readPeople()} title="Everybody here, the people and the agents, on a page of their own. Its arrow lists them, each pressed for what can be done with them">
+        onOpen={() => void readPeople()} title="Everybody here, the people, the agents and the bots, on a page of their own. Its arrow lists them, each pressed for what can be done with them">
         {lines.filter((line) => shows(found, ofMembers.member(line.actor))).map((line) => (
           <One key={line.actor} line={line} />
         ))}
-      </Fold>
+        {botsListed.value.filter((line) => shows(found, ofMembers.member(line.key))).map((line) => (
+          <BotOne key={line.key} line={line} />
+        ))}
+      </Line>
     </div>
   );
 }
@@ -182,6 +195,19 @@ function One({ line }: { line: MemberLine }) {
       <span class="truncate">{line.name}</span>
       {line.said && <span class="faint member-said">{line.said}</span>}
       {count ? <span class="count">{count}</span> : null}
+    </button>
+  );
+}
+
+/** A bot of the line: pressed, or Enter or Space on it, it opens as the Members page's Bots tab opens it. */
+function BotOne({ line }: { line: BotLine }) {
+  return (
+    <button class="nav-item member-line member-bot" data-actor={line.actor} data-bot={line.key} title={`${line.name} (${line.said}): open it`} aria-label={`${line.name}, ${line.said}`} onClick={() => openBot(line.bot, line.actor, line.name)}>
+      <span class="glyph">
+        <span class="member-dot" aria-hidden="true" />
+      </span>
+      <span class="truncate">{line.name}</span>
+      <span class="faint member-said">{line.said}</span>
     </button>
   );
 }

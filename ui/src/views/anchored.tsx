@@ -7,34 +7,66 @@
 // What is opened is put away by its own button, by Escape, and by a press
 // anywhere but on it or on another mark, as a menu is; what was being
 // written in it is kept for those words while it is away.
+//
+// What was said on a few words is resolved by Resolve on its card, as in
+// Google Docs: said as a comment of its own on those words, so that nothing
+// said is changed or lost. Its words are marked no more, and its card is
+// put away; it stays in the Comments tab, which opens it again (Reopen).
 
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { onWords, threadOf } from '../anchored.ts';
+import { api } from '../api.ts';
+import { onWords, standsResolved, threadOf } from '../anchored.ts';
 import type { OnWords, Shown, Thread } from '../anchored.ts';
 import { aboutOf, blocksOfMarkdown, found } from '../anchors.ts';
 import type { Anchor } from '../anchors.ts';
 import { comments } from '../journey.ts';
+import { attempt } from '../store.ts';
 import { classes } from '../util.ts';
 import type { Placed } from '../write/writer.tsx';
-import { AddComment, CommentList } from './comments.tsx';
+import { AddComment } from './comments.tsx';
+import { FoldedComments } from './threadfolded.tsx';
+import { TurnsUnder } from './turnsunder.tsx';
+import { isTopicId } from '../topicpage.ts';
 import { useJourney } from './journey.tsx';
 
 /** A mark's comments, or a comment begun on words chosen: what they are about, each said, and the line one is added by. */
-export function ThreadCard({ record, thread, asked, onClose, aside }: { record: string; thread: Thread; asked: number; onClose?: () => void; aside?: boolean }) {
+/** `quiet`: one among others in a page's margin, which is not being written in (`topicmargin.tsx`): no box to answer in. */
+export function ThreadCard({ record, thread, asked, onClose, aside, quiet }: { record: string; thread: Thread; asked: number; onClose?: () => void; aside?: boolean; quiet?: boolean }) {
   const lines = useJourney(record);
   const list = threadOf(comments(lines ?? []), thread);
+  const resolved = standsResolved(list);
+  // Said in reply to the first of it, so that a topic's Comments draws it in that chain.
+  const first = list[0]?.line.seq;
+  const stand = async (now: boolean) => {
+    const done = await attempt(() => api.resolve(record, thread.anchor, now, first));
+    if (done !== undefined && now) onClose?.();
+  };
   return (
-    <section class={classes('words-thread', aside && 'aside')} aria-label={`Comments on “${aboutOf(thread.anchor)}”`}>
+    <section class={classes('words-thread', aside && 'aside', resolved && 'resolved', quiet && 'quiet')} aria-label={`Comments on “${aboutOf(thread.anchor)}”`}>
       <div class="words-thread-head">
         <q class="words-thread-on">{aboutOf(thread.anchor, 120)}</q>
+        {list.length > 0 && (
+          <button type="button" class="ghost words-thread-resolve" title={resolved ? 'Open these comments again, and mark their words' : 'Resolve: their words are marked no more'} onClick={() => void stand(!resolved)}>
+            {resolved ? 'Reopen' : 'Resolve'}
+          </button>
+        )}
         {onClose && (
           <button type="button" class="ghost words-thread-close" aria-label="Close the comments" title="Close (Escape)" onClick={onClose}>
             ×
           </button>
         )}
       </div>
-      {list.length > 0 && <CommentList list={list} />}
-      <AddComment record={record} on={thread.anchor} asked={asked} />
+      {resolved && <p class="faint words-thread-resolved">Resolved: their words are marked no more.</p>}
+      {list.length > 0 && <FoldedComments list={list} record={record} />}
+      {/* How an agent asked here stands: a topic's thread of comments on words is its conversation. */}
+      {first !== undefined && isTopicId(record) && (
+        <TurnsUnder
+          thread={`topic:${record}:${first}`}
+          last={list.findLast(({ line }) => line.actor?.startsWith('user:'))?.said.words ?? null}
+          again={(words) => attempt(() => api.say(record, words, false, thread.anchor, first))}
+        />
+      )}
+      {!quiet && <AddComment record={record} on={thread.anchor} asked={asked} parent={first} />}
     </section>
   );
 }
@@ -89,7 +121,8 @@ export function useThreads(record: string | null, text: string, shown: Shown, as
       setOpened(null);
     };
     const escape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
+      // A list of names offered in its box is put away first, by the box (`TagBox`).
+      if (event.key !== 'Escape' || document.querySelector('.tag-offered')) return;
       // It is the card's alone: the frame would put a drawer away on the same key.
       event.stopPropagation();
       setOpened(null);

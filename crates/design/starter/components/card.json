@@ -1,0 +1,49 @@
+{
+  "name": "card",
+  "title": "Card",
+  "notes": "One thing among several of its kind, with what can be done to it at its foot.",
+  "props": [
+    { "name": "title", "type": "text", "default": "Starter plan" },
+    { "name": "body", "type": "text", "default": "Everything one person needs to begin, and nothing to pay." },
+    { "name": "raised", "type": "flag", "default": true }
+  ],
+  "variants": [
+    { "name": "Raised", "props": {} },
+    { "name": "Flat", "props": { "raised": false } }
+  ],
+  "root": {
+    "id": "root",
+    "kind": "frame",
+    "name": "Card",
+    "props": { "tag": "article" },
+    "style": {
+      "display": "flex",
+      "flex-direction": "column",
+      "gap": "{space.3}",
+      "width": "300px",
+      "padding": "{space.5}",
+      "background": "{color.surface}",
+      "color": "{color.text}",
+      "border-width": "1px",
+      "border-style": "solid",
+      "border-color": "{color.border}",
+      "border-radius": "{radius.lg}",
+      "box-shadow": "{shadow.md}"
+    },
+    "when": [{ "if": { "raised": false }, "style": { "box-shadow": "none" } }],
+    "children": [
+      { "id": "title", "kind": "text", "name": "Title", "props": { "tag": "h3", "text": "" }, "binds": { "text": "title" }, "style": { "typography": "{type.heading}" } },
+      { "id": "body", "kind": "text", "name": "Body", "props": { "tag": "p", "text": "" }, "binds": { "text": "body" }, "style": { "typography": "{type.body}", "color": "{color.text-muted}" } },
+      {
+        "id": "actions",
+        "kind": "slot",
+        "name": "Actions",
+        "props": { "name": "actions" },
+        "style": { "display": "flex", "gap": "{space.2}" },
+        "children": [
+          { "id": "open", "kind": "instance", "props": { "component": "button", "props": { "label": "Choose", "size": "sm" } } }
+        ]
+      }
+    ]
+  }
+}

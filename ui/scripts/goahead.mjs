@@ -42,7 +42,7 @@ await mkdir(out, { recursive: true });
 for (const dir of [data, home, hers]) await rm(dir, { recursive: true, force: true });
 for (const dir of [home, hers]) await mkdir(dir, { recursive: true });
 const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
@@ -114,7 +114,7 @@ try {
   // The page of the line that tells of the run of `name`, opened from the box.
   const opened = async (page, name, how = 'click') => {
     if (how === 'tap') {
-      await page.getByRole('button', { name: 'Expand the side panel' }).tap();
+      await page.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
       await page.locator('.rail .rail-inbox').first().tap();
     } else if (!(await page.getByRole('navigation', { name: 'Inbox' }).isVisible())) await page.locator('.rail .rail-inbox').first().click();
     const box = page.getByRole('navigation', { name: 'Inbox' });

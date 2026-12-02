@@ -169,6 +169,7 @@ fn member(scopes: &[&str]) -> Principal {
         name: "Grace".into(),
         scopes: scopes.iter().map(|scope| scope.to_string()).collect(),
         key: None,
+        held_back: Vec::new(),
     }
 }
 
@@ -801,6 +802,8 @@ async fn journal(walled: &Walled) -> PathBuf {
     for (file, text) in [
         ("notes/days/2026-11-14.md", "# Saturday\n\nThe marmalade is under the stairs.\n"),
         ("notes/guides/bread.md", "# Bread\n"),
+        // A picture the day shows, in the folder beside it.
+        ("notes/days/2026-11-14/stairs.png", "a picture of the stairs"),
         // And as a card's worktree has it, which is a copy of the project.
         (".lanes/shop-1/notes/days/2026-11-14.md", "# Saturday\n"),
     ] {
@@ -868,6 +871,7 @@ async fn behind_a_real_wall_an_agent_reads_nothing_of_what_a_table_of_its_projec
         "cat notes/days/2026-11-14.md 2>/dev/null || echo 'the day: not there'",
         "ls notes/days | grep . || echo 'its folder: empty'",
         "cat .lanes/shop-1/notes/days/2026-11-14.md 2>/dev/null || echo 'its copy: not there'",
+        "cat notes/days/2026-11-14/stairs.png 2>/dev/null || echo 'its picture: not there'",
         "echo mine > notes/days/planted.md 2>/dev/null || echo 'its folder: not written'",
         "cat notes/guides/bread.md && echo ': read'",
     ]
@@ -878,6 +882,7 @@ async fn behind_a_real_wall_an_agent_reads_nothing_of_what_a_table_of_its_projec
         "the day: not there",
         "its folder: empty",
         "its copy: not there",
+        "its picture: not there",
         "its folder: not written",
         "# Bread",
         ": read",

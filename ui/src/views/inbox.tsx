@@ -47,10 +47,12 @@ import { openRow } from './records.tsx';
 import { SpaceFoot } from './chosen.tsx';
 import { ComposeMark } from './conversed.tsx';
 import { Linked } from './inboxpage.tsx';
+import { TopicIcon } from './pageicon.tsx';
 import { signs } from './signs.tsx';
 import { NothingFound, PanelSeek, typedIn } from './panelseek.tsx';
 import { linesFound } from '../panelsought.ts';
 import { addressesIn, shortOf } from '../linked.ts';
+import { RowActs } from './rowacts.tsx';
 
 /**
  * The inbox's place on the rail: how many wait, and, pressed, the box in
@@ -75,9 +77,9 @@ export function InboxRail({ icon }: { icon: ComponentChildren }) {
 /**
  * Shows what a line opens, and says it was read: a told line its own
  * page, which says what it is about and opens that; a line of something
- * said its channel at the message.
+ * said its channel at the message. The bell's log opens a line by it too.
  */
-function open(line: Line): void {
+export function openLine(line: Line): void {
   if (line.read === null) void inbox.read(line.id).catch(() => undefined);
   if (opensItsPage(line)) return openTab({ kind: 'inbox', id: line.id });
   const record = opensRecord(line);
@@ -120,6 +122,12 @@ function FingerLinks({ words }: { words: string }) {
   );
 }
 
+/** The page of the topics a line is of, by its id, where it is one's. */
+const topicOf = (line: Line): string | null => {
+  const on = line.on_record;
+  return on && on.project === '@' && on.table === 'topics' ? on.record : null;
+};
+
 function Row({ line }: { line: Line }) {
   const [where, to] = [whereOf(line), opens(line) ?? opensRecord(line)];
   // What a blueprint told is pressed whatever it is about: it is then read, and its own page opened.
@@ -133,6 +141,8 @@ function Row({ line }: { line: Line }) {
         <span class="inbox-where truncate">
           {/* A private channel has its lock where an open one has its `#`, and a conversation its envelope. */}
           {ofConversation(line) ? signs.envelope(11) : line.said?.channel_kept && signs.lock(11)}
+          {/* A page's line has the page's icon before where it is, as the page has it everywhere. */}
+          {topicOf(line) && <TopicIcon id={topicOf(line)!} size={12} />}
           {where}
         </span>
       )}
@@ -150,7 +160,7 @@ function Row({ line }: { line: Line }) {
             title={tipOf(line).says}
             data-tip-more={tipOf(line).whole ? undefined : TIP_MORE}
             aria-label={lineCalled(line)}
-            onClick={() => open(line)}
+            onClick={() => openLine(line)}
           />
           {head}
           <span class="inbox-words">
@@ -163,7 +173,7 @@ function Row({ line }: { line: Line }) {
           class="inbox-open"
           title={lineCalled(line)}
           aria-label={lineCalled(line)}
-          onClick={() => open(line)}
+          onClick={() => openLine(line)}
         >
           {head}
           <span class="inbox-words">{words}</span>
@@ -175,9 +185,11 @@ function Row({ line }: { line: Line }) {
           <span class="inbox-words">{words}</span>
         </div>
       )}
-      <button class="ghost icon inbox-away" aria-label={`Put away: ${fromOf(line)}, ${words}`} title="Put away" onClick={() => void attempt(() => inbox.away(line.id))}>
-        {signs.cross()}
-      </button>
+      <RowActs class="inbox-acts">
+        <button class="ghost icon inbox-away" aria-label={`Put away: ${fromOf(line)}, ${words}`} title="Put away" onClick={() => void attempt(() => inbox.away(line.id))}>
+          {signs.cross()}
+        </button>
+      </RowActs>
     </div>
   );
 }

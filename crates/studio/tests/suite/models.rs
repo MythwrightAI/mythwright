@@ -332,3 +332,24 @@ fn a_topic_and_topic_name_the_same_fields_and_the_keeper_reads_it_whole() {
         "what does not fit is taken as nothing"
     );
 }
+
+#[test]
+fn a_request_and_request_name_the_same_fields_and_the_keeper_reads_it_whole() {
+    use studio::models::{REQUEST, Request};
+    let mut said: Vec<&str> = REQUEST.fields.iter().map(|has| has.name).collect();
+    let written = serde_json::to_value(Request::default()).unwrap();
+    let mut held: Vec<&str> = written.as_object().unwrap().keys().map(String::as_str).collect();
+    said.sort_unstable();
+    held.sort_unstable();
+    assert_eq!(held, said, "`Request` and `REQUEST` name the same fields");
+    let request = Request::read(&data(json!({
+        "title": "A card", "method": "GET", "path": "/api/board/items/{{card}}", "as": "me",
+        "answers": ["shop-responses-2"], "folder": 7, "colour": "red"
+    })));
+    assert_eq!(
+        (request.title.as_str(), request.path.as_str(), request.sent_as.as_str(), request.folder.as_str()),
+        ("A card", "/api/board/items/{{card}}", "me", ""),
+        "what does not fit is taken as nothing"
+    );
+    assert_eq!(request.answers, ["shop-responses-2"]);
+}

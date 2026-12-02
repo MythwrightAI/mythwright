@@ -19,7 +19,8 @@ import { saysWhere } from './where.ts';
 
 /** Turns the side panel to a view on the rail, unless it is showing already: Resources with what it has read unfolded, as everything there starts folded (`folded.mjs`). */
 async function side(page, name) {
-  const button = page.getByRole('button', { name, exact: true });
+  // The rail's: the Resources panel has lines called Channels and Settings too.
+  const button = page.locator('.rail').getByRole('button', { name, exact: true });
   if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
   if (name === 'Resources') await unfoldAll(page);
 }
@@ -44,7 +45,7 @@ async function device(name) {
   await rm(home, { recursive: true, force: true });
   await mkdir(home, { recursive: true });
   const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config') };
-  const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--device', name], {
+  const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--device', name], {
     cwd: repo,
     stdio: ['ignore', 'pipe', 'inherit'],
   });
@@ -124,7 +125,7 @@ try {
   await page.getByRole('tab', { name: 'All', exact: true }).click();
   await page.locator('table tbody tr', { hasText: 'afar' }).first().waitFor({ timeout: 40_000 });
   await shot('1-activity');
-  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.locator('.rail').getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByRole('heading', { name: 'Devices' }).scrollIntoViewIfNeeded();
   // The device is there by the short name of the key it proved, and this
   // one says its own, for the two to be compared.

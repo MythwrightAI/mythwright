@@ -1,5 +1,6 @@
 // Settings: the workspace the side panel is of (`spacesettings.tsx`, and at the foot its removal), who you are, who else is here, and keys for scripts. The agents are a tab of the Members page (`members.tsx`).
 
+import { holdToken } from '../trysent.ts';
 import { ExperimentsPanel } from './experiments.tsx';
 import { Fragment } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -15,12 +16,17 @@ import { SpaceRemoval, SpaceSettings } from './spacesettings.tsx';
 import { ThemePanel } from './themes.tsx';
 import { ClockPanel } from './clocked.tsx';
 import { FollowingPanel } from './followingpanel.tsx';
+import { PartsPanel } from './partspanel.tsx';
+import { ViewsPanel } from './viewskept.tsx';
 import { AppearancePanel } from './appearance.tsx';
+import { KeysPanel } from './keys.tsx';
+import { CodePanel } from './codepanel.tsx';
 import { LogsPanel } from './logskept.tsx';
 import { TrashPanel } from './trash.tsx';
 import { WherePanel } from './where.tsx';
 import { KeyActs } from './keyrevoked.tsx';
 import { YouPanel } from './you.tsx';
+import { ElevationPanel, elevateNow } from './elevated.tsx';
 import { useInviting } from './invite.tsx';
 
 const TIERS: [string, string][] = [
@@ -47,6 +53,12 @@ export function Profile() {
             >
               Sign out everywhere
             </button>
+            {/* Elevated access, asked for at once: what reading a kept channel one is not in takes (`elevated.tsx`). */}
+            {(who.principal.held_back?.length ?? 0) > 0 && (
+              <button title="Hold for a few minutes what is held only once you confirm it's you" onClick={() => void elevateNow()}>
+                Confirm it's you
+              </button>
+            )}
             <button onClick={() => void signOut()}>Sign out</button>
           </div>
           <div class="stack" style="padding:14px">
@@ -87,10 +99,11 @@ export function Settings() {
   // Asked for from elsewhere (the workspace's menu): the workspace, or who is here to invite somebody, is brought into view, once.
   const people = useRef<HTMLDivElement>(null);
   const space = useRef<HTMLDivElement>(null);
+  const keysAt = useRef<HTMLDivElement>(null);
   const part = settingsPart.value;
   useEffect(() => {
     if (!part) return;
-    (part === 'people' ? people : space).current?.scrollIntoView({ block: 'start' });
+    (part === 'people' ? people : part === 'keys' ? keysAt : space).current?.scrollIntoView({ block: 'start' });
     settingsPart.value = null;
   }, [part]);
 
@@ -101,11 +114,15 @@ export function Settings() {
       </div>
       <div class="view-body stack settings-panels" style="gap:20px">
         <WherePanel />
+        <PartsPanel />
         <SpaceSettings at={space} />
         <ThemePanel />
         <AppearancePanel />
+        <KeysPanel at={keysAt} />
+        <CodePanel />
         <ClockPanel />
         <FollowingPanel />
+        <ViewsPanel />
 
         <div class="panel">
           <div class="panel-head">
@@ -169,6 +186,8 @@ export function Settings() {
 
         {admin && <PeopleGroups people={accounts} changed={reload} />}
 
+        <ElevationPanel />
+
         <Devices admin={admin} />
 
         {/* The owner's to say, so nobody else is shown it. */}
@@ -197,6 +216,8 @@ export function Settings() {
                   if (answer) {
                     setIssued(answer.token);
                     setHeld(answer.scopes ?? []);
+                    // The page holds it until it is closed, so that Try can send as it (`trysent.ts`); it is never kept.
+                    holdToken({ id: answer.id, name: answer.name, scopes: answer.scopes ?? [] }, answer.token);
                     reload();
                   }
                 }}

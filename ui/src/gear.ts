@@ -1,8 +1,10 @@
-// What a table's page adds to the menu of its gear (`views/pagehead.tsx`),
-// as words: which lines there are and what each says, before anything is
-// drawn or done. A page's head has one thing to press for what else can be
-// done with the page, so the tables that sit beside a table are lines of
-// its gear, under a heading, and so is what can be done to a board.
+// What a table's page lists of what else is done with it, as words: which
+// lines there are and what each says, before anything is drawn or done.
+// On a table, a library and a board they are lines of the Details tab of
+// the Tools panel beside it (`views/tabledetails.tsx`), which has the gear's
+// place; on a page with no such panel (a gallery of mockups), lines of its
+// gear (`views/pagehead.tsx`). The tables that sit beside a table are under
+// a heading, and so is what can be done to a board.
 //
 // This holds nothing of the page, so that its tests can read it: a line
 // that is pressed says what pressing it does (`does`), and whoever draws
@@ -41,25 +43,23 @@ export function besideLines(sat: Sat[]): Worded<string>[] {
   return [{ says: 'Its tables' }, ...sat.map(({ table, rows }) => ({ label: table.title_chosen || table.title || headed(table.name), hint: counted(table, rows) || 'being read', does: table.name }))];
 }
 
-/** What can be done to a board from its gear. */
-export type Tool = 'card' | 'column' | 'arrange' | 'layout';
+/** What can be done to a board from its Details. */
+export type Tool = 'card' | 'column' | 'arrange';
 
 /**
  * The lines for what can be done to a board with these columns: a card
- * added to its first, a column added after its last, the columns put in
- * another order or one taken away, and how the view being looked at is
- * laid out, which says how it is laid out now (`laid`) where that is
- * known. Each says in a few words what it does, at the end of its line;
- * a board with no column says of none. What arranging the columns is
- * does not fit beside so long a name at the menu's width, and is said
- * under it.
+ * added to its first, a column added after its last, and the columns put
+ * in another order or one taken away. Each says in a few words what it
+ * does, at the end of its line; a board with no column says of none. What
+ * arranging the columns is does not fit beside so long a name, and is said
+ * under it. Its card types and how its view is laid out are the Settings
+ * tab of the same panel, and no line here.
  */
-export function boardLines(columns: string[], laid?: string): Pressed<Tool>[] {
+export function boardLines(columns: string[]): Pressed<Tool>[] {
   const [first, last] = [columns[0], columns[columns.length - 1]];
   return [
     { label: 'Add a card', hint: first ? `to ${first}` : undefined, does: 'card' },
     { label: 'Add a column', hint: last ? `after ${last}` : undefined, does: 'column' },
     { label: 'Arrange the columns', note: 'Change their order, or take one away.', does: 'arrange' },
-    { label: 'Layout', hint: laid, does: 'layout' },
   ];
 }

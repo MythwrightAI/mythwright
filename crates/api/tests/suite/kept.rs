@@ -50,6 +50,13 @@ pub(crate) async fn person(rig: &Rig, name: &str) -> Person {
     }
 }
 
+/// The rig's owner elevated, as they confirm it's them with their password:
+/// what reads a kept channel they are not in (`elevated:read`), for the
+/// rest of a test, which is far shorter than its minutes.
+pub(crate) async fn elevated(rig: &Rig) {
+    rig.send("/api/me/elevate", json!({ "password": "correct horse" })).await;
+}
+
 /// Signs `name` in to a factory that has their account: their session.
 pub(crate) async fn signed_in(rig: &Rig, name: &str) -> String {
     let body =
@@ -181,6 +188,8 @@ async fn a_channel_kept_to_its_members_is_read_by_them_and_by_nobody_else_by_any
     .await;
     let owned = Rig::owned(rig).await;
     let rig = &owned;
+    // The owner, who reads every kept channel only while elevated, is.
+    crate::kept::elevated(rig).await;
     rig.send("/api/tier", json!({ "tier": "premium" })).await;
     // Mira, who will be in the channel; Nell, who holds what a person is
     // given and is not; somebody who manages the factory with a key that
@@ -381,6 +390,7 @@ async fn a_channel_kept_to_its_members_is_read_by_them_and_by_nobody_else_by_any
             "/api/people".into(),
             "/api/system/speaker".into(),
             "/api/system/speaker/history?limit=200".into(),
+            "/api/bots".into(),
         ];
         lists.extend(WORDS.iter().map(|word| format!("/api/search?q={word}")));
         lists.extend(WORDS.iter().map(|word| format!("/api/search?q={word}&kind=message")));
@@ -773,12 +783,16 @@ async fn a_channel_from_before_is_open_as_it_always_was_and_kept_is_said_as_so_o
     let database = rusqlite::Connection::open(rig.dir.join("data/journal.db")).unwrap();
     database
         .execute_batch(
-            "DROP TABLE discussions;
+            "DROP TABLE channel_pins;
+             DROP TABLE discussions;
              DROP TABLE discussing;
              ALTER TABLE messages DROP COLUMN mark;
+             ALTER TABLE messages DROP COLUMN about;
              ALTER TABLE channel_members DROP COLUMN manages;
              ALTER TABLE channel_members DROP COLUMN listens;
              DROP TABLE channel_docs;
+             ALTER TABLE channels DROP COLUMN shown;
+             ALTER TABLE channels DROP COLUMN turns_an_hour;
              ALTER TABLE channels DROP COLUMN archived;
              ALTER TABLE channels DROP COLUMN conversation;
              ALTER TABLE channels DROP COLUMN alone;
@@ -791,7 +805,10 @@ async fn a_channel_from_before_is_open_as_it_always_was_and_kept_is_said_as_so_o
              ALTER TABLE turns DROP COLUMN refused;
              ALTER TABLE turns DROP COLUMN hidden;
              ALTER TABLE turns DROP COLUMN cost_said;
-             UPDATE schema_versions SET version = version - 6 WHERE namespace = 'agents';",
+             ALTER TABLE slots DROP COLUMN steps;
+             ALTER TABLE slots DROP COLUMN on_stop;
+             ALTER TABLE slots DROP COLUMN queue_order;
+             UPDATE schema_versions SET version = version - 8 WHERE namespace = 'agents';",
         )
         .unwrap();
     drop(database);
@@ -859,9 +876,17 @@ fn an_agents_turns_leave_the_daemon_only_as_whoever_asks_may_be_shown_them() {
 
 #[test]
 fn where_the_node_reads_what_was_said_is_listed_with_why_nothing_kept_is_handed_on_by_it() {
-    // The node, what it serves beside its routes (`served`), and what it
-    // asks of its data folder (`folders`).
-    let node = ["crates/api/src/", "crates/served/src/", "crates/folders/src/"];
+    // The node, what it serves beside its routes (`served`), what it asks
+    // of its data folder (`folders`), what follows each project's
+    // repository for it (`places::seen::follow`), and what tells followers
+    // (`talk::followers`).
+    let node = [
+        "crates/api/src/",
+        "crates/served/src/",
+        "crates/folders/src/",
+        "crates/places/src/",
+        "crates/talk/src/",
+    ];
     let lines: Vec<_> = lines_of(&["crates"])
         .into_iter()
         .filter(|(file, ..)| node.iter().any(|at| file.starts_with(at)))

@@ -423,7 +423,7 @@ got to (`after`, `before`: a place handed out and handed back unread;
 and how far it looked. What is counted of the view (how many rows it
 shows and the table has, its bands, the figures at its columns' feet)
 is a second question (`…/rows/counted`). Everything that decides is
-`kernel::window`, functions of plain values with their cases: the order
+`windowed::window`, functions of plain values with their cases: the order
 (a stretch of rows for each part of it, walked one way by one index:
 what says something, then what says nothing; a choice an option at a
 time), which rows a view shows, the place a reading got to, how a window
@@ -456,7 +456,7 @@ rules in memory, and says it was.
 A view is searched for words (`find`) as it is held to what it is held
 to: a row is shown where every word is somewhere in the columns the
 view shows, as words with capitals folded, the middle of one included
-(`kernel::window::found`); it is checked row by row as a window is
+(`windowed::window::found`); it is checked row by row as a window is
 walked, so a search of a large table goes in answers that each look at
 so many rows, and what is counted of it says how far it has looked
 (`looked`) until it has gone through. A row is gone to by its id or its
@@ -3348,9 +3348,10 @@ in an environment variable or on a command line.
   program, how a turn is put to it, how what it prints is read, and how it is
   asked which models it offers are all said by an **extension package**: a
   folder with a manifest, written in the language blueprints are written in.
-  Packages for Claude Code and Codex are kept in `extensions/`; neither is
-  installed until someone adds it, and a gate (`providers`) fails if anything
-  outside a package names what a package is for. The reference is
+  Packages for Claude Code, Codex, Kimi, Cursor's command line and Grok Build
+  are kept in `extensions/`; none is installed until someone adds it, and a
+  gate (`providers`) fails if anything outside a package names what a
+  package is for. The reference is
   [extensions.md](extensions.md).
 - **Models are the program's own list.** A package says how to ask its
   program, so the choice offered is what that tool's own picker shows for the
@@ -3367,8 +3368,20 @@ in an environment variable or on a command line.
   schemas in the prompt (on the old system the tool descriptions alone were a
   noticeable share of every turn), has no second API to keep in step, and is
   something a person can run to see exactly what the agent saw. `mw help` is
-  kept short on purpose. An MCP server can be added as a thin wrapper over the
-  same API if a harness needs one; nothing here prevents it.
+  kept short on purpose. Every coding agent has a shell, in a terminal or
+  inside a desktop app, and is steered to `mw` (`agent join` prints the lines
+  its instructions file needs). For an app that has no shell at all, a
+  desktop chat app, `mw mcp` is an MCP server over standard input and output
+  (no address is listened on) that is kept thin on purpose: one tool, `mw`,
+  which runs one command of this same program as an outside agent that
+  joined from the machine and answers what it printed. So it has no schemas
+  of its own to keep in step with the API, it is the command line's help
+  that teaches the model, what the agent did is what `mw --as <name>` would
+  have done, and it is held to that agent's slot. Commands that act on the
+  machine rather than the factory, or hand out credentials, are refused
+  there by a list of what is offered (`crates/cli/src/offered.rs`), so a
+  command added later is not offered until somebody says it is the
+  factory's ([own-agent.md](own-agent.md), section 4).
 - **An agent is briefed, and asked.** What it is and how it stands (its
   name, its project and working folder, the factory's command, what its
   wall shows it, the variables its keys are under, what its slot lets
@@ -4220,7 +4233,8 @@ follows from holding to that:
   is light, dark or as the system asks (`colour`), whether a long
   article's contents are shown or hidden (`contents`), and whether an
   article and a library's document are read in sans or serif letters
-  (`typeface`). It is how the client
+  (`typeface`), and whether a tree of the side panel folds by boxes
+  with a plus or a minus or by chevrons (`folds`). It is how the client
   looks for them, so it takes what their themes take (`themes:read`,
   `themes:write`), is said whole to them alone (`appearance.kept`), and
   is kept in a copy with the accounts. The daemon acts on none of it.
@@ -4666,6 +4680,15 @@ doing anything; that is the shape of what hammered the old hub.
   says the first writing and then nothing until the file is let go of,
   and what a step said after its first line was read when its program
   ended (seen there on 2026-11-19, by the hosting suite's first run).
+  What follows the files people save and acts on each save (a project's
+  branches, for the pipelines that run on one moving; the factory's own
+  parts; a project's settings files and its own blueprints) looks once a
+  second instead, at the size and time written of each file in the folders
+  it follows, and acts only where one of them is other than it was
+  (`Changes::or_looking_slowly`). The limit is the user's, shared by
+  everything they run: on a busy machine running several suites at once a
+  test waited for a branch that moved, and for a stylesheet saved, that
+  were never said.
   A library's folders are not looked at instead: a document written by
   another program is then found when the project's files are next looked
   over, after a run or when someone asks.
@@ -4683,15 +4706,21 @@ What still runs on a timer, in full:
 | `at:` triggers: a handler that fires at a time of day in the zone it says (`trigger/at.rs`, when it last fired kept beside its instance, a time missed while the daemon was away fired once as it is back), and so each row of a project's `triggers` that says `at` (`std/pipeline-at`) | once a day, or on the days it says | handlers that say `at`, rows of `triggers` that do |
 | A command a row of a project's `segments` runs that says how long it may run before somebody is told (`warn_after` of `std/run`: a `watch` rule's `after:` on the conductor's clock, armed as the command's step begins and not kept across a restart, where the command is begun again with it) | what the row says, once | commands at work with such a row |
 | A rung of a project's `chain` that says how long a card may wait at it (`std/later`, a `wait` on the conductor's clock, kept across a restart) | what the row says | cards waiting at such a rung |
+| What a fleet's worker asks or reports for a person, said on the card first, waiting there for an answer before it goes where the fleet reports (`std/asks`: a `wait` for what is said on the card, with a `timeout` from the stage's row or the card, `asks_wait`, on the conductor's clock, kept across a restart; it ends as soon as anybody answers there or the card moves on) | what the row or the card says (an hour unless they say), once | sayings of a worker nobody has answered yet |
 | A row of a project's `triggers` that says `every` (`std/later` under `std/pipeline-timed`, a wait on the conductor's clock, kept across a restart and begun again each time it is over) | what the row says, a minute at the least | rows of `triggers` that say `every` |
+| A session's elevated access running out (`Identity::expire_elevations`: one task the node keeps, asleep on the journal's clock until the first elevation ends or another begins; elevation is in memory, and a start begins with none) | once for each, at its end (ten minutes unless the factory says) | sessions elevated now |
 | Looking for an inherited process that said nothing | 5 s | services inherited at the last restart |
 | On Windows, looking at what a program at work has printed (`hosting::watch`, `Changes::or_looking`) | 250 ms | steps, services and kept programs at work |
+| Where the system gives no file notifications, looking at the folders of what people save and the daemon acts on: a followed repository's branches, the application project's parts, projects' settings files and blueprints (`hosting::watch`, `Changes::or_looking_slowly`: a stat of each file there, compared) | 1 s | repositories and projects followed, only while the system says nothing |
 | On Windows, a wrapper looking for the word that it is to end (`hosting::group::hears`; in the wrapper, not the daemon) | 100 ms | programs at work |
+| A page's block of code run behind the wall (`ran::limited`, a timeout on its step: the step and everything it started stopped at its end), and the system asked once which GPU it has (`ran`, five seconds at most) | what its runner's line says (ten seconds to run and sixty to build, as the package that ships says), once | blocks being run |
 | A heartbeat from a member to its hub | 15 s | devices |
 | A keep-alive on an open event stream | 20 s | pages and links that are open |
+| A topic's page open saying it is still there (`HERE_EVERY_MS` in the client's `views/topiclive.tsx`; in the page, not the daemon, which counts one unheard from for a minute gone the next time anyone asks: `topics::live`) | 30 s | topic pages open |
+| A project's page or a mockup shown asking for a new way in before its own runs out (`useWayIn` and `renewIn` in the client's `views/livepage.tsx`; in the page, not the daemon, which keeps a way in an hour, `served::ways::LASTS_MS`, and none across a restart, which the page is told of by `system.started`) | once a way in, five minutes before it runs out | pages and mockups shown |
 | A lock another git holds in a repository the daemon writes in (in the world's time and not on the conductor's clock: it is that program's, let go of in that time, `kernel::git::Waited`) | every 100 ms, for 10 s at most, while it is held | nothing |
-| A starting daemon, for the lock on its folder, and for an address in use that a daemon of its own may still have, or was served at when it was killed (`Node::start`, `address::listen_at`) | every 25 ms, for 2 s at most, once at a start | nothing |
-| A stopping daemon, for its address to be let go of by a program it was starting (`Node::stop`, `address::let_go_of`; Unix's) | every 25 ms, for 2 s at most, once as it stops and only while something answers there | nothing |
+| A starting daemon, for the lock on its folder, and for an address in use that a daemon of its own may still have, or was served at when it was killed (`Node::start`, `served::listening::listen_at`) | every 25 ms, for 2 s at most, once at a start | nothing |
+| A stopping daemon, for its address to be let go of by a program it was starting (`Node::stop`, `served::listening::let_go_of`; Unix's) | every 25 ms, for 2 s at most, once as it stops and only while something answers there | nothing |
 | What keeps a daemon running (`mw up`), beside another that keeps the same factory and has no daemon up (`keeps` in the command line's `serve.rs`; in the keeper, not the daemon) | every 50 ms, while that is so | nothing |
 | The databases' threads letting their files go, as the daemon stops | once, a minute at most for all of them; one that is not free by then is said, with what its thread was at | nothing |
 | A behaviour's asking held to its time on the world's clock (`modules::held`: one thread for the program, made at the first asking, waiting only while a call is in hand and only until the earliest deadline among those, told of each call as it begins and ends; at a deadline it moves the engine's epoch and the call past it is stopped) | once a call, at its deadline, 10 s unless its limits say | nothing: calls past their time |
@@ -4700,7 +4729,7 @@ What still runs on a timer, in full:
 | A move of a project's folder, for what is over in a moment there (git asked for a card, a file written through the factory, a look over the files) to be over (`projects::using`: woken as each use of the folder is given back, never looked at) | once, 30 s at most, per move | nothing |
 | A daemon draining to stop (`mw down --drain`, `api::drain`): the bound it stops at whatever is still in hand; what it waits for is looked at again only when a turn or a run is said to have ended | once, ten minutes unless `--within` says, a day at most | nothing |
 | Letting go of what runs' steps printed and what was said of them, older than the factory's owner said (`api::letgo`, `conductor::letgo`) | once as the daemon starts, then once an hour; where no number of days is said it reads that and does nothing more | nothing |
-| A digest of what changed in something somebody follows hourly or daily (`api::followers::digests`, on the daemon's clock: it sleeps until the first digest that is due, the next whole hour or time of day after a change came to wait, and is woken as one comes; a digest due while the daemon was away is told as it is back, once) | once an hour or a day for each thing followed so in which something changed, and never where nothing did | things followed hourly or daily that changed |
+| A digest of what changed in something somebody follows hourly or daily (`talk::followers::digests`, on the daemon's clock: it sleeps until the first digest that is due, the next whole hour or time of day after a change came to wait, and is woken as one comes; a digest due while the daemon was away is told as it is back, once) | once an hour or a day for each thing followed so in which something changed, and never where nothing did | things followed hourly or daily that changed |
 | Emptying the Trash of what has been there longer than the factory's owner said (`api::trash`, `trash::Trash::empty`, measured quietly as `trash.emptied`) | once as the daemon starts, after it has finished what a stop left half done with a file, then once an hour, and when the owner says how long; it reads the rows of the Trash, which are few, and does nothing more where nothing is due | what is in the Trash |
 | Writing measurements to disk | 10 s while anything worth a write was measured; at rest, once an hour | nothing |
 | A sign-in that was set aside being good again | once, at the earliest such moment, and only while a turn waits for one | turns waiting for a sign-in |
@@ -4878,6 +4907,17 @@ own address (`/mockups/<id>`, which makes a way in for whoever is signed
 in and sends the browser there), and for every kind of file, since a
 drawing can hold a script. Ways in are kept in memory and nowhere else.
 
+**A project's pages** are served the same way (`served::pages`, the way
+in itself `served::ways`): any `.html` file of a project, with what it
+imports from anywhere in the project, under `/pages/in/<name>/`. That way
+in is its reader's, held to what they may read of the project and to what
+the project lists (nothing hidden, nothing in a folder never listed). While
+one is open its project's folders are followed (`served::pages::follow`,
+told by the system, no timer), so a page is drawn again when a file of it
+is written by another program. The client draws a page in a tab of its
+own and among the words of a document or a topic where a line is nothing
+but a link to it ([mockups.md](mockups.md#any-page-of-a-project)).
+
 A library is also **written out as plain files** (`studio::site`, the
 action `library.export`, the blueprint `std/site`). A page is made one
 way, and what differs between one that is served and one that is written
@@ -5001,6 +5041,27 @@ The app follows the system's light or dark setting. A web view does that by
 itself everywhere but one place: a Linux app shown on a Windows desktop sees
 Linux's setting, which nobody set. There the app asks Windows.
 
+The window opens as it was left (`desktop::placed`): its size, its place,
+maximised or full screen, and the screen it was on (by its name and place)
+are kept in `window.json` in the user's settings folder, the one that keeps
+the session (`brand::config_dir`), written as the window is closed and once
+a move or resize has been still for a moment, in one step (written beside
+and put in place). It opens there where that screen is still there and the
+window's top would be on a screen to take hold of; otherwise at its size in
+the middle of the main screen. The size is made to fit the screen's room
+for windows and is never under the smallest the window takes (880 by 560);
+a file missing or broken is no file. While it is maximised or full screen
+the size and place it goes back to are what is kept beside that. The code
+is the same on every system; what differs is what each says. Places are
+counted in pixels on Windows and in points on Linux and macOS, as each
+places windows. The room for windows (the screen less its bars and docks)
+is GTK's on Linux; on Windows and macOS asking for it is unsafe code, so
+there the whole screen is taken, and a window made to fit a screen may
+reach under its taskbar or dock. Wayland lets no window place itself, so
+there (WSLg among them, unless GTK is told `GDK_BACKEND=x11`) the window
+opens at its size and maximised or full screen as it was, where the system
+puts it.
+
 ## Extending it
 
 - A new **action**: one function registered with a spec (name, arguments,
@@ -5086,7 +5147,9 @@ Stated plainly, so nobody finds out by trying.
   `tail` and a shell.
 - **The desktop app** has been seen running on Linux only (through WSLg),
   and its own top bar has only been seen in a headless browser: whether
-  dragging, resizing and maximising work in a real window is unconfirmed.
+  dragging, resizing and maximising work in a real window is unconfirmed,
+  and so is its opening where it was left, which is held by its cases and
+  has not been seen on a screen.
   Its macOS part is written against the windowing library and has been
   checked by the compiler from Linux, never built and never run. Its
   Windows part has been built on Windows by that system's own toolchain
@@ -5170,4 +5233,7 @@ Stated plainly, so nobody finds out by trying.
   `profile` holds its name and plain variables and nothing else; and the line between two
   factories under one user is not enforced against what they run
   ([profiles.md](profiles.md)).
-- **No MCP server.** See *Agents* above.
+- **MCP only as a thin door**, for an app that cannot run commands: one tool
+  over standard input and output, which runs the command line as an
+  outside agent. No resources, prompts, or tool per command, and no MCP
+  over the network. See *Agents* above.

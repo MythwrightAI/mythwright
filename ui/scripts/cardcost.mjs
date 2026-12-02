@@ -1,4 +1,4 @@
-// What a card cost, by round, in its drawer.
+// What a card cost, by round, in its drawer's Stages tab.
 //
 //   DAEMON=../target/debug/factory node scripts/cardcost.mjs [out-dir]
 //
@@ -85,7 +85,7 @@ agent:
       output_tokens: \${ event.out ?? 0 }
 `;
 
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--walls', 'off'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--walls', 'off'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
@@ -136,7 +136,7 @@ try {
   const page = await signedIn({ viewport: { width: 1280, height: 860 } });
   const board = async (on, touch = false) => {
     const press = (locator) => (touch ? locator.tap() : locator.click());
-    if (touch) await press(on.getByRole('button', { name: 'Expand the side panel' }));
+    if (touch) await press(on.getByRole('button', { name: 'Expand the side panel', exact: true }));
     await sideSettled(on);
     const resources = on.getByRole('button', { name: 'Resources', exact: true });
     if ((await resources.getAttribute('aria-pressed')) !== 'true') await press(resources);
@@ -156,6 +156,8 @@ try {
   expect(`the daemon to lay out two rounds, sent back and passed, got ${JSON.stringify(laid.rounds.map((round) => round.decided.came))}`, laid.rounds.map((round) => round.decided.came).join() === 'back,passed');
   await done.click();
   const drawer = drawerAtRest(page);
+  // What it cost is in the card's Stages tab, under its path.
+  await drawer.locator('[role="tab"][data-tab="@process"]').click();
   const cost = drawer.getByRole('region', { name: 'What it cost' });
   // The second round is read once its decision is in the card's history, which may come a moment after the move.
   await cost.locator('.cost-round[data-round="2"][data-came="passed"]').waitFor({ timeout: 20000 });
@@ -169,7 +171,8 @@ try {
       came: round.getAttribute('data-came'),
       tokens: Number(round.getAttribute('data-tokens')),
       decided: round.querySelector('.cost-round-came')?.textContent,
-      words: round.querySelector('.cost-round-said')?.textContent ?? '',
+      head: round.querySelector('.cost-round-head')?.textContent ?? '',
+      words: round.querySelector('.cost-round-words')?.textContent.trim() ?? '',
       turns: [...round.querySelectorAll('.cost-turns > li')].map((one) => one.textContent),
       bar: round.querySelector('.turn-bar')?.getBoundingClientRect().width ?? 0,
       track: round.querySelector('.turn-track')?.getBoundingClientRect().width ?? 0,
@@ -180,7 +183,7 @@ try {
   expect(`the rounds' tokens to be what the daemon laid out`, rounds.every((one, at) => one.tokens === laid.rounds[at].spent.sent + laid.rounds[at].spent.wrote));
   expect(`what was decided in a word or two, got ${rounds.map((one) => one.decided)}`, rounds[0].decided === 'Sent back' && rounds[1].decided === 'Passed');
   expect(`the words it was sent back with, got "${rounds[0].words}"`, rounds[0].words.includes('The total is wrong when the cart is empty.'));
-  expect(`the words it was approved with, got "${rounds[1].words}"`, rounds[1].words === 'shop-reviewer-1 approved it: It does what the card asks.');
+  expect(`the words it was approved with under who approved it, got "${rounds[1].head}" over "${rounds[1].words}"`, rounds[1].head === 'shop-reviewer-1 approved it' && rounds[1].words === 'It does what the card asks.');
   expect(`each round's two turns, the worker's and then the reviewer's, got ${JSON.stringify(rounds.map((one) => one.turns))}`, rounds.every((one) => one.turns.length === 2 && one.turns[0].startsWith('shop-worker-1 worked') && one.turns[1].startsWith('shop-reviewer-1 looked')));
   expect(`what each reviewer chose, got ${rounds.map((one) => one.turns[1])}`, rounds[0].turns[1].includes('chose send_back') && rounds[1].turns[1].includes('chose approve'));
   // The larger round has the whole track, and the other is in proportion to it.
@@ -252,6 +255,7 @@ try {
   await board(phone, true);
   const small = phone.locator('.column', { hasText: 'done' }).locator('.card', { hasText: 'Add a cart' });
   await small.tap();
+  await drawerAtRest(phone).locator('[role="tab"][data-tab="@process"]').tap();
   const there = drawerAtRest(phone).getByRole('region', { name: 'What it cost' });
   await there.locator('.cost-round[data-round="2"]').waitFor();
   await there.scrollIntoViewIfNeeded();
@@ -264,7 +268,8 @@ try {
   await page.keyboard.press('Escape');
   await drawer.waitFor({ state: 'detached' });
   await page.locator('.card', { hasText: 'Write the returns policy' }).click();
-  await drawerAtRest(page).getByLabel('Title').waitFor();
+  await drawerAtRest(page).locator('[role="tab"][data-tab="@process"]').click();
+  await drawerAtRest(page).locator('.card-process').waitFor();
   expect('no part saying what it cost for a card nobody worked', (await drawerAtRest(page).getByRole('region', { name: 'What it cost' }).count()) === 0);
 
   await browser.close();

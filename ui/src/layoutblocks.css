@@ -1,0 +1,31 @@
+/* A page's layout blocks as the factory draws them (`layoutdrawn.ts`, `views/layouts.tsx`): columns side by side, a
+   section on a colour of the page's project's design library across the column, cards in a grid, a button, pictures
+   in a grid, and a component or a form of the library in a frame of its own. Columns stand one over another where
+   the column they are in is narrow (a container query: the side panel takes some of the window). A site draws the
+   same marks in its own sheet (`crates/design/src/topical.css`). */
+.laid { margin: 10px 0; white-space: normal; }
+.laid-column, .laid-card, .laid-section-inner { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.laid-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.laid-columns[data-count="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.laid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+.laid-card { padding: 12px 14px; border: 1px solid var(--line); border-radius: calc(10px * var(--round)); background: var(--bg0); }
+.laid-section { padding: 24px 22px; border-radius: calc(8px * var(--round)); }
+.laid-section:not([data-background]) { background: var(--bg1); }
+.laid-button-link { display: inline-block; padding: 7px 14px; border-radius: calc(7px * var(--round)); font-weight: 600; text-decoration: none; }
+.laid-button-link.tone-primary { background: var(--page-color-accent, var(--accent)); color: var(--page-color-on-accent, #fff); }
+.laid-button-link.tone-secondary { border: 1px solid var(--line-strong); color: var(--text); }
+span.laid-button-link { cursor: default; }
+.laid-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.laid-gallery .prose-figure { margin: 0; }
+.laid-gallery .prose-figure img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.laid-embed-frame { display: block; width: 100%; border: 0; background: transparent; color-scheme: inherit; }
+.laid-said { margin: 4px 0; }
+@container (max-width: 560px) {
+  .laid-columns, .laid-columns[data-count="3"] { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .laid-columns, .laid-columns[data-count="3"] { grid-template-columns: minmax(0, 1fr); }
+}
+.topic-page-settings select { max-width: 100%; }
+.topic-page-said { margin: 0 0 10px; font-size: calc(12.5px * var(--size)); }
+.topic-page-label { margin: 16px 0 8px; font-size: calc(12px * var(--size)); font-weight: 600; color: var(--dim); text-transform: uppercase; letter-spacing: 0.04em; }

@@ -22,13 +22,14 @@
 // as it takes and over nothing at three widths and a phone's, where its
 // tab is called by its first words and says the sentence where it is
 // pointed at. Pressed, the line is read and opens a page of its
-// own, a tab called by its first words: who told it (the factory's bot,
+// own, headed by the card it is about (its id and title, its tab called
+// by its title and state): who told it (the factory's bot,
 // by its name), when (on the clock and from now), its words whole, and
-// what it is about, which opens the card on its board with its drawer
+// the card's head opens the card on its board with its drawer
 // where the question is; Mark unread has it count again on the rail, Mark
 // read reads it, Put away takes it out of the box with the page saying
 // so; and the page by its boxes at three widths. What the fleet tells
-// whom is a table that sits beside the board, listed in the gear of the
+// whom is a table that sits beside the board, listed in the Details of the
 // board's head with its one row. A telling about something running says
 // what runs and opens it; told again while its page is showing, the page
 // (never read again) says the words told last and that it was told twice;
@@ -55,7 +56,7 @@ import { blueprint, loaded } from './behaved.mjs';
 import { drawerAtRest, sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
-import { tablesRead } from './gear.mjs';
+import { closeTools, detailTables } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -74,7 +75,7 @@ const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'),
 const asks = join(home, 'asks.sh');
 await writeFile(asks, "#!/bin/sh\ncat >/dev/null\necho 'Which total: with tax, or without? The card does not say, and the two come to different sums on every line of the receipt.'\necho 'DECISION: ask'\n");
 await chmod(asks, 0o755);
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--command', `asks=${asks}`], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--command', `asks=${asks}`], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 // Where a told line's link leads: this machine, on a port of its own, counting who asks.
@@ -187,7 +188,9 @@ try {
     expect(`${what}: nothing over anything else or outside its place, got ${found.wrong.join('; ')}`, found.wrong.length === 0);
     expect(`${what}: nothing to scroll sideways, got ${found.sideways}px of the page and ${found.within}px of itself`, found.sideways <= 0 && found.within <= 0);
   };
-  const LINE = '.inbox-from, .inbox-when, .inbox-words, .inbox-away';
+  // Its × is not among them: pointed at, it lies over the end of the line's first row on a fade, as every row's buttons do
+  // (`rowacts.css`, checked by rowacts.mjs); under a finger it is in its own room, and is among them there.
+  const LINE = '.inbox-from, .inbox-when, .inbox-words';
   const laidOut = async (on, what) => {
     const side = on.getByRole('navigation', { name: 'Inbox' });
     for (const one of await side.locator('.inbox-line').all()) await apart(one, LINE, `a line of the box ${what}`);
@@ -201,10 +204,10 @@ try {
   await page.locator('.nav [data-project="shop"]').getByText('Board', { exact: true }).click();
   await page.locator('.column', { hasText: 'ready' }).first().waitFor();
   // It is listed with the fleet's own three, by its name and its one row, and not under the project.
-  const tables = await tablesRead(page);
-  expect(`the gear of the board's head to list who is told what among its tables, got ${tables.join(' | ')}`, tables.includes('Tells 1 tell'));
+  const tables = await detailTables(page);
+  expect(`the Details of the board to list who is told what among its tables, got ${tables.join(' | ')}`, tables.includes('Tells 1 tell'));
   await page.screenshot({ path: `${out}/told-1-beside.png` });
-  await page.keyboard.press('Escape');
+  await closeTools(page);
   expect('no table of who is told under the project in the side panel', (await page.locator('.nav [data-project="shop"]').getByText('Tells', { exact: true }).count()) === 0);
 
   // ── A card asks: said on the card by its agent, naming whoever applied the fleet, who is told by being named ──
@@ -288,13 +291,13 @@ try {
     return shown;
   };
   // The page by its boxes: nothing over anything else, nothing outside it or scrolling sideways.
-  const PAGE = '.inbox-page-title, .inbox-page-from, .inbox-page-when, .inbox-page-times, .inbox-page-words, .inbox-page-label, .inbox-page-opens, .inbox-page-about .running-id, .inbox-page-acts button';
+  const PAGE = '.inbox-page-title, .inbox-state, .appearance-button, .inbox-page-from, .inbox-page-when, .inbox-page-times, .inbox-page-words, .inbox-page-label, .inbox-page-opens, .inbox-page-about .running-id, .inbox-card-open, .inbox-card-field, .inbox-page-acts button';
   const pageLaidOut = async (on, what) => apart(on.locator('.inbox-page'), PAGE, `the page of a line ${what}`);
   await asked.locator('.inbox-press').click({ position: { x: 24, y: 10 } });
   await waits(page, 0, 'once the line was pressed');
   const shown = await pageOf(page, 'Which total: with tax, or without?');
-  // Its tab is called by its first words; the page says who told it, when, and the words whole.
-  await page.locator('.tab[aria-selected="true"]', { hasText: 'shop-1 is left for a person:…' }).waitFor();
+  // Of a card, its tab is called by the card's title and state; the page says who told it, when, and the words whole.
+  await page.locator('.tab[aria-selected="true"]', { hasText: 'Add a cart · Left for a person' }).waitFor();
   expect(`the page to be from the factory's bot, got "${await shown.locator('.inbox-page-from').innerText()}"`, (await shown.locator('.inbox-page-from').innerText()) === "conductor · the factory's bot");
   const when = await shown.locator('.inbox-page-when').innerText();
   expect(`the page to say when on the clock and from now, got "${when}"`, /^\d{1,2}:\d\d (?:AM|PM) \S+ · (just now|\dm ago)$/.test(when));
@@ -309,9 +312,10 @@ try {
   await page.screenshot({ path: `${out}/told-4-page.png` });
   // Told with no parts: nothing under what it is about, and no row of tabs (`toldtabs.mjs` has the tabs).
   expect('no row of tabs on a line told with no parts', (await shown.locator('.told-tabs, .told-parts').count()) === 0);
-  // What it is about opens it: the card on its board with its drawer.
-  const about = shown.locator('.inbox-page-about .inbox-page-opens');
-  expect(`what it is about to say the card, got "${await about.innerText()}"`, (await about.innerText()).includes('Add a cart') && (await about.innerText()).includes('card shop-1 on the Shop board'));
+  // The card it is about heads it, and opens it: the card on its board with its drawer.
+  const about = shown.locator('.inbox-card-link');
+  expect(`the card to head the page, got "${await about.innerText()}" titled "${await about.getAttribute('title')}"`, (await about.locator('.inbox-card-title').innerText()) === 'Add a cart' && (await about.locator('.inbox-card-id').innerText()) === 'shop-1' && (await about.getAttribute('title')) === 'Open card shop-1 on the Shop board');
+  expect('nothing more of what it is about under its words', (await shown.locator('.inbox-page-about').count()) === 0);
   await about.click();
   const drawer = drawerAtRest(page);
   await drawer.getByRole('button', { name: /^Waiting on an answer/ }).waitFor();
@@ -321,7 +325,7 @@ try {
   await drawer.waitFor({ state: 'detached' });
 
   // Made to wait unread again, it counts on the rail; read again by its own button; then put away.
-  const tabOf = page.locator('.tabs .tab', { hasText: 'shop-1 is left for a person' });
+  const tabOf = page.locator('.tabs .tab', { hasText: 'Add a cart · Left for a person' });
   await tabOf.click();
   await shown.getByRole('button', { name: 'Mark unread' }).click();
   await waits(page, 1, 'once the line was made to wait unread again');
@@ -418,7 +422,7 @@ try {
   await ready.locator('.inbox-press').click({ position: { x: 24, y: 10 } });
   await waits(page, 1, 'once the line with a link was pressed');
   const ofReady = await pageOf(page, 'Preview ready:');
-  const onPage = ofReady.locator('.inbox-page-words a.inbox-link');
+  const onPage = ofReady.locator('.inbox-page-words a[href^="http"]');
   expect(`the page's link to lead to ${PREVIEW}, in a tab of its own handing nothing on`, (await onPage.getAttribute('href')) === PREVIEW && (await onPage.getAttribute('target')) === '_blank' && /noopener/.test(await onPage.getAttribute('rel')) && /noreferrer/.test(await onPage.getAttribute('rel')));
   expect('the page to say the words letter for letter', (await ofReady.locator('.inbox-page-words').innerText()) === SAYS);
   const [fromPage] = await Promise.all([page.context().waitForEvent('page'), onPage.click()]);
@@ -535,7 +539,7 @@ try {
   await cli('apply', 'leaves-shop-2', '--project', 'shop');
   await waits(page, 2, 'once a second card was left');
   const phone = await signedIn({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-  await phone.getByRole('button', { name: 'Expand the side panel' }).tap();
+  await phone.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
   await sideSettled(phone);
   await waits(phone, 2, 'on a phone');
   await tray(phone, 2).first().tap();
@@ -548,7 +552,7 @@ try {
   const row = onPhone.locator('a.inbox-link-row');
   expect(`one row of links under the words on a phone, got ${await row.count()}`, (await row.count()) === 1);
   expect(`the row to lead to ${PREVIEW}`, (await row.getAttribute('href')) === PREVIEW && (await row.getAttribute('target')) === '_blank');
-  await apart(onPhone, `${LINE}, .inbox-link-row`, 'a line with a link on a phone');
+  await apart(onPhone, `${LINE}, .inbox-away, .inbox-link-row`, 'a line with a link on a phone');
   const finger = await row.evaluate((one) => {
     const ruler = document.createElement('div');
     ruler.style.cssText = 'position: absolute; height: calc(40px * var(--tall))';
@@ -573,7 +577,7 @@ try {
   const touched = await onItsPage.locator('.inbox-page-acts button').evaluateAll((all) => all.map((one) => one.getBoundingClientRect().height));
   expect(`what is done with the line a finger's size on a phone, got ${touched}`, touched.length > 0 && touched.every((tall) => tall >= 40));
   await phone.screenshot({ path: `${out}/told-10-phone-page.png` });
-  await onItsPage.locator('.inbox-page-about .inbox-page-opens').tap();
+  await onItsPage.locator('.inbox-card-link').tap();
   await drawerAtRest(phone).getByLabel('Title').waitFor();
   await phone.screenshot({ path: `${out}/told-11-phone-card.png` });
   await waits(page, 1, 'once it was read on the phone');

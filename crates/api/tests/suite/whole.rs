@@ -222,7 +222,7 @@ async fn a_project_is_moved_with_its_cards_their_history_and_its_agents_turns_fr
     git(&dir, &["commit", "--quiet", "-m", "first"]);
     rig.board("shop").await;
     let stages = json!([
-        { "title": "work", "column": "ready", "does": "work", "role": "worker", "pass": "review", "picks": "least" },
+        { "title": "work", "column": "ready", "does": "work", "asks_first": "channel", "role": "worker", "pass": "review", "picks": "least" },
         {
             "title": "review", "column": "review", "does": "review", "role": "reviewer", "seats": 0,
             "needed": 0, "pass": "done", "fail": "doing", "rounds": 2, "merge": true, "in_flight": "finish",
@@ -267,6 +267,7 @@ async fn a_project_is_moved_with_its_cards_their_history_and_its_agents_turns_fr
         says: Some("the shop is ready".into()),
         said_by: None,
         parts: None,
+        agent: None,
     };
     rig.node().app.studio.channels.inbox.tell(line).await.unwrap().unwrap();
 
@@ -368,7 +369,7 @@ async fn a_project_is_moved_with_its_cards_their_history_and_its_agents_turns_fr
     // The same for a project whose journal keeps what is run: its file
     // is written beside the one it has, and its row names the new one
     // once it is decided.
-    let ones = "SELECT count(*) FROM records WHERE project = 'one'";
+    let ones = "SELECT count(*) FROM records WHERE project = 'one' AND collection = 'board'";
     assert!(cut("one", Some(Stop::Written)).await.is_empty());
     assert!(listed(&data).contains(&("one".to_string(), "one.db".to_string(), keeps::RUNS, false)));
     assert_eq!((count(&factory, ones), count(&journals.join("one.2.db"), ones)), (1, 1));
@@ -397,7 +398,7 @@ async fn a_project_is_moved_with_its_cards_their_history_and_its_agents_turns_fr
     // The file `one` had before, which its row no longer names, was
     // taken away by the move as it was asked again.
     assert!(!journals.join("one.db").exists() && journals.join("one.2.db").exists());
-    let rows_of_yard = "SELECT count(*) FROM records WHERE project = 'yard'";
+    let rows_of_yard = "SELECT count(*) FROM records WHERE project = 'yard' AND collection = 'board'";
     assert_eq!(count(&factory, rows_of_yard), 1);
     let now: BTreeMap<String, i64> =
         listed(&data).into_iter().map(|(project, _, keeps, _)| (project, keeps)).collect();

@@ -61,6 +61,17 @@ another). Being offered is not being installed: nothing runs on a package
 until someone installs it. The packages are short; read one alongside
 this page.
 
+The packages that bring an agent, and how far each has been tried (each
+one's README says more):
+
+| Package | Its program | Tried |
+|---|---|---|
+| `claude` | Claude Code (`claude`) | Behind a wall, started and asked its models. |
+| `codex` | Codex (`codex`) | Has answered in channels; behind a wall, started and asked its models. |
+| `kimi` | Kimi Code (`kimi`) | Has answered in channels; behind a wall, started and asked its models. |
+| `cursor-agent` | Cursor's command line, under the second name its installer gives it (`cursor-agent`; `agent` is also Grok Build's) | Written from its documentation on 2026-12-01; not yet run. Lists no models, so `mw agent try` cannot try it. |
+| `grok` | xAI's Grok Build (`grok`) | Written from its documentation on 2026-12-01; not yet run. Its models are written in the package, so `mw agent try` cannot try it. |
+
 ### Updating an installed package
 
 A package is installed as a copy of its one file. The copy keeps saying
@@ -157,6 +168,10 @@ agent:                      # optional: a package brings an agent, actions, blue
     key: EXAMPLE_API_KEY    # the variable it reads a key from
     limit: { ... }          # how a limit shows
 
+  retry:                    # optional: a turn that met a file of its own being written
+    files: [".example.json"] # the files it reads as it starts
+    says: ["is empty"]      # what it says of one it could not read
+
   wall:                     # optional: what its program needs behind a wall
     keeps: [".example"]     # what it keeps in the home of whoever runs it
     signin: [".example/auth"] # of that, what is its sign-in and no conversation
@@ -202,6 +217,7 @@ need not name one.
 | `turn.permission` | How much it may do without asking: `read`, `edit` or `full`. |
 | `turn.slot`, `turn.workdir` | The slot's name, and the folder it works in (also the program's working directory). |
 | `turn.web` | `true` where the slot says its program may use the web without asking (`mw help web`), else `false`. Which of the program's own tools that covers is the package's to say; a package that says nothing of it leaves the program as it is. |
+| `turn.steps` | `true` where the slot asks its agent to list its steps before it starts (`mw help steps`), else `false`. Where its program keeps a list of tasks only when told to, the package turns that on for such a turn (with `args`, or with `env`, below); a package that says nothing of it leaves the program as it is. |
 | `turn.cli`, `turn.cli_path` | The factory's own command: its name, and its full path as the program finds it (it is first on the program's `PATH`, and visible behind a wall). `turn.cli_path` is `null` where there is no factory around the turn. |
 
 An entry of `args` is either a list of arguments that are always passed,
@@ -211,6 +227,21 @@ options with three such entries. A program with no place for
 
 Put what the agent is asked in `input`, not in `args`, wherever the
 program allows: arguments are visible to everything else on the machine.
+
+`env` gives the program variables beside what any program is started
+with, for a turn: a list, each entry `set`, a mapping of each variable to
+what it holds (an expression of `turn`), with a `when` where they are not
+always set. It is for what a program turns on by a variable, as one
+program's list of tasks is:
+
+```yaml
+env:
+  - when: ${ turn.steps == true }
+    set: { EXAMPLE_ENABLE_TODOS: "1" }
+```
+
+A variable a package sets is never a secret: a key is handed by `signin`
+and the slot's own keys, never written in a manifest.
 
 An agent acts on the factory with the factory's own command, signed in as
 its slot, and the factory itself checks what the slot's key holds. A
@@ -236,9 +267,33 @@ applied, in order. Lines that are not JSON are ignored.
 | `failed`, `error` | Whether the turn failed, and what to say about it. |
 | `cost_usd`, `input_tokens`, `output_tokens` | What the turn used, where the program reports it. A cost it does not report is kept as not reported, never as zero: whatever shows a turn, a card or an A/B test's columns says so. |
 | `refused` | Something the program was refused as it went (say, a tool it asked permission for and was not given), as a word. Each time a rule gives one, it is added to the turn's list of refusals. It is shown with the turn's result and decides nothing by itself, unless the stage's row says `refused_means: blocked`. |
+| `plan` | The turn's whole list of tasks, as the program says it each time it changes (a to-do list, a plan): `tasks`, the list in the line, and for each element, as `task`, its `words` and its `state`. |
+| `task` | One task of that list, where the program says one at a time: `id`, what the program calls it, by which a later line changes it; its `words`, where the line says them; and its `state`. A task first seen with no words is passed over. |
 
 A field that reaches for something a line does not have is skipped, not
 an error: lines differ.
+
+A task's `state` is one of `pending`, `doing` (being done now) and
+`done`, and for `task` also `gone`, a task taken off the list; anything
+else says nothing, and a new task is `pending`. Write the program's own
+words into these with an expression:
+
+```yaml
+- when: ${ event.type == "plan_updated" }
+  plan:
+    tasks: ${ event.steps }
+    words: ${ task.text }
+    state: '${ task.status == "completed" ? "done" : task.status == "in_progress" ? "doing" : "pending" }'
+```
+
+The plan read so far is the turn's, and each change of it is said to
+whoever follows the agents (`agent.planned`, the whole list), as what
+the program prints is: the client draws it as a bar of the agent's steps
+wherever the agent is said to be at work. Nothing asks a program for
+such a list: where it says none, none is read, and the agent is shown at
+work with what it last did. A slot may ask its agent for one (`steps`),
+which adds the words of the prompt `prompts/steps.md` (a part of the
+factory, changed while it runs) to what it is told and sets `turn.steps`.
 
 ### `models`: what can be chosen
 
@@ -355,6 +410,37 @@ manifest can read one.
 
 The variable names must not be the application's own (`PATH`, and names
 beginning `MW_` or `FACTORY_`).
+
+### `retry`: a turn that met a file of its own being written
+
+A program reads its sign-in and its settings from files as it starts, and
+the person's own copy of it may be rewriting one at that moment: the turn
+ends at once, though nothing is wrong a second later. `retry` says what
+such a failure looks like, and a turn that fails so is tried once more
+after a moment, said on the turn (`agent.turn.again`) and in the history of
+the card its conversation is about. One that fails the same way again is
+left as any failure is.
+
+```yaml
+agent:
+  retry:
+    files: [".example.json", ".example/settings.json"]
+    says: ["is empty", "unexpected end of json"]
+    within: 10s                   # optional: how soon it must have ended (10s)
+    after: 2s                     # optional: how long it waits first (2s)
+```
+
+| Field | What it is |
+|---|---|
+| `files` | The files of its program's own it reads as it starts, as the program names them when it says one could not be read. |
+| `says` | What the program says of a file it could not read: any of them, in any case. |
+| `within` | A turn whose program ended later than this after it was started is not one of these. |
+| `after` | How long it waits before the turn is tried again. |
+
+A failure is one of these where the turn's error or what its program
+printed on standard error names one of `files` and says one of `says`, and
+its program ended within `within`. Nothing else is tried again: a package
+that says nothing has no turn tried again.
 
 ### `wall`: what its program needs behind a wall
 
@@ -1095,20 +1181,89 @@ repository:
 
 `mw project git <project> --parts` reads the same parts from a terminal.
 
+## Running a page's blocks of code
+
+A package may say how blocks of code are run: a **runner** for each
+language, one line of its manifest. One that does comes with the program
+(`extensions/run-blocks`), and is offered, not installed: running blocks is
+off until whoever manages the factory turns it on, in Settings › Code
+blocks or with `mw code on`, which install it (and `mw code off` removes
+it). That is all a core extension is here: a package that came with the
+program, off until somebody turns it on, as Vim mode is built into the
+client and off until a person turns it on. The application never names the
+package; it finds the one installed that says runners.
+
+```yaml
+runners:
+  python: { languages: [python, py], file: main.py, run: [python3, main.py] }
+  c: { languages: [c], file: main.c, build: [gcc, -O2, -o, main, main.c], run: [./main] }
+  rust: { languages: [rust, rs], file: main.rs, build: [rustc, -O, -o, main, main.rs], run: [./main], beside: [../../.rustup] }
+  cuda: { languages: [cuda, cu], file: main.cu, build: [nvcc, -O2, -o, main, main.cu], run: [./main], gpu: true, missing: "No CUDA compiler on this machine." }
+limits: { seconds: 10, build: 60, memory: 2048, output: 65536, files: 256 }
+gpu:
+  devices: [/dev/dxg, "/dev/nvidia*"]
+  reads: [/usr/lib/wsl/lib]
+  named: [[nvidia-smi, --query-gpu=name, "--format=csv,noheader"]]
+```
+
+- **A line** says the languages a block names for it (its fence's first
+  word, in any case), the file the block is written to, what builds it
+  there (where something does), what runs it, and whether it needs the
+  GPU. Its **tool** is the first word of what builds it, or of what runs
+  it where nothing builds; a language whose tool is not found along the
+  daemon's path has no Run, and says why (`missing`, or a sentence of its
+  own). Nothing is fetched: only the machine's own toolchains are used.
+  `beside` names folders the tool needs, written from the folder it was
+  found in, shown to read behind the wall (rustup's toolchains beside its
+  `rustc`). A line may hold its own `seconds` and `memory`.
+- **The limits** hold every run: how long it may run and build, in
+  seconds; how much memory it may write to, in megabytes (the data limit,
+  so a runtime that reserves more than it uses still starts); how much of
+  what it prints is kept; how large a file it writes may grow. Each has a
+  least and a most (`extensions::runners::BOUNDS`).
+- **The GPU**: a runner that says `gpu` is given the devices `gpu.devices`
+  names (a path ending in `*` for each of a folder's devices whose name
+  begins so) through the wall, and `gpu.reads` to read, only once the
+  person allowed GPU runs; its output names the GPU, as the first of
+  `gpu.named` that answers says. Where no such device is, it has no Run.
+- **Where it runs**: a scratch folder of its own, behind the wall
+  (`hosting::wall`, as an agent's program is), with a home of its own
+  where the home of whoever runs the daemon is, the system's programs, the
+  tool's folder and what it needs beside it, and **no network at all**,
+  the daemon's own address included. Where no wall can be held on Linux
+  nothing runs; where none is held at all (Windows, macOS, a factory
+  started with `--walls off`) a person is asked once before blocks run
+  with none.
+- **What is kept**: the last run of each block, with the page: what it
+  printed, its errors, how it ended, how long it took, who ran it and
+  when. Kept for whoever reads the page, or each to who ran it, as the
+  project says (`mw code shown <project> all|own`, `all` unless said).
+- **Asked once**: running with no wall, the GPU, and a block of a page
+  somebody else wrote in, for each block as it is written. An agent is
+  asked nothing and is refused where a person would be asked about the
+  wall or the GPU; it runs blocks with `mw code block` or the action
+  `code.run`, to check what a page says a block prints, with what using
+  the package takes (`extensions:<package>`).
+
+A package's runners are held to its `examples/runners.json`: which runner
+each language comes to, with its tool, what builds and runs it, and the
+limits.
+
 ## Examples keep a package honest
 
 A package's `examples/` folder holds lines the program really printed
 (`name.jsonl`) beside what they should come to (`name.expect.json`: the
 reply, the session, the model, what was shown, what was used, the
-failure). The application's tests hold every package in `extensions/` to
+failure, and the plan, where the lines say one). The application's tests hold every package in `extensions/` to
 its own examples, so a change in the program's output shows up as a
 failed example rather than a silently wrong answer.
 
 A package that brings an agent also says what it starts its program
 with, in `examples/starts.json`: a list of cases, each a turn
-(`permission`, and where they matter `model`, `session` and
-`"web": true`; `"cli": false` for a turn with no factory around it) and
-the `args` it should produce, in order. What a turn is told is written
+(`permission`, and where they matter `model`, `session`, `"web": true`
+and `"steps": true`; `"cli": false` for a turn with no factory around it)
+and the `args` it should produce, in order, with the variables `env`
+gives it, where a case says them (`"env"`; none where it says none). What a turn is told is written
 as placeholders: `<system>`, `<prompt>`, and the factory's own command
 as `<cli>` and `<cli-path>`. There is a case for each mode its program
 can be held to, and the tests check every one, so a dropped or reworded
@@ -1165,3 +1320,19 @@ matched as a whole word, since a two-letter program name is inside half
 the words there are; a longer one is matched anywhere. That applies to
 the tests too, which is why what a package's blueprints do is tested in
 the package, not in the application's tests.
+
+## Commands and keys a package brings (to come)
+
+Every action of the client is a command with an id (`format.bold`,
+`tab.next`), and keys are bound to commands per context in layers: the
+client's, then a package's, then the person's own, kept with their account
+(Settings › Keys, `mw keymap`). A package will add commands and bindings of
+its own through its manifest, as a layer between the client's keys and the
+person's: in the client that layer is `packagedKeys` (`ui/src/keymapkept.ts`),
+whose bindings say `layer: "package"`, and the person's own keys still come
+before it, as an editor's user keymap comes before an extension's. Nothing
+of a manifest says commands or keys yet; a keymap's form, and what a binding
+is, is in `docs/working/client.md`, *Commands and keymaps*. Where the person
+turned Vim mode on, a package may bind keys in its modes (`vim_normal`,
+`vim_visual`, `vim_insert`, and `vim` outside a box): a key bound in
+`vim_visual` is heard on the words Visual mode chose, before Vim's own.

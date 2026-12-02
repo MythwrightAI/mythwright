@@ -34,7 +34,7 @@ const PASSWORD = 'correct horse';
 
 /** Starts a daemon and says where it answers, which for a named one is where it chose. */
 async function start(args) {
-  const daemon = spawn(binary, ['serve', '--adapter', 'builtin', ...args], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
+  const daemon = spawn(binary, ['serve', '--workspace', 'off', '--adapter', 'builtin', ...args], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
   endsWithThis(daemon);
   return { daemon, url: await saysWhere(daemon) };
 }
@@ -156,13 +156,13 @@ async function onADesk(browser, prod, dev, plain, product) {
   await picture(page, 'side-panel-narrow');
   await page.getByRole('button', { name: 'Resources', exact: true }).click();
   // With the side panel folded away nothing stands in for its head: the tabs begin with what brings it back.
-  await page.getByRole('button', { name: 'Collapse the side panel' }).click();
+  await page.getByRole('button', { name: 'Collapse the side panel', exact: true }).click();
   await sideSettled(page);
-  await page.getByRole('button', { name: 'Expand the side panel' }).waitFor();
+  await page.getByRole('button', { name: 'Expand the side panel', exact: true }).waitFor();
   await nowhereInTheFrame('with the side panel folded away');
   expect('the tab to be called by the profile first with the side panel folded away', (await page.title()) === `prod · ${product}`);
   await picture(page, 'side-folded-says-nothing');
-  await page.getByRole('button', { name: 'Expand the side panel' }).click();
+  await page.getByRole('button', { name: 'Expand the side panel', exact: true }).click();
   await sideSettled(page);
   await page.locator('.sidebar .brand').waitFor();
 
@@ -253,7 +253,7 @@ async function onAPhone(browser, prod) {
   expect('the line across the top to be no button', (await band.evaluate((one) => one.tagName)) !== 'BUTTON');
 
   // With the side panel over the page, it is still there, and said once.
-  await page.getByRole('button', { name: 'Expand the side panel' }).tap();
+  await page.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
   await sideSettled(page);
   await page.locator('.sidebar').waitFor();
   await still('with the side panel over the page');
@@ -300,7 +300,7 @@ async function onAPhone(browser, prod) {
   // The others are listed in Settings: under the line, within the screen, and nothing scrolling sideways.
   await page.getByRole('button', { name: 'Back to the channel' }).tap();
   await page.locator('.context').waitFor({ state: 'detached' });
-  await page.getByRole('button', { name: 'Expand the side panel' }).tap();
+  await page.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
   await sideSettled(page);
   await page.locator('.rail').getByRole('button', { name: 'Settings', exact: true }).tap();
   await page.locator('.where-list').waitFor();

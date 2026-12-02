@@ -54,8 +54,8 @@ pub struct Inner {
     pub addr: SocketAddr,
     /// The names this daemon answers to besides its own addresses.
     pub names: Arc<served::Names>,
-    /// The ways in to mockups that are open now (`crate::mockups`).
-    pub ways: served::mockups::Ways,
+    /// The ways in to mockups and pages that are open now (`served::ways`).
+    pub ways: served::ways::Ways,
     /// The calls taken lately from callers that sign (`crate::callers`).
     /// Held while one is taken, so that the same call sent twice at once
     /// is said once.
@@ -63,7 +63,7 @@ pub struct Inner {
     /// Told when the owner asks the daemon to stop.
     pub stop: tokio::sync::Notify,
     /// Its drain, once it was asked to stop when what is in hand is done.
-    pub drain: crate::drain::Drain,
+    pub drain: served::drain::Drain,
     /// How far it has come in taking up what it was doing, as it starts.
     pub resuming: crate::resuming::Resuming,
     /// What kind of factory this is, and how it is known on this device.
@@ -76,6 +76,14 @@ pub struct Inner {
     pub brought: Arc<modules::Brought>,
     /// Each project's settings files, kept with its rows (`settings`).
     pub settings: settings::Settings,
+    /// The factory's own parts, as files of its application project (`shaped`).
+    pub shaped: shaped::Shaped,
+    /// Each table's Analytics, and who looked at what lately (`analytics`).
+    pub analytics: analytics::Analytics,
+    /// The topics' pages written by several at once, and who is on each: in memory alone (`topics::live`).
+    pub live: topics::live::Rooms,
+    /// A page's blocks of code, run behind the wall (`ran`).
+    pub ran: ran::Ran,
 }
 
 /// Where a factory stands among the factories on its device.
@@ -88,6 +96,28 @@ pub struct Place {
     pub registry: Option<crate::registry::Registry>,
     /// What this factory calls a browser's session cookie.
     pub cookie: String,
+}
+
+impl served::drain::Daemon for App {
+    fn journal(&self) -> &Journal {
+        &self.journal
+    }
+
+    fn engine(&self) -> &Engine {
+        &self.engine
+    }
+
+    fn agents(&self) -> &Agents {
+        &self.agents
+    }
+
+    fn drain(&self) -> &served::drain::Drain {
+        &self.drain
+    }
+
+    fn stop(&self) {
+        self.stop.notify_one();
+    }
 }
 
 impl std::ops::Deref for App {
@@ -111,10 +141,16 @@ impl App {
         addr: SocketAddr,
         names: Arc<served::Names>,
         place: Place,
-        (behaviours, brought): (Arc<modules::Kept>, Arc<modules::Brought>),
+        (behaviours, brought, shaped, ran): (
+            Arc<modules::Kept>,
+            Arc<modules::Brought>,
+            shaped::Shaped,
+            ran::Ran,
+        ),
     ) -> App {
         let stop = tokio::sync::Notify::new();
         let settings = settings::Settings::new(&studio).naming(&engine);
+        let analytics = analytics::Analytics::new(journal.clone(), studio.clone());
         let inner = Inner {
             journal,
             engine,
@@ -126,7 +162,7 @@ impl App {
             client,
             addr,
             names,
-            ways: served::mockups::Ways::default(),
+            ways: served::ways::Ways::default(),
             seen: Default::default(),
             stop,
             drain: Default::default(),
@@ -135,6 +171,10 @@ impl App {
             behaviours,
             brought,
             settings,
+            shaped,
+            analytics,
+            live: Default::default(),
+            ran,
         };
         App { inner: Arc::new(inner) }
     }
@@ -202,19 +242,26 @@ pub const SHOWN: &str = "by";
 /// address beside the cookie (`by`), where it is one that only reads and
 /// cannot carry the page's key: a file or a picture shown, something
 /// attached, the stream of events, a page of a library and what its links
-/// lead to, a mockup's own address. Said anywhere else, it is not heard:
+/// lead to, a mockup's or a page's own address. Said anywhere else, it is not heard:
 /// an address is no way to ask for anything that changes something.
 fn shown(parts: &Parts) -> Option<String> {
     // The kinds of address, each exactly: a project's file as it is,
     // something attached, the stream, a library's pages, a mockup's
-    // address. Not anything that begins or ends as one of them does (a
-    // project that is called `raw`, an attachment shown as a page, which
-    // the page asks for with its key). What is under a mockup's way in
-    // asks for no one at all (`served::mockups`).
+    // address, a page's address, a picture or font the factory's own
+    // stylesheet names. Not anything that begins or ends as one of them
+    // does (a project that is called `raw`, an attachment shown as a page,
+    // which the page asks for with its key). What is under a way
+    // in asks for no one at all (`served::ways`).
     let parts_of: Vec<&str> = asked_at(parts).split('/').filter(|part| !part.is_empty()).collect();
     let fetched = matches!(
         parts_of.as_slice(),
-        ["projects", _, "raw"] | ["attachments", _] | ["events"] | ["library", _, _, ..] | ["mockups", _]
+        ["projects", _, "raw"]
+            | ["attachments", _]
+            | ["events"]
+            | ["library", _, _, ..]
+            | ["mockups", _]
+            | ["pages", _, _, ..]
+            | ["parts", "style", "file"]
     );
     if parts.method != axum::http::Method::GET || !fetched {
         return None;
@@ -268,6 +315,12 @@ pub async fn who(parts: &Parts, app: &App) -> Result<Principal, Error> {
     // were let in (`crate::commands`). Nothing sent to it can say this.
     if let Some(within) = parts.extensions.get::<crate::commands::Within>() {
         return Ok(within.0.clone());
+    }
+    // Elevated for this request alone, as the layer around every route
+    // found it was proved (`routes::elevated::layer`). Nothing sent can
+    // say this either.
+    if let Some(once) = parts.extensions.get::<crate::routes::elevated::Once>() {
+        return Ok(once.0.clone());
     }
     let bearing = Bearing::of(parts, app).ok_or_else(|| Error::unauthenticated("sign in first"))?;
     bearing.who(app).await

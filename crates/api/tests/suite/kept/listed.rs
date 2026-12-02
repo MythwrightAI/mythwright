@@ -57,11 +57,11 @@ pub(super) const READS_AS_THE_DAEMON: &[(&str, &str, usize, &str)] = &[
          to its members only an agent that is in it says anything (`joined::comes_in`)",
     ),
     (
-        "crates/search/src/lib.rs",
+        "crates/search/src/said.rs",
         "Channels::daemon(INDEXING)",
-        3,
+        2,
         "the search index (row 45): everything said is read into it, and what a search finds there is held to \
-         what its asker reads as it is answered (`Search::readable`, row 18). Not held: the index is a file",
+         what its asker reads as it is answered (the messages' `Source::readable`, row 18). Not held: the index is a file",
     ),
     (
         "crates/agents/src/heard.rs",
@@ -123,12 +123,12 @@ pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
          wait runs out, the id of the row still waited for and who had not taken it",
     ),
     (
-        "crates/api/src/followers.rs",
+        "crates/talk/src/followers.rs",
         "let mut heard = journal.follow_every(from, HEARD);",
         1,
-        "what tells whoever follows something (`followers::tell`): it hands no event on, and tells a follower of \
-         a change only where `followers::may` (`Journal::may_tell_as` and `Engine::may_hear`) says they may \
-         hear it, as they hold things then",
+        "what tells whoever follows something (`talk::followers::tell`): it hands no event on, and tells a \
+         follower of a change only where `followers::may` in `api` (`Journal::may_tell_as` and \
+         `Engine::may_hear`) says they may hear it, as they hold things then",
     ),
     (
         "crates/api/src/routes/mod.rs",
@@ -143,10 +143,11 @@ pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
         "what was said lately (row 21): filtered by `App::may_hear` in the line after",
     ),
     (
-        "crates/api/src/routes/git.rs",
-        "app.journal.follow_every(app.journal.now(), \"project.created,project.removed,project.moved\");",
+        "crates/places/src/seen.rs",
+        "let mut heard = journal.follow_every(journal.now(), \"project.created,project.removed,project.moved\");",
         1,
-        "which projects' repositories are followed, and where: three topics, none a channel's, and nothing handed on",
+        "which projects' repositories are followed, and where (`places::seen::follow`): three topics, none a \
+         channel's, and nothing handed on",
     ),
     (
         "crates/api/src/loaded.rs",
@@ -156,8 +157,8 @@ pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
          at the environment it was loaded as, and nothing handed on",
     ),
     (
-        "crates/api/src/drain.rs",
-        "let mut ended = app.journal.follow_every(app.journal.now(), ENDINGS);",
+        "crates/served/src/drain.rs",
+        "let mut ended = app.journal().follow_every(app.journal().now(), ENDINGS);",
         1,
         "a daemon draining to stop: that a run or a turn ended, as a sign to look again at what is in hand, and \
          nothing handed on",
@@ -168,6 +169,21 @@ pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
         1,
         "where topics are as projects and workspaces are taken away: two topics, neither a channel's, and nothing \
          handed on",
+    ),
+    (
+        "crates/api/src/routes/topics.rs",
+        "let mut heard = app.journal.follow_every(app.journal.now(), \"collection.ensured\");",
+        1,
+        "a project whose board was declared, so that it is given the table of its setting of visuals picked as its \
+         pages are written: one topic, never a private table's records, and nothing of it is handed to anybody",
+    ),
+    (
+        "crates/api/src/routes/topics.rs",
+        "let mut heard = app.journal.follow_every(app.journal.now(), \"topic.revised\");",
+        1,
+        "who wrote a page of a project, so that its writer, where it is an agent, is asked as the factory for the \
+         passages to make visuals of (`topics::picked`): it reads the page's id and who wrote it, and hands no event \
+         on",
     ),
     (
         "crates/served/src/library.rs",

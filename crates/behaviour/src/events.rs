@@ -169,10 +169,12 @@ impl EventList {
     /// said of it: nothing, for one that is as described or is not this
     /// program's to describe.
     pub fn fault(&self, topic: &str, data: &Value) -> Option<String> {
-        if !own(topic) {
-            return None;
-        }
+        // One of a family anybody may say is held to what it says only
+        // where it is described; one of this program's own, always.
         let Some(spec) = self.get(topic) else {
+            if !own(topic) {
+                return None;
+            }
             return Some(format!(
                 "the event `{topic}` was emitted and is not described: say what it is and carries where \
                  its crate lists its events (`events.rs`)"

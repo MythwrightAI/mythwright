@@ -8,7 +8,7 @@ pub fn topic(name: &str) -> Option<String> {
     let cli = brand::CLI;
     Some(match name {
         "agent" | "agents" => format!(
-            "{cli} agent list | adapters | add <name> [...] | try <name> | stop <name> [--idle] | remove <name> [--look]
+            "{cli} agent list | adapters | add <name> [...] | try <name> | stop <name> [--idle|--queue W] | remove <name> [--look]
 {cli} agent move <name> <project>|--none     another project to work in, and nothing else of it changed
 {cli} agent invite <name> [...] | join [<invitation>] --url ADDRESS | leave     one this factory does not start
 
@@ -71,7 +71,9 @@ fleet counts, whose project is its fleet's; and it takes holding what the
 agent holds. `add --project` says the same with the rest of it.
 
 `{cli} agent stop <name>` stops an agent and keeps it: it is listed as
-stopped, and `add` brings it in again. `{cli} agent remove <name>` takes it
+stopped, and `add` brings it in again. What waited for it is failed, kept
+for when it is back, or handed to another of its role, as its slot's
+`on_stop` says or `--queue` says for that stop (`{cli} help queue`). `{cli} agent remove <name>` takes it
 away for good, and cannot be gone back on: it is a person's to do, who
 manages the factory (`agents:write` and `admin`), and never an agent's.
 `--look` says what it would come to and changes nothing.
@@ -360,10 +362,12 @@ what they held.",
 {cli} channel rename <channel> <name> | channel describe <channel> [words...]
 {cli} channel manager <channel> <who> [--not]
 {cli} channel docs <channel> [add|remove <document>]
+{cli} channel pins <channel> | channel pin <channel> <tab> [--everyone] | channel unpin <channel> <tab> [--everyone]
 {cli} channel end <channel> <message>
 {cli} channel add <channel> <who> | channel leave <channel> [--agent NAME] | channel alone <channel> on|off
 {cli} channel from <conversation> [--name NAME] [--project P | --workspace W]
 {cli} channel belongs <name> --project P | --workspace W
+{cli} channel limits <channel> [--turns N|usual] [--shown N|usual] | channel limits --usual [...]
 {cli} channel speaker [name]
 {cli} read <channel> [--limit N] | read <channel> --thread <message>
 {cli} post <channel> <message...> [--thread <message> | --top] [--attach FILE]... [--copy] [--mark plan|discuss]
@@ -478,7 +482,7 @@ write in the channel, and somebody adds only what they may read. Each is
 listed as whoever looks may read it: by what it is called, or as gone, or
 as kept from them. An agent asked something in the channel is told those
 it may read, by what each is called and where it is, and reads them for
-itself.
+itself. `{cli} help pins` says what pinning a tab to its Tools panel does.
 
 `{cli} channel remove <name>` takes a channel away into the Trash: its
 messages go with it, what was attached to them, and what the journal and
@@ -681,6 +685,7 @@ Say only names that are yours. `{cli} names remove <name>` takes one back."
         ),
         "git" => format!(
             "{cli} project git <project> [--branch <branch>] [--parts]
+{cli} git show <project> <commit>
 
 A project whose folder is a git repository of its own, as its Git page shows
 it: the branch the folder is on and how it stands against the one it follows,
@@ -696,107 +701,21 @@ one), each read by its own program as whoever runs the daemon, signed in
 there. `--parts` reads each of those now, which reaches the service; reading
 one takes what using the package's actions takes (`extensions:<package>`).
 What a package shows is the package's (`docs/extensions.md`, *What a package
-shows of a repository*)."
+shows of a repository*).
+
+`{cli} git show` is one commit, named by its id or the first seven letters
+of it or more: who wrote and committed it and when, its parents, the
+branches that hold it, its message, and each file it changed against its
+first parent with the change itself. Where a remote's branch holds it and
+the remote's address is one a browser can open (`https://`, or SSH written
+`git@host:path`), the page the host shows it on is said with it, and
+nothing is asked of the host. A commit id written in somebody's words is a
+link to the same on the project's Git page."
         ),
-        "environment" | "environments" => format!(
-            "{cli} project environment <project>                    its environments
-{cli} project environment <project> <env>              one, with its variables
-{cli} project environment <project> <env> add          made
-{cli} project environment <project> <env> remove       taken away, with its variables
-{cli} project environment <project> <env> set K=V... [--agents | --not]
-{cli} project environment <project> <env> unset K...
-{cli} project environment <project> <env> agents K... [--not]
-{cli} project environment <project> <env> deploy <blueprint>|--none
-{cli} project environment <project> <env> approve <who>...|--none
-{cli} project environment <project> <env> branches <branch>...|--any
-{cli} project environment <project> <env> run <branch>
-{cli} project branches <project> [--fetch]
-
-An environment is a project's own: a named set of variables, such as `dev`,
-`staging` and `prod` (lowercase letters, digits and `-`), one of which the
-project's instances are started under, so that one blueprint does the
-right thing in each. Each project says its own; one may have none. It is
-not the profile, which is a copy of the whole factory (`help profile`).
-
-A variable is a name (letters, digits and `_`) and a plain value: text, a
-number, or true or false; a value that reads as one of those is that, and
-anything else is text. `set` sets those it names and leaves the rest.
-
-An agent that works under an environment is handed only the variables
-marked for agents, under their own names, and is shown nothing of the rest:
-`set ... --agents` or `agents K...` marks them, and `--not` takes the mark
-off. Nothing is marked unless somebody says so, and a name the application
-sets itself (`PATH`, `HOME`, `FACTORY_...`) is never handed on. An agent
-works under the environment of what brings it up, or the one said as it is
-added by hand (`{cli} agent add <name> --project P --environment E`); its
-program is handed the marked variables, the marked secrets as the variable
-each is marked with, and the keys its slot names from that environment
-first, never the factory's in place of one it lists and does not hand on.
-
-Reading them takes reading the project. Changing them takes writing the
-project, `shell` and `secrets:use`, since what is said there reaches the
-commands and the secrets of what is applied. Every change is said by name,
-never by value (`project.environment.*`). They go with the project into a
-copy of the factory and when it is moved to a journal of its own.
-
-A variable is not for secrets: it is shown to whoever may read the
-project. An environment has secrets of its own, set by name and never
-shown (`{cli} secret set <name> --project P --environment E`, `help
-secret`); taking away an environment that lists any takes what setting one
-takes, and their values go with it.
-
-What is applied for a project that has environments is applied under one
-of them, which is said (`{cli} apply <name> --project P --environment E`),
-or it is refused naming them; a project with none runs as it always did.
-What a decision starts is under its parent's, and an instance runs under the
-one it was applied under for its life: applied again saying another, it is
-refused. Its programs are told `FACTORY_ENVIRONMENT`, and `{{ secret: stripe }}` is the environment's `stripe` where it lists one
-and the factory's otherwise. What an agent applies reads, and is handed,
-only what is marked for agents. An environment is not taken away while
-anything runs under it.
-
-An environment may say how it is loaded from a branch: `deploy <blueprint>`
-names a blueprint, the factory's own or one that ships, and `run <branch>`
-starts it for the project under the environment, as you, handed the branch
-as its setting `branch` (and the commit as `commit`, where it takes one).
-It is started under the key `deploy-<env>` and decides from the start each
-time; one that does not take `branch` is refused. What it does is the
-blueprint's. What the
-environment was last loaded with (the branch, the commit, who and when) is
-kept with it and said with it, and how that went is its run's to say. Where
-nothing was loaded so, its last run is the latest run of anything applied
-under it, said as what was applied.
-
-An environment may say who approves what goes under it: `approve <who>...`
-names people, each by their name or email, and `--none` nobody. A run that
-waits for a person to let it go on (`approval.ask`) and names the
-environment, or runs under it, is let go on by one of them and by nobody
-else, whoever started it among them only where they are named; with nobody
-named, anybody who may apply lets it go on but whoever started it. Saying
-who approves takes what changing its secrets takes (`environments:secrets`).
-A run that waits is decided from the line it tells each of them in their
-inbox, or with `{cli} approve <ask>` and `{cli} decline <ask>`.
-
-Who approves is held where something comes to run under it: anything
-started under it by somebody it does not name (Run, an apply, a step of a
-pipeline that says `environment: <env>`) is refused unless it is started
-by a run that holds a go-ahead one of them gave (a step of `approval.ask`
-with `environment: <env>` before it). And `branches <branch>...` says
-which branches may be run under it, each by its name (`main`,
-`origin/main`) or a beginning ended by `*` (`release/*`), `--any` for any:
-what is handed another (Run's branch, a step's `branch`) is refused.
-Saying it takes what saying who approves takes.
-
-`{cli} project branches <project>` lists the branches of the project's
-repository, its own and as each remote holds them (`origin/dev`); a project
-that is no repository has none. `--fetch` asks its remotes what they have
-now, as whoever runs the daemon and prompting nobody, and says what came;
-that is the network, and takes writing the project and `shell`, since a
-repository's settings may name a program git starts to reach a remote."
-        ),
+        "environment" | "environments" => crate::help_envs::environments(),
         "project" | "projects" => format!(
             "{cli} project list | project tree <project> | project forget <project>
-{cli} project create <name> [--path DIR] [--workspace W] [--setup NAME] [--bare | --without <name> | --with <name>]...
+{cli} project create <name> [--path DIR] [--workspace W] [--channel C] [--setup NAME] [--bare | --without <name> | --with <name>]...
 {cli} project trust <name> | project distrust <name>
 {cli} project rename <project> <name>
 {cli} project move <project> <dir>
@@ -819,12 +738,13 @@ A project is added with what one starts with:
   docs    a library: the project's documents as pages (`std/docs`), with
           two to begin with in its `docs` folder
 
-and, where it is asked for (`--with features`):
+and, where it is asked for (`--with <name>`):
 
-  features  work bigger than a card, and cards that are there already put
-            in order together (`std/features`): one of the fleet says how
-            it would be done and which cards wait on which, and you accept
-            it. It needs the board and the fleet.
+  ab            A/B testing: a card worked several ways at once, judged as
+                its test says (`std/ab`). It needs the board and the fleet.
+  pipelines     the project's own pipelines (`std/pipeline`)
+  environments  where what it deploys runs (`std/environments`)
+  flags         feature flags, one a row (`std/flags`)
 
 Each is a blueprint started as you, the same as starting it by hand. What
 could not be given is said, with why. `--without <name>` leaves one out, and
@@ -843,6 +763,8 @@ under that name, `--with` and `--without` naming rows of it.
 `--workspace W` adds it to a workspace that is there (`{cli} help workspace`):
 which projects belong together, and nothing else of the project. With none
 said it is in the usual one, the workspace that was made first.
+`--channel C` has its fleet report in a channel there is, shared with other
+projects' fleets, and makes it none of its own (`{cli} help fleet`).
 
 `project forget <project>` takes a project out of the factory. Its files
 are left exactly where they are. What is running for it is not stopped by
@@ -876,7 +798,7 @@ the side panel, for everybody who reads it: folders of the arrangement's
 own, on no disk, with its board, tables, libraries and the rest put in
 them. Nothing a thing is known by changes by where it is shown. A thing is
 said by its key (`board`, `table:<name>`, `library:<name>`,
-`mockups:<name>`, `environments`, `pipelines`, `blueprints`, `git`,
+`mockups:<name>`, `design`, `environments`, `pipelines`, `blueprints`, `git`,
 `repo`), and a folder by its names from the top (`Insights/Runs`).
 `--folder <path>` makes each folder of the path that is not there; `--put`
 puts the things after it in the folder `--in` says, or at the top

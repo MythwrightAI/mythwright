@@ -126,6 +126,7 @@ impl Ask {
             name: text("name"),
             scopes: Vec::new(),
             key: self.asker["key"].as_str().map(str::to_string),
+            held_back: Vec::new(),
         }
     }
 
@@ -481,6 +482,7 @@ impl Asks {
                 says: Some(says.clone()),
                 said_by: Some(ask.id.clone()),
                 parts: Some(json!([{ "kind": "change", "project": ask.project, "ask": ask.id }])),
+                agent: None,
             };
             self.studio.channels.inbox.tell(tell).await?;
         }
@@ -596,7 +598,7 @@ impl Asks {
             self.studio.board.change(&ask.record, Changes::of(fields), doing).await?;
         } else if let Checking::Change(checked) = self.studio.records.checked(&ask.record, fields, by).await?
         {
-            self.studio.records.write_also(*checked, &asker, None, Some((more, also))).await?;
+            self.studio.records.write_also(*checked, &asker, None, (more, Some(also))).await?;
         }
         let ask = self.one(id).await?;
         self.told_back(&ask).await?;
@@ -712,7 +714,11 @@ impl Asks {
                 channels.post_speaker(reader, channel, &body, place).await.is_ok()
             }
             (Some(_), Some(_)) => true,
-            _ => false,
+            // Asked by an agent while it answered on a card: said on that card, once.
+            _ => match ask.place["card"].as_str() {
+                Some(card) => self.told_on_card(card, &format!("@{} {sentence}", asker.name)).await,
+                None => false,
+            },
         };
         if !posted {
             let tell = Tell {
@@ -725,10 +731,23 @@ impl Asks {
                 says: Some(sentence),
                 said_by: Some(format!("{}:{}", ask.id, ask.status)),
                 parts: None,
+                agent: None,
             };
             channels.inbox.tell(tell).await?;
         }
         self.owed(ask, None).await
+    }
+
+    /// Says `words` on `card` as the factory, where it has not said them
+    /// there already: whether they are there now.
+    async fn told_on_card(&self, card: &str, words: &str) -> bool {
+        let lines = self.studio.collections.history(card).await.unwrap_or_default();
+        let there = lines.iter().any(|line| {
+            line.topic == studio::records::COMMENTED
+                && line.actor.as_deref() == Some("system")
+                && line.data["body"].as_str() == Some(words)
+        });
+        there || self.studio.records.comment(card, words, false, &Principal::system(), None).await.is_ok()
     }
 
     /// What a start owes: the lines of asks that were kept and not yet

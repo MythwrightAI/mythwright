@@ -220,27 +220,28 @@ impl Adapter for Builtin {
         let assistant = Builtin { studio: self.studio.clone(), fleet: self.fleet.clone() };
         Box::pin(async move {
             let slot_project = turn.env.get(&brand::env_var("PROJECT")).cloned();
-            let in_conversation = turn.prompt.contains("is for you:\n");
+            let in_conversation = turn.kind == "message";
             let understood =
                 assistant.answer(request(&turn.prompt), &turn.principal, slot_project.as_deref()).await;
             // Asked to choose, it cannot judge, so it chooses the option that
             // changes least: it never says "retry" or "continue" on a guess.
             // Only where choosing is all that is asked: work that may end
-            // more than one way is still work, which it cannot do.
-            let asked_to_choose = turn
-                .prompt
-                .rsplit_once("choosing one:\nDECISION: <")
-                .map(|(_, rest)| rest.trim_end().trim_end_matches('>'));
+            // more than one way is still work, which it cannot do. Which
+            // it is, and what it may choose, is said of the turn, whatever
+            // words the factory asks it in.
+            let asked_to_choose =
+                (turn.kind == "consult" && !turn.options.is_empty()).then_some(&turn.options);
             let text = match (understood, asked_to_choose) {
                 (_, Some(options)) => {
-                    let options: Vec<&str> = options.split('|').map(str::trim).collect();
+                    let options: Vec<&str> = options.iter().map(|option| option.trim()).collect();
                     let cautious = ["fail", "stop", "wait", "no", "abort"];
                     let choice = options
                         .iter()
                         .find(|option| cautious.contains(&option.to_lowercase().as_str()))
                         .or(options.last());
                     format!(
-                        "I cannot judge this without a language model, so I am choosing the cautious option.\nDECISION: {}",
+                        "I cannot judge this without a language model, so I am choosing the cautious option.\n{}: {}",
+                        deciding::chosen::DECISION,
                         choice.copied().unwrap_or_default()
                     )
                 }

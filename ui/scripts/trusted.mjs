@@ -26,6 +26,7 @@ import { chromium } from 'playwright-core';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { linesOf, menuOf, openGear } from './gear.mjs';
+import { confirmItsYou } from './confirming.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -44,7 +45,7 @@ await writeFile(join(shop, 'README.md'), '# Shop\n\nA folder that was here befor
 // The daemon and the command line are given homes of their own, so that
 // nothing here reads or writes what a factory already on this machine keeps.
 const as = (dir) => ({ ...process.env, HOME: dir, XDG_CONFIG_HOME: join(dir, 'config'), XDG_DATA_HOME: join(dir, 'share') });
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
   cwd: repo,
   env: as(home),
   stdio: ['ignore', 'pipe', 'inherit'],
@@ -208,6 +209,8 @@ try {
 
   // ── Trusted ─────────────────────────────────────────────────────────────
   await dialog.getByRole('button', { name: 'Trust it', exact: true }).click();
+  // Trusting hands power on: the owner confirms it's them first, and is elevated for the rest (`elevated.mjs`).
+  await confirmItsYou(page, { password: 'correct horse' });
   await dialog.waitFor({ state: 'detached' });
   await page.getByText('Shop is trusted.').waitFor();
   for (const [one, whose] of [[page, "Ada's page"], [second, "Ada's second page"], [theirs, "Nell's page"]]) {

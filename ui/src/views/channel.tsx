@@ -12,16 +12,16 @@ import type { Mentionable } from '../mentions.ts';
 import { phone, touched } from '../phone.ts';
 import { recall, sentHere } from '../recalled.ts';
 import type { Recalling } from '../recalled.ts';
-import { typingIn, typingUnder, workingIn } from '../typing.ts';
-import { Typing, WorkingLine } from './typing.tsx';
+import { sayWriting, sentWriting, writing, writingAs, writingIn } from '../peopletyping.ts';
+import { Typing } from './typing.tsx';
 import { effect, signal } from '@preact/signals';
 import { mayChange } from '../holds.ts';
-import { agents, attempt, channels, contextFront, contextOpen, contextWidth, contextWidthSaid, foldContext, keepContext, keptContext, SAVED_WRITTEN, loadMessages, loadThread, me, messages, speaker, onChannelRemoved, openTab, takeHint, threads, working } from '../store.ts';
+import { agents, attempt, channels, contextFront, contextOpen, contextWidth, contextWidthSaid, foldContext, keepContext, keptContext, SAVED_WRITTEN, loadMessages, loadThread, me, messages, speaker, onChannelRemoved, openTab, projects, takeHint, threads, working } from '../store.ts';
 import { Empty, Prose } from '../ui.tsx';
-import { WordsOf } from './pathlink.tsx';
+import { SaidIn, WordsOf } from './pathlink.tsx';
 import { Formatting, use, write } from './formatting.tsx';
 import { actorKind, agentState, classes, initials, when } from '../util.ts';
-import { Asking } from './asking.tsx';
+import { AgentsPill } from './agentspill.tsx';
 import { AddChannelMember, Participants } from './participants.tsx';
 import { Context } from './context.tsx';
 import { useSlid } from './toolsslide.ts';
@@ -38,9 +38,12 @@ import { useKept, useKeptRef } from './returned.tsx';
 import { earlierSaid, folded, toggled } from '../folded.ts';
 import { standsBy, useKeptSizes } from '../inview.ts';
 import { Attaching, Clip, pasted } from './attaching.tsx';
+import { Receipts } from './receipt.tsx';
 import { DiscussionHead, DiscussSend, MarkTag } from './discussing.tsx';
 import { Attached } from './attached.tsx';
+import { aboutShown, sameAbout } from '../fleetchannel.ts';
 import { Offered } from './offered.tsx';
+import { TurnsUnder } from './turnsunder.tsx';
 
 /** The thread open beside each channel, by the id of the message it is under. Kept, so that it is open again when the page is read again. */
 const openThread = signal<Record<string, string>>(threadsOf(keptContext('threads')));
@@ -401,7 +404,15 @@ function Thread(props: { channel: string; root: Message; members: Member[] }) {
       </div>
       {/* Who is writing in the thread: a line of its own over its box, which is the thread's whole width, beginning where
           what is written does, whose room is there whether or not anybody is. */}
-      {!archivedHere && <Typing names={typingUnder(working.value, channel, root.id)} edge />}
+      {!archivedHere && <Typing names={writingIn(writing.value, channel, root.id)} edge />}
+      {!archivedHere && (
+        <TurnsUnder
+          typingSays
+          thread={`thread:${root.id}`}
+          last={[root, ...(said ?? [])].findLast((one) => one.author.startsWith('user:'))?.body ?? null}
+          again={(words) => attempt(() => api.post(channel, words, root.id))}
+        />
+      )}
       {archivedHere ? (
         <ArchivedLine channel={archivedHere} />
       ) : (
@@ -444,7 +455,11 @@ function MessageRow(props: { message: Message; follows?: Message; flash: boolean
   const author = { actor: message.author, name: message.author_name };
   // Consecutive messages from one author within five minutes read as one,
   // unless a different model wrote the second, as each is said.
-  const continued = follows && follows.author === message.author && message.created - follows.created < 300_000 && said(follows) === model;
+  const continued =
+    follows && follows.author === message.author && message.created - follows.created < 300_000 && said(follows) === model && sameAbout(follows, message);
+  // Of which project, where the channel is not that project's own (`fleetchannel.ts`).
+  const channelProject = channels.value.find((one) => one.id === message.channel)?.project ?? null;
+  const about = aboutShown(message, channelProject, (id) => projects.value.find((one) => one.id === id)?.name);
   // What can be done with the message, shown while it is pointed at. One
   // that has replies already has the way into its thread: their count.
   const threads = onThread && replies === 0;
@@ -511,6 +526,11 @@ function MessageRow(props: { message: Message; follows?: Message; flash: boolean
               </span>
             )}
             {kind === 'bot' && <span class="when">bot</span>}
+            {about && (
+              <span class="when about-project" title={`Of the project ${about}`}>
+                {about}
+              </span>
+            )}
             <span class="when">{when(message.created)}</span>
             {/* After who said it and when, on their line: further along under a long name than a short one. */}
             {actions}
@@ -520,12 +540,15 @@ function MessageRow(props: { message: Message; follows?: Message; flash: boolean
         {message.body && (
           <div class="body">
             {/* A file named in it is of the channel's project, where it is one's. */}
-            <WordsOf.Provider value={channels.value.find((one) => one.id === message.channel)?.project ?? null}>
-              <Prose text={message.body} />
+            <WordsOf.Provider value={channelProject}>
+              <SaidIn.Provider value={message.channel}>
+                <Prose text={message.body} />
+              </SaidIn.Provider>
             </WordsOf.Provider>
           </div>
         )}
         {(message.attachments?.length ?? 0) > 0 && <Attached attachments={message.attachments!} channel={message.channel} />}
+        <Receipts message={message.id} />
         {/* One that keeps more than it says (the whole of an error) says so where it can be seen without pointing. */}
         {more && (
           <button class="ghost link said-more" aria-expanded={opened} onClick={() => setOpened(!opened)}>
@@ -581,6 +604,7 @@ interface ComposerProps {
 
 function Composer({ channel, thread, members, hint, ask, say, wide, onWide }: ComposerProps) {
   const kept = thread ? `${channel}/${thread}` : channel;
+  writingAs(me.value?.actor ?? null);
   const [text, setText] = useState(() => written.get(kept)?.text ?? '');
   // The mention being typed, if the caret is in one, and which choice is marked.
   const [at, setAt] = useState<{ from: number; typed: string } | null>(null);
@@ -698,6 +722,7 @@ function Composer({ channel, thread, members, hint, ask, say, wide, onWide }: Co
     // With something attached a message need say nothing; while something is still arriving it waits.
     if ((!body && attached.length === 0) || arriving > 0) return;
     const with_ = attached;
+    sentWriting(channel, thread ?? null);
     setText('');
     setAttached([]);
     setNote(null);
@@ -757,7 +782,7 @@ function Composer({ channel, thread, members, hint, ask, say, wide, onWide }: Co
                   onMouseEnter={() => setMarked(index)}
                 >
                   <span class={classes('glyph', one.kind)}>{KIND_GLYPH[one.kind]}</span>
-                  {/* What is said of them is under the name and whole, as it is where the @ button lists who can be asked. */}
+                  {/* What is said of them is under the name and whole, as it is where the pill of the agents lists who can be asked. */}
                   <span class="asked-words">
                     <strong class="asked-name">@{one.handle}</strong>
                     <span class="asked-under">
@@ -808,14 +833,16 @@ function Composer({ channel, thread, members, hint, ask, say, wide, onWide }: Co
             event.currentTarget.value = '';
           }}
         />
-        {/* Who is writing in the channel just now: a small line at the top of the box, over its tools, beginning where
-            what is written does, under the channel and in the panel beside it alike. Its room is there whether or not
-            anybody is, so nothing above or below it moves as it comes and goes; while somebody is, three dots move
-            before its words. Whoever is writing in a thread is said in the thread's line and not here (`typingIn`),
-            which is over the thread's box (in the thread's view, above). Who is at work for the channel and not writing
-            in it lies over the right of that line's room, taking none. */}
-        {!thread && !wide && <WorkingLine at={workingIn(working.value, channel)} />}
-        {!thread && <Typing names={typingIn(working.value, channel)} />}
+        {/* Which people are writing in the channel just now: a small line at the top of the box, over its tools, its room
+            there whether or not anybody is, so nothing moves as it comes and goes. Beside it, the pill of the channel's
+            agents, which says how many there are and how many are at work, and opens to each (`agentspill.tsx`). An
+            agent is never said to be typing. Whoever writes in a thread is said in the thread's line, above. */}
+        {!thread && (
+          <div class="composer-status">
+            <Typing names={writingIn(writing.value, channel)} />
+            <AgentsPill those={mentionable(others).filter((one) => one.kind === 'agent' || one.kind === 'bot')} onAsk={name} />
+          </div>
+        )}
         <textarea
           ref={box}
           rows={1}
@@ -829,6 +856,8 @@ function Composer({ channel, thread, members, hint, ask, say, wide, onWide }: Co
             setText(area.value);
             fit(area);
             look(area);
+            // Said to everybody else here while there is something written and not sent.
+            if (area.value.trim()) sayWriting(channel, thread ?? null);
           }}
           onClick={(event) => look(event.currentTarget)}
           onKeyUp={(event) => {
@@ -925,8 +954,6 @@ function Composer({ channel, thread, members, hint, ask, say, wide, onWide }: Co
         <button class="ghost icon attach" aria-label="Attach a file" data-tip="Attach a picture, a document, anything. Files can also be dropped here or pasted." onClick={() => picker.current?.click()}>
           <Clip />
         </button>
-        {/* Who can be asked here, behind one button: the agents and the bots. */}
-        <Asking those={mentionable(others).filter((one) => one.kind === 'agent' || one.kind === 'bot')} onAsk={name} />
         <Formatting area={box} />
         {/* Sending is the last of them, after a rule: beside the other tools, not off by itself at the far edge. */}
         <span class="format-rule" />
@@ -939,10 +966,7 @@ function Composer({ channel, thread, members, hint, ask, say, wide, onWide }: Co
             aria-pressed={!!wide}
             onClick={onWide}
           >
-            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M7 3.5H3.5v9h9V9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
-              <path d="M9.5 3.5h3V6.5M12.5 3.5 8 8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
+            {signs.openOut()}
           </button>
         )}
         {/* Beside Send, while what is written names two or more of the agents who talk things over here. */}

@@ -1,0 +1,159 @@
+# Grok Build (xAI's `grok` command line) as an agent.
+#
+# Nothing in the application knows this program. Everything about it is in
+# this file: how a turn is started and how what it prints is read.
+#
+# WRITTEN FROM THE DOCUMENTATION ON 2026-12-01, AND NOT YET RUN AGAINST THE
+# REAL PROGRAM: from the user guide in its makers' repository
+# (github.com/xai-org/grok-build, `crates/codegen/xai-grok-pager/docs/
+# user-guide/`: headless mode, authentication, permissions and safety,
+# project rules, sessions, custom models, configuration reference), its
+# pages at docs.grok.com/build, and its installer (https://x.ai/cli/install.sh).
+# The README beside this file says which fact came from where. Each guess
+# below says so. To be checked by installing the program, signing it in,
+# and asking an agent on it something in a channel.
+extension: grok
+title: Grok Build
+description: Agents that run on xAI's Grok Build command line, signed in as whoever runs the daemon or with a key the factory holds.
+
+install: Install Grok Build as its makers say (curl -fsSL https://x.ai/cli/install.sh | bash), then run `grok` once to sign in in a browser, or `grok login --device-auth` where there is none.
+
+agent:
+  program: grok
+
+  # How one turn is started. `turn` is what the slot asks for.
+  args:
+    # `-p` is its mode for one request, and it takes what it is asked as
+    # that argument: it says it does not read standard input into the
+    # prompt. Its lines are the ones its documentation calls
+    # `streaming-messages-json`, the same shape as another program's
+    # stream, whose last line holds the whole answer (the plainer
+    # `streaming-json` gives the answer only in pieces). It looks for a
+    # newer version of itself as it starts, and is told not to: a turn is
+    # no time to change the program, and behind a wall it could not.
+    - ["-p", "${ turn.prompt }", "--output-format", "streaming-messages-json", "--no-auto-update"]
+    # What it is told of itself: its own place for rules added to what it
+    # is told, said again on each turn.
+    - ["--rules", "${ turn.system }"]
+    # Held to looking, or to changing files: a call nobody approved ahead is
+    # refused rather than asked about (`dontAsk`), so a turn with nobody to
+    # ask never waits. What it may do without asking besides its own
+    # looking is then said rule by rule: changes to files where `edit`, the
+    # factory's own command, and the web where the slot says it may. Its
+    # rules are matched as patterns, and a command made of several must
+    # match in each part. Written from its documentation and NOT tried: a
+    # rule it does not read as written allows nothing, so a mistake here
+    # gives the agent less, never more.
+    - when: ${ turn.permission != "full" }
+      args: ["--permission-mode", "dontAsk"]
+    - when: ${ turn.permission == "edit" }
+      args: ["--allow", "Edit(**)"]
+    - when: ${ turn.permission != "full" && turn.cli_path != null }
+      args: ["--allow", "Bash(${ turn.cli } *)", "--allow", "Bash(${ turn.cli_path } *)"]
+    - when: ${ turn.permission != "full" && turn.web == true }
+      args: ["--allow", "WebSearch", "--allow", "WebFetch"]
+    # Every call approved; its own deny rules and an administrator's still
+    # hold, as its documentation says.
+    - when: ${ turn.permission == "full" }
+      args: ["--always-approve"]
+    - when: ${ turn.model != null }
+      args: ["--model", "${ turn.model }"]
+    # A conversation is kept under the folder it was held in; carried on by
+    # its id. Whether one id is found from another folder is not known here
+    # for certain.
+    - when: ${ turn.session != null }
+      args: ["--resume", "${ turn.session }"]
+
+  # What it prints: one JSON value a line, each called `event` here.
+  output:
+    - when: ${ event.session_id != null }
+      session: ${ event.session_id }
+    # It says which model it is using as it starts.
+    - when: ${ event.type == "system" && event.model != null }
+      model: ${ event.model }
+    # Text as it is written, and the name of each tool as it is reached for.
+    - when: ${ event.type == "assistant" }
+      each: ${ event.message.content }
+      show: '${ item.type == "text" ? item.text : null }'
+    - when: ${ event.type == "assistant" }
+      each: ${ event.message.content }
+      show: '${ item.type == "tool_use" ? "[" + item.name + "]" : null }'
+    # Its plan, the whole list, where it says one (`plan`, its `entries`).
+    # Its documentation names the line in another of its ways of printing
+    # and says its fields are those of the Agent Client Protocol's plan
+    # (`content`, `status`), and shows none: written from that and NOT
+    # tried against the program. Where it says none, none is read.
+    - when: ${ event.type == "plan" }
+      plan:
+        tasks: ${ event.entries }
+        words: ${ task.content }
+        state: '${ task.status == "completed" ? "done" : task.status == "in_progress" ? "doing" : "pending" }'
+    # Its last line says how the turn ended, the whole answer, and what it
+    # used. Its cost is left out where it cannot say all of it.
+    - when: ${ event.type == "result" }
+      reply: ${ event.result ?? "" }
+      cost_usd: ${ event.total_cost_usd }
+      input_tokens: ${ (event.usage.input_tokens ?? 0) + (event.usage.cache_read_input_tokens ?? 0) + (event.usage.cache_creation_input_tokens ?? 0) }
+      output_tokens: ${ event.usage.output_tokens }
+      failed: ${ event.is_error == true }
+      # A turn that failed lists why (`errors`); what each says is not
+      # shown in what was read, and is said as it comes.
+      error: '${ len(event.errors ?? []) > 0 ? join(event.errors, "; ") : (event.result ?? event.subtype) }'
+    # What it prints where it could not begin at all.
+    - when: ${ event.type == "error" }
+      failed: true
+      error: ${ event.message }
+
+  # How it is handed a sign-in the factory holds, for an agent that is told
+  # to draw one. Written from its documentation and NOT tried against the
+  # program.
+  signin:
+    # A key for xAI's API. A sign-in it keeps itself is used before a key,
+    # so with a key it is given a home of the slot's own, where it keeps
+    # none.
+    key: XAI_API_KEY
+    # The folder it keeps everything in, its sign-in among it.
+    folder: GROK_HOME
+    home: GROK_HOME
+    # Another way it would be told who it acts as.
+    without: [GROK_AUTH_PROVIDER_COMMAND]
+    # It has no long-lived token of a subscription to be handed, so there
+    # is no `token`. `limit` is left out: what it prints at a limit is not
+    # known here.
+
+  # What its program must be shown behind a wall, besides what any is. It
+  # is one file, so nothing is beside it (its installer keeps it under
+  # `.grok/downloads`, and the program file is shown wherever it is).
+  #
+  # In the home of whoever runs it, it keeps everything in `.grok` (or
+  # `GROK_HOME`): its sign-in, `.grok/auth.json`, and what it is set up
+  # with, `.grok/config.toml`. An agent that signs in as whoever runs the
+  # daemon is shown those two, where they are, in each home of its own,
+  # and the rest of what the program keeps (its sessions, its rules, what
+  # it unpacks of itself) is that home's own. Written from its
+  # documentation (2026-12-01); it has not been tried with the program in a
+  # home laid out so. It renews its sign-in itself, writing
+  # `.grok/auth.json`: if it writes another file in its place, it cannot
+  # from behind the wall, and its turns fail as not signed in until whoever
+  # runs the daemon renews it by running the program themselves. One handed
+  # a key the factory holds keeps no sign-in in a file, and is not so.
+  #
+  # It says no `instructions`: what an agent is and how it stands is handed
+  # to it with each turn (`--rules`). It also reads the project's own
+  # (`AGENTS.md`, `CLAUDE.md`, `.grok/rules`, and others), which are the
+  # project's to write, and, in a home that has them, rules kept for other
+  # programs (`.claude/rules`, `.cursor/rules`): behind a wall an agent's
+  # home has none.
+  wall:
+    keeps: [".grok"]
+    signin: [".grok/auth.json", ".grok/config.toml"]
+
+  # It lists its models (`grok models`), but in what was read without
+  # saying what it prints, and the factory asks a program for them as
+  # JSON. These are the two its documentation names, the first being what a
+  # new conversation uses when nothing else is said; any other is typed by
+  # hand. To be asked of the program once what it prints is known.
+  models:
+    list:
+      - { id: grok-4.5, label: Grok 4.5, default: true }
+      - { id: grok-4.6, label: Grok 4.6 }

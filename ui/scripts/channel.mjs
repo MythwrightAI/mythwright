@@ -15,9 +15,10 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { blueprint, loaded } from './behaved.mjs';
-import { toolsAtRest, sideSettled } from './drawer.mjs';
+import { toolsAtRest } from './drawer.mjs';
 import { attaching } from './attaching.mjs';
 import { participants } from './participants.mjs';
+import { side, sideFolds } from './sidefolds.mjs';
 import { failedRun } from './failedrun.mjs';
 import { topic } from './topic.mjs';
 import { updates } from './updates.mjs';
@@ -25,12 +26,6 @@ import { addLine, addingDialog, openAdding } from './adding.mjs';
 import { endsWithThis } from './ends.mjs';
 import { sized } from './looked.ts';
 import { saysWhere } from './where.ts';
-
-/** Turns the side panel to a view on the rail, unless it is showing already. */
-async function side(page, name) {
-  const button = page.getByRole('button', { name, exact: true });
-  if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
-}
 
 const run = promisify(execFile);
 const out = resolve(process.argv[2] ?? 'shots');
@@ -42,7 +37,7 @@ const home = join(out, 'channel-home');
 await mkdir(out, { recursive: true });
 for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
 await mkdir(home, { recursive: true });
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
   cwd: repo,
   stdio: ['ignore', 'pipe', 'inherit'],
 });
@@ -80,17 +75,21 @@ try {
   await page.getByLabel('Name').fill('general');
   await page.getByRole('button', { name: 'Create', exact: true }).click();
   await page.getByRole('heading', { name: '# general' }).waitFor();
-  // Who can be asked is behind one button among the composer's tools: the list it opens, and the list put away again.
-  const asking = page.locator('.channel > .split .asking-button');
-  const askable = page.getByRole('menu', { name: 'Agents and bots in this channel' });
+  // The pill of the channel's agents over the box opens the list of those of them at work; who can be asked is offered
+  // where an @ is typed in the box.
+  const asking = page.locator('.channel > .split .agents-pill');
+  const askable = page.getByRole('dialog', { name: 'Agents of this channel at work' });
   const counted = (count) => page.getByRole('button', { name: new RegExp(`${count} participants$`) });
-  const badges = async () => {
-    await asking.click();
-    await askable.waitFor();
-    const names = await askable.getByRole('menuitem').locator('strong').allTextContents();
-    // Put away by the button that opened it. Escape does it too, a moment after the list is drawn: sooner than that is a script, not a person.
-    await asking.click();
-    await askable.waitFor({ state: 'detached' });
+  const message = page.getByLabel('Message');
+  const offeredNames = async () => {
+    await message.click();
+    await page.keyboard.type('@');
+    const offered = page.locator('.mentions.offered[aria-label="Mention"]');
+    await offered.waitFor();
+    const names = await offered.locator('.asked-name').allTextContents();
+    await page.keyboard.press('Escape');
+    await offered.waitFor({ state: 'detached' });
+    await message.fill('');
     return names;
   };
   // One line at the foot of who is in the channel, one dialog, and who it is chosen at its head: an agent, a person or a
@@ -134,20 +133,33 @@ try {
   await page.screenshot({ path: `${out}/channel-3-bot.png` });
   await adding.getByRole('button', { name: 'Add bot', exact: true }).click();
   await counted(3).waitFor();
-  // Behind the @ among the composer's tools are those that can be asked:
-  // the agent and the bot, by the names they are asked by, and not the
-  // person; and the factory's own bot, which can be written to in any
-  // channel and is of it from the first thing said to it there. Everyone
-  // in the channel is counted in its head, behind a few faces, and listed
-  // when that is pressed.
-  expect(`the agent and the bots to be who can be asked, and not the person, got ${await badges()}`, (await badges()).join() === 'builder,parrot,conductor');
-  expect('no mark on the button while none of them is at work', (await page.locator('.asking-mark').count()) === 0);
-  // Beside an agent's name is how it stands just now; a bot has no turns to be in the middle of.
+  // Behind an @ typed in the box are those that can be asked: the agent
+  // and the bot, by the names they are asked by, and not the person; and
+  // the factory's own bot, which can be written to in any channel and is
+  // of it from the first thing said to it there. Everyone in the channel
+  // is counted in its head, behind a few faces, and listed when that is
+  // pressed.
+  expect(`the agent and the bots to be who can be asked, and not the person, got ${await offeredNames()}`, (await offeredNames()).join() === '@builder,@parrot,@conductor');
+  expect('no mark on the pill while none of them is at work', (await page.locator('.agents-pill.busy').count()) === 0);
+  expect(`the pill to count the one agent, got "${await asking.innerText()}"`, (await asking.innerText()).trim() === '1 agent');
+  // The pill's list is of those at work: none is, and it says so, with the way to everybody in the channel, which has
+  // the keyboard as the list opens.
   await asking.click();
   await askable.waitFor();
-  const standing = askable.getByRole('menuitem', { name: /builder/ }).getByRole('img');
-  expect(`the agent to be said to be idle, got "${await standing.getAttribute('aria-label')}"`, (await standing.getAttribute('aria-label')) === 'idle');
+  expect(`no line for an idle agent nor for a bot, got ${await askable.locator('.agents-line').count()}`, (await askable.locator('.agents-line').count()) === 0);
+  const none = askable.locator('.agents-none');
+  expect(`the list to say none of them is at work, got "${await none.innerText()}"`, (await none.innerText()).replace(/\s+/g, ' ').trim() === 'None of them is at work. Everyone in the channel');
+  const everyoneLink = askable.getByRole('button', { name: 'Everyone in the channel', exact: true });
+  await page.waitForFunction(() => document.activeElement?.classList.contains('agents-everyone') ?? false, null, { timeout: 5000 }).catch(() => undefined);
+  expect('the keyboard to be on Everyone in the channel', await everyoneLink.evaluate((one) => document.activeElement === one));
   expect('the list to open over the button, moving nothing', (await askable.boundingBox()).y + (await askable.boundingBox()).height <= (await asking.boundingBox()).y);
+  await page.screenshot({ path: `${out}/channel-3-none-at-work.png` });
+  await page.keyboard.press('Escape');
+  await askable.waitFor({ state: 'detached' });
+  expect('Escape to put the list away, back on the pill', (await askable.count()) === 0 && (await asking.evaluate((one) => document.activeElement === one)));
+  // Beside an agent's name over the box is how it stands just now; a bot has no turns to be in the middle of.
+  const standing = page.locator('.channel > .split .members .badge.agent', { hasText: 'builder' }).locator('.standing');
+  expect(`the agent to be said to be idle, got "${await standing.getAttribute('aria-label')}"`, (await standing.getAttribute('aria-label')) === 'idle');
   // Yellow as the theme has it: the colour of a piece of work.
   const yellow = await page.evaluate(() => {
     const probe = document.body.appendChild(document.createElement('i'));
@@ -158,11 +170,22 @@ try {
   });
   const colour = await standing.evaluate((mark) => getComputedStyle(mark).backgroundColor);
   expect(`an idle agent's mark to be the theme's yellow (${yellow}), and it is ${colour}`, colour === yellow && /^rgb\((2[0-9]{2}), (1[4-9][0-9]|2[0-9]{2}), /.test(colour));
-  expect('no such mark on a bot', (await askable.getByRole('menuitem', { name: /parrot/ }).getByRole('img').count()) === 0);
+  expect('no such mark on a bot', (await page.locator('.channel > .split .members .badge.bot', { hasText: 'Parrot' }).locator('.standing').count()) === 0);
   await page.screenshot({ path: `${out}/channel-3-asking.png` });
-  await page.keyboard.press('Escape');
+  // Its link opens everybody in the channel, beside it.
+  await asking.click();
+  await everyoneLink.click();
   await askable.waitFor({ state: 'detached' });
-  expect('Escape to put the list away', (await askable.count()) === 0);
+  const beside = page.getByRole('complementary', { name: 'Tools' });
+  await beside.waitFor();
+  await toolsAtRest(page).waitFor();
+  const everybodyListed = (await beside.locator('.context-member .context-name').allInnerTexts()).map((one) => one.trim());
+  expect(`Everyone in the channel to open the list of everybody in it beside it, and not one of them, got ${everybodyListed.join()}`, (await beside.getByRole('tab', { name: /^Channel\b/ }).getAttribute('aria-selected')) === 'true' && (await beside.locator('.context-crumbs').count()) === 0 && ['builder', 'Parrot'].every((one) => everybodyListed.includes(one)));
+  await page.screenshot({ path: `${out}/channel-3-everyone.png` });
+  // Left as the panel is first opened, on its first tab, for what is held of it further on.
+  await beside.getByRole('tab', { name: /^Media/ }).click();
+  await page.getByRole('button', { name: 'Collapse the tools panel' }).click();
+  await beside.waitFor({ state: 'detached' });
   const everyone = page.getByRole('button', { name: /participants?$/ });
   expect(`the head to say how many are in the channel, got "${await everyone.innerText()}"`, (await everyone.innerText()).replace(/\s+/g, ' ').trim().endsWith('3 participants'));
   expect('a face for each of them, the person first', (await everyone.locator('.face').allTextContents()).join() === 'AD,BU,PA');
@@ -343,53 +366,8 @@ try {
   await card.waitFor({ state: 'detached' });
 
   // ---- the side panel folds away -------------------------------------------
-  // A button at the panel's head, across from what it is called, folds it
-  // away for room. What brings it back, showing what it showed, is then
-  // where the tabs begin, and not on the rail.
-  const fold = page.getByRole('button', { name: 'Collapse the side panel' });
-  const head = await page.locator('.sidebar .brand').boundingBox();
-  const folds = await fold.boundingBox();
-  expect(
-    `the button that folds the panel to be at the right of its head, got ${JSON.stringify(folds)} in ${JSON.stringify(head)}`,
-    folds.y >= head.y && folds.y + folds.height <= head.y + head.height && folds.x + folds.width > head.x + head.width - 24,
-  );
-  expect('no such button on the rail', (await page.locator('.rail').getByRole('button', { name: /the side panel/ }).count()) === 0);
-  await fold.click();
-  await sideSettled(page);
-  expect('the side panel to be gone', (await page.locator('.sidebar').count()) === 0);
-  const unfold = page.getByRole('button', { name: 'Expand the side panel' });
-  const firstTab = await page.getByRole('tab').first().boundingBox();
-  const unfolds = await unfold.boundingBox();
-  expect(
-    `what brings it back to be before the first tab, in its row, got ${JSON.stringify(unfolds)} before ${JSON.stringify(firstTab)}`,
-    Math.abs(unfolds.x + unfolds.width - firstTab.x) < 2 && Math.abs(unfolds.y - firstTab.y) < 2 && Math.abs(unfolds.height - firstTab.height) < 2,
-  );
-  await page.screenshot({ path: `${out}/channel-7-folded.png` });
-  await unfold.click();
-  await sideSettled(page);
-  await page.getByRole('navigation', { name: 'Channels' }).waitFor();
-  await side(page, 'Resources');
-  await page.getByRole('button', { name: 'Collapse the side panel' }).click();
-  await sideSettled(page);
-  await page.getByRole('button', { name: 'Expand the side panel' }).click();
-  await sideSettled(page);
-  await page.getByRole('navigation', { name: 'Resources' }).waitFor();
-  await side(page, 'Channels');
-  // The same from the keyboard; and the keys there are, are listed on asking.
-  await page.keyboard.press('Control+Backslash');
-  expect('Ctrl and backslash to fold the side panel away', (await page.locator('.sidebar').count()) === 0);
-  await page.keyboard.press('Control+Backslash');
-  await sideSettled(page);
-  await page.getByRole('navigation', { name: 'Channels' }).waitFor();
-  await page.keyboard.press('Control+Shift+Slash');
-  const keys = page.getByRole('dialog');
-  await keys.getByText('Keyboard shortcuts').first().waitFor();
-  const shortcuts = (await keys.locator('.shortcut').allInnerTexts()).map((one) => one.replace(/\s+/g, ' ').trim());
-  expect(`the shortcuts to be listed with their keys, got ${shortcuts.slice(0, 4).join(' | ')}`, shortcuts.includes('Search everything Ctrl K') && shortcuts.includes('Keyboard shortcuts Ctrl Shift /') && shortcuts.includes('Collapse or expand the side panel Ctrl \\'));
-  await page.screenshot({ path: `${out}/channel-8-shortcuts.png` });
-  await page.waitForTimeout(200);
-  await page.keyboard.press('Escape');
-  await keys.waitFor({ state: 'detached' });
+  // By the button at its head and by the keyboard, and the keys listed on asking (`sidefolds.mjs`).
+  await sideFolds({ page, out, expect });
 
   // ---- attaching -----------------------------------------------------------
   // What goes with a message, waiting over the box and outside it, and what a paste brings (`attaching.mjs`).
@@ -490,15 +468,16 @@ try {
     // Choosing one of those behind the @ begins asking it: its name is put
     // where the caret is, and the caret is left after it to go on writing.
     const ask = composer.getByLabel('Message');
+    const offered = page.locator('.mentions.offered[aria-label="Mention"]');
     await ask.fill('');
-    await asking.click();
-    await askable.getByRole('menuitem', { name: /reviewer/ }).click();
+    await ask.click();
+    await page.keyboard.type('@');
+    await offered.getByRole('option', { name: /@reviewer/ }).click();
     expect(`choosing an agent to put its name in the box, got "${await ask.inputValue()}"`, (await ask.inputValue()) === '@reviewer ');
     expect('the caret to be in the box after it', await ask.evaluate((area) => document.activeElement === area));
-    expect('the list to be put away by the choice', (await askable.count()) === 0);
-    await page.keyboard.type('and');
-    await asking.click();
-    await askable.getByRole('menuitem', { name: /parrot/ }).click();
+    expect('the list to be put away by the choice', (await offered.count()) === 0);
+    await page.keyboard.type('and @');
+    await offered.getByRole('option', { name: /@parrot/ }).click();
     expect(`the next one to go after what was written, got "${await ask.inputValue()}"`, (await ask.inputValue()) === '@reviewer and @parrot ');
 
     // The tools under the box put their marks round what is selected, and
@@ -571,13 +550,28 @@ try {
     expect(`the channel to list who is in it by kind, got ${within.join(' | ')}`, within.join('|') === '· Ada you|builder|reviewer|◇ Parrot');
     const stands = await panel.locator('.nav-who.agent', { hasText: 'builder' }).getByRole('img').getAttribute('aria-label');
     expect(`an agent under its channel to say how it stands, got "${stands}"`, stands === 'idle');
+    // Pointed at in the side panel, who it is stands beside the panel, level with its line, covering none of the panel.
+    const named = panel.locator('.nav-who.agent', { hasText: 'builder' });
+    await named.hover();
+    const besideCard = page.locator('.who-card');
+    await besideCard.waitFor();
+    const [cardBox, sideBox, lineBox] = [await besideCard.boundingBox(), await panel.boundingBox(), await named.boundingBox()];
+    expect(`the card beside the side panel, at ${cardBox.x} with the panel ending at ${sideBox.x + sideBox.width}`, cardBox.x >= sideBox.x + sideBox.width);
+    expect(`the card level with its line, at ${cardBox.y} with the line at ${lineBox.y}`, Math.abs(cardBox.y - lineBox.y) <= 6);
+    await page.screenshot({ path: `${out}/channel-14-beside.png` });
+    // The pointer crossing the rest of the panel to reach it keeps it.
+    await page.mouse.move(sideBox.x + sideBox.width - 4, lineBox.y + lineBox.height / 2, { steps: 4 });
+    await page.mouse.move(cardBox.x + 20, cardBox.y + 20, { steps: 4 });
+    expect('the card kept while the pointer crosses to it', (await besideCard.count()) === 1);
+    await page.mouse.move(sideBox.x + sideBox.width + 400, 5);
+    await besideCard.waitFor({ state: 'detached' });
     await page.screenshot({ path: `${out}/channel-14-tree.png` });
 
     // Alt and a number show a view of the rail; pressed again it stays.
     await page.locator('.view-head h1').first().click();
-    await page.keyboard.press('Alt+2');
+    await page.keyboard.press('Alt+3');
     await page.getByRole('navigation', { name: 'Resources' }).waitFor();
-    await page.keyboard.press('Alt+2');
+    await page.keyboard.press('Alt+3');
     expect('the same key again to leave the view showing', (await page.getByRole('navigation', { name: 'Resources' }).count()) === 1);
     await page.keyboard.press('Alt+1');
     await page.getByRole('navigation', { name: 'Channels' }).waitFor();
@@ -636,7 +630,9 @@ try {
       const one = await panel.getByRole('tab', { name }).boundingBox();
       return one.x >= rowOf.x - 0.5 && one.x + one.width <= rowOf.x + rowOf.width + 0.5;
     };
-    expect(`no way to add a tab while every tab there is is one, and the row of tabs to end inside a panel that ends at ${rimOf.x + rimOf.width}; the row ends at ${rowOf.x + rowOf.width}`, (await panel.getByRole('button', { name: 'Add a tab' }).count()) === 0 && rowOf.x + rowOf.width <= rimOf.x + rimOf.width + 0.5);
+    // The + is there with every one of the panel's own tabs: any page of the factory is pinned from it (`pinned.mjs`).
+    const plusOf = await panel.getByRole('button', { name: 'Add a tab' }).boundingBox();
+    expect(`the + to add a tab while every one of the panel's own is one, and the row of tabs and the + to end inside a panel that ends at ${rimOf.x + rimOf.width}; the row ends at ${rowOf.x + rowOf.width}`, plusOf && plusOf.x + plusOf.width <= rimOf.x + rimOf.width + 0.5 && rowOf.x + rowOf.width <= rimOf.x + rimOf.width + 0.5);
     expect('the tab showing to be in sight as the panel starts', await inSight('Media'));
     await page.mouse.move(rowOf.x + 20, rowOf.y + rowOf.height / 2);
     await page.mouse.wheel(0, 600);
@@ -692,7 +688,7 @@ try {
     await panel.getByRole('button', { name: 'Remove the Channel tab' }).click();
     expect(`the tab to be gone, got ${await tabs()}`, (await tabs()).join() === 'Media,Board,Docs');
     await panel.getByRole('button', { name: 'Add a tab' }).click();
-    await panel.getByRole('menuitem', { name: /^Channel(?! members)/ }).click();
+    await panel.getByRole('dialog', { name: 'Add a tab' }).getByRole('option', { name: /^Channel(?! members)/ }).click();
     expect(`the new tab to be there and showing, got ${await tabs()}`, (await tabs()).join() === 'Media,Board,Docs,Channel' && (await panel.getByRole('tab', { name: /^Channel\b/ }).getAttribute('aria-selected')) === 'true');
     // Who is in the channel is a list of plain rows: nobody has a card shown
     // over the list while they are pointed at, which is for where they are

@@ -20,7 +20,13 @@ pub fn write(fields: &[String], record: &Record) -> String {
     }
     text.push_str(&format!("position: {}\n", record.position));
     text.push_str(&format!("created_by: {}\n", json!(record.created_by)));
-    text.push_str(&format!("created: {}\nupdated: {}\n---\n", record.created, record.updated));
+    text.push_str(&format!("created: {}\nupdated: {}\n", record.created, record.updated));
+    // When it was last edited and by whom, which a file keeps as the database does.
+    text.push_str(&format!("edited: {}\n", record.edited));
+    if let Some(by) = &record.edited_by {
+        text.push_str(&format!("edited_by: {}\n", json!(by)));
+    }
+    text.push_str("---\n");
     let text_of = |name: &str| record.data.get(name).and_then(Value::as_str).unwrap_or_default();
     if has("title") {
         text.push_str(&format!("# {}\n", text_of("title")));
@@ -80,5 +86,7 @@ pub fn read(project: &str, collection: &str, fields: &[String], number: i64, tex
         created_by: kept.get("created_by").and_then(Value::as_str).unwrap_or("system").to_string(),
         created: number_of("created"),
         updated: number_of("updated"),
+        edited: kept.get("edited").and_then(Value::as_i64).unwrap_or_else(|| number_of("updated")),
+        edited_by: kept.get("edited_by").and_then(Value::as_str).map(str::to_string),
     }
 }

@@ -18,7 +18,7 @@
 .grid .width-edge { position: absolute; z-index: 2; top: 0; right: 0; bottom: 0; width: 6px; cursor: col-resize; touch-action: none; }
 .grid .width-edge::after { content: ""; position: absolute; top: 6px; bottom: 6px; right: 2px; width: 2px; border-radius: calc(1px * var(--round)); background: transparent; transition: background 0.12s; }
 .grid th:hover > .width-edge::after, .grid .width-edge:focus-visible::after { background: var(--line-strong); }
-.grid .width-edge:hover::after, .grid .width-edge.held::after { background: var(--accent); }
+.grid .width-edge:hover::after, .grid .width-edge.held::after { background: var(--dim); }
 .grid .width-edge:focus-visible { outline: none; }
 
 @media (hover: none) {

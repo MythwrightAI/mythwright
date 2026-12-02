@@ -100,6 +100,12 @@ pub struct Decision {
     /// "factor", "max_backoff" }`, as a text's `retry`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub retry: Option<Value>,
+    /// How many times at most what is done as its step fails (`on_fail`,
+    /// `on_timeout`) may send it back for another go with `retry`: two,
+    /// where it says nothing. A behaviour hands it from a setting of its
+    /// own where people are to change it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recoveries: Option<u64>,
     /// Done again from its start where a restart came in the middle of
     /// it, as the step's own word that its action is the same done twice
     /// (a text's `again: true`).
@@ -244,6 +250,7 @@ pub(crate) fn decision(meta: &Meta, item: &Value, said: &dyn Fn() -> String) -> 
         "on_timeout",
         "on_finish",
         "retry",
+        "recoveries",
         "again",
         "when",
         "measure",
@@ -351,6 +358,7 @@ pub(crate) fn decision(meta: &Meta, item: &Value, said: &dyn Fn() -> String) -> 
         on_timeout: hooks("on_timeout")?,
         on_finish: hooks("on_finish")?,
         retry: around::retry(key, fields.get("retry"), said)?,
+        recoveries: around::count(fields, "recoveries", key, said)?,
         again: around::flag(fields, "again", key, said)?,
         when: around::word(fields, "when", key, said)?,
         measure: around::word(fields, "measure", key, said)?,

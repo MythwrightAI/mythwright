@@ -1,33 +1,26 @@
-// The lines of the side panel's trees: one that opens something, and one
-// that folds what is under it. A line that opens something says what
+// The lines of the side panel's trees: a line of a project's tree with its
+// toggle and its mark (`Line`), and one that folds what is under it as the
+// other panels draw it (`Fold`). A line that opens something says what
 // (`data-names`), so that pressed with Ctrl or ⌘ or the middle button it is
 // opened in a tab of the browser's own (`address.ts`).
 //
 // They are apart from the frame (`app.tsx`) because more than one part of
-// the panel draws them: a project's tree, and the factory's blueprints
-// (`views/blueprints.tsx`).
+// the panels draws them: a project's tree, the Factory's lines, the
+// Channels panel's members and the Topics panel's closed wikis.
 
 import type { ComponentChildren, HTMLAttributes } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { startsUnfolded } from '../folds.ts';
 import { names } from '../inplace.ts';
+import { NOTHING_INSIDE } from '../linemarks.ts';
+import type { Mark } from '../linemarks.ts';
 import { active, openTab, tabKey, turn, turned } from '../store.ts';
 import type { Tab } from '../store.ts';
 import { Twist } from '../ui.tsx';
 import { classes } from '../util.ts';
-
-/** A line that opens something: its mark, what it is called, and a count or a few faint words at its end where it has either. */
-export function NavItem(props: { tab: Tab; glyph: ComponentChildren; label: string; count?: number; title?: string; hint?: string }) {
-  const key = tabKey(props.tab);
-  return (
-    <button class="nav-item" aria-current={active.value === key} data-names={names(props.tab)} title={props.title} onClick={() => openTab(props.tab)}>
-      <span class="glyph">{props.glyph}</span>
-      <span class="truncate">{props.label}</span>
-      {props.count ? <span class="count">{props.count}</span> : null}
-      {props.hint ? <span class="nav-hint">{props.hint}</span> : null}
-    </button>
-  );
-}
+import { useDropping } from './bringing.tsx';
+import { signs } from './signs.tsx';
+import { RowActs } from './rowacts.tsx';
 
 /**
  * Something in a tree that folds: an arrow, a name, and what is
@@ -86,7 +79,7 @@ export function Fold(props: {
             {hint}
             {!open && props.count ? <span class="count">{props.count}</span> : null}
           </button>
-          {props.more}
+          {props.more && <RowActs>{props.more}</RowActs>}
         </div>
         {under}
       </div>
@@ -107,12 +100,135 @@ export function Fold(props: {
       {props.more ? (
         <div class="nav-line">
           {line}
-          {props.more}
+          <RowActs>{props.more}</RowActs>
         </div>
       ) : (
         line
       )}
       {under}
+    </div>
+  );
+}
+
+/** A line's mark as it is drawn: one of the client's signs, or a letter. */
+export function MarkOf({ mark }: { mark: Mark }) {
+  if ('glyph' in mark) return <>{mark.glyph}</>;
+  if (mark.sign === 'mark') return signs.mark(13);
+  if (mark.sign === 'person') return signs.person();
+  if (mark.sign === 'bin') return signs.bin();
+  return signs.folder(14);
+}
+
+/**
+ * A line of a project's tree in the Resources panel (`linemarks.ts`): a
+ * toggle and a mark, each in a column of its own, and its name, so that
+ * marks and names stand one under the other at every depth. One that
+ * folds (`at`, what it is kept as, starting folded) has its toggle
+ * whether or not anything is in it now, as every page in Notion's sidebar
+ * has, and one with nothing in it says so unfolded (`empty`). One that
+ * nothing can be in (a file, a row) keeps the toggle's room empty.
+ *
+ * Its name opens its page (`tab`), or does what it is handed (`press`: a
+ * row's form), or else folds it, as a folder's does. What is under it may
+ * need reading, which is done when it is first unfolded (`onOpen`), as a
+ * `Fold` does. One that is `held` open by what was typed is open whatever
+ * was kept, and its toggle changes nothing. `own` is said on the element
+ * that holds the line and what is under it (`data-project`, `data-folder`).
+ */
+export function Line(props: {
+  at?: string;
+  mark: Mark;
+  label: string;
+  tab?: Tab;
+  press?: () => void;
+  /** What pressing its name does before opening its page: a project's unfolds it (`openedByName`). */
+  onName?: () => void;
+  current?: boolean;
+  /** What its toggle says it folds, where that is more than its name (`Shop repo`). */
+  called?: string;
+  held?: boolean;
+  /** Whether nothing is in it, which it says unfolded; never while something typed narrows the panel, which may have hidden what is. */
+  empty?: boolean;
+  /** A project's name, written as the names of projects are. */
+  strong?: boolean;
+  hint?: string;
+  /** How its hint is coloured, where it says how something stands (`inside.ts`). */
+  tone?: string;
+  count?: number;
+  title?: string;
+  /** What stands after its name, inside it (a mark that a project is not trusted). */
+  after?: ComponentChildren;
+  /** Its menu, at the line's end. */
+  more?: ComponentChildren;
+  place?: string;
+  own?: Record<string, string | undefined>;
+  /** Said of its name's button: what a check or a carry finds a row by (`data-row`). */
+  named?: Record<string, string | undefined>;
+  onContextMenu?: (event: MouseEvent) => void;
+  onOpen?: () => void;
+  onFiles?: (files: File[]) => void;
+  /** What the tree under it is besides (a carry's handlers), as a `Section` is handed. */
+  under?: Omit<HTMLAttributes<HTMLDivElement>, 'class'>;
+  children?: ComponentChildren;
+}) {
+  const folds = props.at !== undefined;
+  const open = folds && (props.held || turned.value.has(props.at!));
+  useEffect(() => {
+    if (open && !props.held) props.onOpen?.();
+  }, [open]);
+  const dropping = useDropping((_, files) => props.onFiles?.(files));
+  const drop = props.onFiles ? dropping.on('') : {};
+  const fold = () => {
+    if (folds && !props.held) turn(props.at!);
+  };
+  const tab = props.tab;
+  const current = props.current ?? (tab !== undefined && active.value === tabKey(tab));
+  const called = props.called ?? props.label;
+  const pressed = () => {
+    if (tab) {
+      props.onName?.();
+      openTab(tab);
+    } else if (props.press) props.press();
+    else fold();
+  };
+  // A name that folds says whether it is unfolded, as its toggle does; one that opens something says what.
+  const naming = !tab && !props.press && folds;
+  return (
+    <div data-place={props.place} {...props.own}>
+      <div class={classes('nav-row', 'nav-line', 'marked', !props.strong && 'inner', current && 'current')} onContextMenu={props.onContextMenu}>
+        {folds ? (
+          <button class="nav-twist" aria-label={open ? `Fold ${called}` : `Unfold ${called}`} aria-expanded={open} aria-disabled={props.held || undefined} onClick={fold}>
+            <Twist open={open} />
+          </button>
+        ) : (
+          <span class="nav-twist" aria-hidden="true" />
+        )}
+        <button
+          class={classes('nav-item', dropping.over !== null && 'dropping')}
+          aria-current={current || undefined}
+          aria-expanded={naming ? open : undefined}
+          aria-disabled={naming && props.held ? true : undefined}
+          data-names={tab ? names(tab) : undefined}
+          title={props.title}
+          onClick={pressed}
+          {...props.named}
+          {...drop}
+        >
+          <span class="glyph" aria-hidden="true">
+            <MarkOf mark={props.mark} />
+          </span>
+          <span class={classes('truncate', props.strong && 'project-name')}>{props.label}</span>
+          {props.after}
+          {props.hint ? <span class={classes('nav-hint', props.tone && `tone-${props.tone}`)}>{props.hint}</span> : null}
+          {!open && props.count ? <span class="count">{props.count}</span> : null}
+        </button>
+        {props.more && <RowActs>{props.more}</RowActs>}
+      </div>
+      {open && (
+        <div {...props.under} class="tree">
+          {props.empty && !props.held ? <span class="nav-note inside">{NOTHING_INSIDE}</span> : props.children}
+        </div>
+      )}
     </div>
   );
 }

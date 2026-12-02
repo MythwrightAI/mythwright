@@ -259,7 +259,7 @@ async fn work_is_left_for_a_person_after_as_many_restarts_as_its_stage_says_what
     // and a daemon stopped in that moment is another thing than this.
     rig.restart().await;
     rig.event("instance.started", move |event| {
-        event.seq > asked && event.data["blueprint"] == "std/lane-round@16"
+        event.seq > asked && event.data["blueprint"] == "std/lane-round@17"
     })
     .await;
     let thread = format!("lane:{id}");
@@ -340,7 +340,7 @@ async fn a_card_a_person_finishes_after_a_restart_stays_done_and_its_agent_is_as
     // not, the turn comes to an end: stopped with whoever waited for it,
     // or let finish with nobody to hear.
     rig.event("run.finished", move |event| {
-        event.seq > before && event.data["blueprint"] == "std/working@18" && event.data["flow"] == "on.tidied"
+        event.seq > before && event.data["blueprint"] == "std/working@21" && event.data["flow"] == "on.tidied"
     })
     .await;
     held.work();

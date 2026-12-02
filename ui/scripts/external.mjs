@@ -65,7 +65,7 @@ for (const dir of [home, outside]) await mkdir(dir, { recursive: true });
 // nothing here reads or writes what a factory already on this machine keeps.
 const homed = (dir) => ({ ...process.env, HOME: dir, XDG_CONFIG_HOME: join(dir, 'config'), XDG_DATA_HOME: join(dir, 'share') });
 const [env, theirs] = [homed(home), homed(outside)];
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
@@ -296,7 +296,7 @@ try {
   expect(`an invitation that was used to let nobody in, got "${again.said}"`, !again.ok && again.said.includes('that invitation lets no agent in'));
 
   // ---- a card given to it from the page, and one it takes itself ---------------------------
-  await page.getByRole('button', { name: 'Resources', exact: true }).click().catch(() => {});
+  await page.locator('.rail').getByRole('button', { name: 'Resources', exact: true }).click().catch(() => {});
   await unfoldAll(page);
   await page.locator('.nav [data-project="shop"]').getByText('Board', { exact: true }).click();
   const column = (name) => page.locator('.column', { has: page.locator('.column-head', { hasText: name }) });
@@ -329,9 +329,15 @@ try {
   expect('it to move the card', (await asWalls('board', 'move', second, 'doing')).ok);
   expect('it to say something on the card', (await asWalls('record', 'comment', second, 'The', 'hinges', 'are', 'on.')).ok);
   await column('doing').locator('.card', { hasText: 'Oil the latch' }).waitFor();
-  // Its face says whom it is given to as a property, with what kind of somebody that is (`assignedTo`), each with nothing read again.
-  const assigned = (title) => page.locator('.column .card', { hasText: title }).locator('.card-assigned');
-  const cardSays = async (title, wanted) => until(`the card ${title} to say "${wanted}"`, async () => (await assigned(title).innerText().catch(() => '')).replace(/\s+/g, ' ').trim() === wanted || (await assigned(title).innerText().catch(() => '')));
+  // Its face says whom it is given to as a property, with what kind of somebody that is (`assignedTo`), each with
+  // nothing read again: the words of the line, after the assignee's own face, which begins it.
+  const hereLine = (title) => page.locator('.column .card', { hasText: title }).locator('.card-here-line');
+  const assigned = (title) => hereLine(title).locator('.card-assigned-said');
+  const cardSays = async (title, wanted) => {
+    await until(`the card ${title} to say "${wanted}"`, async () => (await assigned(title).innerText().catch(() => '')).replace(/\s+/g, ' ').trim() === wanted || (await assigned(title).innerText().catch(() => '')));
+    const first = hereLine(title).locator(':scope > .card-face').first();
+    expect(`the card ${title} to begin the line with its assignee's face`, (await first.getAttribute('data-assignee')) === 'true');
+  };
   await cardSays('Oil the latch', 'Assigned to walls (external)');
   await cli('board', 'give', first, 'helper');
   await cardSays('Hang the gate', 'Assigned to helper (agent)');
@@ -410,7 +416,8 @@ try {
 
   // ---- what it may ask, changed beside its channel -----------------------------------------
   await cli('agent', 'add', 'walls', '--channel', 'yard');
-  await page.getByRole('button', { name: 'Channels', exact: true }).click();
+  // The rail's: a line of the Resources panel is called Channels too.
+  await page.locator('.rail').getByRole('button', { name: 'Channels', exact: true }).click();
   // Every branch of the channels starts folded (`folded.mjs`): the project's, which holds `yard`, is unfolded as a person would.
   await unfoldChannels(page);
   await page.locator('.nav').getByText('yard', { exact: true }).click();
@@ -447,15 +454,28 @@ try {
     return moved.ok || moved.said;
   });
   expect('the credential it keeps not to have been replaced', (await readdir(kept)).join() === files.join());
-  // Where those who can be asked are listed it is said to read what is said for itself, and not to be idle as one that is asked is.
-  const asking = page.locator('.channel > .split .asking-button');
-  await asking.click();
-  const askable = page.getByRole('menu', { name: 'Agents and bots in this channel' });
+  // Where those who can be asked are offered, behind an @ typed in the box, it is said to read what is said for itself,
+  // and not to be idle as one that is asked is.
+  const typedIn = page.locator('.channel > .split').getByLabel('Message');
+  await typedIn.click();
+  await typedIn.fill('');
+  await page.keyboard.type('@');
+  const askable = page.locator('.mentions.offered[aria-label="Mention"]');
   await askable.waitFor();
   const those = await askable.locator('.asked-words').evaluateAll((all) => all.map((one) => `${one.querySelector('.asked-name').textContent} / ${one.querySelector('.asked-under').textContent}`));
-  expect(`it to be said to read what is said, and the other to be idle, got ${those.join(' | ')}`, those.includes('walls / agent · external · reads what is said for itself') && those.some((one) => one.startsWith('helper / idle')));
-  await asking.click();
+  expect(`it to be said to read what is said, and the other to be idle, got ${those.join(' | ')}`, those.includes('@walls / agent · external · reads what is said for itself') && those.some((one) => one.startsWith('@helper / idle')));
+  await page.keyboard.press('Escape');
   await askable.waitFor({ state: 'detached' });
+  await typedIn.fill('');
+  // The pill of the channel's agents lists those at work: one from outside is never one this factory sees at work,
+  // and the other is idle, so it says none is.
+  const asking = page.locator('.channel > .split .agents-pill');
+  await asking.click();
+  const atWork = page.getByRole('dialog', { name: 'Agents of this channel at work' });
+  await atWork.locator('.agents-none').waitFor();
+  expect(`no line in the list for the one from outside nor the idle one, got ${await atWork.locator('.agents-line').count()}`, (await atWork.locator('.agents-line').count()) === 0);
+  await asking.click();
+  await atWork.waitFor({ state: 'detached' });
   // Let say things there, it says them as itself; and the card over its name says what it is, with nothing of a program.
   await holds.getByLabel('What it may do with channels').selectOption({ label: 'read and change' });
   await until('it to be let say something in the channel', async () => {
@@ -772,7 +792,7 @@ try {
   expect(`the head to say nothing of adding to them, got "${await less.locator('.agents-listed > .panel-head .muted').innerText()}"`, (await less.locator('.agents-listed > .panel-head .muted').innerText()) === 'Each works from its own slot.');
   expect('them still to be shown that it is external', (await runsOn(less, 'walls')) === 'external');
   // Nor beside a channel, where an agent this factory runs and one from outside are both added from Add agent.
-  await less.getByRole('button', { name: 'Channels', exact: true }).click();
+  await less.locator('.rail').getByRole('button', { name: 'Channels', exact: true }).click();
   await unfoldChannels(less);
   await less.locator('.nav').getByText('yard', { exact: true }).click();
   await less.getByRole('heading', { name: '# yard' }).waitFor();

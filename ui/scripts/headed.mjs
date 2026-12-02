@@ -17,7 +17,9 @@
 //     is seen on a second open page that is not read again: the view held
 //     to things of the column, its rows gathered by it, a figure at its
 //     foot, the view frozen up to it, the column left out, moved a place;
-//     and sorting, which is the reader's own and no other page's;
+//     its Filter, which opens the view's Filter on a condition of it
+//     (`viewtune.tsx`); and sorting, the reader's own change of the view
+//     until saved for everybody, on each page they have open;
 //   - a column carried by its head stands where it was let go: the drop is
 //     marked by a line and nothing moves before it, a press that never moved
 //     is the menu, one that came back changes nothing, Escape puts it back,
@@ -44,7 +46,8 @@ import { drawerAtRest, sideSettled } from './drawer.mjs';
 import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
-import { gearLine } from './gear.mjs';
+import { closeTools, detailLine, openLayout } from './gear.mjs';
+import { pageErrors } from './networked.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -72,7 +75,7 @@ await mkdir(home, { recursive: true });
 // The daemon and the command line are given a home of their own, so that
 // nothing here reads or writes what a factory already on this machine keeps.
 const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
   cwd: repo,
   env,
   stdio: ['ignore', 'pipe', 'inherit'],
@@ -110,14 +113,16 @@ try {
   const opened = async (context, email = 'ada@example.com', touch = false) => {
     const page = await context.newPage();
     page.setDefaultTimeout(20_000);
-    page.on('pageerror', (err) => problems.push(err.message));
+    pageErrors(page, problems);
     const counted = { saves: 0, answered: 0, asked: [] };
+    // A change to a view: saved, or, of a view everybody sees, kept as the reader's own until saved for everybody (`drafts.ts`).
+    const saving = (request) => (request.method() === 'POST' && request.url().endsWith('/views')) || (['PUT', 'DELETE'].includes(request.method()) && request.url().endsWith('/draft'));
     page.on('request', (request) => {
-      if (request.method() === 'POST' && request.url().endsWith('/views')) counted.saves += 1;
+      if (saving(request)) counted.saves += 1;
       if (request.url().includes('/api/')) counted.asked.push({ at: Date.now(), what: `${request.method()} ${new URL(request.url()).pathname}${new URL(request.url()).search}`, request });
     });
     page.on('requestfinished', async (request) => {
-      if (request.method() === 'POST' && request.url().endsWith('/views')) counted.answered += 1;
+      if (saving(request)) counted.answered += 1;
       const one = counted.asked.find((asked) => asked.request === request);
       if (one) one.status = (await request.response())?.status() ?? 'none';
     });
@@ -142,7 +147,7 @@ try {
   /** Shows one of the project's tables, from the side panel. */
   const show = async (page, table, touch = false) => {
     const press = (locator) => (touch ? locator.tap() : locator.click());
-    if (touch) await press(page.getByRole('button', { name: 'Expand the side panel' }));
+    if (touch) await press(page.getByRole('button', { name: 'Expand the side panel', exact: true }));
     await sideSettled(page);
     const resources = page.locator('.rail').getByRole('button', { name: 'Resources', exact: true });
     if ((await resources.getAttribute('aria-pressed')) !== 'true') await press(resources);
@@ -152,7 +157,7 @@ try {
     const twist = nav.getByRole('button', { name: 'Unfold Shop', exact: true });
     if (await twist.count()) await press(twist);
     const called = table.charAt(0).toUpperCase() + table.slice(1);
-    await press(nav.locator('[data-project="shop"]').getByRole('button', { name: new RegExp(`${called}$`) }).first());
+    await press(nav.locator('[data-project="shop"]').getByRole('button', { name: called, exact: true }).first());
     if (table !== 'board') await page.getByRole('heading', { name: `Shop ${table}`, level: 1 }).waitFor();
   };
   /** The table a page is showing (the one in the drawer, where `within` says so), its heads by what each is called, and the menu of a head. */
@@ -200,9 +205,19 @@ try {
   const standing = (page) =>
     page.evaluate(() => {
       const all = [...document.querySelectorAll('.view-head h1, .view-head button, table.grid th, table.grid td, .grid-new, .tab, .rail-button')];
-      const scrolls = [...document.querySelectorAll('.grid-scroll')].flatMap((one) => [one.scrollLeft, one.scrollTop]);
-      return JSON.stringify([window.scrollX, window.scrollY, ...scrolls, ...all.map((one) => Object.values(one.getBoundingClientRect().toJSON()).map((n) => Math.round(n * 10)))]);
+      const scrolls = [...document.querySelectorAll('.grid-scroll')].map((one) => `scrolled ${one.scrollLeft},${one.scrollTop}`);
+      const called = (one) => `${one.tagName.toLowerCase()}${one.dataset.column ? `[${one.dataset.column}]` : ''}${one.closest('tr[data-row]') ? ` of ${one.closest('tr[data-row]').dataset.row}` : ''} "${(one.getAttribute('aria-label') ?? one.textContent ?? '').trim().slice(0, 24)}"`;
+      return JSON.stringify([`window ${window.scrollX},${window.scrollY}`, ...scrolls, ...all.map((one) => `${called(one)} ${Object.values(one.getBoundingClientRect().toJSON()).map((n) => Math.round(n * 10)).join(',')}`)]);
     });
+  /** Whether the page stands as it stood (`standing`), and where it does not, what moved, came or went. */
+  const stoodStill = async (page, before, what, more = async () => '') => {
+    const now = await standing(page);
+    if (now === before) return;
+    const [was, is] = [JSON.parse(before), JSON.parse(now)];
+    const moved = was.flatMap((one, at) => (one === is[at] ? [] : [`${one} -> ${is[at] ?? 'gone'}`])).slice(0, 12);
+    const came = is.slice(was.length).slice(0, 6);
+    expect(`${what}; ${was.length} things stood and ${is.length} stand, and these differ: ${moved.join(' | ')}${came.length ? `; came: ${came.join(' | ')}` : ''}${await more()}`, false);
+  };
   /** The menu by its boxes: all of it in the window, each line inside it and none over another, and the page no wider for it. */
   const laidOut = async (page, where) => {
     const at = await page.evaluate(() => {
@@ -303,7 +318,7 @@ try {
   expect('no menu to be on the page until a head is pressed', (await menu(page).count()) === 0);
   const before = await standing(page);
   await open(page, 'Points');
-  expect('nothing on the page to move as the menu opens', (await standing(page)) === before);
+  await stoodStill(page, before, 'nothing on the page to move as the menu opens');
   const whole = await laidOut(page, 'opened');
   const opener = await boxOf(pressed(page, 'Points'));
   expect(`the menu to be under the head that opened it, and it is at ${JSON.stringify(whole.panel)} under ${JSON.stringify(opener)}`, Math.abs(whole.panel.left - opener.x) <= 0.5 && whole.panel.top >= opener.y + opener.height && whole.panel.top <= opener.y + opener.height + 8);
@@ -312,8 +327,8 @@ try {
     return { border: drawn.borderTopWidth, radius: parseFloat(drawn.borderTopLeftRadius), shadow: drawn.boxShadow };
   });
   expect(`the menu to be one panel with no frame, rounded and with a shadow, got ${JSON.stringify(style)}`, style.border === '0px' && style.radius >= 8 && style.shadow !== 'none');
-  // What is true of a number today: a view is not held to one, and its rows are not gathered by one.
-  expect(`the lines of a number's menu, got ${(await said(page)).join(' | ')}`, (await said(page)).join(' | ') === 'Sort ascending | Sort descending | Calculate | Freeze up to here | Hide | Move left | Move right | Insert left | Insert right | Duplicate column | What filling it takes | This column is read by stock, which declares it');
+  // What is true of a number today: a view is filtered by one, and its rows are not gathered by one.
+  expect(`the lines of a number's menu, got ${(await said(page)).join(' | ')}`, (await said(page)).join(' | ') === 'Filter | Sort ascending | Sort descending | Calculate | Freeze up to here | Hide | Move left | Move right | Insert left | Insert right | Duplicate column | What filling it takes | This column is read by stock, which declares it');
   // A column its table's blueprint declares is not retyped or taken away here, and there is no line for what is not built, greyed or not (`columned.mjs` holds what changes a table's columns).
   const all = (await menu(page).innerText()).toLowerCase();
   for (const never of ['change type', 'delete', 'property', 'autofill', 'access']) expect(`the menu to say nothing of "${never}"`, !all.includes(never));
@@ -322,9 +337,9 @@ try {
 
   // The arrows move among its lines, End and Home go to the ends, and Escape puts it away with the caret back on the head.
   const at = () => page.evaluate(() => document.activeElement?.textContent?.trim() ?? '');
-  expect(`the caret to be on the first line that does something, got ${await at()}`, (await at()) === 'Sort ascending');
+  expect(`the caret to be on the first line that does something, got ${await at()}`, (await at()) === 'Filter');
   await page.keyboard.press('ArrowDown');
-  expect(`the arrow down to go to the next line, got ${await at()}`, (await at()) === 'Sort descending');
+  expect(`the arrow down to go to the next line, got ${await at()}`, (await at()) === 'Sort ascending');
   await page.keyboard.press('End');
   expect(`End to go to the last line, got ${await at()}`, (await at()).startsWith('This column is read by stock'));
   await page.keyboard.press('ArrowDown');
@@ -332,7 +347,7 @@ try {
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('ArrowUp');
   expect(`the arrow up to go back a line, got ${await at()}`, (await at()).startsWith('What filling it takes'));
-  expect('nothing on the page to move as the caret goes among the lines', (await standing(page)) === before);
+  await stoodStill(page, before, 'nothing on the page to move as the caret goes among the lines');
   await page.keyboard.press('Escape');
   await menu(page).waitFor({ state: 'detached' });
   expect('the caret to be back on the head after Escape', await page.evaluate(() => document.activeElement?.classList.contains('grid-head') && document.activeElement.textContent.trim() === 'Points'));
@@ -344,7 +359,8 @@ try {
   await menu(page).waitFor({ state: 'detached' });
   await page.keyboard.press('Space');
   await menu(page).waitFor();
-  await page.waitForFunction(() => document.activeElement?.textContent?.trim() === 'Sort ascending');
+  await page.waitForFunction(() => document.activeElement?.textContent?.trim() === 'Filter');
+  await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await menu(page).waitFor({ state: 'detached' });
@@ -362,13 +378,13 @@ try {
   await open(page, 'Points');
   await pressed(page, 'Points').click();
   await menu(page).waitFor({ state: 'detached' });
-  expect('none of that to have saved a view: sorting is the reader\'s own', counted.saves === 0);
-
-  // Sorting is kept in the reader's browser for the view, and is no other page's.
+  // Sorting is a change of the view, the reader's own until saved for everybody, kept with their account: there when
+  // the page is read again, and on the other page they have open.
+  expect('the sort to be kept as the reader\'s own change of the view', counted.saves >= 1 && (await page.locator('.view-drafted').count()) === 1);
   await page.reload();
   await page.locator('tr[data-row="shop-stock-30"]').waitFor();
   expect('the sort to be there when the page is read again', (await head(page, 'Points').getAttribute('aria-sort')) === 'descending' && (await rows(page))[0] === '30');
-  expect('the other page to be sorted by nothing', (await head(beside.page, 'Points').getAttribute('aria-sort')) === 'none' && (await rows(beside.page))[0] === '1');
+  await sortedAs(beside.page, 'the other page sorted the same', 'Points', 'descending', ['30']);
   // The line in force pressed again leaves the rows as they were added.
   await open(page, 'Points');
   await choose(page, 'Sort descending');
@@ -378,6 +394,7 @@ try {
   await sortedAs(page, 'a text to sort too', 'Title', 'descending', ['30']);
   await open(page, 'Title');
   await choose(page, 'Sort descending');
+  await page.locator('.view-drafted').waitFor({ state: 'detached' });
 
   // At the table's right edge the menu is moved to stay in the window.
   await page.locator('.grid-scroll').evaluate((box) => (box.scrollLeft = box.scrollWidth));
@@ -402,61 +419,63 @@ try {
   // What a record is known by is never left out.
   await open(page, 'Title');
   expect(`the menu of what a record is known by to offer no hiding and no moving, got ${(await said(page)).join(' | ')}`, (await said(page)).join(' | ') === 'Filter | Sort ascending | Sort descending | Calculate | Freeze up to here | Insert right | Duplicate column | What filling it takes | This column is read by stock, which declares it');
-  // Every row is called something of its own: the line says a view is not held to that, and is nothing to press.
-  expect('the line that says a column is not filtered by to be nothing to press', (await menu(page).locator('button', { hasText: 'Filter' }).count()) === 0 && (await menu(page).locator('.headmenu-said').innerText()).includes('no two rows share a thing here'));
+  // Every row is called something of its own, and words are filtered by what they contain all the same.
+  expect('the Filter line to be there to press for words', (await menu(page).locator('button', { hasText: 'Filter' }).count()) === 1);
   await page.keyboard.press('Escape');
   await menu(page).waitFor({ state: 'detached' });
-  // Layout shows it again.
-  const layout = page.locator('.view-head').getByRole('button', { name: /^Layout/ });
-  await layout.click();
-  const shownColumns = page.getByRole('group', { name: 'Columns shown' });
+  // The Tools panel's Layout tab shows it again.
+  const shownColumns = (await openLayout(page)).getByRole('group', { name: 'Columns shown' });
   await shownColumns.getByRole('switch', { name: 'Note', exact: true }).check();
   await standsAs(page, STOOD);
   await standsAs(beside.page, STOOD);
-  await page.keyboard.press('Escape');
+  await closeTools(page);
 
   // ---- filter: the view held to things of this column
   await open(page, 'Status');
   expect(`the lines of a choice's menu, got ${(await said(page)).join(' | ')}`, (await said(page)).join(' | ') === 'Options | Filter | Sort ascending | Sort descending | Group | Calculate | Freeze up to here | Hide | Move right | Insert left | Insert right | Duplicate column | What filling it takes | This column is read by stock, which declares it');
-  await choose(page, /^Filter/, { stays: true });
-  await line(page, 'Only Status doing').waitFor();
-  await laidOut(page, 'what the view is held to');
-  expect('the things there are to hold it to, in the order they can be chosen', (await menu(page).getByRole('menuitemcheckbox').evaluateAll((every) => every.map((one) => one.getAttribute('aria-label')).join(' | '))) === 'Only Status todo | Only Status doing | Only Status done');
+  // Filter puts the menu away and opens the view's Filter on a condition of the column (`viewtune.tsx`).
+  const dropdown = (page) => page.locator('.dropdown[role="dialog"]');
+  const thing = (page, name) => dropdown(page).locator('.tune-thing', { hasText: new RegExp(`^${name}$`) }).locator('input');
+  await choose(page, /^Filter/);
+  await dropdown(page).locator('.tune-editor[data-filter="status"]').waitFor();
+  expect('the editor to have the keyboard', await page.evaluate(() => Boolean(document.activeElement?.closest('.dropdown'))));
+  expect('the things there are to hold it to, in the order they can be chosen', (await dropdown(page).locator('.tune-thing').allInnerTexts()).map((one) => one.trim()).join(' | ') === 'todo | doing | done');
   await page.screenshot({ path: `${out}/headed-03-filter.png` });
-  await choose(page, 'Only Status doing', { stays: true });
+  await thing(page, 'doing').check();
   await page.waitForFunction(() => document.querySelectorAll('table.grid tbody tr[data-row]').length === 10);
-  await page.locator('.held').getByText('Showing only').waitFor();
+  await page.locator('.view-counted').getByText('10 of 30').waitFor();
   await beside.page.waitForFunction(() => document.querySelectorAll('table.grid tbody tr[data-row]').length === 10);
   await notReadAgain('for a view held to something');
-  expect('the thing it is held to to be ticked, the menu staying for another', (await line(page, 'Only Status doing').getAttribute('aria-checked')) === 'true' && (await menu(page).count()) === 1);
-  await choose(page, 'Only Status done', { stays: true });
+  await thing(page, 'done').check();
   await page.waitForFunction(() => document.querySelectorAll('table.grid tbody tr[data-row]').length === 20);
-  // The way back is the list's first line, and the arrow to the left.
-  await page.keyboard.press('ArrowLeft');
-  await line(page, 'Sort ascending').waitFor();
-  expect('the line to say how many things the view is held to here', (await line(page, /^Filter/).innerText()).includes('2 on'));
+  await page.keyboard.press('Escape');
+  await dropdown(page).waitFor({ state: 'detached' });
+  expect('the chip to say what the view is held to', (await page.locator('.view-chip[data-chip="status"] .view-chip-said').getAttribute('aria-label')) === 'Status: doing, done');
+  await open(page, 'Status');
+  expect('the line to say how many filters of the column there are', (await line(page, /^Filter/).innerText()).includes('1 on'));
   await page.keyboard.press('Escape');
   await menu(page).waitFor({ state: 'detached' });
   await page.reload();
   await page.waitForFunction(() => document.querySelectorAll('table.grid tbody tr[data-row]').length === 20);
+  // The column's Filter again opens the one there is.
   await open(page, 'Status');
-  await choose(page, /^Filter/, { stays: true });
-  await choose(page, 'Show all', { stays: true });
+  await choose(page, /^Filter/);
+  await dropdown(page).locator('.tune-editor[data-filter="status"]').waitFor();
+  await dropdown(page).getByRole('button', { name: 'Remove the filter by Status' }).click();
   await page.waitForFunction(() => document.querySelectorAll('table.grid tbody tr[data-row]').length === 30);
   await beside.page.waitForFunction(() => document.querySelectorAll('table.grid tbody tr[data-row]').length === 30);
-  await page.keyboard.press('Escape');
-  await menu(page).waitFor({ state: 'detached' });
-  // A text two rows share a word of is held to as well: its words in the order of words and numbers.
+  await dropdown(page).waitFor({ state: 'detached' });
+  // A text is filtered by what its words contain.
   await page.locator('.grid-scroll').evaluate((box) => (box.scrollLeft = box.scrollWidth));
   await open(page, 'Shelf');
-  await choose(page, /^Filter/, { stays: true });
-  expect('a text\'s shared words to be what a view is held to by it', (await menu(page).getByRole('menuitemcheckbox').evaluateAll((every) => every.map((one) => one.textContent.trim()).join(' '))) === 'S0 S1 S2 S3 S4');
-  await choose(page, 'Only Shelf S3', { stays: true });
+  await choose(page, /^Filter/);
+  await dropdown(page).locator('.tune-editor[data-filter="shelf"]').waitFor();
+  expect('a text to begin at "contains"', (await dropdown(page).locator('.tune-is').inputValue()) === 'contains');
+  await dropdown(page).locator('input.tune-value').fill('s3');
   await page.waitForFunction(() => document.querySelectorAll('table.grid tbody tr[data-row]').length === 6);
-  await choose(page, 'Show all', { stays: true });
+  await dropdown(page).getByRole('button', { name: 'Remove the filter by Shelf' }).click();
   await page.waitForFunction(() => document.querySelectorAll('table.grid tbody tr[data-row]').length === 30);
-  await page.keyboard.press('Escape');
-  await menu(page).waitFor({ state: 'detached' });
+  await page.locator('.view-drafted').waitFor({ state: 'detached' });
   await page.locator('.grid-scroll').evaluate((box) => (box.scrollLeft = 0));
 
   // ---- calculate: a figure at the foot of a column, of the rows the view shows
@@ -500,12 +519,12 @@ try {
   await foot(page, 'points').getByText('15.5').waitFor();
   expect('the figures to be there when the page is read again', (await page.locator('tr.grid-figures td[data-figure]').count()) === 4);
   await open(page, 'Status');
-  await choose(page, /^Filter/, { stays: true });
-  await choose(page, 'Only Status doing', { stays: true });
+  await choose(page, /^Filter/);
+  await thing(page, 'doing').check();
   await foot(page, 'points').getByText('14.5').waitFor();
-  await choose(page, 'Show all', { stays: true });
-  await page.keyboard.press('Escape');
-  await menu(page).waitFor({ state: 'detached' });
+  await dropdown(page).getByRole('button', { name: 'Remove the filter by Status' }).click();
+  await dropdown(page).waitFor({ state: 'detached' });
+  await foot(page, 'points').getByText('15.5').waitFor();
   // Told nothing, a column says none; with none said anywhere there is no foot.
   for (const column of ['Packed', 'Status', 'Title']) {
     await open(page, column);
@@ -551,10 +570,16 @@ try {
   await page.screenshot({ path: `${out}/headed-06-frozen-and-scrolled.png` });
   await page.reload();
   await page.waitForFunction(() => document.querySelectorAll('table.grid thead th.frozen').length === 2);
+  // The heads are drawn from the view before the rows are read, which on a busy machine came most of a second
+  // later: read as standing before them, the page had rows come in while a column was carried. So the page is
+  // read once its rows and their count are there, as a person would see it at rest.
+  await page.locator('tr[data-row="shop-stock-30"]').waitFor();
+  await grid(page).locator('tfoot .grid-count[data-counted="whole"]').waitFor();
 
   // ---- a column carried by its head
   await page.locator('.grid-scroll').evaluate((box) => (box.scrollLeft = 0));
   const saves = counted.saves;
+  const stillSince = Date.now();
   const still = await standing(page);
   const due = await boxOf(pressed(page, 'Due'));
   const labels = await boxOf(pressed(page, 'Labels'));
@@ -562,7 +587,7 @@ try {
   await carry(page, 'Due', labels.x + 20);
   const mark = await dropLine(page);
   expect(`the line to be between the two heads it would land between, at ${labels.x}, and it is at ${JSON.stringify(mark)}`, Math.abs(mark.x + mark.width / 2 - labels.x) <= 1.5 && mark.width <= 3 && mark.height > 100);
-  expect('nothing on the page to move while a column is carried', (await standing(page)) === still);
+  await stoodStill(page, still, 'nothing on the page to move while a column is carried', async () => `\nthe page and what it asked since it was read as standing: ${await seen(page, counted, stillSince)}\nerrors in the page: ${problems.join(' | ') || 'none'}`);
   expect('no menu to open for a head that is carried', (await menu(page).count()) === 0);
   await page.screenshot({ path: `${out}/headed-07-carried.png` });
   await page.mouse.up();
@@ -615,18 +640,20 @@ try {
   await page.screenshot({ path: `${out}/headed-08-the-order-kept.png` });
 
   // ---- the layout's list of columns is in that order, and a column is moved there by keys
-  await layout.click();
+  await openLayout(page);
   const listed = () => shownColumns.locator('.layout-column .truncate').allInnerTexts();
-  expect(`the layout to list the columns as they stand, got ${(await listed()).join(' ')}`, (await listed()).join(' ') === moved.slice(1).join(' '));
-  expect('the first of them to have nowhere earlier to go, and the last nowhere later', (await shownColumns.getByRole('button', { name: 'Move Status up' }).isDisabled()) && (await shownColumns.getByRole('button', { name: 'Move Zone down' }).isDisabled()));
+  // After them, left out to begin with, when each record was made and last changed, and by whom: there to be turned on.
+  const STAMPS = ['Created', 'Created by', 'Last edited', 'Last edited by'];
+  expect(`the layout to list the columns as they stand, got ${(await listed()).join(' ')}`, (await listed()).join(' ') === [...moved.slice(1), ...STAMPS].join(' '));
+  expect('the first of them to have nowhere earlier to go, and the last nowhere later', (await shownColumns.getByRole('button', { name: 'Move Status up' }).isDisabled()) && (await shownColumns.getByRole('button', { name: `Move ${STAMPS.at(-1)} down` }).isDisabled()));
   await shownColumns.getByRole('button', { name: 'Move Points down' }).focus();
   await page.keyboard.press('Enter');
   const byKeys = ['Title', 'Status', 'Due', 'Points', 'Labels', 'Packed', 'Aisle', 'Bin', 'Maker', 'Note', 'Shelf', 'Zone'];
   await standsAs(page, byKeys);
   await standsAs(beside.page, byKeys);
-  await page.waitForFunction((wanted) => [...document.querySelectorAll('.layout-column .truncate')].map((one) => one.textContent).join(' ') === wanted, byKeys.slice(1).join(' '));
+  await page.waitForFunction((wanted) => [...document.querySelectorAll('.layout-column .truncate')].map((one) => one.textContent).join(' ') === wanted, [...byKeys.slice(1), ...STAMPS].join(' '));
   await page.screenshot({ path: `${out}/headed-09-the-layouts-list.png` });
-  await page.keyboard.press('Escape');
+  await closeTools(page);
 
   // ---- group: the rows under a line for each thing the column says
   await open(page, 'Status');
@@ -688,7 +715,10 @@ try {
   await page.screenshot({ path: `${out}/headed-11-the-board.png` });
 
   // ---- the agents' table, which says its columns in groups: in the drawer beside the board, and as a tab
-  await gearLine(page, /^Agents/);
+  const pressedSince = Date.now();
+  await detailLine(page, /^Agents/).catch(async (err) => {
+    throw new Error(`${err.message}\nthe page and what it asked since the line of the Details was pressed: ${await seen(page, counted, pressedSince)}\nerrors in the page: ${problems.join(' | ') || 'none'}`);
+  });
   const DRAWER = '.drawer[data-rest] .sits-table';
   await page.locator(`${DRAWER} table.grid tr[data-row="shop-agents-3"]`).waitFor();
   await open(page, 'Count', { within: DRAWER });
@@ -711,14 +741,14 @@ try {
   await page.locator('.drawer-leaving').waitFor({ state: 'detached' });
   await page.locator('.panes table.grid tr[data-row="shop-agents-3"]').waitFor();
   const bandsOf = () => page.locator('.panes table.grid tr.grid-bands th').evaluateAll((every) => every.map((one) => `${one.textContent.trim()}:${one.colSpan}`).join(' | '));
-  const GROUPS = ':1 | Who they are:3 | What they are told:4 | What they may ask:1 | How their program works:5 | What their program can reach:5';
-  expect(`the agents' columns under their five headings, got ${await bandsOf()}`, (await bandsOf()) === GROUPS);
+  const GROUPS = ':1 | Who they are:3 | What they are told:4 | What they may ask:1 | How their program works:6 | How their work waits:2 | What their program can reach:5';
+  expect(`the agents' columns under their six headings, got ${await bandsOf()}`, (await bandsOf()) === GROUPS);
   const stood = await columns(page);
   // Frozen up to a column inside a group: the band of headings is cut there, and each part is over its own columns.
   await open(page, 'Count');
   await choose(page, 'Freeze up to here');
   await page.waitForFunction(() => [...document.querySelectorAll('table.grid thead th[data-column].frozen')].map((one) => one.dataset.column).join(' ') === 'title role count');
-  expect(`the heading of the group the edge falls in to be over both parts, got ${await bandsOf()}`, (await bandsOf()) === ':1 | Who they are:2 | Who they are:1 | What they are told:4 | What they may ask:1 | How their program works:5 | What their program can reach:5');
+  expect(`the heading of the group the edge falls in to be over both parts, got ${await bandsOf()}`, (await bandsOf()) === ':1 | Who they are:2 | Who they are:1 | What they are told:4 | What they may ask:1 | How their program works:6 | How their work waits:2 | What their program can reach:5');
   for (const sideways of [0, 300, 700]) {
     await page.locator('.grid-scroll').evaluate((box, sideways) => (box.scrollLeft = sideways), sideways);
     const now = await across(page);
@@ -782,7 +812,8 @@ try {
   await carry(other, 'Sum', (await boxOf(pressed(other, 'Title'))).x + 30);
   expect('a head not to be carried by somebody who may not save a view', (await other.locator('.grid-drop').count()) === 0);
   await other.mouse.up();
-  expect('nothing of theirs to have saved a view', reader.counted.saves === 0);
+  // Their sort is their own change of the view, kept with them (a draft); nothing of theirs is saved with the view.
+  expect('nothing of theirs to have saved a view for everybody', reader.counted.asked.filter((one) => /^POST .*\/views$/.test(one.what)).length === 0 && reader.counted.saves >= 1);
   // A table they may change offers them the rest.
   await show(other, 'stock');
   await other.locator('tr[data-row="shop-stock-30"]').waitFor();
@@ -807,7 +838,7 @@ try {
   await pressed(held, 'Due').scrollIntoViewIfNeeded();
   const small = await standing(held);
   await open(held, 'Due', { touch: true });
-  expect('nothing on a phone\'s page to move as the menu opens', (await standing(held)) === small);
+  await stoodStill(held, small, 'nothing on a phone\'s page to move as the menu opens');
   const fits = await laidOut(held, 'on a phone');
   expect(`the menu to fit a phone's screen, and it is ${fits.panel.right - fits.panel.left} wide`, fits.panel.right - fits.panel.left <= 374);
   const finger = await boxOf(line(held, 'Hide'));
@@ -820,8 +851,10 @@ try {
   await menu(held).waitFor({ state: 'detached' });
   await standsAs(page, byTouch);
   await open(held, 'Status', { touch: true });
-  await choose(held, /^Filter/, { touch: true, stays: true });
-  await laidOut(held, 'on a phone, what the view is held to');
+  await choose(held, /^Filter/, { touch: true });
+  await dropdown(held).locator('.tune-editor[data-filter="status"]').waitFor();
+  const phoneFilter = await boxOf(dropdown(held));
+  expect(`the Filter inside a phone's screen, got ${JSON.stringify(phoneFilter)}`, phoneFilter.x >= 0 && phoneFilter.x + phoneFilter.width <= 390.5);
   await held.screenshot({ path: `${out}/headed-16-phone-filter.png` });
   await phone.close();
 

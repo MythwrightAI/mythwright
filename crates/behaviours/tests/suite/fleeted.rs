@@ -147,14 +147,14 @@ fn keys(played: &[(String, Value)]) -> Vec<&str> {
 fn each_is_found_by_its_name_and_the_version_after_its_texts_last() {
     let shipped = behaviours::shipped();
     for (name, version, stands) in [
-        ("std/board", "17", false),
+        ("std/board", "20", false),
         ("std/cards", "8", true),
-        ("std/fleet", "34", false),
+        ("std/fleet", "35", false),
         ("std/arrangement", "22", false),
         ("std/pool", "10", true),
         ("std/role", "7", false),
         ("std/agent", "3", false),
-        ("std/project", "3", false),
+        ("std/project", "4", false),
     ] {
         let found = shipped.find(name, None).unwrap();
         let meta = found.meta();
@@ -464,6 +464,48 @@ fn a_new_fleet_is_given_its_tables_and_first_rows_brought_up_and_said_to_be_up_o
 }
 
 #[test]
+fn a_fleet_applied_again_with_another_channel_says_so_there_and_where_it_was_and_keeps_the_new_one() {
+    let there = json!({ "came": "both", "first": "physics-architect-1", "heard": ["physics-architect-1"], "count": 1 });
+    let gives = [
+        ("check", json!({ "ok": true })),
+        ("channel", json!({ "id": "ch-2", "name": "self-education", "speaker": "factory" })),
+        ("agents", json!({ "records": 1 })),
+        ("stages", json!({ "records": 1 })),
+        ("there_now", there),
+    ];
+    let moved = asked("std/fleet", "", Value::Null).with(json!({ "project": "physics", "channel": "ch-2" }));
+    let (played, _) = moved.kept(json!({ "seeded": true, "channel": "ch-1" })).played(&gives);
+    let tail: Vec<&str> = keys(&played).into_iter().skip_while(|key| *key != "arranged call").collect();
+    assert_eq!(
+        tail,
+        [
+            "arranged call",
+            "there_now agent.present",
+            "moved channel.post",
+            "moved_from channel.post",
+            "kept set"
+        ]
+    );
+    assert_eq!(played.iter().find(|(key, _)| key == "arranged call").unwrap().1["with"]["channel"], "ch-2");
+    let (here, away) = (&played[played.len() - 3].1, &played[played.len() - 2].1);
+    assert_eq!(here["channel"], "ch-2");
+    let body = here["body"].as_str().unwrap();
+    assert!(body.starts_with("The fleet for physics reports here now"), "{body}");
+    assert!(body.ends_with("Begin what you write here with `@physics-architect-1`, or name physics, and physics-architect-1 answers for physics."), "{body}");
+    assert_eq!(away["channel"], "ch-1");
+    assert!(
+        away["body"].as_str().unwrap().starts_with("The fleet for physics reports in #self-education now")
+    );
+    assert_eq!(played.last().unwrap().1["channel"], "ch-2");
+    // Applied again where it was, by its id or by its name as a version before kept it, nothing is said.
+    for was in ["ch-2", "self-education"] {
+        let again = asked("std/fleet", "", Value::Null).kept(json!({ "seeded": true, "channel": was }));
+        let (played, _) = again.played(&gives);
+        assert!(!keys(&played).iter().any(|key| key.starts_with("moved")), "{played:?}");
+    }
+}
+
+#[test]
 fn a_row_the_fleet_could_not_take_is_said_where_it_reports_with_which_row_it_was() {
     let heard = event(
         "record.updated",
@@ -484,13 +526,25 @@ fn a_row_the_fleet_could_not_take_is_said_where_it_reports_with_which_row_it_was
 }
 
 #[test]
-fn a_board_is_its_table_and_one_thing_that_looks_after_its_cards() {
+fn a_board_is_its_table_its_kinds_and_one_thing_that_looks_after_its_cards() {
     let (played, end) =
         asked("std/board", "", Value::Null).played(&[("board", json!({ "store": "local", "at": "" }))]);
-    assert_eq!(keys(&played), ["board collection.ensure", "cards start"]);
-    assert_eq!(played[0].1["fields"]["status"]["of"], json!(["backlog", "ready", "doing", "review", "done"]));
     assert_eq!(
-        played[1].1,
+        keys(&played),
+        ["kinds collection.ensure", "board collection.ensure", "kinds_given rows.defaults", "cards start"]
+    );
+    // The kinds first, beside the board, since a card's kind names one of them.
+    assert_eq!((&played[0].1["name"], &played[0].1["beside"]), (&json!("kinds"), &json!("board")));
+    assert_eq!(played[1].1["fields"]["status"]["of"], json!(["backlog", "ready", "doing", "review", "done"]));
+    assert_eq!(played[1].1["fields"]["kind"], json!({ "type": "record", "of": "kinds" }));
+    assert_eq!(played[1].1["fields"]["part_of"], json!({ "type": "record", "of": "board" }));
+    // Given the kinds that ship, each known by the word it ships as.
+    let given: Vec<&str> =
+        played[2].1["rows"].as_array().unwrap().iter().map(|row| row["shipped"].as_str().unwrap()).collect();
+    assert_eq!(given, ["feature", "task", "bug", "issue"]);
+    assert_eq!(played[2].1["collection"], "kinds");
+    assert_eq!(
+        played[3].1,
         json!({ "blueprint": "std/cards", "as": "cards", "with": { "project": "shop" } })
     );
     assert_eq!(end["said"]["store"], "local");

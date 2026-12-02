@@ -111,6 +111,8 @@ export interface ProjectHas {
   tables: Named[];
   libraries: Named[];
   mockups: Named[];
+  /** Whether it has a design library, and so a Design line. */
+  design?: boolean;
   /** Whether its Blueprints line is listed: for whoever may read what runs. */
   blueprints?: boolean;
   /** Its files where its Repo line is listed, as far as they were read; nothing where it has no such line. */
@@ -137,6 +139,7 @@ export const ofProject = {
   git: (id: string) => `project:${id}:git`,
   environments: (id: string) => `project:${id}:environments`,
   pipelines: (id: string) => `project:${id}:pipelines`,
+  design: (id: string) => `project:${id}:design`,
   entry: (id: string, path: string) => `project:${id}:entry:${path}`,
   /** A folder of its outline. */
   folder: (id: string, folder: string) => `project:${id}:outline:${folder}`,
@@ -171,6 +174,7 @@ export function projectItem(has: ProjectHas): Item {
   for (const one of has.tables) lines.set(`table:${one.name}`, { id: ofProject.table(id, one.name), says: [one.label, one.name] });
   for (const one of has.libraries) lines.set(`library:${one.name}`, { id: ofProject.library(id, one.name), says: [one.label, one.name] });
   for (const one of has.mockups) lines.set(`mockups:${one.name}`, { id: ofProject.mockups(id, one.name), says: [one.label, one.name] });
+  if (has.design) lines.set('design', { id: ofProject.design(id), says: ['Design', 'tokens', 'components'] });
   if (has.environments && has.environments.length > 0) {
     lines.set('environments', { id: ofProject.environments(id), says: ['Environments', ...has.environments] });
   }
@@ -183,6 +187,7 @@ export function projectItem(has: ProjectHas): Item {
     tables: has.tables.map((one) => one.name),
     libraries: has.libraries.map((one) => one.name),
     mockups: has.mockups.map((one) => one.name),
+    design: lines.has('design'),
     environments: lines.has('environments'),
     pipelines: lines.has('pipelines'),
     blueprints: lines.has('blueprints'),

@@ -261,6 +261,7 @@ pub(crate) fn understood<'a>(
         studio::copy::KNOWS,
         agents::copy::KNOWS,
         topics::KNOWS,
+        ran::KNOWS,
     ]
     .concat()
     .into_iter()
@@ -309,6 +310,7 @@ pub(crate) fn leave_out(connection: &Connection, at: i64, making: Option<(&str, 
             studio::copy::TABLES,
             agents::copy::TABLES,
             topics::TABLES_COPIED,
+            ran::TABLES,
         ]
         .concat();
         let removed = Removed {

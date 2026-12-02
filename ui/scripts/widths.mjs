@@ -65,7 +65,7 @@ await mkdir(out, { recursive: true });
 for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
 await mkdir(home, { recursive: true });
 const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
@@ -98,7 +98,8 @@ try {
     page.on('pageerror', (err) => problems.push(err.message));
     const counted = { saves: 0 };
     page.on('request', (request) => {
-      if (request.method() === 'POST' && request.url().endsWith('/views')) counted.saves += 1;
+      // A change to a view: saved, or, of a view everybody sees, kept as the reader's own until saved for everybody.
+      if ((request.method() === 'POST' && request.url().endsWith('/views')) || (['PUT', 'DELETE'].includes(request.method()) && request.url().endsWith('/draft'))) counted.saves += 1;
     });
     await page.goto(url);
     // Whichever the page comes to draw, where to sign in or what somebody signed in is shown: it is waited
@@ -116,7 +117,7 @@ try {
   };
   const show = async (page, touch = false, table = 'stock') => {
     const press = (locator) => (touch ? locator.tap() : locator.click());
-    if (touch) await press(page.getByRole('button', { name: 'Expand the side panel' }));
+    if (touch) await press(page.getByRole('button', { name: 'Expand the side panel', exact: true }));
     await sideSettled(page);
     const resources = page.locator('.rail').getByRole('button', { name: 'Resources', exact: true });
     if ((await resources.getAttribute('aria-pressed')) !== 'true') await press(resources);
@@ -127,7 +128,7 @@ try {
     const twist = nav.getByRole('button', { name: 'Unfold Shop', exact: true });
     if (await twist.count()) await press(twist);
     const called = table.charAt(0).toUpperCase() + table.slice(1);
-    await press(nav.locator('[data-project="shop"]').getByRole('button', { name: new RegExp(`${called}$`) }).first());
+    await press(nav.locator('[data-project="shop"]').getByRole('button', { name: called, exact: true }).first());
     await page.getByRole('heading', { name: `Shop ${table}`, level: 1 }).waitFor();
     await page.locator(`tr[data-row="shop-${table}-${table === 'stock' ? 30 : 1}"]`).waitFor();
   };
@@ -147,12 +148,12 @@ try {
       return { head: th.getBoundingClientRect().width, cells };
     }, column);
   const widthOf = async (page, column) => (await widths(page, column)).head;
-  /** What the daemon has of the view's widths, asked with the page's own key. */
+  /** What the daemon has of the view's widths as the reader has it (their own changes over it, `drafts`), asked with the page's own key. */
   const kept = (page, table = 'stock') =>
     page.evaluate(async (table) => {
       const answer = await fetch('/api/collections?project=shop', { headers: { 'x-page-key': localStorage.getItem('page-key') ?? '' } });
       const read = (await answer.json()).collections.find((one) => one.name === table);
-      return read?.views?.find((one) => one.saved)?.widths ?? null;
+      return (read?.drafts?.[0] ?? read?.views?.find((one) => one.saved))?.widths ?? null;
     }, table);
   /** Waits for the daemon to keep what a view says of one column's width. */
   const keptSoon = async (page, column, wanted) => {
@@ -346,6 +347,14 @@ try {
   await page.mouse.up();
   await page.waitForFunction(() => document.querySelector('table.grid thead th[data-column="sum"]').classList.contains('sized'));
   expect(`the ledger's width to be kept, got ${JSON.stringify(await kept(page, 'ledger'))}`, (await kept(page, 'ledger'))?.sum === Math.round((sum + 110) / size));
+  // What Ada changed of the views everybody sees is hers until she saves it for everybody: she does, on both tables.
+  const saveForEveryone = async () => {
+    await page.locator('.view-drafted').getByRole('button', { name: 'Save for everyone', exact: true }).click();
+    await page.locator('.view-drafted').waitFor({ state: 'detached' });
+  };
+  await saveForEveryone();
+  await show(page);
+  await saveForEveryone();
   await cli('tier', 'premium');
   const code = JSON.parse((await cli('invite', '--json')).stdout).code;
   const joined = await fetch(`${url}/api/auth/register`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: 'grace@example.com', name: 'Grace', password: 'correct horse', invite: code }) });

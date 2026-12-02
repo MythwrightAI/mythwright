@@ -18,11 +18,10 @@
 //
 // The gear is the one thing a head has to press for what else can be done
 // with its page, so what a page once had a button of its own for is a line
-// of the gear's menu (`more`: the tables that sit beside a table, what can
-// be done to a board). And what such a line opens that is more than a
-// line, how a view is laid out, hangs under the gear where the menu was
-// (`hung`): from the line the head's first line ends in, at its right
-// end, where it lies over the page and moves nothing.
+// of the gear's menu (`more`: the tables that sit beside a gallery of
+// mockups). A page with a panel beside it (a table, a library, a board)
+// has no gear: what else is done with it is that panel's Details
+// (`tabledetails.tsx`), and its head ends in the panel's button (`tool`).
 
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -39,7 +38,9 @@ import { offer, offeredBy, putAway } from './grouped.tsx';
 import type { Offered, Said } from './grouped.tsx';
 import { signs } from './signs.tsx';
 import { FollowButton } from './followbutton.tsx';
+import { pinLines } from './pinto.tsx';
 import { followableOf } from '../following.ts';
+import { analysedOf } from '../analytics.ts';
 
 /** How wide what the gear and Share open is. */
 const WIDE = 252;
@@ -126,8 +127,8 @@ export function Titled({ children }: { children: ComponentChildren }) {
 export const note = (words: string, apart = false): Said => ({ said: <span class="menu-note">{words}</span>, apart });
 
 /**
- * A tool of the page that opens a panel beside it (a document's comments,
- * details and history): drawn just after the gear, the last of the head's row, pressed while the panel is
+ * A tool of the page that opens a panel beside it (a table's layout, filter, sort and details): drawn just after the
+ * gear where there is one, the last of the head's row, pressed while the panel is
  * open, with a count beside its drawing where it says one.
  */
 export interface Tool {
@@ -157,48 +158,104 @@ interface Props {
   menu?: () => Lines;
   /** What the page once had buttons of its own for, after every line that opens something else: under what the menu had, and over when it was changed. */
   more?: () => Lines;
-  /** What hangs under the gear while a line of its menu has opened it there, handed the gear, which has the keyboard again when it is put away. */
-  hung?: (gear: HTMLButtonElement | null) => ComponentChildren;
   /** Nothing of the head comes after it on a line it would share: no line is begun for buttons that are not there. */
   last?: boolean;
   /** A panel the page opens beside itself, by a button just after the gear, at the end of the head's row. */
   tool?: Tool;
+  /**
+   * The gear's menu holds the page's own lines alone: no Copy link (its link is the button beside it) and no Activity
+   * or Measurements of its project; with none of its own there is no gear (a page whose panel has its Details).
+   */
+  own?: boolean;
 }
 
-export function PageActs({ tab, edited, blind, quiet, share, menu, more, hung, last, tool }: Props) {
-  const gear = useRef<HTMLButtonElement>(null);
+/**
+ * Opens the menu `items` under the button `from`, its right edge at the button's, or puts it away where it is the one
+ * open: what a head's Share and gear open.
+ */
+export async function opensMenu(from: HTMLButtonElement | null, label: string, items: () => Lines | Promise<Lines>): Promise<void> {
+  if (!from) return;
+  if (offeredBy(from)) return putAway();
+  // Whatever else is open over the page (a column's menu, a view's layout) is put away first.
+  pressOutside();
+  const offered = await items();
+  const at = from.getBoundingClientRect();
+  // As much wider as text is larger, so that a line whole at the usual size is whole at the largest; the menu keeps to the window.
+  const size = Number.parseFloat(getComputedStyle(from).getPropertyValue('--size'));
+  const wide = Math.min(Math.round(WIDE * Math.max(1, Number.isFinite(size) ? size : 1)), window.innerWidth - 8);
+  offer({ x: at.right - wide - 2, y: at.bottom + 4 }, offered, { from, label, wide, fit: true });
+}
+
+/** Share, where a thing is shared by anything: the lines it opens, as things stand when it is pressed. */
+export function ShareButton({ share }: { share: () => Lines | Promise<Lines> }) {
   const sharing = useRef<HTMLButtonElement>(null);
+  return (
+    <button ref={sharing} type="button" class="ghost head-share" aria-haspopup="menu" aria-expanded={offeredBy(sharing.current)} title="What this is shared by" onClick={() => void opensMenu(sharing.current, 'Share', share)}>
+      {signs.share()}
+      Share
+    </button>
+  );
+}
+
+/** Copies an address that opens the thing `tab` is of, said to whoever presses it. */
+export function copyLinkTo(tab: Tab): void {
+  const link = linkTo(tab);
+  if (link) void copy(link, 'Copied. It opens this page for whoever is signed in to this factory here.');
+}
+
+/** The icon that copies an address that opens a thing, where it has one. */
+export function LinkButton({ tab }: { tab: Tab }) {
+  if (!linkTo(tab)) return null;
+  return (
+    <button type="button" class="ghost icon" aria-label="Copy link" title="Copy an address that opens this page" onClick={() => copyLinkTo(tab)}>
+      {signs.link()}
+    </button>
+  );
+}
+
+/** The thing's pin: the one the side panel lists under Pinned, so pinned here it is there at once. */
+export function PinButton({ tab }: { tab: Tab }) {
+  if (!linkTo(tab)) return null;
   const pinned = isPinned(lately.value, tab);
+  return (
+    <button
+      type="button"
+      class="ghost icon head-pin"
+      aria-label={pinned ? 'Unpin' : 'Pin'}
+      aria-pressed={pinned}
+      title={pinned ? 'Pinned at the top of Resources. Press to unpin.' : 'Pin to the top of Resources'}
+      onClick={() => pinThing(tab, !pinned)}
+    >
+      {signs.pin(pinned)}
+    </button>
+  );
+}
+
+export function PageActs({ tab, edited, blind, quiet, share, menu, more, last, tool, own }: Props) {
+  const gear = useRef<HTMLButtonElement>(null);
   const link = linkTo(tab);
   const said = edited ? saidOf(edited) : null;
   const project = projectOf(tab);
   const called = project ? (projects.value.find((one) => one.id === project)?.name ?? project) : null;
-  const copyLink = () => link && void copy(link, 'Copied. It opens this page for whoever is signed in to this factory here.');
-  const opens = async (from: HTMLButtonElement | null, label: string, items: () => Lines | Promise<Lines>) => {
-    if (!from) return;
-    if (offeredBy(from)) return putAway();
-    // Whatever else is open over the page (a column's menu, a view's layout, what hangs under the gear) is put away first.
-    pressOutside();
-    const offered = await items();
-    const at = from.getBoundingClientRect();
-    // As much wider as text is larger, so that a line whole at the usual size is whole at the largest; the menu keeps to the window.
-    const size = Number.parseFloat(getComputedStyle(from).getPropertyValue('--size'));
-    const wide = Math.min(Math.round(WIDE * Math.max(1, Number.isFinite(size) ? size : 1)), window.innerWidth - 8);
-    offer({ x: at.right - wide - 2, y: at.bottom + 4 }, offered, { from, label, wide, fit: true });
-  };
+  const copyLink = () => copyLinkTo(tab);
   const lines = (): Lines => {
     const all: Lines = [];
-    if (link) all.push({ label: 'Copy link', mark: signs.link(), act: copyLink });
+    if (link && !own) all.push({ label: 'Copy link', mark: signs.link(), act: copyLink });
     all.push(...(menu?.() ?? []));
-    if (project) {
+    // To a channel's Tools panel, for the reader or for everybody in it (`pinto.tsx`); not in a gear of the page's own lines.
+    if (!own) all.push(...pinLines(tab).map((line, at) => (at === 0 ? { ...line, apart: all.length > 0 } : line)));
+    if (project && !own) {
       // What is running and what was measured, held to this thing's project as that project's own page holds them.
       const narrowed = (to: Tab) => () => {
         narrowTo(project);
         openTab(to);
       };
       // Each by the mark its line of the side panel has.
+      // A table's or a library's Analytics leads them, as what is known of the thing itself; a board's is a button of its head.
+      const itsOwn = analysed && !analysed.button;
+      if (itsOwn) all.push({ label: 'Analytics', mark: glyph('◑'), apart: all.length > 0, act: openAnalytics });
       all.push(
-        { label: `Activity of ${called}`, mark: glyph('↻'), apart: all.length > 0, act: narrowed({ kind: 'activity' }) },
+        { label: `Activity of ${called}`, mark: glyph('↻'), apart: !itsOwn && all.length > 0, act: narrowed({ kind: 'activity' }) },
         { label: `Measurements of ${called}`, mark: glyph('◔'), act: narrowed({ kind: 'metrics' }) },
       );
     }
@@ -206,9 +263,10 @@ export function PageActs({ tab, edited, blind, quiet, share, menu, more, hung, l
     if (said) all.push(note(said.whole, all.length > 0));
     return all;
   };
-  const hanging = hung?.(gear.current);
   // A board, a table, a library and a project are followed from their head; a channel and a page of a wiki from their own.
   const followable = followableOf(tab);
+  const analysed = analysedOf(tab);
+  const openAnalytics = () => analysed && openTab({ kind: 'analytics', project: analysed.project, name: analysed.name });
   return (
     <>
       <div class="head-acts">
@@ -222,33 +280,22 @@ export function PageActs({ tab, edited, blind, quiet, share, menu, more, hung, l
             {quiet.words}
           </span>
         )}
+        {analysed?.button && (
+          <button type="button" class="ghost head-analytics" aria-label="Analytics" title="Who looked at it, who did what, and everything that happened to its cards" onClick={openAnalytics}>
+            <span class="glyph" aria-hidden="true">
+              ◑
+            </span>
+            Analytics
+          </button>
+        )}
         {followable && <FollowButton thing={followable} />}
-        {share && (
-          <button ref={sharing} type="button" class="ghost head-share" aria-haspopup="menu" aria-expanded={offeredBy(sharing.current)} title="What this is shared by" onClick={() => void opens(sharing.current, 'Share', share)}>
-            {signs.share()}
-            Share
-          </button>
-        )}
-        {link && (
-          <button type="button" class="ghost icon" aria-label="Copy link" title="Copy an address that opens this page" onClick={copyLink}>
-            {signs.link()}
-          </button>
-        )}
-        {link && (
-          <button
-            type="button"
-            class="ghost icon head-pin"
-            aria-label={pinned ? 'Unpin' : 'Pin'}
-            aria-pressed={pinned}
-            title={pinned ? 'Pinned at the top of Resources. Press to unpin.' : 'Pin to the top of Resources'}
-            onClick={() => pinThing(tab, !pinned)}
-          >
-            {signs.pin(pinned)}
-          </button>
-        )}
-        <button ref={gear} type="button" class="ghost icon" aria-label="More for this page" aria-haspopup="menu" aria-expanded={offeredBy(gear.current) || Boolean(hanging)} title="What else can be done with this" onClick={() => void opens(gear.current, 'More for this page', lines)}>
+        {share && <ShareButton share={share} />}
+        <LinkButton tab={tab} />
+        <PinButton tab={tab} />
+        {/* When it was changed is no line of its own for a gear: a gear of the page's own lines alone has one where it has any. */}
+        {(!own || (menu?.().length ?? 0) + (more?.().length ?? 0) > 0) && <button ref={gear} type="button" class="ghost icon" aria-label="More for this page" aria-haspopup="menu" aria-expanded={offeredBy(gear.current)} title="What else can be done with this" onClick={() => void opensMenu(gear.current, 'More for this page', lines)}>
           {signs.gear()}
-        </button>
+        </button>}
         {tool && (
           <button type="button" class={tool.count ? 'ghost icon head-tool counted' : 'ghost icon head-tool'} aria-label={tool.label} aria-pressed={tool.pressed} title={tool.title} onClick={tool.onPress}>
             {tool.mark}
@@ -256,9 +303,7 @@ export function PageActs({ tab, edited, blind, quiet, share, menu, more, hung, l
           </button>
         )}
       </div>
-      {/* What hangs under the gear is the break's: it is as wide as the head and ends where the gear does. So a page that
-          hangs something there has the break though nothing of its head comes after on that line: a line of no height. */}
-      {(!last || hung) && <span class="head-break">{hanging}</span>}
+      {!last && <span class="head-break" />}
       {!last && <span class="grow" />}
     </>
   );

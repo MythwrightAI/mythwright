@@ -36,7 +36,7 @@
 //! (a behaviour that ends it on hearing that) loses nothing said first.
 //!
 //! A count may say what of what it comes to is its thing being accepted
-//! (`accepts`, [`kernel::compared::accepted`]): the work the thing was
+//! (`accepts`, [`crate::shaped::accepted`]): the work the thing was
 //! given was taken. A thing is counted as accepted once, however often
 //! that is said of it ([`ACCEPTED`]), and what is added up under a way is
 //! laid beside how many of its things were ([`crate::beside`]). A thing
@@ -52,7 +52,7 @@
 use kernel::{Error, Event, Principal, Result};
 use serde_json::Value;
 
-pub use kernel::compared::{ACCEPTED, Counted, GIVEN};
+pub use crate::shaped::{ACCEPTED, Counted, GIVEN};
 
 use crate::Comparisons;
 use crate::compared::{COMPARED, Comparison, TEXT, WAY, WENT};
@@ -290,7 +290,7 @@ impl Comparisons {
                 if one.rule.as_ref().is_some_and(|rule| rule.count == count.name) {
                     self.roll(&one.name, &thing, &went.way, &count.name, &came, event.ts).await;
                 }
-                if kernel::compared::accepted(&count.accepts, &came) && went.accepted.is_none() {
+                if crate::shaped::accepted(&count.accepts, &came) && went.accepted.is_none() {
                     self.accept(one, &thing, event.ts).await;
                 }
             }

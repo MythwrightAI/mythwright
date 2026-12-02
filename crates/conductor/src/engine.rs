@@ -120,6 +120,8 @@ pub(crate) struct Inner {
     pub behaviours: Arc<std::sync::OnceLock<Arc<dyn behaviour::Behaviours>>>,
     /// Where words are found, once installed ([`crate::words`]).
     pub words: Arc<std::sync::OnceLock<Arc<dyn crate::words::Words>>>,
+    /// What the factory applies a behaviour with unless told, once installed ([`crate::words`]).
+    pub defaults: Arc<std::sync::OnceLock<Arc<dyn crate::words::Defaults>>>,
     /// Every conductor of the factory ([`crate::set`]).
     pub set: Arc<crate::set::Conductors>,
     /// How far this one has come ([`crate::set::standing`]).
@@ -286,6 +288,7 @@ impl Engine {
                 compared: Default::default(),
                 behaviours: Default::default(),
                 words: Default::default(),
+                defaults: Default::default(),
                 set: Arc::default(),
                 standing: Default::default(),
             }),
@@ -326,6 +329,7 @@ impl Engine {
                 compared: inner.compared.clone(),
                 behaviours: inner.behaviours.clone(),
                 words: inner.words.clone(),
+                defaults: inner.defaults.clone(),
                 set: inner.set.clone(),
                 standing: Default::default(),
             }),
@@ -624,6 +628,10 @@ impl Engine {
         again: Option<u64>,
     ) -> BoxFut<'_, Result<Applied>> {
         Box::pin(async move {
+            // What is applied runs with what its applier holds at rest,
+            // however they asked (`kernel::Principal::for_later`).
+            let mut request = request;
+            request.principal = request.principal.for_later();
             request.principal.require("blueprints:run")?;
             let (caller, asker) = match caller {
                 Some((step, asker)) => (Some(step), asker),

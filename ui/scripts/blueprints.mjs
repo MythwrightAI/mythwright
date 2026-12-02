@@ -52,7 +52,7 @@ await mkdir(out, { recursive: true });
 for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
 await mkdir(home, { recursive: true });
 
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, stdio: ['ignore', 'pipe', 'inherit'] });
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, stdio: ['ignore', 'pipe', 'inherit'] });
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config') };
@@ -60,6 +60,15 @@ const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env }
 
 let failed = null;
 let page = null;
+/** A project's Blueprints page, which has no line of the side panel: from a page of the project in front, by the palette's command. */
+async function blueprintsPage(page) {
+  await page.keyboard.press('Control+Shift+P');
+  await page.locator('.commands-dialog').waitFor();
+  await page.keyboard.type('blueprints of this project');
+  await page.waitForFunction(() => document.querySelector('.command-line[aria-selected="true"]')?.getAttribute('data-command') === 'blueprints.open');
+  await page.keyboard.press('Enter');
+}
+
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', 'Shop', '--bare');
@@ -92,18 +101,20 @@ try {
   await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
   await page.locator('.rail').waitFor();
 
-  // ── Opened from the project's line in the side panel ───────────────────────────────────────────────
+  // ── Opened by the palette's command, from a page of the project (it has no line of the side panel) ─────────────
   await page.getByRole('button', { name: 'Resources', exact: true }).click();
   const shop = page.locator('.nav [data-project="shop"]');
   await unfold(page, 'Shop');
-  await shop.locator('.tree button.nav-item', { hasText: 'Blueprints' }).click();
+  // The project's own page in front, by its name (a bare project has no board).
+  await shop.locator('button.nav-item').first().click();
+  await blueprintsPage(page);
   const shown = page.locator('.blueprints-page[data-project="shop"]');
   await shown.waitFor();
   expect(`the head to name the project's blueprints, got ${await shown.locator('h1').textContent()}`, (await shown.locator('h1').textContent()).trim() === 'Shop blueprints');
   const row = (name) => shown.locator(`tr.blueprint-row[data-blueprint="${name}"]`);
   const cell = (name, label) => row(name).locator(`td[data-label="${label}"]`);
   await row('std/bot').waitFor();
-  expect('the bot written in JavaScript', (await cell('std/bot', 'Written in').textContent()).trim() === 'JavaScript');
+  expect('what a blueprint is written in is no column of the table, but said in its details', (await shown.locator('thead th', { hasText: 'Written in' }).count()) === 0);
   expect(`the bot's version said, got ${await cell('std/bot', 'Version').textContent()}`, /^\S+$/.test((await cell('std/bot', 'Version').textContent()).trim()) && (await cell('std/bot', 'Version').textContent()).trim() !== '—');
   const botSettings = (await cell('std/bot', 'Settings').textContent()).trim();
   expect(`the bot's settings as the project has them, got ${botSettings}`, botSettings.includes('channel: updates') && botSettings.includes('name: echo'));
@@ -116,8 +127,6 @@ try {
   await cli('apply', 'greeter', '--project', 'shop', '--param', 'greeting=hi');
   await row('greeter').waitFor();
   expect('the order by name', (await shown.locator('tr.blueprint-row').evaluateAll((rows) => rows.map((one) => one.dataset.blueprint))).join() === ['greeter', 'std/bot'].join());
-  expect('greeter written in JavaScript', (await cell('greeter', 'Written in').textContent()).trim() === 'JavaScript');
-  expect(`where greeter comes from, said on its cell, got ${await cell('greeter', 'Written in').getAttribute('title')}`, (await cell('greeter', 'Written in').getAttribute('title')) === 'Loaded into this factory');
   await cell('greeter', 'Latest run').locator('a.blueprint-run').waitFor();
   const greeterSettings = (await cell('greeter', 'Settings').textContent()).trim();
   expect(`greeter's settings, the one said and the other as usual, got ${greeterSettings}`, greeterSettings === 'greeting: hi, 1 more as usual');
@@ -129,6 +138,8 @@ try {
   const settings = await details.locator('.blueprint-settings-table tbody tr').evaluateAll((rows) => rows.map((one) => [...one.cells].map((td) => td.textContent.trim())));
   expect(`each setting with its value and what it is for, got ${JSON.stringify(settings)}`, JSON.stringify(settings) === JSON.stringify([['greeting text', 'hi', 'What it says.'], ['times number', '1 (usual)', 'How often it says it.']]));
   expect('what it ends with, as it says', (await details.textContent()).includes('said'));
+  const about = (await details.locator('p.muted').first().textContent()).trim();
+  expect(`greeter written in JavaScript and loaded into this factory, said in its details, got ${about}`, about.includes('written in JavaScript') && about.includes('Loaded into this factory'));
   await details.locator('.blueprint-instances a').first().waitFor();
   const runLink = details.locator('.blueprint-runs a.blueprint-run').first();
   await runLink.waitFor();

@@ -1,13 +1,16 @@
 //! The desktop app: a window onto the daemon's client.
 
+use std::path::Path;
 use std::process::ExitCode;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
+use desktop::placed::{self, Kept, Rect, Screen, Seen};
 use desktop::{Ask, Edge, Framing};
-use tao::dpi::LogicalSize;
+use tao::dpi::{LogicalPosition, LogicalSize, PhysicalPosition};
 use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder};
-use tao::window::{Icon, ResizeDirection, Theme, WindowBuilder};
+use tao::monitor::MonitorHandle;
+use tao::window::{Fullscreen, Icon, ResizeDirection, Theme, Window, WindowBuilder};
 use wry::WebViewBuilder;
 
 fn main() -> ExitCode {
@@ -70,20 +73,46 @@ fn main() -> ExitCode {
 
     // The client's messages arrive in the middle of the web view's own
     // work; they are handed to the loop below, which owns the window.
+    // What the window calls itself to the desktop, before anything of the toolkit is made: the name its menu entry and
+    // icon are filed under (`app_id` in brand.toml), so that a desktop that finds a window's icon by its entry (Wayland,
+    // and WSLg showing it on the Windows taskbar) draws the product's and not a generic one. Set as the program's name,
+    // not as an application id, which would make a second window hand itself to the first.
+    #[cfg(target_os = "linux")]
+    gtk::glib::set_prgname(Some(brand::APP_ID));
     let event_loop = EventLoopBuilder::<Ask>::with_user_event().build();
     let to_window = event_loop.create_proxy();
     // The window's own icon, where a system gives a window one (Linux and
     // Windows; on macOS it is the application's, which a bundle carries).
     // Without it the window is still a window.
     let icon = Icon::from_rgba(desktop::ICON.to_vec(), desktop::ICON_SIDE, desktop::ICON_SIDE).ok();
+    // As it was left, where that is still somewhere to be (`placed`).
+    let settings = brand::config_dir();
+    let mut kept = placed::load(&settings);
+    let monitors: Vec<MonitorHandle> = event_loop.available_monitors().collect();
+    let primary = event_loop.primary_monitor();
+    let screens: Vec<Screen> = monitors.iter().map(|monitor| screen(monitor, primary.as_ref())).collect();
+    let placing = placed::opening(kept.as_ref(), &screens);
     let window_builder = WindowBuilder::new()
         .with_title(brand::DISPLAY)
         .with_window_icon(icon)
-        .with_inner_size(LogicalSize::new(1360.0, 860.0))
-        .with_min_inner_size(LogicalSize::new(880.0, 560.0))
+        .with_inner_size(LogicalSize::new(f64::from(placing.width), f64::from(placing.height)))
+        .with_min_inner_size(LogicalSize::new(f64::from(placed::MIN.0), f64::from(placed::MIN.1)))
+        .with_maximized(placing.maximized)
         // The client draws the top of the window; the system's bar would be
         // a second one above it.
         .with_decorations(framing != Framing::Page);
+    let window_builder = match placing.at {
+        // The desktop's units are pixels on Windows and points elsewhere.
+        Some((x, y)) if cfg!(windows) => window_builder.with_position(PhysicalPosition::new(x, y)),
+        Some((x, y)) => window_builder.with_position(LogicalPosition::new(f64::from(x), f64::from(y))),
+        None => window_builder,
+    };
+    let window_builder = if placing.fullscreen {
+        let on = placing.screen.and_then(|index| monitors.get(index).cloned());
+        window_builder.with_fullscreen(Some(Fullscreen::Borderless(on)))
+    } else {
+        window_builder
+    };
     #[cfg(target_os = "macos")]
     let window_builder = if framing == Framing::Overlay {
         use tao::platform::macos::WindowBuilderExtMacOS;
@@ -151,23 +180,62 @@ fn main() -> ExitCode {
             None => builder.build(&window),
         }
     };
-    let _webview = match webview {
-        Ok(webview) => webview,
+    let webview = match webview {
+        Ok(webview) => std::rc::Rc::new(webview),
         Err(err) => {
             eprintln!("error: this system's web view could not be started: {err}");
             eprintln!("The client is also at {url} in any browser.");
             return ExitCode::FAILURE;
         }
     };
+    // GTK moves the keyboard between widgets with Ctrl and Tab, Shift or not,
+    // and the web view never hears Ctrl, Shift and Tab: the window takes both
+    // first and turns the client's tabs, as a browser turns its own.
+    #[cfg(target_os = "linux")]
+    {
+        use gtk::prelude::*;
+        use tao::platform::unix::WindowExtUnix;
+        let turning = std::rc::Rc::clone(&webview);
+        window.gtk_window().connect_key_press_event(move |_, key| {
+            let held = key.state();
+            let ctrl = held.contains(gtk::gdk::ModifierType::CONTROL_MASK);
+            let other =
+                held.intersects(gtk::gdk::ModifierType::MOD1_MASK | gtk::gdk::ModifierType::SUPER_MASK);
+            let named = key.keyval();
+            let step = if !ctrl || other {
+                0
+            } else if named == gtk::gdk::keys::constants::ISO_Left_Tab {
+                -1
+            } else if named == gtk::gdk::keys::constants::Tab {
+                if held.contains(gtk::gdk::ModifierType::SHIFT_MASK) { -1 } else { 1 }
+            } else {
+                0
+            };
+            if step == 0 {
+                return gtk::glib::Propagation::Proceed;
+            }
+            let _ = turning.evaluate_script(&format!("window.__turnTabs && window.__turnTabs({step})"));
+            gtk::glib::Propagation::Stop
+        });
+    }
+    let _webview = webview;
 
+    let mut settling = placed::Settling::default();
     event_loop.run(move |event, _, control_flow| {
-        *control_flow = ControlFlow::Wait;
         match event {
             // Only the window closes. The daemon is the fleet's conductor
             // and carries on.
             Event::WindowEvent { event: WindowEvent::CloseRequested, .. } | Event::UserEvent(Ask::Close) => {
+                keep(&window, &settings, &mut kept);
                 *control_flow = ControlFlow::Exit;
+                return;
             }
+            // A drag is many moves: only where it ends is written.
+            Event::WindowEvent {
+                event:
+                    WindowEvent::Moved(_) | WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. },
+                ..
+            } => settling.stirred(Instant::now()),
             // The client's bar standing in for the system's. Each of these
             // can be refused by the system (a tiling one will not be
             // dragged), and then nothing happens, which is right.
@@ -190,5 +258,78 @@ fn main() -> ExitCode {
             Event::UserEvent(Ask::Maximize) => window.set_maximized(!window.is_maximized()),
             _ => {}
         }
+        if settling.settled(Instant::now()) {
+            keep(&window, &settings, &mut kept);
+        }
+        *control_flow = settling.deadline().map_or(ControlFlow::Wait, ControlFlow::WaitUntil);
     })
+}
+
+/// Writes what is to be kept of the window as it is now, where that is
+/// anything new. Not kept is not an error: the window opens at its usual
+/// size next time, and it is said once for each change that was not.
+fn keep(window: &Window, settings: &Path, kept: &mut Option<Kept>) {
+    let primary = window.primary_monitor();
+    let scale = window.scale_factor();
+    let size = window.inner_size().to_logical::<f64>(scale);
+    let seen = Seen {
+        width: size.width.round() as u32,
+        height: size.height.round() as u32,
+        at: window.outer_position().ok().map(|at| (units(at.x, scale), units(at.y, scale))),
+        maximized: window.is_maximized(),
+        fullscreen: window.fullscreen().is_some(),
+        minimized: window.is_minimized(),
+        screen: window.current_monitor().map(|monitor| screen(&monitor, primary.as_ref())),
+    };
+    if let Some(now) = placed::keeping(kept.as_ref(), &seen) {
+        if let Err(err) = placed::save(settings, &now) {
+            eprintln!("The window's size and place could not be kept in {}: {err}", settings.display());
+        }
+        *kept = Some(now);
+    }
+}
+
+/// A physical pixel of a screen or window at `scale` as the desktop's
+/// units: itself on Windows, which places windows by pixels; over the
+/// scale on Linux and macOS, which place them by points.
+fn units(pixels: i32, scale: f64) -> i32 {
+    if cfg!(windows) { pixels } else { (f64::from(pixels) / scale).round() as i32 }
+}
+
+/// A screen as `placed` takes it.
+fn screen(monitor: &MonitorHandle, primary: Option<&MonitorHandle>) -> Screen {
+    let scale = monitor.scale_factor();
+    let (at, size) = (monitor.position(), monitor.size());
+    let length = |pixels: u32| units(i32::try_from(pixels).unwrap_or(i32::MAX), scale).max(0) as u32;
+    let area = Rect {
+        x: units(at.x, scale),
+        y: units(at.y, scale),
+        width: length(size.width),
+        height: length(size.height),
+    };
+    Screen {
+        name: monitor.name(),
+        area,
+        work: work_area(monitor).unwrap_or(area),
+        scale: if cfg!(windows) { scale } else { 1.0 },
+        primary: primary == Some(monitor),
+    }
+}
+
+/// What a screen leaves for windows once its bars and docks are taken
+/// off, in points. GTK says; `tao` does not, and on Windows and macOS
+/// asking the system is unsafe code, which is not written here, so there
+/// the whole screen is taken.
+#[cfg(target_os = "linux")]
+fn work_area(monitor: &MonitorHandle) -> Option<Rect> {
+    use gtk::gdk::prelude::MonitorExt;
+    use tao::platform::unix::MonitorHandleExtUnix;
+    let work = monitor.gdk_monitor().workarea();
+    let length = |points: i32| u32::try_from(points).ok().filter(|points| *points > 0);
+    Some(Rect { x: work.x(), y: work.y(), width: length(work.width())?, height: length(work.height())? })
+}
+
+#[cfg(not(target_os = "linux"))]
+fn work_area(_: &MonitorHandle) -> Option<Rect> {
+    None
 }

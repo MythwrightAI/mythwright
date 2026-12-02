@@ -18,13 +18,15 @@ import { hashed } from '../kept.ts';
 import { fixedWords } from '../mentions.ts';
 import { active, agents, channels, drawer, me, openTab, permissionModes, projectName, providers, showMember, speaker, working } from '../store.ts';
 import { useEvents } from '../ui.tsx';
-import { actorKind, classes, duration, when } from '../util.ts';
+import { actorKind, when } from '../util.ts';
 import { isExternal } from '../external.ts';
 import { ExternalSeen } from './external.tsx';
 import { AgentHolds, PersonHolds } from './holds.tsx';
 import { BotDone } from './botdone.tsx';
 import { BotHolds } from './botholds.tsx';
 import { ManagerLine } from './channeldetails.tsx';
+import { LastAsked } from './lastasked.tsx';
+import { PlanBar } from './planbar.tsx';
 import { said as modelSaidOf, Sees, Standing } from './who.tsx';
 
 /**
@@ -112,7 +114,7 @@ export function AgentSeen({ slot }: { slot: string }) {
         <span class="grow" />
         <span class="faint">agent</span>
       </div>
-      <div class={classes('context-doing', turn ? 'working' : 'faint')}>{turn ? atWork(turn) : kept.active ? 'idle' : 'not running'}</div>
+      {turn ? <PlanBar plan={turn.plan} doing={atWork(turn)} reach /> : <div class="context-doing faint">{kept.active ? 'idle' : 'not running'}</div>}
       <dl class="context-facts">
         <dt>Runs on</dt>
         <dd>
@@ -147,20 +149,7 @@ export function AgentSeen({ slot }: { slot: string }) {
       <h3>What it was told it is for</h3>
       {kept.instructions ? <div class="context-card-body">{kept.instructions}</div> : <p class="faint">Nothing beyond what every agent here is told.</p>}
       <h3>What it was last asked</h3>
-      {turns === null && <p class="faint">Reading</p>}
-      {turns?.length === 0 && <p class="faint">It has not been asked anything yet.</p>}
-      {turns?.slice(0, 8).map((one) => (
-        <div key={one.id} class="context-turn">
-          <div class="row">
-            <span class={classes('badge', one.status === 'done' ? 'ok' : one.status)}>{one.status}</span>
-            <span class="faint">
-              {when(one.created)}
-              {one.started && one.finished ? ` · ${duration(one.finished - one.started)}` : ''}
-            </span>
-          </div>
-          <div class="context-turn-words">{one.error ?? (one.reply.trim() || 'No answer yet.')}</div>
-        </div>
-      ))}
+      <LastAsked slot={slot} turns={turns} work={turn} doing={turn ? atWork(turn) : null} />
     </div>
   );
 }

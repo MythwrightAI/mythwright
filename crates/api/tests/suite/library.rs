@@ -130,7 +130,7 @@ async fn std_docs_makes_a_library_of_a_projects_folder_and_a_document_is_written
     let (status, answer) =
         rig.call(Method::PUT, "/api/projects/shop/file", Some(&rig.token), Some(edited)).await;
     assert_eq!(status, StatusCode::OK, "{answer}");
-    kept(&rig, id, "Ada changed its tags, title").await;
+    kept(&rig, id, "Ada took away the tag news and changed its title from Release notes to Releases").await;
 
     let (status, answer) =
         rig.call(Method::DELETE, &format!("/api/records/{id}"), Some(&rig.token), None).await;
@@ -144,9 +144,9 @@ async fn std_docs_makes_a_library_of_a_projects_folder_and_a_document_is_written
         said,
         [
             "Ada wrote it",
-            "Ada changed its body, tags",
+            "Ada changed its body and added the tag news",
             "Ada said: Is this the place for 0.2?",
-            "Ada changed its tags, title",
+            "Ada took away the tag news and changed its title from Release notes to Releases",
             "Ada took it away"
         ]
     );
@@ -341,4 +341,60 @@ async fn a_watch_says_in_a_channel_what_happens_to_a_document() {
     .await;
     assert_eq!(said, ["shop-docs:returns: Ada wrote it", "shop-docs:returns: Ada said: Forty, surely."]);
     let _: Value = json!(null);
+}
+
+/// Waits until `path` is said to have changed to be `size` bytes, where
+/// the folder is followed, and gives what was said.
+async fn said_as(rig: &Rig, path: &'static str, size: u64) -> Value {
+    if rig.node().app.hosting.watch().problem().is_some() {
+        rig.send("/api/projects/shop/scan", json!({})).await;
+    }
+    let said = rig
+        .event("project.file.changed", |event| event.data["path"] == path && event.data["size"] == size)
+        .await;
+    said.data.clone()
+}
+
+#[tokio::test]
+async fn a_file_another_program_writes_over_is_said_with_how_large_it_is_and_when_and_is_handed_over_afresh()
+{
+    let rig = Rig::new().await;
+    let dir = shop(&rig).await;
+    write(&dir, "docs/welcome.md", "# Welcome\n");
+    library(&rig).await;
+
+    // A 3D program saves a model in the library's folder, and then saves it again over the first.
+    write(&dir, "docs/models/ship.gltf", "{\"asset\":{\"version\":\"2.0\"}}");
+    let first = said_as(&rig, "docs/models/ship.gltf", 27).await;
+    let on_disk = std::fs::metadata(dir.join("docs/models/ship.gltf")).unwrap();
+    let written =
+        on_disk.modified().unwrap().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as i64;
+    assert_eq!(first["modified"], written, "{first}");
+    write(&dir, "docs/models/ship.gltf", "{\"asset\":{\"version\":\"2.0\",\"generator\":\"again\"}}");
+    let again = said_as(&rig, "docs/models/ship.gltf", 47).await;
+    assert_eq!(again["change"], "modified", "{again}");
+
+    // What a page asks for again is read again, never answered from what its browser kept.
+    let answer = rig
+        .client
+        .get(format!("{}/api/projects/shop/raw?path=docs/models/ship.gltf", rig.url))
+        .bearer_auth(&rig.token)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(
+        answer.headers().get(header::CACHE_CONTROL).and_then(|value| value.to_str().ok()),
+        Some("no-cache")
+    );
+    assert!(answer.text().await.unwrap().contains("again"));
+
+    // Removed, it is said to be gone, with nothing of how large it was.
+    std::fs::remove_file(dir.join("docs/models/ship.gltf")).unwrap();
+    noticed(&rig, "docs/models/ship.gltf", "removed").await;
+    let gone = rig
+        .event("project.file.changed", |event| {
+            event.data["path"] == "docs/models/ship.gltf" && event.data["change"] == "removed"
+        })
+        .await;
+    assert!(gone.data.get("size").is_none() && gone.data.get("modified").is_none(), "{:?}", gone.data);
 }

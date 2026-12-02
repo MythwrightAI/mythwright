@@ -17,6 +17,7 @@
 
 import { useEffect, useRef } from 'preact/hooks';
 import { ApiError } from '../api.ts';
+import { commitKey, commitOfKey, shortId } from '../commitlinked.ts';
 import {
   type Branch,
   type Part,
@@ -31,13 +32,13 @@ import {
   noneSaid,
   readPart,
   readSeen,
-  short,
 } from '../gitpage.ts';
 import { gitAsked, sayGitShowing } from '../gitshown.ts';
 import { type GitTab, gitTabs, readKey, showing, toRead } from '../gittabs.ts';
 import { projects } from '../store.ts';
 import { Empty, NotTrusted, useEvents } from '../ui.tsx';
 import { ago } from '../util.ts';
+import { CommitView } from './gitcommit.tsx';
 import { PageActs, Titled } from './pagehead.tsx';
 import { useKept, useKeptRef } from './returned.tsx';
 import { reveal, sideways } from './sideways.ts';
@@ -61,6 +62,13 @@ export function GitView({ project: id }: { project: string }) {
   const [parts, setParts] = useKept<Record<string, Shown>>(`git-parts:${id}`, {});
   // The tab that shows, by what it is known by; nothing for the first.
   const [chosen, setChosen] = useKept<string | null>(`git-tab:${id}`, null);
+  // The commit opened last (by a link to it, or from the list of commits), whose tab stays while another shows.
+  const [opened, setOpened] = useKept<string | null>(`git-commit:${id}`, null);
+  const commitAt = commitOfKey(chosen) ?? opened;
+  const openCommit = (commit: string) => {
+    setOpened(commit);
+    setChosen(commitKey(commit));
+  };
   // Which asking for a tab was brought to it, so that a tab shown again asks for nothing.
   const answered = useKeptRef<number>(`git-asked:${id}`, 0);
   const row = useRef<HTMLDivElement>(null);
@@ -89,7 +97,7 @@ export function GitView({ project: id }: { project: string }) {
   }
   const readAgain = () => reading.current?.ask();
 
-  const tabs = gitTabs(seen);
+  const tabs = gitTabs(seen, commitAt);
   const shown = showing(tabs, chosen);
   const readIt = (tab: GitTab) => {
     const key = readKey(tab);
@@ -113,7 +121,10 @@ export function GitView({ project: id }: { project: string }) {
   useEffect(() => {
     if (!asking || asking.project !== id || asking.asked <= answered.current) return;
     answered.current = asking.asked;
+    const commit = commitOfKey(asking.at);
+    if (commit) setOpened(commit);
     setChosen(asking.at);
+    if (asking.branch) setBranch(asking.branch);
   }, [asking?.asked]);
   useEffect(() => reveal(row.current), [shown?.key, tabs.length]);
   // What the address bar says of it after the `#`: the tab that shows, and nothing for the first.
@@ -179,7 +190,9 @@ export function GitView({ project: id }: { project: string }) {
             {shown.own === 'changes' ? (
               <Changes seen={seen} />
             ) : shown.own === 'commits' ? (
-              <Commits seen={seen} branch={branch} choose={setBranch} />
+              <Commits seen={seen} branch={branch} choose={setBranch} open={openCommit} />
+            ) : shown.commit ? (
+              <CommitView key={`${shown.commit}:${generation.current}`} project={id} commit={shown.commit} again={generation.current} open={openCommit} />
             ) : shown.own === 'branches' ? (
               <Branches seen={seen} />
             ) : shown.own === 'remotes' ? (
@@ -219,7 +232,7 @@ function Changes({ seen }: { seen: Seen }) {
   );
 }
 
-function Commits({ seen, branch, choose }: { seen: Seen; branch: string; choose: (branch: string) => void }) {
+function Commits({ seen, branch, choose, open }: { seen: Seen; branch: string; choose: (branch: string) => void; open: (commit: string) => void }) {
   const commits = seen.commits ?? [];
   const branches = seen.branches ?? [];
   return (
@@ -243,9 +256,9 @@ function Commits({ seen, branch, choose }: { seen: Seen; branch: string; choose:
         <ul class="git-list">
           {commits.map((one) => (
             <li key={one.commit} class="git-line git-commit">
-              <code class="faint" title={one.commit}>
-                {short(one.commit).slice(0, 7)}
-              </code>
+              <button type="button" class="ghost link git-commit-id" title={`Show commit ${one.commit}`} data-commit={one.commit} onClick={() => open(one.commit)}>
+                <code>{shortId(one.commit)}</code>
+              </button>
               <span class="git-subject">{one.subject}</span>
               <span class="muted git-by" title={one.email}>
                 {one.author}

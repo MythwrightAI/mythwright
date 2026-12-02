@@ -7,14 +7,10 @@
 use axum::extract::{Path, State};
 use axum::routing::{get, post};
 use axum::{Json, Router};
-use kernel::{Error, Result};
 use serde_json::{Value, json};
 
 use crate::http::ApiResult;
 use crate::state::{App, Auth};
-
-/// How often what has been in the Trash long enough is looked for.
-const EVERY: std::time::Duration = std::time::Duration::from_secs(3600);
 
 /// The Trash of the factory the app is.
 pub(crate) fn of(app: &App) -> trash::Trash {
@@ -57,37 +53,10 @@ pub(crate) async fn moved(app: &App, trash: Option<String>) -> Value {
 }
 
 /// Finishes what a stop left half done, then empties what is due, as the
-/// daemon starts and once an hour after that. One that cannot is said once.
+/// daemon starts and once an hour after that (`trash::kept`).
 pub(crate) async fn keep(app: App) {
-    if let Err(err) = of(&app).settle().await {
-        degraded(&app, &err).await;
-    }
-    let mut told = false;
-    loop {
-        if let Err(err) = empty(&app).await
-            && !told
-        {
-            told = true;
-            degraded(&app, &err).await;
-        }
-        app.journal.clock().sleep(EVERY).await;
-    }
-}
-
-async fn degraded(app: &App, err: &Error) {
-    let effect = "what is in the Trash is kept however long it has been there";
-    let data = json!({ "what": "emptying the Trash", "reason": err.message, "effect": effect });
-    let _ = app.journal.emit("system.degraded", kernel::Source::actor("system"), data).await;
-}
-
-/// Empties what is due, and measures how long that took: quietly, since
-/// it is asked whether or not anything is happening.
-async fn empty(app: &App) -> Result<usize> {
-    let began = std::time::Instant::now();
-    let gone = of(app).empty().await;
-    let took = began.elapsed().as_secs_f64() * 1000.0;
-    app.journal.measure_quietly("trash.emptied", &[], took, gone.is_ok());
-    gone
+    let journal = app.journal.clone();
+    trash::kept::keep(move || of(&app), journal).await;
 }
 
 async fn list(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
@@ -129,19 +98,9 @@ async fn said(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>>
 async fn say(State(app): State<App>, Auth(who): Auth, Json(asked): Json<Value>) -> ApiResult<Json<Value>> {
     // Before anything is read of what was asked: whose this is to change.
     who.require("admin")?;
-    let days = match asked.get("days") {
-        Some(Value::String(always)) if always == "always" => None,
-        Some(Value::Number(days)) => {
-            Some(days.as_u64().map_or(u32::MAX, |days| days.min(u32::MAX.into()) as u32))
-        }
-        _ => {
-            return Err(
-                Error::invalid("`days` is a number of days, nought to delete at once, or `always`").into()
-            );
-        }
-    };
+    let days = trash::kept::days_said(&asked)?;
     let kept = of(&app).keep_for(days, &who).await?;
-    let gone = empty(&app).await?;
+    let gone = trash::kept::empty(&of(&app), &app.journal).await?;
     let mut answer = json!(kept);
     answer["gone"] = json!(gone);
     Ok(Json(answer))

@@ -12,7 +12,7 @@
 .doc-comments > h3 { margin: 6px 0 0; }
 .doc-comments .comment { padding: 6px 9px; border: 1px solid var(--line); border-radius: calc(7px * var(--round)); background: var(--bg1); }
 .doc-comments > .comment-add textarea { margin-left: 0; border-color: var(--line-strong); background: var(--bg0); }
-.doc-tools .doc-comments > .comment-add button:disabled { visibility: visible; }
+.doc-drawer .doc-comments > .comment-add button:disabled { visibility: visible; }
 /* What a document is, a line each: what each is, faint, and what it says beside it, wrapping where it is long. */
 .doc-details { display: grid; gap: 10px; align-content: start; min-width: 0; }
 .doc-details dl { display: grid; gap: calc(8px * var(--density)); margin: 0; }
@@ -24,7 +24,9 @@ button.doc-history { justify-self: start; height: auto; padding: 0; }
 .comment { display: grid; gap: 1px; min-width: 0; }
 .comment-by { font-size: calc(11.5px * var(--size)); }
 .comment-who { color: var(--text); font-weight: 600; }
-.comment-words { white-space: pre-wrap; overflow-wrap: anywhere; }
+.comment-words { overflow-wrap: anywhere; }
+.comment-words > :first-child { margin-top: 0; }
+.comment-words > :last-child { margin-bottom: 0; }
 .comment-add { display: flex; align-items: flex-start; gap: 8px; }
 /* Its words begin where the comments' do: the box it is written in stands out to their left by its own edge. */
 .comment-add textarea { flex: 1; min-width: 0; height: calc(28px * var(--tall)); min-height: calc(28px * var(--tall)); max-height: 120px; margin-left: -9px; padding: 3px 8px; resize: none; border-color: transparent; background: transparent; }
@@ -32,6 +34,9 @@ button.doc-history { justify-self: start; height: auto; padding: 0; }
 .comment-add textarea:hover:not(:focus) { border-color: var(--dim); }
 .comment-add textarea:focus { border-color: var(--dim); background: var(--bg0); }
 .comment-add button { flex: none; }
+/* The line is the composer's box that offers who can be named (`TagBox`), as wide as the line leaves it. */
+.comment-add > .tagbox { display: flex; flex: 1; min-width: 0; }
+.comment-add > .tagbox > textarea { width: 100%; }
 /* Nothing to send and nobody writing: the button keeps its room and is not drawn. */
 .comment-add:not(:focus-within) button:disabled { visibility: hidden; }
 
@@ -59,15 +64,15 @@ button.comment-mark.has, .library-line:hover .comment-mark, button.comment-mark:
 .writer .commented:hover { background: color-mix(in srgb, var(--page-accent) 34%, transparent); }
 .cm-commented { background: color-mix(in srgb, var(--accent) 18%, transparent); border-bottom: 2px solid color-mix(in srgb, var(--accent) 50%, transparent); cursor: pointer; }
 .cm-commented:hover { background: color-mix(in srgb, var(--accent) 30%, transparent); }
-.page > .select-bar { position: absolute; z-index: 15; display: flex; margin: 0; max-width: none; padding: 2px; border: 1px solid var(--line-strong); border-radius: calc(8px * var(--round)); background: var(--bg2); box-shadow: var(--shadow); font: calc(13px * var(--size))/1.3 var(--sans); }
-.page > .select-bar[hidden] { display: none; }
-.select-bar button { height: calc(28px * var(--tall)); padding: 0 10px; color: var(--text); }
 .page > .writer-beside { margin: 0; max-width: none; height: 0; }
 .writer-card { position: absolute; z-index: 12; box-sizing: border-box; font: calc(13px * var(--size))/1.45 var(--sans); color: var(--text); }
 .words-thread { display: grid; gap: 8px; min-width: 0; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: calc(8px * var(--round)); background: var(--bg1); box-shadow: var(--shadow); }
 .words-thread.aside { box-shadow: none; }
 .words-thread-head { display: flex; align-items: flex-start; gap: 6px; min-width: 0; }
 .words-thread-on { flex: 1; min-width: 0; padding-left: 8px; border-left: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); color: var(--dim); overflow-wrap: anywhere; quotes: none; }
+button.words-thread-resolve { flex: none; height: calc(24px * var(--tall)); padding: 0 8px; color: var(--dim); font-size: calc(12px * var(--size)); }
+.words-thread.resolved .words-thread-on { border-left-color: var(--line-strong); }
+.words-thread-resolved { margin: 0; font-size: calc(12px * var(--size)); }
 button.words-thread-close { flex: none; width: calc(24px * var(--tall)); height: calc(24px * var(--tall)); justify-content: center; padding: 0; color: var(--faint); font-size: calc(16px * var(--size)); }
 .words-thread .comment-add textarea { margin-left: 0; border-color: var(--line-strong); background: var(--bg0); }
 .words-thread .comment-add button:disabled { visibility: visible; }
@@ -87,3 +92,30 @@ button.words-thread-close { flex: none; width: calc(24px * var(--tall)); height:
 /* The mark whose comments are open is drawn as that, in both editors. */
 .writer .commented.open { background: color-mix(in srgb, var(--page-accent) 46%, transparent); border-bottom-color: var(--page-accent); }
 .cm-commented.cm-open { background: color-mix(in srgb, var(--accent) 42%, transparent); border-bottom-color: var(--accent); }
+/* What was said on words of a page outside its editor (its References, a table drawn, an info box: views/pagewords.tsx),
+   marked by the browser's highlights, which change nothing of the page: as the editor marks words. */
+::highlight(commented-elsewhere) { background-color: color-mix(in srgb, var(--accent) 22%, transparent); text-decoration: underline 2px color-mix(in srgb, var(--accent) 55%, transparent); text-underline-offset: 3px; }
+::highlight(commented-elsewhere-open) { background-color: color-mix(in srgb, var(--accent) 46%, transparent); text-decoration: underline 2px var(--accent); text-underline-offset: 3px; }
+/* A thread folded (`views/threadfolded.tsx`): the line that says how many more are folded, and the one that folds it
+   again, each as small as a comment's byline; and a long comment cut to its first lines, its foot fading where more is
+   cut off, with Show more under it. */
+button.thread-more, button.thread-fold, button.comment-more-words { justify-self: start; height: auto; min-height: calc(24px * var(--tall)); padding: 0 6px; margin-left: -6px; font-size: calc(12px * var(--size)); color: var(--dim); }
+button.thread-more { color: var(--accent); }
+.comment-folded, .topic-reply-folded { list-style: none; margin: calc(6px * var(--density)) 0 0; }
+.clamped { max-height: calc(8 * 1.45em); overflow: hidden; }
+.clamped.cut { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 2.2em), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 2.2em), transparent); }
+.thread-folded { display: grid; gap: 4px; min-width: 0; }
+@media (pointer: coarse), (max-width: 760px) {
+  button.thread-more, button.thread-fold, button.comment-more-words { min-height: calc(40px * var(--tall)); }
+}
+/* How an agent asked in a conversation stands, under its last comment (`views/turnsunder.tsx`): small, as a byline,
+   with a mark that turns while it answers, and why it could not, with Try again. */
+.turns-under { display: grid; gap: 2px; min-width: 0; margin-top: 4px; }
+.turn-under { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; margin: 0; font-size: calc(12px * var(--size)); color: var(--dim); overflow-wrap: anywhere; }
+.turn-under.is-failed { color: var(--bad); }
+.turn-under.is-silent { color: var(--faint); }
+.turn-under-mark { flex: none; width: calc(10px * var(--size)); height: calc(10px * var(--size)); border: 2px solid color-mix(in srgb, var(--accent) 30%, transparent); border-top-color: var(--accent); border-radius: 50%; animation: turn-under-turning 0.9s linear infinite; }
+@keyframes turn-under-turning { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .turn-under-mark { animation-duration: 3s; } }
+button.turn-under-again { height: auto; min-height: calc(24px * var(--tall)); padding: 0 4px; font-size: calc(12px * var(--size)); }
+@media (pointer: coarse), (max-width: 760px) { button.turn-under-again { min-height: calc(40px * var(--tall)); } }

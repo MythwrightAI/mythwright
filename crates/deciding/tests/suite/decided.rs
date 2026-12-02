@@ -3,9 +3,14 @@
 
 use std::collections::BTreeSet;
 
-use deciding::decided::{DECIDED_WORDS, Decided, decided, word};
+use deciding::decided::{Came, DECIDED_WORDS, Decided, word};
 use deciding::reviews::VerdictCame;
 use deciding::segments::{Asked, Run, Said, council, rest_is_usual};
+
+/// What an item comes to, with a verdict's words as they ship.
+fn decided(asked: &Decided) -> Result<Came, String> {
+    deciding::decided::decided(asked, &deciding::prompts::shipped)
+}
 use serde_json::{Value, json};
 
 fn heard(topic: &str) -> Decided {

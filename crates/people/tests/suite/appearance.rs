@@ -6,7 +6,7 @@
 use journal::EventQuery;
 use kernel::principal::MEMBER_SCOPES;
 use kernel::{ErrorKind, Principal, PrincipalKind};
-use people::appearance::{SETTINGS, checked};
+use people::appearance::{SETTINGS, UNCHOSEN, checked};
 use serde_json::{Value, json};
 
 use crate::Rig;
@@ -26,6 +26,7 @@ fn person(id: &str, scopes: &[&str]) -> Principal {
         name: id.into(),
         scopes: scopes.iter().map(|scope| scope.to_string()).collect(),
         key: None,
+        held_back: Vec::new(),
     }
 }
 
@@ -34,7 +35,10 @@ fn a_setting_is_kept_or_refused_in_its_sentence_case_for_case() {
     let table = table();
     for (name, words, usual) in SETTINGS {
         assert_eq!(table["words"][name], json!(words), "the client offers the words of `{name}` kept here");
-        assert!(words.contains(&usual), "what `{name}` is where nothing is said is one of its words");
+        assert!(
+            words.contains(&usual) || usual == UNCHOSEN,
+            "what `{name}` is where nothing is said is one of its words, or none until one is chosen"
+        );
     }
     let cases = table["cases"].as_array().unwrap();
     assert!(cases.len() > 10, "the table is there");
@@ -76,6 +80,15 @@ fn a_setting_kept_before_the_typeface_was_a_word_of_it_reads_sans() {
     assert_eq!((serif.text.as_str(), serif.typeface.as_str()), ("usual", "serif"));
 }
 
+#[test]
+fn a_setting_kept_before_folds_were_a_word_of_it_folds_by_boxes() {
+    let before = json!({ "text": "larger", "width": "wide", "colour": "dark", "contents": "hidden", "typeface": "serif" });
+    let kept: people::appearance::Setting = serde_json::from_value(before).unwrap();
+    assert_eq!((kept.typeface.as_str(), kept.folds.as_str()), ("serif", "boxes"));
+    let chevrons = checked(&json!({ "folds": "chevrons" })).unwrap();
+    assert_eq!((chevrons.text.as_str(), chevrons.folds.as_str()), ("usual", "chevrons"));
+}
+
 #[tokio::test]
 async fn a_setting_is_its_owners_said_to_them_alone_and_kept_whole() {
     let rig = Rig::new().await;
@@ -103,10 +116,35 @@ async fn a_setting_is_its_owners_said_to_them_alone_and_kept_whole() {
     assert_eq!(said.len(), 2, "each change said once, and nothing that came to what was kept");
     assert_eq!(
         said[0].data["appearance"],
-        json!({ "text": "usual", "width": "wide", "colour": "automatic", "contents": "shown", "typeface": "sans" })
+        json!({
+            "text": "usual",
+            "width": "wide",
+            "colour": "automatic",
+            "contents": "shown",
+            "typeface": "sans",
+            "folds": "boxes"
+        })
     );
     let told = |who: &Principal| said.iter().filter(|event| rig.journal.may_tell(who, event)).count();
     assert_eq!((told(&grace), told(&ada)), (2, 0));
+}
+
+#[test]
+fn where_a_page_stands_is_nothing_until_it_is_chosen_and_then_kept() {
+    let before = json!({ "text": "larger", "width": "wide", "colour": "dark", "contents": "hidden", "typeface": "serif", "folds": "chevrons" });
+    let kept: people::appearance::Setting = serde_json::from_value(before.clone()).unwrap();
+    assert_eq!((kept.folds.as_str(), kept.page.as_deref()), ("chevrons", None));
+    assert_eq!(serde_json::to_value(&kept).unwrap(), before, "nothing chosen is nothing said");
+    assert_eq!(checked(&json!({ "page": null })).unwrap().page, None);
+    let left = checked(&json!({ "page": "left" })).unwrap();
+    assert_eq!(
+        left.page.as_deref(),
+        Some("left"),
+        "Left chosen is kept as chosen, apart from nothing chosen"
+    );
+    let full = checked(&json!({ "page": "full", "width": "wide" })).unwrap();
+    assert_eq!((full.width.as_str(), full.page.as_deref()), ("wide", Some("full")));
+    assert_eq!(serde_json::to_value(&full).unwrap()["page"], json!("full"));
 }
 
 #[tokio::test]

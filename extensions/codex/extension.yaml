@@ -39,6 +39,16 @@ agent:
       session: ${ event.thread_id }
     - when: ${ event.type == "item.started" && event.item.type == "command_execution" }
       show: '${ "[" + event.item.command + "]" }'
+    # Its plan, the whole list each time it changes: begun, changed, and
+    # said once more as the turn ends. It says of each step only whether
+    # it is done, not which is being done. Written from the program's
+    # source (`exec_events.rs`, 2026-12-01) and NOT tried against the
+    # program.
+    - when: ${ (event.type == "item.started" || event.type == "item.updated" || event.type == "item.completed") && event.item.type == "todo_list" }
+      plan:
+        tasks: ${ event.item.items }
+        words: ${ task.text }
+        state: '${ task.completed == true ? "done" : "pending" }'
     # It may say several things in a turn; the last is its answer.
     - when: ${ event.type == "item.completed" && event.item.type == "agent_message" }
       show: ${ event.item.text }

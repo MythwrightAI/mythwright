@@ -127,6 +127,7 @@ pub const VIEWS: &[Row] = &[
     ("*.kind.board", "word", "a column for each thing the choice `by` names can be"),
     ("*.kind.list", "word", "a line for each record"),
     ("*.kind.gallery", "word", "a tile for each record"),
+    ("*.kind.study", "word", "a record at a time, asked by its title, answered by the text `by` names"),
     (
         "*.kind.calendar",
         "word",
@@ -141,7 +142,8 @@ pub const VIEWS: &[Row] = &[
         "*.by",
         "string",
         "what it goes by: for a board the choice field its columns come from, for a calendar the date its records \
-         are put on the days of, for an order the field in which a record says which others come before it",
+         are put on the days of, for an order the field in which a record says which others come before it, for \
+         a study the text that answers",
     ),
     ("*.hides", "list", "the fields it leaves out"),
     (
@@ -155,10 +157,25 @@ pub const VIEWS: &[Row] = &[
         "object",
         "what it is held to: a map from a field to the things a record has to hold one of there to be shown",
     ),
+    (
+        "*.filter",
+        "list",
+        "what it is filtered by: conditions a record is to meet, all of them, each a column (`field`), what it is to be (`is`, as `ui/src/filtering.json` offers for its kind) and what it is given (`value`), as in `filter: [{ field: due, is: on_or_before, value: today }]`",
+    ),
+    (
+        "*.sorts",
+        "list",
+        "what its records are sorted by, one column after another: each a column (`field`) and, greatest first, `down: true`",
+    ),
     ("*.columns", "list", "its columns in the order they stand"),
     ("*.freezes", "string", "for a table, the column it is frozen up to"),
     ("*.figures", "object", "for a table, a map from a column to the figure at its foot"),
     ("*.widths", "object", "for a table, a map from a column to how wide it is"),
+    (
+        "*.stamps",
+        "list",
+        "which of what every row has it shows (`created`, `created_by`, `edited`, `edited_by`): a table as columns, a board on its cards; one that says nothing is offered them, one that says none was",
+    ),
     ("*.only.*", "each", "a field, with the things a record has to hold one of there: a list, or one alone"),
     ("*.figures.*", "each", "a column, with the figure at its foot"),
     ("*.figures.*.filled", "word", "how many rows say something there"),

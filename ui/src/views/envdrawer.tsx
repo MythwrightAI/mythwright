@@ -21,6 +21,7 @@ import { type May, type Secret, type Variable, handedAs, mayOf, secretSaid, valu
 import { type Drawer, drawer, me, toast } from '../store.ts';
 import { Modal } from '../ui.tsx';
 import { ago } from '../util.ts';
+import { EnvironmentMembers } from './envmembers.tsx';
 import { Loaded } from './envrun.tsx';
 import { RulesPart, RunsPart } from './envrules.tsx';
 import { FlagsIn } from './projectflags.tsx';
@@ -122,6 +123,7 @@ function Opened({ project, name }: { project: string; name: string }) {
   return (
     <div class="envs-opened" data-opened={environment.name}>
       <Loaded project={project} environment={environment} />
+      <EnvironmentMembers project={project} name={environment.name} members={environment.members} />
       <RulesPart base={base} rules={environment.rules} onChanged={again} asking={asking} />
       <RunsPart runs={environment.runs} />
       <section class="envs-part">

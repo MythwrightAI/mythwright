@@ -4,9 +4,11 @@
 //! runs), `collab` (the board, records, agents), `talk` (channels),
 //! `inbox` (what was addressed to whoever asks), `themes` (the client's
 //! themes whoever asks made, and those offered to everybody), `arranged`
-//! (how whoever asks arranged the side panel for themselves), `clocked`
+//! (how whoever asks arranged the side panel for themselves), `views`
+//! (the views of a table as whoever asks sees them), `clocked`
 //! (how a time is written for whoever asks), `appearance` (how what they
-//! read looks for them),
+//! read looks for them), `keymap` (the keys they bound to the client's
+//! commands themselves),
 //! `signins` (what agents' programs sign in with), `fleet` (this device,
 //! its services, search, measurements, accounts), `devices` (the other
 //! devices of the fleet, and the links to them) and `profiles` (the
@@ -16,6 +18,7 @@
 
 mod about;
 mod across;
+mod analysed;
 mod appearance;
 mod archived;
 mod arranged;
@@ -23,13 +26,17 @@ mod asked;
 mod begun;
 pub(crate) mod behaved;
 mod bot;
+mod builders;
 mod channeldocs;
 mod clocked;
+mod coded;
 mod collab;
 mod compared;
 mod conversed;
 mod deploys;
+mod designed;
 mod devices;
+pub(crate) mod elevated;
 mod environments;
 mod examples;
 mod experiments;
@@ -40,10 +47,17 @@ mod fleet;
 pub(crate) mod follows;
 pub mod git;
 mod grouped;
+mod holding;
 mod inbox;
 mod kept;
+mod keymap;
+mod kinds;
+mod lanes;
+mod limits;
+mod membered;
 mod outlined;
 mod outside;
+mod parts;
 mod posted;
 mod profiles;
 mod recordfiles;
@@ -52,13 +66,16 @@ mod renamed;
 mod reviewed;
 mod routed;
 mod rows;
+pub(crate) mod saved;
 mod secrets;
 mod settled;
 mod setups;
 mod signins;
 mod talk;
+mod talked;
 mod themes;
 pub(crate) mod topics;
+mod views;
 mod work;
 mod workspaces;
 
@@ -95,8 +112,15 @@ pub fn router(app: App) -> Router {
         .merge(examples::routes())
         .merge(work::routes())
         .merge(files::routes())
+        .merge(coded::routes())
+        .merge(designed::routes())
         .merge(collab::routes())
         .merge(routed::routes())
+        .merge(talked::routes())
+        .merge(holding::routes())
+        .merge(membered::routes())
+        .merge(kinds::routes())
+        .merge(lanes::routes())
         .merge(rows::routes())
         .merge(talk::routes())
         .merge(posted::routes())
@@ -108,16 +132,21 @@ pub fn router(app: App) -> Router {
         .merge(asked::routes())
         .merge(begun::routes())
         .merge(themes::routes())
+        .merge(parts::routes())
         .merge(arranged::routes())
+        .merge(views::routes())
         .merge(across::routes())
+        .merge(analysed::routes())
         .merge(clocked::routes())
         .merge(appearance::routes())
+        .merge(keymap::routes())
         .merge(conversed::routes())
         .merge(signins::routes())
         .merge(setups::routes())
         .merge(settled::routes())
         .merge(fleet::routes())
         .merge(grouped::routes())
+        .merge(elevated::routes())
         .merge(bot::routes())
         .merge(devices::routes())
         .merge(profiles::routes())
@@ -125,6 +154,7 @@ pub fn router(app: App) -> Router {
         .merge(flags::routes())
         .merge(experiments::routes())
         .merge(deploys::routes())
+        .merge(builders::routes())
         .merge(git::routes())
         .merge(outside::routes())
         .merge(secrets::routes())
@@ -132,6 +162,7 @@ pub fn router(app: App) -> Router {
         .merge(behaved::routes())
         .merge(outlined::routes())
         .merge(topics::routes())
+        .merge(saved::routes())
         .merge(crate::letgo::routes())
         .merge(crate::trash::routes())
         .merge(crate::opened::routes())
@@ -149,7 +180,10 @@ pub fn router(app: App) -> Router {
         .fallback(client)
         // What changes anything waits while the daemon takes up what it
         // was doing; the rest is answered at once (`resuming`).
-        .layer(middleware::from_fn_with_state(app.clone(), crate::resuming::holds))
+        .layer(middleware::from_fn_with_state(app.clone(), holds))
+        // Who did what while elevated is written down after it is
+        // answered, and one request may be elevated by itself (`elevated`).
+        .layer(middleware::from_fn_with_state(app.clone(), elevated::layer))
         // Before any route, and measured like any other: whether this was
         // asked of this daemon at all (`guard`).
         .layer(middleware::from_fn_with_state(app.names.clone(), served::guard::guard))
@@ -169,6 +203,12 @@ pub fn router(app: App) -> Router {
 /// recognise and pass on.
 /// A file of the client, or its entry page for any path that is not a
 /// file: the client does its own routing (`served::client::serve`).
+/// Holds what may change anything until the daemon has taken up what it
+/// was doing (`served::resuming`).
+async fn holds(State(app): State<App>, request: axum::extract::Request, next: middleware::Next) -> Response {
+    served::resuming::holds(&app.resuming, request, next).await
+}
+
 async fn client(State(app): State<App>, uri: axum::http::Uri) -> Response {
     served::client::serve(&app.client, uri).await
 }
@@ -211,6 +251,9 @@ async fn meta(State(app): State<App>, parts: axum::http::request::Parts) -> ApiR
         // is said of it: for whoever draws what somebody may do.
         "scopes": kernel::principal::areas(),
         "agent_scopes": kernel::principal::AGENT_SCOPES,
+        // The largest file that is put in a project as it is (pasted, dropped), for whoever
+        // sends one to say so before it is sent.
+        "most_file_bytes": studio::projects::MAX_RAW_BYTES,
         // And what one this factory does not start is invited with,
         // where nothing is said: that and its own inbox.
         "external_scopes": agents::external::usual(),
@@ -230,6 +273,8 @@ async fn meta(State(app): State<App>, parts: axum::http::request::Parts) -> ApiR
         // The same, under the name it had before 0.1.0, for a page from then.
         "environment": app.place.profile,
         "needs_setup": app.studio.identity.needs_setup().await?,
+        // The factory's own projects (`shaped`), which the first steps of a new factory are not about.
+        "own_projects": if signed_in { json!([app.shaped.application(), app.shaped.state().internal]) } else { json!([]) },
         // What every page says across its top to whoever is signed in: a
         // copy of another factory, and of what (`folders::across`).
         "across": if signed_in { json!(folders::across::read(&app.journal, app.place.profile.as_deref()).await) } else { Value::Null },
@@ -371,7 +416,8 @@ async fn logout(State(app): State<App>, request: axum::extract::Request) -> ApiR
     Ok((StatusCode::OK, [(SET_COOKIE, expired)], Json(answer)).into_response())
 }
 
-async fn me(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
+async fn me(State(app): State<App>, parts: axum::http::request::Parts) -> ApiResult<Json<Value>> {
+    let who = crate::state::who(&parts, &app).await?;
     let account = match who.kind {
         kernel::PrincipalKind::User => app.studio.identity.account(&who.id).await.ok(),
         _ => None,
@@ -383,11 +429,18 @@ async fn me(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
         Some(account) => app.studio.identity.has_password(&account.id).await?,
         None => false,
     };
+    // Until when this session is elevated, and how it was proved: nothing
+    // where it is not (`people::elevated`).
+    let elevation = match crate::state::token_of(&parts, &app.place.cookie) {
+        Some(token) if who.key.is_none() => app.studio.identity.elevation(&token).await?,
+        _ => None,
+    };
     Ok(Json(json!({
         "principal": who,
         "actor": who.actor(),
         "account": account,
         "password": password,
+        "elevation": elevation,
         "tier": tier,
         "can_invite": tier.allows_team() && who.can("admin"),
     })))
@@ -396,7 +449,7 @@ async fn me(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
 #[derive(Deserialize)]
 struct EventsQuery {
     /// Go on from this place: a `cursor` or a frame's `id` handed back as
-    /// it was, or an event's number (`crate::cursor`). Without it, only
+    /// it was, or an event's number (`journal::cursor`). Without it, only
     /// what happens from now on is sent.
     since: Option<String>,
     /// Comma-separated topic patterns; everything when absent.
@@ -435,8 +488,8 @@ async fn events(
         .headers
         .get("last-event-id")
         .and_then(|value| value.to_str().ok())
-        .and_then(|value| crate::cursor::read(value).ok());
-    let asked = crate::cursor::said(query.since.as_deref())?;
+        .and_then(|value| journal::cursor::read(value).ok());
+    let asked = journal::cursor::said(query.since.as_deref())?;
     let from = resumed.or(asked);
     let since = from.clone().unwrap_or_else(|| app.journal.now());
     // What every journal says: each one's events in its own order, and
@@ -459,7 +512,7 @@ async fn events(
     // back, and dispatches to nobody.
     let first = match (missed, from.is_some()) {
         (true, _) => Some(behind()),
-        (false, false) => Some(SseEvent::default().id(crate::cursor::at(&since))),
+        (false, false) => Some(SseEvent::default().id(journal::cursor::at(&since))),
         (false, true) => None,
     };
     let held = (follow, app, who, bearing, withdrawn, first);
@@ -499,7 +552,7 @@ async fn events(
                 // Only stored events move the client's position; a passing log
                 // line must not make it think it has seen everything up to zero.
                 if event.is_durable() {
-                    frame = frame.id(crate::cursor::at(&follow.after(&event)));
+                    frame = frame.id(journal::cursor::at(&follow.after(&event)));
                 }
                 return Some((Ok(frame), (follow, app, who, bearing, withdrawn, None)));
             }
@@ -528,7 +581,7 @@ struct RecentQuery {
     topics: Option<String>,
     instance: Option<String>,
     run: Option<String>,
-    /// Only what was said after this place (`crate::cursor`).
+    /// Only what was said after this place (`journal::cursor`).
     after: Option<String>,
     limit: Option<usize>,
 }
@@ -539,7 +592,7 @@ async fn recent_events(
     Auth(who): Auth,
     Query(query): Query<RecentQuery>,
 ) -> ApiResult<Json<Value>> {
-    let after = crate::cursor::said(query.after.as_deref())?;
+    let after = journal::cursor::said(query.after.as_deref())?;
     // Where the journal has got to is read first, and nothing after it is
     // handed out here. Whoever asked follows the stream from that place
     // next (`cursor`, handed back as `since`): read the other way round,
@@ -569,7 +622,7 @@ async fn recent_events(
     Ok(Json(json!({
         "events": events,
         "last_seq": last_seq,
-        "cursor": crate::cursor::at(&now),
+        "cursor": journal::cursor::at(&now),
         "most": most,
         "more": more,
     })))

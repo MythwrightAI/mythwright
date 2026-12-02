@@ -190,6 +190,56 @@ pub struct MetricQuery {
     pub step_minutes: i64,
 }
 
+impl MetricQuery {
+    /// A query as it is written in an address: of `name` (exact, or a
+    /// prefix ending in `*`), over the last `since` (`1h` where nothing is
+    /// said, or `7d`) before `now`, split by the label keys `by` names
+    /// (comma-separated), in points `step` wide (totals only where nothing
+    /// is said), and held to the labels `labels` names (`key:value,…`).
+    pub fn written(
+        name: String,
+        since: Option<&str>,
+        by: Option<&str>,
+        step: Option<&str>,
+        labels: Option<&str>,
+        now: i64,
+    ) -> Result<MetricQuery> {
+        let window = millis(since, 3_600_000)?;
+        let step = millis(step, 0)?;
+        Ok(MetricQuery {
+            name,
+            since_ms: now - window as i64,
+            until_ms: 0,
+            group_by: by
+                .iter()
+                .flat_map(|by| by.split(','))
+                .map(|key| key.trim().to_string())
+                .filter(|k| !k.is_empty())
+                .collect(),
+            step_minutes: (step / 60_000) as i64,
+            labels: pairs(labels),
+        })
+    }
+}
+
+/// A length of time as it is written in a query, or `default`.
+fn millis(text: Option<&str>, default: u64) -> Result<u64> {
+    match text {
+        Some(text) => kernel::duration::parse(text).map_err(kernel::Error::invalid),
+        None => Ok(default),
+    }
+}
+
+/// `key:value,key:value` as it is written in a query.
+fn pairs(labels: Option<&str>) -> Vec<(String, String)> {
+    labels
+        .iter()
+        .flat_map(|labels| labels.split(','))
+        .filter_map(|pair| pair.split_once(':'))
+        .map(|(key, value)| (key.trim().to_string(), value.trim().to_string()))
+        .collect()
+}
+
 #[derive(Clone, Debug, Serialize, PartialEq)]
 pub struct MetricStats {
     pub count: u64,

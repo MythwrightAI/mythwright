@@ -539,11 +539,11 @@ pub(crate) fn held_to(
 /// and why each is no second answer to who may be told.
 const READS_WHAT_IT_TAKES: &[(&str, &str, usize, &str)] = &[
     (
-        "crates/api/src/followers.rs",
+        "crates/talk/src/followers.rs",
         "takes: event.source.takes.clone(),",
         1,
         "what tells whoever follows something keeping what a change took with it, so that the one question is \
-         asked of it as each follower is told, at once or in a digest later (`followers::may`, which asks \
+         asked of it as each follower is told, at once or in a digest later (`talk::followers`, by `api`'s `followers::may`, which asks \
          `Journal::may_tell_as`): it hands nothing over itself",
     ),
     (
@@ -610,14 +610,14 @@ const READS_A_RUN: &[&str] = &[
 /// the daemon unasked.
 const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
     (
-        "crates/api/src/searched.rs",
+        "crates/served/src/named.rs",
         "let mut runs = app.engine.recent_runs(200, project.map(str::to_string)).await?;",
         1,
         "the latest runs, read for a search to find one by its id: only the id and what it is a run of are \
          answered, never what set it off or what its steps gave, and its page then reads it through `handed::run`",
     ),
     (
-        "crates/api/src/searched.rs",
+        "crates/served/src/named.rs",
         "runs.extend(app.engine.run(whole).await.ok());",
         1,
         "the run a search names whole, read as the latest are, for its id and what it is a run of alone",
@@ -654,21 +654,6 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
         1,
         "read to ask whether its step's log may be read (`tells_of`), and whether its log was let go of after \
          so many days (when it ended), and handed to nobody",
-    ),
-    (
-        "crates/api/src/routes/deploys.rs",
-        "let runs = app.engine.runs(&instance.id, 20).await.ok()?;",
-        1,
-        "the newest run of an environment's deploy, of which only its id, its flow and when it began are taken: \
-         how it went is read again through `handed::run` in `with_ran`",
-    ),
-    (
-        "crates/api/src/routes/deploys.rs",
-        "let runs = app.engine.recent_runs(last::RUNS, Some(project.to_string())).await.ok()?;",
-        1,
-        "a project's latest runs, read for what each of its environments last ran (`under`), for whoever may \
-         read blueprints, of which only the id, the instance, when it began and how it went are taken, which \
-         `handed::run` hands whoever may read runs whatever set the run off",
     ),
     (
         "crates/api/src/routes/work.rs",
@@ -718,6 +703,13 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
          the rest are read no further",
     ),
     (
+        "crates/setup/src/followed.rs",
+        "Some(run) => engine.wait_run(&run).await.map(|run| run.status.as_str().to_string()),",
+        1,
+        "a slot set again by its own instance as the daemon starts: read for how that run ended, which \
+         `agent.slot.set_again` says as a word and nothing else of",
+    ),
+    (
         "crates/gateway/src/actions.rs",
         "finished = engine.wait_run(run) => finished?,",
         1,
@@ -730,7 +722,7 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
 fn a_run_leaves_the_daemon_only_through_what_asks_whether_its_reader_may_be_told_what_set_it_off() {
     // Everything above the runner, but what hands a run out itself.
     let above = ["api", "setup", "folders", "gateway", "agents", "deciding"];
-    let above = above.into_iter().chain(["studio", "hosting", "comparisons", "blocks", "cli"]);
+    let above = above.into_iter().chain(["studio", "hosting", "comparisons", "blocks", "served", "cli"]);
     let folders: Vec<String> = above.map(|one| format!("crates/{one}/src")).collect();
     let folders: Vec<&str> = folders.iter().map(String::as_str).chain(["desktop"]).collect();
     let mut lines = lines_of(&folders);
@@ -833,6 +825,14 @@ const SAID_AS_TAKING_NOTHING: &[(&str, &str, usize, &str)] = &[
         "self.emit(\"system.logs.let_go\", Source::default(), json!(done)).await;",
         1,
         "that what was old of many runs was let go of: no one run's, and it says nothing a run kept",
+    ),
+    (
+        "crates/runs/src/handed.rs",
+        "None | Some(Value::Null) => Source::default(),",
+        1,
+        "where the event that set a run off came from, read back as the run kept it so that whoever is handed the \
+         run is asked the one question of it (`runs::handed`): a run that kept none came from nowhere, and nothing \
+         is said with it",
     ),
 ];
 

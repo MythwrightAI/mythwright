@@ -18,6 +18,7 @@ pub(crate) fn who(id: &str, scopes: &[&str]) -> Principal {
         name: id.into(),
         scopes: scopes.iter().map(|scope| scope.to_string()).collect(),
         key: None,
+        held_back: Vec::new(),
     }
 }
 
@@ -61,10 +62,10 @@ async fn a_kept_channel_is_there_for_whoever_reads_it_and_answers_everybody_else
             false,
             false,
         ),
-        ("whoever holds what the owner holds", who("owen", &["channels", "private"]), true, true, true),
+        ("whoever holds what the owner holds", who("owen", &["channels", "elevated:read"]), true, true, true),
         (
             "whoever holds it and no scope of the channels'",
-            who("owen", &["private", "admin"]),
+            who("owen", &["elevated:read", "admin"]),
             false,
             false,
             false,
@@ -208,7 +209,7 @@ async fn what_is_said_of_a_kept_channel_is_told_to_its_members_as_they_are_when_
     let (channels, journal) = (&rig.channels, &rig.journal);
     let (mira, nell) = (who("mira", &["channels"]), who("nell", &["channels"]));
     let admin = who("nils", &["channels", "admin", "blueprints"]);
-    let owner = who("owen", &["channels", "private"]);
+    let owner = who("owen", &["channels", "elevated:read"]);
     let key = |scopes: &[&str]| key_of("mira", scopes);
     let kept = channels.create_kept("Pay review", None, "", &mira).await.unwrap();
     let open = channels.create("general", None, "", &mira).await.unwrap();
@@ -274,7 +275,7 @@ async fn what_is_said_of_a_kept_channel_is_told_to_its_members_as_they_are_when_
 
     // Taken away: whoever was in it is told, by name, and nobody else;
     // and nothing said of it before is told to them by that.
-    let gone = who("mira", &["channels", "admin"]);
+    let gone = who("mira", &["channels", "admin", "elevated:erase"]);
     channels.remove(&kept.id, &gone).await.unwrap();
     let removed = of(&rig, &kept.id).await.pop().unwrap();
     assert_eq!(removed.topic, "channel.removed");
@@ -377,7 +378,7 @@ async fn an_agent_in_a_kept_channel_is_of_it_only_while_a_turn_asked_there_is_in
 
     let scribe = crate::agent("scribe", &["channels"]);
     // What the factory's owner holds reads nothing for an agent.
-    let trusted = crate::agent("scribe", &["channels", "private"]);
+    let trusted = crate::agent("scribe", &["channels", "elevated:read"]);
     let reads = |by: &Principal, channel: &str| {
         let (by, channel) = (by.clone(), channel.to_string());
         async move { channels.may_read(&channel, &by).await }
@@ -420,7 +421,7 @@ async fn an_agent_in_a_kept_channel_is_of_it_only_while_a_turn_asked_there_is_in
     closed(reads(&scribe, &other.id).await.unwrap_err(), &other.id);
     closed(reads(&trusted, &other.id).await.unwrap_err(), &other.id);
     // Another agent's turn there opens nothing for one that is not in it.
-    let spy = crate::agent("spy", &["channels", "private"]);
+    let spy = crate::agent("spy", &["channels", "elevated:read"]);
     in_hand.lock().unwrap().push((kept.id.clone(), "agent:spy".into()));
     closed(reads(&spy, &kept.id).await.unwrap_err(), &kept.id);
     assert!(!journal.may_tell(&spy, &message));
@@ -494,7 +495,7 @@ async fn what_several_messages_said_is_read_at_once_by_leave_for_their_channel_a
 async fn a_kept_channel_may_say_its_agents_are_asked_nowhere_else_and_an_agent_is_held_so_to_one_channel() {
     let rig = Rig::new().await;
     let (channels, journal) = (&rig.channels, &rig.journal);
-    let mira = who("mira", &["channels", "admin"]);
+    let mira = who("mira", &["channels", "admin", "elevated:erase"]);
     let closest = channels.create_kept_alone("Board minutes", None, "", &mira).await.unwrap();
     let kept = channels.create_kept("Pay review", None, "", &mira).await.unwrap();
     let other = channels.create_kept("Hiring", None, "", &mira).await.unwrap();

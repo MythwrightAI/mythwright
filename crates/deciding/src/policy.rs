@@ -27,6 +27,15 @@ use crate::tally::{Counted, NO, Vote, YES, tally};
 /// The fields of a review policy, as a card and a stage row name them.
 pub const CELLS: [&str; 5] = ["seats", "needed", "picks", "seating", "decides"];
 
+/// The agents a card names to sit in its review, by name, as its policy
+/// says them: its members whose role there is a reviewer
+/// (`kernel::members::reviewers`). Named, they are seated rather than
+/// whoever its stage would pick, and there are at least as many seats.
+pub const REVIEWERS: &str = "reviewers";
+
+/// What of a card its policy is read from: its cells, and who is on it.
+pub const FIELDS: [&str; 6] = ["seats", "needed", "picks", "seating", "decides", "members"];
+
 /// The ways seats are taken, the first the usual.
 pub const SEATINGS: [&str; 2] = ["together", "each"];
 
@@ -42,13 +51,36 @@ pub fn said(value: Option<&Value>) -> bool {
     }
 }
 
-/// The cells of a card's own policy that it says.
+/// The cells of a card's own policy that it says, and the reviewers it
+/// names where it names any ([`REVIEWERS`]).
 pub fn own(card: &Map<String, Value>) -> Map<String, Value> {
-    CELLS
+    let mut own: Map<String, Value> = CELLS
         .iter()
         .filter(|cell| said(card.get(**cell)))
         .map(|cell| (cell.to_string(), card[*cell].clone()))
-        .collect()
+        .collect();
+    // Read from its members, or said already of what was read from them.
+    let named = match card.get(REVIEWERS) {
+        Some(said @ Value::Array(names)) if !names.is_empty() => said.clone(),
+        _ => json!(named(card)),
+    };
+    if named.as_array().is_some_and(|names| !names.is_empty()) {
+        own.insert(REVIEWERS.into(), named);
+    }
+    own
+}
+
+/// The agents a card names to sit in its review, of its members, in order.
+pub fn named(card: &Map<String, Value>) -> Vec<String> {
+    let lines: Vec<String> = card
+        .get("members")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(str::to_string)
+        .collect();
+    kernel::members::reviewers(&kernel::members::read(&lines))
 }
 
 /// A stage row with what a card says of its own policy taken over it.
@@ -112,8 +144,14 @@ pub fn effective(column: &Map<String, Value>, card: &Map<String, Value>, agents:
         }
     };
     let layered = layered(column, card);
+    let named = named(card);
     let seats =
         from("seats").map_or(("default", json!(agents)), |(from, value)| (from, json!(count(Some(&value)))));
+    // As many seats at least as the card names reviewers.
+    let seats = match seats.1.as_i64() {
+        Some(count) if (named.len() as i64) > count => ("card", json!(named.len())),
+        _ => seats,
+    };
     let needed = from("needed")
         .map_or(("default", json!(more_than_half(seats.1.as_i64().unwrap_or(0)))), |(from, value)| {
             (from, json!(count(Some(&value))))
@@ -123,10 +161,15 @@ pub fn effective(column: &Map<String, Value>, card: &Map<String, Value>, agents:
         from("seating").map_or(("default", json!("together")), |(from, _)| (from, json!(seating(&layered))));
     let decided = from("decides")
         .map_or(("default", json!(decides(&layered))), |(from, _)| (from, json!(decides(&layered))));
-    [("seats", seats), ("needed", needed), ("picks", picks), ("seating", seated), ("decides", decided)]
-        .into_iter()
-        .map(|(name, (from, value))| Cell { name, value, from })
-        .collect()
+    let mut cells: Vec<Cell> =
+        [("seats", seats), ("needed", needed), ("picks", picks), ("seating", seated), ("decides", decided)]
+            .into_iter()
+            .map(|(name, (from, value))| Cell { name, value, from })
+            .collect();
+    if !named.is_empty() {
+        cells.push(Cell { name: REVIEWERS, value: json!(named), from: "card" });
+    }
+    cells
 }
 
 /// The policy in one sentence, saying where each field came from that is
@@ -142,8 +185,24 @@ pub fn says(cells: &[Cell]) -> String {
     let (seating, decides) = (value("seating"), value("decides"));
     let taken = if seating == "each" { "each taken when its agent is ready" } else { "taken together" };
     let decided = if decides == "all" { "once every seat has marked it" } else { "as soon as enough have" };
+    // The reviewers it names sit first, and any seat over is picked.
+    let named: Vec<String> = get(REVIEWERS)
+        .and_then(|cell| cell.value.as_array())
+        .into_iter()
+        .flatten()
+        .map(kernel::text::display)
+        .collect();
+    let sits = match named.is_empty() {
+        true => format!("{}{}", value("picks"), of("picks")),
+        false => format!(
+            "{} (this card's), then {}{}",
+            kernel::became::joined(&named),
+            value("picks"),
+            of("picks")
+        ),
+    };
     format!(
-        "it is reviewed by {} {}{}, {} of them to approve{}, {taken}{}; decided {decided}{}; who sits: {}{}",
+        "it is reviewed by {} {}{}, {} of them to approve{}, {taken}{}; decided {decided}{}; who sits: {sits}",
         value("seats"),
         if value("seats") == "1" { "seat" } else { "seats" },
         of("seats"),
@@ -151,8 +210,6 @@ pub fn says(cells: &[Cell]) -> String {
         of("needed"),
         of("seating"),
         of("decides"),
-        value("picks"),
-        of("picks"),
     )
 }
 
@@ -194,7 +251,7 @@ pub fn arrangement(word: &str, mine: &str) -> Map<String, Value> {
                 said.insert(cell.into(), json!(self::count(Some(count))));
             }
         }
-        for cell in ["seating", "decides"] {
+        for cell in ["seating", "decides", REVIEWERS] {
             if let Some(value) = more.get(cell) {
                 said.insert(cell.into(), value.clone());
             }

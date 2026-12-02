@@ -22,7 +22,15 @@
 //! same of each step, which is read here too (`cut`). One that says
 //! nothing even then is left, saying its time ran out.
 
-/// What each step may be said to be, after `STEP <n>:`.
+use crate::prompts::{self, Teller};
+
+/// The word a step is said by, before its number (`STEP 1: done`): as the
+/// agent is told it (`finish.md`'s `${step}`) and as it is read back.
+pub const STEP: &str = "STEP";
+
+/// What each step may be said to be, after `STEP <n>:`: done, waiting
+/// only on what is checked later, and not done; told as `finish.md`'s
+/// `${done}`, `${later}` and `${not_done}`, and read back as they are.
 pub const STATES: &[&str] = &["done", "later", "not done"];
 
 /// How a step was said to stand.
@@ -54,41 +62,38 @@ pub struct Checked {
 }
 
 /// The checklist an agent is told before what it is given, with how it
-/// ends its turn; nothing where no step is said.
+/// ends its turn; nothing where no step is said. The words are
+/// `finish.md`'s and `finish/`'s, as `tell` tells them.
 ///
 /// `card` is the item's own words (its title and what it says), for which
 /// of what is checked later it names: such a thing is said to be checked
 /// later, and not the agent's to wait on.
-pub fn told(item: &str, finish: &[String], later: &[String], card: &str) -> String {
+pub fn told(item: &str, finish: &[String], later: &[String], card: &str, tell: Teller<'_>) -> String {
     if finish.is_empty() {
         return String::new();
     }
-    let mut told = format!("Before you say {item} is done, see to each of these, in order:\n\n");
-    for (at, step) in finish.iter().enumerate() {
-        told.push_str(&format!("{}. {}\n", at + 1, step.trim()));
-    }
+    let steps: String =
+        finish.iter().enumerate().map(|(at, step)| format!("{}. {}\n", at + 1, step.trim())).collect();
+    let mut checked = String::new();
     if !later.is_empty() {
         let later: Vec<&str> = later.iter().map(|one| one.trim()).collect();
-        told.push_str(&format!(
-            "\nChecked later by somebody else, once the work has left you, and never yours to wait on or to run: \
-             {}.\n",
-            later.join("; ")
-        ));
+        checked = format!("\n{}\n", tell(&prompts::LATER, &[("later", &later.join("; "))]));
         let named = named(later.as_slice(), card);
         if !named.is_empty() {
-            told.push_str(&format!(
-                "What {item} says asks for {}: that part is checked later, as above, and is not yours to wait on. \
-                 Do the rest.\n",
-                named.join(" and ")
-            ));
+            checked.push_str(&tell(&prompts::NAMED, &[("item", item), ("named", &named.join(" and "))]));
+            checked.push('\n');
         }
     }
-    told.push_str(
-        "\nWhen you end, say of each of them, a line each above your last line: `STEP <number>: done`; `STEP \
-         <number>: later`, where it waits only on something checked later; or `STEP <number>: not done: <why>`. \
-         A step you say nothing of is taken as not done.\n\n",
-    );
-    told
+    let with = [
+        ("item", item),
+        ("steps", &steps),
+        ("checked", &checked),
+        ("step", STEP),
+        ("done", STATES[0]),
+        ("later", STATES[1]),
+        ("not_done", STATES[2]),
+    ];
+    format!("{}\n\n", tell(&prompts::FINISH, &with))
 }
 
 /// What of `later` the item's own words name: each by what it is called
@@ -119,7 +124,7 @@ pub fn said(reply: &str, count: usize) -> Vec<Said> {
         let line = line.trim().trim_start_matches(['-', '*', '>', ' ']).trim_matches(['*', '`', '_']).trim();
         let Some((label, rest)) = line.split_once(':') else { continue };
         let mut label = label.split_whitespace();
-        if !label.next().is_some_and(|word| word.eq_ignore_ascii_case("step")) {
+        if !label.next().is_some_and(|word| word.eq_ignore_ascii_case(STEP)) {
             continue;
         }
         let Some(at) = label.next().and_then(|n| n.trim_matches(['#', '.']).parse::<usize>().ok()) else {
@@ -134,11 +139,11 @@ pub fn said(reply: &str, count: usize) -> Vec<Said> {
             None => (rest, ""),
         };
         let state = state.trim_end_matches(['.', ',', ';']).to_lowercase();
-        said[at - 1] = match state.as_str() {
-            "done" => Said::Done,
-            "later" => Said::Later,
-            "not done" => Said::Not(why.trim_end_matches('.').to_string()),
-            _ => continue,
+        said[at - 1] = match STATES.iter().position(|known| *known == state) {
+            Some(0) => Said::Done,
+            Some(1) => Said::Later,
+            Some(_) => Said::Not(why.trim_end_matches('.').to_string()),
+            None => continue,
         };
     }
     said
@@ -147,15 +152,16 @@ pub fn said(reply: &str, count: usize) -> Vec<Said> {
 /// What it comes to that `by` said a piece of work was done, where how it
 /// is finished was said (`finish`), by what it said of each step (`reply`,
 /// read by [`said`]); how often it has been given again for being nearly
-/// done (`given`); and whether its time ran out and this is what it said
-/// when asked (`cut`). `None` where no step was said: there is nothing to
-/// check.
+/// done (`given`) and how often it may be at most (`most`, as its stage's
+/// `again_most` says: [`AGAIN_MOST`] where nothing does); and whether its
+/// time ran out and this is what it said when asked (`cut`). `None` where
+/// no step was said: there is nothing to check.
 pub fn checked(
     item: &str,
     by: &str,
     finish: &[String],
     reply: &str,
-    given: i64,
+    (given, most): (i64, i64),
     cut: bool,
 ) -> Option<Checked> {
     if finish.is_empty() {
@@ -202,7 +208,7 @@ pub fn checked(
             format!("none of how it is finished is done: {left}"),
         ));
     }
-    if given < 1 {
+    if given < most {
         return Some(Checked {
             came: "again",
             why: format!("{time}not all of how it is finished is done; what is left: {left}"),
@@ -210,17 +216,36 @@ pub fn checked(
             ..Checked::default()
         });
     }
-    Some(as_left(
-        "unfinished",
-        format!("{time}{who} was given it again once for what was left, and this is left still: {left}"),
-        format!("what is left of how it is finished: {left}"),
-    ))
+    let says = match given {
+        0 => format!(
+            "{time}{who} said not all of how it is finished is done, and it is given again no more: {left}"
+        ),
+        _ => format!(
+            "{time}{who} was given it again {} for what was left, and this is left still: {left}",
+            times(given)
+        ),
+    };
+    Some(as_left("unfinished", says, format!("what is left of how it is finished: {left}")))
+}
+
+/// How often a piece of work is given again at most for being nearly
+/// done, or for its time running out, where its stage says nothing.
+pub const AGAIN_MOST: i64 = 1;
+
+/// So many times, in words.
+fn times(n: i64) -> String {
+    match n {
+        1 => "once".into(),
+        2 => "twice".into(),
+        n => format!("{n} times"),
+    }
 }
 
 /// What a turn whose time ran out comes to where no step was said and
 /// its agent, asked then, chose no word: what it said is what is left,
-/// given again once and then left; and where it said nothing, left.
-pub fn cut(item: &str, by: &str, reply: &str, given: i64) -> Checked {
+/// given again as often as `most` says (once, as it ships) and then left;
+/// and where it said nothing, left.
+pub fn cut(item: &str, by: &str, reply: &str, (given, most): (i64, i64)) -> Checked {
     let who = if by.is_empty() { "its agent" } else { by };
     let reply = reply.trim();
     let left = |says: String, why: String, left_as: &str| Checked {
@@ -230,7 +255,7 @@ pub fn cut(item: &str, by: &str, reply: &str, given: i64) -> Checked {
         left_as: left_as.into(),
         nearly: false,
     };
-    match (reply.is_empty(), given < 1) {
+    match (reply.is_empty(), given < most) {
         (true, _) => left(
             format!("the time {who} was given ran out, and asked then it said nothing of what it had done"),
             "its time ran out, and it said nothing of what it had done".into(),
@@ -242,9 +267,17 @@ pub fn cut(item: &str, by: &str, reply: &str, given: i64) -> Checked {
             nearly: true,
             ..Checked::default()
         },
+        (false, false) if given == 0 => left(
+            format!("the time {who} was given ran out, and it is given again no more: {reply}"),
+            format!("its time ran out; what it said is left: {reply}"),
+            "unfinished",
+        ),
         (false, false) => left(
-            format!("the time {who} was given ran out again after it was given it again once: {reply}"),
-            format!("its time ran out twice; what it said is left: {reply}"),
+            format!(
+                "the time {who} was given ran out again after it was given it again {}: {reply}",
+                times(given)
+            ),
+            format!("its time ran out {}; what it said is left: {reply}", times(given + 1)),
             "unfinished",
         ),
     }
@@ -253,14 +286,10 @@ pub fn cut(item: &str, by: &str, reply: &str, given: i64) -> Checked {
 /// What an agent whose time ran out is asked, once and briefly, in the
 /// same conversation: to do no more, and to say what is done and what is
 /// left, of each step where they were said (`checklist`, from [`told`]).
-pub fn after(item: &str, checklist: &str) -> String {
+pub fn after(item: &str, checklist: &str, tell: Teller<'_>) -> String {
     let said = match checklist.is_empty() {
-        true => "Say briefly what of it you have done and what is left.".to_string(),
-        false => format!("Say briefly what you have done and what is left, as you were told:\n\n{checklist}"),
+        true => tell(&prompts::CUT_PLAIN, &[]),
+        false => tell(&prompts::CUT_TOLD, &[("checklist", checklist)]),
     };
-    format!(
-        "The time you were given for {item} ran out, and your program was stopped. Do no more work on it now. {said}"
-    )
-    .trim_end()
-    .to_string()
+    tell(&prompts::CUT, &[("item", item), ("said", &said)]).trim_end().to_string()
 }

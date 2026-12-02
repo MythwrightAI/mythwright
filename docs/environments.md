@@ -71,6 +71,7 @@ in the drawer beside the table:
   replaced in a field that hides what you type, and is never shown again.
   Each can be marked with the variable an agent is handed it as, and
   removed behind a question that says what uses it;
+- its **Members**: who it is kept to (below, *Members*);
 - at the foot, **Remove this environment…**, which says what runs under
   it where something does, and is then closed.
 
@@ -85,21 +86,102 @@ under, and asks nothing. Activity and an
 instance's page show which environment something runs under, or
 *under no environment* where its project has some.
 
+## Members
+
+Open by default: whoever may read the project sees its Environments page
+and every environment, and may run what their scopes let them. Members
+keep them to people and agents you name, at two levels:
+
+- **The page**, the project's environments as a whole: **Members** in the
+  page's head opens who they are kept to in the drawer. Once anybody is
+  named, only they see the page and its environments; for anybody else
+  the project has no Environments line in the side panel, and the page
+  and the API say, in a sentence, that they are kept to their members.
+- **One environment**: the **Members** part of its drawer. Once anybody
+  is named, only they see its variables, use its secrets and run it; for
+  anybody else it is not there at all, missing from the table and the
+  lists. A member of the page who is not a member of an environment does
+  not see that environment.
+
+A small lock marks the page's head, and an environment's row, that is
+kept to members. **+ Add member** finds a person or an agent of the
+factory by typing part of their name (Enter takes the first); **Remove**
+takes one out. With nobody named it is open again.
+
+An agent that is not a member of an environment is handed nothing of it:
+its turn under that environment does not start (its program would be
+handed the environment's variables and secrets), and nothing it applies
+is started under it. An agent member is handed what is marked for agents,
+as any agent is.
+
+Whoever may change environments' secrets (`environments:secrets`, which
+the factory's owner holds by their role) **manages** them: sees every
+environment, member or not, and says who the members are. Membership only
+ever keeps something from somebody and gives nobody more than their
+scopes, so saying who is a member asks no elevated access.
+
+```
+mw project environment shop members                    # who the page is kept to
+mw project environment shop members add grace scout    # people by name or email, agents by name
+mw project environment shop prod members add grace
+mw project environment shop prod members remove grace
+mw project environment shop members --none             # open again
+```
+
+`members` is a word of these commands, and so no environment is called
+that.
+
 ## Loaded from a branch
 
 An environment is loaded the way a deploy service loads one: from a
-branch. The environment names the blueprint it is loaded by (one the factory
-keeps, loaded with `mw blueprint load`, or one that ships). Someone then runs it for a branch of the project's repository,
-either a local branch (`dev`) or one as a remote holds it
-(`origin/dev`):
+**source** (a branch of the project's repository, either a local branch
+(`dev`) or one as a remote holds it (`origin/dev`); a tag or a commit
+later) by a **builder**: a blueprint of the project's that takes the
+branch (the project's own, or one the factory keeps), which builds and
+runs it.
 
 ```
 mw project branches shop                         # local branches and each remote's
 mw project branches shop --fetch                 # ask the remotes what they have now
-mw project environment shop dev deploy preview   # loaded by the blueprint `preview`
+mw project environment shop dev builder          # the builders there are, and the shapes New makes
+mw project environment shop dev builder preview  # built by the blueprint `preview`
 mw project environment shop dev run origin/dev   # load it from that branch
-mw project environment shop dev deploy --none
+mw project environment shop dev builder --none
 ```
+
+`deploy <blueprint>` says the same as `builder <name>`, as it did before.
+
+### New: a builder from a shape
+
+Beside the drawer's **Builder** picker, **New…** opens a small builder:
+choose what it does, fill in its few fields, name it, and **Make it**.
+It is written as a JavaScript blueprint of the project's own, loaded as
+any of yours is (checked, its case run, kept as a version), and chosen as
+the environment's builder. It is yours to read and change afterwards
+(`mw blueprint show <name>`, `mw blueprint load`).
+
+| Shape | Fields | What Run does after checking the branch out |
+|---|---|---|
+| Run a command | the command | runs it there, by the system's shell, told `BRANCH` and `COMMIT` |
+| Build and start a service on a port | build command (if wanted), start command, port (a free one if not said) | builds, stops what it started before, and starts the service, giving out its address |
+| A static site | build command (if wanted), the folder to serve (`dist`) | builds, and serves the folder as plain files with `mw site serve`, giving out its address |
+| Build a container image | the Dockerfile's path, the image's name, the program (`docker`) | runs `docker build -f <Dockerfile> -t <image>:<commit> .` |
+
+Each first checks the branch (its commit, where Run hands one) out as a
+git worktree of the project's repository in `.builds/<environment>`,
+which git is told to leave out (`.builds/.gitignore`), and works there,
+so your own checkout is never switched. What you typed is written as the
+defaults of the blueprint's settings, never as code, so a run may be
+handed others. The same from a terminal:
+
+```
+mw project environment shop dev builder new command tests 'command=npm test'
+mw project environment shop dev builder new site site build='npm run build' folder=dist
+```
+
+With no builder chosen, the drawer says Run has nothing to run and what
+to do; one it names that is not there any more (or no longer takes a
+branch) is said to be missing, with **New…** beside it.
 
 Run starts that blueprint for the project under the environment, as
 whoever pressed it, through the same path as every start: it needs what
@@ -174,9 +256,12 @@ under it.
 ### Run in the client
 
 In the client, the environments' table shows the sentence under **Last
-run**. The environment's drawer has a branch to choose (the last one run
-chosen first), **Fetch**, **Run**, and the run's steps as they go, each
-shown by its description, with its output when it is over.
+run**. The environment's drawer has its **Source and builder**: the branch
+to choose (the last one run chosen first) with **Fetch**, the **Builder**
+picker, each builder by its name and what it says it does, with
+**New…**, a line saying what **Run** would do, **Run**, and the run's
+steps as they go, each shown by its description, with its output when it
+is over.
 
 A project that is not a repository of its own has no branches and no
 Run. Fetching talks to the remotes, which is the network: it is done
@@ -449,7 +534,9 @@ way is counted, never scored, as in any comparison (`mw compare show`).
 | See a project's environments and variables | `projects:read`; an agent sees only the marked variables |
 | Make an environment; set, remove or mark a variable; remove an environment | `projects:write`, `shell` and `secrets:use`: a variable's value reaches the commands and secret names of what is started, run as whoever started it |
 | See an environment's secrets by name | `secrets:use` as well as reading the project; an agent sees those marked for it |
-| Set the blueprint it is loaded by | what changing it needs |
+| Choose its builder | what changing it needs |
+| Make a builder with New | `blueprints:run`, and what the builder holds (`shell`, `projects:write`; `fleet` for a service or a site); choosing it for the environment as it is made, what changing it needs |
+| Say who the page, or one environment, is kept to | `environments:secrets` |
 | Set who approves what runs under it, and which branches it runs | `environments:secrets` |
 | See the project's branches | `projects:read` |
 | Fetch them from its remotes | `projects:write` and `shell`: git starts whatever the repository's settings name to reach a remote |
@@ -475,8 +562,13 @@ so it goes with the project:
 
 Every change is reported by name, never by value:
 `project.environment.made`, `.changed` (variables and secrets set,
-changed, removed or marked, and the blueprint it is loaded by), `.ran`
-and `.removed`, heard by whoever may read the project.
+changed, removed or marked, the blueprint it is loaded by, and who it is
+kept to), `.members` (who the page is kept to), `.ran` and `.removed`,
+heard by whoever may read the project. Who the page is kept to is kept
+beside the environments, by the project
+(`runs::beside::PROJECT_ENVIRONMENTS_MEMBERS`), and goes where they go.
+An event names an environment kept to members to whoever may read the
+project, never with a value.
 
 Variables are not for secrets: they are shown to whoever may read the
 project, stored as they are, and may be printed by whatever reads them.

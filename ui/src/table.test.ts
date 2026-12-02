@@ -21,7 +21,7 @@ test('a record with no title is known by its first text', () => {
 
 test('a table can be laid out every way, offered in one order whatever its views are laid out as', () => {
   const offered = (views: { kind: string }[]) => layouts(card, views).map((one) => one.kind);
-  assert.deepEqual(offered([]), ['table', 'board', 'list', 'gallery', 'calendar']);
+  assert.deepEqual(offered([]), ['table', 'board', 'list', 'gallery', 'calendar', 'study']);
   // The view being changed is one of these: laid out another way, it must find the choices where they were.
   assert.deepEqual(offered([{ kind: 'board' }, { kind: 'gallery' }]), offered([]));
   assert.deepEqual(offered([{ kind: 'list' }]), offered([{ kind: 'table' }]));
@@ -30,7 +30,7 @@ test('a table can be laid out every way, offered in one order whatever its views
 test('a table with no choice among its fields cannot be a board', () => {
   assert.deepEqual(
     layouts([field('title', 'text'), field('count', 'number')]).map((one) => one.kind),
-    ['table', 'list', 'gallery', 'calendar'],
+    ['table', 'list', 'gallery', 'calendar', 'study'],
   );
 });
 
@@ -346,7 +346,7 @@ test('what a change does not say of a view is carried over, and the view looked 
   const board = { name: 'board', kind: 'board', by: 'status', group: 'status' };
   const table = { name: 'Table', kind: 'table', by: null, saved: true, hides: ['due'] };
   // Called something else: what it leaves out goes with it.
-  assert.deepEqual(changed(kept, [board, table], 'Table', (view) => ({ name: 'Cards', kind: view.kind, was: view.name })), { name: 'Cards', kind: 'table', was: 'Table', hides: ['due'], by: null, group: null, done: null, only: null, columns: null, freezes: null, figures: null, widths: null });
+  assert.deepEqual(changed(kept, [board, table], 'Table', (view) => ({ name: 'Cards', kind: view.kind, was: view.name })), { name: 'Cards', kind: 'table', was: 'Table', hides: ['due'], by: null, group: null, done: null, only: null, filter: null, sorts: null, sort: null, stamps: null, columns: null, freezes: null, figures: null, widths: null });
   // No view of that name, or none named: the first.
   for (const looking of ['Gone', null]) assert.equal(changed(kept, [board, table], looking, (view) => ({ name: view.name, kind: view.kind })).name, 'board');
   // A new one says what it leaves out itself, whatever the one looked at shows; and is told what there is, to be called something else.
@@ -360,10 +360,10 @@ test('what a view says of its columns goes with it where the layout has a use fo
   // Called something else it is still a table: all of it is carried, less what names a column that is gone.
   const renamed = changed(kept, [table], 'Table', (view) => ({ name: 'Rows', kind: view.kind, was: view.name }));
   assert.deepEqual([renamed.columns, renamed.freezes, renamed.figures, renamed.widths, renamed.group], [['due', 'points'], 'due', { points: 'sum' }, { title: 320 }, 'status']);
-  // A list and a gallery say a record's fields side by side in that order, and have no column to freeze or foot to say a figure at.
-  for (const kind of ['list', 'gallery']) {
+  // A list and a gallery say a record's fields side by side in that order, and have no column to freeze or foot to say a figure at; a list is still gathered.
+  for (const [kind, group] of [['list', 'status'], ['gallery', null]] as const) {
     const laid = changed(kept, [table], 'Table', (view) => ({ name: view.name, kind }));
-    assert.deepEqual([laid.columns, laid.freezes, laid.figures, laid.widths, laid.group], [['due', 'points'], null, null, null, null]);
+    assert.deepEqual([laid.columns, laid.freezes, laid.figures, laid.widths, laid.group], [['due', 'points'], null, null, null, group]);
   }
   // A board has no columns of fields at all, and is still gathered.
   const board = changed(kept, [table], 'Table', (view) => ({ name: view.name, kind: 'board' }));
@@ -371,7 +371,7 @@ test('what a view says of its columns goes with it where the layout has a use fo
   // A view frozen up to a column that is gone is frozen no more.
   assert.equal(goes('table', kept, { ...table, freezes: 'gone' }).freezes, null);
   // A view kept before any of this could be said says none of it.
-  assert.deepEqual(goes('table', kept, { name: 'Old', kind: 'table', by: null }), { by: null, group: null, done: null, only: null, columns: null, freezes: null, figures: null, widths: null });
+  assert.deepEqual(goes('table', kept, { name: 'Old', kind: 'table', by: null }), { by: null, group: null, done: null, only: null, filter: null, sorts: null, sort: null, stamps: null, columns: null, freezes: null, figures: null, widths: null });
 });
 
 test('a text offers the words its table says, and nothing else offers any', () => {

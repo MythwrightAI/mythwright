@@ -1,0 +1,55 @@
+{
+  "contexts": ["anywhere", "page", "side", "board", "table", "card", "editor", "selection", "canvas", "player", "visual", "graph", "tree", "drawer", "vim", "vim_normal", "vim_visual", "vim_insert"],
+  "cases": [
+    [[], null, []],
+    [[{ "context": "anywhere", "bindings": {} }], null, []],
+    [
+      [{ "context": "anywhere", "bindings": { "Ctrl+Shift+P": "palette.show" } }],
+      null,
+      [{ "context": "anywhere", "bindings": { "ctrl+shift+p": "palette.show" } }]
+    ],
+    [
+      [{ "bindings": { "shift+ctrl+p": "palette.show", "ctrl+k": null } }],
+      null,
+      [{ "context": "anywhere", "bindings": { "ctrl+k": null, "ctrl+shift+p": "palette.show" } }]
+    ],
+    [
+      [{ "context": "board", "bindings": { "g  g": "page.up" } }, { "context": "page", "bindings": { "mod+alt+f1": "search.side" } }],
+      null,
+      [{ "context": "page", "bindings": { "mod+alt+f1": "search.side" } }, { "context": "board", "bindings": { "g g": "page.up" } }]
+    ],
+    [
+      [{ "context": "selection", "bindings": { "ctrl+b": "format.bold" } }, { "context": "selection", "bindings": { "ctrl+b": null } }],
+      null,
+      [{ "context": "selection", "bindings": { "ctrl+b": null } }]
+    ],
+    [
+      [{ "context": "editor", "bindings": { "alt+/": "comment.add", "ctrl+plus": "my-pack.zoom-in", "meta+escape": "drawer.close" } }],
+      null,
+      [{ "context": "editor", "bindings": { "alt+/": "comment.add", "ctrl+plus": "my-pack.zoom-in", "meta+escape": "drawer.close" } }]
+    ],
+    [
+      [{ "context": "vim_visual", "bindings": { "x": "my-pack.visualise" } }, { "context": "vim", "bindings": { "g t": "tab.next" } }, { "bindings": { "f2": "vim.toggle" } }],
+      null,
+      [{ "context": "anywhere", "bindings": { "f2": "vim.toggle" } }, { "context": "vim", "bindings": { "g t": "tab.next" } }, { "context": "vim_visual", "bindings": { "x": "my-pack.visualise" } }]
+    ],
+    [{ "context": "anywhere" }, "A keymap is a list of sections, each a `context` and its `bindings`: [{ \"context\": \"anywhere\", \"bindings\": { \"ctrl+shift+p\": \"palette.show\" } }]."],
+    [null, "A keymap is a list of sections, each a `context` and its `bindings`: [{ \"context\": \"anywhere\", \"bindings\": { \"ctrl+shift+p\": \"palette.show\" } }]."],
+    [["anywhere"], "Section 1 of the keymap is not a mapping of `context` and `bindings`."],
+    [[{ "context": "page", "bindings": {} }, { "context": "page", "keys": {} }], "`keys` is nothing a section of a keymap says: it says `context` and `bindings`."],
+    [[{ "context": "somewhere", "bindings": {} }], "\"somewhere\" is no context keys are bound in: it is one of anywhere, page, side, board, table, card, editor, selection, canvas, player, visual, graph, tree, drawer, vim, vim_normal, vim_visual, vim_insert."],
+    [[{ "context": 3, "bindings": {} }], "3 is no context keys are bound in: it is one of anywhere, page, side, board, table, card, editor, selection, canvas, player, visual, graph, tree, drawer, vim, vim_normal, vim_visual, vim_insert."],
+    [[{ "context": "page" }], "The `bindings` of section 1 are a mapping of keys to a command, or to null to unbind them."],
+    [[{ "context": "page", "bindings": [] }], "The `bindings` of section 1 are a mapping of keys to a command, or to null to unbind them."],
+    [[{ "context": "page", "bindings": { "ctrl+hyper+k": "search.everything" } }], "`ctrl+hyper+k` is no keys to press: a press is a key after any of ctrl, alt, shift, meta and mod, joined by `+` (`ctrl+shift+p`), and presses one after another are written apart (`g g`)."],
+    [[{ "context": "page", "bindings": { "ctrl+shift": "search.everything" } }], "`ctrl+shift` is no keys to press: a press is a key after any of ctrl, alt, shift, meta and mod, joined by `+` (`ctrl+shift+p`), and presses one after another are written apart (`g g`)."],
+    [[{ "context": "page", "bindings": { "ctrl+ctrl+k": "search.everything" } }], "`ctrl+ctrl+k` is no keys to press: a press is a key after any of ctrl, alt, shift, meta and mod, joined by `+` (`ctrl+shift+p`), and presses one after another are written apart (`g g`)."],
+    [[{ "context": "page", "bindings": { "f25": "search.everything" } }], "`f25` is no keys to press: a press is a key after any of ctrl, alt, shift, meta and mod, joined by `+` (`ctrl+shift+p`), and presses one after another are written apart (`g g`)."],
+    [[{ "context": "page", "bindings": { "ctrl+kk": "search.everything" } }], "`ctrl+kk` is no keys to press: a press is a key after any of ctrl, alt, shift, meta and mod, joined by `+` (`ctrl+shift+p`), and presses one after another are written apart (`g g`)."],
+    [[{ "context": "page", "bindings": { "": "search.everything" } }], "`` is no keys to press: a press is a key after any of ctrl, alt, shift, meta and mod, joined by `+` (`ctrl+shift+p`), and presses one after another are written apart (`g g`)."],
+    [[{ "context": "page", "bindings": { "a b c d e": "search.everything" } }], "`a b c d e` is more than 4 presses one after another."],
+    [[{ "context": "page", "bindings": { "ctrl+k": "Search everything" } }], "\"Search everything\" (for `ctrl+k`) is no command: a command is named by its id, as `format.bold` is, and null unbinds the keys."],
+    [[{ "context": "page", "bindings": { "ctrl+k": "search" } }], "\"search\" (for `ctrl+k`) is no command: a command is named by its id, as `format.bold` is, and null unbinds the keys."],
+    [[{ "context": "page", "bindings": { "ctrl+k": true } }], "true (for `ctrl+k`) is no command: a command is named by its id, as `format.bold` is, and null unbinds the keys."]
+  ]
+}

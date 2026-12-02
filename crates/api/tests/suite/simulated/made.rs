@@ -24,7 +24,12 @@ pub(crate) struct Made;
 fn fleet() -> Value {
     let worker =
         json!({ "title": "worker", "role": "worker", "count": 1, "adapter": "writer", "permission": "edit" });
-    json!({ "name": "fleet", "with": { "agents": [worker] } })
+    // What its worker says for a person goes to the channel, as it did
+    // before: a saying waiting an hour on the card would be under way at
+    // the end of every play (`asksplayed.rs` plays that).
+    let mut stages = behaviours::tables::first_stages();
+    stages[0]["asks_first"] = json!("channel");
+    json!({ "name": "fleet", "with": { "agents": [worker], "stages": stages } })
 }
 
 /// Whether what sets the shop up has ever been begun.

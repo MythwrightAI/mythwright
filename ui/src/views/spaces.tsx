@@ -42,7 +42,7 @@ import { TrashProject } from './trash.tsx';
 import { placed } from '../foldered.ts';
 import type { Placed } from '../foldered.ts';
 import { ProjectsFolder } from './foldered.tsx';
-import { forgetLine, projectLines } from './outline.tsx';
+import { forgetLine, projectLines, shownLine } from './outline.tsx';
 import { holds as heldBy, ofChannels, shows } from '../panelsought.ts';
 import type { Found } from '../panelsought.ts';
 
@@ -109,7 +109,7 @@ function askMoveProject(project: Project, to: { id: string; name: string }): voi
  */
 function forProject(project: Project): Offered[] {
   // A folder of its arrangement made, and it called something else, for whoever may arrange it (`outline.tsx`).
-  const items: Offered[] = [pinning({ kind: 'project', id: project.id }), ...projectLines(project), ...newTabLines({ kind: 'project', id: project.id })];
+  const items: Offered[] = [pinning({ kind: 'project', id: project.id }), ...projectLines(project), ...shownLine(project), ...newTabLines({ kind: 'project', id: project.id })];
   if (!holds('projects:write')) return items;
   const sub = placesMenu(
     projectPlaces(project.id, workspaces.value),

@@ -63,3 +63,25 @@ export function tableAt(lines: readonly string[], at: number): TableText | null 
   }
   return { align: dashes.map(alignOf), head, rows, lines: next - at };
 }
+
+/**
+ * Where the words of a cell begin in a table's text, by its line (0 the headings, 2 the first row) and its column:
+ * where a press on a cell of the table drawn puts the caret in its text. The line's end where it has no such cell,
+ * and the text's end past its last line.
+ */
+export function cellStart(text: string, line: number, column: number): number {
+  const lines = text.split('\n');
+  if (line < 0 || line >= lines.length) return text.length;
+  const before = lines.slice(0, line).reduce((sum, one) => sum + one.length + 1, 0);
+  const said = lines[line]!;
+  let at = said.search(/\S/);
+  if (at < 0) return before + said.length;
+  if (said[at] === '|') at += 1;
+  for (let cell = 0; cell < column; cell++) {
+    const next = said.slice(at).search(/(?<!\\)\|/);
+    if (next < 0) return before + said.length;
+    at += next + 1;
+  }
+  while (said[at] === ' ') at += 1;
+  return before + Math.min(at, said.length);
+}

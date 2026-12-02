@@ -29,8 +29,25 @@ async fn since(rig: &Rig, from: u64, topics: &str) -> Vec<kernel::Event> {
 }
 
 /// How many of the worker's turns were called off from `from` on, and
-/// how many ended otherwise without going well.
-async fn turns_ended(rig: &Rig, from: u64) -> (usize, usize) {
+/// how many ended otherwise without going well, once `off` were called
+/// off: a turn is called off as its round is stopped, and said to have
+/// ended once its program has, which may be after the round's run is
+/// over. A wait that runs out says every turn that ended since.
+async fn turns_ended(rig: &Rig, from: u64, off: usize) -> (usize, usize) {
+    let mut ended = rig.follow_after(from, "agent.turn.finished");
+    let mut seen = Vec::new();
+    let waited = tokio::time::timeout(crate::PATIENCE, async {
+        while seen.iter().filter(|event: &&std::sync::Arc<kernel::Event>| called_off(event)).count() < off {
+            seen.push(ended.next().await.unwrap());
+        }
+    });
+    if waited.await.is_err() {
+        panic!(
+            "{off} of the worker's turns were not called off; what ended since: {:?}\nwhat happened last, the latest first:\n{}",
+            seen.iter().map(|event| &event.data).collect::<Vec<_>>(),
+            rig.lately().await
+        );
+    }
     let ended = since(rig, from, "agent.turn.finished").await;
     let worker = ended.iter().filter(|event| event.data["slot"] == WORKER);
     let (off, failed): (Vec<_>, Vec<_>) =
@@ -38,10 +55,22 @@ async fn turns_ended(rig: &Rig, from: u64) -> (usize, usize) {
     (off.len(), failed.len())
 }
 
+/// Whether a turn that ended is one of the worker's, called off.
+fn called_off(event: &kernel::Event) -> bool {
+    event.data["slot"] == WORKER && event.data["ok"] == false && event.data["called_off"] == true
+}
+
+/// What every turn of the worker's that ended from `from` on said, for a
+/// count that is not what was expected.
+async fn turns_said(rig: &Rig, from: u64) -> Vec<serde_json::Value> {
+    let ended = since(rig, from, "agent.turn.finished").await;
+    ended.into_iter().filter(|event| event.data["slot"] == WORKER).map(|event| event.data).collect()
+}
+
 /// The stage's run that asked for the card's round is over.
 async fn round_over(rig: &Rig, after: u64) {
     rig.event("run.finished", move |event| {
-        event.seq > after && event.data["blueprint"] == "std/working@18" && event.data["flow"] == "on.go"
+        event.seq > after && event.data["blueprint"] == "std/working@21" && event.data["flow"] == "on.go"
     })
     .await;
 }
@@ -72,7 +101,7 @@ async fn a_card_moved_out_of_doing_while_its_agent_is_at_it_has_its_round_stoppe
     // once, and its agent's turn with it, called off and not failed.
     move_card(&rig, &id, "draft", Some("Not this week.")).await;
     round_over(&rig, from).await;
-    assert_eq!(turns_ended(&rig, from).await, (1, 0));
+    assert_eq!(turns_ended(&rig, from, 1).await, (1, 0), "{:?}", turns_said(&rig, from).await);
     let away = card(&rig, &id).await;
     assert_eq!(away["status"], "draft");
     assert_eq!(away["more"]["again"], json!(["away", "draft"]), "{away}");
@@ -112,7 +141,7 @@ async fn a_card_moved_out_of_doing_while_its_agent_is_at_it_has_its_round_stoppe
 
     // Three turns called off, and none of it said to have failed or to
     // have been left for a person.
-    assert_eq!(turns_ended(&rig, from).await, (3, 0));
+    assert_eq!(turns_ended(&rig, from, 3).await, (3, 0), "{:?}", turns_said(&rig, from).await);
     let failed = since(&rig, from, "run.failed,instance.failed,card.left").await;
     assert!(
         failed.is_empty(),
@@ -140,7 +169,12 @@ async fn a_stage_whose_row_says_finish_lets_the_round_of_a_card_moved_away_go_on
     // Its agent goes on: let go, it finishes, and the round hands nothing on.
     let_go(&at, WORKER).await;
     round_over(&rig, from).await;
-    assert_eq!(turns_ended(&rig, from).await, (0, 0), "nothing is called off");
+    assert_eq!(
+        turns_ended(&rig, from, 0).await,
+        (0, 0),
+        "nothing is called off: {:?}",
+        turns_said(&rig, from).await
+    );
     let away = card(&rig, &id).await;
     assert_eq!(away["status"], "draft", "{away}");
     assert_eq!(away["more"]["again"][0], "heard", "{away}");

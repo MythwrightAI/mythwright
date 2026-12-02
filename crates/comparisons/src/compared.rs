@@ -40,10 +40,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+pub use crate::shaped::{COMPARED, Compare, Comparison, Ran, TEXT, WAY, Way};
+use crate::shaped::{next, word};
 use behaviour::Labels;
 use conductor::{Chosen, Start, Starts};
-pub use kernel::compared::{COMPARED, Compare, Comparison, Ran, TEXT, WAY, Way};
-use kernel::compared::{next, word};
 use kernel::{Error, Principal, Result, Source};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -87,7 +87,7 @@ pub(crate) struct Went {
     pub at: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text: Option<String>,
-    /// When it was first counted as accepted ([`kernel::compared::ACCEPTED`]):
+    /// When it was first counted as accepted ([`crate::shaped::ACCEPTED`]):
     /// a thing is accepted once, however often that is said of it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub accepted: Option<i64>,
@@ -166,7 +166,7 @@ impl Comparisons {
     /// to it is changing what it has starts run, so it is for whoever
     /// holds everything the one who started it held.
     async fn ask_again(&self, kept: Comparison, asked: Compare, by: &Principal) -> Result<Comparison> {
-        if let Some(wrong) = kernel::compared::again(&kept, &asked) {
+        if let Some(wrong) = crate::shaped::again(&kept, &asked) {
             return Err(Error::conflict(wrong));
         }
         let new: Vec<Way> = asked.ways.into_iter().filter(|way| kept.way(&way.name).is_none()).collect();
@@ -333,7 +333,7 @@ impl Comparisons {
             ways,
             counts,
             by: by.actor(),
-            held: by.scopes.clone(),
+            held: by.for_later().scopes,
             started,
             ended: None,
             goes: None,
@@ -443,7 +443,7 @@ impl Comparisons {
     /// as written though a comparison says how its name is started.
     async fn way(&self, start: &Start<'_>, labels: &mut Labels, left: &mut Option<String>) -> Option<Chosen> {
         // A start that names an asked comparison and its way.
-        let named = kernel::compared::named(start.args);
+        let named = crate::shaped::named(start.args);
         // Nothing is read for a name no comparison speaks of.
         let all = {
             let kept = self.kept.all.lock().expect("compared lock");
@@ -521,7 +521,7 @@ impl Comparisons {
         way: &str,
     ) -> Option<Chosen> {
         let one = all.iter().find(|one| one.name == name);
-        if let Err(why) = kernel::compared::asked_way(one, name, start.name, start.project, way) {
+        if let Err(why) = crate::shaped::asked_way(one, name, start.name, start.project, way) {
             *left = Some(why);
             return None;
         }
@@ -675,7 +675,7 @@ impl Comparisons {
 
     /// The way `thing` goes where a start names it: `way`, written down
     /// before it is given where the thing went none, and refused where it
-    /// went another ([`kernel::compared::kept_to`]).
+    /// went another ([`crate::shaped::kept_to`]).
     async fn choose_named(
         &self,
         comparison: &str,
@@ -685,7 +685,7 @@ impl Comparisons {
         let _one = self.kept.choosing.lock().await;
         let gone = || format!("the comparison `{comparison}` is no longer there to name");
         let mut one = self.comparison(comparison).await.map_err(|_| gone())?;
-        let at = kernel::compared::asked_way(
+        let at = crate::shaped::asked_way(
             Some(&one),
             comparison,
             &one.of.clone(),
@@ -694,7 +694,7 @@ impl Comparisons {
         )?;
         let before = self.went(comparison, thing).await;
         if let Some(wrong) =
-            kernel::compared::kept_to(comparison, thing, way, before.as_ref().map(|went| went.way.as_str()))
+            crate::shaped::kept_to(comparison, thing, way, before.as_ref().map(|went| went.way.as_str()))
         {
             return Err(wrong);
         }
@@ -730,7 +730,7 @@ impl Comparisons {
         }
         let _one = self.kept.choosing.lock().await;
         let one = self.comparison(name).await?;
-        let at = kernel::compared::asked_way(Some(&one), name, &one.of, project, way).map_err(|_| {
+        let at = crate::shaped::asked_way(Some(&one), name, &one.of, project, way).map_err(|_| {
             Error::invalid(format!(
                 "`{name}` is not a comparison whose ways are named by the start in this project that is still \
                  going and has a way `{way}`, and a thing is written down only as one of those"
@@ -745,7 +745,7 @@ impl Comparisons {
         }
         let before = self.went(name, thing).await;
         if let Some(wrong) =
-            kernel::compared::kept_to(name, thing, way, before.as_ref().map(|went| went.way.as_str()))
+            crate::shaped::kept_to(name, thing, way, before.as_ref().map(|went| went.way.as_str()))
         {
             return Err(Error::conflict(wrong));
         }

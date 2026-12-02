@@ -87,7 +87,7 @@ impl Scenario for Checked {
 /// with a stage that had not been handed a row yet, the card was reviewed
 /// with nothing done before its review, and no run was kept. So the play begins with every stage holding them.
 async fn handed_rows(rig: &crate::Rig, rows: usize) {
-    let stages = ["std/working@18", "std/reviewing@20", "std/planning@7"];
+    let stages = ["std/working@21", "std/reviewing@20", "std/planning@7"];
     crate::soon("every stage to be handed the rows of segments", async {
         loop {
             let listed = rig.read("/api/instances?project=shop&live=true&limit=1000").await;
@@ -146,7 +146,7 @@ impl Scenario for PlannedAbout {
         ]);
         let stages = json!([
             { "title": "plan", "column": "draft", "does": "plan", "role": "architect", "pass": "ready" },
-            { "title": "work", "column": "ready", "does": "work", "role": "worker", "pass": "review" },
+            { "title": "work", "column": "ready", "does": "work", "asks_first": "channel", "role": "worker", "pass": "review" },
         ]);
         fleets::fleet(&rig, json!({ "agents": agents, "stages": stages })).await;
         for (title, order) in [("Triage", 5), ("Lint", 15)] {

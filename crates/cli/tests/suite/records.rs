@@ -78,10 +78,14 @@ async fn records_are_listed_added_shown_changed_and_taken_away_from_the_terminal
     let changed = rig.run(&["record", "set", "shop-sprints-1", "size=8", "code=", "open=false"]).await.ok();
     assert_eq!(changed.trim(), "changed shop-sprints-1");
     let shown = rig.run(&["record", "show", "shop-sprints-1"]).await.ok();
+    let (held, stamped) = shown.trim().split_once("\n  created: ").unwrap_or((shown.trim(), ""));
     assert_eq!(
-        shown.trim(),
+        held,
         "shop-sprints-1  of sprints\n  goals: ship, rest\n  open: false\n  size: 8\n  title: November"
     );
+    // When it was made and last edited, and by whom, which nobody writes, after what it holds.
+    let (made, edited) = stamped.split_once("\n  last edited: ").unwrap_or_default();
+    assert!(made.contains("Z by user:") && edited.contains("Z by user:"), "{shown}");
 
     // What is not so is said in the daemon's words, and nothing is changed.
     let wrong = rig.run(&["record", "set", "shop-sprints-1", "size=big"]).await;
@@ -96,9 +100,9 @@ async fn records_are_listed_added_shown_changed_and_taken_away_from_the_terminal
     assert!(card.err.contains("Use `board.add`, `board.update` and `board.move`"), "{}", card.err);
     let unknown = rig.run(&["record", "rename", "shop-sprints-1"]).await;
     assert!(
-        unknown
-            .err
-            .contains("try list, add, show, set, comment, attach, attachments, detach, title or remove"),
+        unknown.err.contains(
+            "try list, add, show, set, comment, attach, attachments, detach, title, views, share or remove"
+        ),
         "{}",
         unknown.err
     );
@@ -155,7 +159,7 @@ async fn records_are_listed_added_shown_changed_and_taken_away_from_the_terminal
         "{kept}"
     );
     assert!(rig.run(&["help", "record"]).await.ok().contains(
-        "record comment <record> [--public] [--on <quote> [--before W] [--after W] [--under H]...] <words...>"
+        "record comment <record> [--public] [--reply-to <seq>] [--on <quote> [--before W] [--after W] [--under H]... [--resolve | --reopen]] <words...>"
     ));
     // Said with a key somebody made, it is the key that said it: the
     // history names whose key and which, in words.
@@ -205,6 +209,26 @@ async fn records_are_listed_added_shown_changed_and_taken_away_from_the_terminal
         serde_json::json!({ "quote": "too short", "before": "is ", "under": ["Plan", "Weeks"] }),
         "{line}"
     );
+    // Resolved, with nothing else said: a line of its own on the same words, saying so.
+    let resolve =
+        ["record", "comment", "shop-sprints-1", "--on", "too short", "--before", "is ", "--resolve"];
+    assert_eq!(rig.run(&resolve).await.ok().trim(), "said on shop-sprints-1");
+    let told = crate::soon("the words resolved in the sprint's history", async {
+        loop {
+            let told = rig.run(&["board", "history", "shop-sprints-1", "--json"]).await.ok();
+            if told.contains("Resolved.") {
+                return told;
+            }
+            written.next().await.unwrap();
+        }
+    })
+    .await;
+    let lines: serde_json::Value = serde_json::from_str(&told).unwrap();
+    let line = lines["history"].as_array().unwrap().last().unwrap().clone();
+    assert_eq!(line["data"]["resolved"], serde_json::json!(true), "{line}");
+    let both =
+        rig.run(&["record", "comment", "shop-sprints-1", "--on", "too short", "--resolve", "--reopen"]).await;
+    assert!(both.code != 0 && both.err.contains("not both"), "{}", both.err);
     let long = "x".repeat(401);
     let refused = rig.run(&["record", "comment", "shop-sprints-1", "--on", &long, "Hm."]).await;
     assert!(refused.code != 0 && refused.err.contains("400 characters at most"), "{}", refused.err);
@@ -277,6 +301,60 @@ async fn a_cards_own_review_policy_is_set_from_the_terminal_and_said_a_field_at_
     );
     let help = rig.run(&["help", "record"]).await.ok();
     assert!(help.contains("board review <card>") || help.contains("seating=each"), "{help}");
+}
+
+#[tokio::test]
+async fn where_a_cards_worker_asks_is_set_from_the_terminal_and_said_a_field_at_a_time_with_where_each_came_from()
+ {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "Shop"]).await.ok();
+    rig.run(&["board", "add", "shop", "A", "till"]).await.ok();
+    let changed = rig.run(&["board", "set", "shop-1", "asks_wait=never", "asks_lead=off"]).await.ok();
+    assert_eq!(changed.trim(), "changed shop-1");
+    let said = rig.run(&["board", "asks", "shop-1"]).await.ok();
+    let lines: Vec<Vec<&str>> = said.lines().map(|line| line.split_whitespace().collect()).collect();
+    assert_eq!(
+        lines[1..].to_vec(),
+        [
+            vec!["asks_first", "card", "the", "default"],
+            vec!["asks_wait", "never", "this", "card's"],
+            vec!["asks_then", "channel", "the", "default"],
+            vec!["asks_lead", "off", "this", "card's"],
+            vec!["its", "lead", "is", "nobody"],
+        ],
+        "{said}"
+    );
+    let help = rig.run(&["help", "record"]).await.ok();
+    assert!(help.contains("board asks <card>") || help.contains("asks_first=channel"), "{help}");
+}
+
+#[tokio::test]
+async fn what_a_card_waits_on_and_fixes_are_set_from_the_terminal_by_the_ids_of_cards_and_a_card_not_there_is_refused()
+ {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "Shop"]).await.ok();
+    for title in ["Lay the floor", "Paint the walls", "Put the shelves up", "Hang the lamp"] {
+        rig.run(&["board", "add", "shop", title]).await.ok();
+    }
+    let held = async |name: &str| {
+        let json = rig.run(&["record", "show", "shop-3", "--json"]).await.ok();
+        serde_json::from_str::<serde_json::Value>(&json).unwrap()["data"][name].clone()
+    };
+    let changed = rig.run(&["board", "set", "shop-3", "after=shop-1,shop-2", "fixes=shop-2"]).await.ok();
+    assert_eq!(changed.trim(), "changed shop-3");
+    assert_eq!(held("after").await, serde_json::json!(["shop-1", "shop-2"]));
+    assert_eq!(held("fixes").await, serde_json::json!(["shop-2"]));
+    // One more, and none.
+    rig.run(&["board", "set", "shop-3", "after+=shop-4"]).await.ok();
+    assert_eq!(held("after").await, serde_json::json!(["shop-1", "shop-2", "shop-4"]));
+    rig.run(&["board", "set", "shop-3", "fixes="]).await.ok();
+    assert!(held("fixes").await.as_array().is_none_or(Vec::is_empty));
+    // A card that is not on the board is refused, and nothing is changed.
+    let stray = rig.run(&["board", "set", "shop-3", "after=shop-9"]).await;
+    assert!(stray.code != 0 && stray.err.contains("`shop-9` is not a record of `board`"), "{}", stray.err);
+    assert_eq!(held("after").await, serde_json::json!(["shop-1", "shop-2", "shop-4"]));
+    let help = rig.run(&["help", "record"]).await.ok();
+    assert!(help.contains("after=shop-1,shop-2") && help.contains("fixes=shop-2"), "{help}");
 }
 
 #[tokio::test]
@@ -371,8 +449,8 @@ async fn a_card_added_or_changed_from_the_terminal_with_a_key_is_said_to_be_the_
         lines,
         [
             "Ada (with the key cards) added it to backlog",
-            "Ada (with the key cards) changed its labels",
-            "Ada changed its labels",
+            "Ada (with the key cards) added the label out",
+            "Ada added the label soon",
         ],
         "{kept}"
     );
@@ -477,4 +555,95 @@ async fn what_is_attached_to_a_message_is_read_through_the_command_as_whoever_ma
     let key = key.split_whitespace().find(|word| word.starts_with("key_")).unwrap().to_string();
     let refused = rig.run_with(&[(brand::env_var("TOKEN").as_str(), key)], &["attachment", &id]).await;
     assert!(refused.code != 0 && refused.err.contains("channels:read"), "{}", refused.err);
+}
+
+#[tokio::test]
+async fn a_comment_is_replied_to_by_its_number_and_the_history_says_whom_the_reply_answers() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
+    let file = rig.dir.join("plan.bp");
+    std::fs::write(&file, PLAN).unwrap();
+    rig.run(&["apply", file.to_str().unwrap(), "--project", "shop"]).await.ok();
+    rig.run(&["record", "add", "shop", "sprints", "title=November"]).await.ok();
+    let mut written =
+        rig.node.as_ref().unwrap().app.journal.follow_every(Default::default(), "collection.history");
+    rig.run(&["record", "comment", "shop-sprints-1", "Two", "weeks?"]).await.ok();
+    // Its number is said in the history, after when it was said and before what was said.
+    let number = crate::soon("what was said to be in the sprint's history", async {
+        loop {
+            let kept = rig.run(&["board", "history", "shop-sprints-1"]).await.ok();
+            if let Some(line) = kept.lines().find(|line| line.ends_with("Ada said: Two weeks?")) {
+                let (head, _) = line.split_once("  ").unwrap();
+                return head.rsplit_once('#').unwrap().1.to_string();
+            }
+            written.next().await.unwrap();
+        }
+    })
+    .await;
+    let replied = rig.run(&["record", "comment", "shop-sprints-1", "--reply-to", &number, "Three."]).await;
+    assert_eq!(replied.ok().trim(), format!("replied to {number} on shop-sprints-1"));
+    crate::soon("the reply to be in the sprint's history", async {
+        while !rig
+            .run(&["board", "history", "shop-sprints-1"])
+            .await
+            .ok()
+            .trim_end()
+            .ends_with("Ada replied to Ada: Three.")
+        {
+            written.next().await.unwrap();
+        }
+    })
+    .await;
+    let kept = rig.run(&["board", "history", "shop-sprints-1", "--json"]).await.ok();
+    let kept: serde_json::Value = serde_json::from_str(&kept).unwrap();
+    let reply = kept["history"].as_array().unwrap().last().unwrap().clone();
+    assert_eq!(reply["data"]["parent"].as_u64().map(|parent| parent.to_string()), Some(number), "{reply}");
+    // A number of nothing said there is refused, saying so.
+    let none = rig.run(&["record", "comment", "shop-sprints-1", "--reply-to", "999999", "Hm."]).await;
+    assert!(
+        none.code != 0 && none.err.contains("nothing was said on `shop-sprints-1` at 999999"),
+        "{}",
+        none.err
+    );
+    let word = rig.run(&["record", "comment", "shop-sprints-1", "--reply-to", "first", "Hm."]).await;
+    assert!(word.code != 0 && word.err.contains("`--reply-to` takes the number"), "{}", word.err);
+}
+
+#[tokio::test]
+async fn a_tables_views_are_listed_with_who_sees_each_and_ones_own_is_shared_from_the_terminal() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
+    let file = rig.dir.join("plan.bp");
+    std::fs::write(&file, PLAN).unwrap();
+    rig.run(&["apply", file.to_str().unwrap(), "--project", "shop"]).await.ok();
+    assert_eq!(
+        rig.run(&["record", "views", "shop", "sprints"]).await.ok().trim(),
+        "no views are kept of it: it is shown as it is"
+    );
+    // A view made is its maker's alone; one they changed of a shared view is said to be theirs, unsaved.
+    let body = r#"{"name": "Soon", "kind": "table"}"#;
+    rig.run(&["api", "POST", "/api/collections/shop/sprints/views", "--body", body]).await.ok();
+    let shared = r#"{"name": "Open", "kind": "list"}"#;
+    rig.run(&["api", "POST", "/api/collections/shop/sprints/views", "--body", shared]).await.ok();
+    rig.run(&["record", "share", "shop", "sprints", "Open"]).await.ok();
+    let draft = r#"{"kind": "table"}"#;
+    rig.run(&["api", "PUT", "/api/collections/shop/sprints/views/Open/draft", "--body", draft]).await.ok();
+    let listed = rig.run(&["record", "views", "shop", "sprints"]).await.ok();
+    let lines: Vec<String> =
+        listed.lines().map(|line| line.split_whitespace().collect::<Vec<_>>().join(" ")).collect();
+    assert_eq!(
+        lines,
+        ["Soon table private: only you", "Open list shared: everybody changed by you, not saved"],
+        "{listed}"
+    );
+    // Shared, it is everybody's; one there is not is said to be missing.
+    let said = rig.run(&["record", "share", "shop", "sprints", "Soon"]).await.ok();
+    assert_eq!(said.trim(), "`Soon` of `sprints` is shared: everybody who may read the table sees it now");
+    let listed = rig.run(&["record", "views", "shop", "sprints"]).await.ok();
+    assert!(
+        listed.split_whitespace().collect::<Vec<_>>().join(" ").contains("Soon table shared: everybody"),
+        "{listed}"
+    );
+    let missing = rig.run(&["record", "share", "shop", "sprints", "Later"]).await;
+    assert!(missing.err.contains("has no view called `Later`"), "{}", missing.err);
 }

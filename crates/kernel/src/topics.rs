@@ -11,9 +11,13 @@
 
 use serde_json::{Map, Value};
 
+pub mod cover;
 pub mod linked;
+pub mod page;
 pub mod tree;
+pub mod visual;
 
+pub use cover::{COVER, COVER_POSITION, Cover, cover_of, cover_said};
 pub use linked::{LINKED, Link, Linking, link_of, linking_of, links_in, links_to};
 pub use tree::{Landing, Line, PARENT, Refused, Tree, between, landing};
 
@@ -44,7 +48,8 @@ pub const REVISED: &[&str] = &["title", "body", "summary"];
 /// list, migrated as `topics`): steps are only ever added at the end. Here,
 /// as plain values, so that what a copy of the factory knows of them
 /// (`studio::copy::KNOWS`) is said below the keeper.
-pub const STEPS: &[&str] = &["
+pub const STEPS: &[&str] = &[
+    "
     -- Each revision of a topic, whole: what it said, who said it and
     -- through what. The first is the topic as it was made.
     CREATE TABLE topic_revisions (
@@ -58,7 +63,89 @@ pub const STEPS: &[&str] = &["
         at INTEGER NOT NULL,
         PRIMARY KEY (topic, nth)
     ) WITHOUT ROWID;
-"];
+",
+    "
+    -- The sitting a revision was written in, where its page said one: what
+    -- is saved again in the same sitting is kept in the same revision.
+    ALTER TABLE topic_revisions ADD COLUMN sitting TEXT;
+",
+    "
+    -- A project's design, written by several (D8, `design::history`), kept
+    -- beside a page's revisions as they are: each change of a design file
+    -- saved through the factory, whole (nothing where it was taken away),
+    -- who saved it and through what; one person's run of saves of a file
+    -- close together is one.
+    CREATE TABLE design_revisions (
+        project TEXT NOT NULL,
+        nth INTEGER NOT NULL,
+        path TEXT NOT NULL,
+        text TEXT,
+        by TEXT,
+        through TEXT,
+        at INTEGER NOT NULL,
+        began INTEGER NOT NULL,
+        PRIMARY KEY (project, nth)
+    ) WITHOUT ROWID;
+    -- A design named as a version: every file of it, whole, as it was then.
+    CREATE TABLE design_versions (
+        project TEXT NOT NULL,
+        name TEXT NOT NULL,
+        nth INTEGER NOT NULL,
+        files TEXT NOT NULL,
+        by TEXT,
+        at INTEGER NOT NULL,
+        restored TEXT,
+        PRIMARY KEY (project, name)
+    ) WITHOUT ROWID;
+",
+];
+
+/// How long a sitting at a topic's page lasts with nothing saved in it:
+/// what is saved after so long is a revision of its own.
+pub const SITTING_MS: i64 = 10 * 60 * 1000;
+/// The most characters the name a page gives its sitting holds.
+pub const MOST_SITTING: usize = 64;
+
+/// The sitting a save of a topic's page says it is part of: nothing where
+/// it says none, or why what it says is none. A page names each sitting
+/// itself, afresh each time it is opened or left (`ui/src/topicsaving.ts`).
+pub fn sitting_said(value: Option<&Value>) -> Result<Option<String>, String> {
+    match value {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::String(name))
+            if !name.is_empty()
+                && name.len() <= MOST_SITTING
+                && name.chars().all(|letter| letter.is_ascii_alphanumeric() || letter == '-') =>
+        {
+            Ok(Some(name.clone()))
+        }
+        Some(other) => Err(format!(
+            "`sitting` names the sitting a save is part of, in letters, digits and dashes, {MOST_SITTING} at most; \
+             it is {other}"
+        )),
+    }
+}
+
+/// A topic's latest revision, as a save asks of it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Latest {
+    pub nth: i64,
+    pub by: Option<String>,
+    pub sitting: Option<String>,
+    pub at: i64,
+}
+
+/// Whether what `by` saves at `at` in `sitting` is kept in the topic's
+/// latest revision rather than a new one: that revision was written in the
+/// same sitting by the same somebody, no more than [`SITTING_MS`] before,
+/// and is not the topic as it was made, which stays as it was.
+pub fn folds(latest: Option<&Latest>, sitting: Option<&str>, by: Option<&str>, at: i64) -> bool {
+    let (Some(latest), Some(sitting), Some(by)) = (latest, sitting, by) else { return false };
+    latest.nth > 1
+        && latest.sitting.as_deref() == Some(sitting)
+        && latest.by.as_deref() == Some(by)
+        && (0..=SITTING_MS).contains(&(at - latest.at))
+}
 
 /// How deep replies nest: a reply to one this deep is put beside it.
 pub const DEPTH: usize = 8;
@@ -67,6 +154,71 @@ pub const DEPTH: usize = 8;
 pub const MOST_DOCUMENT: usize = 512 * 1024;
 /// The most characters a topic's title holds.
 pub const MOST_TITLE: usize = 200;
+
+/// The field of a topic that holds its icon: what stands before its title
+/// wherever it is named.
+pub const ICON: &str = "icon";
+/// The most characters an icon written as emoji holds: a few joined
+/// together (a family, a flag with its marks) and no more.
+pub const MOST_EMOJI: usize = 16;
+/// The most characters the name of an icon of the client's set holds.
+pub const MOST_ICON_NAME: usize = 64;
+
+/// The colours an icon of the client's set may be drawn in, by name: the
+/// theme's, as a board's kinds are drawn in them. Without one it is drawn
+/// in the colour of the text.
+pub const ICON_COLOURS: &[&str] =
+    &["grey", "accent", "amber", "green", "blue", "red", "purple", "rose", "olive"];
+
+/// What a topic's icon is to be, of what was said (`topic icon`): nothing
+/// for `none` or nothing said, the plain page's; the name of an icon of
+/// the client's set, in small letters and dashes (`book-open`), with one
+/// of [`ICON_COLOURS`] after a colon where it is drawn in that
+/// (`book-open:blue`, the colour said in any capitals); or an emoji, which
+/// has no letter, digit or space of plain text in it, and is drawn in its
+/// own colours. The daemon keeps a name without knowing the set: the
+/// client draws one it has no drawing of as the plain page's, as it does
+/// anything else.
+pub fn icon_said(said: &str) -> Result<Option<String>, String> {
+    let said = said.trim();
+    if said.is_empty() || said.eq_ignore_ascii_case("none") {
+        return Ok(None);
+    }
+    let (name, colour) = match said.split_once(':') {
+        Some((name, colour)) => (name, Some(colour.to_ascii_lowercase())),
+        None => (said, None),
+    };
+    let named = name.chars().all(|letter| letter.is_ascii_alphanumeric() || letter == '-');
+    if let Some(colour) = &colour
+        && named
+        && !ICON_COLOURS.contains(&colour.as_str())
+    {
+        return Err(format!(
+            "an icon is drawn in the colour of the text, or in one of the theme's: {}; not `{colour}`",
+            ICON_COLOURS.join(", ")
+        ));
+    }
+    if named {
+        let name = name.to_ascii_lowercase();
+        let parts_said = name.split('-').all(|part| !part.is_empty());
+        if parts_said && name.len() <= MOST_ICON_NAME {
+            return Ok(Some(match colour {
+                Some(colour) => format!("{name}:{colour}"),
+                None => name,
+            }));
+        }
+    } else if colour.is_none()
+        && !said.chars().any(|letter| letter.is_ascii() || letter.is_whitespace())
+        && said.chars().count() <= MOST_EMOJI
+    {
+        return Ok(Some(said.to_string()));
+    }
+    Err(format!(
+        "an icon is one emoji, or the name of an icon of the client's set in small letters and dashes \
+         (`book-open`, or `book-open:blue` in a colour of the theme's), or `none` for the plain page's; \
+         `{said}` is neither"
+    ))
+}
 
 /// A title as it is told from another: its words with the spaces between
 /// them folded and their capitals taken away, so that two topics are not
@@ -270,4 +422,11 @@ impl Place {
             Place::Workspace(_) => None,
         }
     }
+}
+
+/// Whether a field of a topic holds what it may beyond what its kind takes: its cover ([`cover::fits`]) and its page
+/// settings ([`page::fits`]), asked by every door that writes a record.
+pub fn fits(data: &serde_json::Map<String, serde_json::Value>, name: &str) -> Result<(), String> {
+    cover::fits(data, name)?;
+    page::fits(data, name)
 }

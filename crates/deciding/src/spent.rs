@@ -105,6 +105,15 @@ pub fn conversations(card: &str) -> Vec<String> {
     CONVERSATIONS.iter().map(|(word, _)| format!("{word}:{card}")).collect()
 }
 
+/// The card a turn of the conversation `thread` is about, where it is one
+/// of a card's (`lane:<card>`, `review:<card>:<seat>` and the rest of
+/// [`CONVERSATIONS`]): what is said of the turn is said on that card.
+pub fn card_in(thread: &str) -> Option<&str> {
+    let (word, rest) = thread.split_once(':')?;
+    CONVERSATIONS.iter().find(|(said, _)| *said == word)?;
+    rest.split(':').next().filter(|card| !card.is_empty())
+}
+
 /// What a turn of the conversation `thread` did for `card`, or nothing
 /// where the conversation is not one about it. What follows the card is
 /// which piece of work it is where several are done at once, and judges'

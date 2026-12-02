@@ -1,32 +1,38 @@
-// What the panel beside a document holds, as plain values (`views/doctools.tsx` draws it).
+// What the drawer of a document holds, as plain values (`views/docdrawer.tsx`
+// draws it).
 //
-// A document of a library has what was said on it, what it is and what
-// happened to it in a panel beside its text, opened from the speech bubble
-// in its head beside the gear, as the Tools panel is opened beside a
-// channel. It has a few tabs, in one order: Comments, every comment on the
-// document with the line one is added by; Details, what the document is;
-// and History, everything that happened to it. Which shows, and whether
-// the panel is open, is kept by the document's tab, so that it is as it
-// was left when the tab is shown again.
+// A document of a project is read and written in place as a page of a wiki
+// is (`views/docpage.tsx`), and what else there is of it is in the drawer
+// the gear at the right of its top row opens, a tab each, in the order a
+// topic's drawer has them: Details, what the document is and what can be
+// done with it; Comments, every comment on it with the line one is added
+// by, where it is a document of a library; and History, everything that
+// happened to it, the same. Which tab shows is kept by the document's tab,
+// so that the drawer opens again as it was left.
 
-/** A tab of the panel, by what it is kept as. */
-export type DocTab = 'comments' | 'details' | 'history';
+/** A tab of the drawer, by what it is kept as. */
+export type DocTab = 'details' | 'comments' | 'history';
 
 /** The tabs, in the order they are drawn, each with what it is called. */
 export const DOC_TABS: { id: DocTab; name: string }[] = [
-  { id: 'comments', name: 'Comments' },
   { id: 'details', name: 'Details' },
+  { id: 'comments', name: 'Comments' },
   { id: 'history', name: 'History' },
 ];
 
-/** The tab that shows for what was kept: one of the tabs, else Comments. */
-export function tabOf(kept: unknown): DocTab {
-  return DOC_TABS.some((one) => one.id === kept) ? (kept as DocTab) : 'comments';
+/** The tabs a document's drawer has: all three for a document of a library, which keeps what was said on it; Details alone for any other. */
+export function docTabs(library: boolean): DocTab[] {
+  return library ? DOC_TABS.map((one) => one.id) : ['details'];
 }
 
-/** What the button in the head is called for whoever hears it read out, with how many comments there are where any are. */
-export function toolSaid(count: number): string {
-  return count === 0 ? 'Comments and details' : `Comments and details, ${count === 1 ? '1 comment' : `${count} comments`}`;
+/** The tab that shows for what was kept, among those the drawer has: the one kept, else Details. */
+export function tabOf(kept: unknown, library = true): DocTab {
+  return docTabs(library).some((one) => one === kept) ? (kept as DocTab) : 'details';
+}
+
+/** What the gear at the end of the top row is called for whoever hears it read out. */
+export function gearSaid(library: boolean): string {
+  return library ? 'Details, comments and history' : 'Details';
 }
 
 /** What the panel says a document is, a line each: what is known of it and nothing made up for what is not. */

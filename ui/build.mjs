@@ -21,12 +21,13 @@
 import { build, context } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { access, mkdir, readFile, readdir, realpath, rename, rm, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { RECORD, hashOf, sourcesOf } from './scripts/built.ts';
 import { generations, leftovers } from './scripts/generations.ts';
 import { LOCK, whileHolding } from './scripts/publishing.ts';
 import { built, moduleOf, reserved } from './scripts/iconset.ts';
 import { called, differs, drawnIn, named, records, withinPrebuilt } from './scripts/notices.ts';
+import { writeTopicScript } from './scripts/topicscript.ts';
 
 // The icons a table's column can be given are one set, read here and
 // never fetched: the client asks for `icons:set` and is handed what of
@@ -76,8 +77,29 @@ const withoutElk = {
 };
 
 const watch = process.argv.includes('--watch');
+
+// A script run as a worker (`import code from 'worker:./graphwork.ts'`) is
+// built on its own, as one script, and handed to what imports it as its
+// text, which makes it a worker from a blob: nothing is fetched for it, it
+// is always the build of the page that starts it, and it needs no name of
+// its own among the files served. What it was built from is noted with
+// what the page was (`workerInputs`), so a check knows it was built.
+const workerInputs = new Set();
+const workers = {
+  name: 'workers',
+  setup(b) {
+    b.onResolve({ filter: /^worker:/ }, (args) => ({ path: join(args.resolveDir, args.path.slice('worker:'.length)), namespace: 'worker' }));
+    b.onLoad({ filter: /.*/, namespace: 'worker' }, async (args) => {
+      const made = await build({ entryPoints: [args.path], bundle: true, write: false, format: 'iife', target: 'es2022', minify: !watch, metafile: true, logLevel: 'silent' });
+      const inputs = Object.keys(made.metafile.inputs);
+      for (const input of inputs) workerInputs.add(input);
+      return { contents: `export default ${JSON.stringify(made.outputFiles[0].text)};`, loader: 'js', watchFiles: inputs.map((input) => resolve(input)) };
+    });
+  },
+};
+
 const options = {
-  plugins: [icons, withoutElk],
+  plugins: [icons, withoutElk, workers],
   entryPoints: { app: 'src/main.tsx' },
   outdir: 'dist/assets',
   bundle: true,
@@ -158,7 +180,7 @@ async function published({ metafile, outputFiles }) {
   await replace('dist/index.html', html);
   // What it was built from, after the page that loads it: a check holds
   // the files beside it to this before it reads a page (`scripts/built.ts`).
-  const sources = sourcesOf(Object.keys(metafile.inputs));
+  const sources = sourcesOf([...Object.keys(metafile.inputs), ...workerInputs]);
   const read = await Promise.all(sources.map((path) => readFile(path).then(hashOf)));
   await replace(RECORD, JSON.stringify({ id, files: Object.fromEntries(sources.map((path, at) => [path, read[at]])) }));
 
@@ -172,6 +194,32 @@ async function published({ metafile, outputFiles }) {
 // that does not change: the pages that use it are written by other hands.
 const CHARTS = 'node_modules/chart.js';
 
+// The decoders of compressed glTF that three ships, served beside the
+// client for the model viewer (`src/model/drawing.ts`), which reads them
+// from here and runs each in a worker: nothing of a model is fetched from
+// anywhere else. Meshopt's is a module, built into the viewer's part. Read
+// by no bundler, they are said in the notices here (`decodersSaid`).
+const THREE = 'node_modules/three';
+const DECODERS = [
+  { to: 'draco', from: 'examples/jsm/libs/draco/gltf', files: ['draco_wasm_wrapper.js', 'draco_decoder.wasm'], notice: 'examples/jsm/libs/draco/README.md' },
+  { to: 'basis', from: 'examples/jsm/libs/basis', files: ['basis_transcoder.js', 'basis_transcoder.wasm'], notice: 'examples/jsm/libs/basis/README.md' },
+];
+
+/**
+ * What three says of the decoders it carries besides its own licence:
+ * Draco's and Basis Universal's are under the Apache License 2.0 (whose
+ * text is in the notices, for the packages under it), as each one's README
+ * says; meshoptimizer's under the MIT licence, as its file's head says.
+ */
+async function decodersSaid() {
+  const { version } = JSON.parse(await readFile(`${THREE}/package.json`, 'utf8'));
+  const said = (file, text) => ['%%besides%% ' + file, `%%library%% three ${version}`, '%%text%%', text.trim(), '%%end%%'].join('\n') + '\n';
+  const meshopt = 'examples/jsm/libs/meshopt_decoder.module.js';
+  const lines = (await readFile(`${THREE}/${meshopt}`, 'utf8')).split('\n');
+  const head = lines.slice(0, lines.findIndex((line) => !line.startsWith('//'))).join('\n');
+  return [...(await Promise.all(DECODERS.map(async ({ notice }) => said(notice, await readFile(`${THREE}/${notice}`, 'utf8'))))), said(meshopt, head)].join('');
+}
+
 // Whose work is in what is served, by the folder of each package: what the
 // bundler took a file of that is in what it wrote, and the two this build
 // puts there itself, one as its authors built it and one read by the
@@ -183,7 +231,8 @@ const bundled = async (metafile) => [...new Set([...drawnIn(metafile), ...(await
 // for it to read. Nothing is built into dist/ and nothing is served anew.
 if (process.argv.includes('--notices')) {
   const result = await build({ ...options, logLevel: 'silent' });
-  const said = await records(await bundled(result.metafile), await readFile('../about.toml', 'utf8'));
+  const folders = await bundled(result.metafile);
+  const said = (await records(folders, await readFile('../about.toml', 'utf8'))) + (folders.includes(THREE) ? await decodersSaid() : '');
   // All of it is handed over before this ends: what reads it reads a pipe.
   await new Promise((written) => process.stdout.write(said, written));
   process.exit(0);
@@ -191,6 +240,10 @@ if (process.argv.includes('--notices')) {
 
 await mkdir('dist/lib', { recursive: true });
 await replace('dist/lib/chart.js', await readFile(`${CHARTS}/dist/chart.umd.min.js`));
+for (const { to, from, files } of DECODERS) {
+  await mkdir(`dist/lib/${to}`, { recursive: true });
+  for (const file of files) await replace(`dist/lib/${to}/${file}`, await readFile(`${THREE}/${from}/${file}`));
+}
 
 await mkdir('dist/assets', { recursive: true });
 if (watch) {
@@ -199,6 +252,7 @@ if (watch) {
     plugins: [
       icons,
       withoutElk,
+      workers,
       {
         name: 'publish',
         setup: (b) =>
@@ -228,6 +282,8 @@ if (watch) {
     }
   }
   const id = await publish(result);
+  // The daemon draws a topic on a site with the client's renderer: what it reads of it is written beside its crate.
+  if (await writeTopicScript()) console.log('the script a site draws a topic with was written again (crates/design/drawn/topic.js): commit it');
   const sizes = Object.entries(result.metafile.outputs)
     .filter(([name]) => name.endsWith('.js') || name.endsWith('.css'))
     .map(([name, out]) => `${name.replace('dist/assets/', '')} ${(out.bytes / 1024).toFixed(0)}kB`);

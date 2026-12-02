@@ -4,18 +4,19 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { api } from './api.ts';
 import type { Channel } from './api.ts';
-import { groups } from './panes.ts';
 import { phone } from './phone.ts';
 import { drawerWidth, drawn } from './drawer.ts';
 import './drawerleaves.ts';
 import { back, drawerOwner } from './drawerkept.ts';
 import { drawerScope } from './returned.ts';
 import { Returned } from './views/returned.tsx';
+import { DrawerBack, useDrawerSteps } from './views/drawerback.tsx';
 import { sideWidth } from './side.ts';
 import { saidOf } from './standing.ts';
 import { DRAWER_WIDTH, DrawerEdge } from './views/draweredge.tsx';
 import { SideEdge } from './views/sideedge.tsx';
 import { Draining } from './views/draining.tsx';
+import { ElevationAsk } from './views/elevated.tsx';
 import { SIDE_COMING, useSideSlid } from './views/sideslide.ts';
 import {
   active,
@@ -25,9 +26,7 @@ import {
   daemonBehind,
   drawer,
   edited,
-  focused,
   foldSide,
-  layout,
   me,
   meta,
   openTab,
@@ -35,7 +34,6 @@ import {
   projects,
   ready,
   reload,
-  select,
   shortcutsOpen,
   showSide,
   side,
@@ -47,6 +45,8 @@ import {
   unread,
 } from './store.ts';
 import type { SideView, Tab } from './store.ts';
+import { opensOut } from './drawerpage.ts';
+import { openedOut } from './views/drawerout.tsx';
 import { cornered, grab, TitleBar } from './titlebar.tsx';
 import { names } from './inplace.ts';
 import { Modal, SideFold, Twist, useFocus } from './ui.tsx';
@@ -68,13 +68,16 @@ import { SpaceFoot } from './views/chosen.tsx';
 import { readsInbox } from './inboxed.ts';
 import { InboxRail, InboxSide } from './views/inbox.tsx';
 import { Lately, overPanel } from './views/lately.tsx';
-import { Fold, NavItem, Section } from './views/navtree.tsx';
+import { Fold, Section } from './views/navtree.tsx';
+import { followPanes } from './panekeys.ts';
+import { keepTree } from './treekeys.ts';
 import { FoldAll } from './views/folding.tsx';
 import { SECTIONS } from './folds.ts';
 import { FACTORY, NothingFound, PanelSeek, resourcesFound, Sought, typedIn } from './views/panelseek.tsx';
 import { narrowed, ofMembers, ofProject, shows } from './panelsought.ts';
 import { topicsFound } from './views/topics.tsx';
 import { NewWikiButton, WikiAsked, WikiTree } from './views/wikitree.tsx';
+import { GraphButton } from './views/graphbutton.tsx';
 import { CHANNELS_CALLED } from './sidepanel.ts';
 import { workspaces } from './spaces.ts';
 import { listed as listedIn } from './workspaces.ts';
@@ -85,49 +88,37 @@ import { Auth } from './views/auth.tsx';
 import { AskUpdate } from './views/came.tsx';
 import { ExtensionsSide } from './views/extensions.tsx';
 import { Palette } from './views/search.tsx';
+import { SearchSide } from './views/searchside.tsx';
 import { Shortcuts } from './views/shortcuts.tsx';
+import { VimLine } from './views/vimline.tsx';
 import { Where } from './views/where.tsx';
 import { Across } from './views/across.tsx';
-import { asksForComposer, asksForSearch, asksForShortcuts, foldsSide, railView, tabAfter, turnsTabs } from './shortcuts.ts';
-import { tabTitle, Workbench } from './workbench.tsx';
+import { Arriving } from './views/bringing.tsx';
+import { searchKeys } from './shortcuts.ts';
+import { commandsOpen, turnTabs } from './commandlist.ts';
+import { hearKeys } from './keyed.ts';
+import { Commands } from './views/commands.tsx';
+import { Workbench } from './workbench.tsx';
+import { API_GLYPH } from './tryroute.ts';
+import { RowActs } from './views/rowacts.tsx';
+import { ActivityLine, ApiLine, MetricsLine, TrashLine } from './views/factoryparts.tsx';
+
+// The desktop window on Linux takes Ctrl and Tab, with Shift or not, before its web view can (GTK moves the keyboard
+// between widgets with them), and turns the tabs by this.
+if (typeof window !== 'undefined') (window as unknown as { __turnTabs: (step: 1 | -1) => void }).__turnTabs = turnTabs;
 
 export function App() {
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (asksForSearch(event)) {
-        event.preventDefault();
-        if (me.value) paletteOpen.value = asksForSearch(event) === 'open' || !paletteOpen.value;
-      } else if (asksForShortcuts(event)) {
-        event.preventDefault();
-        if (me.value) shortcutsOpen.value = !shortcutsOpen.value;
-      } else if (foldsSide(event)) {
-        event.preventDefault();
-        if (me.value) foldSide();
-      } else if (turnsTabs(event)) {
-        // Through the tabs of the pane that has the keyboard, and round again.
-        event.preventDefault();
-        const pane = groups(layout.value).find((entry) => entry.id === focused.value);
-        const next = pane && tabAfter(pane.tabs, pane.active ?? '', turnsTabs(event) as 1 | -1);
-        if (me.value && next) select(next);
-      } else if (railView(event)) {
-        event.preventDefault();
-        // Shown, and left shown if it already was: a key that sometimes hid it would have to be looked at. The inbox only for whoever has one.
-        const view = railView(event)!;
-        if (me.value && (view !== 'inbox' || readsInbox())) showSide(view, false);
-      } else if (asksForComposer(event, typingIn(event.target))) {
-        // The channel in the pane that has the keyboard, or the one there is.
-        const box = document.querySelector<HTMLTextAreaElement>('.view[data-focused="true"] textarea[aria-label="Message"]') ?? (document.querySelectorAll('.view textarea[aria-label="Message"]').length === 1 ? document.querySelector<HTMLTextAreaElement>('.view textarea[aria-label="Message"]') : null);
-        if (me.value && box) {
-          event.preventDefault();
-          box.focus();
-        }
-      } else if (event.key === 'Escape' && drawer.value && !paletteOpen.value && !shortcutsOpen.value) {
-        drawer.value = null;
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  // Every key pressed is heard by the keymap: the client's keys, a package's and the person's own (`keyed.ts`).
+  useEffect(() => hearKeys(), []);
+  // Where the keyboard was in each pane, to give it back there when the pane is gone to by keys (`panekeys.ts`).
+  useEffect(() => followPanes(), []);
+  // The side panel's tree, kept as a tree is for keys alone (`treekeys.ts`): drawn again with each panel the rail shows.
+  useLayoutEffect(() => {
+    const tree = document.querySelector<HTMLElement>('.shell > .sidebar .nav');
+    return tree ? keepTree(tree) : undefined;
+  }, [side.value, ready.value, me.value]);
+  // The drawer's way back to what it held before: where it was scrolled, and Alt and the left arrow.
+  useDrawerSteps();
   // Folded away, a copy of the side panel slides out over the room it gave back; brought back, it slides in (`sideslide.ts`).
   const slid = useSideSlid(ready.value && me.value ? side.value : undefined, phone.value);
   // And it says when it is where it will be, as the drawer does: at once where nothing slides it in, or another panel took its place.
@@ -160,6 +151,7 @@ export function App() {
       {side.value === 'resources' && <ResourcesSide />}
       {/* The inbox of whoever is signed in, a view of the rail as the others are (`views/inbox.tsx`). */}
       {side.value === 'inbox' && readsInbox() && <InboxSide />}
+      {side.value === 'search' && <SearchSide />}
       {side.value === 'extensions' && <ExtensionsSide />}
       {side.value !== null && !phone.value && <SideEdge />}
       {asking.value === 'project' && <NewProject onClose={() => (asking.value = null)} />}
@@ -194,10 +186,19 @@ export function App() {
             {!phone.value && <DrawerEdge />}
             <div class="drawer-head">
               <h2 class="grow truncate">{drawer.value.title}</h2>
-              <button class="ghost icon" aria-label="Close" onClick={() => (drawer.value = null)}>
-                ✕
+              {/* What it holds opened on its own page, in a tab, where it has one that is not the page showing (`drawerpage.ts`). */}
+              {opensOut(drawer.value.page, active.value) && (
+                <button class="ghost icon drawer-out" aria-label="Open in a tab" title="Open in a tab of its own" onClick={() => openedOut(drawer.value?.page)}>
+                  {signs.openOut()}
+                </button>
+              )}
+              {/* Put away to the right, the way it came. */}
+              <button class="ghost icon drawer-fold" aria-label="Close" title="Close (Esc)" onClick={() => (drawer.value = null)}>
+                {signs.foldRight()}
               </button>
             </div>
+            {/* What it held before something in it was pressed, to go back to (`drawerback.tsx`). */}
+            <DrawerBack now={drawer.value} />
             <div class="drawer-body">
               {/* What it holds is kept by its tab, as the tab's view is: drawn again as it was left when it is given back. */}
               {drawerOwner.value ? (
@@ -213,8 +214,11 @@ export function App() {
       </div>
       {paletteOpen.value && <Palette />}
       {shortcutsOpen.value && <Shortcuts />}
+      {commandsOpen.value && <Commands />}
+      <VimLine />
       <div class="toasts" role="status">
         <Notices />
+        <Arriving />
         {toasts.value.map((entry) => (
           <div key={entry.id} class={classes('toast', entry.bad && 'bad', entry.undo && 'undoable')}>
             {entry.text}
@@ -265,6 +269,7 @@ function Notices() {
         </div>
       )}
       <Draining />
+      <ElevationAsk />
       {daemonBehind.value && (
         <div class="toast notice">
           <p>
@@ -286,6 +291,12 @@ function Notices() {
 const COG =
   'M7.02 3.76L7.80 1.80L10.20 1.80L10.98 3.76L11.30 3.90L13.24 3.06L14.94 4.76L14.10 6.70L14.24 7.02L16.20 7.80L16.20 10.20L14.24 10.98L14.10 11.30L14.94 13.24L13.24 14.94L11.30 14.10L10.98 14.24L10.20 16.20L7.80 16.20L7.02 14.24L6.70 14.10L4.76 14.94L3.06 13.24L3.90 11.30L3.76 10.98L1.80 10.20L1.80 7.80L3.76 7.02L3.90 6.70L3.06 4.76L4.76 3.06L6.70 3.90zM9 6.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5z';
 
+/** A glass with a handle, on the rail's grid: the Search panel. */
+const SEEK = 'M7.6 2.8a4.8 4.8 0 1 0 0 9.6a4.8 4.8 0 1 0 0-9.6zM11.1 11.1l4.1 4.1';
+
+/** Whether the keys in front of whoever reads are a Mac's, which say ⌘ for Ctrl. */
+const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+
 /** A tray with something in it, on the rail's grid: the inbox. */
 const INBOX = 'M2.5 10.5l2-6.5h9l2 6.5v4h-13zM2.5 10.5h3.6l.9 1.8h4l.9-1.8h3.6';
 
@@ -302,12 +313,12 @@ function Rail() {
   const waiting = channelsWait(channels.value, unread.value);
   // What the program is called is what its daemon says: before that is read, what the place is.
   const about = meta.value?.name ? `About ${meta.value.name}` : 'About';
-  const view = (name: SideView, label: string, drawing: ComponentChildren) => (
+  const view = (name: SideView, label: string, drawing: ComponentChildren, more?: string) => (
     <button
       class={classes('rail-button', name === 'channels' && waiting && side.value !== 'channels' && 'waiting')}
       aria-label={label}
       aria-pressed={side.value === name}
-      data-tip={side.value === name ? `${label} (click to hide)` : label}
+      data-tip={side.value === name ? `${label} (click to hide${more ? `; ${more}` : ''})` : more ? `${label} (${more})` : label}
       onClick={() => showSide(name)}
     >
       {drawing}
@@ -321,6 +332,8 @@ function Rail() {
       {view('resources', 'Resources', icon('M2.5 4.5h4.5l1.5 1.5h7v8.5h-13z'))}
       {/* Directly below Resources: the reader's box, with how many lines wait on it. */}
       <InboxRail icon={icon(INBOX)} />
+      {/* Under the inbox: the search of everything, in the side panel. Its keys open it as a dialog, which its tip says. */}
+      {view('search', 'Search', icon(SEEK), `in a dialog: ${searchKeys(mac)}`)}
       {view('extensions', 'Packages', icon('M2.5 2.5h5v5h-5zM2.5 10.5h5v5h-5zM10.5 10.5h5v5h-5zM13 1.6l3.4 3.4-3.4 3.4L9.6 5z'))}
       <span class="grow" />
       {/* The program itself, by its mark: the page about it, opened as a tab as the settings are. At the
@@ -339,11 +352,6 @@ function Rail() {
       </button>
     </div>
   );
-}
-
-/** Whether a key pressed here is being typed into something. */
-function typingIn(target: EventTarget | null): boolean {
-  return target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
 }
 
 /**
@@ -394,7 +402,7 @@ function ChannelTree({ channel, more }: { channel: Channel; more?: ComponentChil
           <span class="truncate">{called}</span>
           {count ? <span class="count">{count}</span> : null}
         </button>
-        {more}
+        {more && <RowActs>{more}</RowActs>}
       </div>
       {open && (
         <div class="tree">
@@ -472,6 +480,7 @@ function TopicsSide() {
         <span class="brand-acts">
           <StreamLost />
           <FoldAll of="topics" />
+          <GraphButton />
           <NewWikiButton />
           <SideFold class="ghost icon side-fold" />
         </span>
@@ -511,6 +520,7 @@ function ResourcesSide() {
         </span>
       </div>
       <PanelSeek panel="resources" />
+      {/* Its lines are gone through by keys as a tree's are (`treekeys.ts`). */}
       <div class="nav" {...overPanel}>
         <Sought.Provider value={found}>
           {/* What whoever is signed in keeps to hand: what they pinned, and what they lately opened. Neither is drawn while it is empty. */}
@@ -537,15 +547,19 @@ function ResourcesSide() {
               )}
             </Section>
           )}
-          {some(FACTORY.activity, FACTORY.metrics, ofMembers.part, FACTORY.trash) && (
+          {some(FACTORY.activity, FACTORY.metrics, FACTORY.api, ofMembers.part, FACTORY.trash) && (
             <Section at={SECTIONS.factory} label="Factory" held={searching}>
-              {some(FACTORY.activity) && <NavItem tab={{ kind: 'activity' }} glyph="↻" label="Activity" />}
-              {some(FACTORY.metrics) && <NavItem tab={{ kind: 'metrics' }} glyph="◔" label="Measurements" />}
+              {/* Drawn as a project's lines are, a mark where theirs are, and the toggle's room kept: nothing is in them. */}
+              {/* Each unfolds to its page's parts, as Members to who is in it (`factoryparts.tsx`). */}
+              {some(FACTORY.activity) && <ActivityLine />}
+              {some(FACTORY.metrics) && <MetricsLine />}
+              {/* Every route of the factory's own API, each tried from there: anybody signed in may read them. */}
+              {some(FACTORY.api) && <ApiLine glyph={API_GLYPH} />}
               {/* Everybody here and the agents of the workspace: the name opens the Members page, the people and the agents a tab
                   each (`members.tsx`); the arrow lists them, each pressed for what can be done with them (`direct.tsx`). */}
               <MembersFold found={found} />
               {/* What was deleted, to be given back: the factory's, whatever workspace the panel is of. */}
-              {some(FACTORY.trash) && <NavItem tab={{ kind: 'trash' }} glyph={tabTitle({ kind: 'trash' }).glyph} label="Trash" />}
+              {some(FACTORY.trash) && <TrashLine />}
             </Section>
           )}
           {!any && <NothingFound text={text} files />}

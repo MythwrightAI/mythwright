@@ -1,8 +1,8 @@
 // Members: everybody in the factory, a page of its own under Factory in
 // the Resources panel, opened by the Members line's name (its arrow
-// unfolds the same people and agents under it, `direct.tsx`). Two tabs
-// in its head, the people and then the agents, as the members of a
-// workspace are set out in the settings of tools for working together.
+// unfolds the same people, agents and bots under it, `direct.tsx`). Three
+// tabs in its head, the people, the agents and the bots, as the members
+// of a workspace are set out in the settings of tools for working together.
 //
 // People is who has an account here, as the Members line lists them
 // (`everybody`): whoever reads this first, said `you`, then everybody
@@ -18,6 +18,8 @@
 // Agents is what was the Agents page, moved (`agents.tsx`): its choice of
 // whose agents are shown stands in the page's head while the tab shows.
 //
+// Bots is the factory's own bot and every bot of a channel (`bots.tsx`).
+//
 // Which tab shows is kept by the page's tab (`useKept`), so the tab shown
 // again is as it was left, and is said to the address bar
 // (`membersshown.ts`); an address, or a press elsewhere that asks for the
@@ -30,6 +32,7 @@ import { MEMBERS_CALLED, MEMBERS_TABS, type MembersTab, membersAsked, membersTab
 import { me, tabs } from '../store.ts';
 import { Empty } from '../ui.tsx';
 import { AgentsNarrow, AgentsTab } from './agents.tsx';
+import { BotsTab } from './bots.tsx';
 import { everybody, offeredFor, readPeople, waitingWith } from './direct.tsx';
 import { More } from './grouped.tsx';
 import { useInviting } from './invite.tsx';
@@ -42,10 +45,12 @@ export function MembersView({ at }: { at?: string }) {
   const [tab, setTab] = useKept<MembersTab>('members.tab', () => membersAsked.peek()?.at ?? membersTabOf(at));
   const row = useRef<HTMLDivElement>(null);
   // A tab somebody asked for (an address, an agent's name pressed elsewhere): taken once, here or as the page is next drawn.
+  // Taken as it is asked when this is run: one asked again since the page was drawn is the one taken, and not put away unseen.
   const asking = membersAsked.value;
   useEffect(() => {
-    if (!asking) return;
-    setTab(asking.at);
+    const asked = membersAsked.peek();
+    if (!asked) return;
+    setTab(asked.at);
     membersAsked.value = null;
   }, [asking]);
   // Where it was kept at a tab, that is now the page's to keep: the tab is kept as any other is from here on.
@@ -71,7 +76,7 @@ export function MembersView({ at }: { at?: string }) {
         </div>
       </div>
       <div role="tabpanel" id={`members-panel-${tab}`} aria-label={MEMBERS_CALLED[tab]} class="members-panel" data-members-tab={tab}>
-        {tab === 'people' ? <PeopleTab /> : <AgentsTab />}
+        {tab === 'people' ? <PeopleTab /> : tab === 'agents' ? <AgentsTab /> : <BotsTab />}
       </div>
     </div>
   );
@@ -90,7 +95,7 @@ function PeopleTab() {
       <div class="panel people-listed">
         <div class="panel-head">
           <h2 class="grow">People</h2>
-          <span class="muted">Everybody with an account here. The agents are under Agents.</span>
+          <span class="muted">Everybody with an account here. The agents are under Agents, the bots under Bots.</span>
           {manages && inviting.button}
         </div>
         {manages && inviting.under}

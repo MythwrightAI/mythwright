@@ -191,7 +191,7 @@ async fn a_record_is_made_read_changed_and_taken_away_over_http_wherever_its_col
         assert_eq!(rig.get(one).await.0, StatusCode::NOT_FOUND, "{store}");
         assert_eq!(
             history(&rig, "shop-sprints-1", 3).await,
-            ["Ada planned it", "Ada changed its size", "Ada took it away"],
+            ["Ada planned it", "Ada changed its size from 5 to 8", "Ada took it away"],
             "{store}"
         );
         let (status, moved) =
@@ -299,7 +299,7 @@ outputs:
     assert_eq!(left["records"][0]["data"], json!({ "title": "Winter", "size": 8 }));
     assert_eq!(
         history(&rig, "shop-sprints-1", 2).await,
-        ["conductor planned it", "conductor changed its size"],
+        ["conductor planned it", "conductor changed its size from 3 to 8"],
         "the factory's bot, and not whoever applied the blueprint"
     );
     assert_eq!(history(&rig, "shop-sprints-2", 2).await, ["conductor planned it", "conductor took it away"]);
@@ -428,7 +428,7 @@ async fn a_watch_says_in_a_channel_what_happens_to_a_record_that_is_not_a_card()
         said,
         [
             "shop-sprints-1: Ada planned it",
-            "shop-sprints-1: Ada changed its size",
+            "shop-sprints-1: Ada changed its size from nothing to 5",
             "shop-sprints-1: Ada said: Two weeks is too short.",
         ]
     );

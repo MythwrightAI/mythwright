@@ -48,6 +48,10 @@ pub struct Away {
     /// What the row of whoever asks says of an item moved away from its
     /// round: `stop`, `finish`, or nothing said, which is `stop`.
     pub how: String,
+    /// Which of the item's moves this is, by its count, where the move
+    /// says: a round told of this move or a later one (`again`'s count) was
+    /// begun after it, and is no round it was moved away from.
+    pub moves: Option<u64>,
 }
 
 /// What a move away comes to.
@@ -83,7 +87,8 @@ pub const HOW_WORDS: &[&str] = &["stop", "finish"];
 /// nothing), the item was taken from that row's column, a round has it
 /// (its row says the round was told of it, `heard`), and the move was
 /// somebody's and not a behaviour's: a round hands its item on itself,
-/// and a stage that sends an item back moves it in. Moved within the
+/// and a stage that sends an item back moves it in. A round told of this
+/// move or a later one began after it, and is left. Moved within the
 /// column, or into it, nothing becomes of anything.
 pub fn away(asked: &Away) -> Result<AwayCame, String> {
     if asked.here.is_empty() || asked.doing.is_empty() {
@@ -104,6 +109,11 @@ pub fn away(asked: &Away) -> Result<AwayCame, String> {
         }
     };
     let held = asked.again.first().is_some_and(|word| word == "heard");
+    // A round begun after the move (the item moved back to where it waits was taken again before this was
+    // asked) has it now: stopped, it would be stopped for a move made before it began.
+    let told = asked.again.get(1).and_then(|count| count.parse::<u64>().ok());
+    let since = matches!((told, asked.moves), (Some(told), Some(moves)) if told >= moves);
+    let held = held && !since;
     let moved_away = asked.from == asked.doing && asked.to != asked.doing && !asked.to.is_empty();
     Ok(match moved_away && held && asked.taken == asked.here && !asked.through && how == "stop" {
         true => AwayCame::Stop(vec!["away".into(), asked.to.clone()]),
@@ -165,6 +175,7 @@ pub fn register(registry: &mut Registry) {
         .arg("again", T::List, "what its row keeps of its rounds")
         .arg("through", T::Bool, "the move was made by a blueprint's step")
         .arg("how", T::String, "what the row of whoever asks says of an item moved away from its round: `stop`, or `finish`; `stop`, if not said")
+        .arg("moves", T::Int, "which of the item's moves this is, by its count, where the move says")
         .output("came", "`stop`, its round is stopped; `nothing`")
         .output("again", "for `stop`: what its row is to keep of its rounds")
         .idempotent(),
@@ -187,6 +198,7 @@ pub fn awayed(args: &kernel::Fields) -> conductor::ActionResult {
         again: again.iter().map(kernel::text::display).collect(),
         through: args.get("through").and_then(Value::as_bool).unwrap_or(false),
         how: said(args, "how"),
+        moves: args.get("moves").and_then(Value::as_u64),
     };
     let came = away(&asked).map_err(ActionError::new)?;
     let again = match &came {

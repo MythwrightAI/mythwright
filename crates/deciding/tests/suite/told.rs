@@ -397,3 +397,28 @@ fn a_question_is_said_in_its_own_words_and_one_asked_of_nobody_says_so_where_it_
     let left = asked(json!({ "card": "shop-4", "why": "no" }), "left");
     assert_eq!((left.asks.as_str(), left.unasked.as_str(), left.untold.as_str()), ("", "", ""));
 }
+
+#[test]
+fn a_card_left_hands_on_whose_words_it_carries_and_what_the_fleet_says_itself_hands_on_nobodys() {
+    let usual = [json!({ "whom": "applier" })];
+    let told = |carried: Value, of: &str| whom(&usual, of, &said(carried), "in_go", "shop").unwrap().agent;
+    // The agent that said why it could not go on, whoever the card is given to since.
+    let blocked = json!({ "card": "shop-4", "as": "blocked", "why": "I was not let run ./check", "agent": "shop-worker-1" });
+    assert_eq!(told(blocked, "left"), "shop-worker-1");
+    assert_eq!(
+        told(json!({ "card": "shop-4", "why": "no tests", "agent": " shop-worker-2 " }), "left"),
+        "shop-worker-2"
+    );
+    // Who asked, of something asked.
+    assert_eq!(
+        told(json!({ "card": "shop-4", "asker": "shop-planner-1", "question": "Which?" }), "asked"),
+        "shop-planner-1"
+    );
+    // A card left with no agent named, and what the fleet says in its own words, hand on nobody's.
+    assert_eq!(told(json!({ "card": "shop-4", "rounds": 2 }), "left"), "");
+    assert_eq!(
+        told(json!({ "card": "shop-4", "why": "Its review waits.", "agent": "shop-worker-1" }), "review"),
+        ""
+    );
+    assert_eq!(told(json!({ "reason": "it broke", "agent": "shop-worker-1" }), "failed"), "");
+}

@@ -5,7 +5,7 @@ import { hold } from './held.ts';
 /** An edge held where frames come only when the test says, with every width that was drawn. */
 function held(towards: 1 | -1 = -1) {
   const drawn: number[] = [];
-  let waiting: (() => void) | null = null;
+  let waiting = new Map<number, () => void>();
   let asked = 0;
   const holding = hold({
     width: 300,
@@ -14,18 +14,19 @@ function held(towards: 1 | -1 = -1) {
     fit: (wanted) => Math.min(Math.max(wanted, 240), 600),
     draw: (width) => drawn.push(width),
     frame: (work) => {
-      waiting = work;
       asked += 1;
+      waiting.set(asked, work);
       return asked;
     },
-    unframe: () => {
-      waiting = null;
+    unframe: (which) => {
+      waiting.delete(which);
     },
   });
+  /** The next frame. */
   const frame = () => {
-    const work = waiting;
-    waiting = null;
-    work?.();
+    const due = [...waiting.values()];
+    waiting = new Map();
+    for (const work of due) work();
   };
   return { holding, drawn, frame, asked: () => asked };
 }

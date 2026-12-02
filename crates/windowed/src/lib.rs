@@ -1,7 +1,7 @@
 //! A table's rows read a window at a time from the database, as plain
 //! values: a row as the record it is ([`Record`]), what a window is asked
 //! and what it comes to as it is handed out, and the reading itself over
-//! a connection, each of the three ways `kernel::window` plans (an index
+//! a connection, each of the three ways `crate::window` plans (an index
 //! walked a stretch at a time, the rows a view is held to gathered by an
 //! index, a small table sorted in the statement), with what was counted
 //! of views kept by the table's write mark. It came out of `studio`,
@@ -10,14 +10,16 @@
 //! under the names it had (`studio::window::Asked`, `studio::Record`).
 
 pub mod files;
+pub mod lane;
+pub mod window;
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use kernel::window::figures::Counting;
-use kernel::window::read::From;
-use kernel::window::statements::{self, Shape};
-use kernel::window::{Column, Gather, Key, LOOK, PIECE, Place, Sort, Way, literal, path};
+use crate::window::figures::Counting;
+use crate::window::read::From;
+use crate::window::statements::{self, Shape};
+use crate::window::{Column, Gather, Key, LOOK, PIECE, Place, Sort, Way, literal, path};
 use rusqlite::types::ValueRef;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
@@ -34,7 +36,18 @@ pub struct Record {
     pub position: f64,
     pub created_by: String,
     pub created: i64,
+    /// When the row was last written, whatever was written: what an ask
+    /// to change it is held to (`told::asks`).
     pub updated: i64,
+    /// When it was last edited, and by whom as its event says it (an
+    /// actor): the last change of it that is news of it, a move or
+    /// something said on it, kept in the write of each. A record kept
+    /// anywhere but the factory's database says when it was last written,
+    /// and by nobody known.
+    #[serde(default)]
+    pub edited: i64,
+    #[serde(default)]
+    pub edited_by: Option<String>,
 }
 
 /// A record's id. A board's cards keep the short ids they always had.
@@ -46,8 +59,23 @@ pub fn record_id(project: &str, collection: &str, number: i64) -> String {
     }
 }
 
+/// Whether `id` is written as [`record_id`] writes the id of a record of
+/// `project`'s `collection`, whether or not there is one: so that what
+/// names a record that was since taken away still reads as naming one.
+pub fn is_record_id(project: &str, collection: &str, id: &str) -> bool {
+    let prefix = match collection {
+        "board" => format!("{project}-"),
+        _ => format!("{project}-{collection}-"),
+    };
+    id.strip_prefix(&prefix)
+        .is_some_and(|number| !number.is_empty() && number.bytes().all(|digit| digit.is_ascii_digit()))
+}
+
 /// The columns a record is read by, in the order [`read_record`] reads them.
-pub const RECORD: &str = "id, project, collection, number, data, position, created_by, created, updated";
+pub const RECORD: &str =
+    "id, project, collection, number, data, position, created_by, created, updated, edited, edited_by";
+/// How many those are: what a statement reads after them begins here.
+pub const READ: usize = 11;
 
 /// A record from a row read by [`RECORD`].
 pub fn read_record(row: &rusqlite::Row<'_>) -> rusqlite::Result<Record> {
@@ -61,7 +89,31 @@ pub fn read_record(row: &rusqlite::Row<'_>) -> rusqlite::Result<Record> {
         created_by: row.get(6)?,
         created: row.get(7)?,
         updated: row.get(8)?,
+        edited: row.get::<_, Option<i64>>(9)?.unwrap_or_else(|| row.get(8).unwrap_or_default()),
+        edited_by: row.get(10)?,
     })
+}
+
+/// Writes `row` in as [`read_record`] reads it: over the one of its id,
+/// where `over`, else only where there is none.
+pub fn put_record(connection: &rusqlite::Connection, row: &Record, over: bool) -> rusqlite::Result<usize> {
+    let how = if over { "INSERT OR REPLACE" } else { "INSERT" };
+    connection.execute(
+        &format!("{how} INTO records ({RECORD}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)"),
+        rusqlite::params![
+            row.id,
+            row.project,
+            row.collection,
+            row.number,
+            Value::Object(row.data.clone()).to_string(),
+            row.position,
+            row.created_by,
+            row.created,
+            row.updated,
+            row.edited,
+            row.edited_by
+        ],
+    )
 }
 
 /// Where a window is read from, as it is asked.
@@ -83,6 +135,12 @@ pub struct Asked {
     pub view: Option<String>,
     /// How the reader sorts it; by number where nobody does.
     pub sort: Option<Sort>,
+    /// What rows alike in that are then sorted by, in turn.
+    pub then: Vec<Sort>,
+    /// The time zone the reader is in, by its name in the zone database:
+    /// where a filter's day said by a word (`today`) is worked out. The
+    /// factory's own where none is said.
+    pub zone: Option<String>,
     /// One band of a view gathered by a column: what the band is of.
     pub band: Option<String>,
     /// Words searched for among the columns the view shows.
@@ -91,6 +149,10 @@ pub struct Asked {
     pub limit: usize,
     /// Which fields each row is handed with; every one where none is said.
     pub fields: Option<Vec<String>>,
+    /// The view of that name as the reader changed it and has not saved
+    /// it for everybody (their draft, as a view is written): read in its
+    /// place.
+    pub drafted: Option<serde_json::Value>,
 }
 
 /// A window, as it is handed out.
@@ -183,10 +245,10 @@ pub fn walk(
         let mut rows = prepared.query([])?;
         while let Some(row) = rows.next()? {
             walked.looked += 1;
-            let key = key_of(row.get_ref(9)?);
+            let key = key_of(row.get_ref(READ)?);
             let number: i64 = row.get(3)?;
-            let place = Place { stretch, key, number };
-            if row.get::<_, Option<bool>>(10)?.unwrap_or(false) {
+            let place = Place::new(stretch, key, number);
+            if row.get::<_, Option<bool>>(READ + 1)?.unwrap_or(false) {
                 walked.rows.push((read_record(row)?, place.clone()));
             }
             if walked.rows.len() >= need {
@@ -209,11 +271,12 @@ pub fn sorted(connection: &rusqlite::Connection, statement: &str) -> rusqlite::R
     let mut prepared = connection.prepare(statement)?;
     let found = prepared.query_map([], |row| {
         let record = read_record(row)?;
-        let place = Place {
-            stretch: row.get::<_, i64>(10)? as usize,
-            key: key_of(row.get_ref(9)?),
-            number: record.number,
-        };
+        let mut place =
+            Place::new(row.get::<_, i64>(READ + 1)? as usize, key_of(row.get_ref(READ)?), record.number);
+        // What it is then sorted by is read after, as many as there are.
+        while let Ok(more) = row.get_ref(READ + 2 + place.more.len()) {
+            place.more.push(key_of(more));
+        }
         Ok((record, place))
     })?;
     found.collect()
@@ -252,7 +315,7 @@ pub fn gathered(
 ) -> rusqlite::Result<Option<Gather>> {
     let Some(gather) = gather else { return Ok(None) };
     let many: i64 = connection.query_row(&shape.gathered(&gather), [], |row| row.get(0))?;
-    Ok((many as u64 <= kernel::window::GATHER).then_some(gather))
+    Ok((many as u64 <= crate::window::GATHER).then_some(gather))
 }
 
 /// Walks to a window, from where it is read.
@@ -315,7 +378,7 @@ pub fn place_at(
         let found =
             connection.query_row(&first, [], |row| Ok((key_of(row.get_ref(0)?), row.get::<_, i64>(1)?)));
         match journal::optional(found)? {
-            Some((key, number)) => return Ok(Some(Place { stretch, key, number })),
+            Some((key, number)) => return Ok(Some(Place::new(stretch, key, number))),
             None => {
                 let many: i64 =
                     connection.query_row(&format!("SELECT count(*) FROM ({walk}) WHERE ok"), [], |row| {
@@ -457,7 +520,7 @@ pub fn off_index(
                     Ok(key_of(row.get_ref(0)?))
                 });
             let Some(next) = journal::optional(next)? else { break };
-            if bands.len() > kernel::window::BANDS {
+            if bands.len() > crate::window::BANDS {
                 return Ok(None);
             }
             let many: i64 =
@@ -465,7 +528,7 @@ pub fn off_index(
                     .query_row(&statements::holding(project, name, group, &next), [], |row| row.get(0))?;
             let band = match &next {
                 Key::Text(text) => text.trim().to_string(),
-                Key::Number(_) | Key::Null => kernel::window::said(Some(&key_json(&next))),
+                Key::Number(_) | Key::Null => crate::window::said(Some(&key_json(&next))),
             };
             *bands.entry(band).or_insert(0) += many as u64;
             last = next;
@@ -496,10 +559,17 @@ pub fn piece(
     connection: &rusqlite::Connection,
     project: &str,
     table: &str,
-    wanted: &[String],
+    wanted: &[Column],
     from: i64,
 ) -> rusqlite::Result<Vec<(i64, Map<String, Value>)>> {
-    let cells: String = wanted.iter().map(|name| format!(", data -> {}", path(name))).collect();
+    // Each as JSON, what the row holds and what it has of its own alike.
+    let cells: String = wanted
+        .iter()
+        .map(|column| match column.stamp {
+            true => format!(", json_quote({})", column.name),
+            false => format!(", data -> {}", path(&column.name)),
+        })
+        .collect();
     let statement = format!(
         "SELECT number{cells} FROM records INDEXED BY records_numbered WHERE project = {} AND collection = {} \
          AND number > {from} ORDER BY number LIMIT {PIECE}",
@@ -509,10 +579,10 @@ pub fn piece(
     let mut prepared = connection.prepare(&statement)?;
     let rows = prepared.query_map([], |row| {
         let mut data = Map::new();
-        for (at, name) in wanted.iter().enumerate() {
+        for (at, column) in wanted.iter().enumerate() {
             let said: Option<String> = row.get(at + 1)?;
             if let Some(value) = said.and_then(|said| serde_json::from_str(&said).ok()) {
-                data.insert(name.clone(), value);
+                data.insert(column.name.clone(), value);
             }
         }
         Ok((row.get(0)?, data))

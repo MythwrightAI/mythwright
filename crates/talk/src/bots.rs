@@ -1,0 +1,162 @@
+//! Every bot there is, for whoever reads about them (the Members page's
+//! Bots, `mw bots`): of each channel somebody reads, each bot in it other
+//! than the factory's own, with what runs it where that is read. A bot is
+//! something a blueprint takes part in a channel as (`std/bot`, or one of
+//! somebody's own that joins as its name): it is found as a member of the
+//! channel, and what runs it as the instance that posts there under that
+//! name ([`posts_in`]). One applied that is not in its channel yet, or
+//! that failed before it came in, is found by its blueprint's name.
+//!
+//! Nothing is kept for it: it is worked out from the channels and the
+//! instances as they are, so that it says nothing a reader could not
+//! read of either.
+
+use conductor::{Engine, InstanceFilter, InstanceInfo};
+use kernel::Result;
+use serde_json::{Value, json};
+
+use crate::channels::{Channel, bot_actor, kind_of};
+
+/// What ships as a bot: its instances are bots even before they come in.
+pub const SHIPPED: &str = "std/bot";
+
+/// What a bot that is given no name is called (`std/bot`'s `name`).
+const UNNAMED: &str = "bot";
+
+/// A bot of a channel, with what runs it where that was asked and found.
+#[derive(Clone, Debug)]
+pub struct Bot {
+    pub actor: String,
+    pub name: String,
+    pub channel: String,
+    /// What the channel is called: an open one its name, a kept one its title.
+    pub called: String,
+    /// Whether the channel is kept to its members, which says how it is named (`#general`, or a title).
+    pub kept: bool,
+    pub project: Option<String>,
+    /// What brings it in: what it is named by in what is said (`@uptime`).
+    pub answers: String,
+    /// Whether it is in the channel yet.
+    pub member: bool,
+    pub instance: Option<InstanceInfo>,
+}
+
+/// The instances that say they post in `channel`: each has a param or a
+/// word of state called `channel` that names it, by id or by name. Of an
+/// instance and what it started, the one at the top: stopping that stops
+/// the rest.
+pub fn posts_in<'a>(channel: &Channel, live: &'a [InstanceInfo]) -> Vec<&'a InstanceInfo> {
+    let found: Vec<&InstanceInfo> = live.iter().filter(|one| names(channel, one)).collect();
+    let under = |one: &InstanceInfo| {
+        one.parent.as_ref().is_some_and(|parent| found.iter().any(|other| &other.id == parent))
+    };
+    found.iter().copied().filter(|one| !under(one)).collect()
+}
+
+/// Whether `instance` says it posts in `channel`.
+fn names(channel: &Channel, instance: &InstanceInfo) -> bool {
+    let said = |value: Option<&Value>| {
+        value.and_then(Value::as_str).is_some_and(|said| {
+            let said = said.trim_start_matches('#');
+            said == channel.id || said == channel.name
+        })
+    };
+    said(instance.params.get("channel")) || said(instance.state.get("channel"))
+}
+
+/// The bot `instance` takes part as, where it says one: its `name`, or the
+/// name a shipped bot is given unnamed.
+fn called(instance: &InstanceInfo) -> Option<String> {
+    match instance.params.get("name").and_then(Value::as_str) {
+        Some(name) if !name.trim().is_empty() => Some(name.trim().to_string()),
+        _ => (kernel::worded::bare(&instance.behaviour) == SHIPPED).then(|| UNNAMED.to_string()),
+    }
+}
+
+/// Every bot of `channels` (those somebody reads), the factory's own
+/// (`speaker`, what it is called now) left out; with what runs each from
+/// `instances` (newest first), or nothing where those were not read.
+/// Of several that run one bot, a live one before one that ended. In the
+/// order of the channels, and within one as it has them; one applied
+/// that is not in its channel yet after those that are.
+pub fn listed(channels: &[Channel], instances: Option<&[InstanceInfo]>, speaker: &str) -> Vec<Bot> {
+    let own = bot_actor(speaker);
+    let all = instances.unwrap_or_default();
+    let mut bots = Vec::new();
+    for channel in channels {
+        let here: Vec<&InstanceInfo> = all.iter().filter(|one| names(channel, one)).collect();
+        let runs = |actor: &str| {
+            let of = |one: &&&InstanceInfo| called(one).is_some_and(|name| bot_actor(&name) == actor);
+            here.iter().filter(of).find(|one| one.status.is_live()).or_else(|| here.iter().find(of)).copied()
+        };
+        for member in channel.members.iter().filter(|one| kind_of(&one.actor) == "bot" && one.actor != own) {
+            bots.push(bot(channel, &member.actor, &member.name, true, runs(&member.actor).cloned()));
+        }
+    }
+    // Applied, live and in no channel yet: a bot all the same, of the
+    // channel it names.
+    let taken: Vec<String> =
+        bots.iter().filter_map(|one| one.instance.as_ref().map(|one| one.id.clone())).collect();
+    for instance in all.iter().filter(|one| one.status.is_live() && !taken.contains(&one.id)) {
+        let shipped = kernel::worded::bare(&instance.behaviour) == SHIPPED;
+        let (Some(name), Some(channel)) =
+            (called(instance), channels.iter().find(|one| names(one, instance)))
+        else {
+            continue;
+        };
+        let actor = bot_actor(&name);
+        if shipped && actor != own && !bots.iter().any(|one| one.actor == actor && one.channel == channel.id)
+        {
+            bots.push(bot(channel, &actor, &name, false, Some(instance.clone())));
+        }
+    }
+    bots
+}
+
+impl Bot {
+    /// What is said of it, but the instance that runs it, which is shown
+    /// as instances are shown where it is handed out: which blueprint and
+    /// whether that runs, nothing for either where instances were not read.
+    pub fn said(&self, read: bool) -> Value {
+        let instance = self.instance.as_ref();
+        json!({
+            "actor": self.actor, "name": self.name, "channel": self.channel, "called": self.called, "kept": self.kept,
+            "project": self.project, "answers": self.answers, "member": self.member,
+            "blueprint": instance.map(|one| one.behaviour.clone()),
+            "status": instance.map(|one| one.status.as_str()),
+            "running": read.then(|| instance.is_some_and(|one| one.status.is_live())),
+        })
+    }
+}
+
+/// The instances a bot may be run by, newest first: every live one, and
+/// every one of the shipped bot whatever became of it, so that one that
+/// failed is said not to run.
+pub async fn instances(engine: &Engine) -> Result<Vec<InstanceInfo>> {
+    let live = InstanceFilter { live_only: true, limit: 10_000, ..InstanceFilter::default() };
+    let mut all = engine.instances(live).await?;
+    let shipped =
+        InstanceFilter { behaviour: Some(SHIPPED.into()), limit: 1_000, ..InstanceFilter::default() };
+    for one in engine.instances(shipped).await? {
+        if !all.iter().any(|other| other.id == one.id) {
+            all.push(one);
+        }
+    }
+    all.sort_by_key(|one| std::cmp::Reverse(one.created));
+    Ok(all)
+}
+
+fn bot(channel: &Channel, actor: &str, name: &str, member: bool, instance: Option<InstanceInfo>) -> Bot {
+    let handle = actor.strip_prefix("bot:").unwrap_or(actor);
+    Bot {
+        actor: actor.to_string(),
+        name: name.to_string(),
+        channel: channel.id.clone(),
+        called: channel.title.clone().unwrap_or_else(|| channel.name.clone()),
+        kept: channel.kept,
+        project: channel.project.clone(),
+        answers: format!("@{handle}"),
+        member,
+        instance,
+    }
+}

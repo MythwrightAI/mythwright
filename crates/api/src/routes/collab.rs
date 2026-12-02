@@ -21,16 +21,15 @@ pub fn routes() -> Router<App> {
         .route("/collections/{project}/{name}/commented", get(commented))
         .route("/records/{id}", get(record).patch(record_change).delete(record_remove))
         .route("/records/{id}/history", get(record_history))
+        .route("/records/{id}/earlier/{seq}", get(record_earlier))
         .route("/records/{id}/comments", post(record_comment))
-        .route("/collections/{project}/{name}/views", post(view_save))
-        .route("/collections/{project}/{name}/views/{view}", delete(view_remove))
         .route("/collections/{project}/{name}/fields/{field}/icon", put(icon_choose).delete(icon_remove))
         .route("/collections/{project}/{name}/title", put(title_choose).delete(title_remove))
         .route("/collections/{project}/{name}/fields", post(column_add))
         .route("/collections/{project}/{name}/fields/{field}", patch(column_change).delete(column_remove))
         .route("/board/{project}/items", post(item_add))
         .route("/board/{project}/columns", post(columns_set))
-        .route("/board/items/{id}", patch(item_change).delete(item_remove))
+        .route("/board/items/{id}", get(item_get).patch(item_change).delete(item_remove))
         .route("/board/items/{id}/press", post(item_press))
         .route("/board/items/{id}/cost", get(item_cost))
         .route("/agents", get(agents).post(agent_add))
@@ -42,6 +41,35 @@ pub fn routes() -> Router<App> {
         .route("/packages", get(extensions).post(extension_add))
         .route("/packages/{name}", delete(extension_remove))
         .route("/packages/{name}/update", post(extension_update))
+}
+
+/// An agent as a request to add or change one says it: what it leaves
+/// unsaid is as it was, or as a new one's is.
+pub(super) fn slot_asked(body: &Value) -> Result<SlotSpec, kernel::Error> {
+    Ok(SlotSpec {
+        name: required(body, "name")?.to_string(),
+        adapter: text(body, "adapter").map(str::to_string),
+        model: text(body, "model").map(str::to_string),
+        project: text(body, "project").map(str::to_string),
+        channel: text(body, "channel").map(str::to_string),
+        instructions: text(body, "instructions").map(str::to_string),
+        scopes: strings(body, "scopes"),
+        permission_mode: text(body, "permission_mode").map(str::to_string),
+        signins: strings(body, "signins"),
+        role: body.get("role").and_then(Value::as_str).map(str::to_string),
+        rank: body.get("rank").and_then(Value::as_i64),
+        wall: agents::walled::said(body.get("wall"))?,
+        reads: strings(body, "reads"),
+        changes: strings(body, "changes"),
+        git: text(body, "git").map(str::to_string),
+        secrets: strings(body, "secrets"),
+        outlives: agents::running::said(body.get("outlives"))?,
+        web: agents::running::said_of_the_web(body.get("web"))?,
+        steps: agents::running::said_of_steps(body.get("steps"))?,
+        on_stop: text(body, "on_stop").map(str::to_string),
+        order: text(body, "order").map(str::to_string),
+        environment: text(body, "environment").map(str::to_string),
+    })
 }
 
 pub(super) fn strings(body: &Value, key: &str) -> Option<Vec<String>> {
@@ -65,7 +93,10 @@ async fn collections(
     // One that is kept private is not there for whoever may not read it.
     let mut collections = app.studio.collections.list(query.project.as_deref()).await?;
     collections.retain(|collection| collection.open_to(&who).is_ok());
-    Ok(Json(json!({ "collections": collections })))
+    // Each as the asker sees it: the views they see, and what they changed of each (`views`).
+    Ok(Json(
+        json!({ "collections": super::views::seen(&app, collections, &who, query.project.as_deref()).await? }),
+    ))
 }
 
 /// The records of one collection, in the order they were made: what a
@@ -125,7 +156,9 @@ async fn record_add(
 }
 
 async fn record(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -> ApiResult<Json<Value>> {
-    Ok(Json(json!(app.studio.records.get(&id, &who).await?)))
+    let record = app.studio.records.get(&id, &who).await?;
+    app.analytics.viewed(&who, &record.project, &record.collection, Some(&record.id)).await;
+    Ok(Json(json!(record)))
 }
 
 /// Changes the fields named, and leaves the others as they are.
@@ -167,7 +200,8 @@ async fn record_remove(
 /// mark that is neither yes nor no is refused, since what was meant to be
 /// kept in must not go out on a guess, nor the other way. `anchor` says
 /// which words of a document it is about (`kernel::anchor`); without it,
-/// it is about the whole record.
+/// it is about the whole record. `parent` makes it a reply to what was
+/// said on the record at that number, put in that comment's thread.
 async fn record_comment(
     State(app): State<App>,
     Auth(who): Auth,
@@ -186,9 +220,34 @@ async fn record_comment(
     };
     // What it is about, where it is a few words of a document: each part checked here, before anything is kept.
     let anchor = kernel::anchor::read(body.get("anchor"))?;
-    let said =
-        app.studio.records.comment_on(&id, required(&body, "body")?, public, anchor.as_ref(), &who, None);
-    Ok(Json(json!(said.await?)))
+    // What it answers, where it is a reply: the number that was said at (`seq` of its line of the history).
+    let parent = match body.get("parent") {
+        None | Some(Value::Null) => None,
+        Some(parent) => Some(parent.as_u64().or_else(|| parent.as_str().and_then(|said| said.parse().ok())).ok_or_else(
+            || Error::invalid("`parent` is the number what the reply answers was said at, its `seq` in the record's history"),
+        )?),
+    };
+    // Whether it marks what was said on its words resolved, or open again; it may then say nothing else.
+    let resolved = match body.get("resolved") {
+        None | Some(Value::Null) => None,
+        Some(Value::Bool(resolved)) => Some(*resolved),
+        Some(other) => {
+            return Err(Error::invalid(format!(
+                "`resolved` says whether it marks what was said on its words resolved (`true`) or open again \
+                 (`false`); it is {other}"
+            ))
+            .into());
+        }
+    };
+    let words = match (text(&body, "body").filter(|said| !said.trim().is_empty()), resolved) {
+        (Some(said), _) => said,
+        (None, Some(true)) => "Resolved.",
+        (None, Some(false)) => "Opened again.",
+        (None, None) => required(&body, "body")?,
+    };
+    let marked = (public, anchor.as_ref(), resolved);
+    let said = app.studio.records.comment_under(&id, words, marked, parent, &who, None);
+    Ok(Json(json!(said.await?.0)))
 }
 
 /// What has happened to a record, oldest first. It is there whether or not the record still is.
@@ -197,71 +256,43 @@ async fn record_history(
     Auth(who): Auth,
     Path(id): Path<String>,
 ) -> ApiResult<Json<Value>> {
+    reads_history(&app, &who, &id).await?;
+    Ok(Json(json!({ "history": app.studio.collections.history(&id).await? })))
+}
+
+/// What a record's field of words said before and after the change at the
+/// line `seq` of its history (`studio::earlier`): read as its history is.
+async fn record_earlier(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path((id, seq)): Path<(String, u64)>,
+) -> ApiResult<Json<Value>> {
+    reads_history(&app, &who, &id).await?;
+    Ok(Json(json!({ "record": id, "seq": seq, "fields": app.studio.collections.earlier(&id, seq).await? })))
+}
+
+/// Whether `who` may read the history of the record `id`.
+async fn reads_history(app: &App, who: &kernel::Principal, id: &str) -> kernel::Result<()> {
     // A record's history is the record's: a card's is read by whoever may
     // read the board, any other by whoever may read records. Of one that
     // is gone, which of the two it was is no longer known, and it takes both.
     if !who.can("board:read") {
         who.require("records:read")?;
     }
-    match app.studio.collections.record(&id).await {
-        Ok((collection, _)) => collection.may_read(&who)?,
+    match app.studio.collections.record(id).await {
+        Ok((collection, _)) => collection.may_read(who)?,
         Err(_) => {
             who.require("board:read")?;
             who.require("records:read")?;
             // And of one that was a private table's, what that table takes.
             for collection in app.studio.collections.list(None).await? {
-                if collection.owns(&id) {
-                    collection.open_to(&who)?;
+                if collection.owns(id) {
+                    collection.open_to(who)?;
                 }
             }
         }
     }
-    Ok(Json(json!({ "history": app.studio.collections.history(&id).await? })))
-}
-
-/// Saves a view of a collection: a way of laying it out, under a name.
-async fn view_save(
-    State(app): State<App>,
-    Auth(who): Auth,
-    Path((project, name)): Path<(String, String)>,
-    Json(body): Json<Value>,
-) -> ApiResult<Json<Value>> {
-    let view = studio::View {
-        name: text(&body, "name").unwrap_or_default().to_string(),
-        kind: text(&body, "kind").unwrap_or("table").to_string(),
-        by: text(&body, "by").map(str::to_string),
-        saved: true,
-        // The fields it leaves out; said or not, a view somebody saves is kept with which.
-        hides: body
-            .get("hides")
-            .and_then(Value::as_array)
-            .map(|names| names.iter().filter_map(Value::as_str).map(str::to_string).collect()),
-        group: text(&body, "group").filter(|field| !field.is_empty()).map(str::to_string),
-        done: text(&body, "done").filter(|field| !field.is_empty()).map(str::to_string),
-        only: studio::View::held_to(text(&body, "name").unwrap_or_default(), body.get("only"))?,
-        // The order of its columns, which it is frozen up to and the figures at their feet, as a behaviour says them.
-        shown: match body.as_object() {
-            Some(said) => kernel::columns::Columns::read(text(&body, "name").unwrap_or_default(), said)?,
-            None => Default::default(),
-        },
-    };
-    // A view that was saved under another name until now is that one, renamed.
-    if let Some(was) = text(&body, "was").filter(|was| *was != view.name) {
-        let kept = app.studio.collections.save_view(&project, &name, view, &who).await?;
-        if kept.views.iter().any(|one| one.name == was) {
-            return Ok(Json(json!(app.studio.collections.remove_view(&project, &name, was, &who).await?)));
-        }
-        return Ok(Json(json!(kept)));
-    }
-    Ok(Json(json!(app.studio.collections.save_view(&project, &name, view, &who).await?)))
-}
-
-async fn view_remove(
-    State(app): State<App>,
-    Auth(who): Auth,
-    Path((project, name, view)): Path<(String, String, String)>,
-) -> ApiResult<Json<Value>> {
-    Ok(Json(json!(app.studio.collections.remove_view(&project, &name, &view, &who).await?)))
+    Ok(())
 }
 
 /// Chooses the icon a field's column is drawn with, by its name: the
@@ -279,7 +310,14 @@ async fn icon_choose(
              A choice is taken away by asking the same address with DELETE",
         )
     })?;
-    Ok(Json(json!(app.studio.collections.choose_icon(&project, &name, &field, Some(icon), &who).await?)))
+    Ok(Json(
+        super::views::one(
+            &app,
+            app.studio.collections.choose_icon(&project, &name, &field, Some(icon), &who).await?,
+            &who,
+        )
+        .await?,
+    ))
 }
 
 /// Takes the choice away: the column is drawn as its table's declaration says.
@@ -288,7 +326,14 @@ async fn icon_remove(
     Auth(who): Auth,
     Path((project, name, field)): Path<(String, String, String)>,
 ) -> ApiResult<Json<Value>> {
-    Ok(Json(json!(app.studio.collections.choose_icon(&project, &name, &field, None, &who).await?)))
+    Ok(Json(
+        super::views::one(
+            &app,
+            app.studio.collections.choose_icon(&project, &name, &field, None, &who).await?,
+            &who,
+        )
+        .await?,
+    ))
 }
 
 /// Calls a table something else for people, for everybody: `{ "title": ... }`. Its name is as it was.
@@ -304,7 +349,14 @@ async fn title_choose(
              address with DELETE",
         )
     })?;
-    Ok(Json(json!(app.studio.collections.title(&project, &name, Some(title), &who).await?)))
+    Ok(Json(
+        super::views::one(
+            &app,
+            app.studio.collections.title(&project, &name, Some(title), &who).await?,
+            &who,
+        )
+        .await?,
+    ))
 }
 
 /// Takes that away: the table is called what it is declared to be, or by its name.
@@ -313,7 +365,10 @@ async fn title_remove(
     Auth(who): Auth,
     Path((project, name)): Path<(String, String)>,
 ) -> ApiResult<Json<Value>> {
-    Ok(Json(json!(app.studio.collections.title(&project, &name, None, &who).await?)))
+    Ok(Json(
+        super::views::one(&app, app.studio.collections.title(&project, &name, None, &who).await?, &who)
+            .await?,
+    ))
 }
 
 /// Adds a column to a table, for everybody who opens it: what it is
@@ -340,7 +395,7 @@ async fn column_add(
         place,
     };
     let (table, field) = app.studio.collections.add_column(&project, &name, new, &who).await?;
-    Ok(Json(json!({ "table": table, "field": field })))
+    Ok(Json(json!({ "table": super::views::one(&app, table, &who).await?, "field": field })))
 }
 
 /// Changes a column, saying one thing of it: what it is called (`label`,
@@ -373,7 +428,14 @@ async fn column_change(
             .into());
         }
     };
-    Ok(Json(json!(app.studio.collections.change_column(&project, &name, &field, change, &who).await?)))
+    Ok(Json(
+        super::views::one(
+            &app,
+            app.studio.collections.change_column(&project, &name, &field, change, &who).await?,
+            &who,
+        )
+        .await?,
+    ))
 }
 
 /// Takes away a column somebody added, with what the rows hold there.
@@ -382,20 +444,42 @@ async fn column_remove(
     Auth(who): Auth,
     Path((project, name, field)): Path<(String, String, String)>,
 ) -> ApiResult<Json<Value>> {
-    Ok(Json(json!(app.studio.collections.remove_column(&project, &name, &field, &who).await?)))
+    Ok(Json(
+        super::views::one(
+            &app,
+            app.studio.collections.remove_column(&project, &name, &field, &who).await?,
+            &who,
+        )
+        .await?,
+    ))
 }
 
+/// The board: its columns and its cards, every one of them, or each
+/// column's first window where `first` says how many (`super::lanes`).
 async fn board(
     State(app): State<App>,
     Auth(who): Auth,
     Path(project): Path<String>,
+    Query(firsts): Query<super::lanes::Firsts>,
 ) -> ApiResult<Json<Value>> {
     who.require("board:read")?;
-    Ok(Json(json!({
-        "project": project,
-        "columns": app.studio.board.columns(&project).await?,
-        "items": app.studio.board.list(&project).await?,
-    })))
+    app.analytics.viewed(&who, &project, studio::board::BOARD, None).await;
+    let columns = app.studio.board.columns(&project).await?;
+    let items = app.studio.board.list(&project).await?;
+    if firsts.asked() {
+        let mut answer = super::lanes::firsts(&app, &project, &columns, items, &firsts).await?;
+        answer["project"] = json!(project);
+        answer["columns"] = json!(columns);
+        return Ok(Json(answer));
+    }
+    Ok(Json(json!({ "project": project, "columns": columns, "items": items })))
+}
+
+/// One card as the board lists it: what a page that has the board in
+/// hand reads of a card it heard was changed, in place of the board.
+async fn item_get(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -> ApiResult<Json<Value>> {
+    who.require("board:read")?;
+    Ok(Json(json!(app.studio.board.get(&id).await?)))
 }
 
 async fn item_add(
@@ -404,6 +488,7 @@ async fn item_add(
     Path(project): Path<String>,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
+    super::membered::may_split(&app, &who).await?;
     let card = studio::board::New {
         title: required(&body, "title")?.to_string(),
         body: text(&body, "body").unwrap_or_default().to_string(),
@@ -492,12 +577,14 @@ async fn item_change(
             .into_iter()
             .flatten()
             .filter(|(name, _)| {
-                let policy = studio::models::POLICY.contains(&name.as_str());
+                let policy = studio::models::POLICY.contains(&name.as_str())
+                    || studio::models::ASKS.contains(&name.as_str());
                 (policy || !studio::models::CARD.has(name)) && !MOVING.contains(&name.as_str())
             })
             .chain(body.get("fields").and_then(Value::as_object).into_iter().flatten())
             .map(|(name, value)| (name.clone(), value.clone()))
             .collect(),
+        ..Changes::default()
     };
     // Changed and moved, it is changed first; everything the move asks is
     // asked before that, so that a move refused leaves the card as it was.
@@ -590,6 +677,14 @@ async fn agents(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value
         if slot.external() {
             described["external"] = json!(app.agents.standing(&slot).await?);
         }
+        // What it is at and what waits for it, for a page that opened after it began.
+        let hand = app.agents.at_hand(&slot.name, &who).await?;
+        if let Some(at) = hand.working {
+            described["working"] = json!(at);
+        }
+        if !hand.waiting.is_empty() {
+            described["waiting"] = json!(hand.waiting);
+        }
         slots.push(described);
     }
     Ok(Json(json!({
@@ -642,26 +737,6 @@ async fn provider_models_again(
     Ok(Json(json!({ "models": app.agents.models(&name, true).await? })))
 }
 
-fn extension_info(extension: &agents::Extension) -> Value {
-    json!({
-        "name": extension.name,
-        "title": extension.title,
-        "description": extension.description,
-        "program": extension.program,
-        "available": extension.available(),
-        "models": extension.models_kind(),
-        // What the package has to say to someone who does not have its program.
-        "install": extension.install,
-        // What it brings: an agent, actions, behaviours, or several of them.
-        // An action is described as every action is (`/api/actions`).
-        "agent": extension.agent,
-        "actions": extension.actions.values().map(|action| &action.spec).collect::<Vec<_>>(),
-        "blueprints": extension.behaviours.keys().collect::<Vec<_>>(),
-        // What its manifest still says of blueprints, passed over.
-        "retired": extension.retired,
-    })
-}
-
 async fn extensions(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
     who.require("agents:read")?;
     // Which of them are not the ones of their names that came with this
@@ -674,7 +749,7 @@ async fn extensions(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<V
         .extensions()
         .iter()
         .map(|extension| {
-            let mut info = extension_info(extension);
+            let mut info = extension.listed();
             let differs = behind.get(&extension.name);
             info["behind"] = json!(differs.is_some());
             if let Some(differs) = differs {
@@ -684,8 +759,7 @@ async fn extensions(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<V
         })
         .collect();
     // What came with the product and could be installed with one request.
-    let offered: Vec<Value> =
-        app.agents.offered().iter().map(|extension| extension_info(extension)).collect();
+    let offered: Vec<Value> = app.agents.offered().iter().map(|extension| extension.listed()).collect();
     Ok(Json(json!({ "packages": installed, "offered": offered })))
 }
 
@@ -711,7 +785,7 @@ async fn extension_add(
                 .await?
         }
     };
-    Ok(Json(extension_info(&extension)))
+    Ok(Json(extension.listed()))
 }
 
 /// Takes the package that came with this installation in place of the
@@ -725,7 +799,7 @@ async fn extension_update(
 ) -> ApiResult<Json<Value>> {
     let taken = app.agents.take_what_came(&name, &who).await?;
     crate::packaged::kept(&app.brought, taken.extension.clone(), &who).await?;
-    let mut info = extension_info(&taken.extension);
+    let mut info = taken.extension.listed();
     info["updated"] = json!(taken.differs.is_some());
     if let Some(differs) = &taken.differs {
         info["differs"] = differs.to_json();
@@ -747,27 +821,7 @@ async fn agent_add(
     Auth(who): Auth,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
-    let spec = SlotSpec {
-        name: required(&body, "name")?.to_string(),
-        adapter: text(&body, "adapter").map(str::to_string),
-        model: text(&body, "model").map(str::to_string),
-        project: text(&body, "project").map(str::to_string),
-        channel: text(&body, "channel").map(str::to_string),
-        instructions: text(&body, "instructions").map(str::to_string),
-        scopes: strings(&body, "scopes"),
-        permission_mode: text(&body, "permission_mode").map(str::to_string),
-        signins: strings(&body, "signins"),
-        role: body.get("role").and_then(Value::as_str).map(str::to_string),
-        rank: body.get("rank").and_then(Value::as_i64),
-        wall: agents::walled::said(body.get("wall"))?,
-        reads: strings(&body, "reads"),
-        changes: strings(&body, "changes"),
-        git: text(&body, "git").map(str::to_string),
-        secrets: strings(&body, "secrets"),
-        outlives: agents::running::said(body.get("outlives"))?,
-        web: agents::running::said_of_the_web(body.get("web"))?,
-        environment: text(&body, "environment").map(str::to_string),
-    };
+    let spec = slot_asked(&body)?;
     let more = crate::byhand::more_of(&body);
     let before = app.agents.find(&kernel::text::slug(&spec.name)).await?;
     let slot = crate::byhand::add(&app.engine, &app.agents, spec, more, &who).await?;
@@ -831,6 +885,8 @@ struct StopQuery {
     /// Only if it is this project's: asked by the factory's bot, of what
     /// it is told in that project's channel.
     within: Option<String>,
+    /// Stopped at once, what becomes of what waits for it, over its slot's.
+    queue: Option<String>,
 }
 
 /// Stops an agent: at once, with what it was doing, or with `?idle=true`
@@ -850,13 +906,15 @@ async fn agent_stop(
         ))
         .into());
     }
-    let leaving = if how.idle {
-        !app.agents.leave(&name).await?
-    } else {
-        app.agents.deactivate(&name).await?;
-        false
-    };
-    Ok(Json(json!({ "ok": true, "leaving": leaving })))
+    if how.idle {
+        return Ok(Json(json!({ "ok": true, "leaving": !app.agents.leave(&name).await? })));
+    }
+    let queue = how.queue.as_deref().map(kernel::queues::OnStop::of).transpose().map_err(Error::invalid)?;
+    let agents::stopping::Stopped { queue, failed, kept, handed } = app.agents.stop_as(&name, queue).await?;
+    let handed: Vec<Value> = handed.into_iter().map(|(turn, to)| json!({ "turn": turn, "to": to })).collect();
+    Ok(Json(
+        json!({ "ok": true, "leaving": false, "queue": queue, "failed": failed, "kept": kept, "handed": handed }),
+    ))
 }
 
 /// What taking an agent away would come to, asked before it is done:

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { carried, carries, frozen, landing, lefts, lines, listed, sortedBy, sortKept, staying, stepped, steps } from './columns.ts';
+import { carried, carries, frozen, landing, lefts, lines, listed, sortedBy, staying, stepped, steps } from './columns.ts';
 import { banded, headings } from './groups.ts';
 import { changed, columns } from './table.ts';
 import type { Field, Group, View } from './table.ts';
@@ -144,17 +144,11 @@ test('the band of headings is two cells where the frozen edge falls inside a ban
   assert.deepEqual(cells(5), [' 0+1', 'When 1+2 begins', 'What 3+2 begins', 'What 5+1']);
 });
 
-test('a line of the menu sorts up or down, and the one in force pressed again leaves the rows as they were added', () => {
-  assert.deepEqual(sortedBy(null, 'points', false), { field: 'points', down: false });
-  assert.deepEqual(sortedBy({ field: 'points', down: false }, 'points', true), { field: 'points', down: true });
-  assert.deepEqual(sortedBy({ field: 'title', down: true }, 'points', true), { field: 'points', down: true });
-  assert.equal(sortedBy({ field: 'points', down: true }, 'points', true), null);
-});
-
-test('what a browser kept of a sort is read back, and what is no sort is none', () => {
-  assert.deepEqual(sortKept('{"field":"points","down":true}'), { field: 'points', down: true });
-  assert.deepEqual(sortKept('{"field":"points"}'), { field: 'points', down: false });
-  for (const none of [null, '', 'null', '{', '"points"', '{"down":true}']) assert.equal(sortKept(none), null);
+test('a line of the menu sorts the view by its column alone, up or down, and the one in force pressed again leaves the rows as they were added', () => {
+  assert.deepEqual(sortedBy([], 'points', false), [{ field: 'points', down: false }]);
+  assert.deepEqual(sortedBy([{ field: 'points', down: false }], 'points', true), [{ field: 'points', down: true }]);
+  assert.deepEqual(sortedBy([{ field: 'title', down: true }, { field: 'points', down: true }], 'points', true), [{ field: 'points', down: true }]);
+  assert.deepEqual(sortedBy([{ field: 'points', down: true }], 'points', true), []);
 });
 
 test('everybody sorts, and only whoever may save a view is offered what changes it', () => {

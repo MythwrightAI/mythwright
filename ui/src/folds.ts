@@ -42,9 +42,9 @@ export function turnedNow(kept: unknown): string[] {
   return kept.filter((one): one is string => typeof one === 'string' && !GATHERED.test(one) && !FOLDED_BEFORE.test(one) && !BRANCH_FOLDED_BEFORE.test(one) && !BLUEPRINTS_BEFORE.test(one) && !OPENED_BEFORE.has(one) && !NODES_BEFORE.has(one));
 }
 
-// The Resources panel folds everything it lists. Two of its parts start
-// unfolded (Projects and Factory, so that a browser that kept nothing shows what there is,
-// one line each), and everything under them starts folded: each project
+// The Resources panel folds everything it lists. Three of its parts start
+// unfolded (Pinned, which is pinned to be in sight, and Projects and Factory, so that a
+// browser that kept nothing shows what there is, one line each), and everything under them starts folded: each project
 // and what a project has that folds (its files and their folders); and
 // so do the two parts over them (what was pinned, what was lately
 // opened), each drawn only while it has anything. What is kept of a fold
@@ -56,17 +56,21 @@ export function turnedNow(kept: unknown): string[] {
 
 /** The parts of the panel, each a heading that folds what is under it, in the order the panel draws them. */
 export const SECTIONS = {
-  pinned: 'section:pinned',
+  // Pinned starts unfolded: what is pinned is pinned to be in sight (the owner's word).
+  pinned: 'section:pinned:folded',
   recents: 'section:recents',
   projects: 'section:projects:folded',
   factory: 'section:factory:folded',
 } as const;
 
 /** The parts of the Resources panel that start unfolded, whose being kept says they were folded. */
-export const STARTS_UNFOLDED: readonly string[] = [SECTIONS.projects, SECTIONS.factory];
+export const STARTS_UNFOLDED: readonly string[] = [SECTIONS.pinned, SECTIONS.projects, SECTIONS.factory];
+
+/** The folds of the Channels panel that start unfolded (its Pinned), whose being kept says they were folded. */
+const CHANNELS_START_UNFOLDED: readonly string[] = ['channels:pinned:folded'];
 
 /** Whether a fold starts unfolded, so that its being kept says it was folded. */
-export const startsUnfolded = (fold: string): boolean => STARTS_UNFOLDED.includes(fold);
+export const startsUnfolded = (fold: string): boolean => STARTS_UNFOLDED.includes(fold) || CHANNELS_START_UNFOLDED.includes(fold);
 
 /**
  * What a browser kept of those parts when every part started
@@ -97,6 +101,10 @@ const NODES_BEFORE = new Set(['channels:node:folded', 'channels:topics']);
  */
 export const FACTORY_FOLDS = {
   members: 'factory:members',
+  activity: 'factory:activity',
+  metrics: 'factory:metrics',
+  api: 'factory:api',
+  trash: 'factory:trash',
 } as const;
 
 /** What a project's own fold is kept as: its being kept says the project is unfolded. */
@@ -134,7 +142,7 @@ export function projectsFolderFold(folder: string): string {
 
 /** Collapse all: what is kept without any fold of a panel (the Resources panel's unless said), the folds of the other panels as they were, and of that panel's those that start unfolded kept as folded. */
 export function foldedAll(kept: Iterable<string>, of: (fold: string) => boolean = ofResources): string[] {
-  return [...[...kept].filter((one) => !of(one)), ...STARTS_UNFOLDED.filter(of)];
+  return [...[...kept].filter((one) => !of(one)), ...[...STARTS_UNFOLDED, ...CHANNELS_START_UNFOLDED].filter(of)];
 }
 
 /** Expand all: what is kept with every one of `folds` unfolded, each once: kept, or of one that starts unfolded, not kept. */
@@ -166,6 +174,8 @@ export interface Read {
   files: { path: string; dir: boolean }[] | null;
   /** The folders of its outline, by id, where somebody arranged it. */
   folders?: string[];
+  /** The folds of its things whose rows were read on this page and are some (`thingsUnfolded`): what is unfolded of those, so that nothing is asked. */
+  things?: string[];
 }
 
 /**
@@ -183,6 +193,7 @@ export function resourcesFolds(projects: Read[], folders: string[] = []): string
     ...projects.flatMap((project) => [
       projectFold(project.id),
       ...(project.folders ?? []).map((folder) => outlineFold(project.id, folder)),
+      ...(project.things ?? []),
       ...(project.files ? [`project:${project.id}:repo`, ...project.files.filter((one) => one.dir).map((one) => `project:${project.id}:folder:${one.path}`)] : []),
     ]),
   ];
@@ -197,7 +208,8 @@ export function resourcesFolds(projects: Read[], folders: string[] = []): string
 
 /** What each fold of the Channels panel is kept as. */
 export const CHANNELS = {
-  pinned: 'channels:pinned',
+  // As the Resources panel's Pinned, it starts unfolded, so what is kept of it is that it was folded.
+  pinned: 'channels:pinned:folded',
   archived: 'channels:archived',
   group: (group: string) => `channels:group:${group}`,
   project: (project: string) => `channels:project:${project}`,

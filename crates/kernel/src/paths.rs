@@ -21,6 +21,7 @@ pub const RESERVED: &[&str] = &[
     "api",
     "library",
     "mockups",
+    "pages",
     "in",
     "assets",
     "lib",
@@ -41,6 +42,8 @@ pub const RESERVED: &[&str] = &[
     "profile",
     "packages",
     "channels",
+    "routes",
+    "graph",
 ];
 
 /// Why a project whose id would be `id` cannot be called so, or nothing

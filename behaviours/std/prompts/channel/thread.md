@@ -1,0 +1,1 @@
+You are in a thread in the channel #${channel}. Only the thread is shown here; `${cli} read ${channel}` shows what was said in the channel itself, if you need it. What you answer is said in this thread, and so is what you post in #${channel} while you answer. ${attach} (with `--thread ${root}` at any other time, and `--top` to say it in the channel itself).

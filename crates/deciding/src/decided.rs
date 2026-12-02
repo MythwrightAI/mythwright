@@ -104,7 +104,7 @@ pub struct Came {
 }
 
 /// What an item comes to, by what was heard of it.
-pub fn decided(asked: &Decided) -> Result<Came, String> {
+pub fn decided(asked: &Decided, tell: crate::prompts::Teller<'_>) -> Result<Came, String> {
     let which = asked.topic.rsplit('.').next().unwrap_or_default();
     let kept = asked.kept.iter().find(|entry| of(entry, &asked.item));
     let row = kept.and_then(|entry| entry["row"].as_str()).unwrap_or_default().to_string();
@@ -131,7 +131,7 @@ pub fn decided(asked: &Decided) -> Result<Came, String> {
     };
     match which {
         "passed" => {
-            let (first, told) = verdict(&heard("passed"))?;
+            let (first, told) = verdict(&heard("passed"), tell)?;
             let came = Came { told, verdict: "passed".into(), approves: true, ..came };
             Ok(match first {
                 VerdictCame::On(says) if lists => Came { word: "after", says, lists: true, ..came },
@@ -141,7 +141,7 @@ pub fn decided(asked: &Decided) -> Result<Came, String> {
             })
         }
         "failed" => {
-            let (first, told) = verdict(&heard("failed"))?;
+            let (first, told) = verdict(&heard("failed"), tell)?;
             let came = Came { told, verdict: "failed".into(), ..came };
             Ok(match first {
                 VerdictCame::Back(says) => Came { word: "back", says, ..came },
@@ -149,7 +149,7 @@ pub fn decided(asked: &Decided) -> Result<Came, String> {
             })
         }
         "undecided" => {
-            let (first, _) = verdict(&heard("undecided"))?;
+            let (first, _) = verdict(&heard("undecided"), tell)?;
             Ok(Came { word: "left", says: first.words().to_string(), verdict: "undecided".into(), ..came })
         }
         "came" => {
@@ -253,7 +253,7 @@ pub fn register(registry: &mut Registry) {
         .output("journey", "for `after`: what is so of the item once it is approved, as a list gone through is handed it")
         .output("with", "for `after`: the same, as what puts approved work with the rest takes it by itself")
         .idempotent(),
-        move |_, args| async move {
+        move |cx, args| async move {
             // What was heard, handed whole, says each of these where
             // nothing else does.
             let args = crate::begun::with(&args, "own", &[("pass", "pass"), ("fail", "fail"), ("merge", "merge")]);
@@ -286,7 +286,7 @@ pub fn register(registry: &mut Registry) {
                 usual: count("usual"),
                 back: args.get("back").and_then(Value::as_array).cloned().unwrap_or_default(),
             };
-            let came = decided(&asked).map_err(ActionError::new)?;
+            let came = decided(&asked, &crate::prompts::now(&cx)).map_err(ActionError::new)?;
             let with = json!({
                 "here": asked.here, "pass": asked.pass, "fail": asked.fail, "by": asked.by, "words": asked.words,
                 "approved": asked.approved, "against": asked.against, "looked": asked.seats,

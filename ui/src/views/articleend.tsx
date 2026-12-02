@@ -33,7 +33,7 @@ import { read } from '../prose.ts';
 import { topicOfEvent } from '../topicpage.ts';
 import { Prose, Twist, useEvents } from '../ui.tsx';
 import { NotesList } from './cited.tsx';
-import { TOPIC_GLYPH } from './topics.tsx';
+import { TopicIcon } from './pageicon.tsx';
 
 /** The markers of a label in the post of the page `from` is on. */
 const usesInPost = (from: Element, label: string): Element[] => [...(from.closest('.topic-page')?.querySelectorAll(`[data-field="body"] [data-cite=${JSON.stringify(label)}]`) ?? [])];
@@ -43,7 +43,7 @@ function References({ topic, body }: { topic: string; body: string }) {
   const notes = notesOf(read(body));
   if (notes.list.length === 0) return null;
   return (
-    <section class="topic-references" aria-label="References">
+    <section class="topic-references" aria-label="References" data-part="references">
       <h2 class="topic-part-label">References</h2>
       <NotesList notes={notes} uses={usesInPost} label="References" drawn={(note) => <Prose text={note.text ?? ''} attached={topic} notes="apart" />} />
     </section>
@@ -90,7 +90,7 @@ function LinkedList({ pages }: { pages: Linking[] }) {
         <li key={page.id}>
           <a class="topic-pages-line" href={hrefOf({ kind: 'topic', id: page.id, title: page.title })} data-topic={page.id}>
             <span class="topic-pages-glyph" aria-hidden="true">
-              {TOPIC_GLYPH}
+              <TopicIcon id={page.id} size={14} />
             </span>
             <span class="topic-pages-title">{page.title}</span>
             {page.wiki && <span class="faint topic-pages-status">in {page.wiki.title}</span>}

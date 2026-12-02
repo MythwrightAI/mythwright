@@ -48,6 +48,7 @@ import { blueprint, loaded } from './behaved.mjs';
 import { pageCrowded } from './crowded.mjs';
 import { drawerAtRest, toolsAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
+import { inPane } from './topicdrawer.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -82,7 +83,7 @@ const PLAN = blueprint({
 await mkdir(out, { recursive: true });
 for (const dir of [data, home, hers]) await rm(dir, { recursive: true, force: true });
 for (const dir of [home, hers]) await mkdir(dir, { recursive: true });
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
   cwd: repo,
   stdio: ['ignore', 'pipe', 'inherit'],
 });
@@ -157,8 +158,8 @@ try {
   await page.locator('.board .card', { hasText: 'Fix the login' }).click();
   const drawer = drawerAtRest(page);
   await tabOf(drawer, 'Details').waitFor();
-  const names = (await drawer.locator('.card-tabs [role="tablist"] [role="tab"]').allInnerTexts()).map((one) => one.trim());
-  expect(`Details, Comments, History and then Attachments in one row, got ${JSON.stringify(names)}`, JSON.stringify(names) === JSON.stringify(['Details', 'Comments', 'History', 'Attachments']));
+  const names = (await drawer.locator('.card-tabs [role="tablist"] [role="tab"]').allInnerTexts()).map((one) => one.trim().replace(/^(Comments|History|Members) \(\d+\)$/, '$1'));
+  expect(`Details, Stages, Comments, Members, History and then Attachments in one row, got ${JSON.stringify(names)}`, JSON.stringify(names) === JSON.stringify(['Details', 'Stages', 'Comments', 'Members', 'History', 'Attachments']));
   expect('one row of tabs, and none under the form', (await drawer.getByRole('tablist').count()) === 1);
   expect('Details showing, with the form', (await tabOf(drawer, 'Details').getAttribute('aria-selected')) === 'true' && (await drawer.locator('form.card-form').getByLabel('Title', { exact: true }).isVisible()));
   expect('nothing said and no box beside the form', (await drawer.getByLabel('Say something on this card').count()) === 0 && (await drawer.locator('.journey-spoken').count()) === 0);
@@ -381,9 +382,10 @@ try {
   const unread = async () => Number(/(\d+) unread/.exec((await theirs.locator('.rail .rail-inbox').getAttribute('aria-label')) ?? '')?.[1] ?? 0);
   const toldBefore = await unread();
   const forum = await signedIn('ada@example.com');
-  // Its post says something, so it is an article: its replies are on its talk, which its address names.
+  // Its post says something, so it is an article: its replies are in its drawer's Comments, which its address names,
+  // here as it was written while they were its talk.
   await forum.goto(`${url}/topic/${encodeURIComponent('Which linker')}#talk`);
-  const topicAt = forum.locator('.topic-page');
+  const topicAt = await inPane(forum, 'comments', 'the address of its talk opening its drawer at Comments');
   const replyBox = topicAt.getByLabel('Reply to the topic', { exact: true });
   await replyBox.click();
   await forum.keyboard.type('@');

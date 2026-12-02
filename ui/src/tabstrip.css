@@ -1,0 +1,53 @@
+/* The row of tabs, as a browser draws its own: tabs with rounded tops standing on a darker strip, the one shown
+   lifted into the page's ground and flaring into it at its feet, so tab and page are one shape; between the others a
+   short divider, gone beside the one shown and the one pointed at. Kept apart from style.css, which is at its size. */
+/* Where there is a desk's width and a pointer: on a phone the row is drawn as phone.css draws it. */
+@media (min-width: 761px) and (hover: hover) and (pointer: fine) {
+  .tabs { padding-top: 5px; gap: 0; }
+  .tab {
+    position: relative; flex: 0 1 220px; min-width: 76px; margin: 0 1px; padding: 0 6px 0 12px;
+    border: 0; border-radius: calc(9px * var(--round)) calc(9px * var(--round)) 0 0; background: transparent;
+  }
+  /* The divider at a tab's right: short and centred, as a browser's. */
+  .tab::after {
+    content: ''; position: absolute; right: -1.5px; top: 25%; bottom: 25%; width: 1px; background: var(--line); pointer-events: none;
+  }
+  .tab[aria-selected='true']::after, .tab:hover::after, .tab:has(+ .tab[aria-selected='true'])::after, .tab:has(+ .tab:hover)::after { opacity: 0; }
+  /* A tab pointed at, not the one shown: a rounded box inside it, nearly as tall as the row, as a browser draws one,
+     under its words. The tab shown keeps its lifted ground. */
+  .tab:not([aria-selected='true']):hover { color: var(--text); }
+  .tab:not([aria-selected='true'])::before {
+    content: ''; position: absolute; inset: calc(3px * var(--density)) 2px calc(4px * var(--density)); border-radius: calc(8px * var(--round));
+    background: transparent; pointer-events: none; transition: background 0.12s;
+  }
+  .tab:not([aria-selected='true']):hover::before { background: var(--tab-pill, var(--bg2)); }
+  .tab > * { position: relative; z-index: 1; }
+  /* The tab shown: the page's own ground, lifted, its feet curving out into the page. */
+  .tab[aria-selected='true'] { z-index: 1; background: var(--bg0); color: var(--text); box-shadow: none; }
+  .tab[aria-selected='true']::before {
+    content: ''; position: absolute; bottom: 0; width: calc(9px * var(--round) + 1px); height: calc(9px * var(--round) + 1px); pointer-events: none;
+  }
+  .tab[aria-selected='true']::before { left: calc(-9px * var(--round) - 1px); background: radial-gradient(circle at 0 0, transparent calc(9px * var(--round)), var(--bg0) calc(9px * var(--round) + 0.5px)); }
+  .tab[aria-selected='true']::after {
+    opacity: 1; right: calc(-9px * var(--round) - 1px); left: auto; top: auto; bottom: 0; width: calc(9px * var(--round) + 1px); height: calc(9px * var(--round) + 1px);
+    background: radial-gradient(circle at 100% 0, transparent calc(9px * var(--round)), var(--bg0) calc(9px * var(--round) + 0.5px));
+  }
+  /* No line of the accent along the shown tab's top, in the pane in use either: a browser draws none (the owner asked
+     for it gone); its lifted ground says which tab is shown. */
+  .tabs.focused .tab[aria-selected='true'] { box-shadow: none; }
+  .tabs-side, .tabs-split { border: 0; }
+}
+
+/* Grid Iron, dark: its two darkest grounds are close (#0c0c0c, #141414), so the tab in use, which is the page's ground,
+   stood out little from the row it is in. The row is a step lighter here, and a tab's pill where it is pointed at a step lighter again. */
+:root[data-theme="grid-iron"]:not([data-light]) :is(.tabs, .tabs-split, .tabs-corner) { background: var(--bg2); }
+:root[data-theme="grid-iron"]:not([data-light]) { --tab-pill: var(--bg3); }
+
+/* A little room between the panel's edge and the first tab; where the side panel is put away, what brings it back
+   stands at the start of the row, as a tab's place does. */
+.tabs { padding-left: 6px; }
+.tabs:has(> .tabs-side) { padding-left: 0; }
+/* The cross of a tab pointed at stands out from the pill it is on. */
+@media (min-width: 761px) and (hover: hover) and (pointer: fine) {
+  .tab:not([aria-selected='true']) .close:hover { background: var(--line-strong); }
+}

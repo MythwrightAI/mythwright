@@ -20,7 +20,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use journal::{Journal, optional};
-use kernel::principal::{AGENT_SCOPES, MEMBER_SCOPES};
+use kernel::principal::MEMBER_SCOPES;
 use kernel::{Error, Principal, PrincipalKind, Result, Source};
 use rusqlite::params;
 use serde::Serialize;
@@ -92,6 +92,7 @@ pub(crate) const SCHEMA: &[&str] = &[
     -- every key from before this was kept.
     ALTER TABLE credentials ADD COLUMN made_with TEXT;
 ",
+    crate::elevated::STEP,
 ];
 
 /// What a password is checked against where there is no account, so that
@@ -170,11 +171,15 @@ impl Account {
         let mut scopes: Vec<String> = MEMBER_SCOPES.iter().map(|scope| scope.to_string()).collect();
         // The owner holds what nobody is given without their saying so:
         // the installation's settings, what a table keeps private, and the
-        // secrets of a project's environments.
+        // secrets of a project's environments; and sending a request off the machine.
         if self.role == "owner" {
             scopes.push("admin".into());
             scopes.push("private".into());
             scopes.push("environments:secrets".into());
+            scopes.push("http:send".into());
+            // And what is held only while elevated: a session holds it
+            // once elevated, and nothing else ever does (`crate::elevated`).
+            scopes.push(crate::elevated::owners());
         }
         for given in self.given.iter().chain(grouped) {
             if !kernel::principal::covers(&scopes, given) {
@@ -187,6 +192,7 @@ impl Account {
             name: self.name.clone(),
             scopes,
             key: None,
+            held_back: Vec::new(),
         }
     }
 }
@@ -237,7 +243,7 @@ impl CredentialKind {
         }
     }
 
-    fn prefix(self) -> &'static str {
+    pub(crate) fn prefix(self) -> &'static str {
         match self {
             CredentialKind::Agent => "agt_",
             CredentialKind::Device => "dev_",
@@ -302,6 +308,8 @@ pub struct Identity {
     /// How a password is hashed: as hard as the hash makes it, unless
     /// the factory is its own test ([`Hashing`]).
     hashing: Arc<std::sync::OnceLock<Hashing>>,
+    /// The sessions elevated now, in memory alone ([`crate::elevated`]).
+    pub(crate) elevations: crate::elevated::Elevations,
 }
 
 /// Whether two digests are the same, looked at to the end either way.
@@ -335,7 +343,19 @@ impl Identity {
         let groups = crate::groups::Groups::open(&journal).await?;
         let withdrawn = Arc::new(tokio::sync::watch::channel(0).0);
         let (attempts, links, hashing) = (Arc::default(), Default::default(), Arc::default());
-        Ok(Identity { journal, attempts, room: MAX_REMEMBERED, withdrawn, groups, links, hashing })
+        let elevations = Default::default();
+        let identity = Identity {
+            journal,
+            attempts,
+            room: MAX_REMEMBERED,
+            withdrawn,
+            groups,
+            links,
+            hashing,
+            elevations,
+        };
+        identity.close_left().await?;
+        Ok(identity)
     }
 
     /// What `account` holds as things stand: its role, what it was given
@@ -517,7 +537,7 @@ impl Identity {
     /// many. What is remembered is kept to a size whoever is guessing
     /// cannot push past, and what they push out is never an account that
     /// is being guessed at: the ones tried least go first.
-    fn tried(&self, counted: &str, now: i64) -> Result<()> {
+    pub(crate) fn tried(&self, counted: &str, now: i64) -> Result<()> {
         let mut attempts = self.attempts.lock().expect("identity lock");
         let recent = attempts.entry(counted.to_string()).or_default();
         recent.retain(|at| now - at < ATTEMPT_WINDOW_MS);
@@ -542,6 +562,11 @@ impl Identity {
             };
         }
         Ok(())
+    }
+
+    /// Forgets the wrong tries at `counted`, once the right one came.
+    pub(crate) fn forget_tries(&self, counted: &str) {
+        self.attempts.lock().expect("identity lock").remove(counted);
     }
 
     /// How many emails wrong passwords are remembered for now.
@@ -659,6 +684,7 @@ impl Identity {
 
     pub async fn sign_out(&self, token: &str) -> Result<()> {
         let hash = digest(token);
+        self.end_session(&hash, "signed out").await?;
         let ended = self
             .journal
             .db()
@@ -681,6 +707,7 @@ impl Identity {
         if who.kind != PrincipalKind::User {
             return Err(Error::denied("only a person is signed in, and only a person signs out"));
         }
+        self.end_account(&who.id).await?;
         let account = who.id.clone();
         let ended = self
             .journal
@@ -720,7 +747,17 @@ impl Identity {
                     ))
                 })
                 .await?;
-            return account.map(|account| (self.principal_of(&account), None)).ok_or_else(refused);
+            // Held at rest unless this session is elevated now
+            // (`crate::elevated`): the one place a session's scopes are.
+            let account = account.ok_or_else(refused)?;
+            let whole = self.principal_of(&account);
+            return Ok((
+                match self.elevated_now(&digest(token)) {
+                    Some(_) => whole,
+                    None => whole.at_rest(),
+                },
+                None,
+            ));
         }
         let found: Option<(String, String, String, String, String)> = self
             .journal
@@ -741,14 +778,30 @@ impl Identity {
             // request, with its credential as it was.
             CredentialKind::Agent => {
                 let scopes = self.grouped_agent(&subject, scopes);
-                (Principal { kind: PrincipalKind::Agent, id: subject, name, scopes, key: None }, None)
+                let agent = Principal {
+                    kind: PrincipalKind::Agent,
+                    id: subject,
+                    name,
+                    scopes,
+                    key: None,
+                    held_back: Vec::new(),
+                };
+                (agent.at_rest(), None)
             }
             // A device is known by the key it proves to its hub, and by
             // nothing it can send: a credential made for one, before that
             // was so, is nobody's.
             CredentialKind::Device => return Err(refused()),
             CredentialKind::Key => (
-                Principal { kind: PrincipalKind::User, id: subject, name, scopes, key: Some(id.clone()) },
+                Principal {
+                    kind: PrincipalKind::User,
+                    id: subject,
+                    name,
+                    scopes,
+                    key: Some(id.clone()),
+                    held_back: Vec::new(),
+                }
+                .at_rest(),
                 Some(id),
             ),
         })
@@ -763,7 +816,13 @@ impl Identity {
     pub async fn holder(&self, actor: &str) -> Result<Option<Principal>> {
         let (kind, id) = actor.split_once(':').unwrap_or((actor, ""));
         let wanted = match kind {
-            "user" => return Ok(self.account(id).await.ok().map(|account| self.principal_of(&account))),
+            "user" => {
+                return Ok(self
+                    .account(id)
+                    .await
+                    .ok()
+                    .map(|account| self.principal_of(&account).for_later()));
+            }
             "key" => ("id", CredentialKind::Key),
             "agent" => ("subject", CredentialKind::Agent),
             _ => return Ok(None),
@@ -793,7 +852,11 @@ impl Identity {
                 id: subject,
                 name,
                 key,
+                held_back: Vec::new(),
             }
+            // What a blueprint asks of an actor is never what is held
+            // only while elevated: that is a person's, done directly.
+            .at_rest()
         }))
     }
 
@@ -859,123 +922,6 @@ impl Identity {
             .emit("identity.tier", Source::actor(by.actor()), json!({ "tier": tier.as_str() }))
             .await;
         Ok(())
-    }
-
-    /// Issues a credential and returns its token, which is shown only now.
-    /// Any earlier credential of the same kind for the same subject is
-    /// revoked, so a slot or device only ever has one that works.
-    pub async fn issue(
-        &self,
-        kind: CredentialKind,
-        subject: &str,
-        name: &str,
-        scopes: Option<Vec<String>>,
-    ) -> Result<String> {
-        self.issue_with(kind, subject, name, scopes, None).await
-    }
-
-    /// The same, for a key made with the key `made_with`, which withdraws
-    /// it with itself (`crate::keys`).
-    pub async fn issue_with(
-        &self,
-        kind: CredentialKind,
-        subject: &str,
-        name: &str,
-        scopes: Option<Vec<String>>,
-        made_with: Option<String>,
-    ) -> Result<String> {
-        let scopes = scopes.unwrap_or_else(|| match kind {
-            CredentialKind::Agent => AGENT_SCOPES.iter().map(|scope| scope.to_string()).collect(),
-            CredentialKind::Device => vec!["fleet".to_string()],
-            CredentialKind::Key => MEMBER_SCOPES.iter().map(|scope| scope.to_string()).collect(),
-        });
-        if kind != CredentialKind::Key {
-            self.revoke_subject(kind, subject).await?;
-        }
-        let token = format!("{}{}", kind.prefix(), kernel::id::secret());
-        let row = (
-            self.journal.new_id("cred"),
-            digest(&token),
-            kind.as_str(),
-            subject.to_string(),
-            name.to_string(),
-            serde_json::to_string(&scopes).unwrap_or_default(),
-            self.journal.now_ms(),
-            made_with.filter(|_| kind == CredentialKind::Key),
-        );
-        // A key is said when it is made, as it is when it is withdrawn:
-        // what can act for somebody is not made quietly.
-        let made = (kind == CredentialKind::Key).then(|| {
-            let mut made = json!({ "key": row.0, "name": name, "account": subject, "scopes": scopes });
-            if let Some(with) = &row.7 {
-                made["with"] = json!(with);
-            }
-            made
-        });
-        self.journal
-            .db()
-            .call(move |connection| {
-                connection.execute(
-                    "INSERT INTO credentials (id, token, kind, subject, name, scopes, created, made_with) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
-                    params![row.0, row.1, row.2, row.3, row.4, row.5, row.6, row.7],
-                )
-            })
-            .await?;
-        if let Some(made) = made {
-            let by = Source::actor(format!("user:{subject}"));
-            let _ = self.journal.emit("identity.key.made", by, made).await;
-        }
-        Ok(token)
-    }
-
-    pub async fn revoke_subject(&self, kind: CredentialKind, subject: &str) -> Result<usize> {
-        let (subject, now) = (subject.to_string(), self.journal.now_ms());
-        let revoked = self
-            .journal
-            .db()
-            .call(move |connection| {
-                connection.execute(
-                    "UPDATE credentials SET revoked = ?3 WHERE kind = ?1 AND subject = ?2 AND revoked IS NULL",
-                    params![kind.as_str(), subject, now],
-                )
-            })
-            .await?;
-        if revoked > 0 {
-            self.say_withdrawn();
-        }
-        Ok(revoked)
-    }
-
-    pub async fn revoke(&self, id: &str) -> Result<()> {
-        let (id, now) = (id.to_string(), self.journal.now_ms());
-        if self
-            .journal
-            .db()
-            .call(move |c| {
-                c.execute(
-                    "UPDATE credentials SET revoked = ?2 WHERE id = ?1 AND revoked IS NULL",
-                    params![id, now],
-                )
-            })
-            .await?
-            > 0
-        {
-            self.say_withdrawn();
-        }
-        Ok(())
-    }
-
-    /// Every credential, without its token.
-    pub async fn credentials(&self) -> Result<Vec<Credential>> {
-        self.journal
-            .db()
-            .call(|connection| {
-                let mut statement = connection
-                    .prepare("SELECT id, kind, subject, name, scopes, created, revoked, made_with FROM credentials ORDER BY created DESC")?;
-                let rows = statement.query_map([], read_credential)?;
-                rows.collect()
-            })
-            .await
     }
 }
 

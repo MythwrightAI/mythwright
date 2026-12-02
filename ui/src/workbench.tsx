@@ -56,7 +56,9 @@ import { whatIs } from './views/running.tsx';
 import { Returned } from './views/returned.tsx';
 import { forgetReturned } from './returned.ts';
 import { channelsWait } from './conversed.ts';
-import { lineSentence, lineTitle, readsInbox, waiting as inboxWaits } from './inboxed.ts';
+import { lineSentence, lineTitle } from './inboxed.ts';
+import { Bell } from './views/bell.tsx';
+import { Help } from './views/help.tsx';
 import { classes } from './util.ts';
 import { barShown, inPlace } from './inplace.ts';
 import { titleShowing } from './profiles.ts';
@@ -68,10 +70,13 @@ import { RecordsView } from './views/records.tsx';
 import { ChannelView } from './views/channel.tsx';
 import { ExtensionView } from './views/extensions.tsx';
 import { FileView } from './views/file.tsx';
+import { PageView } from './views/livepage.tsx';
 import { Home } from './views/home.tsx';
 import { InstanceView } from './views/instance.tsx';
 import { PipelineRun } from './views/pipelinerun.tsx';
 import { PipelinesView } from './views/pipelines.tsx';
+import { DesignView } from './views/design.tsx';
+import { AnalyticsView, analysedTitle } from './views/analytics.tsx';
 import { BlueprintsView } from './views/blueprints.tsx';
 import { runTitle } from './runread.ts';
 import { Metrics } from './views/metrics.tsx';
@@ -85,14 +90,21 @@ import { MembersView } from './views/members.tsx';
 import { Secrets } from './views/secrets.tsx';
 import { Releases } from './views/releases.tsx';
 import { AboutView } from './views/about.tsx';
+import { ApiPage } from './views/apipage.tsx';
+import { API_GLYPH } from './tryroute.ts';
 import { InboxPage } from './views/inboxpage.tsx';
 import { TopicPage } from './views/topicpage.tsx';
-import { TOPIC_GLYPH } from './views/topics.tsx';
+import { GraphView } from './views/graph.tsx';
+import { TopicIcon } from './views/pageicon.tsx';
 import { titleOf } from './topicsread.ts';
 import { TrashView } from './views/trash.tsx';
 import { calledOf } from './kept.ts';
 import { signs } from './views/signs.tsx';
 import { headWord } from './views/thingwas.tsx';
+import { drawsTabs } from './views/drawtab.ts';
+import { pinLines } from './views/pinto.tsx';
+import { offer } from './views/rowmenu.tsx';
+import { opensMenu } from './viewmenu.ts';
 
 /** How tall a row of tabs is, in pixels. The stylesheet is told, as `--strip`. */
 const STRIP = 37;
@@ -176,7 +188,8 @@ export function Workbench() {
     .sort((a, b) => (a.key < b.key ? -1 : 1));
 
   // In a browser the bar over what is shown is drawn only where it holds something (`barShown`); where it is not, nothing is over it.
-  const bar = !inPlace || barShown(side.value !== null, phone.value);
+  // Help and the bell are always at its right, so it is always drawn.
+  const bar = !inPlace || barShown(side.value !== null, phone.value, true);
   return (
     <div
       class={classes('panes', dragging && 'dragging', inPlace && 'in-place', inPlace && !bar && 'barless')}
@@ -196,6 +209,7 @@ export function Workbench() {
           data-tab={key}
           // Which of the panes has the keyboard, for a key that goes to what is in it.
           data-focused={focused.value === box.id}
+          data-group={box.id}
           style={{
             left: percent(box.x),
             width: percent(box.w),
@@ -227,8 +241,8 @@ export function Workbench() {
  */
 function PlaceBar({ shown }: { shown: Tab | undefined }) {
   const said = shown ? tabTitle(shown) : null;
-  // With the panel away so is the rail, on a phone, and with it the mark that something waits: it is here instead.
-  const waiting = phone.value && (channelsWait(channels.value, unread.value) || (readsInbox() && inboxWaits.value > 0));
+  // With the panel away so is the rail, on a phone, and with it the mark that something waits in a channel: it is here instead.
+  const waiting = phone.value && channelsWait(channels.value, unread.value);
   return (
     <div class="placebar">
       {side.value === null && <SideFold class={classes('tabs-side', waiting && 'tabs-side-waiting')} />}
@@ -239,6 +253,11 @@ function PlaceBar({ shown }: { shown: Tab | undefined }) {
           {edited.value.has(tabKey(shown!)) && <span class="tab-edited" role="img" aria-label="not saved" title="Not saved" />}
         </span>
       )}
+      <span class="grow" />
+      <span class="tabs-tail">
+        <Help />
+        <Bell />
+      </span>
     </div>
   );
 }
@@ -261,17 +280,23 @@ function Strip({ entry, box, open }: { entry: Group; box: Box; open: Map<string,
   // empty parts move the window, and the row that reaches the right-hand
   // corner stops short of the window's buttons.
   const top = cornered && box.y < EDGE;
-  const width = top && box.x + box.w > 1 - EDGE ? `calc(${percent(box.w)} - ${CORNER}px)` : percent(box.w);
+  // Help and the bell are at the top right of the window: in the row of the group there, the window's own buttons after them.
+  const topRight = box.y < EDGE && box.x + box.w > 1 - EDGE;
+  // That row ends where the window's buttons begin, or at the window's edge, wherever the page is: while the side panel's edge is held the page
+  // is moved across and laid out only when let go, and the row is laid out the narrower by as much as it was moved (`--side-slid`,
+  // `views/sideedge.tsx`), so that its end, and Help and the bell at it, stay where they are, clear of the window's buttons.
+  const across = top && topRight ? `${percent(box.w)} - ${CORNER}px` : percent(box.w);
+  const width = topRight ? `calc(${across} - var(--side-slid))` : percent(box.w);
   // On a phone the row is scrolled with a finger and its tabs do not shrink
   // to fit, so the one showing may be off the end of it: it is brought in.
   const row = useRef<HTMLDivElement>(null);
   const narrow = phone.value;
-  // Wherever the row is wider than its group, the tab showing is brought in, and clear of Split at its end.
+  // Wherever the row is wider than its group, the tab showing is brought in, and clear of Help and the bell at its end.
   useLayoutEffect(() => {
     const strip = row.current;
     const tab = strip?.querySelector<HTMLElement>('.tab[aria-selected="true"]');
-    const split = strip?.querySelector<HTMLElement>('.tabs-split')?.offsetWidth ?? 0;
-    if (strip && tab) strip.scrollLeft = inView(strip.scrollLeft, strip.clientWidth - split, tab.offsetLeft, tab.offsetLeft + tab.offsetWidth);
+    const tail = strip?.querySelector<HTMLElement>('.tabs-tail')?.offsetWidth ?? 0;
+    if (strip && tab) strip.scrollLeft = inView(strip.scrollLeft, strip.clientWidth - tail, tab.offsetLeft, tab.offsetLeft + tab.offsetWidth);
   }, [entry.active, entry.tabs.length, narrow]);
   // A wheel turned over a row that scrolls moves it sideways: a mouse has no other way to, the row's bar being hidden.
   useEffect(() => {
@@ -285,12 +310,15 @@ function Strip({ entry, box, open }: { entry: Group; box: Box; open: Map<string,
     strip.addEventListener('wheel', turned, { passive: false });
     return () => strip.removeEventListener('wheel', turned);
   }, []);
-  // With the panel away so is the rail, on a phone, and with it the mark that something unread is waiting in a channel or in the inbox: it is here instead.
-  const waiting = narrow && (channelsWait(channels.value, unread.value) || (readsInbox() && inboxWaits.value > 0));
+  // With the panel away so is the rail, on a phone, and with it the mark that something unread is waiting in a channel: it is here instead. What
+  // waits in the inbox is on the bell.
+  const waiting = narrow && channelsWait(channels.value, unread.value);
   return (
     <div
       class={classes('tabs', focused.value === entry.id && 'focused')}
       role="tablist"
+      // Which group they are of, for the keys that go between the panes (`panekeys.ts`).
+      data-group={entry.id}
       ref={row}
       style={{ left: percent(box.x), top: percent(box.y), width }}
       onPointerDownCapture={() => focusGroup(entry.id)}
@@ -318,6 +346,20 @@ function Strip({ entry, box, open }: { entry: Group; box: Box; open: Map<string,
               else select(key);
             }}
             onAuxClick={(event) => event.button === 1 && closeTab(key)}
+            // Its own menu: what it shows pinned to a channel's Tools panel (`pinto.tsx`), where it is something a tab of it shows.
+            onContextMenu={(event) => {
+              const lines = pinLines(tab);
+              if (!lines.length) return;
+              event.preventDefault();
+              offer({ x: event.clientX, y: event.clientY }, lines, { from: event.currentTarget, label: `${title}: tab` });
+            }}
+            onKeyDown={(event) => {
+              const lines = opensMenu(event) ? pinLines(tab) : [];
+              if (!lines.length) return;
+              event.preventDefault();
+              const box = event.currentTarget.getBoundingClientRect();
+              offer({ x: box.left, y: box.bottom + 4 }, lines, { from: event.currentTarget, label: `${title}: tab` });
+            }}
             onPointerDown={(event) => {
               swallow = false;
               if (event.button !== 0 || (event.target as Element).closest('.close')) return;
@@ -359,17 +401,12 @@ function Strip({ entry, box, open }: { entry: Group; box: Box; open: Map<string,
         );
       })}
       <span class={classes('tabs-end', here && here.before === null && 'drop-before')} />
-      {entry.tabs.length > 1 && entry.active && !narrow && (
-        <button
-          class="ghost icon tabs-split"
-          aria-label="Split"
-          title="Show this tab beside the others"
-          onClick={() => dockTab(entry.active!, entry.id, 'right')}
-        >
-          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M2.5 3h11v10h-11zM8 3v10" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" />
-          </svg>
-        </button>
+      {/* What stays at the row's end while its tabs scroll under it, in the row at the top right: Help, and the bell after it. */}
+      {topRight && (
+        <span class="tabs-tail">
+          <Help />
+          <Bell />
+        </span>
       )}
     </div>
   );
@@ -522,6 +559,8 @@ function View({ tab }: { tab: Tab }) {
       return <ChannelView id={tab.id} />;
     case 'file':
       return <FileView project={tab.project} path={tab.path} />;
+    case 'page':
+      return <PageView project={tab.project} path={tab.path} />;
     case 'board':
       return <BoardView project={tab.project} />;
     case 'library':
@@ -530,6 +569,8 @@ function View({ tab }: { tab: Tab }) {
       return <MockupsView project={tab.project} name={tab.name} />;
     case 'table':
       return <RecordsView project={tab.project} name={tab.name} />;
+    case 'analytics':
+      return <AnalyticsView project={tab.project} name={tab.name} />;
     case 'project':
       return <ProjectHome id={tab.id} />;
     case 'repo':
@@ -544,6 +585,8 @@ function View({ tab }: { tab: Tab }) {
       return <PipelineRun id={tab.id} />;
     case 'pipelines':
       return <PipelinesView project={tab.project} />;
+    case 'design':
+      return <DesignView project={tab.project} />;
     case 'blueprints':
       return <BlueprintsView project={tab.project} />;
     case 'activity':
@@ -566,10 +609,14 @@ function View({ tab }: { tab: Tab }) {
       return <Releases />;
     case 'about':
       return <AboutView />;
+    case 'api':
+      return <ApiPage />;
     case 'inbox':
       return <InboxPage id={tab.id} />;
     case 'topic':
       return <TopicPage id={tab.id} wiki={tab.wiki} />;
+    case 'graph':
+      return <GraphView />;
     default:
       return <Home />;
   }
@@ -587,6 +634,9 @@ export function tabTitle(tab: Tab): { glyph: ComponentChildren; title: string } 
       return { glyph: '#', title: calledOf(channels.value.find((channel) => channel.id === tab.id) ?? { name: 'channel' }) };
     case 'file':
       return { glyph: '≡', title: tab.path.split('/').pop() ?? tab.path };
+    case 'page':
+      // A page that runs, by its file's name: the glyph says it is the page and not its source.
+      return { glyph: '▷', title: tab.path.split('/').pop() ?? tab.path };
     case 'board':
       return { glyph: '▦', title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${headWord(tab.project, 'board', 'board')}` };
     case 'library':
@@ -598,8 +648,11 @@ export function tabTitle(tab: Tab): { glyph: ComponentChildren; title: string } 
       const table = (collections.value[tab.project] ?? []).find((one) => one.name === tab.name);
       return { glyph: '▥', title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${table?.title_chosen || table?.title || tab.name}` };
     }
+    case 'analytics':
+      return { glyph: '◑', title: `${analysedTitle(tab.project, tab.name)} analytics` };
     case 'project':
-      return { glyph: '▣', title: projects.value.find((p) => p.id === tab.id)?.name ?? tab.id };
+      // The product's mark, as a project's line in the side panel is drawn: a project has no picture of its own.
+      return { glyph: signs.mark(12), title: projects.value.find((p) => p.id === tab.id)?.name ?? tab.id };
     case 'repo':
       return { glyph: '▤', title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${headWord(tab.project, 'repo', 'repo')}` };
     case 'git':
@@ -614,12 +667,16 @@ export function tabTitle(tab: Tab): { glyph: ComponentChildren; title: string } 
       return { glyph: '▷', title: runTitle(tab.id) };
     case 'blueprints':
       return { glyph: '◈', title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${headWord(tab.project, 'blueprints', 'blueprints')}` };
+    case 'design':
+      return { glyph: '◐', title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${headWord(tab.project, 'design', 'design')}` };
     case 'pipelines':
       return { glyph: '▶', title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${headWord(tab.project, 'pipelines', 'pipelines')}` };
     case 'activity':
       return { glyph: '↻', title: 'Activity' };
     case 'metrics':
       return { glyph: '◔', title: 'Measurements' };
+    case 'api':
+      return { glyph: API_GLYPH, title: 'API' };
     case 'members':
       return { glyph: signs.person(), title: 'Members' };
     case 'extension':
@@ -641,10 +698,15 @@ export function tabTitle(tab: Tab): { glyph: ComponentChildren; title: string } 
     case 'inbox':
       // The message's first words: what the tab is known by is the line's id, which says nothing.
       return { glyph: signs.envelope(12), title: lineTitle(tab.id) };
+    case 'graph':
+      return { glyph: signs.graph(12), title: 'Graph' };
     case 'topic':
       // What it is called as last read, or as it was opened: its id says nothing.
-      return { glyph: TOPIC_GLYPH, title: titleOf(tab.id) ?? tab.title ?? 'Topic' };
+      return { glyph: <TopicIcon id={tab.id} size={12} />, title: titleOf(tab.id) ?? tab.title ?? 'Topic' };
     default:
       return { glyph: '⌂', title: 'Start' };
   }
 }
+
+// The Tools panel beside a channel draws a page pinned to it as its tab does, and calls it the same.
+drawsTabs((tab) => <View tab={tab} />, tabTitle);

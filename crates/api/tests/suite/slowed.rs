@@ -168,7 +168,7 @@ async fn a_command_that_runs_past_its_time_again_on_a_later_coming_of_its_card_r
     moved(&rig, &id, "done", before).await;
     // Its place tidied away, which is the last thing done for a card.
     rig.event("run.finished", move |event| {
-        event.seq > before && event.data["blueprint"] == "std/working@18" && event.data["flow"] == "on.tidied"
+        event.seq > before && event.data["blueprint"] == "std/working@21" && event.data["flow"] == "on.tidied"
     })
     .await;
 

@@ -197,11 +197,11 @@ export function offeredAt(
 }
 
 /**
- * Who can be named in a reply in a topic: each person with an account,
- * whom being named tells where they may read records (and so topics),
- * and each agent, which answers there where the factory starts it and is
- * told in its box where it does not; never whoever is writing. People
- * first, by name, then agents.
+ * Who can be named in a reply in a topic, or in what is said on a card:
+ * each person with an account, whom being named tells where they may read
+ * records (and so topics) or the board, and each agent, which answers
+ * there where the factory starts it and is told in its box where it does
+ * not; never whoever is writing. People first, by name, then agents.
  */
 export function topical(people: Member[], agents: readonly { name: string }[], me: string | null): Mentionable[] {
   const persons = taggable(people, [], me);

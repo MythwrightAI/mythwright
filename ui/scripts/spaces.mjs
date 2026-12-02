@@ -20,7 +20,10 @@
 // each panel, by the pointer and by the keyboard, and the other panel
 // follows; the tabs that are open are each workspace's own (`tabbed.mjs`
 // holds that), and what was folded, grouped and pinned is as it was; the
-// choice is kept when the page is read again, and where nothing is kept
+// choice is kept when the page is read again (the first time with its
+// reading of the workspaces dropped on its way once the page's stream is
+// up, as a browser drops what is in flight when the network changes: it
+// is asked again by itself), and where nothing is kept
 // (or what a browser kept when a project could be in no workspace) the
 // panel begins at the workspace of what was showing in the tabs a
 // browser kept before each workspace had its own, else the usual one,
@@ -41,8 +44,10 @@
 // neither, and nothing new, by the menu or by Settings, and is refused by
 // the daemon. The part is held by the boxes at three widths and a
 // phone's. How many wait unread in a channel the panel leaves out is said
-// at the foot, on a button that shows the workspace where they wait in
-// one press, and beside the workspace in its menu. What a channel
+// by the bell at the top right (a dot, and its name) and in its log, by a
+// line that shows the workspace where they wait in one press, and beside
+// the workspace in the foot's menu; the foot itself holds the workspace
+// alone. What a channel
 // belongs to is said from its row's menu and changed, to a workspace or
 // a project and never to nothing, which a terminal is refused too; and a
 // channel put in a group of somebody's own is listed there, while the
@@ -62,6 +67,7 @@ import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { mayNot, workspacePart } from './spacepart.mjs';
 import { movedTo } from './movedto.mjs';
+import { pageErrors } from './networked.mjs';
 import { saysWhere } from './where.ts';
 import { sideSettled } from './drawer.mjs';
 
@@ -79,7 +85,7 @@ const LONG_ID = 'workshop-services-and-stores';
 await mkdir(out, { recursive: true });
 for (const dir of [data, home, folder]) await rm(dir, { recursive: true, force: true });
 await mkdir(home, { recursive: true });
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
   cwd: repo,
   stdio: ['ignore', 'pipe', 'inherit'],
 });
@@ -102,7 +108,8 @@ try {
   });
   const page = await browser.newPage({ viewport: { width: 1350, height: 860 }, colorScheme: process.env.SCHEME ?? 'dark' });
   const problems = [];
-  page.on('pageerror', (err) => problems.push(err.message));
+  // A request the browser dropped as the network changed is no fault of the page's, and any other failed one is named.
+  pageErrors(page, problems);
   const expect = (what, ok) => {
     if (!ok) throw new Error(`expected ${what}`);
   };
@@ -200,7 +207,8 @@ try {
     const told = JSON.stringify(got);
     expect(`what says a project is not trusted to say so whole ${where}: ${told}`, got.says === 'not trusted' && !got.cut && got.mark.width > 20);
     expect(`it to be inside its row and the panel ${where}: ${told}`, got.mark.right <= got.row.right + 0.5 && got.row.right <= got.panel.right + 0.5 && got.mark.left >= got.name.right - 0.5);
-    expect(`the row's menu to be inside the row ${where}: ${told}`, !got.more || (got.more.right <= got.row.right + 0.5 && got.more.left >= got.mark.right - 0.5));
+    // The row's menu keeps no room: shown, it lies over the row's end on a fade (`rowacts.css`, checked by rowacts.mjs).
+    expect(`the row's menu to be inside the row ${where}: ${told}`, !got.more || (got.more.right <= got.row.right + 0.5 && got.more.left >= got.row.left - 0.5));
     expect(`the long name to be what gives way ${where}: ${told}`, got.gaveWay && got.name.width > 20);
   };
 
@@ -289,8 +297,8 @@ try {
         list: box(list),
         strip: box(bar.querySelector('.space-foot')),
         foot: drawn(bar.querySelector('.space-foot')),
-        // How many wait out of sight is a button of its own between the workspace and Help, while any do.
-        waits: bar.querySelectorAll('.space-foot > .space-out-press').length,
+        // How many wait out of sight is not said at the foot: the bell at the top right says it.
+        waits: bar.querySelectorAll('.space-foot .space-out, .space-foot .space-out-press').length,
         pick: box(pick),
         parts: drawn(pick),
         name: box(pick.querySelector('strong')),
@@ -303,7 +311,7 @@ try {
     const clear = (all) => all.every((one, at) => all.slice(at + 1).every((two) => Math.min(one.right, two.right) - Math.max(one.left, two.left) <= 0.5 || Math.min(one.bottom, two.bottom) - Math.max(one.top, two.top) <= 0.5));
     const inside = (line, within) => line.every((one) => one.left >= within.left - 0.5 && one.right <= within.right + 0.5);
     expect(`the strip to be at the foot of ${name}, on the screen, with the list ending above it ${where}: ${told}`, got.list.bottom <= got.strip.top + 0.5 && got.strip.bottom <= got.bar.bottom + 0.5 && got.strip.bottom <= got.screen.height + 0.5 && got.strip.bottom >= got.bar.bottom - 40);
-    expect(`nothing of the strip or of the head of ${name} to lie over anything else of it ${where}: ${told}`, clear(got.brand) && apart(got.parts) && apart(got.foot) && got.foot.length === 2 + got.waits && got.waits <= 1 && got.brand.every((one) => one.bottom <= got.list.top + 0.5));
+    expect(`nothing of the strip or of the head of ${name} to lie over anything else of it ${where}: ${told}`, clear(got.brand) && apart(got.parts) && apart(got.foot) && got.foot.length === 1 && got.waits === 0 && got.brand.every((one) => one.bottom <= got.list.top + 0.5));
     expect(`all of the strip and of the head of ${name} to be inside the panel ${where}: ${told}`, inside(got.brand, got.bar) && inside(got.parts, got.pick) && inside(got.foot, got.strip) && inside([got.pick, got.strip], got.bar));
     expect(`the workspace's name to have room to be read in ${where}: ${told}`, got.name.right - got.name.left >= 40);
     expect(`nothing of ${name} to scroll sideways ${where}: ${told}`, got.sideways <= 0);
@@ -515,7 +523,23 @@ try {
   // Something of another workspace opened here, by its address, is a tab here and does not move the panel.
   await page.evaluate(() => (location.hash = '#/project/shop'));
   await listed(tabs, open, 'a project of another workspace opened beside what is open here');
+  // Read again with its reading of the workspaces dropped once its stream is up, which then has nothing to come back
+  // from: the foot offered no workspace until the page was opened again, twice in 56 crowded runs (card 429).
+  let streamUp;
+  const answered = new Promise((done) => (streamUp = done));
+  const upAgain = (response) => /\/api\/events\b/.test(response.url()) && streamUp();
+  page.on('response', upAgain);
+  let dropped = 0;
+  await page.route('**/api/workspaces', async (route) => {
+    if (dropped > 0 || route.request().method() !== 'GET') return route.fallback();
+    dropped += 1;
+    await answered;
+    await route.abort('internetdisconnected');
+  });
   await again();
+  expect(`the reading of the workspaces to have been dropped once, got ${dropped}`, dropped === 1);
+  page.off('response', upAgain);
+  await page.unroute('**/api/workspaces');
   await listed(() => showing(panel), 'Annex', 'the choice when the page is read again, with a tab of another workspace showing');
   await listed(channels, 'Depot[depot-talk]', 'the channels of the workspace chosen, when the page is read again');
   expect(`what was open in it to be open still, got "${await tabs()}"`, (await tabs()) === open);
@@ -788,16 +812,17 @@ try {
   await listed(channels, 'plans | Shop[shop-talk]', 'the channels of the other workspace');
   await listed(async () => String(await panel.locator('.grouped').count()), '0', 'the group and the pin of channels the panel leaves out not to be drawn');
 
-  // ---- something said in a channel the panel leaves out: the foot says so, and its menu says where
-  expect('nothing said to wait unread while nothing does', (await page.locator('.space-out').count()) === 0);
+  // ---- something said in a channel the panel leaves out: the bell says so, its log says where, and the foot's menu too
+  const bell = page.locator('.tabs-tail .bell');
+  const outOfSight = async () => /, and (\d+) unread in (?:a channel|channels) of another workspace$/.exec((await bell.getAttribute('aria-label')) ?? '')?.[1] ?? '';
+  expect('nothing said to wait unread while nothing does', (await outOfSight()) === '' && (await page.locator('.bell-dot').count()) === 0);
   const bot = /`([^`]+)`/.exec((await cli('channel', 'speaker')).stdout)?.[1];
   expect('the factory\'s bot to say what it is called', !!bot);
   await cli('post', 'depot-talk', `@${bot} help`);
-  const waits = panel.locator('.space-foot .space-out');
-  await waits.waitFor();
-  const unread = await waits.innerText();
+  await listed(async () => String((await outOfSight()) !== ''), 'true', 'the bell to say that something waits unread out of sight');
+  const unread = await outOfSight();
   const says = await foot(panel).getAttribute('aria-label');
-  expect(`the foot to say how many wait unread out of sight, got "${unread}", said as "${says}"`, /^[1-9]\d*$/.test(unread) && says === `Workspace: Shop front, and ${unread} unread in ${unread === '1' ? 'a channel' : 'channels'} of another`);
+  expect(`the bell to say how many wait unread out of sight with a dot, and the foot nothing, got "${unread}", the foot said as "${says}"`, /^[1-9]\d*$/.test(unread) && says === 'Workspace: Shop front' && (await page.locator('.bell-dot').count()) === 1);
   await listed(() => offers(panel), `Annex(${unread}) | Shop front* | Works || ${done()}`, 'the menu to say which workspace it is unread in');
   await strip('Channels', 'with something unread out of sight');
   await page.mouse.move(820, 560);
@@ -816,29 +841,34 @@ try {
   await strip('Channels', 'with the panel dragged narrow');
   await overhead('Channels', 'with the panel dragged narrow', 'spaces-14-the-panel-narrow.png');
   await side('Resources');
-  await listed(() => resources.locator('.space-foot .space-out').innerText(), unread, 'the same said under Resources');
+  await listed(outOfSight, unread, 'the same said with Resources showing');
   await strip('Resources', 'with the panel dragged narrow');
   await edge.dblclick();
   await listed(async () => String(Math.round((await resources.boundingBox()).width)), '252', 'the side panel as wide as it usually is again');
-  // One press on the count shows the workspace where they wait: it is no longer out of sight, and is said where
-  // the channel is, in the group somebody put it in.
-  const press = resources.locator('.space-foot .space-out-press');
-  const pressed = await press.getAttribute('aria-label');
-  expect(`the count to say where one press goes, got "${pressed}"`, pressed === `${unread} unread in ${unread === '1' ? 'a channel' : 'channels'} of another workspace: show Annex`);
+  // One press on its line in the bell's log shows the workspace where they wait: it is no longer out of sight, and
+  // is said where the channel is, in the group somebody put it in.
+  await bell.click();
+  const press = page.locator('.bell-log .bell-elsewhere');
+  await press.waitFor();
+  const pressed = (await press.innerText()).replace(/\s+/g, ' ').trim();
+  expect(`the line to say where one press goes, got "${pressed}"`, pressed === `${unread} unread in ${unread === '1' ? 'a channel' : 'channels'} of Annex Show it`);
   await press.click();
+  await page.locator('.bell-log').waitFor({ state: 'detached' });
   await listed(() => showing(resources), 'Annex', 'the panel to be of the workspace where they wait, in one press');
   await listed(keptChoice, kept('annex'), 'the workspace shown so to be kept as the choice');
-  expect('nothing said to be out of sight once it is in sight', (await page.locator('.space-out').count()) === 0);
+  await listed(outOfSight, '', 'nothing said to be out of sight once it is in sight');
   await side('Channels');
   const grouped = mine.locator('.grouped-channel', { has: page.getByRole('button', { name: /^# depot-talk/ }) });
   await grouped.waitFor();
+  // Read as it is seen: a row out of the panel's sight is not laid out (`folding.css`), and says nothing to innerText.
+  await grouped.scrollIntoViewIfNeeded();
   const counted = await grouped.locator('.count').innerText();
-  expect(`the channel to be in its group still, saying what waits there: ${counted}, where the foot said ${unread}`, counted === unread);
+  expect(`the channel to be in its group still, saying what waits there: ${counted}, where the bell said ${unread}`, counted === unread);
   // Put back as they were for what follows.
   await grouped.click({ button: 'right' });
   await choose('No group');
-  // What is pinned is a branch, folded as every branch starts, and unfolded as a person would.
-  await panel.getByRole('button', { name: 'Unfold Pinned', exact: true }).click();
+  // What is pinned is a branch that starts unfolded, unlike the rest (`folding.mjs`).
+  await panel.getByRole('button', { name: 'Fold Pinned', exact: true }).waitFor();
   await panel.locator('.grouped.pinned .grouped-channel').click({ button: 'right' });
   await choose('Unpin');
   await listed(channels, 'chat | general | Depot[depot-talk]', 'the channels in no group again');
@@ -860,7 +890,7 @@ try {
   // ---- at a phone's width
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
-  const opener = page.getByRole('button', { name: 'Expand the side panel' });
+  const opener = page.getByRole('button', { name: 'Expand the side panel', exact: true });
   await opener.click();
   await sideSettled(page);
   await page.locator('.sidebar').waitFor();
@@ -880,7 +910,7 @@ try {
   await side('Channels');
   await listed(channels, 'plans | Shop[shop-talk]', 'the channels of the workspace chosen at a phone\'s width');
   await cli('post', 'yard', `@${bot} help`);
-  await panel.locator('.space-foot .space-out').waitFor();
+  await listed(async () => String((await outOfSight()) !== ''), 'true', 'the bell to say that something waits out of sight at a phone\'s width');
   await strip('Channels', 'at a phone\'s width');
   await page.screenshot({ path: `${out}/spaces-18-channels-at-390.png` });
   await overhead('Channels', 'at a phone\'s width', 'spaces-19-the-foot-opened-channels-at-390.png');

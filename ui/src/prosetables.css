@@ -20,7 +20,7 @@
 .prose-table th:first-child, .prose-table td:first-child { padding-left: 2px; }
 .prose-table th:last-child, .prose-table td:last-child { padding-right: 2px; }
 .prose-table th { position: static; background: none; color: var(--text); font-size: inherit; font-weight: 650; letter-spacing: normal; text-transform: none; border-bottom: 1px solid var(--dim); vertical-align: bottom; }
-.prose-table tbody tr + tr td { border-top: 1px solid var(--line); }
+.prose-table tbody tr:not(:first-child) td { border-top: 1px solid var(--line); }
 .prose-table .align-center { text-align: center; }
 .prose-table .align-right { text-align: right; font-variant-numeric: tabular-nums; }
 .prose-table td code { white-space: nowrap; }
@@ -41,3 +41,34 @@
 
 /* In the block editor a table is its text (`write/markdown.ts`), each row a line of its own, never wrapped. */
 .ProseMirror pre.writer-table { white-space: pre; overflow-x: auto; overflow-wrap: normal; }
+
+/* A block the page read draws in place of its text, drawn so in the editor (write/drawn.ts): its text out of sight, its
+   drawing where it was, its text shown only by Edit as text (or Enter on it chosen, or the command), with Done over it.
+   A diagram is drawn under its text too while it is written. A box the article draws apart is a faint line saying where. */
+.ProseMirror .writer-drawn-away { display: none; }
+.ProseMirror .writer-drawn { position: relative; margin: 0; cursor: default; white-space: normal; border-radius: calc(4px * var(--round)); }
+/* Chosen whole (pressed, or arrived at by the arrows): the one ring, a neutral, never the accent, while the editor has the
+   keyboard. The editor's own selection of it is hidden, as ProseMirror's style sheet would (it reaches into the drawing
+   after it), except within the drawing chosen, where words dragged over are chosen to be commented on. */
+.ProseMirror.ProseMirror-focused .writer-drawn.chosen { outline: 2px solid var(--ring); outline-offset: 3px; }
+.ProseMirror.ProseMirror-hideselection { caret-color: transparent; }
+.ProseMirror.ProseMirror-hideselection *:not(.writer-drawn.chosen *)::selection { background: transparent; }
+/* Edit as text: quiet, at the top right, shown where the drawing is pointed at, chosen or has the keyboard in it. */
+.ProseMirror .writer-drawn-edit { position: absolute; top: 4px; right: 4px; margin: 0; z-index: 2; display: inline-flex; align-items: center; gap: 5px; height: calc(24px * var(--tall)); padding: 0 8px; border: 1px solid var(--line); border-radius: calc(5px * var(--round)); background: var(--bg2); color: var(--dim); font-size: calc(12px * var(--size)); line-height: 1; white-space: nowrap; opacity: 0; }
+.ProseMirror .writer-drawn-edit:hover, .ProseMirror .writer-drawn-edit:focus-visible { color: var(--text); border-color: var(--line-strong); }
+.ProseMirror .writer-drawn:hover > .writer-drawn-edit, .ProseMirror .writer-drawn:focus-within > .writer-drawn-edit, .ProseMirror-focused .writer-drawn.chosen > .writer-drawn-edit, .ProseMirror .writer-drawn-edit:focus-visible { opacity: 1; }
+/* Where nothing points (a phone) it always shows, under the drawing at its right, over nothing of it. */
+@media (hover: none) { .ProseMirror .writer-drawn-edit { position: static; display: flex; width: fit-content; margin: 4px 0 0 auto; opacity: 1; } }
+/* Over a text shown, what it is and the way back to its drawing. */
+.ProseMirror .writer-drawn-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 2px; font-size: calc(12px * var(--size)); white-space: normal; user-select: none; }
+.ProseMirror .writer-drawn-done { height: calc(24px * var(--tall)); padding: 0 12px; border: 1px solid var(--line); border-radius: calc(5px * var(--round)); background: var(--bg2); color: var(--text); font-size: calc(12px * var(--size)); }
+.ProseMirror .writer-drawn-done:hover { border-color: var(--line-strong); }
+.ProseMirror .writer-drawn:not(.under) { margin-bottom: calc(var(--block-gap, 0.75em)); }
+.ProseMirror .writer-drawn .prose { margin: 0; }
+.ProseMirror .writer-drawn.under { margin: 6px 0 12px; }
+.ProseMirror .writer-drawn-apart { margin: 0; padding: 4px 8px; border: 1px dashed var(--line); border-radius: calc(6px * var(--round)); font-size: calc(12.5px * var(--size)); }
+/* In the editor, which is a page (`page.css`, boxed cells across its whole width), a table drawn is drawn as one read. */
+.page .writer-drawn .prose-table { width: auto; margin: 0; font-size: 0.94em; }
+.page .writer-drawn .prose-table :is(th, td) { border: 0; padding: calc(5px * var(--density)) 12px; overflow-wrap: normal; }
+.page .writer-drawn .prose-table th { background: none; font-weight: 650; border-bottom: 1px solid var(--dim); }
+.page .writer-drawn .prose-table tbody tr:not(:first-child) td { border-top: 1px solid var(--line); }

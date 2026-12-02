@@ -18,6 +18,7 @@
 //! given back with its project.
 
 mod attached;
+pub mod kept;
 
 use journal::Journal;
 use kernel::trash::{Keeping, Whence, goes};
@@ -343,6 +344,9 @@ impl Trash {
         if entry.kind == Kind::Project && self.projects.dir_of(&entry.thing).is_none() {
             self.may_take_down(&entry.thing, by).await?;
         }
+        // For good: what cannot be put back is done elevated, asked last, so
+        // that whoever could not do it elevated either is told why first.
+        by.require("elevated:erase")?;
         self.gone(&journal, &entry, by, "asked").await?;
         Ok(entry)
     }

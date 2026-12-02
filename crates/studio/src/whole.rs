@@ -18,10 +18,9 @@
 //! said after, as it always was, and the look at a start is what holds it.
 
 use kernel::{Error, Principal, Result, Source};
-use rusqlite::params;
 use serde_json::Value;
 
-use crate::collections::{Collection, Collections, RECORD, Record, Store, files};
+use crate::collections::{Collection, Collections, Record, Store, files};
 
 /// What else the write that keeps a record does, and says, in its
 /// transaction: where it fails, nothing of the write is kept (an approval spent with
@@ -55,7 +54,9 @@ impl Collections {
         record.data = crate::fields::check(collection, record.data)?;
         self.pointed(collection, &record.data, Some(&record.id)).await?;
         record.updated = self.factory().now_ms();
-        self.save_also(collection, &record, say(&record), also).await?;
+        let said = say(&record);
+        edited(collection, &mut record, &said);
+        self.save_also(collection, &record, said, also).await?;
         Ok(record)
     }
 
@@ -96,13 +97,14 @@ impl Collections {
                 let row = record.clone();
                 let counting = self.counted.writing(&collection.project, &collection.name);
                 let model = self.also_for(collection, say.first().map(|said| &said.source));
+                let table = collection.clone();
                 let written = self.rows(&collection.project).write(move |writing| {
                     if let Some(also) = also {
                         also(writing)?;
                     }
-                    let before = match model {
-                        Some(_) => crate::factory::before(writing, &row.id)?,
-                        None => None,
+                    let before = match model.is_some() || crate::earlier::asks(&say) {
+                        true => crate::factory::before(writing, &row.id)?,
+                        false => None,
                     };
                     // A row written over one that was there adds none.
                     let was: i64 = writing.transaction().query_row(
@@ -110,23 +112,8 @@ impl Collections {
                         [&row.id],
                         |found| found.get(0),
                     )?;
-                    writing.transaction().execute(
-                        &format!("INSERT OR REPLACE INTO records ({RECORD}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)"),
-                        params![
-                            row.id,
-                            row.project,
-                            row.collection,
-                            row.number,
-                            Value::Object(row.data.clone()).to_string(),
-                            row.position,
-                            row.created_by,
-                            row.created,
-                            row.updated
-                        ],
-                    )?;
-                    for Say { topic, source, data } in say {
-                        writing.say(&topic, source, data)?;
-                    }
+                    ::windowed::put_record(writing.transaction(), &row, true)?;
+                    crate::earlier::said(writing, &table, &row, before.as_ref(), say)?;
                     if let Some(model) = model {
                         model(writing, &row, before)?;
                     }
@@ -142,7 +129,8 @@ impl Collections {
                 self.projects().write(&collection.project, &path, &text, &Principal::system()).await?;
             }
             Store::Service => self.service.put(collection, record).await?,
-            Store::Documents => self.save_document(collection, record).await?,
+            // What it keeps beside its file is kept in the write that says so.
+            Store::Documents => return self.save_document(collection, record, say).await,
             Store::Mockups => self.save_mockup(collection, record).await?,
         }
         self.say_after(say).await;
@@ -183,16 +171,19 @@ impl Collections {
                 said[of].push(one.carrying(collection, &record.data));
             }
         }
+        for (record, says) in written.iter_mut().zip(&said) {
+            edited(collection, record, says);
+        }
         let models: Vec<_> =
             said.iter().map(|says| self.also_for(collection, says.first().map(|one| &one.source))).collect();
-        let rows = written.clone();
+        let (rows, table) = (written.clone(), collection.clone());
         let counting = self.counted.writing(&collection.project, &collection.name);
         let kept = self.rows(&collection.project).write(move |writing| {
             let mut added = 0;
             for ((row, says), model) in rows.into_iter().zip(said).zip(models) {
-                let before = match model {
-                    Some(_) => crate::factory::before(writing, &row.id)?,
-                    None => None,
+                let before = match model.is_some() || crate::earlier::asks(&says) {
+                    true => crate::factory::before(writing, &row.id)?,
+                    false => None,
                 };
                 // A row written over one that was there adds none.
                 added += 1 - writing.transaction().query_row(
@@ -200,23 +191,8 @@ impl Collections {
                     [&row.id],
                     |found| found.get::<_, i64>(0),
                 )?;
-                writing.transaction().execute(
-                    &format!("INSERT OR REPLACE INTO records ({RECORD}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)"),
-                    params![
-                        row.id,
-                        row.project,
-                        row.collection,
-                        row.number,
-                        Value::Object(row.data.clone()).to_string(),
-                        row.position,
-                        row.created_by,
-                        row.created,
-                        row.updated
-                    ],
-                )?;
-                for Say { topic, source, data } in says {
-                    writing.say(&topic, source, data)?;
-                }
+                ::windowed::put_record(writing.transaction(), &row, true)?;
+                crate::earlier::said(writing, &table, &row, before.as_ref(), says)?;
                 if let Some(model) = model {
                     model(writing, &row, before)?;
                 }
@@ -258,5 +234,18 @@ impl Collections {
         }
         self.say_after(say).await;
         Ok(())
+    }
+}
+
+/// Says `record` was edited as it is written, where what is said of the
+/// write is news of it (`crate::history::not_news`): a change of what it
+/// holds that its history tells, a move, a press; by whoever the first
+/// such thing says did it. A write that changes only what is kept on it
+/// for whatever looks after it, or only where it sits, leaves when it was
+/// last edited as it was.
+pub(crate) fn edited(collection: &Collection, record: &mut Record, said: &[Say]) {
+    if let Some(news) = said.iter().find(|one| !crate::history::not_news(collection, &one.data)) {
+        record.edited = record.updated;
+        record.edited_by = news.source.actor.clone();
     }
 }

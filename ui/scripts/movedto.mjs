@@ -60,7 +60,7 @@ async function another(browser, url, problems, scopes = null, phone = false) {
   await other.getByRole('button', { name: 'Sign in', exact: true }).last().click();
   await other.locator('.rail').waitFor({ state: 'attached' });
   // At a phone's width the side panel is brought in first.
-  const opener = other.getByRole('button', { name: 'Expand the side panel' });
+  const opener = other.getByRole('button', { name: 'Expand the side panel', exact: true });
   if (phone && (await opener.count())) await opener.tap();
   await sideSettled(other);
   await other.locator('.rail').waitFor();
@@ -178,8 +178,9 @@ export function movedTo(had) {
     await rowMenu().waitFor();
     // It listens for keys from once it is drawn, a moment after it is on the page; a person is never quicker.
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-    // Past a folder made in it, it called something else and its folder moved on the disk.
-    for (let n = 0; n < 5; n += 1) await page.keyboard.press('ArrowDown');
+    // Opened by keys, it has the keyboard at its first line; past a folder made in it, it called something else and its
+    // folder moved on the disk.
+    for (let n = 0; n < 4; n += 1) await page.keyboard.press('ArrowDown');
     expect(`the arrows to reach the line, got ${await focused()}`, (await focused()) === 'menu:Move to…');
     await page.keyboard.press('ArrowRight');
     await beside().waitFor();

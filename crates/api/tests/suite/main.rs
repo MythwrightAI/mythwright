@@ -19,6 +19,7 @@ pub(crate) const PASSING: [&str; 3] = ["std/looked", "std/due", "std/resumed"];
 #[path = "."]
 mod abreast {
     mod approving;
+    mod asksplayed;
     mod climbed;
     mod contesting;
     mod cutoff;
@@ -27,7 +28,6 @@ mod abreast {
     mod goplayed;
     mod landing;
     mod ordering;
-    mod planplayed;
     mod pressing;
     mod rolling;
     mod rounded;
@@ -51,6 +51,7 @@ mod aftermath;
 mod agented;
 mod allowed;
 mod alone;
+mod analysed;
 mod anchored;
 mod answering;
 mod apart;
@@ -59,21 +60,30 @@ mod archived;
 mod around;
 mod asked;
 mod assigned;
+mod athand;
 mod authority;
 mod awaited;
 mod away;
+mod became;
 mod behaved;
 mod beyond;
+mod boardwindows;
 mod botdone;
+mod bots;
+mod builders;
 mod byhand;
 mod carded;
+mod cardsnamed;
 mod chained;
+mod checked;
 mod client;
 mod clocked;
+mod coderuns;
 mod columned;
 mod comings;
 mod commanded;
 mod commented;
+mod commits;
 mod compared;
 mod concluded;
 mod conflicted;
@@ -86,21 +96,35 @@ mod councils;
 mod cut;
 mod deploys;
 mod deputised;
+mod designagent;
+mod designlib;
+mod designpages;
+mod designsite;
+mod designtogether;
+mod designtopics;
 mod devices;
 mod differed;
 mod discussed;
 mod docsed;
 mod documented;
+mod doing;
+mod dropped;
+mod earlier;
 mod edited;
 mod either;
+mod elevated;
+mod elevating;
+mod emitted;
 mod environs;
+mod envmembers;
 mod envrules;
 mod experiments;
 mod extensions;
 mod external;
-mod featured;
 mod fetched;
 mod fieldsaid;
+mod fieldsbeside;
+mod filtered;
 mod finishing;
 mod flags;
 mod fleets;
@@ -115,10 +139,13 @@ mod gitpage;
 mod given;
 mod given_back;
 mod goahead;
+mod graphed;
 mod grouped;
 mod guarded;
 mod halfdone;
 mod held;
+mod histories;
+mod holding;
 mod hostscripts;
 mod icons;
 mod inbox;
@@ -128,17 +155,23 @@ mod kept;
 mod kept_agents;
 mod kept_door;
 mod keyed;
+mod keymap;
+mod kinded;
 mod labels;
 mod lanes;
 mod late;
+mod leads;
 mod letgo;
 mod library;
+mod limited;
 mod listening;
+mod livepages;
 mod loaded;
 mod looked;
 mod made;
 mod managed;
 mod marked;
+mod membered;
 mod merging;
 mod mirrored;
 mod mockups;
@@ -156,9 +189,14 @@ mod ownjudge;
 mod ownprompt;
 mod ownround;
 mod ownscript;
+mod ownstyle;
+mod ownviews;
 mod passed;
 mod passedwhole;
+mod pathed;
+mod permitted;
 mod pieces;
+mod pinnedtabs;
 mod pipelined;
 mod pipelines;
 mod planned;
@@ -174,6 +212,7 @@ mod pressed;
 mod prioritised;
 mod private;
 mod profiles;
+mod proposalraced;
 mod queued;
 mod quiet;
 mod ran;
@@ -192,6 +231,7 @@ mod renamed;
 mod repacked;
 mod replaced;
 mod replacing;
+mod replied;
 mod rerouted;
 mod rescanned;
 mod restarted;
@@ -199,13 +239,16 @@ mod restarting;
 mod retitled;
 mod reverted;
 mod reviewed;
+mod rewritten;
 mod rising;
 mod roles;
 mod rolledout;
 mod rounds;
 mod routed;
 mod rows;
+mod ruled;
 mod running;
+mod saved;
 mod scoped;
 mod scripted;
 mod searched;
@@ -216,6 +259,8 @@ mod sentback;
 mod settled;
 mod setups;
 mod several;
+mod shaped;
+mod shared;
 mod shells;
 mod shifted;
 mod shippedjs;
@@ -225,21 +270,29 @@ mod sidekept;
 mod signins;
 mod simulation;
 mod site;
+mod sittings;
 mod slotted;
 mod slowed;
 mod snapshots;
+mod sought;
+mod spaced;
 mod spaces;
 mod spent;
 mod spoken;
 mod staged;
+mod stamped;
 mod standin;
 mod steering;
 mod steps;
 mod stopped;
+mod stopping;
 mod stores;
+mod styled;
 mod tablemade;
 mod tagged;
 mod taken;
+mod talkedon;
+mod tasklists;
 mod tells;
 mod texted;
 mod texts;
@@ -249,12 +302,17 @@ mod threaded;
 mod tidied;
 mod timed;
 mod timedplayed;
+mod timeline;
+mod together;
 mod told;
 mod toldtabs;
+mod topiccovers;
+mod topicicons;
 mod topiclinks;
 mod topicpictures;
 mod topics;
 mod topicstatus;
+mod topicvisuals;
 mod trashed;
 mod twice;
 mod under;
@@ -350,7 +408,7 @@ pub const PATIENCE: Duration = Duration::from_secs(30);
 /// How long a node is given to answer a request before the test says it
 /// never did. A request may wait for what it asked for to be done (an
 /// apply that says `wait`), so this is longer than the wait for an event.
-const ANSWERED: Duration = Duration::from_secs(180);
+pub(crate) const ANSWERED: Duration = Duration::from_secs(180);
 
 /// `said` with the versions of the suite's own behaviours taken out
 /// (`keeper@44fe46a7cdd4d96b` read as `keeper`): what a test wrote as a
@@ -674,7 +732,12 @@ impl Rig {
         format!("{name}@{}", loaded["version"].as_str().unwrap_or_default())
     }
 
-    /// A request as it is sent, and its answer.
+    /// A request as it is sent, and its answer. Refused for want of
+    /// elevated access with the owner's session, it is asked again elevated
+    /// for that one request, by proving the rig's data folder as the
+    /// command line on this machine does (`x-elevate`): nothing of the
+    /// product is turned off for the suite. A test of the refusal asks
+    /// with [`Rig::unelevated`].
     async fn sent(
         &self,
         method: Method,
@@ -682,26 +745,13 @@ impl Rig {
         token: Option<&str>,
         body: Option<Value>,
     ) -> (StatusCode, Value) {
-        let mut request = self.client.request(method.clone(), format!("{}{path}", self.url));
-        if let Some(token) = token.filter(|token| !token.is_empty()) {
-            request = request.bearer_auth(token);
+        let answer = self.sent_with(method.clone(), path, token, body.clone(), None).await;
+        let owners = token.is_some_and(|token| token == self.token);
+        if answer.0 != StatusCode::FORBIDDEN || answer.1["error"]["kind"] != "elevate" || !owners {
+            return answer;
         }
-        if let Some(body) = body {
-            request = request.json(&body);
-        }
-        // A node that never answers is a test that says so and which
-        // request it was, not one that waits for ever and its gate with
-        // it: what a route still has to ask a journal that has shut at a
-        // place it was told is never done.
-        let answered = tokio::time::timeout(ANSWERED, async {
-            let response = request.send().await.unwrap();
-            let status = response.status();
-            (status, response.text().await.unwrap())
-        });
-        let Ok((status, text)) = answered.await else {
-            panic!("timed out waiting for: the node's answer to {method} {path}")
-        };
-        (status, serde_json::from_str(&text).unwrap_or(Value::String(text)))
+        let proof = self.elevation_proof().await;
+        self.sent_with(method, path, token, body, Some(proof)).await
     }
 
     pub async fn get(&self, path: &str) -> (StatusCode, Value) {

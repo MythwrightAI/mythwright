@@ -1,5 +1,8 @@
-// Browsing a project's files: folder by folder on its page, each file read
-// before it is changed, pictures shown, and what is not text said to be so.
+// Browsing a project's files: a tree on its page that unfolds in place as
+// the side panel's does, by the pointer and by the tree's keys, kept by
+// the tab, with no line that goes up (the head says where the tree is,
+// each folder above a way up); each file read before it is changed,
+// pictures shown, and what is not text said to be so.
 // And something new made there: a file and a folder, from the Repo page's
 // head and gear and from the side panel's Repo line and folders' lines,
 // each where it was pressed, a name refused before it is asked and one
@@ -24,7 +27,8 @@ import { saysWhere } from './where.ts';
 
 /** Turns the side panel to a view on the rail, unless it is showing already: Resources with what it has read unfolded, as everything there starts folded (`folded.mjs`). */
 async function side(page, name) {
-  const button = page.getByRole('button', { name, exact: true });
+  // The rail's: the Resources panel has lines called Channels and Settings too.
+  const button = page.locator('.rail').getByRole('button', { name, exact: true });
   if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
   if (name === 'Resources') await unfoldAll(page);
 }
@@ -41,7 +45,7 @@ const shop = join(out, 'files-shop');
 await mkdir(out, { recursive: true });
 for (const dir of [data, home, shop]) await rm(dir, { recursive: true, force: true });
 await mkdir(home, { recursive: true });
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
   cwd: repo,
   stdio: ['ignore', 'pipe', 'inherit'],
 });
@@ -111,42 +115,64 @@ try {
   await page.locator('.cm-content', { hasText: '"cards": 3' }).waitFor();
 
   // Its files are a page of their own, under the project: the folder as it
-  // is. It looks when it is first opened.
+  // is, a tree that unfolds in place as the side panel's does. It looks when it is first opened.
   await page.locator('.nav').getByText('Repo', { exact: true }).click();
   await page.getByRole('heading', { name: 'Shop repo', level: 1 }).waitFor();
   const files = page.locator('.files');
-  const names = () => files.locator('tbody tr td:first-child').allInnerTexts().then((all) => all.map((one) => one.replace(/^\S+\s+/, '').trim()));
+  const tree = files.locator('.repo-tree');
+  /** The names of the lines directly in a folder of the tree, the top where none is said. */
+  const names = (folder) => (folder ? tree.locator(`[data-path="${folder}"] > .tree > .repo-entry`) : tree.locator(':scope > .repo-entry')).locator(':scope > .repo-line .nav-item .truncate').allInnerTexts();
+  const line = (name) => tree.locator('.repo-line .nav-item', { has: page.getByText(name, { exact: true }) });
   await files.getByText('logo.png').waitFor({ timeout: 8000 }).catch(async (err) => {
     await page.screenshot({ path: `${out}/files-0-failed.png` });
     throw new Error(`${err.message}\nlisted: ${await files.innerText().catch(() => 'no listing')}`);
   });
   const top = await names();
   expect(`folders first and then files, by name, got ${top}`, top.join() === 'docs,src,blob.bin,data.json,logo.png,README.md');
-  expect('each file to say how large it is', (await files.locator('tr', { hasText: 'data.json' }).innerText()).includes('15 B'));
+  expect('each file to say how large it is', (await tree.locator('.repo-line', { hasText: 'data.json' }).innerText()).includes('15 B'));
+  expect('no line that goes up a folder: the head says where the tree is, each folder above it a way up', (await files.getByText('..', { exact: true }).count()) === 0);
   await page.screenshot({ path: `${out}/files-1-top.png` });
 
-  // A folder opens in place, with the way back and its own README under it.
-  await files.getByText('src', { exact: true }).click();
-  await files.getByText('main.rs').waitFor();
-  expect(`the folder's entries, got ${await names()}`, (await names()).join() === '..,main.rs,README.md');
-  expect('where it is to be said', (await files.locator('.crumbs').innerText()).replace(/\s+/g, ' ') === 'Shop / src');
-  // Its own README is under it, once that has been read and built.
-  await page.waitForFunction(() => document.querySelector('iframe.page-frame')?.getAttribute('srcdoc')?.includes('<h1>Source</h1>'));
-  // It is shown whole: as tall as it is, with nothing of its own to scroll,
-  // so that what scrolls is the page it is on. And nothing in it can run.
-  const whole = await page.locator('iframe.page-frame.whole').evaluate(async (frame) => {
-    for (let tries = 0; tries < 40 && frame.clientHeight < 60; tries += 1) await new Promise((soon) => setTimeout(soon, 50));
-    const inside = frame.contentDocument?.documentElement;
-    return { tall: frame.clientHeight, page: Math.ceil(inside?.getBoundingClientRect().height ?? -1), scrolls: frame.getAttribute('scrolling'), sandbox: frame.getAttribute('sandbox') };
-  });
-  expect(`the README to be as tall as its page, got ${JSON.stringify(whole)}`, whole.page > 0 && Math.abs(whole.tall - whole.page) <= 2 && whole.scrolls === 'no');
-  expect(`its frame to let nothing in it run, got ${whole.sandbox}`, whole.sandbox === 'allow-same-origin');
-  await page.screenshot({ path: `${out}/files-2-folder.png` });
+  // A folder unfolds in place, under its line, one step in: no new page, and the head still says the top.
+  const tabsBefore = await page.locator('.tabs .tab').count();
+  await line('src').click();
+  await tree.locator('[data-path="src/main.rs"]').waitFor();
+  expect(`the folder's entries under it, got ${await names('src')}`, (await names('src')).join() === 'main.rs,README.md');
+  expect('its toggle and its name to say it is unfolded', (await tree.getByRole('button', { name: 'Fold src', exact: true }).getAttribute('aria-expanded')) === 'true' && (await line('src').getAttribute('aria-expanded')) === 'true');
+  expect('where the tree is to be said as before', (await files.locator('.crumbs').innerText()).replace(/\s+/g, ' ') === 'Shop');
+  expect('no tab opened for a folder', (await page.locator('.tabs .tab').count()) === tabsBefore);
+  const indent = async (name) => (await line(name).boundingBox()).x;
+  expect('what is in a folder to stand a step in from it', (await indent('main.rs')) > (await indent('src')) + 6);
+  await page.screenshot({ path: `${out}/files-2-unfolded.png` });
+  // Its toggle folds it again, and unfolds it.
+  await tree.getByRole('button', { name: 'Fold src', exact: true }).click();
+  await tree.locator('[data-path="src/main.rs"]').waitFor({ state: 'detached' });
+  await tree.getByRole('button', { name: 'Unfold src', exact: true }).click();
+  await tree.locator('[data-path="src/main.rs"]').waitFor();
 
-  // A file is read before it is changed: coloured, numbered, and not editable.
-  await files.getByText('main.rs').click();
+  // By the keys of the side panel's tree: Left folds, Right unfolds, Down goes into it, Enter opens a file.
+  const focused = () => page.evaluate(() => (document.activeElement?.querySelector('.truncate')?.textContent ?? document.activeElement?.getAttribute('aria-label') ?? '').trim());
+  await line('src').focus();
+  expect('the tree to say how deep each line is', (await line('src').getAttribute('aria-level')) === '1' && (await line('main.rs').getAttribute('aria-level')) === '2');
+  await page.keyboard.press('ArrowLeft');
+  await tree.locator('[data-path="src/main.rs"]').waitFor({ state: 'detached' });
+  await page.keyboard.press('ArrowRight');
+  await tree.locator('[data-path="src/main.rs"]').waitFor();
+  await page.keyboard.press('ArrowDown');
+  expect(`Down to go into the folder, got "${await focused()}"`, (await focused()) === 'main.rs');
+  await page.keyboard.press('ArrowLeft');
+  expect(`Left on a file to go up to its folder, got "${await focused()}"`, (await focused()) === 'src');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowDown');
+  expect(`Down to go on, got "${await focused()}"`, (await focused()) === 'README.md');
+  await page.keyboard.press('ArrowUp');
+  expect(`Up to go back, got "${await focused()}"`, (await focused()) === 'main.rs');
+
+  // A file is read before it is changed: coloured, numbered, and not editable. Opened by Enter, in a tab of its own.
+  await page.keyboard.press('Enter');
   const text = page.locator('.cm-content');
   await text.waitFor();
+  await page.locator('.tab[aria-selected="true"]', { hasText: 'main.rs' }).waitFor();
   expect('it to open for reading', (await text.getAttribute('contenteditable')) === 'false');
   await page.waitForFunction(() => document.querySelectorAll('.cm-content .cm-line span').length > 3);
   expect('it to say how long it is', (await page.locator('.view-head').innerText()).includes('4 lines'));
@@ -166,10 +192,30 @@ try {
   await page.getByRole('tab', { name: 'View' }).click();
   await page.waitForFunction(() => document.querySelector('.cm-content')?.getAttribute('contenteditable') === 'false');
 
-  // Its path leads back: to its folder, and from there up.
+  // The Repo tab shown again is as it was left: src unfolded.
+  await page.locator('.tab', { hasText: 'Shop repo' }).click();
+  await tree.locator('[data-path="src/main.rs"]').waitFor();
+  await page.locator('.tab', { hasText: 'main.rs' }).click();
+  await text.waitFor();
+
+  // Its path leads back: to its folder, which the tree is then of, and from there up by the head.
   await page.locator('.view-head .crumbs').getByRole('button', { name: 'src' }).click();
-  await files.getByText('main.rs').waitFor();
-  await files.getByText('..').click();
+  // The tree is of the folder the path led to.
+  await page.waitForFunction(() => document.querySelector('.files .crumbs')?.textContent.replace(/\s+/g, ' ').trim() === 'Shop / src');
+  expect(`the tree to be of the folder, got ${await names()}`, (await names()).join() === 'main.rs,README.md');
+  // Its own README is under it, once that has been read and built.
+  await page.waitForFunction(() => document.querySelector('iframe.page-frame')?.getAttribute('srcdoc')?.includes('<h1>Source</h1>'));
+  // It is shown whole: as tall as it is, with nothing of its own to scroll,
+  // so that what scrolls is the page it is on. And nothing in it can run.
+  const whole = await page.locator('iframe.page-frame.whole').evaluate(async (frame) => {
+    for (let tries = 0; tries < 40 && frame.clientHeight < 60; tries += 1) await new Promise((soon) => setTimeout(soon, 50));
+    const inside = frame.contentDocument?.documentElement;
+    return { tall: frame.clientHeight, page: Math.ceil(inside?.getBoundingClientRect().height ?? -1), scrolls: frame.getAttribute('scrolling'), sandbox: frame.getAttribute('sandbox') };
+  });
+  expect(`the README to be as tall as its page, got ${JSON.stringify(whole)}`, whole.page > 0 && Math.abs(whole.tall - whole.page) <= 2 && whole.scrolls === 'no');
+  expect(`its frame to let nothing in it run, got ${whole.sandbox}`, whole.sandbox === 'allow-same-origin');
+  await page.screenshot({ path: `${out}/files-2-folder.png` });
+  await files.locator('.crumbs').getByRole('button', { name: 'Shop', exact: true }).click();
   await files.getByText('logo.png').waitFor();
 
   // Something added while the page is open is found when it is asked to look again.
@@ -179,16 +225,16 @@ try {
 
   // A picture is shown as the picture it is.
   await files.getByText('logo.png').click();
-  const picture = page.locator('.file-picture img');
+  const picture = page.locator('.picture-stage-picture');
   await picture.waitFor();
-  await page.waitForFunction(() => document.querySelector('.file-picture img')?.naturalWidth === 1);
+  await page.waitForFunction(() => document.querySelector('.picture-stage-picture')?.naturalWidth === 1);
   await page.screenshot({ path: `${out}/files-4-picture.png` });
 
-  // What is neither is said to be, and can be saved from here.
+  // What is neither is said to be, and can be downloaded from here.
   await page.locator('.tab', { hasText: 'Shop repo' }).click();
   await files.getByText('blob.bin').click();
   await page.getByText('This file is not text').waitFor();
-  expect('a way to save a copy of it', (await page.getByRole('link', { name: 'Save a copy of it' }).getAttribute('href')).includes('/raw?path=blob.bin'));
+  expect('a way to download it', (await page.getByRole('link', { name: 'Download' }).getAttribute('href')).includes('/raw?path=blob.bin'));
 
   // ---- something new made in the repo
   const dialog = page.getByRole('dialog');
@@ -316,7 +362,19 @@ try {
   await unfold(reader, 'Shop repo');
   const theirTree = reader.locator('nav.sidebar[aria-label="Resources"] [data-project="shop"]');
   await theirTree.getByText('notes', { exact: true }).waitFor();
-  expect('no menu on the Repo line or a folder\'s for them', (await theirTree.getByRole('button', { name: /^More for (Shop repo|notes|archive)$/ }).count()) === 0 && (await theirTree.getByRole('button', { name: 'More for Shop', exact: true }).count()) === 1);
+  // Every reader may hide a line from their own tree: the Repo line's menu (and a folder's, where it has one) offers
+  // them that alone, and nothing that makes a file or a folder.
+  const theirMenus = theirTree.getByRole('button', { name: /^More for (Shop repo|notes|archive)$/ });
+  expect('a menu on the Repo line for them too', (await theirTree.getByRole('button', { name: 'More for Shop repo', exact: true }).count()) === 1 && (await theirTree.getByRole('button', { name: 'More for Shop', exact: true }).count()) === 1);
+  for (let nth = 0; nth < (await theirMenus.count()); nth += 1) {
+    const which = await theirMenus.nth(nth).getAttribute('aria-label');
+    await theirMenus.nth(nth).click();
+    await menuOf(reader).waitFor();
+    const lines = (await menuOf(reader).getByRole('menuitem').allInnerTexts()).map((one) => one.trim());
+    expect(`${which} to offer them only to hide it from their tree, got ${JSON.stringify(lines)}`, JSON.stringify(lines) === JSON.stringify(["Hide from this project's tree"]));
+    await reader.keyboard.press('Escape');
+    await menuOf(reader).waitFor({ state: 'detached' });
+  }
   await theirTree.getByText('Repo', { exact: true }).click();
   await reader.getByRole('heading', { name: 'Shop repo', level: 1 }).waitFor();
   expect('no button to make anything in the head for them', (await reader.locator('.view-head').getByRole('button', { name: /^New / }).count()) === 0);

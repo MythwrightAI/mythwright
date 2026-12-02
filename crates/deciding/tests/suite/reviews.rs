@@ -26,6 +26,7 @@ fn card() -> Owed {
         held: false,
         role: "reviewer".into(),
         by: String::new(),
+        named: Vec::new(),
     }
 }
 
@@ -55,6 +56,11 @@ fn what_an_item_said_to_be_due_a_review_is_owed() {
             "with nobody to look and no role said",
             Owed { agents: 0, role: String::new(), ..card() },
             person("nobody in the fleet has the role that looks there"),
+        ),
+        (
+            "with reviewers of its own named, it is looked at though nobody has the role",
+            Owed { agents: 0, named: vec!["helper".into()], ..card() },
+            OwedCame::Review,
         ),
         (
             "with fewer than are to look, it waits for a person",
@@ -220,7 +226,8 @@ fn what_an_item_said_to_be_due_a_review_is_owed() {
 
 #[test]
 fn what_a_verdict_on_an_item_comes_to_and_what_is_said_of_it() {
-    use deciding::reviews::{VERDICT_WORDS, Verdict, VerdictCame, verdict};
+    use deciding::reviews::{VERDICT_WORDS, Verdict, VerdictCame};
+    let verdict = |asked: &Verdict| deciding::reviews::verdict(asked, &deciding::prompts::shipped);
     // A card in `review`, approved by one who looked alone; it goes on to
     // `done` with its work merged first, and is sent back to `doing`.
     let passed = || Verdict {

@@ -342,6 +342,12 @@ its section *What is not held yet* has the full list.
 - **The daemon does not encrypt** what the client and the command line
   send it: on an address other machines can reach, put it behind
   something that does.
+- **Whoever holds the machine holds the factory.** What can be done that
+  cannot be undone, or that hands power on, asks its owner to confirm
+  it's them first and is held only for a few minutes, and a key or an
+  agent never holds it; but whoever can read the data folder can read
+  everything in it, and a command a blueprint runs can too. Encrypting
+  what each person keeps private is for hosted teams, later.
 - **Permissions are set for the whole factory**, not per project.
 - **Nothing is promised yet about carrying data**, or blueprints you
   write, from one version to the next.
@@ -559,7 +565,7 @@ it. Here are the same steps as commands, with the daemon running:
 
 ```sh
 mw open                                      # the client, signed in: the first start made you its owner, so nobody registers
-mw package add claude                      # an agent that can do work: Claude Code, installed and signed in (or codex, kimi)
+mw package add claude                      # an agent that can do work: Claude Code, installed and signed in (or codex, kimi, cursor-agent, grok)
 mw project create shop                       # with a board, a fleet (the project's channel, an architect to talk to in it, and a worker) and a library of its docs
 mw board add shop "Write a README for the shop"
 mw board move shop-1 ready                   # the fleet takes the card when its turn comes, and gives it to the worker
@@ -579,8 +585,13 @@ documents, each one a blueprint started by whoever added the project.
 `board` also leaves out the fleet, which works a board), and `--bare` adds
 the project alone. Environments (`dev` and `prod`), feature flags and
 pipelines are off unless you ask for them (`--with environments`).
-Features, which are pieces of work bigger than a card, are turned on with
-`--with features` or from the gear at the right of the board's header. The
+A/B testing is turned on with `--with ab`, or from the gear at the
+right of the board's header. How long each card took needs nothing
+turned on: it is on every card, in its Stages tab, and every card's is
+on the board's Analytics (`mw board activity <project> --times`). Work
+bigger than a card is a card others are part of: each card has a kind of
+the board's own (Feature, Task, Bug and Issue to begin with) and may be
+part of another card (`mw help kinds`). The
 factory makes a folder for each project unless the factory's owner names
 one (`--path`, or **Folder** in the dialog).
 

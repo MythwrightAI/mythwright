@@ -37,9 +37,16 @@ export function sitsBeside(one: Sitting, all: Sitting[]): string | null {
   return first.name;
 }
 
-/** The tables that sit beside the one called `name`, by name. */
+/**
+ * The models of a project's settings that are tables (`typed::models`): such a table sits beside the project's board
+ * so as to be no line of its own under the project, and is no table of the board's either. It is reached as the
+ * setting it is (Visuals picked as a page is written: the palette, Search, the drawer's Visual, `mw settings`).
+ */
+export const SETTINGS: readonly string[] = ['page-visuals'];
+
+/** The tables that sit beside the one called `name`, by name: a project's setting none of them. */
 export function besideOf<T extends Sitting>(name: string, all: T[]): T[] {
-  return all.filter((one) => sitsBeside(one, all) === name).sort((a, b) => a.name.localeCompare(b.name));
+  return all.filter((one) => sitsBeside(one, all) === name && !SETTINGS.includes(one.model ?? '')).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /** A table that sits beside another, with its rows; `null` until they have been read. */

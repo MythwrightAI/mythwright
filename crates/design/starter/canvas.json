@@ -1,0 +1,9 @@
+{
+  "pages": [
+    {
+      "id": "screens",
+      "name": "Screens",
+      "frames": [{ "screen": "sign-in", "x": 0, "y": 0 }]
+    }
+  ]
+}

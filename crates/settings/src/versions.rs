@@ -48,6 +48,12 @@ pub fn between(before: &Rows, after: &Rows) -> Vec<String> {
             after.columns.clone().unwrap_or_default().join(", ")
         ));
     }
+    if before.channel != after.channel {
+        said.push(match &after.channel {
+            Some(channel) => format!("made the fleet report in #{channel}"),
+            None => "made the fleet report in the project's own channel".to_string(),
+        });
+    }
     for ((table, called), cells) in &now {
         match was.get(&(table.clone(), called.clone())) {
             None => said.push(format!("added `{called}` to `{table}`")),

@@ -16,6 +16,7 @@ test = false
 doctest = false
 
 [dependencies]
+jiff = { workspace = true }
 journal = { workspace = true }
 kernel = { workspace = true }
 rusqlite = { workspace = true }

@@ -10,7 +10,28 @@ use crate::http::ApiResult;
 use crate::state::{App, Auth};
 
 pub fn routes() -> Router<App> {
-    Router::new().route("/system/speaker/history", get(history)).route("/system/speaker/holds", put(hold))
+    Router::new()
+        .route("/system/speaker/history", get(history))
+        .route("/system/speaker/holds", put(hold))
+        .route("/bots", get(bots))
+}
+
+/// Every bot of a channel whoever asks reads (`talk::bots`), the
+/// factory's own first; with what runs each for whoever reads what is applied.
+async fn bots(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
+    let (channels, name) = (app.studio.channels.readable(&who).await?, app.studio.channels.speaker.name());
+    let read = who.can("blueprints:read");
+    let instances = if read { Some(talk::bots::instances(&app.engine).await?) } else { None };
+    let listed = talk::bots::listed(&channels, instances.as_deref(), &name).into_iter().map(|bot| {
+        let mut said = bot.said(read);
+        said["instance"] = json!(bot.instance.map(|one| app.engine.shown_one(one)));
+        said
+    });
+    let actor = talk::channels::bot_actor(&name);
+    let within = channels.iter().filter(|one| one.members.iter().any(|member| member.actor == actor)).count();
+    let speaker =
+        json!({ "name": name, "actor": actor, "usual": talk::speaker::DEFAULT, "channels": within });
+    Ok(Json(json!({ "speaker": speaker, "bots": listed.collect::<Vec<_>>() })))
 }
 
 #[derive(Deserialize)]

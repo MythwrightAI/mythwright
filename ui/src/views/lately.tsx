@@ -38,6 +38,7 @@ import { Section } from './navtree.tsx';
 import { SECTIONS } from '../folds.ts';
 import { Sought } from './panelseek.tsx';
 import { ofKept, shows } from '../panelsought.ts';
+import { RowActs } from './rowacts.tsx';
 
 /**
  * One thing kept to hand: pressed, it shows its tab; its menu pins it or
@@ -64,7 +65,9 @@ function Kept({ line, recent }: { line: Line; recent?: boolean }) {
           <span class="truncate">{title}</span>
           {whose && <span class="lately-whose">{whose}</span>}
         </button>
-        <More label={`More for ${whose ? `${title} of ${whose}` : title}`} items={items} />
+        <RowActs>
+          <More label={`More for ${whose ? `${title} of ${whose}` : title}`} items={items} />
+        </RowActs>
       </div>
     </div>
   );

@@ -4,9 +4,10 @@ This file covers how the client draws a project's tables: the table page and dra
 sit beside another, tables not written by hand, column groups, scope-list cells, order and band
 views, windowed reading of large tables and live updates, column icons, column heads and their
 menus, column widths, columns people add, comments on records and documents, comment counts, and
-how what somebody may ask of the factory is shown. Read it before changing anything under
-`ui/src/views/records.tsx`, `laid.tsx`, `windowed.tsx`, `headmenu.tsx`, `shaping.tsx` or the
-document comment panel. General client rules are in `client.md`; the side panel and page head in
+how what somebody may ask of the factory is shown, and a board's own search, filter and sort.
+Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `windowed.tsx`,
+`headmenu.tsx`, `shaping.tsx`, `viewfind.tsx`, `viewtune.tsx`, `filtermenu.tsx`, `sortmenu.tsx`,
+`drafted.tsx` or the document comment panel. General client rules are in `client.md`; the side panel and page head in
 `client-panels.md`.
 
 ## A table in the client
@@ -16,8 +17,8 @@ document comment panel. General client rules are in `client.md`; the side panel 
   to.
 - It is drawn the same in the drawer (`aside`, `openAside`). A table that sits beside another is
   opened there from that one's page, and one row of any table is opened into its form from
-  wherever it is named (`openRow`). The drawer has no gear, so the table's head there has
-  buttons for what a tab's page has as gear lines (Its tables, Layout).
+  wherever it is named (`openRow`). The drawer has no Tools panel, so the table's head there has
+  buttons for what a tab's page has in its panel (Its tables, Layout).
 - In the drawer, Escape is first for what is open inside the table (a cell being edited, what a
   head button opened, a column's menu, the icon panel) wherever the caret is, and closes the
   drawer only when nothing is open. The table takes that Escape before the frame (`opens`, at
@@ -27,6 +28,55 @@ document comment panel. General client rules are in `client.md`; the side panel 
 - The views of a table that is not a board are one thing (`ui/src/views/laid.tsx`): a page
   supplies its own look (a library's list, mockups' gallery) and is given the view tabs, saving
   and other layouts. A new page of a table uses it, never a second switcher.
+- **A view's tab has a menu** (`ViewsHead` in `views/laid.tsx`, over `ui/src/viewmenu.ts` with
+  cases), opened by the right button, by Shift+F10 or the menu key on a tab that has the keyboard,
+  and by a finger resting on it (`LONG_PRESS`): Rename (the name written in the tab itself, Enter or
+  leaving the field keeps it, Escape leaves it; refused, unchanged, where another view is called
+  that), Duplicate (a copy, `copyName`, laid out and held as the view is, and looked at, the
+  reader's own), Share with everyone (of one's own private view), Copy link (`viewLink`: the table's
+  page at that view), Settings (the Tools panel at its Layout tab where the page has that panel,
+  `onTool` of `ViewsHead`; the layout popover in the drawer) and Remove, not offered for the table's last view,
+  and at its foot who sees the view. The view it is opened on is looked at first, since each line acts on
+  the view looked at, as the layout panel does. Its lines are the side panel's row menu (`offer`),
+  whose keys are listened for as it is drawn and let go of as it goes (a layout effect), so that an
+  Escape pressed at once is its own and the next is what its line opened.
+  `viewmenu.mjs` checks it.
+
+## Views are private or shared, and a change is yours until saved
+
+- **A view is shared or private** (`visibility`, with its `owner`; `typed::whose`). Shared is
+  everybody who may read the table: every view a blueprint declares, every view from before (a step
+  of the studio's tables made each shared) and one its owner shared. Private is its owner alone: the
+  factory's other people never see it, its name included, and no agent does (`Collection::seen_by`,
+  asked by every route that hands a table out, `api::routes::views::seen`). A view somebody makes
+  (Add a view, Duplicate) is private and has a lock in its tab (`ViewTabs`); **Share with everyone**
+  in its menu shares it, for whoever may change the table. Names are the table's: one only somebody
+  else's private view has is made free (`Mine 2`), never refused, which would say the other is there.
+  Saving, sharing and removing a view take what saving one always took.
+- **A change to a shared view is the reader's own until saved** (`ui/src/drafts.ts`, with cases; the
+  daemon keeps it with their account, `people::drafted`, so it follows them to every browser). Its
+  filter, sort, columns, layout and lanes, from the layout panel, the column menu, the view row's
+  Filter and Sort, a column's own lane, anywhere: each change goes through `sendChange` in
+  `views/drafted.tsx`, into the draft for a shared view (none where it comes back to the view as
+  saved by what it means, `sameAs`: a table laid out as a board again goes by the choice it went by,
+  since a table, a list and a gallery keep `by`, `goes`) and saved for one's own private view, a new view or a
+  rename. A table is handed
+  out with the reader's drafts beside its views (`drafts`), drawn in their place (`asDrafted`), and
+  a window of rows is read as the reader has the view (`windowed::Asked::drafted`).
+- **A bar says so** (`DraftBar`): "Only you see these changes", with **Reset** for anybody and **Save
+  for everyone** for whoever may change the table (`mayChoose`), which writes the view as any save
+  does. Somebody who only reads the table keeps their own changes from the layout panel and the view
+  row, with no Save; the column menu's view lines stay with whoever may save a view.
+  It stands at the right end of the view's row of tools (`end` of `TuneRow`), its words over its
+  buttons, drawn over the row's own room so that the chips and the table under it never move as it
+  comes and goes; where the row has no room for it beside its own (the Tools panel open, a phone) it
+  measures so and is a line of its own under the row (`view-drafted-under`). A filter's chips coming
+  under the row move the table, which is what the reader asked for.
+- The view menu says once, at its foot, who sees the view (`whoSees`), and that private is private
+  from the factory's other people, not from whoever runs the machine.
+- One model: the board's filter and sort are a draft like any other (`board.chosen`, kept by the tab,
+  is gone). `drafted.kept` (heard by its owner alone) has every page read the tables again.
+  `privateviews.mjs` checks it.
 
 ## Tables that sit beside another
 
@@ -40,9 +90,10 @@ document comment panel. General client rules are in `client.md`; the side panel 
   exists and following it does not loop; what a row is about: its field, else the row's name).
   Drawing: `views/sits.tsx`.
 - Such a table is not listed in the side panel (`tablesOf` in the store). The page it sits
-  beside lists it under Its tables with its row count, as gear lines (`TableActs`, `besideLines`
-  in `ui/src/gear.ts`) or, in the drawer, a `Beside` button (`ViewsHead`), and opens it in the
-  drawer, from where it can become a tab.
+  beside lists it under Its tables with its row count, as lines of the Details of its Tools panel
+  (`TableDetails`, `besideLines` in `ui/src/gear.ts`), of the gear of a gallery of mockups, or, in
+  the drawer, a `Beside` button (`ViewsHead`), and opens it in the drawer, from where it can become
+  a tab.
 - Where that page lays records out in columns, a column's head shows its name and count, with
   one small mark where any row is about the column (`ColumnSetUp` in `views/columnset.tsx`, over
   `setUpOf` in `ui/src/columnset.ts`, on the board and in `ColumnsLayout` of `views/laid.tsx`),
@@ -57,6 +108,28 @@ document comment panel. General client rules are in `client.md`; the side panel 
   opens its form. At the menu's foot is a line to add one row of each listed table about the
   column, for whoever may write records and holds what the table takes (`ColumnAsked`, drawn
   once in the frame).
+- **A board's columns have one button each, always there** (`ColumnMenu` in
+  `views/columnmenu.tsx`, in place of the mark there), opening one menu: **Rules**, what the
+  daemon says the bot does with the column's cards (`GET /api/board/{project}/rules`, read
+  once and again after a card, an agent's turn or a fleet row changes, `useRules`; each a
+  sentence beside the bot's face, with Pause or Resume and Change this rule for whoever may
+  write the stages, each naming the row, and Add a rule for the column), what a rule that
+  brings cards to the column says, and the other tables' rows about it as above, each table
+  with its line to add one for the column; **Filter** (label, kind,
+  assignee, part of, each a menu of its own of switches, and words), and **Sort** (as placed,
+  newest, priority, due). Filter and sort are the column's `lane`, kept with the board's view
+  (`lanes` of the view, `ui/src/lanes.ts`, `typed::views::Lane`), saved as any change to the
+  view is. The button has the dot while a rule of the column is paused, something beside the
+  board holds its cards until pressed, or the column is held to some (`marked` in
+  `ui/src/rules.ts`); the count then says `3 of 12`, with a press that shows them all; under the
+  name and the count, on a line of its own, is what the rules say of it (`head`): a few
+  words, and only where it tells something (`1 worker free`, `All 2 workers busy`, `Paused`; not
+  how many wait in the column it takes from, which that column says; nothing while nothing is at
+  work or waiting; worded by
+  `deciding::rules::said`, with its cases in the `deciding` suite). It opens on a press, the menu key or Shift+F10, and a long press, as a view's tab
+  does (`opensMenu`, `LONG_PRESS`). The client words none of the rules itself. The same filters
+  and orders for every column at once are the view's Filter and Sort under its tabs (*A board's
+  search, filter and sort*), on top of which a column's lane applies.
 - The client knows no stage, agent or segment for this and reads no table by name: something new
   that goes with a table declares `beside`. One exception: a fleet declared by an older version
   declares neither word, so Send back finds the rows that say where a card goes by what sits
@@ -77,16 +150,42 @@ document comment panel. General client rules are in `client.md`; the side panel 
   table's cell, a record's form, a card's form and a document's properties. The `Select` takes
   in options that come while it is open (`offeredNow` in `ui/src/pills.ts`), so a record written
   meanwhile is offered without the field being opened again.
+- A card's form calls the board's own relations to its cards what people call them, unless
+  somebody called the column something else: `after` is **Waits on** and `fixes` is **Fixes**, each
+  with a line under it saying what it does (`ui/src/cardfields.ts`, `says` of `FieldInput`); `kind` is
+  **Kind** and `part_of` **Part of**, held first among what the board keeps (`inFormOrder`); and
+  the picker says a card is found by typing part of its title. The card's own review fields,
+  left empty, say as their placeholder what applies and where that comes from, read once with
+  the line under the form that says the card's review (`useReview`). `waitson.mjs` checks it.
 - What it names is opened from where it is named (`openNamed`): a document as its file, a card on
-  its board, any other row in its table's form. In a record's form and among a document's
-  properties each is a link (`RelationLinks`); in a table, a relation's cell has **Open** at its
-  end while the cell is pointed at (`grid-open-named`), as a title's does for its row.
-- A document's properties are at the top of its page in **Write** (`views/docprops.tsx`): the
-  fields its library declares beyond `title`, `body` and `path`, as Notion shows a page's. A
-  relation is changed there through the record (`PATCH /api/records/<id>`), so the daemon writes
-  it into the file's settings block and the page reads the file again; one is a press, several
-  are written as the picker is left. Nothing is changed while the page has unsaved changes,
-  which the file would be written under. Other fields are said as their cells say them.
+  its board, any other row in its table's form. In a record's form (a row's page, a card's) it is
+  shown once, as the picker's tags: a tag's name is a button (`tag-open`, `opens` of `Select`)
+  that, pressed or given Enter or Space, opens the one menu (`rowmenu.tsx`) with **Go to card**
+  for a board's card and else **Go to** what the table calls one of its rows (`goneToAs`, by
+  `rowWords`); its × still removes it, and a press in that menu is a press in the drawer for its way
+  back (`pressedAt`). Among a document's properties each is a link (`RelationLinks`); in a
+  table, a relation's cell is a link too: its
+  words underlined (`cell-linked`) open what they name, and a boxed arrow at its end while the
+  cell is pointed at (`grid-open-named`) says the press goes elsewhere, never the row's own Open.
+- A document's properties are at the top of its page in **Write** (`views/docprops.tsx`, decided
+  in `ui/src/docprops.ts` with cases): the fields its library declares beyond `title`, `body` and
+  `path`, each a row of its name and its value as Notion shows a page's, an empty one saying
+  **Empty** in the faint tone. Pressing a value changes it in place: a flag is a switch, any other
+  field the cell's own editor (`Editing`), a list offered every value the library's documents hold
+  there (`offeredFor`) with new ones typed in. A relation is chosen as everywhere; one is a press,
+  several are written as the picker is left. Every change goes through the record (`PATCH
+  /api/records/<id>`), and the daemon keeps it where the library keeps the field: beside the file
+  (`fields_kept: beside`, `studio::alongside`), in the file's block where it says it, or, for
+  `public`, as the file's first line `<!-- public -->` (`pages::document::marking`, nothing else
+  of the file written); the page reads the file again where it changed. Nothing is changed while
+  the page has unsaved changes, nor by a reader without `records:write` and what the library
+  takes (`closedWhy`), each saying why on hover. The head's comments and block are set aside from
+  what is written in blocks (`splitHead`), so the mark is never shown as words.
+- A list view, the library's own folder list among them, can be gathered like a table (`group`,
+  `goes`): a band for each thing a field names, a record that names several in each (`Bands`).
+  Its layout panel offers what two rows in hand share (a library's tags, `groupable` with the
+  rows); the library's page lists each band's documents by folder, and held to some tags
+  (`only`) lists only the documents, none of the other files.
 - A row is opened into the rows of the tables that name it (`within.tsx`), and the side panel
   draws tables that name one another as one tree (`client-panels.md`, *Tables that name one
   another*). Neither is declared: a relation is all there is. `records.mjs`, `nested.mjs` and
@@ -165,9 +264,11 @@ document comment panel. General client rules are in `client.md`; the side panel 
   and any table (`laid.tsx`); neither knows a card.
 - A record is done at the last option of its choice and begun anywhere past the first. The head
   of "can be begun" counts those at the first option and says where the rest are.
-- A card's `part_of` is text (a reference field would be refused because the board is made
-  before any feature table). A band is named by the record of that id where the reader may read
-  one (`useCalled`), else by the text.
+- A card's `part_of` names another card of its board (a `record` of `board`), and its `kind` a row of
+  the board's `kinds`. A band is named by what the record of that id is called (`bandCalled`, the
+  board's own rows in `named`); a view is offered to be gathered by a relation to its own table
+  where two records share a value of it (`groupable`), and held to any relation a record fills
+  (a filter), each said by what it names (`calledIn` in `views/layouts.tsx`).
 - What is folded (a band, the done column) is the reader's, kept in the browser. Where no record
   says anything in the grouping field, no band is drawn.
 - Where everything not done can be begun there is one step, and its cards flow in rows across
@@ -177,23 +278,189 @@ document comment panel. General client rules are in `client.md`; the side panel 
 - A view may be grouped by a field holding several values (a card's labels): the record appears
   in each value's band, drawn once per band but one record, so moving it in one band moves it in
   all.
-- A view of any kind may be held to some records (`only`: for each field, the values a record
-  must hold one of). The page shows those (`shown` in `ui/src/ordered.ts`), says so in the
-  view's head with a count and one press to show all (`views/held.tsx`), and counts what is
-  shown. The order is still worked out over all records, so one waiting on a hidden record names
-  it. It is saved with the view, so a board held to a label is a tab of its own. Only fields
-  where two records share a value are offered.
+- A view of any kind may be filtered (*A view's filter and sort*, below). The page shows what
+  the filter keeps (`filtered` in `ui/src/filtering.ts`) and counts it under the chips (`3 of 12
+  rows`). The order is still worked out over all records, so one waiting on a hidden record names
+  it. It is saved with the view, so a board filtered to a label is a tab of its own.
 - Something new a view can do is a key of `View` and a line of `goes` in `ui/src/table.ts` (what
   carries over when the layout changes). The board's page is at its line limit; what it draws
   comes from separate files.
+
+## A view's filter and sort
+
+- **A view's search, Filter and Sort sit in a row of their own under its tabs, on the left**, as
+  Notion has a view's tools (`TuneRow` in `views/viewtune.tsx` after the search of
+  `views/viewfind.tsx`). On a board Add card stays at the right of the row of tabs, and the page's
+  own buttons (Analytics, Follow, the icons) above them. They act on the view showing alone, in
+  every way it is laid out (board, table, list, gallery, order, calendar, study). Every table page
+  with view tabs has the same row (`ViewsHead` in `views/laid.tsx`): a project's table, a library,
+  mockups; in the drawer too.
+- **Filter** drops a panel down under it (`Dropdown` in `views/dropdown.tsx`: over the page from
+  the frame, under the button or over it where there is no room, kept inside the window, a dialog
+  that takes the keyboard, keeps Tab inside itself and is put away by Escape or a press outside,
+  the keyboard back on the button). It lists every column, those every row has among them, narrowed
+  by what is typed, gone through by the arrows, chosen by Enter (`ColumnPick` in
+  `views/filtermenu.tsx`). One chosen is a new condition, opened at once in its editor
+  (`FilterEditor`): the column, what it is to be (a `select` of what its kind offers) and what it
+  is given: words or a number (sent a moment after the last key, and at once on Enter or leaving
+  the box), a day (Today, Yesterday, Tomorrow, Past week, Past month, This week, This month, Next
+  week, or an exact date), the things the column holds as switches (narrowed by typing where
+  there are many; `me` first for somebody), or how far back (a time every row has), and Remove.
+- **Each condition in force is a chip** under the row (`Due: is on or before Today`, `Label: ui,
+  ops`); pressed, it opens its editor under it; its × removes it; `Add filter` at the end adds
+  another. All of them hold at once (Notion's "and"). No "or" groups: a group of conditions any of
+  which holds would make the daemon's plan of a window (which reads by an index a column held to
+  some things) a different thing, for a case the chips do not yet need.
+- **Sort** drops down what the view is sorted by, one column after another (`SortEditor` in
+  `views/sortmenu.tsx`): each line a column, its way (Ascending, Descending) and a ×; `Add a sort`
+  adds the next column not used; `Delete sort` takes all of them away. A line is carried by its
+  handle (pointer events, so a finger too) or moved by the up and down arrows on the handle,
+  which keeps the keyboard. With nothing sorted, Sort first lists the columns to choose one from.
+  One chip says all of it (`Points ↓`, `2 sorts`), as Notion's does, and opens the same panel.
+- **The editors are drawn by whatever holds the view's filter and sort**: the dropdowns here, and
+  a line of a panel later (the Tools panel as a list of View settings) draws the same components
+  with the same props (`fields`, `rows`, `say`, the conditions or sorts, and what changes them):
+  nothing of the filter is kept in them but what is being typed.
+- **What is chosen is a change to the view**: the reader's draft of a view everybody sees, kept
+  with their account (*Views are private or shared*), until Save for everyone in the bar
+  (`DraftBar`) keeps it with the view, or Reset goes back; saved at once for one's own private
+  view. What is chosen stands in the chips and the editors at once, until the view comes back saying it
+  (`own` of `useTune`), so a second change made before the first is saved is made on the first; a check
+  waits for the rows, not the chip. The words of the search are no part of a view and stay in the browser
+  (`ui/src/viewtools.ts`), kept by the page's tab and the view (`<project>.<table>.<view>`).
+- **The filter is kept as conditions**, the view's `filter`: `[{ field, is, value }]`
+  (`typed::views::View`, `windowed::window::filter::Condition`). What each kind of column offers,
+  in its order (the first is what a new filter starts with), and the words a day may be said by
+  are one table, `ui/src/filtering.json`, which the daemon reads too: changing what is offered is
+  a change of that table. What each condition means is code twice, `windowed::window::filter` and
+  `ui/src/filtering.ts`, held to the same cases (`ui/src/filtercases.json`, read by the windowed
+  suite's `filtered.rs`, in memory and as the statement, and by `filtering.test.ts`). A condition
+  given nothing to go by holds nothing back.
+- **A day said by a word is worked out for whoever reads, when they read**: the days it comes to
+  in the zone their account's clock says (`worn` of `clock.ts`), sent with each reading of a window
+  (`zone`); a saved view held to `today` shows today's rows tomorrow. A date field is compared as
+  the day it says; a time every row has (`created`, `edited`) from the moment the day begins
+  there.
+- **A view saved before a filter could say more** says `only` (for each field, the things a record
+  must hold one of; for a time how far back). It is read as the conditions it comes to
+  (`View::conditions`, `fromOnly` in `ui/src/viewfilter.ts`: `any` of the things, `since` the
+  widest reach), shows the same rows, and is written as `filter` the next time it is changed
+  (`goes` writes `only: null`). A blueprint may still declare `only`, or `filter`. A board's `sort`
+  from before (`newest`, `priority`, `due`) reads as the columns it comes to (`created` down,
+  `priority`, `due`), and is written as `sorts`; where a board's sorts come to one of those, its
+  long columns are still read a window at a time in that order (`orderOf`), and otherwise the board
+  is read whole and sorted here.
+- **The column menu's Filter** puts the menu away and asks the view's Filter for a condition of
+  its column (`askFilter`), opened at once under Filter; one there already is opened. Its Sort
+  ascending and Sort descending sort the view by that column alone (`sortedBy` in
+  `ui/src/columns.ts`), as Notion's do; pressed again, as the rows were added. The palette's Filter
+  this view and Sort this view press the buttons of the view in front (`view.filter`, `view.sort`).
+- **A column's own lane applies on top** on a board: its filter holds the view's cards to fewer,
+  and its order stands over the view's. A lane that says no order follows the view's (`laneCards`'
+  `whole`; nothing, where the view's sorts come to no order of a lane, and the cards come in the
+  view's order); `withLane` keeps a lane's order only where it differs from the view's.
+- **The search**: a magnifier opens a box; what is typed narrows the cards to those with every word
+  (in any case) in their id, title, details, labels or whom they are given to, by name or as written
+  (`soughtIn`, over `matching.ts`). Each column's count then says `n of m` (`ColumnCount`, `sought`),
+  the page head says how many of all, and the words are marked on the cards' faces (`Marked`,
+  `marks`). A band folded by the reader and an order's folded Done are shown while words are typed
+  (`opened` of `Bands` and `OrderLayout`); a band with nothing found is not drawn. Ctrl+F goes to the
+  box where nothing is being typed into and the board is in the pane that has the keyboard
+  (`asksToFind`); the box takes the keyboard as it is drawn (a layout effect), so a check types at
+  once. Escape in the box is the box's alone: it clears it and puts it away, the drawer staying.
+- **Search and filter find cards that were not read.** A board laid out in columns has only each
+  column's first window in hand (`longcolumns.ts`); words typed in its search, a filter, sorts that
+  come to no lane's order, a column's own filter or bands read the board whole once from the
+  daemon, and the page narrows what it has then as it always did.
+- `viewfilter.mjs` checks the dropdowns, chips, each kind's conditions, sorts, Save for everyone
+  and a reload; `boardsearch.mjs` the board's search; `boardspeed.mjs` finds a card of Done that was
+  never read; `viewtools.mjs` checks where the row stands and that each view keeps its own search
+  and changes.
+
+## The Tools panel beside a table
+
+- **A table's, a library's and a board's page have a Tools panel beside them**, of the kind a
+  channel and a document's comments have: `TableTools` in `ui/src/views/tabletools.tsx`, over
+  `ui/src/tabletools.ts` with cases. It is opened by the button at the end of the head's row (`tool`
+  of `TableActs`, handed to `PageActs`; those pages have no gear), at Layout by a view tab's
+  Settings (`onTool` of `ViewsHead`), and at Details by the palette's `tools.details`. Such a page's
+  head has no Layout button (the owner, 2026-12-01): the layout is the panel's Layout tab; a table
+  in the drawer, which has no panel, keeps the button and its popover. Where the page sets more
+  than its layout (a board's card types, `settings` of `LayoutPanel`), the first tab is called
+  Settings, and its Settings are that tab alone.
+- Its tabs, in one order: Layout (or Settings), Chart where the page hands one, and **Details**
+  last (a view's filter and sort drop down under their buttons instead; a tab kept from before as
+  Filter or Sort is Layout): what the head's gear held (`TableDetails` in `views/tabledetails.tsx`, *The
+  right of a page's head* in client-panels.md). Last, because the others are how the view is looked
+  at, which is what the panel is opened for, and Details are the thing itself (a topic's drawer,
+  which is only about the thing, has Details first). Its close button is the double arrow the drawer's has,
+  pointing the way it goes (`signs.foldRight`), still called Close the tools panel.
+- **It stands from the top of the page's area, as tall as the view**, and takes room beside the
+  whole page, its head too (`TableWith` wraps the page's `.split`: `.table-with` holds `.table-main`,
+  which holds the page, and the panel; what the page draws of its records is its `.table-body`
+  under the head). The head narrows beside it and wraps there (`.table-main > .split` is held to its
+  column), the row of tabs over the page is as it was, and the table stays in sight so that a change
+  is seen as it is made. It slides like the Tools panel (`useSlid` with `TABLE_SLIDES`, `drawer.css`), reports rest
+  (`.table-tools[data-rest]`), is widened by its edge (its width `besideWidth` in
+  `views/besidewidth.ts`, which the document's panel uses too), and on a phone lies over the page
+  as the drawer does, with the way back at its head.
+- Whether it is open and which tab shows are the page's tab's, kept in the browser by the tab's
+  key (`toolsKept`, `client.tabletools`), so they hold over the page being read again; closing the
+  tab lets them go (`keepTools(key, null)` beside `keepSought`). Not in the drawer: a table there
+  has no room beside it, and no button.
+- **Its tabs reuse the page's own controls**: Layout is `LayoutPanel` drawn without a frame
+  (`inPanel`), whatever the popover holds. Chart is offered only where the page
+  hands one (`chart` of `TableTools`, `useTableTools(true)`): a project's table's page does
+  (`RowsChart` in `views/rowschart.tsx`), not a board or a library.
+- **Its Chart tab draws the rows the view shows** as a written table's chart is drawn
+  (`ChartView`, `charts.ts`, *Kinds of block in somebody's words* in `client.md`), held as the view
+  filters them and in its sorts, each column it shows a column of the chart
+  (`rowcharts.ts`, with cases): a number a number, a date its day, a choice's values each a place
+  in the order its table declares them, even one nobody chose; a field naming records is left out.
+  A table with a choice is first drawn as a bar per choice counting its rows. It is drawn from
+  the rows in hand, so only of a table of `WHOLE` rows or fewer, and again as they are read
+  again. What the reader chose is kept in their browser by the table and its view.
+- What the view is sorted by orders every layout of rows in hand (`Laid`), not a table alone; an
+  order goes by what comes before what.
+- `tabletools.mjs` checks it: the tabs, the panel from the top by its boxes on a table, a list, a
+  board and a library, each kind's Details, the command, and a phone.
+
+## A table studied as flashcards
+
+- A view of any table but the board may be laid out as **Study** (`study`, beside table, list,
+  gallery and calendar; `views/study.tsx`, over `ui/src/study.ts` with its cases). It asks the
+  rows the view holds that are due, one at a time: due where its due day is today or before in
+  the reader's zone, or where it says none (a new card); those with a day first by their day,
+  then the new ones in the table's order, as `mw study` asks them. A row is asked by what it is
+  called, large; Show answer (Space) draws the answer as Markdown (`Prose`); Again, Hard, Good,
+  Easy (1 to 4) write the grade into the row and move on; its head counts `12 due · 3 done`;
+  with none left it says `Nothing due. Next on 5 Dec.` The keys are listened for once and go by
+  the study as it is drawn now (a ref): a listener put back after each drawing answered a key
+  pressed before its effect ran with the study as it was before (no answer shown), which the
+  check met.
+- What answers a row is the view's `by` (a text or document of the table, chosen under Answer in
+  its layout panel; `answerOf`: else `answer`, else `body`). Which fields are its due day and
+  grade, and the four words of a grade, are what the schedule applied to the table says
+  (`std/spaced`'s params, read once from the project's instances and again as what runs there
+  comes and goes, `studiedBy`), else `due`, `grade` and again, hard, good, easy.
+- It knows nothing of when a row is next due: the schedule hears the grade and writes the day.
+  With none applied it says so and offers **Apply the schedule** (for whoever holds
+  `blueprints:run`), which applies `std/spaced` to the table under `spaced-<table>` with the
+  reader's zone; grading still writes the grade. A row graded is asked no more in that study
+  whatever its day says.
+- What the view is filtered to is what it asks; its Filter is under its tabs, as any view's.
+- `study.mjs` checks it, at 1280 wide and on a phone, where the grades are two and two.
 
 ## Reading a table a window at a time
 
 - A table laid out as a table, on its page and in the drawer, is read a window at a time
   (`ui/src/window.ts`, plain functions with cases; `rowsread.ts` reads; `rowsapi.ts` the two
   routes; `views/windowed.tsx` draws it and holds `TableLayout`).
-- The daemon sorts by the reader's sort (`useSort`, sent with each reading and stored nowhere
-  else), applies the view's hold, groups and counts (`rows/counted`: head and foot counts, band
+- Its keys are the WAI-ARIA grid's (`gridkeys.ts`): Tab stops once at the scroller, the cells
+  are tabbed past (`tabIndex` -1) and gone through by the arrows and h, j, k, l, a move past the
+  rows drawn scrolls the next in and goes to it as it is drawn. *Keys everywhere* in `client.md`.
+- The daemon sorts by the view's sorts as the reader has it (sent with each reading as `sort`,
+  `due,-points`, and the reader's `zone` beside it), applies the view's filter, groups and counts (`rows/counted`: head and foot counts, band
   counts, figures). The page draws the rows on screen plus `OVER` either side, with spacers for
   the rest, paged past `CAP` pixels (`paged`).
 - What is read is kept by the tab, drawn at once when the tab returns and read again behind. The
@@ -208,16 +475,63 @@ document comment panel. General client rules are in `client.md`; the side panel 
 - Nothing moves the rows but that press, the reader's own changes included (`mine`; rows they
   removed from the view are removed, `dropped`; a CSV import is read again). A window answered
   after a row it holds was heard of fetches that row again (`lately`, `Arriving` by arrival
-  order).
-- Search and Ctrl+G go-to-row are in the table's head (`views/rowsfind.tsx`). A table declared
+  order). An asking about ids heard that is never answered (dropped on its way, as a browser
+  drops what is in flight when the network changes) puts them back and is asked again, up to
+  `SEE_TRIES` times running, then at the next word of a change (`heardAgain`): it took them
+  with it, and a row changed twice in a moment stayed drawn as the first change left it
+  (`quickedits.mjs`).
+- Search is in the table's row of tools (`views/rowsfind.tsx`); there is no box that goes to a row
+  by its id, nor Ctrl and G for one: the search is enough. A table declared
   again is re-read whole shortly after.
 - **Whatever still needs every row reads them only while the table has at most `WHOLE` rows**
   (`rowsread.ts`): other layouts, the column menu's hold options, a row naming another row of
   its own table. Past it nothing reads the whole table, other layouts say so, and CSV export and
   import read every record only when pressed (`every` of `TableActs`).
-- The board's table has all its cards in hand and draws them all.
+- The board's table has all its cards in hand: it sorts and gathers them itself (`useDrawing`,
+  once for each order, not at each frame) and draws them a window at a time as any table is
+  drawn. Drawn whole, three thousand cards were laid out again (some 65 ms) and hit-tested at
+  every step of the wheel and every row the pointer crossed.
+- A row is drawn again only where it or what every row is drawn from changed (`Kept`): scrolled,
+  only the rows coming into the window are drawn.
+- Pointing at a row lays nothing out: its ground is the style sheet's `:hover`, and its Open (and
+  a relation's) is always laid out and only shown then (`visibility`, never `display`, which laid
+  the whole table out again at each row the pointer crossed, and at each row that scrolled under
+  a pointer at rest). Nothing in the table listens to the pointer.
+- **No style rule says one element after another of a bare element** (`tr + tr td`, `td + td`,
+  `span + span`, `* + *`): put `:not(:first-child)` instead. Chrome cannot tell which elements such
+  a rule is about, and every row drawn had its style worked out again each time a row was put in
+  or taken out of the window (some 4,800 elements and 12 ms at each step of the wheel, against 63
+  elements and under a millisecond). One whose element before is known by its class
+  (`.prose-text + *`) costs nothing.
+- `boardrows.mjs` holds the frames of the wheel and the pointer to a budget at three thousand
+  cards.
 - A check that reads rows after a sort or hold waits for them (`sortedAs` in `headed.mjs`).
   `bigtable.mjs` checks all of it.
+
+## Created and last edited
+
+- What every row has and nobody writes (`created`, `created_by`, `edited`,
+  `edited_by`; `data.md`) is four columns of any table (`STAMPS` in
+  `ui/src/stamps.ts`, with cases): fields marked `stamp`, headed Created,
+  Created by, Last edited and Last edited by, read from the row
+  (`valueOf`) and never written (a cell is read, the form has no input, the
+  column menu has no icon, name or shape lines and says who keeps it).
+- Which a view shows is its `stamps`, carried with every change of it
+  (`goes`); they are never among `hides`. A new view shows Created and
+  Last edited (`AT_FIRST`). A view that says nothing was made before a view
+  could, shows none, and its layout panel offers them once
+  (`OfferLine` in `views/stamped.tsx`: "Show when cards were made and last
+  edited?"); No thanks saves `[]`, which is never offered again.
+- In a table they are columns among the others: ordered, frozen and
+  widened by name, sorted by the daemon, and held to from their menu: a
+  time to the last hour, day, week or month, somebody to Me or whoever the
+  rows name (`holding`, `thingSaid`). On a board's card face they are
+  quiet lines (`CardStamps`: `Updated 2h ago`, `Created by Ada`), turned on
+  and off under Properties of the board's layout panel. A row's and a
+  card's form says them under Details (`StampsDetails`). A time says how
+  long ago (`since`) and, pointed at, exactly when in the reader's zone
+  (`exactly`), as the history does. Something said on a row reads the row
+  again (`rowsread.ts` follows `record.commented`). `stamps.mjs` checks it.
 
 ## Column icons
 
@@ -256,11 +570,12 @@ document comment panel. General client rules are in `client.md`; the side panel 
 - Which lines it has is one function (`lines` in `ui/src/columns.ts`, with cases), with only
   lines that work today. Lines that change the columns themselves are in the next section and
   drawn by `views/shaping.tsx`.
-- **Sorting is the reader's own**, not part of a view: everybody has it, it saves nothing, and
-  it is kept in the browser per view (`useSort`, `client.sort.<project>.<table>.<view>`).
-- Every other line changes the view, which is the table's for everybody, and is offered only to
-  whoever may save one (`mayChoose`): hold the view to values of the column (`only`;
-  `holdableBy` in `ui/src/ordered.ts`; no line for numbers or dates), group rows by it (`group`;
+- **Sorting is everybody's**: Sort ascending and Sort descending sort the view by the column alone,
+  a change to the view as any is (the reader's draft of one everybody sees), for whoever may read
+  the table.
+- Every other line changes the view (a shared one as the reader's draft until saved for everybody), and
+  is offered only to whoever may save one (`mayChoose`): Filter, which opens the view's Filter on a
+  condition of the column (`askFilter`; offered for every kind `filtering.json` names), group rows by it (`group`;
   `useBands`, `BandHead` in `views/ordered.tsx`), a figure at its foot (`figures`), freeze up to
   it (`freezes`), hide it (`hides`), move it (`columns`). Each is a `Change` computed from the
   view as it is and saved in turn (`InTurn`).
@@ -400,27 +715,35 @@ document comment panel. General client rules are in `client.md`; the side panel 
   for an unknown name. An asker that is a record (an A/B test asking on its card, `recordOf`) is
   drawn as the bot speaking for it, with the record named after and pressable. The picture's
   letters come from CSS (`data-letters`), so copied text is just the words.
-- **A document's comments are in a panel beside its text**, of the Tools panel's kind, opened by
-  the speech-bubble button that is the last of its head's row, after the gear (`tool` of
-  `PageActs`, handed by `FileActs`): `DocTools` in `ui/src/views/doctools.tsx`, over
-  `ui/src/doctools.ts` with cases, in the `file` tab. Three tabs in order: Comments (every
-  comment, oldest first, each on words saying what it is on and whether those words are still
-  there, with the line to add one); Details (path, library, size, last change and by whom,
-  public mark, comment count, link to history); History (as `Lines` draws it; the gear's History
-  opens it too).
-- Whether it is open, which tab shows and which mark's comments are open are kept by the
-  document's tab (`useKept`). It slides like the Tools panel (`useSlid` with `DOC_SLIDES`,
-  `.doc-with` in `drawer.css`), reports rest (`docToolsAtRest` in `ui/scripts/drawer.mjs`), is
-  widened by its edge (`Edge`, its width kept separately), leaves the text the larger share of a
-  narrow tab, and takes the screen on a phone with a way back at its head. Anything that asks
-  for a document's comments by name (the mark on its line in the library, the `comments` hint of
-  an address, a block's Comment) opens it on Comments with the keyboard in the input
-  (`askComments` in `views/file.tsx`).
+- **A document's comments are in its drawer**, opened by the gear at the end of its top row as a
+  topic's is (*A page's top row* in client-panels.md; `DocDrawer` in `ui/src/views/doctools.tsx`,
+  over `ui/src/doctools.ts` with cases, in the `file` tab). Three tabs in a topic's order: Details
+  (path, library, size, last change and by whom, public mark, comment count, link to history, and
+  what can be done with the file); Comments (every comment, oldest first, each on words saying
+  what it is on and whether those words are still there, with the line to add one; the tab says
+  how many); History (as `Lines` draws it).
+- Which tab shows and which mark's comments are open are kept by the document's tab (`useKept`);
+  the drawer is the shared one, kept by the tab it was opened beside as any drawer is, widened by
+  its edge, and the screen on a phone. Anything that asks for a document's comments by name (the
+  mark on its line in the library, the `comments` hint of an address, a block's Comment) opens it
+  on Comments with the keyboard in the input (`askComments` in `views/docpage.tsx`).
 - Which record a file is, is one function of the project's tables as read (`documentAt` in
   `ui/src/library.ts`, with cases): the first listed library whose folder holds the file,
   matching the daemon (`Collections::document_at`). A file that is no document gets none of
   this. What is being typed is kept in the store under the record (`say:<record>`).
-  `library.mjs` checks the panel.
+  `library.mjs` checks the drawer.
+- **A record's Comments are drawn by thread**, as Notion keeps a discussion (`SaidPanel` in
+  `ui/src/views/journey.tsx`, over `threadsOf` and `folded` in `ui/src/threads.ts`, with cases):
+  each comment that answers nothing, then the replies whose chain begins with it, flat and oldest
+  first, ruled at the left (`.comment-replies`), each saying `replied`. Past three (`SHOWN`) the
+  earlier replies fold behind `N more replies` (`moreCalled`), so that the newest stay in view; a
+  thread holding the comment a line of the inbox opened at is unfolded. Where the form hands
+  `reply` (a card's to whoever may change it, a row's always), Reply sits under each thread and
+  opens a box of its own (`ReplyBox` in `views/replybox.tsx`: `TagBox` with the record's `among`,
+  given the keyboard, Ctrl and Enter to send, Escape to put it away, draft kept as
+  `reply:<record>:<comment>`), which says what it writes as a reply to the thread's first comment
+  (`api.say` with `parent`). No line of the panel is an `li` but a comment's, so a check counting
+  `.talked-panel li` counts comments. Checked by `ui/scripts/cardtalk.mjs`.
 - A thing with no client page of its own (a mockup, whose page is its author's scripts) has
   comments in the drawer before its history (`Commented`); nothing is drawn into a mockup's
   page. A new place that shows what was said on a record uses one of these, and says Comment and

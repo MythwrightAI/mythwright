@@ -21,6 +21,7 @@
 // would close on the same key.
 
 import { createPortal } from 'preact/compat';
+import { tabRound } from '../ui.tsx';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { placed } from '../icons.ts';
 import { phone } from '../phone.ts';
@@ -157,6 +158,8 @@ export function ColourPick({ called, was, offered, wrong, opener, onChange, onDo
   };
   // Enter keeps the colour from wherever it is pressed but a button, which does what it says, and the field while it holds no colour.
   const onKey = (event: KeyboardEvent) => {
+    // Tab goes round what is in it: it lies over the page, and what is under it is not its.
+    if (panel.current) tabRound(event, panel.current);
     if (event.key !== 'Enter' || event.target instanceof HTMLButtonElement) return;
     event.preventDefault();
     if (event.target instanceof HTMLInputElement && 'wrong' in typedColour(event.target.value)) return;

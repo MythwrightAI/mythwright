@@ -86,6 +86,11 @@ pub struct Environment {
     /// flag written since takes it away.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub asked: BTreeMap<String, String>,
+    /// Who it is kept to, as actors (`user:<account>`, `agent:<name>`):
+    /// nobody, for one open to whoever may see the project's environments
+    /// (`crate::members`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub members: Vec<String>,
 }
 
 pub use crate::rules::{MOST_APPROVING, Rules};
@@ -205,6 +210,8 @@ pub struct Changed {
     pub deploy: bool,
     /// Whether what it holds to is another than it was.
     pub rules: bool,
+    /// Whether who it is kept to is another than it was.
+    pub members: bool,
 }
 
 impl Changed {
@@ -218,6 +225,7 @@ impl Changed {
             && self.secrets_marked.is_empty()
             && !self.deploy
             && !self.rules
+            && !self.members
     }
 }
 
@@ -239,6 +247,13 @@ pub fn check_name(name: &str) -> Result<()> {
         && name.len() <= LONGEST
         && name.starts_with(|first: char| first.is_ascii_lowercase() || first.is_ascii_digit())
         && name.chars().all(|ch| ch.is_ascii_lowercase() || ch.is_ascii_digit() || ch == '-');
+    if crate::members::RESERVED.contains(&name) {
+        return Err(Error::invalid(format!(
+            "`{name}` cannot be the name of an environment: it is a word said of a project's environments as a \
+             whole (`{} project environment <project> {name}`). Call it something else",
+            brand::CLI
+        )));
+    }
     if shaped {
         Ok(())
     } else {
@@ -265,6 +280,7 @@ impl Environment {
             ran: None,
             rules: Rules::default(),
             asked: BTreeMap::new(),
+            members: Vec::new(),
         })
     }
 
@@ -299,6 +315,17 @@ impl Environment {
         }
         self.rules.approve = said;
         Ok(Changed { rules: true, ..Changed::default() })
+    }
+
+    /// Says who it is kept to (`crate::members::checked`): nobody, for
+    /// an empty list.
+    pub fn say_members(&mut self, members: &[String]) -> Result<Changed> {
+        let said = crate::members::checked(members)?;
+        if self.members == said {
+            return Ok(Changed::default());
+        }
+        self.members = said;
+        Ok(Changed { members: true, ..Changed::default() })
     }
 
     /// Says which branches may be run under it ([`Rules::lets`]), in the
@@ -547,6 +574,7 @@ impl Environment {
             shown["deploy"] = json!(self.deploy);
             shown["ran"] = json!(self.ran);
             shown["rules"] = json!(self.rules);
+            shown["members"] = json!(self.members);
         }
         // Said not to be there where it is not to be said at all, so that
         // nobody takes an empty list for none.

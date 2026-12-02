@@ -9,7 +9,7 @@
 // Details, which offers no new row of a table nobody writes by hand;
 // nothing of it for a card no row is about; a cell changed from a terminal
 // said there with the page never read again; the table listed in the
-// board's gear with its one row and not in the side panel; the row opened
+// board's Details with its one row and not in the side panel; the row opened
 // whole from there; and nothing of it over anything else or past the
 // drawer's sides at 1280, 900 and 640 wide and a phone's, touched.
 //
@@ -28,7 +28,7 @@ import { pageCrowded } from './crowded.mjs';
 import { drawerAtRest, sideSettled } from './drawer.mjs';
 import { blueprint } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
-import { menuOf, tablesRead } from './gear.mjs';
+import { closeTools, detailTables } from './gear.mjs';
 import { unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
 
@@ -91,7 +91,7 @@ await mkdir(out, { recursive: true });
 for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
 await mkdir(home, { recursive: true });
 const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
@@ -140,7 +140,7 @@ try {
   page.on('framenavigated', (frame) => frame === page.mainFrame() && (reads += 1));
   const board = async (on, touch = false) => {
     const press = (locator) => (touch ? locator.tap() : locator.click());
-    if (touch) await press(on.getByRole('button', { name: 'Expand the side panel' }));
+    if (touch) await press(on.getByRole('button', { name: 'Expand the side panel', exact: true }));
     await sideSettled(on);
     const resources = on.getByRole('button', { name: 'Resources', exact: true });
     if ((await resources.getAttribute('aria-pressed')) !== 'true') await press(resources);
@@ -150,13 +150,12 @@ try {
   await board(page);
   const readsAfterSignIn = reads;
 
-  // ---- the table sits beside the board: in its gear, and not in the side panel ------------------
+  // ---- the table sits beside the board: in its Details, and not in the side panel ------------------
   const shop = page.locator('.nav [data-project="shop"]');
   expect('the Git table not listed under the project', (await shop.getByText('Git', { exact: true }).count()) === 0);
-  const beside = await tablesRead(page);
-  expect(`the Git table under Its tables in the board's gear with its one row, got ${JSON.stringify(beside)}`, beside.includes('Git 1 row'));
-  await page.keyboard.press('Escape');
-  await menuOf(page).waitFor({ state: 'detached' });
+  const beside = await detailTables(page);
+  expect(`the Git table under Its tables in the board's Details with its one row, got ${JSON.stringify(beside)}`, beside.includes('Git 1 row'));
+  await closeTools(page);
 
   // ---- the card's Details --------------------------------------------------------------------
   await page.locator('.card', { hasText: 'Add a cart' }).click();

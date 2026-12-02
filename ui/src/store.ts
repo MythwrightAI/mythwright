@@ -4,23 +4,27 @@
 // says when something changed, and only that thing is read again.
 
 import { batch, computed, effect, signal } from '@preact/signals';
+import { reading } from './stamps.ts';
 import type { ComponentChildren } from 'preact';
 import { api, ApiError, session } from './api.ts';
-import type { Channel, Collection, Entry, Me, Meta, PermissionMode, Progress, Project, Provider, Slot, Speaker } from './api.ts';
+import type { Channel, Collection, Entry, Hit, Me, Meta, PermissionMode, Progress, Project, Provider, Slot, Speaker } from './api.ts';
+import type { Paged } from './drawerpage.ts';
 import { addMessage, loadMessages, loadThread, messages, placedFile, threads } from './said.ts';
-import { NOTHING } from './compare.ts';
+import { NOTHING, type Choice } from './compare.ts';
 import { forgetApplying } from './applyasked.ts';
 import { forgetSought, keepSought } from './editor/sought.ts';
+import { keepTools } from './tabletools.ts';
+import { forgetViews } from './viewtools.ts';
 import { forgetRunning } from './running.ts';
 import { drawerKeeper, forgetAllReturned, forgetReturned } from './returned.ts';
 import { forgetAsking } from './waysasked.ts';
-import type { Choice } from './compare.ts';
 import { titleOf } from './profiles.ts';
 import { coalesce, stream } from './events.ts';
 import { close, dock, fresh, group, groups, holding, move, resize, show } from './panes.ts';
 import type { Layout, Zone } from './panes.ts';
 import type { Standing } from './standing.ts';
 import { frontOf, keptOf, MEMBERS, tabNow, tabsOf, widthOf } from './context.ts';
+import { toolsKeeper } from './toolsback.ts';
 import { tabKey } from './tab.ts';
 import type { Tab } from './tab.ts';
 import { loadedFrom, verdict } from './update.ts';
@@ -32,11 +36,16 @@ import { isUnder } from './related.ts';
 import { isMockups } from './mockups.ts';
 import { sitsBeside } from './sits.ts';
 import { reportedNow } from './modelsaid.ts';
+import { waiting, waitingAfter, waitingFrom, workingAfter, workingFrom, type Handed, type Working } from './athand.ts';
 import { sayToast, type Toast } from './toasted.ts';
+import { heardOf } from './resaved.ts';
+import type { Heard } from './resaved.ts';
 import { changesUse, usesOf } from './uses.ts';
 import { inPlace, parked } from './inplace.ts';
 import { askMembers } from './membersshown.ts';
+import { letTokensGo } from './trysent.ts';
 import type { Uses } from './uses.ts';
+import { tasksOf } from './planbar.ts';
 
 // What a tab is, and the key it is known by, are in a file with nothing of the page in it (`tab.ts`).
 export { tabKey };
@@ -44,6 +53,8 @@ export type { Tab };
 
 export const meta = signal<Meta | null>(null);
 export const me = signal<Me | null>(null);
+// Who reads, for a view held to what they last edited (`stamps.ts`).
+effect(() => void (reading.actor = me.value?.actor ?? null));
 /** False until the first answers are in; nothing is drawn before then. */
 export const ready = signal(false);
 export const connected = signal(false);
@@ -73,12 +84,15 @@ export const trees = signal<Record<string, Entry[]>>({});
 export { loadMessages, loadThread, messages, threads };
 export const unread = signal<Record<string, number>>({});
 /** Agents in the middle of a turn: slot name to what it has said so far. */
-export const working = signal<Record<string, { channel: string | null; text: string; thread?: string | null; kind?: string | null }>>({});
+export const working = signal<Working>({});
 export const indexing = signal<Progress | null>(null);
 /** Bumped when a file changes on disk, keyed `project:path`; open views reload. */
 export const fileVersions = signal<Record<string, number>>({});
-/** What blueprints have declared for each project: its board, once one has made it. */
-export const collections = signal<Record<string, Collection[]>>({});
+/** What the daemon last said of each file that changed, keyed `project:path`: how large it is and when it was written, or that it is gone (`resaved.ts`). */
+export const fileHeard = signal<Record<string, Heard>>({});
+// What blueprints have declared for each project, and its reading asked again where it failed (`tablesread.ts`).
+import { collections, forgetTables, forgetTablesOf, refreshCollections } from './tablesread.ts';
+export { collections, refreshCollections, tablesChangedHere } from './tablesread.ts';
 /** Whether a project has a board. None does until a blueprint makes it one. */
 export function hasBoard(project: string): boolean {
   return (collections.value[project] ?? []).some((one) => one.name === 'board');
@@ -163,7 +177,7 @@ if (browser) effect(() => keepContext('front', contextFront.value ?? ''));
 /** What was being written in channels, kept while the browser's tab is: it is gone with the tab, and when whoever wrote it leaves. */
 export const SAVED_WRITTEN = 'client.channel.written';
 /** What of Settings somebody asked to be shown (the workspace the panel is of; who is here, and inviting them), until that page has brought it into view. */
-export const settingsPart = signal<'workspace' | 'people' | null>(null);
+export const settingsPart = signal<'workspace' | 'people' | 'keys' | null>(null);
 /** Shows what there is to know about an agent: in the tools panel where the reader is in a channel, and anywhere else on the Members page's Agents tab. */
 export function showAgent(slot: string): void {
   if (!active.value.startsWith('channel:')) {
@@ -175,20 +189,24 @@ export function showAgent(slot: string): void {
 /**
  * Shows somebody who takes part in a channel, where the reader is in one:
  * under Channel in the tools panel, which is given that tab if the reader
- * had taken it away. Anywhere else there is no channel for them to be of.
+ * had taken it away; or, given nobody, everybody in it there. Anywhere else
+ * there is no channel for them to be of.
  */
-export function showMember(actor: string): void {
+export function showMember(actor: string | null): void {
   if (!active.value.startsWith('channel:')) return;
+  // What the panel showed is a step back from here, where this was pressed in it (`toolsback.ts`).
+  toolsKeeper.leaving();
   contextMember.value = actor;
   contextFront.value = null;
   if (!contextTabs.value.includes(MEMBERS)) setContextTabs([...contextTabs.value, MEMBERS]);
   showContextTab(MEMBERS);
+  toolsKeeper.came();
   clearSide();
   if (!contextOpen.value) foldContext();
 }
 /** The factory's own bot: what it is called and what it takes, as the daemon says; nothing until that is read. */
 export const speaker = signal<Speaker | null>(null);
-async function refreshSpeaker(): Promise<void> {
+export async function refreshSpeaker(): Promise<void> {
   speaker.value = await api.speaker().catch(() => null);
 }
 // The bot called something else joins every channel it is in under its new
@@ -212,11 +230,13 @@ export function showCard(card: string, project: string, at?: number): void {
     openTab({ kind: 'board', project }, at === undefined ? { item: card } : { item: card, at });
     return;
   }
+  toolsKeeper.leaving();
   contextAt.value = at ?? null;
   contextCard.value = card;
   contextFront.value = null;
   if (!contextTabs.value.includes('board')) setContextTabs([...contextTabs.value, 'board']);
   showContextTab('board');
+  toolsKeeper.came();
   if (!contextOpen.value) foldContext();
 }
 export function foldContext(): void {
@@ -227,9 +247,15 @@ export function showContextTab(id: string): void {
   contextTab.value = id;
   keepContext('tab', id);
 }
+/** Whoever keeps the panel's tabs with the account (`toolspins.ts`) is told each change of them. */
+let toolsTold: (tabs: string[]) => void = () => undefined;
+export function tellsTools(told: (tabs: string[]) => void): void {
+  toolsTold = told;
+}
 export function setContextTabs(tabs: string[]): void {
   contextTabs.value = tabs;
   keepContext('tabs', keptOf(tabs));
+  toolsTold(tabs);
 }
 
 // The theme the client is in, and its look, are `wearing.ts`'s, offered here under the names they had.
@@ -288,6 +314,8 @@ export const hints = signal<Record<string, Hint>>({});
 export interface Drawer {
   title: string;
   body: () => ComponentChildren;
+  /** Where what it holds has a page of its own, which its head offers to open it on in a tab (`drawerpage.ts`). */
+  page?: Paged;
   /**
    * Of something that can be taken away (a record, something running): whether it is gone, asked as the drawer is
    * given back to its tab, which then puts it away (`drawerkept.ts`).
@@ -296,11 +324,14 @@ export interface Drawer {
 }
 export const drawer = signal<Drawer | null>(null);
 export const paletteOpen = signal(false);
-/** What the search of everything opens with: what was typed in a side panel's box where it was handed on from there, and nothing otherwise. */
-export const paletteWith = signal('');
-/** Opens the search of everything, with `text` in it already. */
-export function searchEverything(text = ''): void {
-  paletteWith.value = text;
+/**
+ * What the search of everything opens with: what was typed in a side panel's box, and the kind the Search panel
+ * looked among, where it was handed on from there; nothing otherwise.
+ */
+export const paletteWith = signal<{ text: string; kind: Hit['kind'] | null }>({ text: '', kind: null });
+/** Opens the search of everything, with `text` in it already, looking among `kind` (or everything). */
+export function searchEverything(text = '', kind: Hit['kind'] | null = null): void {
+  paletteWith.value = { text, kind };
   paletteOpen.value = true;
 }
 /** Whether the list of keyboard shortcuts is open over the page. */
@@ -397,6 +428,8 @@ let behind: string[] = [];
 /** Lets go of what was kept for a thing while it was not shown (what it read, where it was scrolled, its drawer), but what is half written in it. */
 function letGoOf(key: string): void {
   keepSought(key, null);
+  keepTools(key, null);
+  forgetViews(key);
   forgetReturned(key);
 }
 
@@ -638,35 +671,6 @@ export async function refreshProjects(): Promise<void> {
   }
 }
 
-// Which reading of each project's tables was last asked for, and which is in.
-const tablesAsked: Record<string, number> = {};
-const tablesIn: Record<string, number> = {};
-// How many changes to each project's tables this page has had answered (a view saved): a reading
-// asked for before one and in after it says how the tables were, and is taken again (`inturn.ts`).
-const tablesChanged: Record<string, number> = {};
-/** A change this page made to one of a project's tables was answered. */
-export function tablesChangedHere(project: string): void {
-  tablesChanged[project] = (tablesChanged[project] ?? 0) + 1;
-}
-
-/** Reads what a project's blueprints have declared for it. */
-export async function refreshCollections(project: string): Promise<void> {
-  const asked = (tablesAsked[project] = (tablesAsked[project] ?? 0) + 1);
-  const changes = tablesChanged[project] ?? 0;
-  try {
-    // Read first and put in afterwards: two projects are read at once, and
-    // what the others' were is whatever it is when this one's has come.
-    const declared = await api.collections(project);
-    // One asked for before the reading that is in says how the tables were before it.
-    if (asked < (tablesIn[project] ?? 0)) return;
-    if (changes !== (tablesChanged[project] ?? 0)) return void refreshCollections(project);
-    tablesIn[project] = asked;
-    collections.value = { ...collections.value, [project]: declared };
-  } catch {
-    /* it keeps what it had: a project that is gone is taken out by its own event */
-  }
-}
-
 export async function refreshTree(project: string): Promise<void> {
   try {
     const entries = await api.tree(project);
@@ -687,6 +691,9 @@ export async function refreshChannels(): Promise<void> {
 export async function refreshAgents(): Promise<void> {
   const answer = await api.agents();
   agents.value = answer.agents;
+  // Who is at work and what waits, as the list says: what the events said before this page heard them.
+  working.value = workingFrom(answer.agents as Handed[], working.value);
+  waiting.value = waitingFrom(answer.agents as Handed[]);
   adapters.value = { names: answer.adapters, fallback: answer.default_adapter };
   providers.value = answer.providers ?? [];
   permissionModes.value = answer.permissions ?? [];
@@ -716,8 +723,7 @@ stream.on(['project.created', 'project.removed', 'project.trusted', 'project.unt
   if (event.topic === 'project.removed') {
     const { [event.data.project]: _gone, ...rest } = trees.value;
     trees.value = rest;
-    const { [event.data.project]: _had, ...others } = collections.value;
-    collections.value = others;
+    forgetTablesOf(event.data.project);
   }
 });
 
@@ -737,21 +743,33 @@ stream.on('project.git.changed', (event) => {
   if (project && project.repository !== true) projectsChanged();
 });
 
-stream.on(['project.file.changed', 'project.folder.made', 'project.rescanned'], (event) => {
-  const project: string = event.data.project;
-  if (!treeChanged.has(project)) treeChanged.set(project, coalesce(() => void refreshTree(project)));
-  treeChanged.get(project)!();
-  if (event.data.path) {
-    const key = `${project}:${event.data.path}`;
-    fileVersions.value = { ...fileVersions.value, [key]: (fileVersions.value[key] ?? 0) + 1 };
-  }
-});
+stream.on(
+  ['project.file.changed', 'project.folder.made', 'project.rescanned'],
+  (event) => {
+    const project: string = event.data.project;
+    if (!treeChanged.has(project)) treeChanged.set(project, coalesce(() => void refreshTree(project)));
+    treeChanged.get(project)!();
+    if (event.data.path) {
+      const key = `${project}:${event.data.path}`;
+      fileVersions.value = { ...fileVersions.value, [key]: (fileVersions.value[key] ?? 0) + 1 };
+    }
+    const heard = event.topic === 'project.file.changed' ? heardOf(event.data, event.seq) : null;
+    if (heard) fileHeard.value = { ...fileHeard.value, [`${project}:${event.data.path}`]: heard };
+    // So many changed that none is said: what is known of each of its files is what its listing, read again, says.
+    if (event.topic === 'project.rescanned') fileHeard.value = Object.fromEntries(Object.entries(fileHeard.value).filter(([key]) => !key.startsWith(`${project}:`)));
+  },
+  () => {
+    // What changed while the stream was away was not heard: every listing is read again, and says it.
+    fileHeard.value = {};
+    for (const project of Object.keys(trees.value)) void refreshTree(project);
+  },
+);
 
 // A blueprint has declared something for a project, or declared it again:
 // a board that was not there may be now.
 stream.on('collection.ensured', (event) => void refreshCollections(event.data.project));
-// Somebody chose the icon of a table's column, or saved a view of a table, here or on another page: both are the table's, for everybody.
-stream.on(['collection.icon', 'collection.views', 'collection.fields'], (event) => void refreshCollections(event.data.project));
+// Somebody chose the icon of a table's column or saved a view of a table, or the reader changed one for themselves, here or on another page.
+stream.on(['collection.icon', 'collection.views', 'collection.fields', 'drafted.kept'], (event) => void refreshCollections(event.data.project));
 
 // A daemon that has come back may be a newer one, with other actions.
 stream.onStatus((up) => {
@@ -827,16 +845,15 @@ stream.on(['agent.slot.*', 'package.*'], (event) => {
   agentsChanged();
 });
 
-stream.on(['agent.turn.started', 'agent.output', 'agent.turn.finished'], (event) => {
+// Who is at work and what waits (`athand.ts`); what it last printed; and its list of tasks as its program last said it (`agent.planned`, `planbar.ts`).
+stream.on(['agent.turn.queued', 'agent.turn.handed', 'agent.turn.started', 'agent.output', 'agent.planned', 'agent.turn.finished'], (event) => {
   const slot: string = event.data.slot;
-  if (event.topic === 'agent.turn.finished') {
-    const { [slot]: _done, ...rest } = working.value;
-    working.value = rest;
-  } else if (event.topic === 'agent.turn.started') {
-    working.value = { ...working.value, [slot]: { channel: event.data.channel ?? null, text: '', thread: event.data.thread ?? null, kind: event.data.kind ?? null } };
-  } else if (working.value[slot]) {
-    working.value = { ...working.value, [slot]: { ...working.value[slot]!, text: String(event.data.text ?? '') } };
+  if (event.topic === 'agent.planned') {
+    if (working.value[slot]) working.value = { ...working.value, [slot]: { ...working.value[slot]!, plan: tasksOf(event.data.tasks) } };
+    return;
   }
+  working.value = workingAfter(working.value, event, Date.now());
+  waiting.value = waitingAfter(waiting.value, event, Date.now());
 });
 
 stream.on(['search.progress', 'search.indexed'], (event) => {
@@ -922,8 +939,10 @@ function leave(): void {
   entered.value = false;
   channels.value = [];
   agents.value = [];
+  working.value = {};
+  waiting.value = {};
   trees.value = {};
-  collections.value = {};
+  forgetTables();
   messages.value = {};
   tabs.value = [{ kind: 'home' }];
   layout.value = group('g1', ['home']);
@@ -934,6 +953,7 @@ function leave(): void {
   forgetSought();
   forgetRunning();
   forgetAllReturned();
+  letTokensGo();
   edited.value = new Set();
   closing.value = null;
   leaving.value = null;

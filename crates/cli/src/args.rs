@@ -20,7 +20,24 @@ use std::sync::{Arc, Mutex};
 /// a switch.
 const TAKES_VALUE: &[&str] = &[
     "url",
+    // A colour and an icon, of a page's icon (`topic icon`) and of a board's kind (`board kinds add`), and a kind's description.
+    "colour",
+    "description",
+    "icon",
+    // A page's cover from a picture of its project's library, and how far down it the band shows (`topic cover`).
+    "library",
+    "position",
+    // A visual of a page: the heading of the section it is of, one made before asked for again, and the changes asked (`topic visualise`); not `asked`, which `compare` takes as a switch.
+    "heading",
+    "again",
+    "changes",
+    // A visual being made, stopped with its agent's turn (`topic visualise --stop`).
+    "stop",
+    // A node selected, of a change asked of a project's designer (`design ask --select <file>#<path>`).
+    "select",
     "workers",
+    // How long a way in to a page lasts, in seconds (`serve`, `up`).
+    "way-lasts",
     "env",
     "profile",
     "token",
@@ -43,6 +60,8 @@ const TAKES_VALUE: &[&str] = &[
     "project",
     "environment",
     "workspace",
+    // Where keys are bound (`keymap set`).
+    "context",
     "param",
     "key",
     "body",
@@ -55,6 +74,8 @@ const TAKES_VALUE: &[&str] = &[
     "limit",
     "topics",
     "since",
+    // Words a history is held to (`history --words`).
+    "words",
     "by",
     "allow",
     "instance",
@@ -125,7 +146,23 @@ const TAKES_VALUE: &[&str] = &[
     "why",
     "in",
     "rename",
+    "set",
     "remove",
+    "follows",
+    "may",
+    "turns",
+    // How many of a channel's messages an agent is shown with a new one (`channel limits`).
+    "shown",
+    "cost",
+    "notify",
+    "filter",
+    "answer",
+    // The project taken as the internal one (`part set-up --internal`).
+    "internal",
+    // What stopping an agent does to what waits for it, and the order it takes that in (`agent add`, `agent stop --queue`).
+    "on-stop",
+    "order",
+    "queue",
 ];
 
 /// The flags every command takes: which daemon, as whom, how it is said,

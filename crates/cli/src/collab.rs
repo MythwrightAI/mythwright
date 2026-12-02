@@ -31,26 +31,13 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
             });
         }
         Some("cost") => return crate::spent::cost(client, args).await,
+        Some("activity") => return crate::analysed::activity(client, args).await,
+        Some("path") => return crate::pathed::path(client, args).await,
+        Some("kinds") => return crate::kinded::kinds(client, args).await,
+        Some("parts") => return crate::kinded::parts(client, args).await,
         // A board's columns, or them set in the order given: the same the
         // client's layout of a board's columns asks for.
-        Some("columns") => {
-            let project = args.need(2, "the project")?;
-            let mut columns = Vec::new();
-            while let Some(column) = args.word(3 + columns.len()) {
-                columns.push(column);
-            }
-            let found = match columns.is_empty() {
-                true => client.get(&format!("/api/board/{}", encode(project))).await?,
-                false => {
-                    let path = format!("/api/board/{}/columns", encode(project));
-                    client.post(&path, json!({ "columns": columns })).await?
-                }
-            };
-            show(client, &found, || {
-                let named: Vec<&str> = list(&found["columns"]).iter().filter_map(Value::as_str).collect();
-                named.join(" ")
-            });
-        }
+        Some("columns") => return crate::kinded::columns(client, args).await,
         Some("history") => {
             let id = args.need(2, "the card")?;
             let kept = client.get(&format!("/api/records/{id}/history")).await?;
@@ -58,12 +45,15 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
                 let lines: Vec<String> = list(&kept["history"])
                     .iter()
                     .map(|line| {
-                        // What a behaviour's step did is the factory's bot's doing,
-                        // and the behaviour is said after it, as detail.
+                        // What a behaviour's step did is the factory's bot's doing, and the behaviour is said after
+                        // it, as detail; something said is numbered, as `record comment --reply-to` takes it, and
+                        // so is a change that kept a field's earlier text, as `record earlier` takes it.
                         let via = kernel::worded::through(&line["data"])
                             .map(|behaviour| format!(" · via {behaviour}"));
+                        let said = line["topic"] == "record.commented" || line["data"]["earlier"].is_array();
+                        let number = if said { format!("#{}", line["seq"]) } else { String::new() };
                         format!(
-                            "{}  {}{}",
+                            "{}{number}  {}{}",
                             kernel::clock::rfc3339(line["ts"].as_i64().unwrap_or(0)),
                             text(line, "said"),
                             via.unwrap_or_default()
@@ -178,7 +168,10 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
         // Something its column offers pressed on a card, as its button is
         // pressed, or taken back: by whoever this terminal is signed in as.
         Some("route") => crate::routed::route(client, args).await?,
-        Some("review") => crate::routed::review(client, args).await?,
+        Some("review" | "asks") => crate::routed::review(client, args).await?,
+        Some("diff" | "talking" | "holding" | "members" | "rules") => {
+            crate::routed::talked(client, args).await?
+        }
         Some("train") => crate::routed::train(client, args).await?,
         Some("press") => {
             let (id, action) =
@@ -394,6 +387,13 @@ pub async fn agent(client: &Client, args: &Args) -> Result<(), String> {
                 (false, true) => json!(false),
                 (false, false) => Value::Null,
             };
+            // Whether it is asked to list its steps before it starts.
+            let steps = match (args.has("steps"), args.has("no-steps")) {
+                (true, true) => return Err("`--steps` and `--no-steps` cannot both be said".into()),
+                (true, false) => json!(true),
+                (false, true) => json!(false),
+                (false, false) => Value::Null,
+            };
             let shown = |flag: &str, none: &str| match (args.has(none), args.values(flag)) {
                 (true, _) => json!([]),
                 (false, said) if said.is_empty() => Value::Null,
@@ -411,6 +411,9 @@ pub async fn agent(client: &Client, args: &Args) -> Result<(), String> {
                 "wall": wall,
                 "outlives": outlives,
                 "web": web,
+                "steps": steps,
+                "on_stop": args.value("on-stop"),
+                "order": args.value("order"),
                 "reads": shown("reads", "no-reads"),
                 "changes": shown("changes", "no-changes"),
                 "git": args.value("git"),
@@ -507,17 +510,7 @@ pub async fn agent(client: &Client, args: &Args) -> Result<(), String> {
         Some("invite") => return crate::external::invite(client, args).await,
         Some("join") => return crate::external::join(client, args).await,
         Some("leave") => return crate::external::leave(client, args).await,
-        Some("stop") => {
-            let name = args.need(2, "the agent's name")?;
-            let how = if args.has("idle") { "?idle=true" } else { "" };
-            let stopped =
-                client.call(reqwest::Method::DELETE, &format!("/api/agents/{name}{how}"), None).await?;
-            if stopped["leaving"] == true {
-                println!("{name} takes no more work, and stops when it has finished what it has in hand");
-            } else {
-                println!("{name} has stopped");
-            }
-        }
+        Some("stop") => return crate::stopped::stop(client, args).await,
         Some("turns") => {
             let found =
                 client.get(&format!("/api/agents/{}/turns", args.need(2, "the agent's name")?)).await?;

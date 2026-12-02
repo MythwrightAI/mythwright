@@ -30,8 +30,9 @@
 .prose-after-side { clear: both; }
 .code-undrawn + * { margin-top: 6px; }
 .code-undrawn-said { margin: 3px 0 0; font-size: 0.85em; }
-/* A diagram (`views/diagram.tsx`): as wide as the column, never smaller
- * than its words read at, past which its box scrolls sideways;
+/* A diagram (`views/diagram.tsx`): made as small as the column where it
+ * is at most 1.6 times as wide and its words still read, and past that as
+ * large as it was drawn, its box scrolling sideways from its left edge;
  * Code under it, small and at its right. */
 .diagram { margin: 8px 0; max-width: 100%; white-space: normal; }
 .diagram + * { margin-top: 6px; }

@@ -12,8 +12,11 @@ pub mod plan;
 mod accepted;
 mod asked;
 mod compared;
+mod flagged;
+mod grown;
 mod once;
 mod rolled;
+mod shaped;
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -113,6 +116,7 @@ pub fn user() -> Principal {
         name: "Ada".into(),
         scopes: vec!["*".into()],
         key: None,
+        held_back: Vec::new(),
     }
 }
 

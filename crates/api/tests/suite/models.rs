@@ -90,8 +90,27 @@ async fn a_board_whose_blueprint_leaves_out_what_a_card_can_do_without_has_it_al
         assert_eq!(
             names(&is),
             [
-                "size", "status", "title", "body", "assignee", "labels", "due", "moved", "pressed", "sent",
-                "given", "seats", "needed", "picks", "seating", "decides"
+                "size",
+                "status",
+                "title",
+                "body",
+                "assignee",
+                "labels",
+                "due",
+                "moved",
+                "pressed",
+                "sent",
+                "given",
+                "seats",
+                "needed",
+                "picks",
+                "seating",
+                "decides",
+                "asks_first",
+                "asks_wait",
+                "asks_then",
+                "asks_lead",
+                "members"
             ],
             "{store}"
         );
@@ -166,15 +185,46 @@ async fn a_board_whose_blueprint_was_written_before_one_could_name_a_model_works
     // A card's seven, and what the standard board adds of its own, which
     // is no part of the model: the cards it waits on, what is asked on it
     // and who asked, how often it was sent back, what it waits for, how soon it is to be worked,
-    // the cards whose work it puts right,
+    // the cards whose work it puts right, the kind it is and the card it is part of,
     // and what a stage keeps of a card it works (where it took it from,
     // what its agent is next to be told, and where in its round it asked).
     assert_eq!(
         names(&is),
         [
-            "after", "again", "asker", "assignee", "at", "body", "decides", "due", "fixes", "given",
-            "labels", "moved", "needed", "part_of", "picks", "plan", "pressed", "priority", "question",
-            "rounds", "rung", "seating", "seats", "sent", "status", "taken", "title", "waiting"
+            "after",
+            "again",
+            "asker",
+            "asks_first",
+            "asks_lead",
+            "asks_then",
+            "asks_wait",
+            "assignee",
+            "at",
+            "body",
+            "decides",
+            "due",
+            "fixes",
+            "given",
+            "kind",
+            "labels",
+            "members",
+            "moved",
+            "needed",
+            "part_of",
+            "picks",
+            "plan",
+            "pressed",
+            "priority",
+            "question",
+            "rounds",
+            "rung",
+            "seating",
+            "seats",
+            "sent",
+            "status",
+            "taken",
+            "title",
+            "waiting"
         ]
     );
 }

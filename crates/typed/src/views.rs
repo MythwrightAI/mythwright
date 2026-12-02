@@ -13,6 +13,7 @@ use serde_json::Value;
 
 use crate::fields::Field;
 use crate::{LAYOUTS, STAMPS};
+pub use windowed::window::filter::Condition;
 
 /// The kinds of field a view's records can be gathered by, and held to:
 /// one that names something, alone or among several. A record that
@@ -20,6 +21,11 @@ use crate::{LAYOUTS, STAMPS};
 const NAMES: &[&str] = &["record", "records", "choice", "actor", "text", "list"];
 /// Those kinds, as a sentence ends with them.
 const NAMING: &str = "a `record`, `records`, `choice`, `actor`, `text` or `list`";
+/// The kinds of field a view's records can be held to: those, and a day
+/// (a card's `due`), held to the days a record is to say one of.
+const HELD: &[&str] = &["record", "records", "choice", "actor", "text", "list", "date"];
+/// Those kinds, as a sentence ends with them.
+const HOLDING: &str = "a `record`, `records`, `choice`, `actor`, `text`, `list` or `date`";
 
 /// A way of looking at a collection.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -31,11 +37,13 @@ pub struct View {
     /// calendar: the date its records are put on the days of, a field or
     /// one of `STAMPS`; when it was made, where none is said. For an
     /// order: the field in which a record says which others come before
-    /// it, by their ids.
+    /// it, by their ids. For a study: the text that answers what a record
+    /// asks; `answer` where none is said.
     #[serde(default)]
     pub by: Option<String>,
     /// The field its records are gathered by, each thing it names a band
-    /// of its own (`group`): for a board, an order and a table, where said.
+    /// of its own (`group`): for a board, an order, a table and a list,
+    /// where said.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub group: Option<String>,
     /// For an order: the choice field whose last value says a record is
@@ -48,6 +56,17 @@ pub struct View {
     /// say one of. A view that says nothing shows every record.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub only: Option<BTreeMap<String, Vec<String>>>,
+    /// Its filter (`filter`): the conditions a record is to meet to be
+    /// shown, all of them (`windowed::window::filter`). What it was held to
+    /// before a filter could say more (`only`) is read as conditions beside
+    /// them ([`View::conditions`]); a view saved now says its filter here.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub filter: Option<Vec<Condition>>,
+    /// What its records are sorted by (`sorts`), one column after another:
+    /// rows alike in the first by the second, and so on. Nothing said is
+    /// as they were added, or for a board as its `sort` says.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sorts: Option<Vec<Sorted>>,
     /// Somebody looking at the collection saved it, and it is theirs to
     /// change and take away. One that is not was declared by the behaviour,
     /// and is the behaviour's.
@@ -64,9 +83,107 @@ pub struct View {
     /// What it says of its columns: their order, which it is frozen up to, the figure at the foot of each.
     #[serde(flatten)]
     pub shown: kernel::columns::Columns,
+    /// For a board: what each of its columns shows of its cards, by the
+    /// column's name (`lanes`): the cards held to some, and their order.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lanes: Option<BTreeMap<String, Lane>>,
+    /// The order its records are shown in where nothing else orders them
+    /// (`sort`, one of [`SORTS`]): for a board, every column whose own
+    /// lane says no order of its own. Nothing said is as they were placed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sort: Option<String>,
+    /// Which of what every row has and nobody writes it shows
+    /// (`kernel::stamped`: when a row was made and last edited, and by
+    /// whom), by name: as columns of a table, as lines on a board's cards.
+    /// One that says nothing was made before a view could say, shows none
+    /// of them, and is offered them where it is laid out; one that says
+    /// none was offered them and said no, and is not offered them again.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stamps: Option<Vec<String>>,
+    /// Who sees it (`visibility`): everybody who may read the table, or
+    /// whoever made it alone (`crate::whose`). A behaviour's is shared; one
+    /// somebody makes is theirs alone until they share it.
+    #[serde(default)]
+    pub visibility: Visibility,
+    /// Who made it, as an actor, where somebody did: whose a private one is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner: Option<String>,
 }
 
+/// Who sees a view of a table.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Visibility {
+    /// Everybody who may read the table: every view from before a view
+    /// could be anything else, and every view a behaviour declares.
+    #[default]
+    Shared,
+    /// Its owner alone: not the factory's other people, nor any agent.
+    Private,
+}
+
+/// One column a view's records are sorted by, and which way.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Sorted {
+    pub field: String,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub down: bool,
+}
+
+/// What one column of a board shows of its cards: those holding one of
+/// what `only` says in each field it names and whose title or body has
+/// `text` in it, in the order `sort` says. Nothing said is every card, as
+/// placed.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Lane {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub only: Option<BTreeMap<String, Vec<String>>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
+    /// One of [`SORTS`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sort: Option<String>,
+}
+
+/// The orders a column of a board may show its cards in, the first the
+/// usual: as they were placed, the newest first, the highest priority
+/// first, the soonest wanted first.
+pub const SORTS: &[&str] = &["placed", "newest", "priority", "due"];
+
 impl View {
+    /// A view as a page or a command sends it, under `name`.
+    pub fn sent(body: &Value, name: &str) -> Result<View> {
+        let text = |key: &str| body.get(key).and_then(Value::as_str);
+        Ok(View {
+            name: name.to_string(),
+            kind: text("kind").unwrap_or("table").to_string(),
+            by: text("by").map(str::to_string),
+            saved: true,
+            // The fields it leaves out; said or not, a view somebody saves is kept with which.
+            hides: body
+                .get("hides")
+                .and_then(Value::as_array)
+                .map(|names| names.iter().filter_map(Value::as_str).map(str::to_string).collect()),
+            group: text("group").filter(|field| !field.is_empty()).map(str::to_string),
+            done: text("done").filter(|field| !field.is_empty()).map(str::to_string),
+            only: View::held_to(name, body.get("only"))?,
+            filter: View::filter_read(name, body.get("filter"))?,
+            sorts: View::sorts_read(name, body.get("sorts"))?,
+            // The order of its columns, which it is frozen up to and the figures at their feet, as a behaviour says them.
+            shown: match body.as_object() {
+                Some(said) => kernel::columns::Columns::read(name, said)?,
+                None => Default::default(),
+            },
+            lanes: View::lanes_of(name, body.get("lanes"))?,
+            // The order its records are shown in where nothing else orders them; as placed is nothing said.
+            sort: text("sort").filter(|sort| !sort.is_empty() && *sort != "placed").map(str::to_string),
+            // What every row has that it shows: not said, it was never offered them; said empty, it said no.
+            stamps: View::stamps_read(name, body.get("stamps"))?,
+            // Whose it is and who sees it are the table's to say (`whose::put`), never what is sent.
+            ..View::default()
+        })
+    }
+
     /// Says that this is one of the ways a collection is laid out.
     pub fn laid_out(&self) -> Result<()> {
         let (name, kind) = (&self.name, &self.kind);
@@ -99,8 +216,42 @@ impl View {
     /// Says what is wrong with what it says of its columns (`kernel::columns`), asked as it is declared or
     /// saved and never of one that is kept, which may outlast a column.
     pub fn shows(&self, fields: &[Field]) -> Result<()> {
-        let kinds: Vec<_> = fields.iter().map(|field| (field.name.as_str(), field.kind.as_str())).collect();
-        self.shown.check(&self.name, &self.kind, &kinds)
+        let mut kinds: Vec<_> =
+            fields.iter().map(|field| (field.name.as_str(), field.kind.as_str())).collect();
+        kinds.extend(stamps_of(fields).map(|stamp| (stamp.name, stamp.kind)));
+        self.shown.check(&self.name, &self.kind, &kinds)?;
+        for named in self.stamps.iter().flatten() {
+            if !stamps_of(fields).any(|stamp| stamp.name == named) {
+                return Err(Error::invalid(format!(
+                    "the view `{}` says it shows `{named}` of every row, which is none of what every row has: {}",
+                    self.name,
+                    stamps_of(fields).map(|stamp| stamp.name).collect::<Vec<_>>().join(", ")
+                )));
+            }
+        }
+        Ok(())
+    }
+
+    /// Which of what every row has and nobody writes it shows, as a
+    /// behaviour writes it and a page sends it (`stamps: [created,
+    /// edited]`): nothing where nothing is said, and a list said empty
+    /// where it is.
+    pub fn stamps_read(name: &str, said: Option<&Value>) -> Result<Option<Vec<String>>> {
+        match said {
+            None | Some(Value::Null) => Ok(None),
+            Some(Value::Array(names)) if names.iter().all(Value::is_string) => {
+                let mut stamps: Vec<String> = Vec::new();
+                for one in names.iter().filter_map(Value::as_str).map(str::trim) {
+                    if !one.is_empty() && !stamps.iter().any(|kept| kept == one) {
+                        stamps.push(one.to_string());
+                    }
+                }
+                Ok(Some(stamps))
+            }
+            Some(_) => Err(Error::invalid(format!(
+                "the view `{name}` says `stamps`, which is a list of what every row has that it shows, as in `stamps: [created, edited]`"
+            ))),
+        }
     }
 
     /// Says what is wrong with this view of a collection with these
@@ -123,6 +274,14 @@ impl View {
                 "the view `{name}` is a calendar by `{named}`, which is not a date of its records; it goes by a date field, or by `created` or `updated`"
             )));
         }
+        if kind == "study"
+            && let Some(named) = self.by.as_deref()
+            && !by.is_some_and(|field| field.kind == "text" || field.kind == "document")
+        {
+            return Err(Error::invalid(format!(
+                "the view `{name}` is a study answered by `{named}`, which is not a text of its records; it goes by a text or a document field, or by none to be answered by `answer`"
+            )));
+        }
         if kind == "order" && !by.is_some_and(|field| field.kind == "list" || field.kind == "records") {
             return Err(Error::invalid(format!(
                 "the view `{name}` is an order and needs `by`: the field in which a record says which others come before it, a `list` of their ids or a `records` of its own collection"
@@ -137,17 +296,56 @@ impl View {
             )));
         }
         if let Some(named) = self.group.as_deref()
-            && !((kind == "board" || kind == "order" || kind == "table")
+            && !((kind == "board" || kind == "order" || kind == "table" || kind == "list")
                 && field(named).is_some_and(|field| NAMES.contains(&field.kind.as_str())))
         {
             return Err(Error::invalid(format!(
-                "the view `{name}` says `group: {named}`, which is for a board, an order or a table and names the field its records are gathered by: {NAMING}"
+                "the view `{name}` says `group: {named}`, which is for a board, an order, a table or a list and names the field its records are gathered by: {NAMING}"
             )));
         }
-        for (named, any) in self.only.iter().flatten() {
-            if !field(named).is_some_and(|field| NAMES.contains(&field.kind.as_str())) {
+        if let Some(sort) = self.sort.as_deref().filter(|sort| !SORTS.contains(sort)) {
+            return Err(Error::invalid(format!(
+                "the view `{name}` sorts its records by `{sort}`, which is no order they are shown in; there are: {}",
+                SORTS.join(", ")
+            )));
+        }
+        for (column, lane) in self.lanes.iter().flatten() {
+            if kind != "board" {
                 return Err(Error::invalid(format!(
-                    "the view `{name}` says `only` by `{named}`, which is not a field its records can be held to: {NAMING}"
+                    "the view `{name}` says what its column `{column}` shows (`lanes`), which only a board says"
+                )));
+            }
+            if let Some(sort) = lane.sort.as_deref().filter(|sort| !SORTS.contains(sort)) {
+                return Err(Error::invalid(format!(
+                    "the view `{name}` sorts its column `{column}` by `{sort}`, which is no order a column is shown in; there are: {}",
+                    SORTS.join(", ")
+                )));
+            }
+            for (named, any) in lane.only.iter().flatten() {
+                if !field(named).is_some_and(|field| NAMES.contains(&field.kind.as_str())) || any.is_empty() {
+                    return Err(Error::invalid(format!(
+                        "the view `{name}` holds its column `{column}` to what `{named}` says, which is not a field its records can be held to with something to hold: {NAMING}"
+                    )));
+                }
+            }
+        }
+        for (named, any) in self.only.iter().flatten() {
+            if let Some(stamp) = stamps_of(fields).find(|stamp| stamp.name == named) {
+                let reaches = |one: &String| kernel::stamped::SINCE.iter().any(|(word, _)| word == one);
+                if stamp.kind == "time" && !any.iter().all(reaches) {
+                    let words: Vec<&str> = kernel::stamped::SINCE.iter().map(|(word, _)| *word).collect();
+                    return Err(Error::invalid(format!(
+                        "the view `{name}` says `only` by `{named}`, which is held to how far back it is, as one of: {}",
+                        words.join(", ")
+                    )));
+                }
+                if !any.is_empty() && !any.iter().any(|one| one.trim().is_empty()) {
+                    continue;
+                }
+            }
+            if !field(named).is_some_and(|field| HELD.contains(&field.kind.as_str())) {
+                return Err(Error::invalid(format!(
+                    "the view `{name}` says `only` by `{named}`, which is not a field its records can be held to: {HOLDING}"
                 )));
             }
             if any.is_empty() || any.iter().any(|one| one.trim().is_empty()) {
@@ -156,7 +354,126 @@ impl View {
                 )));
             }
         }
+        for condition in self.filter.iter().flatten() {
+            let Some(kind) = kind_of(fields, &condition.field) else {
+                return Err(Error::invalid(format!(
+                    "the view `{name}` is filtered by `{}`, which is no column of the collection",
+                    condition.field
+                )));
+            };
+            windowed::window::filter::check(condition, kind)
+                .map_err(|why| Error::invalid(format!("the view `{name}` is filtered so that {why}")))?;
+        }
+        for sorted in self.sorts.iter().flatten() {
+            if kind_of(fields, &sorted.field).is_none() {
+                return Err(Error::invalid(format!(
+                    "the view `{name}` is sorted by `{}`, which is no column of the collection",
+                    sorted.field
+                )));
+            }
+        }
         Ok(())
+    }
+
+    /// What it is filtered by: its filter, and what it was held to before
+    /// a filter could say more, as conditions beside it. A condition of a
+    /// column the collection no longer has holds nothing back.
+    pub fn conditions(&self, fields: &[Field]) -> Vec<Condition> {
+        let mut all = self.filter.clone().unwrap_or_default();
+        if let Some(only) = &self.only {
+            all.extend(windowed::window::filter::from_only(only, |name| {
+                kind_of(fields, name).map(str::to_string)
+            }));
+        }
+        all
+    }
+
+    /// A filter as a page sends it (`filter: [{ field, is, value }]`):
+    /// nothing where nothing is said or the list is empty.
+    pub fn filter_read(name: &str, said: Option<&Value>) -> Result<Option<Vec<Condition>>> {
+        let filter: Vec<Condition> = match said {
+            None | Some(Value::Null) => return Ok(None),
+            Some(said) => serde_json::from_value(said.clone()).map_err(|_| {
+                Error::invalid(format!(
+                    "the view `{name}` says `filter`, which is a list of conditions, each a column, what it is to be and what it is given, as in `filter: [{{ field: due, is: on_or_before, value: today }}]`"
+                ))
+            })?,
+        };
+        Ok((!filter.is_empty()).then_some(filter))
+    }
+
+    /// What a view is sorted by as a page sends it (`sorts: [{ field, down }]`):
+    /// nothing where nothing is said or the list is empty; a column once.
+    pub fn sorts_read(name: &str, said: Option<&Value>) -> Result<Option<Vec<Sorted>>> {
+        let sorts: Vec<Sorted> = match said {
+            None | Some(Value::Null) => return Ok(None),
+            Some(said) => serde_json::from_value(said.clone()).map_err(|_| {
+                Error::invalid(format!(
+                    "the view `{name}` says `sorts`, which is a list of columns each with which way, as in `sorts: [{{ field: due }}, {{ field: points, down: true }}]`"
+                ))
+            })?,
+        };
+        let mut once: Vec<Sorted> = Vec::new();
+        for one in sorts {
+            if !once.iter().any(|was| was.field == one.field) {
+                once.push(one);
+            }
+        }
+        Ok((!once.is_empty()).then_some(once))
+    }
+
+    /// Takes what it says of the column `name` out of what it is filtered
+    /// and sorted by: the column is gone.
+    pub fn forget_column(&mut self, name: &str) {
+        if let Some(only) = &mut self.only {
+            only.remove(name);
+        }
+        self.only.take_if(|only| only.is_empty());
+        if let Some(filter) = &mut self.filter {
+            filter.retain(|condition| condition.field != name);
+        }
+        self.filter.take_if(|filter| filter.is_empty());
+        if let Some(sorts) = &mut self.sorts {
+            sorts.retain(|sorted| sorted.field != name);
+        }
+        self.sorts.take_if(|sorts| sorts.is_empty());
+    }
+
+    /// Takes the options of `field` that are `gone` out of what it is held
+    /// and filtered to; whether it said any.
+    pub fn options_gone(&mut self, field: &str, gone: &[String]) -> bool {
+        self.options_changed(field, |option| (!gone.contains(option)).then(|| option.clone()))
+    }
+
+    /// Says `to` wherever it held or filtered `field` to `from`; whether it did.
+    pub fn option_renamed(&mut self, field: &str, from: &str, to: &str) -> bool {
+        self.options_changed(field, |option| {
+            Some(if option == from { to.to_string() } else { option.clone() })
+        })
+    }
+
+    /// Each option it holds or filters `field` to, as `change` says it is
+    /// now (nothing, where it is gone); whether anything changed.
+    fn options_changed(&mut self, field: &str, change: impl Fn(&String) -> Option<String>) -> bool {
+        let mut changed = false;
+        let mut each = |all: &mut Vec<String>| {
+            let now: Vec<String> = all.iter().filter_map(&change).collect();
+            changed |= now != *all;
+            *all = now;
+        };
+        if let Some(only) = &mut self.only {
+            only.get_mut(field).into_iter().for_each(&mut each);
+            only.retain(|_, held| !held.is_empty());
+        }
+        for condition in self.filter.iter_mut().flatten().filter(|condition| condition.field == field) {
+            if let Some(Value::Array(things)) = &mut condition.value {
+                let mut all: Vec<String> =
+                    things.iter().filter_map(Value::as_str).map(str::to_string).collect();
+                each(&mut all);
+                *things = all.into_iter().map(Value::String).collect();
+            }
+        }
+        changed
     }
 
     /// What a view is held to, as a behaviour writes `only` and as a
@@ -188,6 +505,21 @@ impl View {
         Ok((!only.is_empty()).then_some(only))
     }
 
+    /// What a board's view says each of its columns shows, as a page sends
+    /// it (`lanes`): a map from a column to what it is held to and its
+    /// order. Nothing, where nothing is said or the map is empty.
+    pub fn lanes_of(name: &str, said: Option<&Value>) -> Result<Option<BTreeMap<String, Lane>>> {
+        let lanes: BTreeMap<String, Lane> = match said {
+            None | Some(Value::Null) => return Ok(None),
+            Some(said) => serde_json::from_value(said.clone()).map_err(|_| {
+                Error::invalid(format!(
+                    "the view `{name}` says `lanes`, which is a map from a column to what it shows, as in `lanes: {{ ready: {{ only: {{ labels: [ui] }}, sort: newest }} }}`"
+                ))
+            })?,
+        };
+        Ok((!lanes.is_empty()).then_some(lanes))
+    }
+
     /// This view as somebody's own: its name without the space round it,
     /// and what it leaves out said once each. A view of somebody's always
     /// says what it leaves out: one that said nothing would be read as one
@@ -201,4 +533,19 @@ impl View {
         }
         View { name: self.name.trim().to_string(), saved: true, hides: Some(hides), ..self }
     }
+}
+
+/// The kind of the column `name` of a table with these fields: a field's,
+/// or of what every row has, a time or somebody.
+fn kind_of<'a>(fields: &'a [Field], name: &str) -> Option<&'a str> {
+    match fields.iter().find(|field| field.name == name) {
+        Some(field) => Some(field.kind.as_str()),
+        None => stamps_of(fields).find(|stamp| stamp.name == name).map(|stamp| stamp.kind),
+    }
+}
+
+/// What every row has and nobody writes that a table with these fields
+/// has under its own name: all of it, but what a field is called.
+pub fn stamps_of(fields: &[Field]) -> impl Iterator<Item = &'static kernel::stamped::Stamp> + '_ {
+    kernel::stamped::STAMPED.iter().filter(|stamp| !fields.iter().any(|field| field.name == stamp.name))
 }

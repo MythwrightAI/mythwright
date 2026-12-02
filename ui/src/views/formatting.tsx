@@ -3,15 +3,23 @@
 //
 // Each changes the text in the box (`format.ts` says how) and leaves the
 // caret in it: pressing one does not take the caret out, so what was
-// selected is still selected when the tool is used on it.
+// selected is still selected when the tool is used on it. The same row
+// stands over a box written in as a document is (`writebox.tsx`), where
+// each is used on its blocks and marks instead (`write/tooled.ts`).
 
 import type { ComponentChildren, RefObject } from 'preact';
+import { useMenuKeys } from './menukeys.ts';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { answers } from '../answering.ts';
+import { runCommand } from '../commandlist.ts';
 import { format } from '../format.ts';
+import { contextsAt } from '../keyed.ts';
+import { boundTo, keysSaid } from './keycaps.tsx';
 import type { Tool, Written } from '../format.ts';
 import { shown } from '../shortcuts.ts';
 import { classes } from '../util.ts';
 import { besideTool, Floating } from './offered.tsx';
+import { vimArea } from './vimarea.ts';
 
 /**
  * Makes what is in the box `next`. As though it had been typed, where the
@@ -117,6 +125,13 @@ const LINES: [Tool, string][] = [
   ['h3', 'Heading 3'],
 ];
 
+/** The keys of a tool's command as the keymap has them now, the person's own among them; the composer's own where none is bound. */
+const keysOf = (tool: Tool, held: string[]) => {
+  const all = boundTo(`format.${tool}`);
+  // The composer's own while it is bound; what the person bound instead where it is not.
+  if (all.length === 0 || all.some((one) => one.keys === held.join('+').toLowerCase())) return keys(held);
+  return keysSaid(all[0]!.keys);
+};
 const keys = (held: string[]) => {
   const mac = /Mac|iPhone|iPad/.test(navigator.platform);
   return held.map((key) => shown(key, mac)).join(mac ? ' ' : '+');
@@ -124,11 +139,40 @@ const keys = (held: string[]) => {
 // Not to take the caret out of the box, which a press on a button would.
 const stay = (event: Event) => event.preventDefault();
 
-export function Formatting({ area }: { area: RefObject<HTMLTextAreaElement | null> }) {
+/**
+ * The tools, used on the box of text `area`, or by `apply` where what is written is not a box of text. `offers` is
+ * which of them there are, where that is not all of them; `tabbed` is false where the row is reached by its own key
+ * and not by Tab, which goes on to the next input.
+ */
+export function Formatting({ area, apply, offers, tabbed = true }: { area?: RefObject<HTMLTextAreaElement | null>; apply?: (tool: Tool) => void; offers?: Tool[]; tabbed?: boolean }) {
+  // Each is the command of its name (`format.bold`), run on the box, as its keys and the palette run it; a box
+  // written as a document is told by `apply`, and its own element answers the command (`write/boxed.ts`).
+  const used = (tool: Tool) => {
+    const box = area?.current ?? null;
+    if (apply || !box) return apply?.(tool);
+    runCommand(`format.${tool}`, { el: box, here: contextsAt(box) });
+  };
+  // The box of text says what the commands do to it: the tools, used on what is selected in it.
+  useEffect(() => {
+    const box = area?.current;
+    if (apply || !box) return;
+    const unanswered = answers(box, { tool: (tool) => (use(box, tool), true), focus: () => box.focus() });
+    // Vim mode works in the box too, where the person turned it on.
+    const unvimmed = vimArea(box);
+    return () => {
+      unanswered();
+      unvimmed();
+    };
+  }, [area?.current, apply]);
+  const offered = <T extends [Tool, ...unknown[]]>(tools: T[]) => (offers ? tools.filter(([tool]) => offers.includes(tool)) : tools);
+  const tab = tabbed ? undefined : -1;
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLSpanElement>(null);
   // The menu is on the page's body (`offered.tsx`): a press in it is not one outside.
   const kinds = useRef<HTMLDivElement>(null);
+  const kindFrom = useRef<HTMLButtonElement>(null);
+  // Kind of line's menu, by keys as any menu is (`menukeys.ts`).
+  useMenuKeys(kinds, open, () => setOpen(false), kindFrom);
   useEffect(() => {
     if (!open) return;
     const away = (event: Event) => {
@@ -143,21 +187,21 @@ export function Formatting({ area }: { area: RefObject<HTMLTextAreaElement | nul
     };
   }, [open]);
   const button = ([tool, name, held, mark]: (typeof TOOLS)[number]) => (
-    <button key={tool} type="button" class="ghost icon" aria-label={name} data-tip={`${name} (${keys(held)})`} onMouseDown={stay} onClick={() => use(area.current, tool)}>
+    <button key={tool} type="button" class="ghost icon" tabIndex={tab} aria-label={name} data-tip={`${name} (${keysOf(tool, held)})`} onMouseDown={stay} onClick={() => used(tool)}>
       {mark}
     </button>
   );
   return (
     <div class="format" role="toolbar" aria-label="Formatting">
-      {TOOLS.slice(0, 4).map(button)}
+      {offered(TOOLS.slice(0, 4)).map(button)}
       <span class="format-lines" ref={menu}>
-        <button type="button" class={classes('ghost icon wide', open && 'on')} aria-label="Kind of line" data-tip="Text, or a heading" aria-haspopup="menu" aria-expanded={open} onMouseDown={stay} onClick={() => setOpen(!open)}>
+        <button ref={kindFrom} type="button" tabIndex={tab} class={classes('ghost icon wide', open && 'on')} aria-label="Kind of line" data-tip="Text, or a heading" aria-haspopup="menu" aria-expanded={open} onMouseDown={stay} onClick={() => setOpen(!open)}>
           ¶<span class="faint">▾</span>
         </button>
         {open && (
           // Over what is above it, moving nothing, and over whatever the composer is drawn in: the tools are at the foot of the window.
           <Floating beside={() => besideTool(menu.current?.querySelector('button') ?? null)} own={kinds} class="format-menu" role="menu" label="Kind of line">
-            {LINES.map(([tool, name]) => (
+            {offered(LINES).map(([tool, name]) => (
               <button
                 key={tool}
                 type="button"
@@ -166,7 +210,7 @@ export function Formatting({ area }: { area: RefObject<HTMLTextAreaElement | nul
                 onMouseDown={stay}
                 onClick={() => {
                   setOpen(false);
-                  use(area.current, tool);
+                  used(tool);
                 }}
               >
                 {name}
@@ -176,9 +220,9 @@ export function Formatting({ area }: { area: RefObject<HTMLTextAreaElement | nul
         )}
       </span>
       <span class="format-rule" />
-      {TOOLS.slice(4, 7).map(button)}
+      {offered(TOOLS.slice(4, 7)).map(button)}
       <span class="format-rule" />
-      {TOOLS.slice(7).map(button)}
+      {offered(TOOLS.slice(7)).map(button)}
     </div>
   );
 }

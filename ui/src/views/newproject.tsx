@@ -22,6 +22,11 @@
 // may apply one adds a row of a blueprint of their own under the table,
 // and saves the table as a setup with a name, or as the factory's
 // default where they manage it.
+//
+// Where it starts with its fleet, it may have the fleet report in a channel
+// there is, one several projects' fleets share, in the place of a channel of
+// its own, which is then not made (`fleetchannel.ts`, `project create
+// --channel`).
 
 import { useEffect, useState } from 'preact/hooks';
 import { api, call } from '../api.ts';
@@ -36,7 +41,8 @@ import { ADDING, had, offeredAt, usual, wantedAfter, whyNot } from '../starts.ts
 import type { Start } from '../starts.ts';
 import { DEFAULT, askedWith, changedOf, nameOf, ownRow, savedRows, writtenAfter } from '../startset.ts';
 import type { Settable, Setup, Written } from '../startset.ts';
-import { attempt, me, meta, openTab, toast } from '../store.ts';
+import { attempt, channels, me, meta, openTab, toast } from '../store.ts';
+import { reportable } from '../fleetchannel.ts';
 import { Modal, Twist, useFocus } from '../ui.tsx';
 import { classes } from '../util.ts';
 import { ParamField } from './applying.tsx';
@@ -95,6 +101,9 @@ export function NewProject({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   // The folder it is made of, where whoever adds it says one: said nothing, the factory makes it one of its own.
   const [folder, setFolder] = useState('');
+  // Where its fleet reports: a channel of its own, unless one there is is chosen.
+  const [reports, setReports] = useState('');
+  const offered = reportable(channels.value);
   // Where it goes, as the dialog was opened: the panel may be put on another workspace meanwhile, and what the
   // head said is where it is made.
   const [space] = useState(madeIn);
@@ -175,7 +184,8 @@ export function NewProject({ onClose }: { onClose: () => void }) {
     // Its fleet is brought up before the answer comes: the button says so, and is not pressed twice.
     setBusy(true);
     const setUp = setup === DEFAULT || asked.asked === true ? asked.asked : { setup, rows: asked.asked };
-    const made = await attempt(() => api.createProject(name, setUp, space?.id, folder.trim() || undefined));
+    const sharing = chosen.includes('fleet') && reports ? reports : undefined;
+    const made = await attempt(() => api.createProject(name, setUp, space?.id, folder.trim() || undefined, sharing));
     // A folder the daemon refused is said why, and what was written is still there to put right.
     if (!made && folder.trim()) return setBusy(false);
     // What it could not be given is said, with what to do: the project is there all the same.
@@ -232,6 +242,19 @@ export function NewProject({ onClose }: { onClose: () => void }) {
           <input ref={input} required value={name} placeholder="What the project is called" onInput={(event) => setName(event.currentTarget.value)} />
         </label>
         <FolderField value={folder} onChange={setFolder} />
+        {chosen.includes('fleet') && offered.length > 0 && (
+          <label class="setup-choice">
+            Its fleet reports in
+            <select value={reports} onChange={(event) => setReports(event.currentTarget.value)}>
+              <option value="">A channel of its own</option>
+              {offered.map((one) => (
+                <option key={one.id} value={one.id}>
+                  #{one.name}, shared
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {starts.length > 0 && (
           <fieldset class="starts">
             <legend>It starts with</legend>

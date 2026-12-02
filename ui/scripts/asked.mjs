@@ -45,7 +45,7 @@ await mkdir(out, { recursive: true });
 for (const dir of [data, home, hers]) await rm(dir, { recursive: true, force: true });
 for (const dir of [home, hers]) await mkdir(dir, { recursive: true });
 const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
@@ -119,7 +119,7 @@ try {
   // The page of the newest line that tells of the agent's ask, opened from the box: each ask is a line of its own.
   const opened = async (page, how = 'click') => {
     if (how === 'tap') {
-      await page.getByRole('button', { name: 'Expand the side panel' }).tap();
+      await page.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
       // The rail and the panel slide in together on a phone, and are pressed once they are at rest (`drawer.mjs`).
       await sideSettled(page);
       await page.locator('.rail .rail-inbox').first().tap();
@@ -256,7 +256,7 @@ try {
   await five.locator('.inbox-page-label', { hasText: 'reader asks to change shop-1 (Fix the cart) of board' }).waitFor();
   await five.getByRole('button', { name: 'Approve', exact: true }).click();
   await five.locator('.told-change-standing', { hasText: 'Ada approved it, and it is made.' }).waitFor();
-  await saysAtLast(['board', 'history', 'shop-1'], ['reader asked to change its title: it is more than the cart', 'reader changed its title · approved by Ada'], "the card's history to say it was asked for and who approved it");
+  await saysAtLast(['board', 'history', 'shop-1'], ['reader asked to change its title: it is more than the cart', 'reader changed its title from Fix the cart to Fix the cart, all of it · approved by Ada'], "the card's history to say it was asked for and who approved it");
   expect('the card changed', JSON.parse(await read('board', 'shop', '--json')).items.find((one) => one.id === 'shop-1').title === 'Fix the cart, all of it');
   await page.screenshot({ path: `${out}/asked-5-card.png` });
 

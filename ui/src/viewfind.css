@@ -1,0 +1,75 @@
+/* What a view has under its tabs (`views/viewfind.tsx`): the magnifier and the box it opens, Filter and Sort for the
+   whole view, and under them the chips of how it is filtered and sorted. */
+/* A row of their own, under the tabs with a little room between, and on the left, as Notion has a view's tools; it wraps on a narrow page. */
+.view-tools { position: relative; flex: 1 0 100%; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 4px; margin-top: 0; }
+.view-tools > .rows-find { flex: 0 1 auto; }
+.view-find { flex: none; display: flex; align-items: center; gap: 2px; }
+.view-find-button { width: calc(30px * var(--tall)); padding: 0; justify-content: center; color: var(--dim); }
+.view-find.open .view-find-button { color: var(--text); }
+.view-find-box { width: 180px; height: calc(28px * var(--tall)); padding: 0 8px; font-size: calc(13px * var(--size)); }
+.view-whole { color: var(--dim); }
+.view-whole.on { color: var(--text); }
+.view-whole .sign { flex: none; }
+.view-chips { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.view-chip { display: inline-flex; align-items: center; max-width: 100%; min-width: 0; height: calc(24px * var(--tall)); border: 1px solid var(--line-strong); border-radius: calc(999px * var(--round)); background: var(--bg2); color: var(--text); font-size: calc(12px * var(--size)); }
+.view-chip-said { display: inline-flex; align-items: center; gap: 5px; min-width: 0; height: 100%; padding: 0 4px 0 9px; border-radius: inherit; color: inherit; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.view-chip-said .sign { flex: none; }
+.view-chip-out { flex: none; width: calc(22px * var(--tall)); height: calc(22px * var(--tall)); padding: 0; justify-content: center; border-radius: calc(999px * var(--round)); color: inherit; }
+.view-chips-acts { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: calc(12.5px * var(--size)); }
+.view-chips-acts button { height: calc(24px * var(--tall)); padding: 0 10px; }
+/* What was typed, wherever it is on a card's face. */
+.card mark.found { background: var(--accent-soft); color: var(--accent); border-radius: calc(3px * var(--round)); padding: 0 1px; }
+@media (max-width: 760px) {
+  .view-find-box { width: 140px; }
+}
+.view-chip-label { color: var(--dim); }
+.view-chip-said:hover, .view-chip-out:hover { background: var(--bg3); }
+.view-chip-add { height: calc(24px * var(--tall)); padding: 0 8px; gap: 4px; color: var(--dim); font-size: calc(12px * var(--size)); }
+/* What a view's Filter and Sort drop down (`views/viewtune.tsx`, `dropdown.tsx`): greys of the theme, as the menus are. */
+.dropdown { position: fixed; z-index: 60; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; padding: 8px; border-radius: calc(10px * var(--round)); background: var(--bg2); box-shadow: var(--shadow); font-size: calc(13px * var(--size)); color: var(--text); }
+.tune-pick { display: grid; gap: 6px; }
+.tune-pick-box, .tune-value { min-width: 0; height: calc(28px * var(--tall)); padding: 0 8px; font-size: calc(13px * var(--size)); }
+.tune-pick-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; max-height: 320px; overflow-y: auto; }
+.tune-pick-line { display: flex; align-items: center; gap: 8px; min-height: calc(30px * var(--tall)); padding: 0 8px; border-radius: calc(6px * var(--round)); cursor: pointer; }
+.tune-pick-line svg { flex: none; color: var(--faint); }
+.tune-pick-line.marked { background: var(--bg3); }
+.tune-pick-none { padding: 6px 8px; }
+.tune-editor { display: grid; gap: 8px; }
+.tune-editor-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.tune-editor-head > svg { flex: none; color: var(--faint); }
+.tune-editor-head > strong { flex: 0 0 auto; max-width: 45%; }
+.tune-is { flex: 1 1 auto; min-width: 0; height: calc(26px * var(--tall)); padding: 0 6px; font-size: calc(12.5px * var(--size)); color: var(--dim); }
+.tune-remove { flex: none; width: calc(26px * var(--tall)); height: calc(26px * var(--tall)); padding: 0; justify-content: center; color: var(--dim); }
+.tune-day { display: grid; gap: 6px; }
+.tune-things { display: grid; gap: 6px; }
+.tune-things-list { display: grid; gap: 1px; max-height: 260px; overflow-y: auto; }
+.tune-thing { display: flex; align-items: center; gap: 8px; min-height: calc(28px * var(--tall)); padding: 0 6px; border-radius: calc(6px * var(--round)); }
+.tune-thing:hover { background: var(--bg3); }
+.tune-sorts { display: grid; gap: 8px; }
+.tune-sort-lines { display: grid; gap: 4px; }
+.tune-sort { display: flex; align-items: center; gap: 6px; min-width: 0; border-radius: calc(6px * var(--round)); }
+.tune-sort.carried { background: var(--bg3); }
+.tune-sort > select.grow { flex: 1 1 auto; }
+.tune-grip { flex: none; width: calc(20px * var(--tall)); height: calc(26px * var(--tall)); padding: 0; justify-content: center; color: var(--faint); cursor: grab; touch-action: none; }
+.tune-grip-room { flex: none; width: calc(20px * var(--tall)); }
+.tune-sort-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.tune-add, .tune-clear { height: calc(26px * var(--tall)); padding: 0 8px; gap: 5px; color: var(--dim); }
+/* A view the reader changed and keeps to themselves until saved for everybody (`views/drafted.tsx`), on every page
+   that lays a table out; and the lock in the tab of a view only its owner sees. */
+/* What is changed and only the reader sees, over what is done with it, at the right of the row of tools: drawn over the
+   row's own room (and the little room around it), so that nothing under it moves as it comes and goes. */
+.view-drafted { position: absolute; right: 0; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: flex-end; gap: 2px; min-width: 0; color: var(--dim); font-size: calc(12px * var(--size)); background: var(--bg0); padding-left: 8px; }
+.view-drafted .sign { flex: none; }
+.view-drafted-said { display: inline-flex; align-items: center; gap: 6px; }
+.view-drafted-acts { display: flex; align-items: center; gap: 6px; }
+.view-drafted button { height: calc(24px * var(--tall)); padding: 0 10px; }
+.view-tab-lock { display: inline-flex; margin-left: 4px; color: var(--dim); }
+.view-who { display: block; max-width: 260px; white-space: normal; font-size: calc(12px * var(--size)); }
+/* On a narrow page the row wraps and has no room at its end to spare: there it is a line of its own under the row; and
+   so where the row is too narrow for it beside the row's own, as it is with the Tools panel beside the table. */
+.view-drafted.view-drafted-under { position: static; transform: none; flex-basis: 100%; padding-left: 0; }
+@media (max-width: 760px) {
+  .view-drafted { position: static; transform: none; flex-basis: 100%; padding-left: 0; }
+}
+/* How many of the records a filtered view shows, under its chips (`views/laid.tsx`). */
+.view-counted { flex-basis: 100%; margin: 0; font-size: calc(12px * var(--size)); }

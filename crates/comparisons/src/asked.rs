@@ -4,7 +4,7 @@
 //! things out said again, `compare.share`.
 //!
 //! What a behaviour starts is a comparison whose ways are named by the
-//! start (`kernel::compared::named`): it speaks only for a start whose
+//! start (`shaped::named`): it speaks only for a start whose
 //! params say `compared` (its name) and `way` (one of its ways), and so
 //! takes nothing from any other start of its behaviour, and any number of
 //! them may be in force for one behaviour. Each is the same done twice:

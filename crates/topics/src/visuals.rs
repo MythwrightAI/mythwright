@@ -1,0 +1,301 @@
+//! A page's visuals (`kernel::topics::visual`): asked for on its page, made
+//! by one of its project's agents through the blueprint that asks it
+//! (`std/visualise`), and kept with the page, in its `visuals`, written by
+//! the keeper alone and each change said as `topic.visual`.
+//!
+//! Asked for, a visual is kept as being made, its file named, and the
+//! blueprint is started as whoever asked, in the page's project, not waited
+//! for. The blueprint says how it came out (`topic.visual.came`, an action),
+//! which is kept only while the visual is still being made: one taken away,
+//! or asked for again and answered by the newer turn, is left as it is.
+//! Taken away, its file goes to the Trash.
+
+use behaviour::ActionSpec;
+use behaviour::ValueType as T;
+use conductor::{ActionError, Apply, InstanceFilter, Registry};
+use kernel::BoxFut;
+use kernel::topics::visual::{self, MAKING, Outcome, VISUALS, Visual};
+use kernel::{Error, Principal, Result};
+use serde_json::{Map, Value, json};
+use studio::Record;
+use studio::models::Topic;
+
+use crate::Topics;
+
+/// The blueprint that asks an agent for a visual.
+pub const BEHAVIOUR: &str = "std/visualise";
+
+/// The most pages a page is looked for its project above, through the pages it is under.
+const DEEPEST: usize = 64;
+
+/// What asking for a visual says.
+#[derive(Clone, Debug, Default)]
+pub struct Asking {
+    /// `passage` or `simulation`.
+    pub kind: String,
+    /// The words it is of, as a comment on words keeps them.
+    pub on: Option<Value>,
+    pub passage: String,
+    /// The heading of the section it is of.
+    pub heading: String,
+    /// What is around the passage on the page, for the agent to read it in.
+    pub around: String,
+    /// The agent to ask, by its name; nothing for the project's tutor.
+    pub agent: String,
+    /// The visual asked for again, with the changes `asked`, where it is one already made.
+    pub again: Option<String>,
+    pub asked: String,
+    /// What it is to show and why that helps, where the page's writer named its passage.
+    pub shows: String,
+}
+
+impl Topics {
+    /// The project a page is of: its own, or that of the nearest page it is under that is one's.
+    pub(crate) async fn project_of(&self, record: &Record) -> Result<String> {
+        let mut at = record.clone();
+        for _ in 0..DEEPEST {
+            let topic = Topic::read(&at.data);
+            if let Some(project) = topic.project.filter(|project| !project.is_empty()) {
+                return Ok(project);
+            }
+            let Some(parent) = topic.parent.filter(|parent| !parent.is_empty()) else { break };
+            at = self.studio.collections.record(&parent).await?.1;
+        }
+        Err(Error::invalid(
+            "a visual is made by one of a project's agents, and this page is of no project: put it, or its wiki, in a \
+             project first",
+        ))
+    }
+
+    /// Asks for a visual of a page, or for one of its visuals again: kept as being made, and the agent asked. What
+    /// the page's visual is now.
+    pub async fn visualise(&self, named: &str, asking: Asking, by: &Principal) -> Result<Value> {
+        let found = self.find(named, by).await?;
+        let project = self.project_of(&found).await?;
+        let Some(engine) = &self.engine else {
+            return Err(Error::unavailable(
+                "this factory runs no blueprints, and no agent can be asked for a visual",
+            ));
+        };
+        let at = self.journal.clock().now_ms();
+        let title = Topic::read(&found.data).title;
+        let made_of = asking.clone();
+        let (actor, agent) = (by.actor(), asking.agent.clone());
+        let mut kept = None::<Visual>;
+        let kept_out = &mut kept;
+        let named_as = title.clone();
+        let in_project = project.clone();
+        self.own(named, by, move |data| {
+            let visuals = visual::visuals_of(data.get(VISUALS));
+            let (now, one) = match &made_of.again {
+                Some(id) => {
+                    let named = (!agent.is_empty()).then_some(agent.as_str());
+                    let now =
+                        visual::again(&visuals, id, &made_of.asked, named, &actor, at).ok_or_else(|| {
+                            Error::invalid(format!(
+                                "this page has no visual `{id}` that is not being made already"
+                            ))
+                        })?;
+                    let one = now.iter().find(|one| one.id == *id).cloned().unwrap_or_default();
+                    (now, one)
+                }
+                None => {
+                    visual::asked(&made_of.kind, &made_of.passage, &made_of.heading)
+                        .map_err(Error::invalid)?;
+                    let id = visual::next_id(&visuals);
+                    let one = Visual {
+                        file: visual::file_of(&named_as, &id),
+                        id,
+                        kind: made_of.kind.clone(),
+                        // Words said with no place (`mw topic visualise <page> <words>`) are found where the page says them.
+                        on: made_of.on.clone().or_else(|| {
+                            (made_of.kind == "passage").then(|| visual::anchor_of(&made_of.passage)).flatten()
+                        }),
+                        heading: made_of.heading.trim().to_string(),
+                        passage: visual::passage_kept(&made_of.passage),
+                        agent: agent.clone(),
+                        by: actor.clone(),
+                        at,
+                        status: MAKING.to_string(),
+                        shows: made_of.shows.trim().to_string(),
+                        ..Visual::default()
+                    };
+                    let mut now = visuals;
+                    now.push(one.clone());
+                    (now, one)
+                }
+            };
+            let (mut now, mut one) = (now, one);
+            one.project = in_project.clone();
+            if let Some(kept) = now.iter_mut().find(|kept| kept.id == one.id) {
+                kept.project = in_project.clone();
+            }
+            data.insert(VISUALS.into(), visual::kept(&now));
+            let said = json!({ "visual": one.id, "status": MAKING, "kind": one.kind, "file": one.file });
+            *kept_out = Some(one);
+            Ok(Some(("topic.visual", said)))
+        })
+        .await?;
+        let one = kept.ok_or_else(|| Error::internal("the visual asked for was not kept"))?;
+        // Asked of its agent as whoever asked for it, in the page's project; each asking a key of its own.
+        let mut apply = Apply::new(BEHAVIOUR, by.clone());
+        apply.project = Some(project.clone());
+        apply.key = Some(format!("visual-{}-{}-{at}", found.id, one.id));
+        let mut params = Map::new();
+        for (key, value) in [
+            ("project", json!(project)),
+            ("topic", json!(found.id)),
+            ("title", json!(title)),
+            ("visual", json!(one.id)),
+            ("file", json!(one.file)),
+            ("kind", json!(one.kind)),
+            ("passage", json!(one.passage)),
+            ("heading", json!(one.heading)),
+            ("around", json!(visual::passage_kept(&asking.around))),
+            ("agent", json!(one.agent)),
+            ("asked", json!(one.asked)),
+            ("shows", json!(one.shows)),
+            ("again", json!(asking.again.is_some())),
+            ("asked_at", json!(one.at)),
+        ] {
+            params.insert(key.into(), value);
+        }
+        apply.params = params;
+        if let Err(not) = engine.apply(apply).await {
+            // Not asked at all: said so on the page, as a turn that failed would be.
+            let outcome =
+                Outcome { status: visual::FAILED.into(), why: not.message.clone(), ..Outcome::default() };
+            self.came_out(&found.id, &one.id, outcome, by).await?;
+            return Err(not);
+        }
+        Ok(json!({ "visual": one, "project": project }))
+    }
+
+    /// How a visual being made came out, said by the blueprint that asked its agent: kept only where it is still
+    /// being made.
+    pub async fn came_out(&self, named: &str, id: &str, outcome: Outcome, by: &Principal) -> Result<Value> {
+        let id = id.to_string();
+        self.own(named, by, move |data| {
+            let visuals = visual::visuals_of(data.get(VISUALS));
+            let Some(now) = visual::came_out(&visuals, &id, &outcome).map_err(Error::invalid)? else {
+                return Ok(None);
+            };
+            let one = now.iter().find(|one| one.id == id).cloned().unwrap_or_default();
+            data.insert(VISUALS.into(), visual::kept(&now));
+            Ok(Some((
+                "topic.visual",
+                json!({ "visual": id, "status": one.status, "kind": one.kind, "file": one.file }),
+            )))
+        })
+        .await
+    }
+
+    /// Stops a visual being made, as whoever may change its page: the page says it was stopped and by whom, and the
+    /// blueprint that asked its agent is stopped, which ends the agent's turn where it is.
+    pub async fn stop(&self, named: &str, id: &str, by: &Principal) -> Result<Value> {
+        let found = self.find(named, by).await?;
+        let one = visual::visuals_of(found.data.get(VISUALS))
+            .into_iter()
+            .find(|one| one.id == id)
+            .ok_or_else(|| Error::not_found(format!("this page has no visual `{id}`")))?;
+        if one.status != MAKING {
+            return Err(Error::invalid(format!(
+                "the visual `{id}` is not being made: there is nothing to stop"
+            )));
+        }
+        let outcome = Outcome {
+            status: visual::FAILED.into(),
+            why: format!("Stopped by {}.", by.name),
+            asked_at: Some(one.at),
+            ..Outcome::default()
+        };
+        // Said first, as whoever may change the page: a turn ended by the stop says nothing over it.
+        let shown = self.came_out(&found.id, id, outcome, by).await?;
+        if let Some(engine) = &self.engine {
+            let key = format!("visual-{}-{}-{}", found.id, one.id, one.at);
+            let filter = InstanceFilter {
+                live_only: true,
+                project: Some(one.project.clone()).filter(|project| !project.is_empty()),
+                behaviour: Some(BEHAVIOUR.into()),
+                ..InstanceFilter::default()
+            };
+            for running in engine.instances(filter).await?.into_iter().filter(|running| running.key == key) {
+                engine.stop(&running.id).await?;
+            }
+        }
+        Ok(shown)
+    }
+
+    /// Takes one of a page's visuals away: what the page keeps of it, and its file, into the Trash.
+    pub async fn unvisualise(&self, named: &str, id: &str, by: &Principal) -> Result<Value> {
+        let found = self.find(named, by).await?;
+        let visuals = visual::visuals_of(found.data.get(VISUALS));
+        let one = visuals
+            .iter()
+            .find(|one| one.id == id)
+            .cloned()
+            .ok_or_else(|| Error::not_found(format!("this page has no visual `{id}`")))?;
+        let gone = id.to_string();
+        let said = one.clone();
+        let shown = self
+            .own(named, by, move |data| {
+                let now: Vec<Visual> =
+                    visual::visuals_of(data.get(VISUALS)).into_iter().filter(|one| one.id != gone).collect();
+                data.insert(VISUALS.into(), visual::kept(&now));
+                Ok(Some((
+                    "topic.visual",
+                    json!({ "visual": gone, "status": "removed", "kind": said.kind, "file": said.file }),
+                )))
+            })
+            .await?;
+        // A visual never made has no file; one whose project is gone has nowhere to take it from.
+        if let Ok(project) = self.project_of(&found).await {
+            let trashed = self.studio.projects.delete(&project, &one.file, by).await;
+            if let Err(not) = trashed
+                && one.status == visual::MADE
+            {
+                return Err(not);
+            }
+        }
+        Ok(shown)
+    }
+}
+
+/// What the blueprint that asks an agent for a visual says how it came out through.
+pub(crate) fn register(registry: &mut Registry, topics: Topics) {
+    let spec = ActionSpec::new(
+        "topic.visual",
+        "Say how a visual of a page being made came out: made, or not and why.",
+    )
+    .required("topic", T::String, "the page, by its id")
+    .required("visual", T::String, "which of its visuals, by its id (`v1`, …)")
+    .required("status", T::String, "`made` or `failed`")
+    .arg("why", T::String, "why it was not made, for whoever asked: a sentence")
+    .arg("slot", T::String, "the agent that made it")
+    .arg("cost", T::Number, "what its turn cost, where the agent's program says")
+    .arg(
+        "asked_at",
+        T::Int,
+        "when the visual it answers was asked for: an answer to an asking since replaced changes nothing",
+    )
+    .capability("records:write")
+    .output("visual", "the page's visual as it stands now, or nothing where it was no longer being made");
+    registry.add_fn(spec, move |cx, args| -> BoxFut<'static, conductor::ActionResult> {
+        let topics = topics.clone();
+        Box::pin(async move {
+            let said = |key: &str| args.get(key).and_then(Value::as_str).unwrap_or_default().to_string();
+            let outcome = Outcome {
+                status: said("status"),
+                why: said("why"),
+                made_by: said("slot"),
+                cost: args.get("cost").and_then(Value::as_f64),
+                asked_at: args.get("asked_at").and_then(Value::as_i64),
+            };
+            let (topic, id) = (said("topic"), said("visual"));
+            let shown =
+                topics.came_out(&topic, &id, outcome, cx.principal()).await.map_err(ActionError::from)?;
+            let now = visual::visuals_of(shown["data"].get(VISUALS)).into_iter().find(|one| one.id == id);
+            Ok(json!({ "visual": now }))
+        })
+    });
+}

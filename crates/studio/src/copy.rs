@@ -48,6 +48,8 @@ pub const KNOWS: &[(&str, usize)] = &[
     people::KNOWS[3],
     people::KNOWS[4],
     people::KNOWS[5],
+    people::KNOWS[6],
+    people::KNOWS[7],
     ("projects", crate::projects::SCHEMA.len()),
     ("files", crate::tables::FILES.len()),
     talk::KNOWS[0],
@@ -66,11 +68,15 @@ pub const TABLES: &[&str] = &[
     "sessions",
     "credentials",
     "invites",
+    "elevations",
+    "elevated_did",
     "themes",
     "themes_chosen",
     "arranged",
+    "drafted",
     "clocked",
     "appearance",
+    "keymaps",
     "groups",
     "group_members",
     "projects",
@@ -79,6 +85,7 @@ pub const TABLES: &[&str] = &[
     "channels",
     "channel_members",
     "channel_docs",
+    "channel_pins",
     "discussing",
     "discussions",
     "messages",
@@ -88,6 +95,7 @@ pub const TABLES: &[&str] = &[
     "collections",
     "records",
     "record_history",
+    "record_earlier",
     "board_items",
     "workspaces",
     "workspace_projects",
@@ -95,6 +103,7 @@ pub const TABLES: &[&str] = &[
     "trash",
     "asked",
     "record_attachments",
+    "page_views",
 ];
 
 /// The small durable state that does go into a copy, by its namespace: the
@@ -132,6 +141,9 @@ pub const KEPT: &[&str] = &[
     // (`settings::NAMESPACE`, which `studio` names by its word): the files
     // are the projects', which the copy has.
     "settings",
+    // Whether who looks at what is kept, and whose is not
+    // (`analytics::NAMESPACE`, which `studio` names by its word).
+    "views",
 ];
 
 /// A table that was kept by a store service where the copy was taken, and
@@ -176,9 +188,17 @@ pub fn leave_out(connection: &Connection) -> rusqlite::Result<Removed> {
 /// The small durable state of a project's own journal that goes into a
 /// copy: where the keeper of records' histories has read to in that
 /// journal, which is kept there with the lines it wrote
-/// ([`crate::history`]); and its environments, which are kept where what
-/// is run for the project is ([`KEPT`]).
-pub const KEPT_BESIDE: &[&str] = &["history", conductor::environs::NAMESPACE, BRANCHES];
+/// ([`crate::history`]); its environments, which are kept where what
+/// is run for the project is ([`KEPT`]); what each of its tables has had of
+/// the rows that ship for it ([`crate::defaults`]); and which of its
+/// features were carried into cards of its board.
+pub const KEPT_BESIDE: &[&str] =
+    &["history", conductor::environs::NAMESPACE, BRANCHES, crate::defaults::NAMESPACE, CARRIED];
+
+/// Which features of a project became which cards of its board as the
+/// daemon started (`setup::featured::NAMESPACE`, named here as setup
+/// stands above this).
+const CARRIED: &str = "features.carried";
 
 /// Where each branch of a project was said to be last, which places keep
 /// (`places::branches::NAMESPACE`, named here as places stand above this):

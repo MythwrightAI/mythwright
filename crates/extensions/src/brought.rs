@@ -16,11 +16,12 @@
 //! behaviours is, as the package is installed (`modules::Brought`).
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use crate::reading::expr;
 use serde_json::Value;
 
-use crate::extension::Check;
+use crate::extension::{Check, Extension, MANIFEST};
 
 /// Whether an entry under a manifest's `blueprints` is a text of 0.1.0's
 /// language, which was written in the manifest, and not a file it names.
@@ -189,4 +190,33 @@ pub fn beside(folder: &std::path::Path) -> BTreeMap<String, String> {
     }
     words_in(folder, &mut found);
     found
+}
+
+/// The packages in a folder, by name, and what is wrong with any that would
+/// not load.
+pub fn load_all(dir: &std::path::Path) -> (BTreeMap<String, Arc<Extension>>, Vec<String>) {
+    load_all_with(dir, &|_| None)
+}
+
+/// The same, with the manifest of a package's folder said by `over` (by
+/// the folder's name) where it says one, in place of the folder's own:
+/// what a factory keeps of its own of the packages that came with it.
+pub fn load_all_with(
+    dir: &std::path::Path,
+    over: &dyn Fn(&str) -> Option<String>,
+) -> (BTreeMap<String, Arc<Extension>>, Vec<String>) {
+    let mut found = BTreeMap::new();
+    let mut problems = Vec::new();
+    for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        let manifest = entry.path().join(MANIFEST);
+        let own = over(&entry.file_name().to_string_lossy());
+        let Some(source) = own.or_else(|| std::fs::read_to_string(&manifest).ok()) else { continue };
+        match Extension::load_package(&source, &beside(&entry.path())) {
+            Ok(extension) => {
+                found.insert(extension.name.clone(), Arc::new(extension));
+            }
+            Err(wrong) => problems.push(format!("{}: {}", manifest.display(), wrong.join("; "))),
+        }
+    }
+    (found, problems)
 }

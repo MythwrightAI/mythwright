@@ -95,6 +95,11 @@ fn shown(value: &Value) -> String {
 /// What is said of an event in a record's history.
 pub fn said(rule: &Rule, event: &Event, who: &str) -> String {
     let Some(sentence) = &rule.says else {
+        // A change that says what its fields were and came to says that,
+        // after who did it (`crate::became`).
+        if let Some(changes) = event.data.get(crate::became::CHANGES).and_then(Value::as_str) {
+            return format!("{who} {changes}");
+        }
         // The usual words: who, what happened, and what the event says of it;
         // which behaviour did it, and from whose work, are said after the line.
         let what = event.topic.rsplit('.').next().unwrap_or(&event.topic).replace('_', " ");
@@ -107,6 +112,7 @@ pub fn said(rule: &Rule, event: &Event, who: &str) -> String {
                 !NAMES.contains(&name.as_str())
                     && !["project", "title", "by", "through", "wrote", "once", "doing", "asker"]
                         .contains(&name.as_str())
+                    && !name.contains('.')
                     && !value.is_null()
                     && !value.is_object()
             })
@@ -119,25 +125,31 @@ pub fn said(rule: &Rule, event: &Event, who: &str) -> String {
             format!("{who}: {what} ({})", more.join(", "))
         };
     };
+    sentence_of(sentence, &event.data, who)
+}
+
+/// A sentence with what `data` says in braces filled in, and a part in
+/// square brackets said only when `data` has everything it names.
+pub fn sentence_of(sentence: &str, data: &Value, who: &str) -> String {
     let mut out = String::new();
-    let mut rest = sentence.as_str();
+    let mut rest = sentence;
     // A part in square brackets is said only when what it names is there.
     while let Some(open) = rest.find('[') {
         let Some(close) = rest[open..].find(']') else { break };
-        out.push_str(&filled(&rest[..open], event, who).0);
-        let (part, all_there) = filled(&rest[open + 1..open + close], event, who);
+        out.push_str(&filled(&rest[..open], data, who).0);
+        let (part, all_there) = filled(&rest[open + 1..open + close], data, who);
         if all_there {
             out.push_str(&part);
         }
         rest = &rest[open + close + 1..];
     }
-    out.push_str(&filled(rest, event, who).0);
+    out.push_str(&filled(rest, data, who).0);
     out
 }
 
 /// A piece of a sentence with what it names in braces filled in, and
 /// whether the event had something to say for every name in it.
-fn filled(piece: &str, event: &Event, who: &str) -> (String, bool) {
+fn filled(piece: &str, data: &Value, who: &str) -> (String, bool) {
     let (mut out, mut all_there) = (String::new(), true);
     let mut rest = piece;
     while let Some(open) = rest.find('{') {
@@ -146,7 +158,7 @@ fn filled(piece: &str, event: &Event, who: &str) -> (String, bool) {
             break;
         };
         let name = rest[open + 1..open + close].trim();
-        match (name, event.data.get(name)) {
+        match (name, data.get(name)) {
             ("actor", _) => out.push_str(who),
             (_, said) => {
                 // An empty list says nothing, as an empty text does.
@@ -228,4 +240,19 @@ pub fn as_called(who: &str, said: &str, data: &Value, bot: &str) -> (String, Str
         said.push_str(&after);
     }
     (bot.to_string(), said)
+}
+
+/// A line of something said on a record that is a reply, in words: the
+/// usual `<who> said: <words>` said as `<who> replied to <them>: <words>`,
+/// whoever said what it answers (`to`), and a table's own words for it
+/// with who it answers after them. Where who that was is not known, it
+/// says that it replied.
+pub fn replied(line: &str, who: &str, to: Option<&str>) -> String {
+    let usual = format!("{who} said: ");
+    match (line.strip_prefix(&usual), to) {
+        (Some(words), Some(to)) => format!("{who} replied to {to}: {words}"),
+        (Some(words), None) => format!("{who} replied: {words}"),
+        (None, Some(to)) => format!("{line} (replying to {to})"),
+        (None, None) => format!("{line} (a reply)"),
+    }
 }

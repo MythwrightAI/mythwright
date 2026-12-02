@@ -26,6 +26,7 @@ import { chromium } from 'playwright-core';
 import { blueprint, loaded } from './behaved.mjs';
 import { DRAWER_AT_REST } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
+import { openPane } from './topicdrawer.mjs';
 import { unfoldChannels } from './folded.mjs';
 import { saysWhere } from './where.ts';
 
@@ -64,7 +65,7 @@ const TOLD = blueprint({
 await mkdir(out, { recursive: true });
 for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
 await mkdir(home, { recursive: true });
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, stdio: ['ignore', 'pipe', 'inherit'] });
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, stdio: ['ignore', 'pipe', 'inherit'] });
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config') };
@@ -182,9 +183,11 @@ try {
     await scrollTo(root, biggest, to);
     await frames(4);
     const now = (await scrollers(root)).find((one) => one.sign === biggest.sign && one.nth === biggest.nth);
-    return now ? { sign: now.sign, nth: now.nth, top: now.top } : null;
+    return now ? { sign: now.sign, nth: now.nth, top: now.top, most: now.most } : null;
   };
   const scrolledAt = async (root, which) => (await scrollers(root)).find((one) => one.sign === which.sign && one.nth === which.nth)?.top ?? 0;
+  /** How far a part that scrolls can be scrolled now: how long what it holds is, for a check that finds it elsewhere. */
+  const mostAt = async (root, which) => (await scrollers(root)).find((one) => one.sign === which.sign && one.nth === which.nth)?.most ?? 0;
 
   // What is at the top of a part that scrolls, a little in from its corner: what the reader sees first there.
   const atTop = (root, which) =>
@@ -329,21 +332,22 @@ try {
     },
     { kind: 'inbox message', key: `inbox:${told}`, open: () => at(`#/inbox/${told}`), ready: '.inbox-page-words' },
     {
-      kind: 'topic, a page of a wiki on Talk with its chain unfolded and a reply half written',
+      kind: 'topic, a page of a wiki with its drawer at Comments, its chain unfolded and a reply half written',
       key: `topic:${deploying}`,
       open: () => at(`#/topic/${encodeURIComponent(deploying)}`),
       ready: '.topic-page .topic-path .topic-path-page',
       make: async () => {
-        // Its talk, a tab of its own beside its article: shown again, the tab is on it still, or nothing below is there.
-        await view.getByRole('tab', { name: /^Talk/ }).click();
-        await view.locator('.topic-reply-more').first().click();
-        await view.locator('.topic-reply-more').waitFor({ state: 'detached' });
+        // Its replies, in its drawer's Comments: shown again, the drawer is there at Comments still, or nothing below is.
+        const comments = await openPane(page, 'comments');
+        await comments.locator('.topic-reply-more').first().click();
+        await comments.locator('.topic-reply-more').waitFor({ state: 'detached' });
         // Replies nest eight deep and no deeper: the last of the chain is beside the eighth.
-        await view.locator('.topic-reply[data-depth="8"]').last().waitFor({ state: 'attached' });
-        await view.getByLabel('Reply to the topic', { exact: true }).fill('half written');
+        await comments.locator('.topic-reply[data-depth="8"]').last().waitFor({ state: 'attached' });
+        await comments.getByLabel('Reply to the topic', { exact: true }).fill('half written');
       },
-      folds: () => view.locator('.topic-reply-more').count(),
-      typed: () => view.getByLabel('Reply to the topic', { exact: true }).inputValue(),
+      folds: () => page.locator('.main > .drawer .topic-reply-more').count(),
+      typed: () => page.locator('.main > .drawer').getByLabel('Reply to the topic', { exact: true }).inputValue(),
+      drawer: true,
     },
     {
       kind: 'blueprints, one in the drawer',
@@ -402,7 +406,7 @@ try {
       // view in view, the same thing at its top.
       const now = await scrolledAt('.view', scrolled);
       const seen = await atTop('.view', scrolled);
-      if (Math.abs(now - scrolled.top) > 4 && seen !== scrolled.seen) row.lost.push(`scroll (${scrolled.top} then ${now}, "${scrolled.seen}" at its top then "${seen}")`);
+      if (Math.abs(now - scrolled.top) > 4 && seen !== scrolled.seen) row.lost.push(`scroll (${scrolled.top} then ${now}, "${scrolled.seen}" at its top then "${seen}", ${scrolled.most} then ${await mostAt('.view', scrolled)} to scroll)`);
     } else row.note = 'nothing to scroll';
     if (sub !== undefined) {
       const now = await one.sub();

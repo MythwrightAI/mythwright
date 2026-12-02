@@ -92,13 +92,16 @@ the bot, or the client's channel views. How agents behave in channels is in
   display name is `title`, and its `name` is its own id).
 - Who reads one is one expression, `reads` in `crates/talk/src/kept.rs`: the
   channels' scope and membership, or the scope and what the factory's owner
-  holds (`private`). A key acts as its maker with its own scopes, so it is a
+  holds while elevated (`elevated:read`, `docs/working/security.md`). A key acts as its maker with its own scopes, so it is a
   member through its maker only where the key holds `channels:read`.
 - Three doors differ only in the scope checked first: `Channels::may_read`,
   `may_write`, and `may_find` (no channel scope; for callers that check their
   own: removing a channel, bringing an agent in, `agent.present`). A kept
   channel answers a non-reader exactly as a missing one (`kept::missing`,
-  `no_message`, `no_attachment`).
+  `no_message`, `no_attachment`), but for somebody who reads it once
+  elevated (the owner, at rest), who is told so instead (kind `elevate`,
+  in `Channels::found`): they would find it once they confirm, so nothing
+  is kept from them by the sentence.
 - A door returns a `Reader` for that one channel. A `Channel` with members, a
   `Message` and an `Attachment` come only from methods that take a `&Reader`
   or that pass a door themselves (`post_at`, `readable`, `attached`, `remove`,
@@ -159,7 +162,12 @@ the bot, or the client's channel views. How agents behave in channels is in
   channel is found by name, a kept one as the first kept channel of the same
   project with that title that has whoever applied the blueprint in it
   (`Channels::ensure_as`). It changes nothing of an existing channel, and
-  asking for a kept one where an open one has the name is refused.
+  asking for a kept one where an open one has the name is refused. A name
+  that is a channel's id, or its letters as a name is written (`ch_1…`
+  said `ch-1…`), is that channel or none (`by_id`): a kept one is found for
+  whoever is in it and missing for anybody else, and never made again as
+  an open one. No open channel is called the way an id is written
+  (`id_shaped` in `create_as`). Checked by `bots.rs` (API suite).
 - Not enforced (in the README): what a member's own blueprint emits of what
   it heard, the disk and search index, what was said while open, and agents'
   leftovers.
@@ -240,6 +248,38 @@ the bot, or the client's channel views. How agents behave in channels is in
   only for managers (`mayRename`). Checked by `ui/scripts/details.mjs` and
   `managed.rs` (talk and API suites).
 
+## Tabs pinned to the Tools panel
+
+- The Tools panel's tabs are, in order: its own (Media, Channel, Board, Docs, as the reader keeps
+  them), the tabs the channel pinned for everybody in it, then those the reader pinned there for
+  themselves (`panelTabs` in `ui/src/pinned.ts`). A tab shows any page of the factory a workbench tab
+  shows that makes sense beside a channel (`kernel::pinned::KINDS`: Activity, Measurements, the API,
+  a project's page, board, tables and their views, libraries, Analytics, files and pages, pipelines,
+  environments, blueprints, a wiki's page, a run), known by one line, its key (`board:shop`,
+  `table:shop:tickets#newest`), checked case for case with the client (`ui/src/pinnedcases.json`).
+- **The reader's own** (the default) are kept with their account (`people::arranged`: `tabs`, each a
+  channel and what it shows; `unseen`, the channel's pins they hid; `tools`, the panel's own tabs they
+  keep, which a browser that kept them before hands over once). Nothing in the daemon reads them.
+- **The channel's** are rows of `channel_pins` (`talk::pins`, a table step at the end of the channels'
+  list), kept, trashed, copied and removed with the channel. Pinned and unpinned by its managers
+  (`managed::may_manage`, the details' rule), refused while archived, at most `MOST`, and only what the
+  manager may read (`agents::pins`, `Agents::may_open`: Activity with `blueprints:read`, Measurements
+  with `fleet:read`, a project's thing where its project is there and readable, a table by
+  `Collection::may_read`, a file by `may_read_path`, a wiki's page as the forum lets them).
+  `GET/POST/DELETE /api/channels/{id}/pins`; `mw channel pins|pin|unpin <channel> [<tab>]
+  [--everyone]`. Each is listed to a reader only where they may read what it shows, asked each time.
+  Each change is one write with `channel.pins` (said as anything of the channel is), which names who
+  did what and never what the tab shows; the client reads the channel's pins again on it.
+- Client: the + at the end of the row is always there (`views/toolspicker.tsx`), keyboard first,
+  narrowed by typing, with what the palette's search finds once something is typed; For me or, for
+  managers, For everyone in #x. A pin's tab (`views/toolspinned.tsx`) draws its page as the
+  workbench's tab does (`views/drawtab.ts`), a board in the Board tab's compact form; a design and a
+  repository's Git page open in a tab and say so. The channel's carry a faint filled pin, "Pinned for
+  everyone in #x by Ada"; their × hides them for the reader alone, brought back from the +; a
+  manager unpins one for everybody from its body or its menu. A workbench tab's menu, a page's gear and a
+  table's, a library's or a board's Details offer Pin to #channel (`views/pinto.tsx`). Checked by `ui/scripts/pinned.mjs` and the API suite's
+  `pinnedtabs.rs`.
+
 ## The Channel tab of the Tools panel
 
 - What is set on a channel is under the Tools panel's Channel tab (`MEMBERS`
@@ -256,13 +296,30 @@ the bot, or the client's channel views. How agents behave in channels is in
   (`MemberCard`), then the one pressed. Which blueprint had the bot post is
   shown there, never in the channel. A model on an agent's card is the
   provider's name, else the chosen name, else the reported id made readable
-  (`readable` in `ui/src/modelsaid.ts`).
+  (`readable` in `ui/src/modelsaid.ts`). An agent's card says what it is
+  doing as a bar of its steps, or a thin one where it listed none (*What an
+  agent is doing* in `docs/working/client.md`).
+- A person writing in a channel, or a thread of it, is said to everybody
+  else there as it is: `POST /api/channels/{id}/typing` (whoever may write
+  in it; a person only, never an agent) says `channel.typing`, kept nowhere,
+  said as anything of the channel is (`talk::typing`). Archived, nothing is
+  said. Played by the API suite's `tasklists.rs`.
 
 ### What runs in a channel
 
 - Whether an instance posts in a channel is read from a param or state word
-  called `channel` (`posts_in` in `crates/api/src/routes/talk.rs`). A
+  called `channel` (`posts_in` in `crates/talk/src/bots.rs`). A
   blueprint that names its channel otherwise is not found.
+- A message says the project it is about where whoever said it works for
+  one (`Message.about`, `messages.about`, `about` of `channel.message`):
+  `channel.post` the instance's project, an agent's answer and an agent's
+  own post its slot's. Several projects' fleets may report in one channel
+  (`fleet.md`, *Where a fleet reports*), and it is what tells their lines
+  apart: the client shows it beside who said it where the channel is not
+  that project's (`ui/src/fleetchannel.ts`; two lines of the bot of
+  different projects never read as one), `mw read` too, and an agent is
+  shown it in each line. Something new that posts for a project says
+  `Place.about`.
 - Running here (`RunsIn` in `views/runsin.tsx`, over `ui/src/runsin.ts`) lists
   each live instance that posts there, as the daemon reports
   (`GET /api/channels/{id}/running`, `posts_in` over every live instance), to
@@ -305,6 +362,32 @@ the bot, or the client's channel views. How agents behave in channels is in
   one write; the route then stops the stretch).
 - New settings are a param of `std/discuss` and a field of `Settings`; new
   decisions are cases of `kernel::discussed`.
+
+## Limits a channel says
+
+What a channel's agents are held to is a setting of the channel, with the
+factory's usual where it says nothing and what ships where that says
+nothing either (`talk::limited`, card 720):
+
+- `turns_an_hour` (30): how many turns the messages of its agents, and
+  apart from them of its bots, may start in an hour before they wait for
+  a person, who is told in their inbox (`agents::discussing`'s
+  `may_start`). From 0 to 10,000.
+- `shown` (12): how many of its earlier messages an agent is shown with a
+  new one, or of a thread's, besides the message it hangs from
+  (`agents::heard`). From 1 to 500, which is the most read at once.
+
+A channel's own are two columns of its row (`turns_an_hour`, `shown`,
+nothing where it says nothing), so a copy, a move and the Trash carry
+them with it; the factory's usual is kept in the factory's journal
+(`kv`, `talk/limits`). Both are read as each message is heard, so a
+change holds from the next message, in every channel it reaches. A
+channel's are changed by whoever manages it, the usual by whoever manages
+the factory, each with `channel.limits` in the same write:
+`GET`/`PUT /api/channels/{id}/limits` (what holds, its own and the
+usual), `GET`/`PUT /api/channel-limits`, and `mw channel limits <channel>
+[--turns N|usual] [--shown N|usual]`, `mw channel limits --usual …`. A
+value said as `null` (`usual`) is said no more.
 
 ## The factory's bot
 
@@ -351,6 +434,11 @@ the bot, or the client's channel views. How agents behave in channels is in
   `Board::add_through`), by the bot's current name, never as whoever applied
   it, who stays the event's actor and `by`. The blueprint is shown after the
   line (` · via std/lane-round`: `viaOf` in `ui/src/journey.ts`).
+- A card a board's rule gives an agent is said as the bot's too, in the
+  words the step hands the board (`worded.assignee` of `board.item.updated`:
+  `assigned it to shop-worker-1 · by the rule for Ready`, from
+  `deciding::rules::assigned_words`). A board's rules are said with the
+  bot's current name (`agents::rules`, `GET /api/board/{project}/rules`).
 - Wording is `kernel::worded` (`as_called`), applied when a line is written
   and when read (`Collections::history`); the client uses the name it read
   (`saidNow`, `whoNow`, `addedBy`).
@@ -362,12 +450,38 @@ the bot, or the client's channel views. How agents behave in channels is in
   (`kernel::worded::from_what`, `fromWhat`); it grants nothing, and shipped
   blueprints pass only what is known. Checked by `wrote.rs`, `featured.rs`.
 
+### Every bot
+
+- Bots are members too. `GET /api/bots` (`routes/bot.rs` over
+  `talk::bots`) hands the factory's own (`speaker`: name, actor, how many
+  channels the caller reads it is in) and each other bot of a channel the
+  caller reads (`Channels::readable`): its channel and project, what it
+  answers to (`@name`), whether it is in the channel yet, and, for whoever
+  holds `blueprints:read`, the instance that runs it (shown as instances
+  are), its blueprint and whether that runs. A bot is found as a `bot:`
+  member; what runs it is the instance that posts there (`posts_in`) under
+  that `name`, a live one before one that ended; a live `std/bot` not in
+  its channel yet is listed as coming in. Nothing is stored for it.
+  Project settings have no bots kind yet (`settings::file::KINDS`): the
+  bots a project runs are those applied for it.
+- Shown as the Members page's Bots tab (`views/bots.tsx` over
+  `ui/src/bots.ts`, `/#/members/bots`): the factory's bot first (face,
+  name, Rename… for whoever holds `admin` through `POST
+  /api/system/speaker`, `BotHolds`, `BotDone`), then each bot of a channel;
+  a channel's bot pressed opens its settings (`openSettings` of
+  `views/runsin.tsx`) for whoever may apply, else its instance, else its
+  page. Read once and again on `HEARD`; `mw bots` prints the same.
+  Checked by `bots.rs` (API and command line suites) and
+  `ui/scripts/bots.mjs`.
+
 ### What the bot did lately
 
 - Its page under the Tools panel's members (`views/botdone.tsx` over
   `ui/src/botdone.ts`) lists history lines blueprint steps wrote
-  (`Collections::done_through`) and what it posted under its current name
-  (`Channels::said_by_the_bot`), newest first by day, served by
+  (`Collections::done_through`) and what it posted under each name it has
+  had, while it had it (`Channels::said_by_the_bot`; the names before are
+  kept with when each ended, `kv` `speaker`/`was`, `Speaker::said_as`, so a
+  bot later given an old name is not taken for it), newest first by day, served by
   `GET /api/system/speaker/history` (`routes/bot.rs`), filtered by what the
   caller may read. Nothing is stored for it. Checked by `botdone.rs` and
   `ui/scripts/botdone.mjs`.
@@ -426,10 +540,10 @@ the bot, or the client's channel views. How agents behave in channels is in
   where it is a file of the channel's project (or of the deepest project
   holding it, for a channel of no project), readable by them
   (`Projects::may_read_path`), and the bytes match, the attachment names it by
-  project and path (`api::routes::posted::recognised`,
+  project and path (`served::attachments::recognised`,
   `Attachments::add_file`). Anything else is a copy.
 - What it is now is read with the message, as the reader may read that file
-  (`posted::seen`, `GET /api/attachments/{id}/seen`): `file.state` is `there`
+  (`served::attachments::seen`, `GET /api/attachments/{id}/seen`): `file.state` is `there`
   with its size, `gone`, or `kept`. Its bytes go through a project file's
   checks (`GET /api/attachments/{id}`, `/view`). `talk` knows no project files.
 - An agent is told such an attachment as the file with the command that reads
@@ -442,8 +556,8 @@ the bot, or the client's channel views. How agents behave in channels is in
 - Client: a chip (`views/attached.tsx` over `ui/src/posted.ts`) opening in the
   Tools panel's Docs tab (`showDoc`); Add to project… for whoever `mayPlace`;
   pages follow `channel.attachment.placed` (`placedFile`).
-- New code handing out messages calls `posted::seen_all`; new code serving
-  bytes calls `posted::bytes_of`. Checked by `posted.rs`, `threads.rs`,
+- New code handing out messages calls `served::attachments::seen_all`; new code serving
+  bytes calls `served::attachments::bytes_of`. Checked by `posted.rs`, `threads.rs`,
   `ui/scripts/posted.mjs`.
 
 ### Attachments on records

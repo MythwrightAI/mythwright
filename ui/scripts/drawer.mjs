@@ -81,15 +81,6 @@ export const TOOLS_AT_REST = '.context[data-rest]';
 /** The Tools panel of a page, once it is at rest. */
 export const toolsAtRest = (page) => page.locator(TOOLS_AT_REST);
 
-// The panel beside a document (`views/doctools.tsx`), of its comments, details and history, comes and goes the
-// same way beside the document's text, and says when it is at rest the same way.
-
-/** How the panel beside a document is found once it is at rest. */
-export const DOC_TOOLS_AT_REST = '.doc-tools[data-rest]';
-
-/** The panel beside a document, once it is at rest. */
-export const docToolsAtRest = (page) => page.locator(DOC_TOOLS_AT_REST);
-
 // What slides the Tools panel in, held part of the way (a sixth of its time) in the moment it is put on the
 // page, with what is said of it then kept as `window.toolsSlid` and the channel's own boxes then kept as
 // `window.toolsBehind`; `window.toolsUnwatched()` stops looking. Where nothing moves it, it says so.

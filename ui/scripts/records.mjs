@@ -28,7 +28,8 @@ import { saysWhere } from './where.ts';
 
 /** Turns the side panel to a view on the rail, unless it is showing already: Resources with what it has read unfolded, as everything there starts folded (`folded.mjs`). */
 async function side(page, name) {
-  const button = page.getByRole('button', { name, exact: true });
+  // The rail's: the Resources panel has lines called Channels and Settings too.
+  const button = page.locator('.rail').getByRole('button', { name, exact: true });
   if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
   if (name === 'Resources') await unfoldAll(page);
 }
@@ -76,7 +77,7 @@ await mkdir(home, { recursive: true });
 // The daemon and the command line are given a home of their own, so that
 // nothing here reads or writes what a factory already on this machine keeps.
 const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
   cwd: repo,
   env,
   stdio: ['ignore', 'pipe', 'inherit'],
@@ -138,8 +139,8 @@ try {
   await addView('Table');
   const heads = (await page.locator('.grid thead th[data-column]').allInnerTexts()).map((one) => one.trim());
   expect(
-    `the columns to be Title,Status,Assignee,After,Release,Sprint,Labels,Due,Needed,Points,Seats,Blocked,Body,Decides,Picks,Seating, got ${heads.join()}`,
-    heads.join() === 'Title,Status,Assignee,After,Release,Sprint,Labels,Due,Needed,Points,Seats,Blocked,Body,Decides,Picks,Seating',
+    `the columns to be Title,Status,Assignee,After,Release,Sprint,Labels,Due,Needed,Points,Seats,Blocked,Body,Decides,Picks,Seating,Created,Last edited, got ${heads.join()}`,
+    heads.join() === 'Title,Status,Assignee,After,Release,Sprint,Labels,Due,Needed,Points,Seats,Blocked,Body,Decides,Picks,Seating,Created,Last edited',
   );
   const line = page.locator('.grid tbody tr', { hasText: 'Checkout' });
   const cell = (name) => line.getByRole('button', { name: new RegExp(`^${name} of`) });
@@ -172,7 +173,7 @@ try {
   // What a cell names is opened from the cell, as a row is from its title: a card on its board.
   const after = line.locator('td').filter({ has: page.getByRole('button', { name: /^After of/ }) });
   await after.hover();
-  await after.getByRole('button', { name: 'Open Basket', exact: true }).click();
+  await after.getByRole('button', { name: 'Go to Basket', exact: true }).click();
   await drawerAtRest(page).getByText('shop-1', { exact: true }).waitFor();
   expect('the card it names to be the one opened', (await drawerAtRest(page).getByLabel('Title', { exact: true }).inputValue()) === 'Basket');
   await page.keyboard.press('Escape');
@@ -233,14 +234,23 @@ try {
   const field = (name) => drawer.getByLabel(new RegExp(`^${name}`));
   await field('Sprint').waitFor();
   const shown = [];
-  for (const name of ['After', 'Release', 'Sprint', 'Points', 'Blocked']) shown.push((await field(name).count()) === 1);
-  expect(`a place in the form for each of After, Release, Sprint, Points and Blocked, got ${shown.join()}`, shown.every(Boolean));
-  // A relation says what it names, each a way to it, and is chosen by its title.
+  // The card a card comes after is what it waits on, and the form says so in those words.
+  for (const name of ['Waits on', 'Release', 'Sprint', 'Points', 'Blocked']) shown.push((await field(name).count()) === 1);
+  expect(`a place in the form for each of Waits on, Release, Sprint, Points and Blocked, got ${shown.join()}`, shown.every(Boolean));
+  // A relation says what it names once, as the picker's tags, each pressed for a menu that goes to it, and is chosen by its title.
   const relation = (name) => drawer.locator('.field-relation', { has: page.getByRole('combobox', { name, exact: true }) });
   const chosenIn = async (name) => (await relation(name).locator('.select-field .tag').allInnerTexts()).map((one) => one.replace('×', '').trim()).join();
   expect(`the sprint the card is in to be the one chosen, got "${await chosenIn('Sprint')}"`, (await chosenIn('Sprint')) === 'December');
-  expect(`the card it comes after to be the one chosen, got "${await chosenIn('After')}"`, (await chosenIn('After')) === 'Basket');
-  expect('the card it comes after to be a way to it', (await relation('After').getByRole('button', { name: 'Open Basket', exact: true }).count()) === 1);
+  expect(`the card it comes after to be the one chosen, got "${await chosenIn('Waits on')}"`, (await chosenIn('Waits on')) === 'Basket');
+  expect('the card it comes after to be said once', (await relation('Waits on').getByText('Basket', { exact: true }).count()) === 1);
+  // A row of another table is gone to as what its table calls one: a sprint.
+  await relation('Sprint').getByRole('button', { name: 'December', exact: true }).click();
+  const menu = page.locator('.row-menu[role="menu"]');
+  await menu.waitFor();
+  const offeredThere = (await menu.getByRole('menuitem').allInnerTexts()).map((one) => one.trim());
+  expect(`the sprint's menu to offer Go to sprint, got ${offeredThere.join()}`, offeredThere.join() === 'Go to sprint');
+  await page.keyboard.press('Escape');
+  await menu.waitFor({ state: 'detached' });
   await field('Points').fill('5');
   await field('Blocked').check();
   await relation('Sprint').getByRole('button', { name: 'Remove December', exact: true }).click();

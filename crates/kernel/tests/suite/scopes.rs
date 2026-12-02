@@ -31,6 +31,7 @@ fn somebody_held_within_a_ceiling_holds_what_both_hold_and_never_more_than_they_
         name: "Ada".into(),
         scopes: held(scopes),
         key: Some("cred_1".into()),
+        held_back: Vec::new(),
     };
     let cases: &[(&[&str], &[&str], &[&str])] = &[
         // Everything, held to a few: those few.
@@ -50,5 +51,59 @@ fn somebody_held_within_a_ceiling_holds_what_both_hold_and_never_more_than_they_
             ("Ada", Some("cred_1")),
             "still whoever it was"
         );
+    }
+}
+
+fn person(scopes: &[&str]) -> kernel::Principal {
+    kernel::Principal {
+        kind: kernel::PrincipalKind::User,
+        id: "ada".into(),
+        name: "Ada".into(),
+        scopes: scopes.iter().map(|scope| scope.to_string()).collect(),
+        key: None,
+        held_back: Vec::new(),
+    }
+}
+
+#[test]
+fn a_person_at_rest_holds_back_what_is_held_only_while_elevated_and_is_told_to_confirm() {
+    let rested = person(&["admin", "elevated", "board"]).at_rest();
+    assert_eq!(rested.scopes, vec!["admin".to_string(), "board".to_string()]);
+    assert_eq!(rested.held_back, vec!["elevated".to_string()]);
+    assert!(rested.holds_back("elevated:erase"));
+    let refused = rested.require("elevated:erase").unwrap_err();
+    assert_eq!(refused.kind, kernel::ErrorKind::Elevate);
+    // Held whole, it is held as any scope is.
+    assert!(person(&["elevated"]).require("elevated:grant").is_ok());
+    // Not held at all, it is refused as anything is.
+    assert_eq!(
+        person(&["board"]).at_rest().require("elevated:read").unwrap_err().kind,
+        kernel::ErrorKind::Denied
+    );
+}
+
+#[test]
+fn a_key_and_what_acts_later_hold_nothing_of_it_and_are_told_nothing_of_it() {
+    let key =
+        kernel::Principal { key: Some("cred_1".into()), ..person(&["admin", "elevated:erase"]) }.at_rest();
+    assert_eq!((key.scopes.clone(), key.held_back.clone()), (vec!["admin".to_string()], Vec::new()));
+    let refused = key.require("elevated:erase").unwrap_err();
+    assert_eq!(refused.kind, kernel::ErrorKind::Denied);
+    assert!(refused.message.contains("a key or an agent never holds it"), "{}", refused.message);
+    let later = person(&["elevated", "board"]).for_later();
+    assert_eq!((later.scopes, later.held_back), (vec!["board".to_string()], Vec::new()));
+    // The factory itself is left as it is.
+    assert!(kernel::Principal::system().at_rest().can("elevated:erase"));
+}
+
+#[test]
+fn nothing_kept_for_later_holds_what_is_held_only_while_elevated() {
+    let said = |scopes: &[&str]| scopes.iter().map(|scope| scope.to_string()).collect::<Vec<_>>();
+    assert!(kernel::principal::refuse_kept(&said(&["board", "admin"]), "a key").is_ok());
+    let refused = kernel::principal::refuse_kept(&said(&["board", "elevated:read"]), "a key").unwrap_err();
+    assert!(refused.message.starts_with("a key never holds `elevated:read`"), "{}", refused.message);
+    assert!(kernel::principal::elevated("elevated") && !kernel::principal::elevated("private:elevated"));
+    for scope in ["elevated", "elevated:read", "elevated:grant", "elevated:erase"] {
+        assert!(kernel::principal::named(scope), "{scope}");
     }
 }

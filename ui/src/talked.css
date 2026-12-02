@@ -15,8 +15,20 @@
 }
 .journey button.journey-by { cursor: pointer; }
 .journey button.journey-by:hover .journey-who { text-decoration: underline; }
-.journey button.journey-by:focus-visible { outline: 2px solid var(--dim); outline-offset: 1px; border-radius: calc(4px * var(--round)); }
+.journey button.journey-by:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; border-radius: calc(4px * var(--round)); }
 .journey .journey-by .avatar.face { display: inline-grid; vertical-align: middle; margin-right: 5px; width: calc(18px * var(--tall)); height: calc(18px * var(--tall)); font-size: calc(8px * var(--size)); }
 .journey .journey-by .journey-who { overflow-wrap: anywhere; }
 .journey .journey-for { padding: 0; height: auto; font: inherit; color: var(--text); }
 .journey .journey-by .avatar.face::before { content: attr(data-letters); }
+
+/* What was said, by its threads (`threads.ts`): each comment with the replies under it, ruled at the left as one
+   conversation, and Reply under them; the earlier of more than three folded behind a line that says how many. */
+.comment-threads { display: grid; gap: 12px; min-width: 0; }
+.comment-thread { display: grid; gap: 4px; min-width: 0; }
+.journey .comment-thread ol { border-left: 0; padding-left: 0; }
+.journey .comment-thread li::before { display: none; }
+.comment-replies { display: grid; gap: 4px; margin-left: 12px; padding-left: 10px; border-left: 2px solid var(--line-strong); min-width: 0; }
+.comment-thread .replies-more, .comment-thread .reply-open { justify-self: start; height: auto; padding: 2px 0; font-size: calc(12px * var(--size)); }
+.comment-thread .reply-open { margin-left: 24px; color: var(--dim); }
+.comment-thread .reply-open:hover, .comment-thread .reply-open:focus-visible { color: var(--text); }
+.reply-say { display: grid; gap: 6px; margin-left: 24px; min-width: 0; }

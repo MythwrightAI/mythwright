@@ -93,6 +93,8 @@ async fn the_door_of_a_kept_channel_is_its_members_and_answers_everybody_else_as
 {
     let rig = Rig::owned(Rig::with("api-kept-door", |_, _| {}).await).await;
     let rig = &rig;
+    // The owner, who reads every kept channel only while elevated, is.
+    crate::kept::elevated(rig).await;
     rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, nell, otto) =
         (person(rig, "Mira").await, person(rig, "Nell").await, person(rig, "Otto").await);

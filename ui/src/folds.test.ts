@@ -37,19 +37,20 @@ test('the Resources panel\'s folds are told from the other panels\'', () => {
 test('collapse all forgets every fold of the panel, keeps the others and keeps the parts that start unfolded as folded; expand all unfolds every fold that was read, each once', () => {
   const kept = [SECTIONS.recents, projectFold('shop'), 'project:shop:repo', 'channel:ch_1'];
   assert.deepEqual(foldedAll(kept), ['channel:ch_1', ...STARTS_UNFOLDED]);
-  assert.deepEqual(foldedAll([]), [SECTIONS.projects, SECTIONS.factory]);
+  assert.deepEqual(foldedAll([]), [SECTIONS.pinned, SECTIONS.projects, SECTIONS.factory]);
   assert.deepEqual(foldedAll([SECTIONS.factory, 'channel:ch_1']), ['channel:ch_1', ...STARTS_UNFOLDED], 'each once');
   // A part that starts unfolded is unfolded by being kept no longer; anything else by being kept.
-  assert.deepEqual(unfoldedAll([SECTIONS.factory, projectFold('shop')], [SECTIONS.factory, SECTIONS.pinned]), [projectFold('shop'), SECTIONS.pinned]);
+  assert.deepEqual(unfoldedAll([SECTIONS.factory, SECTIONS.pinned, projectFold('shop')], [SECTIONS.factory, SECTIONS.pinned, SECTIONS.recents]), [projectFold('shop'), SECTIONS.recents]);
   assert.deepEqual(unfoldedAll(kept, [SECTIONS.recents, SECTIONS.projects]), kept);
   // The other panels' folds are no business of the Resources panel's buttons.
-  assert.deepEqual(foldedAll([SECTIONS.factory, CHANNELS.archived], ofChannels), [SECTIONS.factory]);
+  assert.deepEqual(foldedAll([SECTIONS.factory, CHANNELS.archived], ofChannels), [SECTIONS.factory, CHANNELS.pinned]);
 });
 
 test('projects and the factory start unfolded, and what is kept of each is that it was folded; what was pinned and lately opened start folded', () => {
-  assert.deepEqual(STARTS_UNFOLDED, ['section:projects:folded', 'section:factory:folded']);
+  assert.deepEqual(STARTS_UNFOLDED, ['section:pinned:folded', 'section:projects:folded', 'section:factory:folded']);
+  assert.ok(startsUnfolded(CHANNELS.pinned), 'the channels\' Pinned too');
   for (const one of STARTS_UNFOLDED) assert.ok(startsUnfolded(one), one);
-  for (const one of [SECTIONS.pinned, SECTIONS.recents, projectFold('shop'), 'section:projects']) assert.ok(!startsUnfolded(one), one);
+  for (const one of [SECTIONS.recents, projectFold('shop'), 'section:projects', CHANNELS.group('g1')]) assert.ok(!startsUnfolded(one), one);
 });
 
 test('a browser that kept those parts unfolded when every part started folded keeps them unfolded, by keeping nothing of them', () => {
@@ -65,19 +66,19 @@ test('every fold the panel has, of what was read: its parts, each project, and i
   ]);
   assert.deepEqual(folds, [
     ...Object.values(SECTIONS),
-    FACTORY_FOLDS.members,
+    ...Object.values(FACTORY_FOLDS),
     'project:shop:tree',
     'project:shop:repo',
     'project:shop:folder:docs',
     'project:shop:folder:docs/old',
     'project:depot:tree',
   ]);
-  // Nothing read but the panel's own parts, and the Members line under Factory.
-  assert.deepEqual(resourcesFolds([]), [...Object.values(SECTIONS), FACTORY_FOLDS.members]);
+  // Nothing read but the panel's own parts, and the lines under Factory that fold.
+  assert.deepEqual(resourcesFolds([]), [...Object.values(SECTIONS), ...Object.values(FACTORY_FOLDS)]);
 });
 
 test("the Resources panel's parts are in their order: what is kept to hand, the projects, the factory's", () => {
-  assert.deepEqual(Object.values(SECTIONS), ['section:pinned', 'section:recents', 'section:projects:folded', 'section:factory:folded']);
+  assert.deepEqual(Object.values(SECTIONS), ['section:pinned:folded', 'section:recents', 'section:projects:folded', 'section:factory:folded']);
 });
 
 test('what was kept of the blueprints the panel listed before is dropped as it is read, and nothing else with it', () => {
@@ -88,8 +89,8 @@ test('what was kept of the blueprints the panel listed before is dropped as it i
 test('a branch of the channels folded when branches started unfolded is folded as one starts now, and kept as nothing', () => {
   // A group, Pinned and a project's channels said they were folded; that is how each starts now, under another name.
   assert.deepEqual(turnedNow(['group:g1', 'group:pinned', 'project-channels:shop', 'channels:archived', 'channel:ch_1']), ['channels:archived', 'channel:ch_1']);
-  // What says one is unfolded now is kept.
-  assert.deepEqual(turnedNow([CHANNELS.group('g1'), CHANNELS.pinned, CHANNELS.project('shop')]), ['channels:group:g1', 'channels:pinned', 'channels:project:shop']);
+  // What says one was turned from how it starts now is kept: a group unfolded, Pinned folded.
+  assert.deepEqual(turnedNow([CHANNELS.group('g1'), CHANNELS.pinned, CHANNELS.project('shop')]), ['channels:group:g1', 'channels:pinned:folded', 'channels:project:shop']);
   // A project of the Resources panel that is called so is still a project's fold there.
   assert.deepEqual(turnedNow(['project:project-channels:tree', 'project:group:repo']), ['project:project-channels:tree', 'project:group:repo']);
 });
@@ -102,7 +103,7 @@ test('the Channels panel\'s folds are told from the other panels\', and neither 
 
 test('collapse all in the channels forgets every fold of that panel, who is in each channel among them, and keeps the Resources panel\'s', () => {
   const kept = [CHANNELS.group('g1'), CHANNELS.archived, CHANNELS.channel('ch_1'), CHANNELS.members('ch_2', 'user'), SECTIONS.projects, projectFold('shop'), 'inbox:archived'];
-  assert.deepEqual(foldedAll(kept, ofChannels), [SECTIONS.projects, projectFold('shop'), 'inbox:archived']);
+  assert.deepEqual(foldedAll(kept, ofChannels), [SECTIONS.projects, projectFold('shop'), 'inbox:archived', CHANNELS.pinned]);
   // And the Resources panel's Collapse all leaves the channels' as they were.
   assert.deepEqual(foldedAll(kept), [CHANNELS.group('g1'), CHANNELS.archived, CHANNELS.channel('ch_1'), CHANNELS.members('ch_2', 'user'), 'inbox:archived', ...STARTS_UNFOLDED]);
 });
@@ -116,7 +117,7 @@ test('expand all in the channels unfolds every branch it draws and every channel
     // a channel the panel does not list keeps its own as it was.
     CHANNELS.members('ch_9', 'agent'),
     SECTIONS.factory,
-    CHANNELS.pinned,
+    // Pinned starts unfolded, so it is unfolded by no longer being kept as folded.
     CHANNELS.group('g2'),
     CHANNELS.project('shop'),
     CHANNELS.archived,
@@ -137,7 +138,8 @@ test('collapse all after expand all in the channels folds every branch and every
     assert.ok(!collapsed.includes(CHANNELS.channel(channel)), channel);
     for (const kind of ['user', 'agent', 'bot']) assert.ok(!collapsed.includes(CHANNELS.members(channel, kind)), `${channel} ${kind}`);
   }
-  assert.deepEqual(collapsed, [SECTIONS.factory]);
+  // Pinned starts unfolded, so it is folded by being kept so.
+  assert.deepEqual(collapsed, [SECTIONS.factory, CHANNELS.pinned]);
 });
 
 test('the fold of a group that is not there goes, so that the next group given its id starts folded; every other fold stays', () => {
@@ -184,7 +186,7 @@ test("the Topics panel's one fold, its closed topics, starts folded, is told fro
   // Its Collapse all forgets it alone, and the Channels panel's leaves it as it was.
   const kept = [TOPICS.closed, CHANNELS.archived, SECTIONS.factory];
   assert.deepEqual(foldedAll(kept, ofTopicsPanel), [CHANNELS.archived, SECTIONS.factory]);
-  assert.deepEqual(foldedAll(kept, ofChannels), [TOPICS.closed, SECTIONS.factory]);
+  assert.deepEqual(foldedAll(kept, ofChannels), [TOPICS.closed, SECTIONS.factory, CHANNELS.pinned]);
   // Its Expand all unfolds it where any topic showing is closed, and touches nothing else.
   assert.deepEqual(topicsUnfolded([CHANNELS.archived], true), [CHANNELS.archived, TOPICS.closed]);
   assert.deepEqual(topicsUnfolded([CHANNELS.archived], false), [CHANNELS.archived]);

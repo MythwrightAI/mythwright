@@ -60,6 +60,17 @@ test('a picture is drawn by what is attached: a picture or an SVG drawn, a page 
   assert.deepEqual(at('pictures/dot.png'), { as: 'written', text: '![](pictures/dot.png)' });
 });
 
+test("in a document of a project, a picture's path is the project's file beside it, and nothing else is", () => {
+  const at = (to: string) => drawnAs({ caption: '', to, place: null }, null, 'docs/guides/install.md');
+  assert.deepEqual(at('install/map.png'), { as: 'here', path: 'docs/guides/install/map.png', shown: 'picture' });
+  assert.deepEqual(at('../wiring.pdf'), { as: 'here', path: 'docs/wiring.pdf', shown: 'pdf' });
+  // An attachment, an address elsewhere and a script's address are what they are anywhere; a path leading out is only written.
+  assert.deepEqual(at('attachment:ratt_p'), { as: 'picture', id: 'ratt_p' });
+  assert.deepEqual(at('https://example.com/a.png'), { as: 'link', to: 'https://example.com/a.png' });
+  assert.deepEqual(at('javascript:alert(1)'), { as: 'written', text: '![](javascript:alert(1))' });
+  assert.deepEqual(at('../../../outside.png'), { as: 'written', text: '![](../../../outside.png)' });
+});
+
 test('a picture that cannot be read says so in a line, by its caption where it has one', () => {
   assert.equal(missingSaid({ caption: 'Shop', to: 'attachment:ratt_1', place: null }), '“Shop” is not here: it was removed, or it is not yours to see.');
   assert.equal(missingSaid({ caption: ' ', to: 'attachment:ratt_1', place: null }), 'A picture is not here: it was removed, or it is not yours to see.');

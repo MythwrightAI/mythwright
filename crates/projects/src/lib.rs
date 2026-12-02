@@ -254,6 +254,11 @@ impl Projects {
         &self.root
     }
 
+    /// The factory's journal, for what is kept of a project's files beside them (a design's history).
+    pub fn journal(&self) -> &Journal {
+        &self.journal
+    }
+
     pub fn is_trusted(&self, id: &str) -> bool {
         self.trusted.lock().expect("projects lock").contains(id)
     }
@@ -264,6 +269,12 @@ impl Projects {
     /// there, with the authority of whoever applies it.
     pub async fn trust(&self, id: &str, trusted: bool, by: &Principal) -> Result<Project> {
         by.require("admin")?;
+        // What the files of a repository agents write in then do runs as
+        // whoever applies it: handing power on, done elevated. Taking the
+        // trust back hands nothing on.
+        if trusted {
+            by.require("elevated:grant")?;
+        }
         self.dir(id)?;
         let lookup = id.to_string();
         self.journal
@@ -353,7 +364,26 @@ impl Projects {
         documents: bool,
         workspace: Option<&str>,
     ) -> Result<(Project, Option<FirstCommit>)> {
+        self.create_given(name, path, by, documents, workspace, Vec::new()).await
+    }
+
+    /// The same, with files of the factory's own written beside what a new
+    /// project starts with, where its folder is made (each `(path, text)`,
+    /// in place of a starting file of the same path): in its first commit
+    /// with them.
+    pub async fn create_given(
+        &self,
+        name: &str,
+        path: Option<PathBuf>,
+        by: &Principal,
+        documents: bool,
+        workspace: Option<&str>,
+        given: Vec<(String, String)>,
+    ) -> Result<(Project, Option<FirstCommit>)> {
         by.require("projects:write")?;
+        if let Some((wrong, _)) = given.iter().find(|(path, _)| !own::is_safe_name(path)) {
+            return Err(Error::invalid(format!("`{wrong}` is not a path within a project's folder")));
+        }
         let name = name.trim().to_string();
         let id = kernel::text::slug(&name);
         if id.is_empty() {
@@ -401,7 +431,10 @@ impl Projects {
                 return Ok((true, None));
             }
             let mut written = Vec::new();
-            for (path, content) in templates::project(&scaffold_name, documents) {
+            let mut files = templates::project(&scaffold_name, documents);
+            files.retain(|(path, _)| !given.iter().any(|(own, _)| own == path));
+            files.extend(given);
+            for (path, content) in files {
                 let target = scaffold_dir.join(&path);
                 if let Some(parent) = target.parent() {
                     std::fs::create_dir_all(parent)?;
@@ -499,6 +532,17 @@ impl Projects {
                  keeps projects",
                 path.display(),
                 data.display()
+            )));
+        }
+        // Nor where the command line keeps its sessions: a project's files
+        // are shown to its agents, and a session kept there would be too.
+        let settings = real(&brand::config_dir());
+        if kernel::whole::within(&settings, &path) || kernel::whole::within(&path, &settings) {
+            return Err(Error::invalid(format!(
+                "{} holds, or is inside, where the command line keeps its sessions ({}), and a project there \
+                 would show them to its agents. Choose a folder that is the project's alone",
+                path.display(),
+                settings.display()
             )));
         }
         Ok(())
@@ -762,13 +806,8 @@ impl Projects {
     }
 
     async fn announce(&self, project: &str, path: &str, change: &str, by: &Principal) {
-        let data = json!({
-            "project": project,
-            "path": path,
-            "folders": folders(path),
-            "kind": kind(path),
-            "change": change,
-        });
+        let stamp = self.roots(project).ok().and_then(|dir| dir.stamp(path));
+        let data = file_said(project, path, change, stamp);
         let source = Source::actor(by.actor()).taking(self.takes_to_read(project, path).as_deref());
         let _ = self.journal.emit("project.file.changed", source, data).await;
     }
@@ -801,7 +840,7 @@ impl Projects {
         let now: BTreeMap<String, (i64, u64)> = blocking(move || Ok(dir.stamps())).await?;
         let project = id.to_string();
         let (seen, dir, writing) = (now.clone(), self.roots(id)?, self.writing.clone());
-        let changes: Vec<Change> = self
+        let changes: Vec<(Change, Option<(i64, u64)>)> = self
             .files(id)
             .db()
             .call(move |connection| {
@@ -848,7 +887,7 @@ impl Projects {
                             if old.is_some() { "modified" } else { "added" }
                         }
                     };
-                    changes.push(Change { path: path.clone(), change });
+                    changes.push((Change { path: path.clone(), change }, now));
                 }
                 transaction.commit()?;
                 Ok(changes)
@@ -860,19 +899,32 @@ impl Projects {
                 let data = json!({ "project": id, "changed": changes.len() });
                 let _ = self.journal.emit("project.rescanned", source, data).await;
             } else {
-                for change in &changes {
-                    let data = json!({
-                        "project": id,
-                        "path": change.path,
-                        "folders": folders(&change.path),
-                        "kind": kind(&change.path),
-                        "change": change.change,
-                    });
+                for (change, stamp) in &changes {
+                    let data = file_said(id, &change.path, change.change, *stamp);
                     let source = source.clone().taking(self.takes_to_read(id, &change.path).as_deref());
                     let _ = self.journal.emit("project.file.changed", source, data).await;
                 }
             }
         }
-        Ok(changes)
+        Ok(changes.into_iter().map(|(change, _)| change).collect())
     }
+}
+
+/// What `project.file.changed` says of a file: where it is, and, where it
+/// is there, how large it is and when it was written, as the system says,
+/// so that a page showing it can tell whether what it read was the whole of
+/// what was said (a program writing a large file is heard of as it writes).
+fn file_said(project: &str, path: &str, change: &str, stamp: Option<(i64, u64)>) -> serde_json::Value {
+    let mut data = json!({
+        "project": project,
+        "path": path,
+        "folders": folders(path),
+        "kind": kind(path),
+        "change": change,
+    });
+    if let Some((modified, size)) = stamp.filter(|_| change != "removed") {
+        data["size"] = json!(size);
+        data["modified"] = json!(modified);
+    }
+    data
 }

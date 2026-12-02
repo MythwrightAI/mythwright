@@ -1,6 +1,6 @@
 //! A table read a window at a time by the daemon (`studio::window`): what
 //! the statements read is what the rules read in memory say
-//! (`kernel::window`), every kind, both ways, held to what a view is held
+//! (`windowed::window`), every kind, both ways, held to what a view is held
 //! to, by an index and sorted in the statement; each statement reads by
 //! the index it names, and never sorts what it walks; a column is indexed
 //! when a large table is first sorted by it, and said; and what is counted
@@ -8,13 +8,14 @@
 
 use std::collections::BTreeMap;
 
-use kernel::window::found::Find;
-use kernel::window::read::{From, window as in_hand};
-use kernel::window::statements::{Shape, figure, holding, next_value};
-use kernel::window::{Column, Order, Sort, held, shows_sql};
 use serde_json::{Map, Value, json};
 use studio::collections::Spec;
 use studio::window::{Asked, Reading};
+use windowed::window::filter::Reader;
+use windowed::window::found::Find;
+use windowed::window::read::{From, window as in_hand};
+use windowed::window::statements::{Shape, figure, holding, next_value};
+use windowed::window::{Column, Order, Sort, held, held_to, shows_sql};
 
 use crate::{Rig, ada};
 
@@ -43,6 +44,15 @@ fn views() -> Value {
         "ready": { "kind": "table", "only": { "stage": ["ready", "draft"] } },
         "labelled": { "kind": "table", "only": { "labels": ["a"] }, "group": "stage" },
         "gathered": { "kind": "table", "group": "stage" },
+        "filtered": { "kind": "table", "filter": [
+            { "field": "points", "is": "gt", "value": 0 },
+            { "field": "title", "is": "lacks", "value": "e" },
+        ] },
+        "unlabelled": { "kind": "table", "group": "stage", "filter": [
+            { "field": "labels", "is": "none", "value": ["a"] },
+            { "field": "stage", "is": "filled" },
+            { "field": "done", "is": "unchecked" },
+        ] },
     })
 }
 
@@ -102,7 +112,7 @@ async fn read_through(rig: &Rig, table: &studio::Collection, mut asked: Asked) -
     let mut back = Vec::new();
     if let Some(last) = last_before {
         back.push(last);
-        let found = collections.window_ids(table, &asked, &back).await.unwrap();
+        let found = collections.window_ids(table, &asked, &back, &kernel::Principal::system()).await.unwrap();
         asked.reading = Reading::Before(found[0]["place"].as_str().unwrap().to_string());
         loop {
             let answer = collections.window(table, &asked, &ada()).await.unwrap();
@@ -128,13 +138,18 @@ fn as_in_memory(
     let columns: Vec<Column> = table
         .fields
         .iter()
-        .map(|field| Column { name: field.name.clone(), kind: field.kind.clone(), of: field.of.clone() })
+        .map(|field| Column {
+            name: field.name.clone(),
+            kind: field.kind.clone(),
+            of: field.of.clone(),
+            stamp: false,
+        })
         .collect();
     let view = asked.view.as_ref().and_then(|name| table.views.iter().find(|view| &view.name == name));
-    let only = view.and_then(|view| view.only.clone()).unwrap_or_default();
+    let conditions = view.map(|view| view.conditions(&table.fields)).unwrap_or_default();
     let band = asked.band.as_deref().map(|band| (view.unwrap().group.as_deref().unwrap(), band));
-    let held = held(&columns, &only, band);
-    let order = Order::of(&columns, asked.sort.as_ref()).unwrap();
+    let held = held_to(&columns, &conditions, band, &Reader::new(0, None, "user:ada"));
+    let order = Order::of(&columns, asked.sort.as_ref()).unwrap().then(&columns, &asked.then).unwrap();
     let find = asked.find.as_deref().and_then(|typed| Find::of(&columns, &[], typed));
     let found: Vec<&studio::collections::Record> =
         records.iter().filter(|record| find.as_ref().is_none_or(|find| find.finds(&record.data))).collect();
@@ -153,15 +168,23 @@ async fn every_window_read_by_the_database_is_what_reading_every_row_in_memory_s
         declared(&rig, name, fields(indexed)).await;
         planted(&rig, name, 211).await;
     }
-    let sorts: Vec<Option<Sort>> = std::iter::once(None)
+    let by = |field: &str, down: bool| Sort { field: field.to_string(), down };
+    let mut sorts: Vec<(Option<Sort>, Vec<Sort>)> = std::iter::once((None, Vec::new()))
         .chain(
             ["title", "points", "stage", "done", "labels", "owner"]
                 .into_iter()
-                .flat_map(|field| [false, true].map(|down| Some(Sort { field: field.to_string(), down }))),
+                .flat_map(|field| [false, true].map(|down| (Some(by(field, down)), Vec::new()))),
         )
         .collect();
+    // Rows alike in one column sorted by another, and that by a third, each its own way, what says nothing last.
+    sorts.extend([
+        (Some(by("stage", false)), vec![by("points", true)]),
+        (Some(by("done", true)), vec![by("title", false)]),
+        (Some(by("points", false)), vec![by("stage", true), by("owner", false)]),
+        (Some(by("owner", true)), vec![by("labels", false), by("points", false)]),
+    ]);
     // Each searched for nothing, and some of them for words in several columns.
-    let readings: [(Option<&str>, Option<&str>, Option<&str>); 9] = [
+    let readings: [(Option<&str>, Option<&str>, Option<&str>); 12] = [
         (None, None, None),
         (Some("ready"), None, None),
         (Some("labelled"), None, None),
@@ -171,26 +194,32 @@ async fn every_window_read_by_the_database_is_what_reading_every_row_in_memory_s
         (None, None, Some("APPLE 3")),
         (Some("ready"), None, Some("b")),
         (Some("gathered"), Some("ready"), Some("user:")),
+        (Some("filtered"), None, None),
+        (Some("filtered"), None, Some("b")),
+        (Some("unlabelled"), Some("ready"), None),
     ];
     for name in ["plain", "kept"] {
         let table = rig.studio.collections.get("shop", name).await.unwrap();
         let records = rig.studio.collections.records(&table).await.unwrap();
-        for sort in &sorts {
+        for (sort, then) in &sorts {
             // The kept table's list is no index's: it sorts a small table in the statement.
             for (view, band, find) in readings {
                 let asked = Asked {
                     view: view.map(str::to_string),
                     sort: sort.clone(),
+                    then: then.clone(),
+                    zone: None,
                     band: band.map(str::to_string),
                     find: find.map(str::to_string),
                     reading: Reading::Start,
                     limit: 13,
                     fields: None,
+                    drafted: None,
                 };
                 let meant = as_in_memory(&table, &records, &asked);
                 let (on, back) = read_through(&rig, &table, asked.clone()).await;
-                assert_eq!(on, meant, "{name} read on, sorted {sort:?}, {view:?} {band:?}");
-                assert_eq!(back, meant, "{name} read back, sorted {sort:?}, {view:?} {band:?}");
+                assert_eq!(on, meant, "{name} read on, sorted {sort:?} then {then:?}, {view:?} {band:?}");
+                assert_eq!(back, meant, "{name} read back, sorted {sort:?} then {then:?}, {view:?} {band:?}");
                 // A window from a rank begins with the row at that rank.
                 for rank in [0, 5, meant.len().saturating_sub(1)] {
                     let at = Asked { reading: Reading::At(rank as u64), limit: 3, ..asked.clone() };
@@ -261,38 +290,47 @@ async fn what_is_counted_of_a_view_off_its_indexes_and_by_its_rows_is_what_count
         let asked = Asked { view: Some(view.to_string()), limit: 100, ..Asked::default() };
         let figures: BTreeMap<String, String> =
             figures.iter().map(|(field, which)| (field.to_string(), which.to_string())).collect();
-        let counted =
-            rig.studio.collections.counted_rows(&table, &asked, Some(figures.clone())).await.unwrap();
+        let counted = rig
+            .studio
+            .collections
+            .counted_rows(&table, &asked, Some(figures.clone()), &kernel::Principal::system())
+            .await
+            .unwrap();
         assert_eq!(counted["whole"], true, "{view}");
         assert_eq!(counted["of"], 400);
         // Every row in memory, by the rules.
         let columns: Vec<Column> = table
             .fields
             .iter()
-            .map(|field| Column { name: field.name.clone(), kind: field.kind.clone(), of: field.of.clone() })
+            .map(|field| Column {
+                name: field.name.clone(),
+                kind: field.kind.clone(),
+                of: field.of.clone(),
+                stamp: false,
+            })
             .collect();
         let only = table.views.iter().find(|one| one.name == view).unwrap().only.clone().unwrap_or_default();
         let held = held(&columns, &only, None);
         let shown: Vec<Map<String, Value>> = records
             .iter()
-            .filter(|record| kernel::window::shows(&held, &record.data))
+            .filter(|record| windowed::window::shows(&held, &record.data))
             .map(|record| record.data.clone())
             .collect();
         assert_eq!(counted["count"], shown.len(), "{view}");
         for (field, which) in &figures {
             let column = columns.iter().find(|column| &column.name == field).unwrap();
-            let meant = kernel::window::figures::figure(&shown, column, which);
+            let meant = windowed::window::figures::figure(&shown, column, which);
             assert_eq!(counted["figures"][field].as_f64(), meant, "{view} {field} {which}");
         }
         let mut bands = BTreeMap::new();
         let stage = columns.iter().find(|column| column.name == "stage").unwrap();
         for row in &shown {
-            let things = kernel::window::holds(stage, row.get("stage"));
+            let things = windowed::window::holds(stage, row.get("stage"));
             for thing in if things.is_empty() { vec![String::new()] } else { things } {
                 *bands.entry(thing).or_insert(0u64) += 1;
             }
         }
-        let (meant, _) = kernel::window::figures::ordered_bands(stage, &bands);
+        let (meant, _) = windowed::window::figures::ordered_bands(stage, &bands);
         let meant: Vec<Value> =
             meant.iter().map(|(key, count)| json!({ "key": key, "count": count })).collect();
         if view == "gathered" {
@@ -323,10 +361,15 @@ async fn each_statement_reads_by_the_index_it_names_and_a_walk_sorts_nothing_it_
     let columns: Vec<Column> = table
         .fields
         .iter()
-        .map(|field| Column { name: field.name.clone(), kind: field.kind.clone(), of: field.of.clone() })
+        .map(|field| Column {
+            name: field.name.clone(),
+            kind: field.kind.clone(),
+            of: field.of.clone(),
+            stamp: false,
+        })
         .collect();
     let record = "id, project, collection, number, data, position, created_by, created, updated".to_string();
-    let place = kernel::window::Place { stretch: 0, key: kernel::window::Key::Text("b".into()), number: 7 };
+    let place = windowed::window::Place::new(0, windowed::window::Key::Text("b".into()), 7);
     for (sort, index) in [
         (None, "records_numbered"),
         (Some("title"), "records_by shop/kept/title"),
@@ -348,7 +391,7 @@ async fn each_statement_reads_by_the_index_it_names_and_a_walk_sorts_nothing_it_
                 };
                 for stretch in 0..order.stretches.len() {
                     for from in [None, Some(false), Some(true)] {
-                        let at = kernel::window::Place { stretch, ..place.clone() };
+                        let at = windowed::window::Place { stretch, ..place.clone() };
                         for ascending in [true, false] {
                             let statement =
                                 shape.walk(stretch, from.map(|inclusive| (&at, inclusive)), ascending);
@@ -379,10 +422,10 @@ async fn each_statement_reads_by_the_index_it_names_and_a_walk_sorts_nothing_it_
         figure("shop", "kept", &ix("points"), "least").unwrap(),
         figure("shop", "kept", &ix("points"), "greatest").unwrap(),
         figure("shop", "kept", &ix("done"), "ticked").unwrap(),
-        next_value("shop", "kept", &ix("stage"), &kernel::window::Key::Null),
-        next_value("shop", "kept", &ix("stage"), &kernel::window::Key::Text("draft".into())),
-        holding("shop", "kept", &ix("stage"), &kernel::window::Key::Text("ready".into())),
-        holding("shop", "kept", &ix("stage"), &kernel::window::Key::Null),
+        next_value("shop", "kept", &ix("stage"), &windowed::window::Key::Null),
+        next_value("shop", "kept", &ix("stage"), &windowed::window::Key::Text("draft".into())),
+        holding("shop", "kept", &ix("stage"), &windowed::window::Key::Text("ready".into())),
+        holding("shop", "kept", &ix("stage"), &windowed::window::Key::Null),
     ];
     for statement in off {
         let plan = planned(&rig, statement.clone()).await;
@@ -394,8 +437,10 @@ async fn each_statement_reads_by_the_index_it_names_and_a_walk_sorts_nothing_it_
     }
     assert!(figure("shop", "kept", &ix("points"), "sum").is_none(), "what adds up reads the rows");
     // A gathering is counted off its index too.
-    let gather =
-        kernel::window::Gather { column: ix("stage"), keys: vec![kernel::window::Key::Text("ready".into())] };
+    let gather = windowed::window::Gather {
+        column: ix("stage"),
+        keys: vec![windowed::window::Key::Text("ready".into())],
+    };
     let shape = Shape {
         record,
         project: "shop".into(),

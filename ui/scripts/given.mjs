@@ -19,6 +19,7 @@ import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
+import { confirmItsYou } from './confirming.mjs';
 
 const run = promisify(execFile);
 const out = resolve(process.argv[2] ?? 'shots');
@@ -32,7 +33,7 @@ for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
 await mkdir(home, { recursive: true });
 // A home of its own, so that nothing here reads or writes what a factory already on this machine keeps.
 const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
   cwd: repo,
   env,
   stdio: ['ignore', 'pipe', 'inherit'],
@@ -108,6 +109,8 @@ try {
   // Given: said on the line, and held on her page at once.
   await offer.selectOption(SCOPE);
   await line('grace@example.com').getByRole('button', { name: 'Give', exact: true }).click();
+  // Giving hands power on: the owner confirms it's them first, and is elevated for the rest (`elevated.mjs`).
+  await confirmItsYou(page, { password: 'correct horse' });
   await line('grace@example.com').getByText('Holds what a member holds, and', { exact: true }).waitFor();
   await line('grace@example.com').locator('.beyond-given code', { hasText: SCOPE }).waitFor();
   expect('what she was given not offered again', !(await offer.locator('option').allInnerTexts()).includes(SCOPE));

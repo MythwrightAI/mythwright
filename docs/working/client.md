@@ -88,15 +88,182 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   groups (`outOfGroup` in `views/grouped.tsx`), or by No group in its menu.
 - An edge that is dragged tells nobody until it is let go (`ui/src/held.ts`, used by
   `views/edge.tsx` and `views/sideedge.tsx`). While held, the width goes straight onto the
-  layout as a CSS property set once a frame; whatever keeps the width is told at the end.
+  layout as a CSS property set once a frame; whatever keeps the width is told at the end. The
+  edge holds the pointer (`setPointerCapture`) until it is let go, and a capture taken from it
+  lets it go where it was. While held (`holding`, the class `edge-held`) the pointer keeps the
+  edge's shape over everything, nothing is selected, and no `iframe` takes the pointer.
+- **The side panel's edge lays out only the panel while it is held** (`views/sideedge.tsx`). At
+  each frame the panel is given the width the pointer asks for (an inline `width`, and its own
+  `--side-width` for its tree's steps), and the page beside it (`.main`) keeps the width it had
+  and is moved across by a `transform`, a layer of its own while it moves (`side-sliding` in
+  `edges.css`), so the panel's edge, the edge's line and the page are where the pointer is at
+  every frame and nothing of the page is laid out. Let go, the shell is given the width and the
+  page is laid out once. Where the panel is narrower than it was, the room at the window's right
+  the page has not yet taken is drawn as its ground (a shadow of it), and the shell cuts off
+  what is moved past the window (`overflow: clip`). What is at the window's top right is not moved
+  with the page: the row of tabs there is laid out the narrower by as much as the page was moved
+  (`--side-slid`, set on that row and on `.tabs-corner` only), so Help and the bell at its end stay
+  against the window's buttons, and the room kept for those is moved back; while it slides the
+  page does not cut off what reaches past it, so they are drawn where the page has not yet come.
+  Moved with the page, they once slid under the desktop window's buttons as the panel was made
+  wider (`corner.mjs` checks every frame). Laying the page out at every frame was what
+  a drag cost beside a board of three hundred cards: slowed eight times in Chromium its frames
+  took up to 300 ms. Before, such a drag fell back, within a few frames, to a preview that moved
+  only the edge's line with the width beside it, the panel left up to 290 px behind the pointer
+  until it was let go; in the desktop window's WebKit, drawn without a GPU, that was every drag,
+  and it read as the drag struggling. There is no preview now. What the panel itself costs at
+  each width is contained: while an edge is held (`edge-held` on the document, `held.ts`), a line
+  of its tree out of sight is not laid out (`content-visibility` on `.nav-line` and `.nav-row`,
+  not while pointed at or focused, standing by the row's fixed height; not on a phone, where the
+  panel has no edge and its rows are taller), which halved a layout of two hundred topics. Only
+  while an edge is held, when nothing scrolls: left on always, a line coming into sight as the
+  panel scrolled was drawn a frame after it got there, an empty patch (black in the desktop
+  window's WebKit); `sidescroll.mjs` checks the frames. A check that reads the words of a line
+  that may be out of sight while an edge is held reads `textContent`; and `--mark-in` and `--tree-in` are
+  registered lengths, so a width that does not change them restyles nothing in the tree. The
+  Tools panel's edge (`views/edge.tsx`) is still laid out live: the channel beside it lays out
+  only what is in sight, and slowed eight times its panel is at the pointer at every frame
+  (`tools.mjs`); the drawer lies over the workbench, so its edge lays out only the drawer.
+  `sideslow.mjs` checks the side panel's, frame by frame, beside a board and a long topic.
+- The side panel's edge is a `separator` that says its width (`aria-valuenow`, with the least
+  and most): its line is lit a moment after the pointer rests on it and not while it is held;
+  the arrows move it a step, Shift a bigger one, Home and End to either end
+  (`sideKeyed` in `side.ts`); pressed twice it is as wide as it usually is.
+  `sideedge.mjs` checks it, frame by frame.
 - Whatever is beside a panel must not redraw for a width that is still changing. The channel
   counts its drawings (`ui/src/drawn.ts`) and `tools.mjs` checks there are none while the edge
   is held. Something new laid out by a dragged width reads it from a CSS property, not from a
   signal set on every move. A property set at every step of a drag is not inherited
-  (`--context-width` is registered with `@property` in `style.css`), or every message has its
-  style recomputed.
+  (`--context-width` and `--side-width` are registered with `@property`, in `style.css` and
+  `edges.css`), or
+  every message has its style recomputed; what is laid out by one takes it from its parent
+  by name (`--side-width: inherit` on the panel, its edge and the copy of it going out).
+  Handed down to the whole page, the side panel's width took ten times as long to work out
+  styles for at each frame of a drag as it does now.
 - Each list is kept where it was scrolled while an edge moves (`keepPlace`); a new list that
   scrolls beside an edge must be one of those it looks for.
+
+## Commands and keymaps
+
+- **Every action is a command** (`ui/src/commands.ts`, the pure part with its cases; the client's list
+  in `commandspecs.ts`; what each does in `commandlist.ts`, by the same id). A command has an id
+  (`format.bold`, `tab.next`, `search.everything`), a name, and the context it applies in: `anywhere`,
+  `page`, `side`, `board`, `table`, `canvas` (a design canvas, where the keyboard is on it and not in
+  a box or on a button of it), `player` (a prototype being played: the canvas's keys are not heard
+  there), `visual` (a visual or a simulation being played, where the keyboard is on it), `card`, `editor` (a box being written in) or `selection` (words chosen
+  in one), `tree` (a line of a side panel's tree) and `drawer` (the keyboard in the drawer), from the widest to the
+  narrowest, and Vim mode's four (below). A design canvas's commands are its own list
+  (`canvascommands.ts`, `CANVAS_COMMANDS`, each with its keys), which `commandspecs.ts` takes up whole
+  in `canvas`: the canvas does each by its name (`actsOn`, `actOn`), and a key pressed on it is heard
+  by the keymap like any other, so that each is in the palette and rebound in Settings › Keys. The
+  player a prototype is played in has its own list the same way (`PLAYER_COMMANDS`, in `player`,
+  done by `actOnPlayer`), heard after the keys the prototype itself answers. Its `run(on)` acts on what has the keyboard (`On`:
+  the element, and the contexts that applied there) and says whether it did anything; where it did
+  not, the key goes on to whatever else hears it. Something new the client does by a key or a button
+  is a command first; a button that does what one does runs it by its id (`runCommand`), as the
+  formatting bars' buttons do.
+- **Keys bind to commands per context**, in layers (`keymapkept.ts`, `layered`): the client's
+  (`CLIENT_KEYS`), then a package's (`packagedKeys`, which no package fills yet: where commands and
+  keys a package brings will come in), then the person's own, kept with their account
+  (`people::keymap`, `GET`/`PUT /api/keymap`, `keymap.kept`, and `mw keymap`). The person's keymap
+  is a list of sections, each a `context` and its `bindings` of keys (`ctrl+shift+p`, `mod+b`,
+  presses apart as `g g`) to a command, or to `null`, which unbinds what an earlier layer bound to
+  those keys there. It is checked the same way in Rust and here, sentence for sentence
+  (`keymapcases.json`). `mod` is Ctrl, or ⌘ on a Mac, and keys are compared as the keyboard sends
+  them.
+- **Who hears a key** (`keyed.ts`): of bindings of the same keys, the narrower context, then the later
+  layer. Two listeners on the window. The first, in the capture phase, hears the person's and a
+  package's keys before anything on the page (so they come before a box's own), sequences (the first
+  press held until the next, or a second), and a box's own keys that were unbound or given to
+  something else, which the box is then not told. The second, after the page, hears the client's own
+  keys, as the frame heard its keys before there were commands, so that what answers a key nearer to
+  where it was pressed (a dialog's Escape, a place's Alt and ←) still answers it first. Keys a box
+  answers itself (Ctrl and B where something is written, a card's Enter) are bound `native`: listed
+  and rebindable, and nothing is run for them; with `orRun`, a box that did not answer them has the
+  command run on it (Ctrl and E makes code in a message, whose own key for it is Ctrl, Shift and C).
+  A key whose first press writes is never heard while something is typed, unless it is bound in
+  `editor` or `selection`. An element marked `data-takes-keys` (the button that waits for keys in
+  Settings) takes every key whole.
+- **What a box does with a command** is said by the box as it is made (`answering.ts`): the
+  composer, a document's editor (`write/formatbar.ts`, whose bar's buttons run the same commands)
+  and a box written as a document (`write/boxed.ts`). A command finds the box by walking up from the
+  element that had the keyboard.
+- **The palette** (`views/commands.tsx`): Ctrl, Shift and P, or F1. It lists the commands whose context
+  applied where the keyboard was as it opened, found by name and id (`filtered`), those run from it
+  lately first (kept in the browser), each with its keys; Enter gives the keyboard back to what had
+  it (the words chosen still chosen) and runs the command there. It finds commands only; Search
+  everything (Ctrl and K) finds things. Choose words for a check as the browser's selection with the
+  editor focused, and wait for the bar over them: the editor knows of them then (`palette.mjs`).
+- **Settings › Keys** (`views/keys.tsx`) lists every command with its keys and the clashes
+  (`clashes`: two commands on the same keys in one context, or keys there that begin longer ones).
+  Change waits for keys and binds them in the context the command's keys are heard in (`bindIn`),
+  unbinding what it had there; Reset takes the person's own lines for it away; Edit as JSON writes
+  the person's keymap, checked before it is kept. The shortcuts (Ctrl, Shift and /) are drawn from
+  the keymap, and the keys a box answers as it is typed in, which are no commands (`BOX_KEYS`).
+- **Vim mode** (`vim.ts`, `vimtext.ts`, `vimkeys.ts`) is built in and off until the person turns it on (Settings ›
+  Keys, `mw keymap vim on`; kept beside their keymap, `PUT /api/keymap/vim`, said in `keymap.kept`). With it off
+  nothing of it is heard or listed. The pure part has its cases in `vim.test.ts`: what keys come to (`parsed`:
+  register, counts, operator, motion or text object, action), where motions go and what they cover on lines
+  (`vimtext.ts`), and the machine of modes (`press`), which works on a `Buffer` and says whether it took a key. A
+  box Vim works in says so as it is made (`vimBox`): a page's editor (`write/vimmed.ts`, each block a line, its
+  registers holding the slice beside the text, each change a step of its own for undoing) and the composer
+  (`views/vimarea.ts`, over `vimbuffer.ts`, Enter left to it to send). Vim's modes are contexts of the keymap
+  (`vim_normal`, `vim_visual`, `vim_insert` in a box; `vim` outside one), heard in `keyed.ts`'s first listener
+  before Vim itself, which is told the key next, and only then the client's own keys and the box's: so Escape that
+  leaves Insert mode closes no drawer, while Escape in Normal mode with nothing waiting is left to `drawer.close`.
+  While a command or a search is half typed none of Vim's contexts apply, so a binding never takes `dw` apart.
+  Visual mode's choice is the editor's selection, so every command on words chosen acts on it, and may be bound in
+  `vim_visual`. Outside a box j and k are `page.down` and `page.up`, `g g` and G `page.top` and `page.foot`, and
+  `:` the palette. The status line (`views/vimline.tsx`) stands over a short box and at the window's foot beside a
+  long one.
+
+## Keys everywhere
+
+The client is used without a pointer (card 664). Every key below is a command of the registry, in the palette and in
+Settings › Keys, rebound there or by `mw keymap`. Where the keyboard goes is pure, with its cases
+(`keymoves.ts`: a tree's lines, a table's cells, a board's cards, the frame's panes); what reads the page and moves the
+keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts`.
+
+- **One ring.** What has the keyboard wears one ring, two pixels of a strong neutral (`--ring`: the theme's text at
+  62%) a pixel out, wherever it is, and only where keys moved it (`:focus-visible`); never the accent, which is for what
+  is chosen or pressed (`focus.test.ts`). A box written in keeps its own
+  edge. A pane given the keyboard whole (the page, the drawer) wears the ring inside its edge (`keys.css`).
+- **Panes** (`panekeys.ts`): F6 and Shift and F6 go round the rail, the side panel, each group's tabs and page, and the
+  drawer; Ctrl and W then h, j, k or l to the pane that way, by where each stands (the window's alone: a browser keeps
+  Ctrl and W); `drawer.focus` (Alt, Shift and D) and `pane.page` (Alt, Shift and P). A pane gone to gives the keyboard
+  to where it was in it last, or to its own place. Escape that closes the drawer from inside it gives the keyboard back
+  to the page. Ctrl and Page Down or Up turn the drawer's tabs while it has the keyboard (the `drawer` context).
+- **Trees** of the side panel, and one drawn on a page as the panel draws its own (`.page-tree`: a project's
+  Repo page) (`treekeys.ts`, the `tree` context): the WAI-ARIA tree's roving tabindex, `aria-level`
+  and `aria-expanded`, said on the lines as they change (they stay buttons: everything finds them as buttons; a line
+  with a toggle leaves `aria-expanded` to it, so it is read once). j, k and
+  the arrows; l or Right unfolds, goes in, or opens a line nothing folds under; h or Left folds or goes up; Enter
+  presses; `o` opens beside (a split in the window, a tab of the browser's own in one); Home, End, `g g`, G; Shift and
+  F10 the line's menu. Letters no key of the tree is bound to begin a name and go to the line it begins; while one is
+  typed every letter goes on with it as long as a name does (`treeTyped`, heard in `keyed.ts` before the keymap).
+- **Boards** (`views/boardkeys.tsx`, `board`): the arrows and h, j, k, l card by card, past a column's last card read to
+  its Show more, which pressed by keys leaves the keyboard on the first card it read; `m` then a column's letter or
+  place (each column shows its letter meanwhile, `takeNextKey`); `a` gives through a menu of whom the card's drawer
+  offers (`givable`); `x` chooses several for `m` and `a`, Escape none; `/` searches. A column says what it holds whole
+  (`laneOn`), so a card not drawn yet is scrolled to and taken as it is drawn.
+- **Tables** (`gridkeys.ts`, `table`): the WAI-ARIA grid; Tab stops once at the table's scroller, the arrows and h, j,
+  k, l go cell by cell, Tab and Shift and Tab cell by cell round the rows, Enter (the cell's own) or F2 changes one,
+  Escape or Enter leaves it with the keyboard back on it, Tab from one being changed keeps it and goes on, Ctrl and
+  Enter opens the row. Home, End and the page keys stay the scroller's. Past the rows drawn, the next is scrolled in and
+  gone to as it is drawn.
+- **Menus, pickers and dialogs**: a dialog (`Modal`) takes the keyboard as it opens, keeps Tab inside it (`tabRound`,
+  which the pickers over the page use too) and gives the keyboard back as it closes. The one menu (`rowmenu.tsx`)
+  opened by keys takes the keyboard; it and the menus drawn in place (`menukeys.ts`) go by the arrows and by a letter
+  to a line it begins, and Escape gives the keyboard back to what opened it (or to what had it, where that cannot).
+  Alt and F10 goes from a box written in to its tools (`format.tools`). What lies over the page answers its own keys:
+  none of the page's contexts apply in it (`contextsAt`).
+- **Vim mode** keeps the same words: its `vim` context is the page's (j and k move it), and a tree, a board and a table,
+  narrower, answer j, k, h, l, `g g` and G as theirs. With it off the letters are bound only where nothing is typed.
+- **Visuals and simulations** (`simframes.ts`, `simcommands.ts`, the `visual` context): `] v` and `[ v` go between a
+  page's visuals and the pages drawn among its words, and each is played by keys where it has the keyboard, through a
+  `postMessage` protocol the page in the frame follows: [visuals.md](visuals.md).
+- **Checks**: `keyspanes`, `keystree`, `keysboard`, `keysgrid` and `keysmenus` walk each place with a guard that fails
+  on any press, movement or wheel of the pointer (`keysrig.mjs`).
 
 ## Time
 
@@ -132,7 +299,7 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   and is shown as it was left.
 - Every thing has an address: the factory's pages by word (`/settings`, `/activity`,
   `/measurements`, `/trash`, `/secrets`, `/releases`, `/profile`), the Members page at its
-  Agents tab by the Agents page's old word (`/agents`) and at People as `/#/members` (no
+  Agents tab by the Agents page's old word (`/agents`), at Bots as `/#/members/bots` and at People as `/#/members` (no
   project is refused that word: adding one to `kernel::paths::RESERVED` is a daemon change), a channel
   (`/channels/<id>`), a package's page (`/extensions/<name>`), and the start page `/`
   (`addressOf`, `tabAt`). Project things are covered in `client-panels.md`.
@@ -143,8 +310,13 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   a middle click (`opensApart`), opens it in a new browser tab at its address (`openApart`, in
   `address.ts`), as does "Open in a new tab" in a line's menu (`views/newtab.tsx`).
 - In a browser there is no row of tabs and no split; `tabsof.ts` settles the workspace and keeps
-  nothing. A bar over what shows (`PlaceBar`) appears only while the side panel is folded away,
-  and always on a phone (`barShown`). The browser tab's title says what shows (`titleShowing`).
+  nothing. A bar over what shows (`PlaceBar`) is always drawn, holding Help and the bell at its
+  right (`barShown`, handed that it holds them), and what brings the side panel back while it is
+  folded away.
+- **Split is a command, not a button** (card 706): `tab.split` (Alt, Shift and S, in the desktop
+  window: `splitTab` in `commandlist.ts`) shows the tab of the group with the keyboard beside the
+  others, as dragging a tab to a group's edge does. The end of the row of tabs at the top right
+  (`.tabs-tail`) holds Help and the bell (`client-panels.md`, *The foot and Help*; `inbox.md`). The browser tab's title says what shows (`titleShowing`).
 - Something new that opens a thing goes through `openTab`. A new kind of tab gets an address
   (`addressOf`, `tabAt`, a case each), a title (`tabTitle`), and is let go of in `letGoOf` for
   anything kept for it by its key.
@@ -210,6 +382,22 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   is left there; the reader scrolling or pressing ends the restore (`putBack`, with cases), as
   does a view that says `scrollsItself`. The code editor keeps its own (`data-scrolls-itself`,
   `scrolled`, `scrollTo`).
+- **A tab comes back where it was scrolled from its first frame.** `Returned` puts scrolls back in
+  its layout effect, which runs after its children's and before the page is painted, so what a view
+  draws must be as tall on its first frame as when it was left: drawn from what it kept, never from
+  a read or a fetch. The block editor is made in a layout effect once its code was fetched
+  (`editorHere` in `write/writer.tsx`); a topic written in place draws the saved text in an editor
+  not written in (`readOnly`, `.topic-doc-joining`) while it joins its room, not a read version of
+  another height, and what is pressed or chosen in it is carried into the room's editor as it takes
+  its place, with the keyboard (`chosenInPage`, `chooseAt`; `topicdoc.tsx`). A check that types in a
+  topic's article waits for the room's editor, as a person's keys meanwhile go nowhere; a library
+  document's properties are kept by the tab (`docprops.tsx`). `ui/scripts/tabscroll.mjs` fails on any
+  frame of a topic, document, board or table drawn anywhere but where it was left.
+- **Where a press puts the cursor is where it stays** (`write/pressed.ts`): an editor given the
+  keyboard puts back, 20 ms on, the selection it had where the browser's has not moved since, and its
+  keys (Enter, Backspace) act on its own selection, which a busy page hears of late. So as the
+  keyboard comes with a press, and as a press ends, the editor takes the browser's selection as its
+  own at once (a block chosen whole, a picture or a drawing, excepted where the press is on it). `clicktype.mjs`, crowded, holds to it.
 - Something new a view reads is kept with `useKept` under a name unique in the tab. Something
   that is for one thing (a run's steps, one workspace's figures) keeps which thing with it and
   is not shown for another.
@@ -228,6 +416,35 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   way.
 - Read first and assign afterwards: `{ ...signal.value, [key]: await … }` takes its copy before
   the wait.
+
+## What an agent is doing, and who is typing
+
+- Wherever an agent is said to be at work (its line among a channel's members in the Tools
+  panel, its About there, its line in the pill's list) what it is doing is a bar
+  (`views/planbar.tsx` over `ui/src/planbar.ts`), never the last line its program printed: a
+  segment for each task of the turn's plan (`agent.planned`, kept as `plan` of the turn in
+  `working`), done ones filled, the one being done lit and breathing, waiting ones an outline;
+  where the program says of each only whether it is done, the first not done is the one lit.
+  Pointed at, or reached by the keyboard where the bar stands by itself (`reach`; not inside a
+  line that is pressed as a whole, a button), a segment shows its words and where it stands in a
+  card over it. The bar is said as "2 of 4 done: <the task being done>". With no plan it is a
+  thin line a shade moves along, said as what the agent last did, a tool in brackets as running
+  it ("Running Bash"). Idle, no bar: the words idle or not running. Greys of the theme only. The
+  card's Stages graph, which has no room for a bar, says the same in words (`doingSaid`).
+- The line over where one writes says which people are typing, never an agent: a page says its
+  person is writing while there is something in the box and not sent, at most every three
+  seconds (`POST /api/channels/{id}/typing`, `channel.typing`, kept nowhere), and every other
+  page forgets them six seconds after they were last said to be, or when their message comes
+  (`ui/src/peopletyping.ts`; the one timer there is that forgetting).
+- Beside that line, the pill of the channel's agents (`views/agentspill.tsx`): how many agents
+  there are (or bots, where there are none) and how many are at work, with a dot that breathes
+  while any is. Pressed, or Enter, it opens over the box a list of each agent and bot: its name
+  and what it runs on, as the names offered after an `@` are said, how it stands (answering, or
+  at work on a card, which is pressed to open it) with its bar, Ask (its name put in the box, as
+  the `@` button among the tools did, which it replaced) and Details (it, read about in the
+  Tools panel). The keyboard opens it at its first line, the arrows go from line to line, Escape
+  puts it away and gives the pill the keyboard back. Checked by `planbar.mjs`, `carried.mjs`,
+  `channel.mjs`, `tools.mjs`, `participants.mjs`, `phone.mjs` and `external.mjs`.
 
 ## Changes made in turn
 
@@ -289,8 +506,36 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   /api/projects/{id}/file?path=…&head`, which returns the entry and nothing of its content,
   refused as reading would be: `ui/src/pathsknown.ts`), at most `MOST_ASKED` per piece of text.
   A path the page does not know stays plain text.
+- A commit of the repository of the project the words are of, named by its id or its first seven
+  letters or more (`Landed on release at 8f340d97`), is a link that opens it on the project's Git
+  page (`commitPieces`, `commitsAsked` in `ui/src/commitlinked.ts`, with cases; `CommitLink` and
+  `withCommits` in `views/pathlink.tsx`), wherever a path would be one: `withPaths` draws both, and
+  `useAskedPaths` and `PathsIn` ask for both. A word is one only where the daemon said it is a
+  commit there: every word of hex drawn in a moment is asked of it in one request for each
+  project (`POST /api/projects/{id}/git/commits/known`, `ui/src/commitsknown.ts`), kept for the
+  page's life. A word of hex that names nothing, names a branch or names something that is no
+  commit stays words; so does one of no project's words. A commit the page already has from the
+  daemon (where a branch named in a card's Details is, `cardtabs.tsx`) is drawn as `CommitLink`
+  without asking. `ui/scripts/commitlinks.mjs` checks it, and `contested.mjs` the branch's.
 - Something new that draws somebody's words says whose project they are of with `WordsOf`.
   `ui/scripts/pathlinks.mjs` checks it.
+- A project's `.html` file pressed anywhere (the Repo tree and page, a path link, a link in a
+  document, a topic or a message, a README's link) opens as the page run, the `page` tab
+  (`asOpened` in `ui/src/tab.ts`), never as its text: its source is the `file` tab of the same
+  path, reached from the page's bar. An address names what it says (`/<project>/repo/<path>` the
+  file, `/<project>/run/<path>` the page). Something new that opens a project's file by a press
+  goes through `asOpened`.
+- A page run is in a frame with `sandbox="allow-scripts allow-forms allow-modals"` and never
+  `allow-same-origin` (`LiveFrame` in `ui/src/views/livepage.tsx`), from a way in asked for as it is
+  drawn (`api.pageWay`), and asked for again, the page drawn anew under it, before that runs out
+  (`renewIn` of what the daemon says is `left`) and whenever the daemon has started again
+  (`system.started`, or the stream saying it may have missed something): a way in lasts an hour
+  and the daemon keeps none across a start, and a page drawn again under one that was gone came
+  without its scripts and styles (`useWayIn`, which a mockup's frame uses too). Among words (`PageAmong`) it is drawn for a line that is nothing but a link
+  to a page (`linesOf` and `pageOfLink` in `ui/src/livepage.ts`, with cases): by `Prose` where it is
+  handed `pages` (a topic's article), and in the block editor by a widget under the line
+  (`ui/src/write/livened.ts`), never written into the text. How tall a reader made one is kept in
+  `localStorage` by the page and where it is drawn.
 
 ## Kinds of block in somebody's words, and pictures
 
@@ -299,6 +544,30 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   `MARKS`. Each kind is drawn by its entry in `DRAWN` in `ui/src/ui.tsx`, which the types hold to
   every kind of `Block` there is: a new kind (a footnote, an info box) is added in those two
   places, with cases in `prose.test.ts` or a test file of its own.
+- **Colours.** Words may be written in a colour of the palette, or on one, the tag colours by name
+  (`ui/src/inks.ts`: grey, amber, green, blue, red, purple, rose, olive). Markdown has none, so a
+  colour is kept as the one piece of HTML read, written one way only: `<span
+  data-color="blue">…</span>` and `<mark data-bg="amber">…</mark>`. HTML because any other Markdown
+  reader passes over it, showing the words (a stripped renderer plain, a keeping one `mark` as a
+  highlight) where a syntax of our own would show stray brackets; a data attribute because what is
+  kept is a name, never CSS. `prose.ts` (an alternative of `MARKS`, `INKED`) and the block editor
+  (`write/markdown.ts`: marks `color` and `bg`, an inline rule `inked`, colours written outermost)
+  read only that form and only those names; anything else is the text it was. They are drawn by
+  theme tokens (`inks.css`), so they read in both lights; copied and pasted in the editor they are
+  kept (`parseDOM` takes only the palette). The daemon's search drops them (`kernel::inked`, case
+  for case with `ui/src/inkcases.json`), as `plainOf` does. Struck through (`~~`) and underlined
+  (`++`, the composer's form) are marks of the editor too.
+- **The bar over words chosen** (`write/barbuilt.ts`, plain DOM): Bold, Italic, Underline,
+  Strikethrough, Code, Link, Text colour and Background colour (Default and the palette), Turn into
+  (text, three headings, lists, quote) and Comment where the page takes comments. In the block
+  editor (`write/formatbar.ts`) it shows over a selection that holds words once the pointer lets go
+  and the editor has the keyboard, follows it, shows what all of it is (Bold pressed where all is
+  bold), and goes on Escape (its menu first; the press is the bar's), a press elsewhere, or nothing
+  chosen. Words across any number of blocks have it (Comment only within one). A topic's page is
+  written in place, so its bar is the editor's; whoever may only read has none. It is fixed to the window,
+  over the words' first line, under their last where there is no room (the top of what scrolls and
+  a head held there, `--held-head`), inside the window across, wrapping on a phone; a menu is drawn
+  only while open. `selectbar.mjs` checks it.
 - A table is the one kind that takes more than its line: `tableAt` (`ui/src/tables.ts`) reads it
   from its first line for both `prose.ts` and the block editor, so that what the page draws as a
   table the editor keeps as one. It is drawn by `views/prosetable.tsx`, ruled and in a box of its
@@ -306,6 +575,36 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   diagram's box does). In the block editor it is a node of its own (`pipe_table` in
   `write/markdown.ts`), its text as written, edited as code is and written back unchanged; `[[`
   inside it puts a link in as text, as in a box. `cannotKeep` refuses only raw HTML.
+- **Any table with numbers in it can be seen as a chart, by whoever reads it**, whoever wrote it
+  (a person or an agent): pointing at it, or the keyboard in it, shows a Chart button at its top
+  right (always shown where nothing points, a phone), and pressed the chart takes the table's
+  place, with Table one press away (`WrittenTable` in `views/chartview.tsx`, round `ProseTable`).
+  In the block editor a table is drawn as it is read, Chart and all, its text shown only when asked
+  for: Edit as text on it, Enter with it chosen, or `block.text` (`write/drawn.ts`; a press only
+  chooses it whole, and the arrows go over it). Nothing is written into the text,
+  and nothing in the words agents are asked in tells them of it: how a table is drawn is the
+  reader's, kept in their browser by its headings (`chartKey`, `client.chart.*`).
+- What a chart is drawn from is plain functions with cases (`ui/src/charts.ts`): a cell is a
+  number as people write one (`179,632`, `0.52%`, `958 ms`, `1,303 / s`, `$12.50`, `1.2k`; a
+  date, a version or a range is not), a column is numbers where every cell that says something is
+  one, in one unit or in units of one kind brought to the one most of its cells use (`ms` and
+  `s`, `MB` and `GB`), its unit else from its heading (`(ms)`, `Dropped %`). The first guess
+  (`guessed`) is bars along the first column of words with every column of numbers a series (lines
+  where the x axis is numbers going up, points where not); the controls are the kind (bars,
+  lines, scatter, stacked), the x axis, the series (at most `MOST_SERIES`, eight), counting the
+  rows by a column of words, and a log scale. **Series in different units are panels side by
+  side, one per unit, never one chart with two scales** (`plotted`).
+- It is drawn as plain SVG (`views/charted.tsx`), no library: bars at most 24px wide, rounded at
+  their value and square on the baseline, a 2px gap between the pieces of a stack, lines 2px,
+  points ringed with the page's colour, rulings faint (`scaleOf` and `tickSaid`: round steps,
+  zero taken in for bars, powers of ten on a log scale), the x axis's name under it and each
+  panel headed by what it draws. A legend is there for two series or more. The colours are the
+  eight of `CATEGORICAL` (`diagrams.ts`) as `--chart-1` to `--chart-8` in `charts.css`, one set for
+  light and one for dark, in a fixed order: a series' colour is its column's place among the
+  table's numbers, so leaving one out does not change the others', and no colour is used twice.
+  Each series has a shape of point of its own too, so nothing is told by colour alone. Pointing
+  over a panel reads off the nearest place, each series there as its cell said it. Full screen
+  (`fullscreen.tsx`) holds the same controls, and its panels take the room. `charts.mjs` checks it.
 - A block of code keeps what it is written in (`lang`, from `partsOf`). A renderer for a
   language is one entry in `RENDERERS` in `ui/src/views/codeblock.tsx`, chosen by `drawerOf`
   (only what was set up there: a block in `constructor` is its code), and handed the block as
@@ -345,9 +644,12 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   Its SVG goes in as the library hands it (cleaned by its DOMPurify); its `viewBox` is then
   fitted to what it draws (`trimmedBox`, measured once laid out, a gantt's today line left out)
   and its width decided by `diagramWidth` from that width, the column's and the middle size of
-  its words (`typicalText`): fitted while they stay at `READABLE` (11px) or more, else drawn
-  where they are that and scrolled in its box, drawn again as the column changes width (a
-  `ResizeObserver`, no timer). The box is `role="img"`, named by `diagramName` (its `accTitle`,
+  its words (`typicalText`): made as small as the column where it is at most `MOST_FITTED` (1.6)
+  times as wide and its words stay at `READABLE` (10px) or more, else drawn as large as it was,
+  opened at its left edge and scrolled in its box, the shade only at the side with more; drawn
+  again as the column changes width (a `ResizeObserver`, no timer). Drawn between the two, it was
+  neither whole nor readable. The same in the editor's drawing (`write/drawn.ts`), which is this
+  component; Full screen draws it as large as the screen holds it whole. The box is `role="img"`, named by `diagramName` (its `accTitle`,
   front-matter `title:` or a gantt's or pie's `title` line); pressed, or Open, shows a copy as
   large as it was drawn in a `Modal` on the page's body (the article is a container, which would
   hold anything fixed inside it); Code shows the `CodeBox`. One that fails is its code with
@@ -365,6 +667,37 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   chosen; it takes pictures pasted, dropped or chosen from the `/` menu only where it is given
   `picturing` (`views/picturein.tsx`: the record they are attached to). A reply's box takes them
   the same way (`usePicturesIn`). `ui/scripts/pictures.mjs` checks it.
+- A document of a library (any Markdown file opened as a document) keeps what is pasted or dropped
+  in it as files beside it, in a folder named as it is (`ui/src/brought.ts`, with cases: where
+  they go, the address written, what is read back as which file). Its `picturing` is
+  `besideDocument` (`views/bringing.tsx`), with `files` set, and `Pictured` draws a path in it as
+  that project file (`drawnAs` gives `here`); the Source's editor takes the same through
+  `taking` (`editor/codemirror.ts`). Files go one at a time through `bringFile` in `api.ts`
+  (a `XMLHttpRequest`, for how much has been sent), each a line among the toasts while it goes
+  (`Arriving`), and one past `most_file_bytes` of `/api/meta` is refused before it is sent. The
+  daemon names it (`kernel::brought`). Something new that takes files dropped on it uses
+  `useDropping`, which takes only a drag of files from outside the page.
+- A file that is not text opens as itself (`views/shownfile.tsx`, by `shownOf`): a picture in a
+  `Stage` (`views/gallery.tsx`: Fit, 100%, smaller and larger, Previous and Next through its
+  folder; its keys are heard from a layout effect, so a key pressed as it shows is its own), a
+  PDF in an `iframe` of the file, a video or sound in the browser's player, anything else by its
+  name with Download. A gallery is the files themselves drawn small by the browser
+  (`loading="lazy"`); a check that waits for one brings each into view first.
+  `ui/scripts/brought.mjs` checks it.
+- A 3D model (`.glb`, `.gltf`, `.obj`, `.stl`) opens in a `ModelStage` (`views/modelview.tsx`),
+  in its own tab and over a gallery alike. What is known of a model without drawing it is
+  `ui/src/model/known.ts` (with cases): its kind, the JSON of a glTF, the files a glTF reads
+  beside it and which are refused, its size line. What draws is `ui/src/model/drawing.ts`:
+  three.js (`OrbitControls`, `GLTFLoader` with Draco, meshopt and KTX2, `OBJLoader`,
+  `STLLoader`), a part of its own imported with `import()` the first time a model is opened,
+  never at the start (about 740 kB, 200 kB compressed). three ships no types: what is used of
+  it is declared in `ui/src/three.d.ts`, and a part of it used anew is declared there first. It
+  draws only when something changes (a turn, the room's size, `themechange`), never in a loop,
+  and lets go of its WebGL context when the stage goes (a canvas is made anew for each model:
+  a context let go is never had again on the same canvas). Its colours are the page's tokens
+  as the browser computes them (`bg0`, `line-strong`, `faint`). A model in a gallery is a tile
+  with `ModelMark`, never drawn. `ui/scripts/models.mjs` checks it, reading back what the canvas
+  drew.
 
 ## Themes
 
@@ -449,8 +782,12 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   `ui/src/appearance.ts` with its cases, `appearancekept.ts`, `appearancecases.json` held by both):
   `text` (a look's sizes), `width` (`standard`, `wide`), `colour` (`automatic`, `light`, `dark`),
   `contents` (`shown`, `hidden`: a long topic's Contents beside it, or hidden until asked; a setting
-  kept before it was a word reads as `shown`) and `typeface` (`sans`, `serif`: the letters of an
-  article and a library's document; a setting kept before it was a word reads as `sans`).
+  kept before it was a word reads as `shown`), `typeface` (`sans`, `serif`: the letters of an
+  article and a library's document; a setting kept before it was a word reads as `sans`) and
+  `folds` (`boxes`, `chevrons`: how every tree of the side panel shows what folds, *Tree folds*; a
+  setting kept before it was a word reads as `boxes`) and `page` (`left`, `centred`, `full`: where the
+  reading column stands in the room its page has; nothing until it is chosen, `UNCHOSEN` in the client
+  and left out of what is kept, so that each page stands as it always did for whoever never chose).
 - A page that is read wraps its reading column in the class `reading-column` (`READING`) and mounts
   `<Appearance />` (`views/appearance.tsx`) in its head, one line each: the topic page and a
   library's document do. Wide sets `--column` there to `--wide-column`; a text size sets `--size`
@@ -458,12 +795,51 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   article read (`.topic-page[data-shows="article"]`: its text, headings and title) and of a
   document's editor to `--read-face`, `STACKS.serif` (`readFace`, put on the page by `wear` and by
   `index.html` as the size is), what is pressed keeping the page's own. Standard, the usual size
-  and Sans change nothing, so a page nobody touched reads as it did. Settings has the same five.
+  and Sans change nothing, so a page nobody touched reads as it did. Page, once chosen, puts
+  `data-read-page` on the page (nothing chosen puts nothing, and the menus mark none of the three): Full width sets `--column` to `100vw`, so the
+  column is the room less what stands beside it, and leaves a card's room at its right while the
+  article has comments on its words (`.topic-article[data-margined]`); Centred gives what is under
+  a topic's top row (its icon, title line, article, sections) `--inset`, worked out by the stylesheet
+  from the page's width, the column, the Contents at its left and the boxes or a card's room at its
+  right, so that the column's middle is the page's where there is room for those. A topic stands at
+  the left and a library's document in the middle until Left, Centred or Full width is chosen. The drawer lies over the page and moves
+  nothing; at a phone's width the three read the same (`pagewidth.mjs`). Settings has the same six,
+  and Tree folds, which is the whole side panel's and so is not offered from a reading page's head
+  (`settingsOnly`): Chevrons put `data-folds="chevrons"` on the page (`wear`, and `index.html`
+  before anything is drawn), which `Twist` and the Topics tree go by; Boxes put nothing.
 - Light is one mark on the page, `data-light`, put there by `wearing.ts` from the system and the
   choice (`lightWorn`), and before anything is drawn by `index.html` from what the browser kept
   (`client.appearance`). `themes.css` and anything else with a light colour go by `:root[data-light]`,
   never by `prefers-color-scheme`; the one exception is `page.css`, which a published page uses with
   no client. A view in its box is told the same (`viewframe.tsx`).
+
+## The factory's own stylesheet
+
+- `styles/custom.css` of the application project (`shaped::styled`) is worn by every page, for
+  everybody signed in who reads themes (`themes:read`): `ui/src/ownstylekept.ts` reads how it stands
+  (`GET /api/parts/css`) once the stream is there, follows `part.style`, and puts the sheet's text
+  (`GET /api/parts/style`, `204` for none or off) in a `<style id="own-style">` at the end of the
+  body, after every style of the client's, including those an editor adds to the head later.
+  Saved by anything (the client's editor, `mw file write`, an agent, another program), it is worn
+  at once with no reload; the plain values are `ownstyle.ts`, with cases.
+- It is the factory's alone: nothing of it ships, so an upgrade never writes or merges it, and
+  nothing refuses it. A sheet that breaks the client is left out of every page by `mw part css off`
+  (or Off in Settings › Appearance, which says a custom stylesheet is in use, with its file and the
+  switch: `views/ownstyle.tsx`), and out of one window by `?nocss` in its address.
+- What it names beside it by a path from where it is (`url(hud.png)`, `url(../art/x.svg)`) is made
+  an address of the daemon's as it is served (`kernel::sheet`): `GET /api/parts/style/file`, a
+  picture or a font of the application project and nothing else, inert by itself, carrying the
+  page's `by`. What it names elsewhere (an `@import`, a font, a picture, a cursor, a mask by an
+  address) is refused by the page's policy (`served::client::CLIENT_POLICY`, unchanged): nothing
+  leaves the machine. `ownstyle.mjs` checks all of it.
+- What the client does that such a sheet meets: the side panel's list (`.nav`) scrolls
+  (`overflow: auto`), so a 3D transform of a row is drawn flat in it whatever `perspective` the
+  panel has; a sheet that bends rows gives each its own (`transform: perspective(420px) ...`).
+  A line of the panel out of sight has `content-visibility: auto` while an edge is held
+  (`folding.css`), which contains its paint but leaves its own transform and a scroll-driven
+  animation on it alone. The desktop
+  window's WebKit may not tie animations to scrolling (`animation-timeline`), so a sheet that does
+  keeps that inside `@supports`.
 
 ## Tags
 
@@ -476,6 +852,26 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   distinguishable colours. Something new that draws such a word draws a `Tag`, never its own
   badge. Colours chosen per label are not built; if built they belong in the field's
   declaration, not the browser.
+
+## Elevated access
+
+- What is held only for a few minutes after somebody confirms it's them
+  (`docs/working/security.md`, *Elevated access*) is drawn in the page's
+  neutral colours, never the accent or a warning colour: it is a state
+  somebody is in, not an alarm (`ui/src/views/elevated.tsx`).
+- A refusal of kind `elevate` is answered in `call` (`ui/src/api.ts`) and
+  nowhere else: the page asks *Confirm it's you* (a password where the
+  account has one, else a code for a terminal on this machine), then asks
+  what was refused once more. Something new asks through `call` and gets
+  this for nothing.
+- While elevated, a line over the side panel's foot says how long is left
+  (*Elevated · 8 min*), with End; how long is left is worked out on the
+  page's clock (`ui/src/elevate.ts`), so it is drawn as over the moment it
+  runs out, and the daemon's `identity.elevation.ended` reads `/api/me`
+  again.
+- What is offered is what `scopes` and `held_back` cover together
+  (`heldOnce`): a dangerous action is offered to whoever could do it once
+  elevated, never hidden for want of it.
 
 ## The drawer
 
@@ -495,6 +891,14 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   live thing kept back.
 - The workbench clips what is past its edge (`overflow: clip`) so nothing scrolls sideways while
   the drawer moves.
+- **Its head ends in an arrow to the right** that puts it away (Close, as Escape does), and,
+  before it, the open-out mark (`signs.openOut`, the composer's widen button's), which opens what
+  it holds in a tab of its own and puts the drawer away: a card on its board, a row in its form
+  over its table, a table, something running on its page. A drawer is handed that page beside its
+  title and body (`page` of `Drawer`, `ui/src/drawerpage.ts`); the button is drawn only where it
+  has one and it is not the tab showing (`opensOut`: a card opened on its own board is not offered
+  there again). Something new opened in the drawer that has a page of its own says it there; a
+  person in the drawer has none yet. `reviewed.mjs` checks it.
 - The drawer reports when it is at rest (`data-rest`, set by `drawn` in `drawer.ts`). **A check
   finds the drawer by that** (`drawerAtRest`, `DRAWER_AT_REST` in `ui/scripts/drawer.mjs`); a
   check that asserts no drawer looks for any `.drawer`; never a pause instead.
@@ -503,6 +907,17 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   it back as it was (contents, its tab's drawer scope `drawerScope`, scroll), with no slide
   (`back`, `.drawer-back`). Pressing the showing tab again, putting it away directly, or Open as
   a tab, keeps nothing (`keepsDrawer`).
+- **The drawer keeps the same short way back** (`views/drawerback.tsx`, on the trail of
+  `toolsback.ts`), its line under the drawer's head. A place is what the drawer was handed, by
+  itself. `drawerkept.ts` tells `drawerSteps` as the drawer comes to hold something else, before what
+  its scope kept is let go of: where the last press was inside the drawer and nothing was pressed
+  elsewhere since, what it held is a step, keeping what its scope held (the card's tab, what was
+  typed) to be put back with it. A card gone to from a relation's menu (Go to card; a press in a
+  menu opened from inside the drawer is one inside it, `pressedAt`) puts the drawer away and opens
+  it again on its board, a moment after the press: the drawer put away by a press inside it is kept
+  for that (`closed`). What the last step left, handed back by a way back of its own (a row's form
+  opened from a card), is that step gone back on (`cameBack`). Anything else handed it, the drawer
+  put away, or another tab shown, starts afresh. Alt+Left goes back in the drawer before the panel.
 - A drawer of something that can be removed says how to check (`gone` of `Drawer`, `goneBy`);
   brought back, it is checked, and discarded if gone.
 - The slide's time and easing is one style-sheet measure (`--slide` in `drawer.css`).
@@ -527,6 +942,29 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   channel drawn with its panel (tab shown again, reload) has it simply there. It reports rest
   with `data-rest`; a check that opens it, a thread, or a person there waits for `toolsAtRest` /
   `TOOLS_AT_REST` in `ui/scripts/drawer.mjs`. `toolsslid.mjs` (run by `tools.mjs`) checks it.
+- Its tabs are its own, kept with the account, then the channel's pins and the reader's (*Tabs pinned
+  to the Tools panel* in channels.md); the + at the end of its row is always there.
+- The panel beside a table, a library or a board (`tabletools.tsx`, `TABLE_SLIDES`, *The Tools
+  panel beside a table* in client-tables.md) comes and goes the same way, beside the whole page
+  from the top of its area, its head narrowing beside it.
+  A document has none: its comments, details and history are in the drawer, as a topic's are
+  (*A page's top row* in client-panels.md).
+- **The panel keeps a short way back** (the trail is `ui/src/toolsback.ts`, with its cases, the
+  same for the panel and the drawer; what they share on the page is `views/backline.tsx`; the
+  panel's is kept by `views/toolsback.tsx`). Whatever opens something in it goes through
+  `showMember` or `showCard` in the store, which tell `toolsKeeper` before and after. Pressed inside
+  the panel (a name in a card's Comments or a thread, a card named in a thread, a relation's Go to
+  card), what showed is left on the trail with its name, the tab inside it that showed (`data-tab`
+  of the selected `role=tab`) and where its parts were scrolled (`scrollsIn`), but only where it was
+  one thing (a card, somebody, a thread): a list has its own way back. The line under the panel's
+  tabs (`.tools-back`, "← shop-1 · Comments", "Back to shop-1, Comments" to a screen reader) shows
+  while the last step's place is what shows; it, or Alt+Left while the keyboard is in the panel or
+  nowhere and nothing is being typed, puts the place back and holds its parts where they were
+  scrolled while it is read again (`holdAt`, up to `HOLD` frames, ended by the reader). Opened from
+  outside the panel (the channel, the inbox, an address, with no press at all) or another tab shown,
+  the trail starts afresh; it is not kept over reading the page again. Which press is being answered
+  is the one the window is dispatching (`eventPhase`), never a press that is over. `toolsback.mjs`
+  checks it.
 - The side panel slides the same way (`ui/src/views/sideslide.ts`), whatever folds or unfolds it
   (Ctrl+`\`, the head button and its stand-in, a rail place pressed again, a press beside it on
   a phone, a screen becoming narrow). All of those change `side`, and the frame calls
@@ -541,13 +979,111 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   `sideSettled` / `sideAtRest` / `SIDE_AT_REST`. `sideslid.mjs` checks it.
 - Nothing slides where reduced motion is asked for.
 
+## A workspace's graph
+
+- The Graph tab (`{ kind: 'graph' }`, `/graph`, `views/graph.tsx`) draws the workspace the side panel is of: its
+  wikis' pages, its projects' documents, cards and records, and what links them, read from
+  `GET /api/workspaces/{id}/graph` (`topics::graph`, over `kernel::graph`), narrowed there by project and here by kind
+  and title (`drawnOf` in `ui/src/graph.ts`, which counts links again among what is drawn). It is one of two routes that
+  take a workspace (Activity's History is the other) (*Activity, Measurements and Agents narrowed* in `client-panels.md` says pages ask by projects):
+  a wiki that is a workspace's own is no project's. It is opened by the command `graph.open` (the palette) and by
+  the mark at the Topics panel's head (`views/graphbutton.tsx`, which runs the command by its id).
+- **Read once, followed, read again only where its shape changed.** It is read as it is shown and again, once for
+  several things said together, where what is said changes its shape (`touched`, `FOLLOWED`, with cases): a thing
+  or a link made or taken away of a table it drew, a field its links are read from changed, a table declared, a page
+  placed, a document written, where a project is; and when the stream comes back; never on a timer. What it reads
+  says, of each table it read, the field its things are called by and the fields its links are read from (`tables`,
+  `topics::graph`), which is how the page tells a link changed from a new title. A new title (said in the event's
+  `now`) names that thing anew where it is drawn: nothing is read, nothing is laid out again, and the canvas is drawn
+  again. Anything else said of a thing (its column, who has it, a comment) is not heard. Of two readings on their way
+  only the last asked is kept; one that comes back the same shape moves nothing. What was read, which thing is chosen,
+  the filters and 2D or 3D are kept by the tab (`useKept`), and where each thing stood (`graph.was`), so a tab shown
+  again is as it was left, still.
+- **Where each thing stands** is `ui/src/graphlayout.ts`: a force simulation of our own (many bodies by a tree of
+  boxes held in typed arrays, links as springs, a pull to the middle, cooling), seeded so that the same graph is laid
+  out the same way, and handed where each stood when a graph read again is laid out, a new thing beside what it is
+  linked to. It runs in a **worker** (`graphwork.ts`, started by `graphlaid.ts`), never on the page's thread: the
+  page asks with the ids and the edges' ends and is handed where each stands as a `Float32Array`. A graph laid out for
+  the first time is handed over once still, so it is first drawn settled, with `Laying out … things… n%` over the
+  stage meanwhile (`data-laying`); one read again is handed over a slice (`SLICE` ms of steps) at a time as it moves,
+  and stops once still. The build makes the worker a script of its own and hands it to the page as its text
+  (`worker:` in `build.mjs`, made a worker from a blob), so nothing is fetched for it. `graphlayout.test.ts` holds it to
+  the same positions for the same input and to linked things ending nearer than unlinked ones, `graphwork.test.ts` to
+  what is handed over when; eight thousand things in 2D settle in about three seconds on the machine this was written on.
+- **Drawing** is a `Surface` (`ui/src/graphdraw.ts`): flat on a canvas (`Flat`, dragged and zoomed about the pointer,
+  pinched), or in 3D (`Deep`, `ui/src/graph3d.ts`, three.js loaded with `import()` the first time 3D is asked for, so
+  no other page pays for it: instanced spheres, line segments, the orbit controls, far things fade into the ground).
+  Each kind is drawn in a theme token (`KIND_INK`: `--info`, `--ok`, `--card`, `--agent`), read from the page
+  (`lookNow`) with every shade a thing or a line is drawn in, once for each theme and again on `themechange`; never
+  the accent. What is pointed at, or chosen, lights itself and what is beside it (`litOf`). Flat stamps each thing
+  as a dot of its colour drawn once a theme (`dot`), a colour at a time (`kindsOf`), each edge by its ends looked up
+  once (`Drawn.ends`), a thing under 1.6 px across as a square; and draws every line and thing once on a canvas of its
+  own (`Layer`, in their colours, or quiet under what is lit) for as long as nothing moves, so that a frame where only
+  what is pointed at or chosen changed stamps that canvas and draws the few things lit over it; 3D hands the graphics where things stand only when they moved and their colours
+  only when what is lit changes. Where WebGL 2 is missing, or three throws, a sentence says so over the stage
+  (`.graph-unable`), with Show it flat. The stage says what it holds and is drawn in (`data-nodes`, `data-edges`,
+  `data-drawn`: `flat`, `deep`, `unable`, `none` until made; `data-settled`; `data-laying`; `data-chosen`), which
+  checks wait for.
+- **What the pointer is over** is found by a grid of the stage's cells (`ui/src/graphseen.ts`, `Spots`, with cases),
+  made from where each thing was last seen, and is held in a ref, no state: the pointer moving draws the canvases again
+  and the component not at all.
+- **Names are written on a canvas** of their own over the drawing (`.graph-names`, `ui/src/graphnames.ts`), in the
+  page's letters (`.graph-name`'s size) and colours, one that would lie over another left out unless it is chosen or
+  pointed at: every name in a graph of up to `ALL_NAMED` things, else the most linked and what is chosen or pointed
+  at. The stage says where each was written by a hidden mark (`.graph-marks .graph-name`, `data-node`, `data-cx`,
+  `data-cy`), which is how a check presses a thing.
+- **The drawer**: a thing pressed, or Enter, opens the shared drawer (`views/graphinfo.tsx`): where it lives, its first
+  lines (`summaryOf`, of the record read once by `GET /api/records/{id}`), when and by whom it was edited, Open
+  (`pagedOf`, through `openedOut`), Links out and Links in, each going to its thing in the graph (the drawer follows)
+  with a second button opening its page. The drawer reads the graph showing through `graphNow`; one the page opened
+  follows the thing chosen as the keyboard moves (`ours`).
+- **Keys** are the `graph` context's (`graphcommands.ts`, taken up whole in `commandspecs.ts`; heard where the
+  keyboard is on `.graph-stage` and not in its box or on a button, `keyed.ts`): the arrows and h, j, k, l to the thing
+  linked nearest that way (`toward`, with cases), Enter, `o`, Escape (the drawer, then the choice), `/`, `d`, `0`, `+`
+  and `-`. `ui/scripts/graph.mjs` checks all of it; `ui/scripts/graphspeed.mjs` holds a graph of eight thousand
+  things to its frames, idle, pointed at and while records change.
+
 ## Long lists and repeated messages
 
-- **What is out of sight is not laid out** (`ui/src/inview.ts`): each message of a channel or
-  thread except the newest fifty (`NEAR` in `views/channel.tsx`; the rest are `said-far`), and
-  each line of the Tools panel's card list, uses `content-visibility: auto`, standing out of
+- **What is out of sight is not laid out while an edge is held** (`ui/src/inview.ts`): each
+  message of a channel or thread except the newest fifty (`NEAR` in `views/channel.tsx`; the rest
+  are `said-far`), each line of the Tools panel's card list and of the side panel's tree, uses
+  `content-visibility: auto` then and only then (`folding.css`, `style.css`): left on as a list
+  scrolled, what came into sight was drawn a frame after it got there, an empty patch, black in
+  the desktop window's WebKit (`sidescroll.mjs`, `channelscroll.mjs`). A channel draws the newest
+  two hundred it reads and what arrives after (`api.messages`), and is otherwise laid out whole.
+  Each stands out of
   sight as tall as it was last laid out, kept by identity (`standsBy`, `useKeptSizes`), so a
   redrawn list has the same height and pixel positions.
+- **A column of the board laid out in columns draws only the cards in its sight** and as much
+  again above and below, at least 600 px (`views/boardcolumn.tsx`, `placed` in
+  `ui/src/longcolumns.ts`), the rest stood by spacers as tall as each card was last drawn or a
+  guess, so a column of eight hundred cards draws some thirty and a width change lays out those
+  few. What is drawn follows the scroll a frame behind it, so the margin is what keeps every card
+  in sight drawn while a column is scrolled quickly. No card is left for the browser to draw once
+  in sight: with `content-visibility` on board cards, the desktop window's WebKit, drawn without
+  a GPU, showed a card as an empty dark box for a moment as it scrolled in. A spacer has no
+  ground of its own. Each card is drawn again only where
+  what it shows changed (`BoardCard`, memoised by `same`): its row, its parts and parent, who
+  has it and who said something on it, and what every card is drawn with, which the page keeps
+  the same from one drawing to the next where it is (`steady`, `workedOut` in `board.tsx`). The
+  card being carried is a signal the columns read and the page does not, so taking one up and
+  letting it go draws the columns and not the page, and where it would go is each column's own.
+  A carried card let go below every card drawn goes before the first not drawn (`data-next`).
+  Before this every card of every column was drawn at each word of any card, and had
+  `content-visibility` to leave out its layout; `boardspeed.mjs` holds it to a budget.
+- **A board laid out in columns is read a column's window at a time** (`ui/src/longcolumns.ts`):
+  each column's first fifty in the order it shows them, with every column's whole count, and a
+  word that one card changed reads that card (`GET /api/board/items/{id}`) and puts it in place,
+  counted where it went (`counting`, `read`; a word that it moved is still drawn as it comes,
+  `cardsmoved.ts`, and a reading of one card asked before such a word does not undo it,
+  `Moves.one`). The board is read whole again only where its shape changed (its columns, its
+  table's views or fields), where the stream says it may have missed something, or where it is
+  wanted another way: searched, held to some, gathered in bands, a column filtered, or laid out
+  as anything but a board, all of which need every card and read them whole once. Until that
+  reading comes, a table, a list, a gallery and a calendar draw what is in hand, and the order by
+  what comes first, worked out of every card, says it is reading the board. See
+  `board.md`, *A board read a column's window at a time*.
 - A list kept at its foot (a channel, a thread) is put back there whenever what comes into sight
   lays out at another height (`contentvisibilityautostatechange`, a `ResizeObserver` on visible
   items); a scroll the list made itself is never taken for the reader's (`putAt` in
@@ -560,6 +1096,10 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   `innerText`.
 - The Board tab of the Tools panel lists as many of a column's cards as fit and counts the rest
   (`firstOf` in `ui/src/context.ts`); "and N more" opens the board at that column.
+- A table's rows are drawn a window at a time (`views/windowed.tsx`), the board's too: rows of a
+  table are not boxes `content-visibility` can leave out. What a row is pointed at shows by
+  `visibility`, never `display`, and no style rule says a bare element after another
+  (`client-tables.md` says why; `boardrows.mjs` checks it).
 - Messages are block elements spaced by margins (`.messages`), not flex boxes, for layout cost.
   `tools.mjs` drags the Tools edge over two thousand messages and three hundred cards and checks
   frame times; `TRACE=<file>` keeps the browser trace.
@@ -577,9 +1117,18 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   read after, and each moved card slides by `transform` (`card-slid` in `drawer.css`). A card
   whose start is outside its column's clipped list flies over the page as a still copy
   (`card-flying`).
-- Nothing slides under the pointer, during a carry, for the card let go by hand (`byHand`), for
-  one out of sight, or with reduced motion. A card opts in with `data-slides`; new code that
-  draws cards in columns sets it and calls `useCardSlide`. `slid.mjs` checks it.
+- A card moved again while its copy is on its way lands first and is then flown on from there
+  (`goesOn`), waiting on nothing but the copy's animation. The board draws each word that a card
+  went to another column as it comes, at the foot of that column (`cardsmoved.ts`), before it
+  reads itself again: a card put in Ready and taken to Doing by the fleet within the same moment
+  was otherwise read once, in Doing, and never seen in Ready. A reading asked before such a word
+  does not undo it.
+- Nothing that only closes up or opens in its own column slides under the pointer; a card that
+  went to another column slides wherever the pointer is (the pointer resting where a card was let
+  go had the fleet's move of it, a moment later, drawn as a flash). Nothing slides during a
+  carry, for the card let go by hand (`byHand`, the one drawing that puts it where it was let
+  go), for one out of sight, or with reduced motion. A card opts in with `data-slides`; new code
+  that draws cards in columns sets it and calls `useCardSlide`. `slid.mjs` checks it.
 
 ## The card form and record forms
 
@@ -593,12 +1142,102 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   not offered. The assignee is shown with `assignedTo`, never an account id.
 - What is typed in the panel's form is kept by the tab in its own part of the scope (`Part`,
   `forgetPart` in `views/returned.tsx`, `partScope`) and let go when the form is done or Back is
-  pressed. Something new a card's form shows goes in `CardForm`, and so in both places.
+  pressed. Something new a card's form shows goes in `CardForm`, and so in both places; a new
+  input of a card goes in `CardInputs` (`views/cardinputs.tsx`), which the form of a card being
+  added draws too (`views/newcard.tsx`, see `board.md`).
   `toolscard.mjs` (run by `tools.mjs`) checks the panel's form against the drawer's.
+- **A card's Details, and a row's long text field, are written in as a document is**
+  (`WriteBox` in `views/writebox.tsx`, the editor in `write/boxed.ts`, fetched when first drawn):
+  shown formatted as typed, with Write's Markdown shortcuts, the composer's `Formatting` over it
+  (given `apply` and `offers`; underline and strikethrough are left out, having no Markdown the
+  box keeps; `write/tooled.ts` is each tool as a command) and the composer's keys, and Source for
+  the raw text. What is kept is Markdown: `write/kept.ts` cuts the text where its blocks begin and
+  end and writes back every block nobody changed as the very text it was read from, so a body `mw`
+  or an agent wrote opens and saves byte for byte, and an edit rewrites only the blocks it
+  touched. A line ended inside a paragraph stays a line (as the textarea showed it), and Shift
+  and Enter makes one. It is one input of the form: Tab moves on (lists nest with Ctrl and ] or
+  [), the tools are reached with Alt and F10, and a `fieldset` closed round it makes it read
+  only. The box hands back what it says a drawing or more late, so each value it said is held
+  until the form hands it back, and only a value it never said is taken as written elsewhere.
+  Pictures and files pasted or dropped are attached to the card (`attachingOf`), where there is
+  one yet. `carddetails.mjs` checks it.
+- A card's Members tab stands right after Comments (`beside` of `RecordTabs`, kept as
+  `@members`): everyone on the card with their face, marks and role here, Add member, and each
+  one's settings for this card, each choice that leaves one unsaid saying what applies instead
+  (`ui/src/cardmembers.ts`, with cases). It reads `GET /api/board/items/{id}/members` once and
+  again on the card's history, moves and turns, and shows what a change answered at once. A
+  name there, or in the "N members are here" list (`FacesMenu`'s `pick`), opens them with
+  `readAbout`, so the back line returns to the card's Members. `cardmembers.mjs` checks it.
+- A card's tab is known by a key and called by a label, which is only words (`Tab` in
+  `ui/src/cardtabs.ts`). The client's own tabs are keyed by their word (`@process`); a table's
+  by the table and the one view its blueprint declared (`contests:A/B testing`), or the table
+  alone. What a tab of what ships is called is the client's words, by key (`TAB_WORDS`:
+  Stages for `@process`, Testing for the A/B tests), so calling one something else is one line
+  here, with no blueprint's version and no upgrade: the view keeps its name, which is what
+  everything else knows it by. A tab with no words there is called what its blueprint called
+  its view, where that says more than the table's name, else by the table's name. The told line
+  that points at the A/B tests' tab (`MARKED` in `deciding`) says the same word.
+- A card's tabs say how many each holds after its name (`Comments (5)`, `History (23)`,
+  `Members (3)`, as `Attachments (2)` always did), none where there are none: `counted` of
+  `RecordTabs`, the count of what each tab shows (`ui/src/tabcounts.ts`: every comment and reply,
+  the rest of the history) from the lines the form reads already, and Members from `GET
+  /api/board/items/{id}/members?count=true`, read again as the card changes. The count is
+  `aria-hidden` and no part of a tab's name, which stays what it is called (`data-name`, read by
+  the back line). A row's form says none. A record's tabs sit close; where they still do not fit,
+  the row scrolls sideways (the wheel turns it), faded where it is cut (`data-cut`, `cutOf` in
+  `views/sideways.ts`), and the tab showing is kept whole in sight and clear of the fade as it is
+  chosen and as the row or a tab changes width.
 - A record form has no place for a field its table marks as kept for whatever looks after the
   record: one both `hidden` and `quiet` (`keptForItself` in `ui/src/table.ts`). It is told by
   what the table says, not by the field's name; the names listed there are for boards declared
   before tables could say so.
+
+## Trying a route of the API
+
+- The **API** page (`{ kind: 'api' }`, `/routes`, Factory in Resources; `views/apipage.tsx`) lists
+  every route the daemon serves by area, as `GET /api/routes` answers them (`manual::routes`, read
+  from `docs/api/routes.md` and the guide's worked examples when the program is built), narrowed by
+  its box (`narrowed` in `ui/src/tryroute.ts`). Each row's Try is first in it, where the drawer it
+  opens leaves it in sight.
+- **Try** is the drawer (`views/tryroute.tsx`): the path's parts as fields, query parameters, a
+  JSON body begun from the guide's example (its path fills the fields, `fromSent`) and checked as
+  JSON before anything is sent, and who it is sent as. Everything that is a function of the route
+  and what was typed is in `ui/src/tryroute.ts` with cases; the answer's body is drawn folded by
+  `views/jsonfold.tsx` over `treeOf`.
+- **It goes to the page's own origin only** (`ownPath` in `ui/src/trysent.ts`): there is no address
+  field. As you, it carries what every request of the client carries; as a key, that key's token
+  and no cookie (`credentials: 'omit'`), so the answer is the key's. A stream that stays open
+  (`GET /api/events`) is read to its first frame and closed, and the answer says so.
+- **A key's token is held in memory only** (`trysent.ts`): one made in Settings → Credentials this
+  time the page was opened, or pasted into Try (asked of `GET /api/me` with that token alone, and
+  held only where it is a key's). It is never drawn, written to storage or put in what is copied:
+  curl is copied with `$TOKEN` and `$URL`. A key whose token the page does not hold is not offered.
+  Signing out lets every token go, and what was sent.
+- What was sent is kept on the page (`triedHere`), newest first, in Try and on the API page, each
+  opened again into Try. Nothing of it is kept anywhere else.
+- A page drawn from a document (`WholePage`, and `PagePreview` of a library's document) gives each
+  table row whose first cell is `` `METHOD /path` `` of a route served a Try button
+  (`views/tryrows.ts`). The frame runs nothing: the button is put there by the client, which hears
+  its press as it hears a link's. `tryroute.mjs` checks all of it.
+
+## Saved requests and collections
+
+- A request tried is **saved** from Try in a project, a folder and with a title, and sent under one
+  of the project's environments (`views/savedtry.tsx`, `SavedBox`): a row of the project's
+  `requests` (`requests` crate, declared by `std/requests` as the first is saved). The API page's
+  **Saved** section lists a project's by folder (`views/savedlist.tsx`, `byFolder` in
+  `ui/src/saved.ts`), each opened into Try (`openSaved`, its route found by `routeOf`). A path's part
+  keeps `{{name}}` as it is written (`filled` in `tryroute.ts`).
+- **A saved request is sent by the daemon** (`POST /api/projects/{id}/requests/{request}/run`),
+  after what is typed is kept: it fills `{{name}}` from the environment, a secret among them, and
+  keeps the answer as a row of `responses`. The page is never handed a secret's value: the answer
+  comes with each secret written as its name. One not yet saved is sent from the page as before,
+  filled with the environment's variables (`fillShown`); one that names a secret is refused there
+  with a sentence that says to save it.
+- **Kept answers** (`KeptAnswers`) are read once and again on `request.answered` for that request,
+  the newest first; one is shown again in the answer, and two chosen are drawn side by side with
+  how the later differs from the earlier (`jsonDiff`, `compared`, with cases in `saved.test.ts`).
+  `savedrequests.mjs` checks all of it.
 
 ## The program's About page
 

@@ -22,6 +22,7 @@ behaviour = { workspace = true }
 brand = { workspace = true }
 kernel = { workspace = true }
 conductor = { workspace = true }
+blocks = { workspace = true }
 studio = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }

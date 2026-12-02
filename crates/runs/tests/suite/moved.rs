@@ -293,7 +293,8 @@ fn keys(path: &Path, name: &str) -> Vec<String> {
 async fn what_is_kept_beside_the_rows_goes_with_its_instance_or_its_project_and_a_text_where_a_tree_is_held_to_it()
  {
     use runs::beside::{
-        ASKED, AT, ENVIRONMENT, FITS, FORKED, OWED, PINNED, POLL, PROJECT_ENVIRONMENTS, TEXTS, VOUCHED, Whose,
+        ASKED, AT, ENVIRONMENT, FITS, FORKED, OWED, PINNED, POLL, PROJECT_ENVIRONMENTS,
+        PROJECT_ENVIRONMENTS_MEMBERS, TEXTS, VOUCHED, Whose,
     };
     let dir = scratch("moved-beside");
     let (factory, file) = (dir.0.join("journal.db"), dir.0.join("shop.db"));
@@ -354,6 +355,9 @@ async fn what_is_kept_beside_the_rows_goes_with_its_instance_or_its_project_and_
             // And each project's environments.
             (PROJECT_ENVIRONMENTS, "shop\nstaging", r#"{"name":"staging"}"#),
             (PROJECT_ENVIRONMENTS, "yard\nprod", r#"{"name":"prod"}"#),
+            // And who each project's environments as a whole are kept to.
+            (PROJECT_ENVIRONMENTS_MEMBERS, "shop\n", r#"{"members":["user:ada"]}"#),
+            (PROJECT_ENVIRONMENTS_MEMBERS, "yard\n", r#"{"members":["user:ada"]}"#),
             (READS, "shop-fleet\nkid-1", "{}"),
             (READS, "none-watch\nkid-1", "{}"),
             (ENVIRONMENT, "variables", "{}"),
@@ -390,6 +394,7 @@ async fn what_is_kept_beside_the_rows_goes_with_its_instance_or_its_project_and_
         (FITS, 2),
         (FORKED, 1),
         (PROJECT_ENVIRONMENTS, 1),
+        (PROJECT_ENVIRONMENTS_MEMBERS, 1),
         (READS, 1),
     ];
     assert_eq!(said(&carried), goes.map(|(name, kept)| (name.to_string(), kept)));
@@ -443,6 +448,11 @@ async fn what_is_kept_beside_the_rows_goes_with_its_instance_or_its_project_and_
     assert_eq!(
         (keys(&file, PROJECT_ENVIRONMENTS), keys(&factory, PROJECT_ENVIRONMENTS)),
         (vec!["shop\nstaging".into()], vec!["yard\nprod".to_string()])
+    );
+    // And who they are kept to.
+    assert_eq!(
+        (keys(&file, PROJECT_ENVIRONMENTS_MEMBERS), keys(&factory, PROJECT_ENVIRONMENTS_MEMBERS)),
+        (vec!["shop\n".into()], vec!["yard\n".to_string()])
     );
     // What its own conductor had kept under the project's name stands.
     assert_eq!(

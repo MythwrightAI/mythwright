@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
-import { CARD, keyOf, LEAST_COLUMN, marginOf, marksOf, onWords, ROOM, roomy, saidOn, threadOf } from './anchored.ts';
+import { CARD, keyOf, LEAST_COLUMN, marginOf, marksOf, onWords, resolvedOf, ROOM, roomy, saidOn, stacked, standsResolved, threadOf } from './anchored.ts';
 import type { Anchor } from './anchors.ts';
 import type { Comment } from './journey.ts';
 
 const step: Anchor = { quote: 'the second step', before: 'Then run ', after: ', which', under: ['Install'] };
 const gone: Anchor = { quote: 'a word nobody wrote' };
 
-function said(seq: number, words: string, on?: Anchor): Comment {
+function said(seq: number, words: string, on?: Anchor, more: { resolved?: boolean; parent?: number } = {}): Comment {
   const line = { seq, ts: seq, topic: 'record.commented', actor: 'user:ada', who: 'Ada', said: `Ada said: ${words}`, data: { body: words } };
-  return { line, said: { who: 'Ada', words, asks: false, answers: false, public: false, ...(on ? { on } : {}) } };
+  return { line, said: { who: 'Ada', words, asks: false, answers: false, public: false, ...(on ? { on } : {}), ...more } };
 }
 
 const list = [said(1, 'All of it.'), said(2, 'Which step?', step), said(3, 'Gone now.', gone), said(4, 'The second one.', { ...step })];
@@ -31,6 +31,23 @@ test('a thread is the comments its mark stands for and any said since on the sam
   assert.deepEqual(threadOf(list, { anchor: { ...step, under: ['Elsewhere'] }, seqs: [] }).map(({ line }) => line.seq), [2, 4]);
   assert.deepEqual(threadOf(list, { anchor: { quote: 'new words' }, seqs: [] }), []);
   assert.notEqual(keyOf(step), keyOf({ ...step, before: 'Now run ' }));
+});
+
+test('a thread takes in what was said in reply to one of its comments, and what answers that, though it names no words', () => {
+  const replied = [...list, said(5, 'Yes, that one.', undefined, { parent: 2 }), said(6, 'Thanks.', undefined, { parent: 5 }), said(7, 'Elsewhere.', undefined, { parent: 1 })];
+  assert.deepEqual(threadOf(replied, { anchor: step, seqs: [2] }).map(({ line }) => line.seq), [2, 4, 5, 6]);
+});
+
+test('words stand resolved as the last comment on them that said either marked them, and are marked no more while they do', () => {
+  const resolved = [...list, said(5, 'Resolved.', step, { resolved: true })];
+  assert.deepEqual([...resolvedOf(resolved)], [keyOf(step)]);
+  assert.deepEqual(onWords(resolved).map(({ seq }) => seq), [3]);
+  assert.ok(standsResolved(threadOf(resolved, { anchor: step, seqs: [2] })));
+  const again = [...resolved, said(6, 'Opened again.', step, { resolved: false })];
+  assert.deepEqual([...resolvedOf(again)], []);
+  assert.deepEqual(onWords(again).map(({ seq }) => seq), [2, 3, 4, 5, 6]);
+  assert.ok(!standsResolved(threadOf(again, { anchor: step, seqs: [2] })));
+  assert.ok(!standsResolved(threadOf(list, { anchor: step, seqs: [2] })), 'nothing said of it: open');
 });
 
 test('comments over one stretch of text are one mark, in the order of the text', () => {
@@ -74,4 +91,14 @@ test('a page makes room for a card beside its column where the column is then no
 test('the room the style sheet makes is the room worked out here', () => {
   const sheet = readFileSync(new URL('./comments.css', import.meta.url), 'utf8');
   assert.match(sheet, new RegExp(`--room: ${ROOM}px`));
+});
+
+test('cards in a margin stand at their words, each under the one before where it reaches past them, and under a box they would meet', () => {
+  assert.deepEqual(stacked([0, 200], [100, 50], []), [0, 200], 'each at its words');
+  assert.deepEqual(stacked([0, 40], [100, 50], []), [0, 108], 'the later under the earlier');
+  assert.deepEqual(stacked([0, 40, 60], [30, 100, 50], []), [0, 40, 148], 'and the one after under both');
+  assert.deepEqual(stacked([30, 400], [100, 50], [{ top: 0, bottom: 150 }]), [158, 400], 'under a box, never above its words');
+  assert.deepEqual(stacked([30, 160], [100, 50], [{ top: 0, bottom: 150 }]), [158, 266], 'and those after it under it');
+  assert.deepEqual(stacked([0, 120], [100, 50], [{ top: 150, bottom: 300 }, { top: 310, bottom: 400 }]), [0, 408], 'under each box it would meet in turn');
+  assert.deepEqual(stacked([], [], []), []);
 });

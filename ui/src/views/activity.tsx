@@ -1,5 +1,6 @@
-// What is running and what has run: instances as a tree, then recent runs,
-// and for the factory as a whole, what it has to say for itself.
+// What is running and what has run, a tab each: instances as a tree, recent
+// runs, for the factory as a whole its Log, what it has to say for itself,
+// and History, everything's history in one place (`histories.tsx`).
 
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
@@ -15,9 +16,22 @@ import { underSaid } from '../projectenvs.ts';
 import { openTab } from '../store.ts';
 import { Badge, Empty, Pills, Prose, useEvents } from '../ui.tsx';
 import { ago, duration, when } from '../util.ts';
+import { HistoryTab } from './histories.tsx';
 import { Narrow } from './narrow.tsx';
 import { showDetails } from './instance.tsx';
 import { Running } from './running.tsx';
+import { useKept } from './returned.tsx';
+import { reveal, sideways } from './sideways.ts';
+import { usePartAsked } from '../pageparts.ts';
+
+/** The tabs of the Activity page. */
+type ActivityTab = 'instances' | 'runs' | 'log' | 'history';
+const TABS: [ActivityTab, string][] = [
+  ['instances', 'Instances'],
+  ['runs', 'Recent runs'],
+  ['log', 'Log'],
+  ['history', 'History'],
+];
 
 export function Activity() {
   // Everything, or only what was applied for the projects what was chosen
@@ -29,6 +43,14 @@ export function Activity() {
   const [instances, setInstances] = useState<Instance[] | null>(null);
   const [runs, setRuns] = useState<Run[]>([]);
   const [scope, setScope] = useState<'live' | 'all'>('live');
+  // Its parts as tabs: Instances, Recent runs, and the factory's own Log, the same whichever projects are shown; kept with the tab.
+  const [tab, setTab] = useKept<ActivityTab>('activity.tab', 'instances');
+  const tabs = TABS;
+  const showing = tab;
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => reveal(row.current), [showing]);
+  // A tab asked for from the side panel (`pageparts.ts`).
+  usePartAsked('activity', (part) => TABS.some(([one]) => one === part) && setTab(part as ActivityTab));
 
   // What was asked for last is what is drawn: an answer for what was shown before, in after it, is not.
   const asked = useRef(0);
@@ -64,16 +86,29 @@ export function Activity() {
       <div class="view-head">
         <h1>Activity</h1>
         <Narrow />
-        <Pills
-          value={scope}
-          options={[
-            ['live', 'Running'],
-            ['all', 'All'],
-          ]}
-          onChange={setScope}
-        />
+        {/* Running or all: of the instances, and shown with them. */}
+        {showing === 'instances' && (
+          <Pills
+            value={scope}
+            options={[
+              ['live', 'Running'],
+              ['all', 'All'],
+            ]}
+            onChange={setScope}
+          />
+        )}
+        <div class="view-tabs tabs-ruled activity-tabs">
+          <div class="view-tabs-list" role="tablist" aria-label="Activity" ref={row} onWheel={sideways}>
+            {tabs.map(([one, called]) => (
+              <button key={one} type="button" role="tab" class="view-tab activity-tab" data-activity-tab={one} aria-selected={one === showing} onClick={() => setTab(one)}>
+                {called}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
       <div class="view-body stack" style="gap:20px">
+        {showing === 'instances' && (
         <div class="panel">
           <div class="panel-head">
             <h2>Instances</h2>
@@ -140,7 +175,9 @@ export function Activity() {
             </table>
           )}
         </div>
+        )}
 
+        {showing === 'runs' && (
         <div class="panel">
           <div class="panel-head">
             <h2>Recent runs</h2>
@@ -181,13 +218,16 @@ export function Activity() {
             </tbody>
           </table>
         </div>
+        )}
 
-        {/* Of the factory and of no project, so it is not shown for some. */}
-        {of.kind === 'everything' && (
+        {/* Of the factory and of no project: the same whichever projects the page is narrowed to, and said so where it is narrowed. */}
+        {showing === 'log' && (
           <div class="panel factory-log">
             <div class="panel-head">
               <h2>Log</h2>
-              <span class="muted">what the factory has to say for itself: when it started and stopped, and why</span>
+              <span class="muted">
+                what the factory has to say for itself: when it started and stopped, and why{of.kind === 'everything' ? '' : '. It is the whole factory’s, whichever workspace is shown'}
+              </span>
             </div>
             <table>
               <tbody>
@@ -214,6 +254,9 @@ export function Activity() {
             </table>
           </div>
         )}
+
+        {/* Everything's history, of what the page is narrowed to, as everything else here is. */}
+        {showing === 'history' && <HistoryTab />}
       </div>
     </div>
   );

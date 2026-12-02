@@ -36,6 +36,8 @@ export interface Anchor {
   before?: string;
   after?: string;
   under?: string[];
+  /** The part of a page the words are in where it is not its text (`references`, `table`, `boxes`, `summary`); nothing for its text (`kernel::anchor`). */
+  part?: string;
 }
 
 /** A block of a document as plain text: `at[i]` is where its `i`th character is in what it was read from. */
@@ -45,16 +47,22 @@ export interface Block {
   at: number[];
 }
 
-/** Where an anchor's words are now: a block, the characters within it, and at which stage they were found. */
+/**
+ * Where an anchor's words are now: a block, the characters within it, and at which stage they were found. Of a
+ * passage over several blocks, `from` is in the first (`block`) and `to` in the last (`toBlock`).
+ */
 export interface Found {
   block: number;
   from: number;
   to: number;
   how: 'exact' | 'heading' | 'anywhere';
+  toBlock?: number;
 }
 
 /** The most characters quoted, kept either side, of headings and of each heading, as the daemon holds them (`kernel::anchor`). */
 export const MOST_QUOTED = 400;
+/** The most characters quoted of a passage over several blocks, as the daemon holds them (`kernel::anchor::MOST_PASSAGE`). */
+export const MOST_PASSAGE = 4000;
 export const BESIDE = 32;
 export const MOST_HEADINGS = 6;
 export const MOST_HEADING = 200;
@@ -125,6 +133,9 @@ function places(text: string, quote: string): number[] {
 
 /** Where an anchor's words are in a document's blocks now, or nothing where they are no longer there. */
 export function found(anchor: Anchor, blocks: Block[]): Found | null {
+  // Lines are a passage over several blocks where they are found as one; else space, as in any quote.
+  const passage = anchor.quote.includes('\n') ? passageFound(anchor, blocks) : null;
+  if (passage) return passage;
   const quote = spaced(anchor.quote).trim();
   if (!quote) return null;
   const before = spaced(anchor.before ?? '');
@@ -149,6 +160,74 @@ export function found(anchor: Anchor, blocks: Block[]): Found | null {
   });
   if (exact.length) return at(exact.find((one) => one.under) ?? exact[0], 'exact');
   return at(best(all.filter((one) => one.under)), 'heading') ?? at(best(all), 'anywhere');
+}
+
+/**
+ * Where a passage over several blocks is now: the end of one block, every block after it whole, and the start of the
+ * last, a line of the quote each, in that order. As a few words are: with the words either side as they were, under
+ * the same headings first, then anywhere; then, where something between was changed, its first and last lines with
+ * no more blocks between them than it had and a few, the nearest to what was kept either side.
+ */
+function passageFound(anchor: Anchor, blocks: Block[]): Found | null {
+  const lines = anchor.quote.split('\n').map((line) => spaced(line).trim());
+  if (lines.some((line) => !line)) return null;
+  const [first, last] = [lines[0]!, lines.at(-1)!];
+  const before = spaced(anchor.before ?? '');
+  const after = spaced(anchor.after ?? '');
+  const under = anchor.under ?? [];
+  type Place = { block: number; toBlock: number; from: number; to: number; score: number; under: boolean; whole: boolean };
+  const all: Place[] = [];
+  for (let at = 0; at < blocks.length; at++) {
+    const head = blocks[at]!.text;
+    if (!head.endsWith(first)) continue;
+    const from = head.length - first.length;
+    for (let end = at + 1; end < blocks.length && end - at <= lines.length + 3; end++) {
+      const tail = blocks[end]!.text;
+      if (!tail.startsWith(last)) continue;
+      const whole = end - at === lines.length - 1 && lines.slice(1, -1).every((line, nth) => blocks[at + 1 + nth]!.text === line);
+      const score = likeness(head, from, head.length, before, '') + likeness(tail, 0, last.length, '', after);
+      all.push({ block: at, toBlock: end, from, to: last.length, score, under: same(blocks[at]!.under, under), whole });
+    }
+  }
+  const best = (some: Place[]): Place | undefined => some.reduce<Place | undefined>((kept, one) => (kept && kept.score >= one.score ? kept : one), undefined);
+  const at = (place: Place | undefined, how: Found['how']): Found | null =>
+    place ? { block: place.block, from: place.from, toBlock: place.toBlock, to: place.to, how } : null;
+  const whole = all.filter((one) => one.whole);
+  const exact = whole.filter((one) => blocks[one.block]!.text.slice(0, one.from).endsWith(before) && blocks[one.toBlock]!.text.slice(one.to).startsWith(after));
+  if (exact.length) return at(exact.find((one) => one.under) ?? exact[0], 'exact');
+  return at(best(whole.filter((one) => one.under)), 'heading') ?? at(best(whole), 'anywhere') ?? at(best(all), 'anywhere');
+}
+
+/** Where what an anchor was found at is in what the blocks were read from: from its first character to just after its last. */
+export function rangeOf(at: Found, blocks: Block[]): { from: number; to: number } {
+  const last = blocks[at.toBlock ?? at.block]!;
+  return { from: blocks[at.block]!.at[at.from]!, to: last.at[at.to - 1]! + 1 };
+}
+
+/**
+ * What a comment on a passage over several blocks is about: the end of the block `first` from the character `from`,
+ * the blocks between whole, and the start of the block `last` to the character `to`, a line each; a few words either
+ * side, and the headings over its first block. Nothing where it says nothing, or more than may be quoted.
+ */
+export function passageOf(blocks: Block[], first: number, from: number, last: number, to: number): Anchor | null {
+  // A choice that begins at the very end of a block begins at the next, and one that ends at the very start of a block
+  // ends at the one before: a line of the quote is never nothing.
+  if (first < last && !blocks[first]!.text.slice(from).trim()) [first, from] = [first + 1, 0];
+  if (last > first && !blocks[last]!.text.slice(0, to).trim()) [last, to] = [last - 1, blocks[last - 1]!.text.length];
+  if (last === first) return anchorOf(blocks[first]!, from, to);
+  if (last < first) return null;
+  const opening = blocks[first]!;
+  const closing = blocks[last]!;
+  const quote = [opening.text.slice(from).trim(), ...blocks.slice(first + 1, last).map((one) => one.text.trim()), closing.text.slice(0, to).trim()].join('\n');
+  if (quote.length > MOST_PASSAGE) return null;
+  const anchor: Anchor = { quote };
+  const before = opening.text.slice(Math.max(0, from - BESIDE), from);
+  const after = closing.text.slice(to, to + BESIDE);
+  if (before.trim()) anchor.before = before;
+  if (after.trim()) anchor.after = after;
+  const under = opening.under.slice(-MOST_HEADINGS).map((heading) => heading.slice(0, MOST_HEADING));
+  if (under.length) anchor.under = under;
+  return anchor;
 }
 
 /** The characters of a block that lie between two places of what it was read from. */

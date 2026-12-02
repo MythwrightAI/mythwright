@@ -1,0 +1,220 @@
+//! A topic's page written by several at once (`/api/topics/{id}/live`): the
+//! daemon the one authority over each document open, in memory alone. Steps
+//! sent at the version the room has are taken and passed on; a page behind
+//! is handed what it has not seen; a page at a version the room never made
+//! (a daemon started again) is told to join afresh; a save at a version is
+//! the room's text from there on; and who is here is said, and gone.
+
+use reqwest::{Method, StatusCode};
+use serde_json::{Value, json};
+
+use crate::Rig;
+
+fn id(page: &Value) -> String {
+    page["id"].as_str().unwrap().to_string()
+}
+
+async fn posted(rig: &Rig, path: &str, body: Value) -> Value {
+    let (status, answer) = rig.call(Method::POST, path, Some(&rig.token), Some(body)).await;
+    assert_eq!(status, StatusCode::OK, "{path}: {answer}");
+    answer
+}
+
+fn step(text: &str, at: u64) -> Value {
+    json!({ "stepType": "replace", "from": at, "to": at, "slice": { "content": [{ "type": "text", "text": text }] } })
+}
+
+#[tokio::test]
+async fn steps_at_the_rooms_version_are_taken_and_passed_on_and_a_page_behind_is_handed_what_it_has_not_seen()
+{
+    let rig = Rig::new().await;
+    let page = id(&rig.send("/api/topics", json!({ "title": "Together", "body": "Begun." })).await);
+    let live = format!("/api/topics/{page}/live");
+    let joined = posted(&rig, &live, json!({ "client": "c-ada", "field": "body" })).await;
+    assert_eq!(
+        (joined["base"].as_str(), joined["based"].as_u64(), joined["version"].as_u64()),
+        (Some("Begun."), Some(0), Some(0))
+    );
+    assert_eq!(joined["steps"], json!([]));
+    let room = joined["room"].as_str().unwrap().to_string();
+
+    let taken = posted(
+        &rig,
+        &format!("{live}/steps"),
+        json!({ "client": "c-ada", "field": "body", "room": room, "version": 0, "steps": [step("a", 1), step("b", 2)] }),
+    )
+    .await;
+    assert_eq!(taken, json!({ "taken": true, "version": 2 }));
+    let said = rig.event("topic.live.steps", |event| event.data["record"] == json!(page)).await;
+    assert_eq!(
+        (said.data["from"].as_u64(), said.data["version"].as_u64(), said.data["client"].as_str()),
+        (Some(0), Some(2), Some("c-ada"))
+    );
+    assert_eq!(said.data["steps"], json!([step("a", 1), step("b", 2)]), "the steps as the page wrote them");
+    assert!(
+        rig.order().said_passing().iter().any(|one| one.topic == "topic.live.steps"),
+        "passed on, never kept"
+    );
+
+    // Another page, still at nought, is handed the two it has not seen, and sends again at two.
+    let behind = posted(
+        &rig,
+        &format!("{live}/steps"),
+        json!({ "client": "c-nell", "field": "body", "room": room, "version": 0, "steps": [step("c", 1)] }),
+    )
+    .await;
+    assert_eq!((behind["taken"].as_bool(), behind["version"].as_u64()), (Some(false), Some(2)));
+    assert_eq!(
+        behind["steps"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|one| one["client"].as_str().unwrap())
+            .collect::<Vec<_>>(),
+        ["c-ada", "c-ada"]
+    );
+    let again = posted(
+        &rig,
+        &format!("{live}/steps"),
+        json!({ "client": "c-nell", "field": "body", "room": room, "version": 2, "steps": [step("c", 3)] }),
+    )
+    .await;
+    assert_eq!(again, json!({ "taken": true, "version": 3 }));
+    // A version the room never made is joined afresh.
+    let unknown = posted(
+        &rig,
+        &format!("{live}/steps"),
+        json!({ "client": "c-nell", "field": "body", "room": room, "version": 9, "steps": [step("d", 1)] }),
+    )
+    .await;
+    assert_eq!(unknown, json!({ "taken": false, "rejoin": true }));
+    // Joined late, a page has the text and every step since it.
+    let late = posted(&rig, &live, json!({ "client": "c-grace", "field": "body" })).await;
+    assert_eq!(
+        (late["based"].as_u64(), late["version"].as_u64(), late["steps"].as_array().unwrap().len()),
+        (Some(0), Some(3), 3)
+    );
+}
+
+#[tokio::test]
+async fn a_save_at_a_version_is_the_rooms_text_from_there_and_a_daemon_started_again_has_no_rooms() {
+    let mut rig = Rig::new().await;
+    let page = id(&rig.send("/api/topics", json!({ "title": "Saved together", "body": "One." })).await);
+    let live = format!("/api/topics/{page}/live");
+    let room = posted(&rig, &live, json!({ "client": "c-ada", "field": "body" })).await["room"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    posted(
+        &rig,
+        &format!("{live}/steps"),
+        json!({ "client": "c-ada", "field": "body", "room": room, "version": 0, "steps": [step("x", 1)] }),
+    )
+    .await;
+    let (status, saved) = rig
+        .call(
+            Method::PATCH,
+            &format!("/api/topics/{page}"),
+            Some(&rig.token),
+            Some(json!({ "fields": { "body": "xOne." }, "base": { "body": "One." }, "sitting": "s-1", "live": { "room": room, "version": 1 } })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{saved}");
+    let joined = posted(&rig, &live, json!({ "client": "c-nell", "field": "body" })).await;
+    assert_eq!(
+        (joined["base"].as_str(), joined["based"].as_u64(), joined["version"].as_u64()),
+        (Some("xOne."), Some(1), Some(1))
+    );
+    assert_eq!(joined["steps"], json!([]), "the steps the save took in are let go");
+
+    rig.restart().await;
+    let gone = posted(
+        &rig,
+        &format!("{live}/steps"),
+        json!({ "client": "c-ada", "field": "body", "room": room, "version": 1, "steps": [step("y", 1)] }),
+    )
+    .await;
+    assert_eq!(
+        gone,
+        json!({ "taken": false, "rejoin": true }),
+        "started again, the daemon has no room: the page joins afresh"
+    );
+    let afresh = posted(&rig, &live, json!({ "client": "c-ada", "field": "body" })).await;
+    assert_eq!(
+        (afresh["base"].as_str(), afresh["version"].as_u64()),
+        (Some("xOne."), Some(0)),
+        "from what was saved"
+    );
+    assert_ne!(afresh["room"].as_str(), Some(room.as_str()), "a room of another name");
+    // Steps sent to the room before it are to be sent afresh, though this one is at the version they say.
+    let stale = posted(
+        &rig,
+        &format!("{live}/steps"),
+        json!({ "client": "c-ada", "field": "body", "room": room, "version": 0, "steps": [step("y", 1)] }),
+    )
+    .await;
+    assert_eq!(stale, json!({ "taken": false, "rejoin": true }));
+}
+
+#[tokio::test]
+async fn who_is_here_is_said_to_readers_and_gone_and_a_reader_sends_no_steps() {
+    let rig = Rig::new().await;
+    let page = id(&rig.send("/api/topics", json!({ "title": "Here", "body": "Hi." })).await);
+    let live = format!("/api/topics/{page}/live");
+    let here = posted(
+        &rig,
+        &format!("{live}/here"),
+        json!({ "client": "c-ada", "field": "body", "anchor": 1, "head": 3, "version": 0 }),
+    )
+    .await;
+    let now = &here["here"][0];
+    assert_eq!(
+        (now["client"].as_str(), now["field"].as_str(), now["head"].as_u64(), now["writes"].as_bool()),
+        (Some("c-ada"), Some("body"), Some(3), Some(true))
+    );
+    let said = rig
+        .event("topic.live.here", |event| {
+            event.data["record"] == json!(page) && event.data["gone"] == json!(false)
+        })
+        .await;
+    assert_eq!((said.data["anchor"].as_u64(), said.data["head"].as_u64()), (Some(1), Some(3)));
+    assert!(
+        rig.order().said_passing().iter().any(|one| one.topic == "topic.live.here"),
+        "presence is passed on, never kept"
+    );
+
+    let made = rig.send("/api/credentials", json!({ "name": "reader", "scopes": ["records:read"] })).await;
+    let reader = made["token"].as_str().unwrap();
+    let (status, answer) = rig
+        .call(
+            Method::POST,
+            &format!("{live}/here"),
+            Some(reader),
+            Some(json!({ "client": "c-reader", "version": 0 })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    assert_eq!(
+        answer["here"].as_array().unwrap().iter().find(|one| one["client"] == "c-reader").unwrap()["writes"],
+        json!(false)
+    );
+    let (status, answer) = rig
+        .call(
+            Method::POST,
+            &format!("{live}/steps"),
+            Some(reader),
+            Some(json!({ "client": "c-reader", "field": "body", "room": "r-1", "version": 0, "steps": [step("z", 1)] })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{answer}");
+
+    let left = posted(&rig, &format!("{live}/here"), json!({ "client": "c-ada", "gone": true })).await;
+    assert!(left["here"].as_array().unwrap().iter().all(|one| one["client"] != "c-ada"), "{left}");
+    rig.event("topic.live.here", |event| {
+        event.data["record"] == json!(page) && event.data["gone"] == json!(true)
+    })
+    .await;
+    let refused =
+        rig.call(Method::POST, &live, Some(&rig.token), Some(json!({ "client": "not one!" }))).await;
+    assert_eq!(refused.0, StatusCode::BAD_REQUEST, "{}", refused.1);
+}

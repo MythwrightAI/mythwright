@@ -1,0 +1,77 @@
+{
+  "about": "What a view's filter offers for each kind of column, and the days a date may be said by. Read by the daemon (`windowed::window::filter`, which filters a table read a window at a time) and by the client (`filtering.ts`, which filters the rows it has in hand and draws the Filter), each against the cases of `filtercases.json`. A condition is offered for a kind where its family lists it, in that order, the first being what a new filter starts with. `takes` says what it is given: `words`, a `number`, a `day` (a day as a date is written, `2026-12-01`, or one of `days`), `things` (what the column holds, any number of them), a `reach` (how far back from now: hour, day, week, month) or nothing. One `offered: false` is not offered a new filter, and is kept where a view from before says it (what it was held to then, `only`, reads as `any`). What a condition means is the code's: `windowed::window::filter::test` and `filtering.ts` `passes`. A day of `days` is the days from `from` to `to` units after today, both counted, in the reader's time zone: a `day` is a day, a `week` the week that day is in (from `week_starts`), a `month` the month it is in; `rolling` counts whole units back from today instead, today the last day.",
+  "week_starts": "monday",
+  "families": {
+    "text": "words",
+    "document": "words",
+    "number": "number",
+    "date": "day",
+    "time": "moment",
+    "choice": "things",
+    "list": "things",
+    "record": "things",
+    "records": "things",
+    "actor": "things",
+    "flag": "tick"
+  },
+  "conditions": {
+    "words": [
+      { "is": "contains", "says": "contains", "takes": "words" },
+      { "is": "lacks", "says": "does not contain", "takes": "words" },
+      { "is": "is", "says": "is", "takes": "words" },
+      { "is": "is_not", "says": "is not", "takes": "words" },
+      { "is": "empty", "says": "is empty" },
+      { "is": "filled", "says": "is not empty" },
+      { "is": "any", "says": "is any of", "takes": "things", "offered": false },
+      { "is": "none", "says": "is none of", "takes": "things", "offered": false }
+    ],
+    "number": [
+      { "is": "eq", "says": "=", "takes": "number" },
+      { "is": "ne", "says": "≠", "takes": "number" },
+      { "is": "gt", "says": ">", "takes": "number" },
+      { "is": "lt", "says": "<", "takes": "number" },
+      { "is": "ge", "says": "≥", "takes": "number" },
+      { "is": "le", "says": "≤", "takes": "number" },
+      { "is": "empty", "says": "is empty" },
+      { "is": "filled", "says": "is not empty" }
+    ],
+    "day": [
+      { "is": "is", "says": "is", "takes": "day" },
+      { "is": "before", "says": "is before", "takes": "day" },
+      { "is": "after", "says": "is after", "takes": "day" },
+      { "is": "on_or_before", "says": "is on or before", "takes": "day" },
+      { "is": "on_or_after", "says": "is on or after", "takes": "day" },
+      { "is": "empty", "says": "is empty" },
+      { "is": "filled", "says": "is not empty" },
+      { "is": "any", "says": "is any of", "takes": "things", "offered": false }
+    ],
+    "moment": [
+      { "is": "is", "says": "is", "takes": "day" },
+      { "is": "before", "says": "is before", "takes": "day" },
+      { "is": "after", "says": "is after", "takes": "day" },
+      { "is": "on_or_before", "says": "is on or before", "takes": "day" },
+      { "is": "on_or_after", "says": "is on or after", "takes": "day" },
+      { "is": "since", "says": "is within the last", "takes": "reach" }
+    ],
+    "things": [
+      { "is": "any", "says": "is any of", "takes": "things" },
+      { "is": "none", "says": "is none of", "takes": "things" },
+      { "is": "empty", "says": "is empty" },
+      { "is": "filled", "says": "is not empty" }
+    ],
+    "tick": [
+      { "is": "checked", "says": "is checked" },
+      { "is": "unchecked", "says": "is not checked" }
+    ]
+  },
+  "days": [
+    { "is": "today", "says": "Today", "unit": "day", "from": 0, "to": 0 },
+    { "is": "yesterday", "says": "Yesterday", "unit": "day", "from": -1, "to": -1 },
+    { "is": "tomorrow", "says": "Tomorrow", "unit": "day", "from": 1, "to": 1 },
+    { "is": "past_week", "says": "Past week", "unit": "day", "from": -6, "to": 0 },
+    { "is": "past_month", "says": "Past month", "unit": "month", "from": -1, "to": 0, "rolling": true },
+    { "is": "this_week", "says": "This week", "unit": "week", "from": 0, "to": 0 },
+    { "is": "this_month", "says": "This month", "unit": "month", "from": 0, "to": 0 },
+    { "is": "next_week", "says": "Next week", "unit": "week", "from": 1, "to": 1 }
+  ]
+}

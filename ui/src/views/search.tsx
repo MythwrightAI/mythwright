@@ -11,11 +11,14 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api, SEARCH_LIMIT } from '../api.ts';
 import type { Hit } from '../api.ts';
-import { attempt, indexing, openTab, paletteOpen, paletteWith, projectName } from '../store.ts';
+import { chips, said, without } from '../queried.ts';
+import { active, attempt, indexing, openTab, paletteOpen, paletteWith, projectName, tabs } from '../store.ts';
+import { tabKey } from '../tab.ts';
 import { showReply } from '../topicshown.ts';
 import { Modal, useFocus } from '../ui.tsx';
 import { count, found } from '../util.ts';
 import { showRow } from './records.tsx';
+import { TopicIcon } from './pageicon.tsx';
 import { readAbout } from './seen.tsx';
 
 const MARK_START = '';
@@ -34,7 +37,7 @@ const KINDS: Record<Hit['kind'], string> = {
   run: 'run',
 };
 /** What a search can be narrowed to, as it is offered: everything, or one kind of thing. */
-const NARROWED: [Hit['kind'] | null, string][] = [
+export const NARROWED: [Hit['kind'] | null, string][] = [
   [null, 'All'],
   ['topic', 'Topics'],
   ['document', 'Documents'],
@@ -54,51 +57,140 @@ function kindOf(hit: Hit): string {
   return hit.kind === 'topic' && hit.link.reply !== undefined ? 'reply' : KINDS[hit.kind];
 }
 
+/** The project of the tab being looked at, where it is one's: what is of it counts for more. */
+function lookedAt(): string | undefined {
+  const tab = tabs.value.find((one) => tabKey(one) === active.value);
+  if (!tab) return undefined;
+  if (tab.kind === 'project') return tab.id;
+  return 'project' in tab && typeof tab.project === 'string' ? tab.project : undefined;
+}
+
 /** Where a hit is, in words: its project, and where in it where that says more. */
 function whereOf(hit: Hit): string {
   return [hit.project ? projectName(hit.project) : null, hit.place].filter(Boolean).join(' · ');
 }
 
-export function Palette() {
-  // What a side panel's box handed on, once: opened again by its keys it begins empty.
-  const [text, setText] = useState(() => paletteWith.peek());
-  const [hits, setHits] = useState<Hit[] | null>(null);
-  const [chosen, setChosen] = useState(0);
-  // The one kind of thing being looked for, or everything.
-  const [kind, setKind] = useState<Hit['kind'] | null>(null);
-  const input = useFocus<HTMLInputElement>();
-  useEffect(() => {
-    paletteWith.value = '';
-    // Typed on from where it was left: the caret after what was handed on.
-    input.current?.setSelectionRange(text.length, text.length);
-  }, []);
-  const list = useRef<HTMLDivElement>(null);
-  const close = () => (paletteOpen.value = false);
+/** What a search answered: what it found (`null` while nothing is asked), and what it searched instead where words found nothing. */
+export interface Answer {
+  hits: Hit[] | null;
+  instead: string | null;
+}
+const UNASKED: Answer = { hits: null, instead: null };
 
-  // Ask a moment after typing stops; drop answers to questions since replaced.
+/**
+ * What `text` finds among `kind`, asked a moment after typing stops, answers to questions since replaced
+ * dropped; and which hit is chosen. The dialog and the Search panel ask the same way. `first` is what to show
+ * until the first answer comes (what the panel was left showing), and `keep` is told each answer.
+ */
+export function useSearched(text: string, kind: Hit['kind'] | null, first: Answer = UNASKED, keep?: (answer: Answer) => void) {
+  const [answer, setAnswer] = useState<Answer>(first);
+  const [chosen, setChosen] = useState(0);
+  const answered = (next: Answer) => {
+    setAnswer(next);
+    keep?.(next);
+  };
   useEffect(() => {
     const query = text.trim();
     if (!query) {
-      setHits(null);
+      answered(UNASKED);
       return;
     }
     let stale = false;
+    const here = lookedAt();
     const timer = setTimeout(() => {
       void api
-        .search(query, undefined, kind ?? undefined)
-        .then((answer) => {
+        .search(text.trimStart(), undefined, kind ?? undefined, here)
+        .then((found) => {
           if (stale) return;
-          setHits(answer.hits);
+          answered({ hits: found.hits, instead: found.instead ?? null });
           setChosen(0);
-          indexing.value = answer.index;
+          indexing.value = found.index;
         })
-        .catch(() => !stale && setHits([]));
+        .catch(() => {
+          if (!stale) answered({ hits: [], instead: null });
+        });
     }, 120);
     return () => {
       stale = true;
       clearTimeout(timer);
     };
   }, [text, kind]);
+  return { ...answer, chosen, setChosen };
+}
+
+/** Up and Down through what was found, and Enter opens the one chosen: the same in the dialog and the panel. */
+export function hitKeys(event: KeyboardEvent, hits: Hit[] | null, chosen: number, choose: (nth: number) => void, open: (hit: Hit) => void): void {
+  if (!hits || hits.length === 0) return;
+  if (event.key === 'ArrowDown') {
+    event.preventDefault();
+    choose((chosen + 1) % hits.length);
+  } else if (event.key === 'ArrowUp') {
+    event.preventDefault();
+    choose((chosen - 1 + hits.length) % hits.length);
+  } else if (event.key === 'Enter') {
+    event.preventDefault();
+    open(hits[chosen]!);
+  }
+}
+
+/** The kinds of thing a search can be narrowed to, one pressed. The caret stays in the box: narrowing is part of asking. */
+export function KindPills({ kind, onKind, class: more }: { kind: Hit['kind'] | null; onKind: (kind: Hit['kind'] | null) => void; class?: string }) {
+  return (
+    <div class={more ? `pills ${more}` : 'pills'} role="group" aria-label="Look among">
+      {NARROWED.map(([one, name]) => (
+        <button key={name} type="button" aria-pressed={kind === one} onMouseDown={(event) => event.preventDefault()} onClick={() => onKind(one)}>
+          {name}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** One thing found: its kind, what it is called and where it is, and the words in it that matched. */
+export function HitLine({ hit, chosen, onChoose, onOpen }: { hit: Hit; chosen: boolean; onChoose: () => void; onOpen: () => void }) {
+  return (
+    <button class="hit" role="option" aria-selected={chosen} onMouseMove={onChoose} onClick={onOpen}>
+      <span class="row">
+        <span class="badge plain">{kindOf(hit)}</span>
+        {hit.kind === 'topic' && hit.link.id && <TopicIcon id={hit.link.id} size={14} />}
+        <strong class="truncate">{hit.title}</strong>
+        <span class="grow" />
+        {whereOf(hit) && <span class="faint truncate hit-where">{whereOf(hit)}</span>}
+      </span>
+      <span class="snippet">{marked(hit.snippet)}</span>
+    </button>
+  );
+}
+
+/** What stands where nothing was found yet: what to do while nothing is typed, and that nothing matches once something is. */
+export function HitsNone({ hits }: { hits: Hit[] | null }) {
+  const progress = indexing.value;
+  const busy = progress && progress.phase !== 'idle';
+  if (hits === null) return <div class="empty hits-none">Type to search everything you may read. Results open in a tab.</div>;
+  if (hits.length > 0) return null;
+  return (
+    <div class="empty hits-none">
+      <strong>Nothing matches</strong>
+      {busy && <span>The index is still being built; try again in a moment.</span>}
+    </div>
+  );
+}
+
+export function Palette() {
+  // What a side panel's box handed on, once: opened again by its keys it begins empty.
+  const [text, setText] = useState(() => paletteWith.peek().text);
+  // The one kind of thing being looked for, or everything.
+  const [kind, setKind] = useState<Hit['kind'] | null>(() => paletteWith.peek().kind);
+  // What was searched instead of what was typed, where words that found nothing were tried as near ones.
+  const { hits, instead, chosen, setChosen } = useSearched(text, kind);
+  const input = useFocus<HTMLInputElement>();
+  useEffect(() => {
+    paletteWith.value = { text: '', kind: null };
+    // Typed on from where it was left: the caret after what was handed on.
+    input.current?.setSelectionRange(text.length, text.length);
+  }, []);
+  const list = useRef<HTMLDivElement>(null);
+  const close = () => (paletteOpen.value = false);
 
   useEffect(() => list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' }), [chosen]);
 
@@ -110,7 +202,7 @@ export function Palette() {
   const progress = indexing.value;
   const busy = progress && progress.phase !== 'idle';
   return (
-    <Modal wide onClose={close}>
+    <Modal wide class="search-dialog" onClose={close}>
       <input
         ref={input}
         class="palette-input"
@@ -118,30 +210,31 @@ export function Palette() {
         placeholder="Search everything"
         aria-label="Search"
         onInput={(event) => setText(event.currentTarget.value)}
-        onKeyDown={(event) => {
-          if (!hits || hits.length === 0) return;
-          if (event.key === 'ArrowDown') {
-            event.preventDefault();
-            setChosen((chosen + 1) % hits.length);
-          } else if (event.key === 'ArrowUp') {
-            event.preventDefault();
-            setChosen((chosen - 1 + hits.length) % hits.length);
-          } else if (event.key === 'Enter') {
-            event.preventDefault();
-            open(hits[chosen]!);
-          }
-        }}
+        onKeyDown={(event) => hitKeys(event, hits, chosen, setChosen, open)}
       />
-      {/* Under what is looked for: how much of it was found, and what the search can be made to do. */}
-      <div class="palette-tools">
-        <div class="pills" role="group" aria-label="Look among">
-          {NARROWED.map(([one, name]) => (
-            // The caret stays in the box: narrowing is part of asking.
-            <button key={name} type="button" aria-pressed={kind === one} onMouseDown={(event) => event.preventDefault()} onClick={() => setKind(one)}>
-              {name}
-            </button>
+      {/* Each filter typed, as a chip of its own that its × takes out of what was typed. */}
+      {chips(text).length > 0 && (
+        <div class="palette-chips" role="group" aria-label="Filters">
+          {chips(text).map((chip) => (
+            <span key={`${chip.start}:${chip.key}`} class="palette-chip">
+              {said(chip)}
+              <button
+                type="button"
+                class="ghost"
+                aria-label={`Remove ${said(chip)}`}
+                title="Remove"
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => setText(without(text, chip))}
+              >
+                ×
+              </button>
+            </span>
           ))}
         </div>
+      )}
+      {/* Under what is looked for: how much of it was found, and what the search can be made to do. */}
+      <div class="palette-tools">
+        <KindPills kind={kind} onKind={setKind} />
         <span class="palette-found" aria-live="polite">
           {hits ? found(hits.length, SEARCH_LIMIT) : ''}
         </span>
@@ -150,24 +243,15 @@ export function Palette() {
           Rebuild the index
         </button>
       </div>
+      {instead && hits && hits.length > 0 && (
+        <div class="palette-instead" aria-live="polite">
+          Showing results for <strong>{instead}</strong>
+        </div>
+      )}
       <div class="palette-results" ref={list} role="listbox">
-        {hits === null && <div class="empty" style="padding:28px">Type to search everything you may read. Results open in a tab.</div>}
-        {hits?.length === 0 && (
-          <div class="empty" style="padding:28px">
-            <strong>Nothing matches</strong>
-            {busy && <span>The index is still being built; try again in a moment.</span>}
-          </div>
-        )}
+        <HitsNone hits={hits} />
         {hits?.map((hit, index) => (
-          <button key={hit.reference} class="hit" role="option" aria-selected={index === chosen} onMouseMove={() => setChosen(index)} onClick={() => open(hit)}>
-            <span class="row">
-              <span class="badge plain">{kindOf(hit)}</span>
-              <strong class="truncate">{hit.title}</strong>
-              <span class="grow" />
-              {whereOf(hit) && <span class="faint truncate hit-where">{whereOf(hit)}</span>}
-            </span>
-            <span class="snippet">{marked(hit.snippet)}</span>
-          </button>
+          <HitLine key={hit.reference} hit={hit} chosen={index === chosen} onChoose={() => setChosen(index)} onOpen={() => open(hit)} />
         ))}
       </div>
       <div class="palette-foot">

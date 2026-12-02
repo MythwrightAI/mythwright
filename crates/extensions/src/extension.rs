@@ -77,6 +77,19 @@ struct Rule {
     refused: Option<Template>,
     failed: Option<Cond>,
     error: Option<Template>,
+    /// The turn's whole list of tasks, as its program says it
+    /// ([`crate::planned`]).
+    plan: Option<crate::planned::Whole>,
+    /// One task of it, made or changed by its id.
+    task: Option<crate::planned::One>,
+}
+
+/// Variables its program is started with where their condition holds:
+/// what a package says turns on something of the program's own for a
+/// turn (its list of tasks, for an agent asked to keep one).
+pub struct Env {
+    pub when: Option<Cond>,
+    pub set: Vec<(String, Template)>,
 }
 
 /// How to ask the program for its models.
@@ -147,7 +160,11 @@ pub struct Extension {
     /// What it shows of a repository it serves, beside what git says of it
     /// ([`crate::shown`]).
     pub shows: Option<crate::shown::Shows>,
+    /// How it runs a page's blocks of code, language by language
+    /// ([`crate::runners`]): nothing where it runs none.
+    pub runs: Option<crate::runners::Runners>,
     args: Vec<Args>,
+    env: Vec<Env>,
     input: Option<Template>,
     output: Vec<Rule>,
     models: Models,
@@ -158,136 +175,13 @@ pub struct Extension {
     pub signin: Option<Handing>,
     /// What its program needs behind a wall, besides what any does.
     pub wall: crate::walled::Needs,
+    /// When a turn that failed is tried once more ([`crate::retried`]).
+    pub retry: Option<crate::retried::Retry>,
 }
 
 // ---- reading the manifest ---------------------------------------------------------
 
-/// Collects what is wrong with a manifest, each as a sentence saying where.
-pub struct Check {
-    problems: Vec<String>,
-}
-
-impl Check {
-    pub fn problem(&mut self, at: &str, what: impl std::fmt::Display) {
-        self.problems.push(format!("`{at}` {what}"));
-    }
-
-    /// The fields of a mapping, refusing any that are not known: a manifest
-    /// that accepts anything cannot say what was misspelled.
-    pub fn fields<'a>(
-        &mut self,
-        at: &str,
-        value: &'a Value,
-        known: &[&str],
-    ) -> Option<&'a Map<String, Value>> {
-        let Some(map) = value.as_object() else {
-            self.problem(at, "must be a mapping");
-            return None;
-        };
-        for key in map.keys().filter(|key| !known.contains(&key.as_str())) {
-            self.problem(
-                &format!("{at}.{key}"),
-                format!("is not a known field; it can have: {}", known.join(", ")),
-            );
-        }
-        Some(map)
-    }
-
-    pub fn text(&mut self, at: &str, value: Option<&Value>, needed: bool) -> String {
-        match value {
-            Some(Value::String(text)) if !text.trim().is_empty() => text.trim().to_string(),
-            None | Some(Value::Null) if !needed => String::new(),
-            None | Some(Value::Null) => {
-                self.problem(at, "is needed");
-                String::new()
-            }
-            Some(_) => {
-                self.problem(at, "must be text");
-                String::new()
-            }
-        }
-    }
-
-    pub fn template(&mut self, at: &str, value: Option<&Value>) -> Option<Template> {
-        let text = match value? {
-            Value::String(text) => text.clone(),
-            Value::Null => return None,
-            other => expr::display(other),
-        };
-        match Template::parse(&text) {
-            Ok(template) => Some(template),
-            Err(err) => {
-                self.problem(at, format!("does not read as an expression: {}", err.message));
-                None
-            }
-        }
-    }
-
-    pub fn cond(&mut self, at: &str, value: Option<&Value>) -> Option<Cond> {
-        let text = match value? {
-            Value::String(text) => text.clone(),
-            Value::Null => return None,
-            other => expr::display(other),
-        };
-        match Cond::parse(&text) {
-            Ok(cond) => Some(cond),
-            Err(err) => {
-                self.problem(at, format!("does not read as a condition: {}", err.message));
-                None
-            }
-        }
-    }
-
-    /// A list whose every `${ }` reads; the values are kept as written and
-    /// filled in when used.
-    pub fn list(&mut self, at: &str, value: Option<&Value>) -> Vec<Value> {
-        let items = match value {
-            Some(Value::Array(items)) => items.clone(),
-            None | Some(Value::Null) => return Vec::new(),
-            Some(_) => {
-                self.problem(at, "must be a list");
-                return Vec::new();
-            }
-        };
-        for item in &items {
-            template::each_template(item, &mut |text| {
-                if let Err(err) = Template::parse(text) {
-                    self.problem(
-                        at,
-                        format!("has `{text}`, which does not read as an expression: {}", err.message),
-                    );
-                }
-            });
-        }
-        items
-    }
-
-    /// How a program is started: a list of entries, each a list of
-    /// arguments that are always passed, or a mapping with `when` and
-    /// `args`. An agent's turn and a package's action say it the same way.
-    pub fn args(&mut self, at: &str, value: Option<&Value>) -> Vec<Args> {
-        let mut args = Vec::new();
-        for (index, entry) in value.and_then(Value::as_array).into_iter().flatten().enumerate() {
-            let at = format!("{at}[{index}]");
-            match entry {
-                Value::Array(_) => args.push(Args { when: None, args: self.list(&at, Some(entry)) }),
-                Value::String(_) => {
-                    args.push(Args { when: None, args: self.list(&at, Some(&json!([entry]))) })
-                }
-                _ => {
-                    if let Some(map) = self.fields(&at, entry, &["when", "args"]) {
-                        let when = self.cond(&format!("{at}.when"), map.get("when"));
-                        args.push(Args { when, args: self.list(&format!("{at}.args"), map.get("args")) });
-                    }
-                }
-            }
-        }
-        if value.is_some_and(|value| !value.is_array() && !value.is_null()) {
-            self.problem(at, "must be a list");
-        }
-        args
-    }
-}
+pub use crate::checked::Check;
 
 const RULE_FIELDS: &[&str] = &[
     "when",
@@ -302,18 +196,22 @@ const RULE_FIELDS: &[&str] = &[
     "refused",
     "failed",
     "error",
+    "plan",
+    "task",
 ];
 
 /// What a package says of the agent it brings.
 struct Agent {
     program: String,
     args: Vec<Args>,
+    env: Vec<Env>,
     input: Option<Template>,
     output: Vec<Rule>,
     models: Models,
     permissions: Option<Vec<String>>,
     signin: Option<Handing>,
     wall: crate::walled::Needs,
+    retry: Option<crate::retried::Retry>,
 }
 
 impl Extension {
@@ -343,6 +241,9 @@ impl Extension {
             "prompts",
             "repository",
             "behaviours",
+            "runners",
+            "limits",
+            "gpu",
         ];
         let Some(top) = check.fields("the manifest", &root, &known) else {
             return Err(check.problems);
@@ -377,6 +278,7 @@ impl Extension {
         ];
         let (behaviours, files) = crate::brought::scripts(&mut check, &name, &under, beside);
         let shows = crate::shown::read_shows(&mut check, top.get("repository"), &actions);
+        let runs = crate::runners::Runners::read(&mut check, top);
         let brings = |what: &str| top.get(what).is_some_and(|value| !value.is_null());
         // One that brings only texts of 0.1.0 is a package from before: it
         // loads, runs nothing, and says so (`retired`).
@@ -384,12 +286,13 @@ impl Extension {
             && !brings("actions")
             && !brings("blueprints")
             && !brings("behaviours")
+            && !brings("runners")
             && retired.is_empty()
         {
             check.problem(
                 "the manifest",
                 "brings nothing: it needs `agent`, which says how a program is run as an agent, `actions`, \
-                 `blueprints`, or more than one of them",
+                 `blueprints`, `runners`, or more than one of them",
             );
         }
         // The program is said once. With an agent it is the agent's.
@@ -408,12 +311,14 @@ impl Extension {
         let agent = agent.unwrap_or(Agent {
             program: own,
             args: Vec::new(),
+            env: Vec::new(),
             input: None,
             output: Vec::new(),
             models: Models::Unknown,
             permissions: None,
             signin: None,
             wall: Default::default(),
+            retry: None,
         });
         Ok(Extension {
             name,
@@ -428,23 +333,28 @@ impl Extension {
             behaviours,
             files,
             shows,
+            runs,
             args: agent.args,
+            env: agent.env,
             input: agent.input,
             output: agent.output,
             models: agent.models,
             permissions: agent.permissions,
             signin: agent.signin,
             wall: agent.wall,
+            retry: agent.retry,
         })
     }
 
     /// Reads what a manifest says under `agent`.
     fn agent(check: &mut Check, agent: &Value) -> Option<Agent> {
-        let known = ["program", "args", "input", "output", "models", "permissions", "signin", "wall"];
+        let known =
+            ["program", "args", "env", "input", "output", "models", "permissions", "signin", "wall", "retry"];
         let agent = check.fields("agent", agent, &known)?;
         let program = check.text("agent.program", agent.get("program"), true);
 
         let args = check.args("agent.args", agent.get("args"));
+        let env = Self::env(check, agent.get("env"));
         let input = check.template("agent.input", agent.get("input"));
 
         let mut output = Vec::new();
@@ -467,6 +377,8 @@ impl Extension {
                 refused: field(check, "refused"),
                 failed: check.cond(&format!("{at}.failed"), map.get("failed")),
                 error: field(check, "error"),
+                plan: crate::planned::whole(check, &format!("{at}.plan"), map.get("plan")),
+                task: crate::planned::one(check, &format!("{at}.task"), map.get("task")),
             });
         }
         if !output.iter().any(|rule| rule.reply.is_some()) {
@@ -524,7 +436,44 @@ impl Extension {
             Some(wall) => crate::walled::Needs::read(check, wall),
         };
 
-        Some(Agent { program, args, input, output, models, permissions, signin, wall })
+        // What a turn that met a file of its program's own being written says (`crate::retried`).
+        let retry = agent
+            .get("retry")
+            .filter(|retry| !retry.is_null())
+            .and_then(|retry| crate::retried::Retry::read(check, retry));
+        Some(Agent { program, args, env, input, output, models, permissions, signin, wall, retry })
+    }
+
+    /// Reads what a manifest says under `agent.env`: a list, each entry
+    /// the variables it sets (`set`) and, where they are not always set,
+    /// when (`when`, of the turn).
+    fn env(check: &mut Check, said: Option<&Value>) -> Vec<Env> {
+        let mut env = Vec::new();
+        let entries = match said {
+            None | Some(Value::Null) => return env,
+            Some(Value::Array(entries)) => entries,
+            Some(_) => {
+                check.problem("agent.env", "must be a list");
+                return env;
+            }
+        };
+        for (index, entry) in entries.iter().enumerate() {
+            let at = format!("agent.env[{index}]");
+            let Some(map) = check.fields(&at, entry, &["when", "set"]) else { continue };
+            let when = check.cond(&format!("{at}.when"), map.get("when"));
+            let Some(set) = map.get("set").and_then(Value::as_object) else {
+                check.problem(&format!("{at}.set"), "is needed: a mapping of each variable to what it holds");
+                continue;
+            };
+            let mut variables = Vec::new();
+            for (name, holds) in set {
+                if let Some(template) = check.template(&format!("{at}.set.{name}"), Some(holds)) {
+                    variables.push((name.clone(), template));
+                }
+            }
+            env.push(Env { when, set: variables });
+        }
+        env
     }
 
     fn models(check: &mut Check, models: &Value) -> Models {
@@ -652,11 +601,31 @@ pub struct Reading<'a> {
     /// The reply has been seen; the turn has an answer.
     pub finished: bool,
     pub failure: Option<String>,
+    /// Its list of tasks as its program last said it; nothing where it has
+    /// said none ([`crate::planned`]).
+    pub plan: Option<Vec<crate::planned::Task>>,
+    /// The plan has changed since it was last taken ([`Self::replanned`]).
+    replanned: bool,
 }
 
 impl<'a> Reading<'a> {
     pub fn new(extension: &'a Extension) -> Self {
-        Self { extension, reply: Reply::default(), finished: false, failure: None }
+        Self {
+            extension,
+            reply: Reply::default(),
+            finished: false,
+            failure: None,
+            plan: None,
+            replanned: false,
+        }
+    }
+
+    /// The plan, where it has changed since this was last asked.
+    pub fn replanned(&mut self) -> Option<&[crate::planned::Task]> {
+        if !std::mem::take(&mut self.replanned) {
+            return None;
+        }
+        self.plan.as_deref()
     }
 
     /// Takes one line of output. Lines that are not JSON say nothing.
@@ -712,6 +681,20 @@ impl<'a> Reading<'a> {
         {
             self.reply.refused.push(word);
         }
+        if let Some(plan) = rule.plan.as_ref().and_then(|whole| whole.read(at))
+            && self.plan.as_ref() != Some(&plan)
+        {
+            self.plan = Some(plan);
+            self.replanned = true;
+        }
+        if let Some(one) = &rule.task {
+            let had = self.plan.is_some();
+            let changed = one.apply(at, self.plan.get_or_insert_with(Vec::new));
+            if !changed && !had {
+                self.plan = None;
+            }
+            self.replanned |= changed;
+        }
         if rule.failed.as_ref().is_some_and(|cond| cond.test(at).unwrap_or(false)) {
             let said =
                 value(&rule.error, at).map(|value| expr::display(&value)).filter(|text| !text.is_empty());
@@ -754,7 +737,31 @@ impl Extension {
             "cli": brand::CLI,
             "cli_path": turn.cli.as_ref().map(|at| at.to_string_lossy()),
             "web": turn.web,
+            // Whether its agent is asked to list its steps before it
+            // starts: where its program keeps such a list only when told
+            // to, its package says how it is told.
+            "steps": turn.steps,
         })
+    }
+
+    /// The variables its program is started with for `turn` beside what
+    /// any is, as the package says.
+    fn turn_env(&self, turn: &Value) -> Vec<(String, String)> {
+        let at = scope("turn", turn.clone());
+        let mut out = Vec::new();
+        for entry in self.env.iter().filter(|entry| holds(&entry.when, &at)) {
+            for (name, holds) in &entry.set {
+                let said = holds.render(&at).map(|value| expr::display(&value)).unwrap_or_default();
+                out.push((name.clone(), said));
+            }
+        }
+        out
+    }
+
+    /// The variables its program is started with for `turn` beside what
+    /// any is, as the package says: its examples hold it to them.
+    pub fn started_with_env(&self, turn: &Turn) -> Vec<(String, String)> {
+        self.turn_env(&Self::turn_value(turn))
     }
 
     /// Asks the program which models it offers, if the package says how.
@@ -925,6 +932,7 @@ impl Adapter for Packaged {
             // cannot be taken for a flag.
             let mut running = crate::running::begin(&turn, &program, |command| {
                 command.args(extension.turn_args(&described));
+                command.envs(extension.turn_env(&described));
                 input.unwrap_or_default()
             })
             .await?;
@@ -940,6 +948,9 @@ impl Adapter for Packaged {
                 };
                 let Some(line) = line else { break };
                 reading.line(&line, &mut |text| (turn.progress)(text));
+                if let Some(plan) = reading.replanned() {
+                    (turn.planned)(plan);
+                }
             }
             let ended = running.ended().await?;
             if reading.failure.is_none() && reading.finished {
@@ -964,22 +975,4 @@ impl Adapter for Packaged {
     }
 }
 
-/// The packages in a folder, by name, and what is wrong with any that would
-/// not load.
-pub fn load_all(dir: &std::path::Path) -> (BTreeMap<String, Arc<Extension>>, Vec<String>) {
-    let mut found = BTreeMap::new();
-    let mut problems = Vec::new();
-    for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
-        let manifest = entry.path().join(MANIFEST);
-        let Ok(source) = std::fs::read_to_string(&manifest) else { continue };
-        match Extension::load_package(&source, &beside(&entry.path())) {
-            Ok(extension) => {
-                found.insert(extension.name.clone(), Arc::new(extension));
-            }
-            Err(wrong) => problems.push(format!("{}: {}", manifest.display(), wrong.join("; "))),
-        }
-    }
-    (found, problems)
-}
-
-pub use crate::brought::beside;
+pub use crate::brought::{beside, load_all, load_all_with};

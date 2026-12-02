@@ -137,6 +137,10 @@ member views. Channels themselves are in `docs/working/channels.md`.
   takes). It asks `records:read` through `find`, as reading the page does;
   when topics come to be kept from some readers, it leaves out what the
   reader may not read. No table step was added for it.
+- What links to what across a workspace (pages, documents, cards and records) is read the same way, as it is asked
+  for, by `Topics::graph` (`crates/topics/src/graph.rs`, `GET /api/workspaces/{id}/graph`): a page's links by
+  `links_in`, a document's by `pages::made::links`, each thing held to whoever asks as reading it is. The client's
+  side is *A workspace's graph* in `client.md`.
 - In the client a link is `PageLink` (`views/pagelink.tsx`), found among
   the topics read (`topicsread.ts`) by its id, its title as it is now in
   its `title`. One the reader cannot find (removed, or they hold no
@@ -163,13 +167,14 @@ member views. Channels themselves are in `docs/working/channels.md`.
 ### Topics in the client
 
 - Topics are a rail place of their own after Channels (`side` is `'topics'`,
-  `SideView` in `ui/src/sidepanel.ts`; Alt and 5, `RAIL` in
+  `SideView` in `ui/src/sidepanel.ts`; Alt and 2, `RAIL` in
   `ui/src/shortcuts.ts`; icon `signs.topic`). The channels' panel is called
   Channels (`CHANNELS_CALLED`); its store key is still `channels`.
 - The Topics panel (`TopicsSide` in `ui/src/app.tsx`, `views/topics.tsx`,
   `views/wikitree.tsx`) is one tree of wikis in `position` order with their
   pages (`listedWikis` over `readTree` in `ui/src/wikis.ts`), each with its
-  status and, on a wiki, its project. A page holding pages is a fold
+  status; a wiki's project is said where its line is pointed at (its `title`),
+  never in the line, where it read as the title again. A page holding pages is a fold
   (`TOPICS.page(id)`, dropped once the page is gone, `topicFoldsGone`); closed
   wikis are under a folded Closed (`TOPICS.closed`). Each panel's Collapse all
   keeps the other's folds (`ofTopicsPanel`); `topicsUnfolded` is its Expand
@@ -207,40 +212,327 @@ member views. Channels themselves are in `docs/working/channels.md`.
   pages (`ThreadPost`; Add post where it has none). Any other is an
   article where its body says something or it has a parent, or where
   Write an article was pressed (kept by the tab until something is saved).
-  An article has three tabs in the head (`Tabs`): Article (`Article` in
-  `views/topicarticle.tsx`: summary, body, pages), Talk (`Talk` in
-  `views/topictalk.tsx`: answer, reply box, replies) and History (`History`
-  in `views/topichistory.tsx`). A thread draws the summary and `Talk`
-  untabbed with a question's post and the pages between, and History at its
-  head (a toggle, `aria-pressed`) draws `History` in their place (`partsOf`
-  shows `history` for a thread only where it is chosen). A reply asked for
-  by an address or an inbox line is kept in view while what is above it is
-  laid out (a post's editor loads after the replies), until the reader acts
-  on the page. The summary is drawn
+  An article's page is the article alone (`Article` in
+  `views/topicarticle.tsx`: summary, body, pages); a thread draws the
+  summary and `Talk` (`views/topictalk.tsx`: answer, reply box, replies)
+  with a question's post and the pages between. Nothing else is on the
+  page: the rest is in the frame's drawer, opened by the gear last in the
+  top row (`.topic-drawer-open`; the row, the gear and the drawer's tabs
+  are those a document and a page run live have too, `views/pagetop.tsx`)
+  and by the status badge by the title (at Details): `views/topicdrawer.tsx`, its plain values in
+  `ui/src/topicdrawer.ts` with cases. Its tabs are Details (`StatusPick`,
+  where it is, the page it is under with Move to… (`WikiMoved`), who made
+  it, followers), Page (how its page is drawn where a site of its project
+  shows it: template, width, cover and colours, each offered by the
+  project's design library, `views/topicpagetab.tsx`; `design.md`, *A
+  page's settings*), Comments (`Talk`, `paned`; an article's only:
+  `panesOf`) and History (`History`), each counted as a card's are
+  (`countSaid`). The page holds the topic and what is kept of the drawer by
+  its tab (`useKept`: `pane`, `asked`, `revision`), since the drawer's own
+  scope is let go of each time it is opened afresh, and says them to the
+  drawer as it is drawn (`sayLive`); the drawer reads the revisions itself,
+  for History's count. A drawer of a topic is known by `topicOfDrawer`. A
+  reply asked for by an address or an inbox line is kept in view while what
+  is above it is laid out (a post's editor loads after the replies, what
+  answered it comes over them in Comments), until the reader acts on the
+  page. The summary is drawn
   only where it says something or Add summary was pressed; saved empty, it
   goes. A stored choice (replies off, say) would be a field of `std/topics`,
   which factories hold until applied again: avoid one.
-- The tab shown is kept by the page's tab (`useKept('part')`), said in the
-  bar as `#talk` or `#history/<n>` (`topicShowing`, `shownNow`), and asked
-  for by an address (`#talk`, `#talk/r-<seq>`, `#history`, `#history/<n>`;
-  none asks for Article) and by `showReply`, through `topicAsked` in
-  `ui/src/topicshown.ts`. A `hashchange` is taken at the address it changed
+- The drawer's tab is kept by the page's tab (`useKept('pane')`), said in
+  the bar while the drawer is open as `#comments`, `#history/<n>` or
+  `#details` (`showingOf`, `topicShowing`, `shownNow`), and asked for by an
+  address (`#comments`, `#comments/r-<seq>`, read also from `#talk` and
+  `#talk/r-<seq>` as they were written before, `#history`, `#history/<n>`,
+  `#details`; the topic alone puts the drawer away) and by `showReply`
+  (an inbox line, a search hit, a link to a reply), through `topicAsked` in
+  `ui/src/topicshown.ts`, taken up once the topic is read: `answerTo` says
+  what it comes to (a reply of a thread is marked on the page, the drawer
+  put away). A `hashchange` is taken at the address it changed
   to (`event.newURL`), since by then the bar may already have been put back
   to the tab showing.
 - Body and summary are read by everybody (`Prose`) and, for whoever may
-  change the topic, written in the block editor once opened, and saved
-  through `PATCH /api/records/<id>` (`DocField` in `views/topicdoc.tsx`).
-  What is open is the page's, kept by its tab (`Editing`, `opened`,
-  `editAll` in `ui/src/topicediting.ts`, with cases): Edit at the head
-  (on Article, or on a thread whose question has a post, `ThreadPost`)
-  opens the body and summary, the summary's small Edit opens it alone, and
-  `edit(at)` in `TopicPage` opens the body at a heading (brought
-  into view as the editor draws it; the cursor is put there only by Edit).
-  A document that says nothing is open anyway, and typing in it opens it.
-  Save keeps it and closes it; Ctrl+S keeps it and leaves it open; Cancel
-  asks before typing goes (`draft:<name>`, kept by the tab, reopens it). The
-  page re-reads the topic before a save resolves, so the read text that
-  follows is what was saved.
+  change the topic, written in place, always, in the block editor
+  (`DocField` in `views/topicdoc.tsx`), as Notion's pages are: there is no
+  Edit, Done, Cancel or editing state. Each saves itself
+  (`ui/src/topicsaving.ts`, with cases): `SAVE_AFTER_MS` (a second) after
+  typing stops, at once on Ctrl or Cmd and S (the editor's `Mod-s`, or
+  anywhere on the page: `pressOf` in `topicediting.ts`), and as the page is
+  left (hidden, closed, the tab put away), with `keepalive`. What is typed
+  and not yet saved is kept by the tab (`draft:<name>`). The head says how
+  that stands, small (`Saving…`, `Saved`, `Not saved`: `savedSaid`), and
+  while a document has the keyboard holds the composer's tools on a line of
+  their own and stays in sight as the page scrolls
+  (`.topic-page-head.is-writing`, its height said as `--held-head` to the
+  Contents column, the editor's headings scrolled to, the editor's own
+  scrolling and the bar over words chosen): `views/topicheld.tsx`.
+- **A save** goes through `PATCH /api/topics/<id>` (`Topics::save`):
+  `fields`, `base` (what each document began from, as the daemon keeps it)
+  and `sitting`. Where the document was changed elsewhere meanwhile (another
+  person, an agent's whole text through `record set`), the daemon puts the
+  two together a line at a time (`kernel::merged`, the merge `shaped`
+  uses). Where both changed the same lines differently nothing is written
+  and both are never kept silently: the answer's `conflicts` hands back each
+  such document, what it says now (`there`) and its places
+  (`kernel::merged::places`), and the page asks which each place says
+  (`views/topicchoose.tsx`, Yours or Theirs), saving nothing till then, and
+  saves what was chosen from `there`. The editor writes back every block
+  nobody changed as the very text it was read from (`keptDoc` in
+  `write/kept.ts`, `keepAs` once the room's steps come to what is kept),
+  and a block written again marks a character only where it would read
+  otherwise (`escaped` in `write/markdown.ts`): a page opened and left is
+  the same text byte for byte. A document that says what it began from
+  saves nothing, forced or not: a sitting with no typing never saves. A
+  change made elsewhere while nothing is typed is taken in as it is, its
+  base with it: the page that saves puts it into the editor as its own
+  steps, sent to the others. A page that goes says so before the page that
+  takes its place (the same tab shown again) says it is here, and says
+  nothing after (`topiclive.tsx`), so that a page gone is never the one
+  that saves. `keptbytes.mjs` checks it; a save answered while more was
+  typed saves again from what it sent (`afterSave`).
+- **What the daemon keeps that the page did not type** (a change made
+  elsewhere while nothing is typed, or what a save was put together as) is
+  put into the editor as a change of only what differs (`replace` on the
+  editor's handle: `findDiffStart`, `findDiffEnd`, not added to undo), so
+  that nothing is drawn anew and the cursor stays. A format pressed on the
+  bar is a transaction of the editor and nothing more; the editor is made
+  once, as the page is.
+- **One revision per sitting.** A page names its sitting afresh as it is
+  opened and each time it is left (`sittingName`), and each save says it.
+  What is saved again in the same sitting, by the same somebody, within
+  `kernel::topics::SITTING_MS` (ten minutes) of the last, is kept in the
+  same revision (`kernel::topics::folds`, with cases; `topic_revisions`
+  keeps the sitting, a column added by a step at the end), and
+  `topic.revised` is said only as a revision begins. The topic as it was
+  made stays its own revision; a save by any other door is always one.
+- **Written by several at once**, as Google Docs is (`views/topiclive.tsx`,
+  `write/collab.ts`, `topics::live`). The daemon is the one authority over
+  each document open, in memory alone: a room with the text it last saved
+  (`base`, at version `based`) and every step sent since. A page joins
+  (`POST /api/topics/<id>/live`), sends its own steps at the version it has
+  (`/live/steps`: taken, or handed the steps it had not seen, which it puts
+  under its own and sends again), and hears others' as they are taken
+  (`topic.live.steps`, passed on, never kept). The steps are ProseMirror's,
+  as JSON, which the daemon keeps and hands on and reads nothing of; the
+  layer that puts others' under a page's own is ours, on
+  `prosemirror-transform` (no other package). Of the pages that may write a
+  document, one saves it (`leads` in `topiclive.ts`: the first by name of
+  those here), as a page saves itself alone, saying the room and the
+  version it saved (`live` of the save: `room`, `version`), and the room
+  then holds that text as its base; a save naming a room let go of (the
+  daemon started again since) changes nothing of the one there is now. A
+  whole text saved by any other door (an agent's) is put together with the
+  page's by that page's save, and what it came to is sent to the others as
+  steps. Who is here, and where their cursors and selections are, is said
+  as it changes and every `HERE_EVERY_MS` (`/live/here`,
+  `topic.live.here`, passed on to readers of the topic alone, never kept):
+  their faces at the head, each in a colour of the palette by who they are
+  (`inkFor`), and their carets with a flag naming them and their selections
+  in the editor (`cursors` in `collab.ts`, mapped to the page's version
+  through the steps taken since). Events of `topic.live.*` are no change of
+  the topic (`topicOfEvent`), so nothing reads it again for them. Started
+  again, the daemon has no rooms: a page that sends to one is told to join
+  afresh, saves what it shows first (put together with what was saved), and
+  carries on; so does a page whose steps from the room no longer go onto
+  what it has. `together.mjs` checks it with two people.
+- **Comments on chosen words of an article**, as Google Docs has them
+  (`views/topicwords.tsx`, on what a library document's comments are made
+  of: `anchored.ts`, `views/anchored.tsx`, `write/selected.ts`). Comment
+  on the bar over words chosen, or Ctrl or Cmd, Alt and M, opens a card
+  beside them in the page's right margin (`views/topicmargin.tsx`), where
+  every comment has a card at its words' height inside the article that
+  scrolls, so that it follows its words as the page scrolls and as lines
+  above change; the later of two that would overlap stands under the
+  earlier, and one that would meet a box of the article's stands under it
+  (`stacked` in `anchored.ts`, with cases). Only the card being written in
+  has a box to answer in. Where the page has no room beside the text (a
+  phone, a narrow page) or its drawer lies over it, a card opens in the
+  drawer's Comments instead, and the editor leaves the margin to the page
+  (`pageMargin` of `Writer`); what
+  is said there is said on the topic's record (`POST
+  /api/records/<id>/comments` with `anchor`), so it is a reply in Comments
+  too, quoting its words (pressed, the page is brought to them, chosen) or
+  saying they are no longer there; an answer in its card is said in reply
+  to the first of it, and drawn under it there. The words are marked by the
+  editor while what was said on them stands open, and never written into
+  the text. Resolve (on the card, or in Comments) is said as a comment of
+  its own on the words with `resolved: true`, Reopen with `false`, the last
+  that says either being how they stand (`resolvedOf`, `resolvedChains`,
+  with cases): nothing said before is changed, and a resolved comment stays
+  in Comments. Only an article's words take comments, and only from whoever
+  may change the topic. `wordcomments.mjs` checks it.
+- **Words anywhere on the page take comments** (`views/pagewords.tsx`): its
+  References, a table, a diagram or a box drawn in the article, its info
+  box and series, its note at the top, its summary. Each such part says
+  what it is (`data-part`); words chosen in one have the same bar with
+  Comment alone, and Ctrl or Cmd, Alt and M. The comment is anchored as an
+  article's is, with the part it is in (`part` of `kernel::anchor`, with
+  cases), found again there as the page changes, and marked by the
+  browser's highlights (`CSS.highlights`, nothing of the page changed); a
+  press on a mark opens its card, which stands beside its words in the
+  margin as an article's does (`elsewhere`), in the drawer where there is
+  no room. The summary's editor tags its comments `summary`. A picture,
+  chosen or pressed, says it takes no comment. Only whoever may change the
+  topic may comment, as anywhere on it. `pagewords.mjs` checks it.
+- **The tools line stands over the reading column** (`useOverColumn` in
+  `views/topicheld.tsx`): its left and right edges are the column text's
+  and its buttons are in its middle, measured from the column's box as the
+  page's width, the Contents, how the page is read (`data-read-page`) or
+  the column itself change; a phone's width keeps it at the head's left.
+  `toolsline.mjs` checks it.
+- **Comment on the tools line** under an article's title (`EditingTools`
+  in `views/topicheld.tsx`), after a divider: with words chosen in the
+  article it runs `comment.add`, as the bar over them and Ctrl or Cmd, Alt
+  and M do; with nothing chosen it opens the drawer's Comments, its box
+  given the keyboard, to say something of the page as a whole.
+  `commenttool.mjs` checks it.
+- **A whole passage takes a comment.**
+  Words chosen over several blocks (paragraphs, a list, code) are an
+  anchor whose `quote` is the passage, a line for each block
+  (`kernel::anchor`, at most `MOST_PASSAGE` characters; `passageOf` and
+  `passageFound` in `anchors.ts`, with cases): found again by its lines in
+  order, under the same headings first, then by its first and last lines
+  where something between changed; marked over every block, its card
+  beside its first line (`rangeOf`). There is no Ask apart from Comment
+  (the owner's word, 2026-12-01): an agent named with `@` in a comment
+  answers under it as a named agent does. `passagecomment.mjs` checks it
+  with a stand-in tutor.
+- **A comment shows an agent working on its answer** (`ui/src/replying.ts`
+  with its cases, `replyingkept.ts`, `views/turnsunder.tsx`): under the
+  last comment of a conversation an agent was asked in, followed from
+  `agent.turn.queued`, `.started` and `.finished` as they come (a turn says
+  its conversation as it is queued or begun: a topic's chain or thread of
+  comments on words `topic:<topic>:<its first>`, a card's comments
+  `card:<card>`, a channel's thread `thread:<its first message>`; its end
+  says only which turn): waiting its turn; answering, with a turning mark
+  and how long so far (the page's own clock, which asks nothing); nothing
+  once it has answered; why it could not, with Try again, which says the
+  last thing a person said there again; and, at once, where everybody named
+  is an agent that is stopped or leaving, that nobody named will answer.
+  In a card in the margin, the drawer's Comments, a card's Comments and a
+  channel's thread. `turnsunder.mjs` checks it with stand-ins.
+- **Threads fold** (`ui/src/threadfold.ts` with its cases,
+  `views/threadfolded.tsx`): a thread of more than two comments, or with
+  one of about more than eight lines, starts folded to its first comment
+  and "N more", its newest and any naming whoever reads (`@` and their
+  handle) staying in sight where they stand; unfolded it has Fold under
+  it. A long comment starts cut to its first lines with Show more, but
+  where it names whoever reads. Drawn so in a card in the margin and in
+  a document's drawer (`ThreadCard`), and in a topic's Comments
+  for a chain begun on words (`replies.tsx`; other chains keep folding
+  past their third reply). What somebody turned from how it starts is
+  kept in this browser under their account (`threadfoldkept.ts`, at most
+  400), by the thread's record and first comment, so the margin and the
+  drawer fold together. The command `comment.fold` (no key of its own;
+  the palette, or one bound in Settings › Keys) turns the thread that has
+  the keyboard or the card being written in. A press on a fold does not
+  make its card the one written in. `threadfold.mjs` checks it.
+- **Naming somebody in a comment.** Every box a comment or a reply is
+  written in (a new comment on words, a card's answer, a library
+  document's, a record's in its drawer) is the composer's `TagBox`
+  (`AddComment` in `views/comments.tsx`): `@` offers who can be named,
+  arrows and Tab or Enter choose, Escape puts the list away before
+  anything else hears it, and the name is written as the composer writes
+  one, so the daemon tells them in their inbox as it does a mention
+  anywhere; in a topic's, every agent and `[[` for its pages. A comment's
+  words are drawn as a channel's message is (`Prose`): links, links to
+  pages, code, emphasis and names as mentions. Groups are not offered, as
+  the composer offers none. `commentnames.mjs` checks it.
+- **Visuals** (`views/topicvisual.tsx`, `visuals.ts`, `topics::visuals`,
+  `kernel::topics::visual`, the blueprint `std/visualise`). Visualise on the
+  bar over words of an article (it costs one agent turn, which its tip
+  says; nothing runs until it is pressed) asks one of the page's project's
+  agents (the agent in the role `tutor`, or one named) for a moving picture
+  of them: `POST /api/topics/<id>/visuals` keeps the visual with the page,
+  in its `visuals` (a model field its keeper alone writes), as being made,
+  its file named `visuals/<page>-<n>.html` in the project, and starts
+  `std/visualise` as whoever asked. The blueprint asks the agent in the
+  words of `std/prompts/visualise.md` for one page of HTML that stands
+  alone and plays like a short explainer, takes the page out of its answer,
+  writes it as the file (`fs.write`) and says how it came out
+  (`topic.visual`, an action, kept only while it is still being made): made,
+  with who made it and what it cost, or not and why. The drawer opens at
+  Visual: what is being made and by whom, then the visual in a frame of its
+  own (a project's page, sandboxed) that the drawer plays, pauses and
+  scrubs through by `postMessage` and that says where it is; a strip of
+  what it is of, who, when and the cost; Ask for changes, Make again, Put
+  in page (a line under the passage that draws it running), Full screen
+  and Remove (its file into the Trash); Made again by chooses another of
+  the project's agents for Make again and Ask for changes. While it is made it is watched
+  (`views/visualmaking.tsx`, `making.ts`): its agent's turn is of a conversation of the asking's own
+  (`visual:<page>:<visual>:<asked at>`), by which the client follows the turn's own events from its start (`watching.ts`, since its first
+  words may be said before the drawer is drawn)
+  (`agent.turn.queued`, `started` and `finished`, and `agent.output`, what its program printed as it
+  went, each but the last saying the conversation: for a packaged program each piece of text as it is written and each tool as it is reached for,
+  for a bare command its whole answer once it ends), and says the stage it is at (reading the passage,
+  planning what to show, drawing, checking it plays), the plan its agent begins with (`Plan:`, one to
+  three sentences, as `visualise.md` asks), a sketch of the page drawn with no script from what is
+  written so far, or a skeleton of the plan, how long it has taken and, once the turn ends, what it
+  cost (a turn's events say no cost before its end); Stop (`POST /api/topics/<id>/visuals/<v>/stop`,
+  `mw topic visualise <page> --stop <v>`) says it was stopped and by whom and stops the blueprint,
+  which ends the turn. Made while watched, it plays at once. What the turn prints says its conversation too
+  (`agent.output`'s `thread`), so a page that came to it after it began follows it from the next
+  thing it prints.
+- **Visuals picked as a page is written** (`topics::picked`, `kernel::topics::visual::Written`, `std/visualise`'s
+  `kind: pick`, `write/visualmarks.ts`). There is no blueprint that writes a page: an agent writes one with
+  `mw topic make` or by saving it, as anybody does. So the factory hears `topic.revised` said by an agent
+  (`follow_writers`, one page after another) and, where the page's project says its writer picks visuals
+  as it writes (on, three at most a page, unless it says otherwise), starts `std/visualise` to pick, as the
+  factory, keyed by the page. The setting (a project setting since card 688) is the one row
+  of the project's table `page-visuals` (`kernel::topics::visual::TABLE`, the model `page-visuals` whose
+  `fits` checks `on` and `most` from 0 to 10 at every door), beside its board, given as the board is made
+  and to a project from before as the daemon starts with what the journal kept of it
+  (`follow_boards`, `Topics::given_written`), mirrored in the project's `pages` settings file, and changed
+  as any row is: a cell of the table (beside the board so as to be no line of its own, and no table of the
+  board's Details either: `SETTINGS` in `ui/src/sits.ts`), the file, `GET`/`PUT
+  /api/projects/<p>/visuals` and `mw topic visuals <project> [on|off] [--most N]`, the drawer's Visual and
+  the palette's *Visuals picked as a page is written* (`views/visualsetting.tsx`, for the project in
+  front), each saying beneath it that asking for one at will is never limited; Search finds its row by
+  its name. `std/visualise` 4 reads the row (`rows.read`) as it picks, told how many the page has
+  (`have`). A page written again meanwhile adds none. The writer is asked, after its text (its turn queued behind the
+  one writing it), in `visualise/pick.md`, for as many passages as the page lacks of the most, two lines each
+  (`PASSAGE:` its words as the page says them, `SHOWS:` what it shows and why that helps); each named is
+  asked for through `topic.visualise` as Visualise asks for one, anchored to its words as the page reads
+  them (`read_as_shown`, `anchor_of`), under its heading (`placed`), with what it shows kept on the visual
+  (`shows`, in the strip, and in the words its agent is asked in, `visualise/shows.md`). A person asks the
+  same of a page by `mw topic visualise <page> --pick` (`POST /api/topics/<id>/visuals/pick`). A passage
+  with a visual made has a play mark after its words in the editor (words asked for with no place, as
+  `mw topic visualise <page> <words>` asks, are found where the page says them), which opens the drawer's Visual at it,
+  and is a stop of `] v`. Put in page stays the person's choice. A heading's or a diagram's menu asks
+  for a simulation of its section (a real-world scenario its ideas are dials
+  of) and, once one is made, See it in action opens it. Words chosen again,
+  or a section shown again, open what was made for them. `visualise.mjs`
+  checks it with the stand-in as the tutor; no real agent is ever run in a
+  check.
+- Whoever may only read has the article read, with link marks beside its
+  headings. `liveedit.mjs` checks it all.
+- **Drawn as read while it is written**, as Notion and Obsidian's live
+  preview do (`write/drawn.ts`): a table, a diagram (`mermaid`) and a box
+  are drawn in the editor as the page read draws them (the table by `Prose`,
+  links, marks, full width, Chart and its chart; the diagram by its
+  renderer; a box the article draws apart as a line saying where). Its text
+  shows only when asked for (card 696: a press that turned a table into its
+  text was a surprise): Edit as text at its top right (shown as it is
+  pointed at or chosen; always, under it, on a phone), Enter with it
+  chosen, or `block.text` (Ctrl, Shift and E) for the drawing the caret is
+  beside, puts the caret in its text (in a table, where the cell last
+  pressed is written), with Done over it. It is drawn again on Done,
+  Escape, the caret leaving it, or the editor losing the keyboard until it
+  comes back with the caret still in it; a diagram is drawn under its text
+  as it is typed. A press on a drawing chooses it whole (outlined by the
+  ring) and writes nothing; the arrows choose a drawing beside the caret the
+  same way and go on past it, so nothing opens by being arrived at; a letter
+  typed with one chosen is dropped, and Delete takes it away as it would a
+  picture. A caret put into a hidden text by anything else (undo, Vim)
+  chooses it whole, or shows its text where that change made or changed it
+  (the `/` menu's box, a paste). Words dragged over in a drawing stay chosen
+  and have Comment over them (`views/pagewords.tsx`). Its
+  text is only put out of sight by a decoration: nothing of the document
+  changes, so undo, writing with others, comments on words and saving go on
+  as they did, the text kept byte for byte. A project's page on a line of
+  its own, pictures and a page's links were drawn in the editor already;
+  footnotes are their marks and numbered notes there, and the References
+  are drawn after the article. `tablesdrawn.mjs` checks it.
 - History reads `GET /api/topics/<id>/revisions` (each with `who`, named as
   a record's history names people, and `through`, a blueprint's instance)
   again whenever the topic's `updated` changes. What it works out is plain
@@ -253,19 +545,94 @@ member views. Channels themselves are in `docs/working/channels.md`.
   which makes a new revision: no route of its own. Replies are
   a tree with a box under each (`tree`, `startsFolded`: chains longer than
   five fold after the third, never the one with the answer); the answer is
-  shown first on Talk while the topic stands answered.
+  shown first in Comments while the topic stands answered.
 - A page shows its path above its title (`crumbsOf`), an editable title for
   whoever may change it, and the pages directly under it with *+ New page*
   (`freshPages` in `ui/src/topicshown.ts`). It is re-read for events of itself,
   of pages above or under it, of pages moved to or away (`movedHereOrAway`),
   and where the read topics show other children (`underOf`). An inbox line of
-  a reply opens it on Talk at that reply (`showReply`).
-- A page's status is chosen at its head by whoever may change it
-  (`StatusPick` in `views/topicpage.tsx`, a `RowMenu` of `statusChoices`:
-  the four, Answered only by marking a reply, and Not tracked for none);
-  with none it shows Add status, and its replies offer no Mark as the
-  answer (`mayAnswer`). The panel says a status beside a line only where it
+  a reply opens it with its drawer at Comments at that reply (`showReply`).
+- A page's status is chosen in its drawer's Details by whoever may change
+  it (`StatusPick` in `views/topicdrawer.tsx`, a `RowMenu` of
+  `statusChoices`: the four, Answered only by marking a reply, and Not
+  tracked for none); with none it shows Add status there and nothing by
+  the title, and its replies offer no Mark as the answer (`mayAnswer`). The panel says a status beside a line only where it
   is answered, closed or standing (`statusSaid`).
+- **A page's icon** is its `icon` field, a model field of `topic`
+  (`typed::models::TOPIC`, set aside so it is no column of a view to begin
+  with; a table an earlier version made is given it as the model's is
+  read): an emoji, or the name of an icon of the client's set (Lucide's
+  names, `book-open`), which may say a colour of the theme's after a colon
+  (`book-open:blue`, `kernel::topics::ICON_COLOURS`, the board kinds'
+  colours, drawn as `.tag-<n>`), or nothing for the plain page's. An icon
+  of the set with no colour and the plain page's are drawn in the colour of
+  the text, monochrome (the owner, 2026-11-30); an emoji is as it is. The
+  picker offers the colours on its Icons tab. The daemon keeps
+  what it is given and knows no set; `kernel::topics::icon_said` (with
+  cases) is what `mw topic icon <topic> <emoji|name|none>` holds a word to,
+  and `pageIconOf` in `ui/src/pageicon.ts` reads the field the same way,
+  drawing anything else as the plain page's. It is changed as any field is
+  (`PATCH /api/records/<id>`, `record set <topic> icon=…`), a line of the
+  row's history (`changed its icon from nothing to 📘`) and no revision.
+  It is drawn by `PageIconDrawn`/`FieldIcon`/`TopicIcon`
+  (`views/pageicon.tsx`, a square of the size asked whatever it holds) in
+  the tree, on the tab, in the crumbs, before a link and in its card, in
+  Pages in it and Linked from, in `[[`, a search's hits and an inbox line;
+  and large above the title (`TopicHeadIcon`, `views/topicicon.tsx`): for
+  whoever may change it a button that opens `IconPicker` with `emoji`
+  (Emoji and Icons tabs, `ui/src/emoji.ts`, a box, Remove); with none, Add
+  icon in room kept above the title, shown where the head is pointed at
+  (always under a finger). In the tree a page's line is drawn as a line of
+  a project's tree is (`marked`, *A line's toggle and mark* in
+  `client-panels.md`): the box that folds it where it holds pages (a plus,
+  a minus while unfolded), its room where it holds none, then its icon,
+  then its title; the icon is never swapped for anything (the owner,
+  2026-11-30). For whoever may change the page the icon is a button of its
+  own (`TreeIcon`, `views/treeicon.tsx`, `Change the icon of <page>`) that
+  opens the same picker under it; the title still opens the page, the box
+  still folds it, and a carry begins only on the title. For anybody else
+  the icon is part of the title's button. Where its reader chose chevrons
+  (*Tree folds*, `folds` of their appearance, `client.md`), a page that
+  holds pages shows its icon in its fold's square instead
+  (`.page-fold-mark`), which turns into the chevron while its row is
+  pointed at or its arrow has the keys, as Notion's does, and a page that
+  holds none its icon where a line's mark is; under a finger the chevron
+  is always what is there. The tree's lines run to one square at every
+  depth either way (`joined.mjs`), and nothing moves. Checked by
+  `ui/scripts/pageicons.mjs`.
+- **A page's cover** is two model fields of `topic` (`typed::models::TOPIC`,
+  both set aside from views): `cover`, what is drawn, and `cover_position`,
+  a number from 0 to 100 for how far down the picture its band shows (the
+  middle where empty). Apart rather than one text because a library's path
+  may hold any letter, so nothing after it could be told from it; because
+  the position is held to its range as a number; and because moving the
+  band is its own line of history (`changed its cover position from 50 to
+  30`). `cover` is `attachment:<id>` (one of the topic's own attachments,
+  `ratt_…`, so read by whoever reads the topic), `library:<path>` (a
+  picture of its project's files from the top of the project, read as the
+  library is; refused on a workspace's page), `gradient:<name>` or
+  `colour:<name>` (`kernel::topics::cover`, with cases; the client's
+  `ui/src/pagecover.ts` reads it the same way and draws anything else as
+  no cover). Every door that writes a record asks the model
+  (`Model::fits`, `typed::models::values_refused` in `Records::add`,
+  `checked` and the rows laid in) and refuses anything else; `checked`
+  also asks that an attachment named is the topic's own
+  (`Records::attached_own`). Nothing in it is ever an address to fetch.
+  `mw topic cover <topic> <gallery>|--file F|--library P|none [--position
+  N]` (a file is attached first). Drawn on the page only, never in the
+  tree: `TopicCover` (`views/topiccover.tsx`, `pagecovers.css`) a band as
+  wide as the page, 240px (160px on a phone), `object-fit: cover` at the
+  kept position, the icon's row over its foot (`.is-covered`, which lets
+  the pointer through to the cover's buttons beside the icon); Change
+  cover, Reposition (drag, arrow keys; Save position, Cancel) and Remove
+  where it is pointed at (always under a finger, at its top on a phone,
+  out of the icon's way); Add cover (`AddCover`) beside Add icon, shown as
+  it is. `CoverPicker` has Gallery, Upload (file, paste or drop,
+  `POST /api/records/<id>/attachments` first) and Library (the pictures
+  under the project's `documents` tables' folders, `libraryPictures`). It
+  sits under the head that is held while the page is written (z-index 4),
+  and the Contents column under it. Checked by `ui/scripts/covers.mjs`,
+  the API suite's `topiccovers.rs` and the CLI's `topics.rs`.
 - New fields the panel lists are in `TopicLine` read in `lineOf`; new things
   its page shows are read in `wholeOf`. Checked by `ui/scripts/topics.mjs`,
   `wikis.mjs`, `wikidrag.mjs`, `topicpage.mjs`, `wikipage.mjs`, `cited.mjs`.
@@ -362,21 +729,61 @@ member views. Channels themselves are in `docs/working/channels.md`.
 - A told line opens a page of its own (`opensItsPage`;
   `{ kind: 'inbox', id }`, `views/inboxpage.tsx`), titled by its first words
   (`titleOf`, `lineTitle`) and headed by its first sentence (`sentenceOf`,
-  `firstSentence`): who told it (the bot), when (`toldWhen`), its words with
-  links, what it is about (`thingOf`, `showThing`, `recordSaid`), and Mark
+  `firstSentence`): who told it (the bot), when (`toldWhen`), its words,
+  what it is about (`thingOf`, `showThing`, `recordSaid`), and Mark
   unread/read and Put away (`offeredOf`). Re-read on events of the line
   (`isOf`). Address `/inbox/<id>` (owner only); not kept in Recents
   (`isThing`).
+- A told line about a card (its record read, `collection` `board`) is
+  headed by the card, its id and title opening it, and its state as a badge
+  from the line's `why` (`stateOf` in `ui/src/toldhead.ts`: `blocked`,
+  `left`, `review`, `failed`… as `deciding::told::Of` says them; a `left`
+  line sent back as often as it may be says how often). Its tab is the
+  card's title and state (`cardCalled`, over `cardTitles` in `inboxed.ts`,
+  which the page fills as it reads the card). Its words leave out the card
+  said first as what the line is of and the agent's echo of the card and
+  its word (`wordsShown`); where the line keeps whose words it hands on
+  (`agent`, below) the bot is said to tell what that agent said, and on a
+  line told before that was kept nothing is said (never the card's
+  assignee, who may be somebody else by then). Under its words, in place
+  of what it is about, the card's acts (`views/toldacts.tsx`): open it, its
+  column and whom it is given to (as its form offers them, made as chosen),
+  and a box that answers on it as its Comments do.
+- A told line's words are drawn as a channel's messages are (`Prose`, in
+  `views/toldwords.tsx`), at a document's reading width (`READING`, with
+  `<Appearance />` in its head). A part that asks something of a person is a
+  box of its own, heading kept (`asksIn`): a heading whose words say so
+  (`#` or a line all bold) and the list under it, or what is under it to the
+  next heading; or a line saying so that ends in a colon and the list after
+  it. Nothing else is read into the words. The box's lines say every line
+  short with no Markdown marks (`wordsOf` over `plainOf` in `prose.ts`).
+  Checked by `ui/scripts/toldreport.mjs`.
 - A told line's tooltip is beside the box (`placeBeside`, `data-tip-beside`),
   long text cut at a word (`tipOf`, `TIP_LETTERS`) with a note that the whole
   is on its page (`data-tip-more`).
-- Web addresses in a told line (only that kind) are links (`piecesOf` in
-  `ui/src/linked.ts`: `http://` and `https://` that `supportLink` would open,
-  trailing punctuation excluded), opened in a new tab (`noopener noreferrer`)
+- Web addresses in a told line (only that kind) are links in the box
+  (`piecesOf` in `ui/src/linked.ts`: `http://` and `https://` that
+  `supportLink` would open, trailing punctuation excluded) and on its page
+  (`Prose`), opened in a new tab (`noopener noreferrer`)
   with no prefetch (`x-dns-prefetch-control` in `ui/index.html`). Such a line
   is not a button: an empty press layer covers it (`inbox-press`) with links
   above; on touch, addresses repeat under the words (`inbox-links`).
-- Checked by `ui/scripts/inbox.mjs`, `told.mjs`; routes by `inbox.rs` (API
+- **The bell** (`views/bell.tsx` over `ui/src/bell.ts`, card 706) is another door to the same
+  box, at the top right of the window after Help (`client-panels.md`, *The foot and Help*), for
+  whoever reads an inbox. Its count is what waits unread (`waiting`), in the theme's text on its
+  ground, never the accent; with nothing waiting in the box, a dot says something waits in a
+  channel of another workspace. Pressed (or `notifications.show`, Alt, Shift and N) it drops a log
+  down under itself on the page's body (`placed`: right edge at the bell's, inside the window with
+  an 8 px gutter, as wide as the phone's screen less those), and opens nothing. The log lists the
+  box's lines as it gives them, the latest first (`listedOf`: an archived conversation left to the
+  inbox, at most `LISTED`), each who it is from and what happened (`happened`), when, and its
+  words; under its head a line per other workspace where something waits, which shows it. It takes
+  the keyboard as it opens: arrows, Home and End between lines (`stepTo`), Enter opens one, Escape
+  puts it away and gives the keyboard back; a press outside puts it away. A line pressed is opened
+  and read as the inbox's (`openLine`); Mark all read reads all; Open the inbox shows the box in
+  the side panel. It holds still while pointed at (`heldStill`), and reads the box once as it
+  drops down; nothing else is read for it.
+- Checked by `ui/scripts/inbox.mjs`, `told.mjs`, `bell.mjs`; routes by `inbox.rs` (API
   suite, with a key with fewer scopes); the keeper by `talk`'s suite.
 
 ## Conversations
@@ -435,10 +842,14 @@ member views. Channels themselves are in `docs/working/channels.md`.
   (`ui/src/direct.ts`, `views/direct.tsx`): every person with an account
   (`GET /people`, re-read on registration and on unfolding), the reader first
   as `you`, and the agents of the panel's workspace (its projects' via
-  `holdsProject`, and the factory's own). Never a bot.
+  `holdsProject`, and the factory's own); then the bots (`botsListed` over
+  `botLines` in `ui/src/bots.ts`): the factory's own first, then each bot of
+  a channel the workspace holds (`holdsChannel`), said with its channel. A
+  bot's line has no menu: it opens as the Members page's Bots tab opens it
+  (`openBot`).
 - It is a fold (`FACTORY_FOLDS.members`, `factory:members`), folded at first;
   the older stored `channels:members` is dropped. Its name opens the Members
-  page (`views/members.tsx`: People and Agents tabs), its arrow folds, as a
+  page (`views/members.tsx`: People, Agents and Bots tabs), its arrow folds, as a
   project's line does. Panel search finds by name
   and description (`memberItems`, `ofMembers`).
 - A member's line opens a menu (`RowMenu`), never an action directly:
@@ -457,7 +868,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   `Message…` asks for the first message and writes a conversation through the
   usual route. Unread is shown on the line (`waitsIn`) and on the folded
   Members line. Lines are `.member-line`, never `.grouped`. Checked by
-  `ui/scripts/members.mjs`, `folding.mjs`, `sought.mjs`.
+  `ui/scripts/members.mjs`, `bots.mjs`, `folding.mjs`, `sought.mjs`.
 
 ## Somebody named in a comment on a record
 
@@ -475,12 +886,23 @@ member views. Channels themselves are in `docs/working/channels.md`.
   `people::handle`, external agents by name (`Memory::outside`), each only
   where what they hold covers reading the record (`Collection::reading`:
   `board:read` or `records:read`, plus the table's `reads`); never the author
-  or a key's maker. Agents the factory starts get no line and no turn.
+  or a key's maker. Agents the factory starts get no line; named on a card
+  they are asked there (*An agent talked with on a card*, below).
+- A card's Members say what a person on it is told of what is said there
+  (`kernel::members::notify`): every comment, each told as a comment that
+  names them (`Comment::every`), or nothing, named or not
+  (`Comment::muted`); read by the keeper as it tells, from the card as it
+  is then (`studio::named::notified`).
 - Shown and skipped through `Inbox::records_with` (`commented::OnRecords`):
   current read requirements from the tables held in memory
   (`named::Declared`), so a line of a table made private since, or of an
   unowned record, is not listed or counted; words read from the history as the
   reader may read the record (`on_record`). The line stores no words.
+- A reply names whom it answers: `OnRecord::replied` (who said the comment it
+  answers, as the history has them) and `parent`, read from the history in
+  `studio::named`; the client says `on <record>, in reply to <who>`
+  (`whereOf`) and opens at the reply itself, its thread unfolded (`folded` in
+  `ui/src/threads.ts`). Checked by the API suite's `replied.rs`.
 - Client: it opens the record at the comment (`opensRecord` in
   `ui/src/inbox.ts`): a card in the Tools panel beside a channel the reader is
   in (`showCard` with `at`, `contextAt`) or on its board; a row in its form
@@ -510,6 +932,101 @@ member views. Channels themselves are in `docs/working/channels.md`.
   (`mentioned.css`) and is a `Who`: pointed at or focused it shows their
   card, and its name says who it is (`whoIs`); pressed it shows them only
   beside a channel (`still` elsewhere). A name of nobody stays plain.
+
+## An agent talked with on a card
+
+- A comment on a card naming an agent the factory starts gives it a turn on
+  the card (`agents::carded`, called by the agents' listener beside
+  `topical`, from the same cursor): `kind: message`, no channel,
+  conversation `card:<card>`, answering `<card>#<the comment's number>`,
+  labelled `card`. Its answer is said on the card in that comment's thread
+  once: under the comment, or where it is a reply under the comment its thread
+  begins with (`Agents::thread_of`), so a thread stays flat,
+  even after a stop (`say_on_card`, `unless_said`), as the agent, by
+  `Records::answer` (the daemon on the asker's leave, as in a topic); what
+  its program said it was refused is added to it (`Refused as it
+  worked: …`). An error, no answer or an answer that cannot be said is said
+  there by the factory (`… could not answer`, `… gave no answer.`), counted
+  as `agent.card.answer`. A turn already queued for that comment is never
+  queued again (`has_turn_for`), so a comment heard again after a stop is
+  answered once (the simulation in the API suite's `talkedon.rs`, stopped
+  at every comment, history line and turn event).
+- **Who is asked** is `kernel::talked::talk`, a function of the card's
+  comments in order (its history, and what the keeper has not come to yet,
+  read from the journal: `Agents::comments`), with cases in the kernel
+  suite's `talked.rs`. Which comments those are is the asking comment's
+  conversation (`kernel::talked::heard`, over `Placed` and `tops`): the card's
+  own (`card`: every comment but those of a thread a person replied in, from
+  that reply on, so an agent's answers under a comment are the card's until
+  then), or for a reply in such a thread the card's as far as the thread's
+  first comment and then the thread. So whoever followed the card as a thread
+  began follows it there, and naming, stopping, handing on and the ring rule
+  below hold for that thread alone; the card's following
+  (`GET .../talking`) is its own conversation's. A person's (a user's or a key's) comment naming
+  agents asks them and hands them the conversation; naming none, it asks
+  whoever follows, where the board says agents follow (`follows` of its
+  `std/cards`, `on` by default) and the card is not in its finished column
+  (`done` of the same); naming agents with only a word of stopping
+  (`kernel::talked::STOPS`: `@helper stop`) asks nobody and those follow no
+  more. An agent's comment naming others hands them the conversation and
+  asks each not asked or heard from since the last person's comment, so
+  between two people's comments each agent is asked at most once by agents
+  and a ring stops; naming nobody it asks nobody. What the factory, its bot
+  or a behaviour's step says (`through`, as `record.ask` does) asks nobody.
+  Nothing is kept for following: it is read from the comments each time
+  (`GET /api/board/items/{id}/talking`, `mw board talking`). What the
+  card's own Members say of an agent is over the board's (`talk_as`,
+  `kernel::members::following`): one set to follow, or a watcher there,
+  follows from the first comment, answers what people say without being
+  named, and is not handed off by another named; one set not to, or one
+  that answers when asked, answers only when named. Words of stopping
+  stop any agent all the same: one its Members set to follow is set there
+  not to (`Agents::stopped_on`), as whoever said them where they may
+  change the card, else as the factory, and its history says so; so a
+  person can always stop an agent by words (`board.md`, *A card's
+  members*). A reply in a thread is a comment for following, telling and
+  spending as any other.
+- **A worker asking its card's lead.** What a behaviour's step says on a
+  card for an agent (`record.ask` with `asker` an agent) naming agents to
+  ask (`naming`, kept on the comment, `studio::records::NAMING`) is
+  `Speaker::Asking`: it asks each it names but itself however lately they
+  were asked or heard from (it clears who was, as a person's comment
+  does), and hands them the conversation as an agent's does; only the
+  names it keeps ask, not other `@` in its words. The lead it names is
+  asked on the leave of whoever the step runs as (the comment's source
+  actor: whoever applied the fleet), not the worker's, since the fleet
+  gave it the work. Who the lead is, `record.lead` (`agents::lead`).
+- **Who may.** Whoever may comment on the card names; an agent is asked only
+  where it may read the card (`Collection::may_read`, so a board kept
+  private needs its `reads` given to the agent), and only by whoever holds
+  every scope it holds, its groups' included (`Agents::not_asked`, the same
+  rule as `external::may_give`): otherwise the factory says on the card
+  `<agent> was not asked: …` once, and nothing is queued. An agent acts on
+  the card with its own credential, as itself (the history line is its own),
+  never with the asker's; the factory's `assistant`, of no project, holds
+  `AGENT_SCOPES` by default, which reads and changes any open board's
+  cards.
+- **What it is shown** is the words `std/prompts/card.md` (a project's own
+  `prompts/card.md` first), with `card/acts.md` where it holds
+  `board:write` (the commands: `board move`, `board set` with the review
+  policy, `board give`, `board add` split off, naming another agent, `board
+  diff --whole`) or `card/reads.md` where it does not (it is told to say it
+  may not), and `card/follows.md` or `card/once.md`. The blanks are filled by
+  `blocks::parts::filled`, so an unknown blank in a project's own words is
+  refused there and nothing is asked. A branch's work is
+  `places::worked` (`lane/<card>` against `HEAD`: commits, `diff --stat`,
+  the patch on asking through `GET /api/board/items/{id}/diff`).
+- **While it answers**, what it says on the card itself is a comment like
+  any; an ask it makes (`POST /api/asked`, no channel said) is placed on
+  the card its turn is on (`Agents::card_in_hand`) and told back there by
+  the factory, naming it, once (`Asks::told_on_card`).
+- Client: the card's Comments box offers every agent (`among: 'card'`,
+  `topical`), those the factory starts said to answer when named; under the
+  box `CardTalk` (`views/cardtalk.tsx`, `ui/src/cardtalk.ts`) draws the
+  typing line of agents whose turn is `card:<card>` and who follows, with
+  *Stop <agent>*, which says `@<agent> stop` on the card. The Agents tab says
+  such a turn is `answering on <card>` (`heldIn`'s `talks`). Checked by
+  `ui/scripts/cardtalk.mjs`.
 
 ## Somebody who follows a page
 
@@ -575,7 +1092,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   agent follows nothing. Routes: `GET`/`POST /api/following`, and
   `POST /api/topics/<page>/follow`, which goes through the same
   (`api::routes::follows::followed`). `mw follow|unfollow|following`.
-- **What changed** in anything but a page is heard by `api::followers::tell`
+- **What changed** in anything but a page is heard by `talk::followers::tell`
   from every journal (`record.created|updated|removed|commented`,
   `channel.message`, `project.renamed|placed`; which things each is of is
   `kernel::following::thing_change`, how a row is called by its table's
@@ -583,7 +1100,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   memory as rows are written) costs no reading. One that is followed is
   told in one write that also keeps where the listener has heard to
   (`following` / `heard` in the factory's kv): told once whatever stops.
-  Who may: `followers::may`, the journal's one question with the event's
+  Who may: `api::followers::may`, the journal's one question with the event's
   `takes` and `Engine::may_hear` of its topic, as the follower holds things
   in the write, and `reads_thing`; nobody of their own doing (a key's maker).
 - **At once**, anything but a page: one `following` line a thing (`about`
@@ -593,7 +1110,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   was last read (a read or put-away line's rows go as the next change comes).
 - **Digests.** Hourly or daily, a change waits as a `follow_changes` row with
   no `line` (a page's from the history keeper, `followed::tell_in`, guarded
-  by `told`; anything else's from the listener). `api::followers::digests`
+  by `told`; anything else's from the listener). `talk::followers::digests`
   asks what waits (`Channels::waiting`), works out when each is due
   (`kernel::following::due`: the next whole hour after the first change, or
   the next `at` in the follower's zone from `people::Clocked::zone_of`,
@@ -622,6 +1139,15 @@ member views. Channels themselves are in `docs/working/channels.md`.
   regardless; only opening the subject is checked, by existing routes
   (`showThing` in `ui/src/views/inboxpage.tsx`). Nothing may read a card,
   record or channel in order to tell of it as somebody else.
+- Whose words it hands on, where they are an agent's (`agent` of
+  `inbox.tell`), is kept with the line (`Line::agent`, the `inbox` table's
+  fourth step) and raised with it: `std/told` 8 hands on `agent` of
+  `tells.whom`, which is `agent` of a `card.left` (described in
+  `behaviours::events`; `std/working` 21 (18 to 20 kept) says it where why is its agent's
+  words, not where there was nobody or it is an external agent's) or who
+  asked. A line told before says nobody's. Checked by `waited.rs` (a card
+  given to another agent after it was left blocked) and `talk`'s
+  `telling.rs`.
 - Whom: whoever applied the instance (`applier`; a key is its maker), an
   actor, or a handle, resolved in the telling write (`Channels::names_with`,
   `Inbox::held` over `holds_with`). A word naming nobody, or a bot, refuses
@@ -667,6 +1193,9 @@ member views. Channels themselves are in `docs/working/channels.md`.
   (`Channels::whom`, `people::handle` or agent name). The speaker is the bot or
   the agent, never whoever applied the fleet, who is told where named. The step
   records its asking (`once`) and posts once even after a stop.
+  The card's lead is named first where its stage names one (`naming` of
+  `card.asked`, which `std/told` 7 hands to `record.ask`), which asks it
+  there (*A worker asking its card's lead*, above).
 - No told line is emitted for it: being named is the telling, limited to
   whoever may read the card. Asked of nobody, it says so (`otherwise`,
   `unasked`) and where the fleet reports (`untold`).

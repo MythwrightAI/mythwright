@@ -88,3 +88,72 @@ pub async fn list(args: &Args) -> ExitCode {
     println!("{}", table(&rows));
     ExitCode::SUCCESS
 }
+
+/// `profile reset NAME`: that profile started over (`api::startover`),
+/// asked twice: its name, then yes. Asked of no daemon: the factory the
+/// command line would talk to is never the one started over.
+pub async fn reset(args: &Args) -> ExitCode {
+    let fail = |message: &str| {
+        eprintln!("error: {message}");
+        ExitCode::FAILURE
+    };
+    let Some(name) = args.word(2).map(str::to_string) else {
+        return fail(&format!("say which profile to start over: `{} profile reset <name>`", brand::CLI));
+    };
+    // The factory this command line talks to, where it is one of this device's; and how it is said.
+    let asking = crate::serve::place(args).ok().map(|(_, data)| data);
+    let json = args.has("json");
+    if args.heed().check().is_err() {
+        return ExitCode::from(2);
+    }
+    if let Err(err) = api::profile::check_name(&name) {
+        return fail(&err.message);
+    }
+    // Where it keeps its data: as the factories on this device say, else where a factory of that name would.
+    let listed = Registry::of_this_user().named(&name).unwrap_or_default();
+    let data = match listed.as_slice() {
+        [] => crate::client::data_dir_of(&name),
+        [one] => one.data.clone(),
+        _ => {
+            return fail(&format!(
+                "more than one factory on this device is called `{name}`: nothing was done"
+            ));
+        }
+    };
+    let usual = crate::client::data_dir();
+    let stamped = api::profile::Stamp::read(&data).ok().flatten().map(|stamp| stamp.profile);
+    if let Some(why) = api::startover::refused(&name, &data, &usual, asking.as_deref(), stamped.as_deref()) {
+        return fail(&why);
+    }
+    eprintln!(
+        "Starting `{name}` over stops it where it is running and puts its data folder, {}, aside, dated, \
+         beside where it is. Its next start is a first start.",
+        data.display()
+    );
+    match crate::work::ask(&format!("Type `{name}` to go on"), false) {
+        Ok(said) if said.trim() == name => {}
+        Ok(_) => return fail("that is not its name: nothing was done"),
+        Err(why) => return fail(&why),
+    }
+    match crate::work::ask("Its accounts, projects and channels go with it. Sure? (yes)", false) {
+        Ok(said) if said.trim().eq_ignore_ascii_case("yes") => {}
+        Ok(_) => return fail("not yes: nothing was done"),
+        Err(why) => return fail(&why),
+    }
+    let now = crate::client::now_ms();
+    match api::startover::start_over(&name, &data, &usual, asking.as_deref(), now).await {
+        Ok(aside) => {
+            if json {
+                println!("{}", json!({ "profile": name, "data": data, "aside": aside }));
+            } else {
+                println!(
+                    "`{name}` is started over: its data is at {} now, and `{} up --profile {name}` starts it new",
+                    aside.display(),
+                    brand::CLI
+                );
+            }
+            ExitCode::SUCCESS
+        }
+        Err(err) => fail(&err.message),
+    }
+}

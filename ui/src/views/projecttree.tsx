@@ -8,27 +8,32 @@ import type { ComponentChildren } from 'preact';
 import { useContext } from 'preact/hooks';
 import type { Collection, Entry, Project } from '../api.ts';
 import { openedByName, outlineFold, projectFold } from '../folds.ts';
-import { GIT_GLYPH } from '../gitpage.ts';
+import { FILE, FILES_FOLDER, NOTHING_INSIDE, OUTLINE_FOLDER, PROJECT, tableOfThing, thingFold, thingLine } from '../linemarks.ts';
 import { keysOf, laidOut, usualOf } from '../outline.ts';
 import type { Laid } from '../outline.ts';
 import { outlineOf, thingShown } from '../outlined.ts';
 import { drawnFirst, filesBounded, holds, moreSaid, ofProject, shows } from '../panelsought.ts';
-import { active, collections, listedOf, lookAt, openTab, tabKey, trees, turn, turned, turnedTo } from '../store.ts';
+import { collections, listedOf, lookAt, trees, turned, turnedTo } from '../store.ts';
 import { treeCalled, underOf } from '../related.ts';
 import { RelatedTree } from './relatedtree.tsx';
 import type { Tab } from '../store.ts';
 import { tableCalled } from '../called.ts';
 import { titled } from '../table.ts';
-import { NotTrusted, Twist } from '../ui.tsx';
-import { classes, parentOf } from '../util.ts';
-import { names } from '../inplace.ts';
+import { NotTrusted } from '../ui.tsx';
+import { parentOf } from '../util.ts';
 import { More } from './grouped.tsx';
-import { Fold, NavItem } from './navtree.tsx';
+import { droppedInLibrary } from './bringing.tsx';
+import { Line } from './navtree.tsx';
+import { ThingRows } from './thingrows.tsx';
+import { Inside } from './inside.tsx';
+import { hiddenNow } from '../arrangedkept.ts';
 import { drawMore, filesMost, Sought, typedIn } from './panelseek.tsx';
 import { makeLines, mayMake } from './repomade.tsx';
 import { projectMenu } from './spaces.tsx';
-import { folderLines, listingOf, mayArrange, thingLines } from './outline.tsx';
+import { folderLines, hideLine, listingOf, mayArrange, thingLines } from './outline.tsx';
 import { useCarried } from './outlinedrag.tsx';
+import { asOpened } from '../tab.ts';
+import { refreshCollections, tablesUnread } from '../tablesread.ts';
 
 /**
  * A project in the sidebar: its name, which opens its own page, and under
@@ -47,47 +52,55 @@ export function ProjectTree({ project, more }: { project: Project; more?: Compon
   const carried = useCarried(project);
   // What was typed in the box holds it open where something under it was found, whatever its fold was left as.
   const hold = holds(found, ofProject.project(id));
-  // It starts folded, as everything of the panel does: what is kept is that it was unfolded.
-  const open = hold || turned.value.has(projectFold(id));
   const home: Tab = { kind: 'project', id };
   // What it lists today, in the order it always did, and those laid out as its outline says.
   const listing = listingOf(project);
-  const laid = laidOut(keysOf(listing), outlineOf(id));
-  // Whether anything is listed under it: one added alone, in a folder of the factory's making, has nothing yet, and no arrow that would unfold nothing.
-  const any = laid.length > 0;
+  // Less what its reader hid from it, which is theirs alone (`arranged.ts`).
+  const hidden = hiddenNow(id);
+  const laid = laidOut(keysOf(listing).filter((thing) => !hidden.has(thing)), outlineOf(id));
+  // Whether its tables could not be read (`tablesread.ts`): said under it, with a way to ask again, until they are.
+  const unread = id in tablesUnread.value;
+  // Whether anything is listed under it: one added alone, in a folder of the factory's making, has nothing yet, and says so unfolded.
+  const any = laid.length > 0 || unread;
   // Its name opens its page and unfolds it, so that what it has is in view under it: the row stays where it is and
-  // what it has comes below it. Its arrow is what folds it again.
+  // what it has comes below it. Its toggle is what folds it again. One with nothing under it is only opened.
   const opened = () => {
     const next = any ? openedByName(turned.value, projectFold(id), hold) : null;
     if (next) turnedTo(next);
-    openTab(home);
   };
   return (
-    <div data-project={id}>
-      <div class={classes('nav-row', active.value === tabKey(home) && 'current')} onContextMenu={projectMenu(project)}>
-        {any ? (
-          <button class="nav-twist" aria-label={open ? `Fold ${name}` : `Unfold ${name}`} aria-expanded={open} aria-disabled={hold || undefined} onClick={() => !hold && turn(projectFold(id))}>
-            <Twist open={open} />
-          </button>
-        ) : (
-          <span class="nav-twist" />
-        )}
-        <button class="nav-item" aria-current={active.value === tabKey(home)} data-names={names(home)} onClick={() => opened()}>
-          <span class="truncate" style="font-weight:600;color:var(--text)">
-            {name}
-          </span>
-          <NotTrusted project={id} brief />
-        </button>
-        {more}
-      </div>
-      {open && any && (
-        <div class="tree" {...carried}>
-          {/* Nothing here is gathered under a word for what the project is: one may be a shop's code or the research
-              for a book, and its board is of its work whichever it is. */}
-          <Laids project={project} laid={laid} />
-        </div>
-      )}
-    </div>
+    <Line
+      own={{ 'data-project': id }}
+      at={projectFold(id)}
+      mark={PROJECT.mark}
+      label={name}
+      strong
+      tab={home}
+      onName={opened}
+      held={hold}
+      empty={!any && !found}
+      after={<NotTrusted project={id} brief />}
+      more={more}
+      onContextMenu={projectMenu(project)}
+      under={carried}
+    >
+      {/* Nothing here is gathered under a word for what the project is: one may be a shop's code or the research
+          for a book, and its board is of its work whichever it is. */}
+      <Laids project={project} laid={laid} />
+      {unread && <TablesUnread project={id} />}
+    </Line>
+  );
+}
+
+/** Said under a project whose tables could not be read: what it lists may lack them, and they can be asked for again. */
+function TablesUnread({ project }: { project: string }) {
+  return (
+    <span class="nav-note inside tables-unread" role="status" data-tables-unread={project}>
+      Its tables could not be read.{' '}
+      <button type="button" class="link" onClick={() => void refreshCollections(project)}>
+        Try again
+      </button>
+    </span>
   );
 }
 
@@ -101,15 +114,16 @@ function Laids({ project, laid }: { project: Project; laid: Laid[] }) {
         'folder' in one ? (
           shows(found, ofProject.folder(id, one.folder)) && (
             <div key={`folder:${one.folder}`} data-outline={one.folder} data-place={one.folder}>
-              <Fold
+              <Line
                 at={outlineFold(id, one.folder)}
+                mark={OUTLINE_FOLDER.mark}
                 label={one.name}
                 held={holds(found, ofProject.folder(id, one.folder))}
+                empty={one.items.length === 0 && !found}
                 more={mayArrange() && <More label={`${one.name}: more`} items={() => folderLines(project, { id: one.folder, name: one.name })} />}
               >
                 <Laids project={project} laid={one.items} />
-                {one.items.length === 0 && !found && <span class="nav-note">Nothing here yet</span>}
-              </Fold>
+              </Line>
             </div>
           )
         ) : (
@@ -122,28 +136,16 @@ function Laids({ project, laid }: { project: Project; laid: Laid[] }) {
 
 /** One thing of a project, by its key, drawn as it always was, with what can be done with it at its line's end for whoever may arrange the project. */
 function Thing({ project, thing }: { project: Project; thing: string }) {
-  // The line of a tree of tables has its menu in its own row, over what it unfolds.
-  const tree = treeAt(project, thing);
-  if (tree) {
-    const more = mayArrange() && <More label={`${thingCalled(project, thing)}: more`} items={() => thingLines(project, thing)} />;
-    return <Tree project={project} thing={thing} tree={tree} more={more} />;
-  }
-  const line = <Line project={project} thing={thing} />;
-  // The Repo folds, and its menu is its own line's (`more`).
-  if (thing === 'repo' || !mayArrange()) return line;
-  return <Lined project={project} thing={thing} line={line} />;
-}
-
-/** A thing's line with its menu after it: only where the line is drawn. */
-function Lined({ project, thing, line }: { project: Project; thing: string; line: ComponentChildren }) {
   const found = useContext(Sought);
   if (!shows(found, ofProject.thing(project.id, thing))) return null;
-  return (
-    <div class="nav-line" data-place={thing}>
-      {line}
-      <More label={`${thingCalled(project, thing)}: more`} items={() => thingLines(project, thing)} />
-    </div>
-  );
+  // The line of a tree of tables has its menu in its own row, over what it unfolds.
+  const tree = treeAt(project, thing);
+  // Hiding it from the tree is anybody's own, and so its menu is anybody's.
+  const more = <More label={`${thingCalled(project, thing)}: more`} items={() => [...thingLines(project, thing), hideLine(project, thing, mayArrange())]} />;
+  if (tree) return <Tree project={project} thing={thing} tree={tree} more={more} />;
+  // The Repo's menu is its own, with what can be made in it.
+  if (thing === 'repo') return <Repo project={project} />;
+  return <ThingLine project={project} thing={thing} more={more} />;
 }
 
 /** The table at the top of a tree of tables (`related.ts`) that the thing `thing` is the line of, where it is one. */
@@ -181,28 +183,54 @@ function tableOf(project: string, name: string): string {
   return table ? tableCalled(table) : titled(name);
 }
 
-function Line({ project, thing }: { project: Project; thing: string }) {
-  const found = useContext(Sought);
-  const { id } = project;
-  const shown = shows(found, ofProject.thing(id, thing));
+/** The page a thing of a project opens, by its key: none for one that is not a page here. */
+function pageOf(id: string, thing: string): Tab | null {
   const [kind, called] = [thing.slice(0, thing.indexOf(':')), thing.slice(thing.indexOf(':') + 1)];
-  if (thing === 'board') return shown ? <NavItem tab={{ kind: 'board', project: id }} glyph="▦" label={said(id, thing)} /> : null;
+  if (thing === 'board') return { kind: 'board', project: id };
   // Whatever else a blueprint keeps for it as a table. One that says it sits beside another is not listed: it is reached from that one's page (`sits.ts`).
-  if (kind === 'table') return shown ? <NavItem tab={{ kind: 'table', project: id, name: called }} glyph="▥" label={tableOf(id, called)} /> : null;
+  if (kind === 'table') return { kind: 'table', project: id, name: called };
   // What is written about it, where a blueprint has made its documents a library.
-  if (kind === 'library') return shown ? <NavItem tab={{ kind: 'library', project: id, name: called }} glyph="❏" label={said(id, thing)} /> : null;
+  if (kind === 'library') return { kind: 'library', project: id, name: called };
   // Pages to try an idea with, where a blueprint has made a folder of them its mockups.
-  if (kind === 'mockups') return shown ? <NavItem tab={{ kind: 'mockups', project: id, name: called }} glyph="◰" label={said(id, thing)} /> : null;
+  if (kind === 'mockups') return { kind: 'mockups', project: id, name: called };
+  // Its design library, where it has one: tokens and components drawn in each variant, light and dark.
+  if (thing === 'design') return { kind: 'design', project: id };
   // Its environments, where it says any: one it has none of is made from its own page.
-  if (thing === 'environments') return shown ? <NavItem tab={{ kind: 'environments', project: id }} glyph="◇" label={said(id, thing)} /> : null;
+  if (thing === 'environments') return { kind: 'environments', project: id };
   // Its pipelines, where it has any of its own: one with none is offered them from its own page's gear.
-  if (thing === 'pipelines') return shown ? <NavItem tab={{ kind: 'pipelines', project: id }} glyph="▶" label={said(id, thing)} /> : null;
+  if (thing === 'pipelines') return { kind: 'pipelines', project: id };
   // What runs in it: each blueprint, its settings and its runs (`blueprints.tsx`).
-  if (thing === 'blueprints') return shown ? <NavItem tab={{ kind: 'blueprints', project: id }} glyph="◈" label={said(id, thing)} /> : null;
+  if (thing === 'blueprints') return { kind: 'blueprints', project: id };
   // Its repository, where its folder is a git repository of its own: what git says of it and what the packages installed show of it.
-  if (thing === 'git') return shown ? <NavItem tab={{ kind: 'git', project: id }} glyph={GIT_GLYPH} label={said(id, thing)} /> : null;
-  if (thing === 'repo') return shown ? <Repo project={project} /> : null;
+  if (thing === 'git') return { kind: 'git', project: id };
   return null;
+}
+
+/**
+ * A thing's line: its toggle, its mark, its name, which opens its page,
+ * and its menu. A board, a table, a library and mockups unfold into their
+ * first rows, read as they are unfolded; Environments, Blueprints and Git
+ * into the project's environments, what it runs and its branches, read
+ * the same (`inside.tsx`); anything else is a page and nothing more, and
+ * unfolded says that nothing is inside.
+ */
+function ThingLine({ project, thing, more }: { project: Project; thing: string; more?: ComponentChildren }) {
+  const { id } = project;
+  const found = useContext(Sought);
+  const tab = pageOf(id, thing);
+  if (!tab) return null;
+  const lined = thingLine(thing);
+  const table = tableOfThing(thing);
+  const label = tab.kind === 'table' ? tableOf(id, tab.name) : said(id, thing);
+  // Files dropped on a library's line go in its own folder.
+  const onFiles = tab.kind === 'library' ? (files: File[]) => void droppedInLibrary(id, tab.name, files) : undefined;
+  return (
+    <Line at={thingFold(id, thing)} place={thing} mark={lined.mark} label={label} tab={tab} more={more} onFiles={onFiles} empty={lined.under === 'nothing'}>
+      {/* While something is typed the panel draws what its box found, which no row of these is among. */}
+      {table && !found && <ThingRows project={id} name={table} page={tab} />}
+      {lined.under === 'held' && !found && <Inside project={id} thing={thing} page={tab} />}
+    </Line>
+  );
 }
 
 /**
@@ -221,25 +249,31 @@ function Repo({ project }: { project: Project }) {
   const making = mayMake().length > 0;
   const bounded = filesBounded(id, trees.value[id] ?? [], found, filesMost(id, text), drawnFirst);
   return (
-    <Fold
-      at={`${key}:repo`}
+    <Line
+      at={thingFold(id, 'repo')}
       place="repo"
+      mark={thingLine('repo').mark}
       label={said(id, 'repo')}
       tab={{ kind: 'repo', project: id }}
       called={`${name} repo`}
       held={holds(found, ofProject.files(id))}
       onOpen={() => lookAt(id)}
-      more={(making || mayArrange()) && <More label={`More for ${name} repo`} items={() => [...makeLines(id, '', `${key}:repo`), ...thingLines(project, 'repo').map((line, at) => (at === 0 && making ? { ...line, apart: true } : line))]} />}
+      more={
+        <More
+          label={`More for ${name} repo`}
+          items={() => [
+            ...makeLines(id, '', `${key}:repo`),
+            ...[...thingLines(project, 'repo'), hideLine(project, 'repo', making || mayArrange())].map((line, at) => (at === 0 && making ? { ...line, apart: true } : line)),
+          ]}
+        />
+      }
     >
       <Entries project={id} entries={trees.value[id] ?? []} under="" kept={bounded?.kept ?? null} />
       {/* A search that finds a great many files draws so many of them, and says how many more there are. */}
       {bounded && bounded.more > 0 && (
-        <button class="nav-item nav-more" onClick={() => drawMore(id, text)}>
-          <span class="glyph">…</span>
-          <span class="truncate">{moreSaid(bounded.more)}</span>
-        </button>
+        <Line mark={{ glyph: '…' }} label={moreSaid(bounded.more)} press={() => drawMore(id, text)} named={{ class: 'nav-item nav-more' }} />
       )}
-    </Fold>
+    </Line>
   );
 }
 
@@ -254,25 +288,21 @@ function Entries({ project, entries, under, kept }: { project: string; entries: 
     <>
       {here.map((entry) =>
         entry.dir ? (
-          <Fold
+          <Line
             key={entry.path}
             at={`project:${project}:folder:${entry.path}`}
+            mark={FILES_FOLDER.mark}
             label={entry.name}
             held={holds(found, ofProject.entry(project, entry.path))}
             more={making && <More label={`More for ${entry.name}`} items={() => makeLines(project, entry.path, `project:${project}:folder:${entry.path}`)} />}
           >
             <Entries project={project} entries={entries} under={entry.path} kept={kept} />
-          </Fold>
+          </Line>
         ) : (
-          <NavItem
-            key={entry.path}
-            tab={{ kind: 'file', project, path: entry.path }}
-            glyph="·"
-            label={entry.name}
-          />
+          <Line key={entry.path} mark={FILE.mark} tab={asOpened({ kind: 'file', project, path: entry.path })} label={entry.name} />
         ),
       )}
-      {here.length === 0 && !found && <span class="nav-note">Nothing here yet</span>}
+      {here.length === 0 && !found && <span class="nav-note inside">{NOTHING_INSIDE}</span>}
     </>
   );
 }

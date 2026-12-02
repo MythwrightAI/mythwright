@@ -11,6 +11,7 @@ import { byKind, forget, forgetProject, goesSaid, keepTrash, keptSaid, movedSaid
 import { Empty, Modal, useEvents } from '../ui.tsx';
 import { ago } from '../util.ts';
 import { useKept } from './returned.tsx';
+import { scrollToPart, usePartAsked } from '../pageparts.ts';
 
 /** What every page that deletes says once the daemon has answered: moved to the Trash, with Undo, or deleted at once. */
 export function saidDeleted(answer: { trash?: string | null; kept?: number | null; with?: number } | undefined, called: string): void {
@@ -26,6 +27,8 @@ export function saidDeleted(answer: { trash?: string | null; kept?: number | nul
 const projectName = (id: string) => projects.value.find((project) => project.id === id)?.name ?? id;
 
 export function TrashView() {
+  // A kind asked for from the side panel (`pageparts.ts`): its part scrolled into view.
+  usePartAsked('trash', (part) => scrollToPart(document.querySelector('.view'), part));
   // As it was last read, while it is read again.
   const [all, setAll] = useKept<Trashed[] | null>('trash.all', null);
   const [days, setDays] = useState<number | null>(30);
@@ -73,7 +76,7 @@ export function TrashView() {
         )}
         {all &&
           byKind(all).map((group) => (
-            <div key={group.kind} class="panel trash-kind" data-kind={group.kind}>
+            <div key={group.kind} class="panel trash-kind" data-kind={group.kind} data-part={group.kind}>
               <div class="panel-head">
                 <h2 class="grow">{group.heading}</h2>
                 <span class="muted">{group.things.length}</span>

@@ -7,6 +7,9 @@
 // is the part of that with no page in it: which columns there are and in
 // what order, which layouts a table can be given, and the order of rows.
 
+import { fromOnly, sortsOf } from './viewfilter.ts';
+import type { Condition } from './viewfilter.ts';
+
 /** A field as its collection declares it. */
 export interface Field {
   name: string;
@@ -39,6 +42,8 @@ export interface Field {
   label_chosen?: string | null;
   /** Where it is among the fields a record is called by, from 1, as its table says (`knownBy`). */
   calls?: number | null;
+  /** It is one of what every row has and nobody writes, read from the row and not what it holds (`stamps.ts`). */
+  stamp?: boolean;
 }
 
 /** What a table says of how it is shown, as its blueprint declared it (`sits.ts`). */
@@ -56,6 +61,8 @@ export interface Sits {
   title_chosen?: string | null;
   /** What it is for, in a sentence, said under its head. */
   description?: string | null;
+  /** The model it is, where it is one (`typed::models`): what the daemon itself reads of its rows. */
+  model?: string | null;
 }
 
 /** What the daemon says of a table beside what it holds: when the table itself was last written, and what reading or changing it takes beyond the usual. */
@@ -105,10 +112,14 @@ export interface Row {
   position: number;
   created: number;
   updated: number;
+  /** Who made it, and when it was last edited and by whom, where the daemon said (`stamps.ts`). */
+  created_by?: string | null;
+  edited?: number | null;
+  edited_by?: string | null;
 }
 
 export interface Layout {
-  kind: 'table' | 'board' | 'list' | 'gallery' | 'calendar' | 'order';
+  kind: 'table' | 'board' | 'list' | 'gallery' | 'calendar' | 'order' | 'study';
   name: string;
   says: string;
 }
@@ -140,6 +151,7 @@ export const LAYOUTS: Layout[] = [
   { kind: 'list', name: 'List', says: 'A line a record.' },
   { kind: 'gallery', name: 'Gallery', says: 'A card a record.' },
   { kind: 'calendar', name: 'Calendar', says: 'On the days one of their dates says.' },
+  { kind: 'study', name: 'Study', says: 'The ones due, one at a time, as flashcards: asked, answered and graded.' },
   { kind: 'order', name: 'Order', says: 'What can be begun now, and what waits on what.' },
 ];
 
@@ -451,6 +463,17 @@ export interface Sort {
   down: boolean;
 }
 
+/** What a column says, as rows are sorted by it: whether it says nothing, and what it says. */
+function sortKey(row: Row, field: Field): [number, number | string] {
+  const value = field.stamp ? (row as unknown as Record<string, unknown>)[field.name] : row.data[field.name];
+  // A choice that says nothing stands for the one word it says it stands for (a card's priority, `normal`).
+  const words = said(value) || (field.kind === 'choice' ? (field.unsaid?.[0] ?? '') : '');
+  if (words === '') return [1, ''];
+  if (field.kind === 'choice') return [0, field.of.indexOf(words)];
+  if (field.kind === 'number' || field.kind === 'time') return [0, Number(value)];
+  return [0, words.toLowerCase()];
+}
+
 /** One press on a column's heading: up, then down, then as they were. */
 export function nextSort(now: Sort | null, field: string): Sort | null {
   if (now?.field !== field) return { field, down: false };
@@ -462,23 +485,23 @@ export function nextSort(now: Sort | null, field: string): Sort | null {
  * order of what can be chosen and anything else by what it says, with the
  * empty ones last either way; otherwise in the order they were added.
  */
-export function sorted(rows: Row[], fields: Field[], sort: Sort | null): Row[] {
-  const field = sort && fields.find((one) => one.name === sort.field);
-  if (!sort || !field) return [...rows].sort((a, b) => a.number - b.number);
-  const key = (row: Row): [number, number | string] => {
-    const value = row.data[field.name];
-    const words = said(value);
-    if (words === '') return [1, ''];
-    if (field.kind === 'choice') return [0, field.of.indexOf(words)];
-    if (field.kind === 'number') return [0, Number(value)];
-    return [0, words.toLowerCase()];
-  };
+export function sorted(rows: Row[], fields: Field[], sort: Sort | Sort[] | null): Row[] {
+  const by = (Array.isArray(sort) ? sort : sort ? [sort] : []).flatMap((one) => {
+    const field = fields.find((each) => each.name === one.field);
+    return field ? [{ field, down: one.down }] : [];
+  });
+  if (by.length === 0) return [...rows].sort((a, b) => a.number - b.number);
+  // Each row's keys are worked out once, not at each comparison.
+  const keys = new Map(rows.map((row) => [row, by.map(({ field }) => sortKey(row, field))]));
   return [...rows].sort((a, b) => {
-    const [emptyA, valueA] = key(a);
-    const [emptyB, valueB] = key(b);
-    if (emptyA !== emptyB) return emptyA - emptyB;
-    const order = typeof valueA === 'number' && typeof valueB === 'number' ? valueA - valueB : String(valueA).localeCompare(String(valueB));
-    return (sort.down ? -order : order) || a.number - b.number;
+    for (const [nth, { down }] of by.entries()) {
+      const [emptyA, valueA] = keys.get(a)![nth]!;
+      const [emptyB, valueB] = keys.get(b)![nth]!;
+      if (emptyA !== emptyB) return emptyA - emptyB;
+      const order = typeof valueA === 'number' && typeof valueB === 'number' ? valueA - valueB : String(valueA).localeCompare(String(valueB));
+      if (order !== 0) return down ? -order : order;
+    }
+    return a.number - b.number;
   });
 }
 
@@ -494,8 +517,12 @@ export interface View {
   group?: string | null;
   /** For an order: the choice whose last value says a record is done. */
   done?: string | null;
-  /** What it is held to: for each field named, the things a record is to hold one of there to be shown. */
+  /** What it was held to before it could be filtered by more (`viewfilter.ts`): for each field named, the things a record is to hold one of there. */
   only?: Record<string, string[]> | null;
+  /** What it is filtered by: conditions a record is to meet, all of them (`filtering.ts`). */
+  filter?: Condition[] | null;
+  /** What its records are sorted by, one column after another (`viewfilter.ts`); nothing said is as they were added, or a board's `sort`. */
+  sorts?: Sort[] | null;
   /** The order its columns stand in, by name: one it does not name stands after those it names, as columns always stood (`groups.ts`). */
   columns?: string[] | null;
   /** The column it is frozen up to: that one and those before it stay while the rest are scrolled sideways (`columns.ts`). */
@@ -504,7 +531,27 @@ export interface View {
   figures?: Record<string, string> | null;
   /** How wide a column is: for each field named, whole pixels at the usual size of text (`widths.ts`). */
   widths?: Record<string, number> | null;
+  /** Which of what every row has and nobody writes it shows; nothing said, it was made before a view could say, and is offered them (`stamps.ts`). */
+  stamps?: string[] | null;
+  /** For a board: what each of its columns shows of its cards, by the column's name (`lanes.ts`). */
+  lanes?: Record<string, Lane> | null;
+  /** For a board: the order every column shows its cards in where its own lane says none (`viewfind.ts`); nothing said is as placed. */
+  sort?: Lane['sort'];
+  /** Who sees it: everybody who may read the table, or its owner alone (`drafts.ts`). */
+  visibility?: 'shared' | 'private';
+  /** Who made it, as an actor, where somebody did. */
+  owner?: string | null;
 }
+
+/** What one column of a board shows of its cards: those held to `only` and with `text` in them, in the order `sort` says. */
+export interface Lane {
+  only?: Record<string, string[]> | null;
+  text?: string | null;
+  sort?: 'placed' | 'newest' | 'priority' | 'due' | null;
+}
+
+/** The names of what every row has and nobody writes (`stamps.ts`, which this cannot import: it imports from here). */
+const STAMPED = ['created', 'created_by', 'edited', 'edited_by'];
 
 /** The fields a table says are left out of a view to begin with: what a new view of it leaves out. */
 export function leftOutAtFirst(fields: Field[]): string[] {
@@ -523,9 +570,12 @@ export function leftOutAtFirst(fields: Field[]): string[] {
  * what a field is called.
  */
 export function leftOut(view: View, fields: Field[]): string[] {
-  const known = titleField(fields);
-  const said = view.hides ?? leftOutAtFirst(fields);
-  return said.filter((name) => name !== known?.name && fields.some((field) => field.name === name));
+  const own = fields.filter((field) => !field.stamp);
+  const known = titleField(own);
+  const said = view.hides ?? leftOutAtFirst(own);
+  // What every row has is left out unless the view says it shows it (`stamps.ts`), and is never among what it hides.
+  const stamps = fields.filter((field) => field.stamp && !(view.stamps ?? []).includes(field.name)).map((field) => field.name);
+  return [...said.filter((name) => name !== known?.name && own.some((field) => field.name === name)), ...stamps];
 }
 
 /** The fields a view shows, in the order they were given. */
@@ -536,7 +586,8 @@ export function shownIn(view: View, fields: Field[]): Field[] {
 
 /** What a view leaves out once `name` is shown in it, or is not: what is saved when a column is turned on or off. */
 export function leavingOut(view: View, fields: Field[], name: string, shown: boolean): string[] {
-  const out = leftOut(view, fields).filter((one) => one !== name);
+  const own = fields.filter((field) => !field.stamp);
+  const out = leftOut(view, own).filter((one) => one !== name);
   return shown ? out : [...out, name];
 }
 
@@ -558,6 +609,8 @@ export function nameFor(kind: Layout['kind'], taken: string[]): string {
 /** What a view of this kind goes by, for a table with these fields: a board by a choice, a calendar by a day. */
 export function goesBy(kind: string, fields: Field[], asked?: string | null): string | null {
   if (kind === 'board') return fields.find((field) => field.kind === 'choice' && field.name === asked)?.name ?? fields.find((field) => field.kind === 'choice')?.name ?? null;
+  // A study is answered by a text: the one asked for, else `answer`, else `body` (`study.ts`).
+  if (kind === 'study') return fields.find((field) => field.name === asked && (field.kind === 'text' || field.kind === 'document'))?.name ?? null;
   if (kind !== 'calendar') return null;
   if (asked === 'created' || asked === 'updated') return asked;
   // A day its records are given, before the day they happened to be made.
@@ -566,8 +619,8 @@ export function goesBy(kind: string, fields: Field[], asked?: string | null): st
 
 /**
  * What a view of this kind is saved with beside its name: what it goes
- * by, what its records are gathered by (a board, an order, and a table,
- * whose rows are then under a line for each thing), for an order which
+ * by, what its records are gathered by (a board, an order, a table and a
+ * list, whose rows are then under a line for each thing), for an order which
  * choice says one is done, and what it says of its columns: the order
  * they stand in (a table, a list and a gallery, which draw a record's
  * fields side by side), which it is frozen up to, the figures at their
@@ -577,34 +630,51 @@ export function goesBy(kind: string, fields: Field[], asked?: string | null): st
  */
 export function goes(kind: string, fields: Field[], view: View, all: View[] = []): Carried {
   const has = (name: string | null | undefined, ...kinds: string[]) => fields.find((field) => field.name === name && kinds.includes(field.kind))?.name ?? null;
-  const banded = kind === 'board' || kind === 'order' || kind === 'table';
+  const banded = kind === 'board' || kind === 'order' || kind === 'table' || kind === 'list';
   const group = banded ? has(view.group, 'record', 'records', 'choice', 'actor', 'text', 'list') : null;
   // What it is held to goes with it however it is laid out, less what names a field that is gone.
-  const held = Object.entries(view.only ?? {}).filter(([name, any]) => any.length > 0 && has(name, 'record', 'records', 'choice', 'actor', 'text', 'list'));
-  const only = held.length > 0 ? Object.fromEntries(held) : null;
-  // The order of its columns goes where a record's fields are drawn side by side in that order: a table, a list and a gallery.
-  const there = (name: string) => fields.some((field) => field.name === name);
-  const order = ['table', 'list', 'gallery'].includes(kind) ? (view.columns ?? []).filter(there) : [];
+  const stampHeld = (name: string) => STAMPED.includes(name) && !fields.some((field) => field.name === name);
+  // What it was held to before it could be filtered by more is carried as the conditions it comes to (`viewfilter.ts`).
+  const there = (name: string) => fields.some((field) => field.name === name) || STAMPED.includes(name);
+  const kindOf = (name: string) => fields.find((field) => field.name === name)?.kind ?? (stampHeld(name) ? (name === 'created' || name === 'edited' ? 'time' : 'actor') : undefined);
+  const conditions = [...(view.filter ?? []), ...fromOnly(view.only, kindOf)].filter((one) => there(one.field));
+  const filter = conditions.length > 0 ? conditions : null;
+  const sorting = sortsOf(view).filter((one) => there(one.field));
+  // The order of its columns goes where a record's fields are drawn side by side in that order: a table, a list and a gallery;
+  // what every row has that a view shows is among its columns.
+  const shows = (name: string) => fields.some((field) => field.name === name) || (STAMPED.includes(name) && !fields.some((field) => field.name === name) && (view.stamps ?? []).includes(name));
+  const order = ['table', 'list', 'gallery'].includes(kind) ? (view.columns ?? []).filter(shows) : [];
   // What it is frozen up to, the figures at its columns' feet and how wide each is are a table's alone.
-  const figures = Object.entries((kind === 'table' && view.figures) || {}).filter(([name]) => there(name));
-  const widths = Object.entries((kind === 'table' && view.widths) || {}).filter(([name]) => there(name));
-  const shown = { columns: order.length > 0 ? order : null, freezes: kind === 'table' && view.freezes && there(view.freezes) ? view.freezes : null, figures: figures.length > 0 ? Object.fromEntries(figures) : null, widths: widths.length > 0 ? Object.fromEntries(widths) : null };
-  if (kind !== 'order') return { by: goesBy(kind, fields, view.by), group, done: null, only, ...shown };
+  const figures = Object.entries((kind === 'table' && view.figures) || {}).filter(([name]) => shows(name));
+  const widths = Object.entries((kind === 'table' && view.widths) || {}).filter(([name]) => shows(name));
+  // What each column of a board shows of its cards goes with a board, and nowhere else.
+  const lanes = kind === 'board' && view.lanes && Object.keys(view.lanes).length > 0 ? view.lanes : null;
+  // And the order it shows its records in, however it is laid out: a board's order from before as the columns it comes to.
+  const shown = { ...(lanes ? { lanes } : {}), sorts: sorting.length > 0 ? sorting : null, sort: null, stamps: view.stamps ?? null, columns: order.length > 0 ? order : null, freezes: kind === 'table' && view.freezes && shows(view.freezes) ? view.freezes : null, figures: figures.length > 0 ? Object.fromEntries(figures) : null, widths: widths.length > 0 ? Object.fromEntries(widths) : null };
+  // A table, a list and a gallery go by nothing, and keep what the view went by, so that laid out as a board or a
+  // calendar again it goes by what it went by before, and a round trip through a table comes back to the same view.
+  const kept = ['table', 'list', 'gallery'].includes(kind) && view.by ? view.by : null;
+  if (kind !== 'order') return { by: goesBy(kind, fields, view.by) ?? kept, group, done: null, only: null, filter, ...shown };
   const other = all.find((one) => one.kind === 'order');
   const by = has(view.by, 'list', 'records') ?? has(other?.by, 'list', 'records') ?? fields.find((field) => field.kind === 'records')?.name ?? null;
-  return { by, group, done: has(view.done, 'choice') ?? has(other?.done, 'choice'), only, ...shown };
+  return { by, group, done: has(view.done, 'choice') ?? has(other?.done, 'choice'), only: null, filter, ...shown };
 }
 
 /** What is carried over to a view as it is saved (`goes`). */
 export interface Carried {
+  lanes?: Record<string, Lane> | null;
+  sort?: Lane['sort'];
+  sorts?: Sort[] | null;
   by: string | null;
   group: string | null;
   done: string | null;
   only: Record<string, string[]> | null;
+  filter?: Condition[] | null;
   columns: string[] | null;
   freezes: string | null;
   figures: Record<string, string> | null;
   widths: Record<string, number> | null;
+  stamps: string[] | null;
 }
 
 /** What a view is saved as, beside what is carried over to it. */
@@ -613,13 +683,20 @@ export interface Saved {
   kind: string;
   /** What it was called, where it is called something else now. */
   was?: string;
+  /** What it goes by, where a change says (a study's answer). */
+  by?: string | null;
   hides?: string[];
   group?: string | null;
   only?: Record<string, string[]> | null;
+  filter?: Condition[] | null;
+  sorts?: Sort[] | null;
   columns?: string[] | null;
   freezes?: string | null;
   figures?: Record<string, string> | null;
   widths?: Record<string, number> | null;
+  lanes?: Record<string, Lane> | null;
+  sort?: Lane['sort'];
+  stamps?: string[] | null;
 }
 
 /**

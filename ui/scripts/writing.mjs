@@ -1,4 +1,4 @@
-// Writes in a document as blocks, saves it, and looks at it as a page.
+// Writes in a document as blocks, written in place and saved by itself, and looks at it as a page and as its source.
 //
 //   DAEMON=../target/debug/factory node scripts/writing.mjs [out-dir]
 //
@@ -16,7 +16,8 @@ import { saysWhere } from './where.ts';
 
 /** Turns the side panel to a view on the rail, unless it is showing already: Resources with what it has read unfolded, as everything there starts folded (`folded.mjs`). */
 async function side(page, name) {
-  const button = page.getByRole('button', { name, exact: true });
+  // The rail's: the Resources panel has lines called Channels and Settings too.
+  const button = page.locator('.rail').getByRole('button', { name, exact: true });
   if ((await button.getAttribute('aria-pressed')) !== 'true') await button.click();
   if (name === 'Resources') await unfoldAll(page);
 }
@@ -44,7 +45,7 @@ A shop for *well made* things.
 await mkdir(out, { recursive: true });
 for (const dir of [data, home, shop]) await rm(dir, { recursive: true, force: true });
 await mkdir(home, { recursive: true });
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], {
   cwd: repo,
   stdio: ['ignore', 'pipe', 'inherit'],
 });
@@ -100,7 +101,7 @@ try {
   const doc = page.locator('.writer .ProseMirror');
   await doc.locator('h1', { hasText: 'Riverside Shop' }).waitFor();
   expect('the settings block not to be shown as writing', !(await doc.innerText()).includes('publish'));
-  expect('opening a document not to count as changing it', (await page.getByText('unsaved').count()) === 0);
+  expect('opening a document not to count as changing it', (await page.locator('.doc-top .topic-saved').textContent()) === '');
   await page.screenshot({ path: `${out}/writing-1-opened.png` });
 
   // Typing: Markdown's own marks turn into blocks as they are typed.
@@ -142,17 +143,20 @@ try {
   expect('the menu gone once it was used', await page.locator('.block-menu').isHidden());
   await page.screenshot({ path: `${out}/writing-3-written.png` });
 
-  // Saved, it is the same file with the new blocks added, and nothing else moved.
-  await page.getByText('unsaved').waitFor();
+  // Saved (by itself a second after typing stops, and at once on Ctrl and S), it is the same file with the new blocks
+  // added, and nothing else moved.
   await page.keyboard.press('Control+s');
-  await page.waitForFunction(() => !document.body.innerText.includes('unsaved'));
+  await page.locator('.doc-top .topic-saved[data-said="Saved"]').waitFor();
   const after = await file('about.md', null);
   console.log(after);
   expect('what was there to be untouched', after.startsWith(BEFORE.trimEnd()));
   expect('the new blocks, as Markdown', after.includes('## Plan\n\n- first\n- second, in **bold**') && after.includes('> Said by someone.'));
 
   // As a page: built by the daemon, the way publishing would build it.
-  await page.getByRole('tab', { name: 'Page' }).click();
+  await page.locator('.doc-top').getByRole('button', { name: 'Details', exact: true }).click();
+  await page.locator('.drawer[data-rest]').getByRole('button', { name: 'Preview as published', exact: true }).click();
+  await page.locator('.drawer[data-rest]').getByRole('button', { name: 'Close', exact: true }).click();
+  await page.locator('.drawer').waitFor({ state: 'detached' });
   const frame = page.locator('iframe.page-frame');
   await frame.waitFor();
   const html = await frame.getAttribute('srcdoc');
@@ -160,15 +164,16 @@ try {
   expect('the settings not to be on the page', !html.includes('publish: true'));
   await page.frameLocator('iframe.page-frame').locator('h2', { hasText: 'Plan' }).waitFor();
   await page.screenshot({ path: `${out}/writing-4-page.png` });
-  await page.getByRole('tab', { name: 'Source' }).click();
+  await page.locator('.doc-top').getByRole('button', { name: 'Source', exact: true }).click();
   await page.locator('.cm-content', { hasText: '## Plan' }).waitFor();
-  await page.getByRole('tab', { name: 'Write' }).click();
+  await page.locator('.doc-top').getByRole('button', { name: 'Source', exact: true }).click();
   await doc.locator('h2', { hasText: 'Plan' }).waitFor();
 
-  // A table is opened as blocks, kept as the text it was written as.
+  // A table is opened as blocks, drawn as a table and kept as the text it was written as.
   await page.locator('.nav').getByText('prices.md').click();
   await doc.locator('h1', { hasText: 'Prices' }).waitFor();
-  await doc.locator('pre.writer-table', { hasText: '| Mug | 9 |' }).waitFor();
+  await doc.locator('.writer-drawn[data-drawn="table"]', { hasText: 'Mug' }).waitFor();
+  await doc.locator('pre.writer-table', { hasText: '| Mug | 9 |' }).waitFor({ state: 'attached' });
   expect('a table not to be taken for something blocks cannot keep', (await page.locator('.doc-note').count()) === 0);
   await page.screenshot({ path: `${out}/writing-5-table.png` });
 

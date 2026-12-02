@@ -176,7 +176,12 @@ async fn pick(agents: &Agents, cx: &ActionCx, args: &Fields) -> Result<Option<Sl
 /// says nobody, or cannot be asked, the first of them, which is who the
 /// asker's `pick` puts first. What is wrong with a rule is said in the
 /// step's log, and the work is not held up for it.
-async fn dispatched(cx: &ActionCx, args: &Fields, role: Option<&str>, could: Vec<Candidate>) -> Option<Slot> {
+pub(crate) async fn dispatched(
+    cx: &ActionCx,
+    args: &Fields,
+    role: Option<&str>,
+    could: Vec<Candidate>,
+) -> Option<Slot> {
     let first = could.first()?.slot.clone();
     let asked = dispatch::Asked {
         project: cx.project().unwrap_or_default().to_string(),
@@ -327,6 +332,11 @@ pub(crate) async fn answered(agents: &Agents, cx: &ActionCx, finished: TurnInfo)
     let Some(error) = &finished.error else {
         let mut said = report(&finished);
         said["unhidden"] = json!(agents.unhidden(&finished).await);
+        // How freely its program was started, which is what its slot says
+        // (`Agents::would_be` keeps that to what brings it up).
+        if let Ok(Some(slot)) = agents.find(&finished.slot).await {
+            said["permission"] = json!(slot.permission_mode);
+        }
         return Ok(said);
     };
     let why = match agents.find(&finished.slot).await {
@@ -650,6 +660,15 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
                  before it looks something up or fetches a page is told it need not, where its package says how; \
                  turning it on takes `shell`. A new agent's may not; said as nothing, it is as it was",
             )
+            .arg(
+                "steps",
+                T::String,
+                "whether it is asked to list its steps before it starts and keep the list as it goes: `on` or \
+                 `off`. With it on, one sentence asking that is added to what it is told, and its program's own \
+                 list is turned on where its package says how. A new agent is not; said as nothing, it is as it was",
+            )
+            .arg("on_stop", T::String, "what stopping it does to what waits for it: `fail`, `keep` or `hand_on`")
+            .arg("order", T::String, "the order it takes what waits in: `oldest`, `people_first` or `cards_first`")
             .capability("agents:write")
             .output("name", "the agent's name")
             .output("adapter", "what runs it")
@@ -688,6 +707,9 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
                 secrets: listed(&args, "secrets"),
                 outlives: crate::running::said(args.get("outlives"))?,
                 web: crate::running::said_of_the_web(args.get("web"))?,
+                steps: crate::running::said_of_steps(args.get("steps"))?,
+                on_stop: text(&args, "on_stop"),
+                order: text(&args, "order"),
             };
             // One this factory does not start is nothing a behaviour
             // brings up, counts or holds: it is never a row of a fleet's.
@@ -772,7 +794,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
             .arg("within", T::String, "how long the turn may take, as `45m`: past it the agent's program is stopped and this ends with `cut`, failing nothing, for whoever asked to ask it what it had done; one agent's, and not a council's")
             .arg("seats", T::Int, SEATS)
             .arg("needed", T::Int, "with `seats`: how many have to choose `yes` for it to pass; more than half of them, if 0 or not said")
-            .arg("looker", T::String, "with `seats` 1: the one agent who looks, by its name, in place of one chosen of the role")
+            .arg("looker", T::String, "with `seats`: the agents who look, by name, apart by spaces, each in a seat from the first in place of one chosen of the role; any seat over is the role's")
             .arg("yes", T::String, "with `seats`: the choice counted for the work (default `approve`)")
             .arg("no", T::String, "with `seats`: the choice counted against it (default `send_back`)")
             .arg("decides", T::String, "with `seats`: `enough` (the usual), decided as soon as it can be; `all`, decided once every seat has chosen, none called off")
@@ -789,6 +811,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
             .output("unhidden", "with `hidden`: that its program was shown them all the same, having no wall to hide them")
             .output("cost_usd", "what the turn cost, where the adapter reports it")
             .output("refused", "what the agent's program said it was refused as it went, each by a word, where its package says how it tells; none where it said nothing")
+            .output("permission", "how much its program was let do unasked, as its agent's slot says: `read`, `edit` or `full`")
             .output("again", "how many times the daemon was stopped in the middle of it and started again; 0 where it never was")
             .output("cut", "with `within`: its time ran out and its program was stopped, saying nothing")
             .output("duration_ms", "how long the turn took")
@@ -890,6 +913,11 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
                 "let it finish what it has in hand first: it is given no more work from now, and is stopped \
                  when it has none (default: it is stopped at once, and what it was doing with it)",
             )
+            .arg(
+                "queue",
+                T::String,
+                "stopped at once, what waits for it: `fail`, `keep` or `hand_on`; its slot's, if unsaid",
+            )
             .capability("agents:write")
             .output("stopped", "the agent's name")
             .output("leaving", "whether it is still finishing what it had in hand")
@@ -904,7 +932,8 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
             } else if args.get("idle").and_then(Value::as_bool).unwrap_or(false) {
                 !agents.leave(&name).await?
             } else {
-                agents.deactivate(&name).await?;
+                let queue = text(&args, "queue").map(|word| kernel::queues::OnStop::of(&word)).transpose();
+                agents.stop_as(&name, queue.map_err(ActionError::new)?).await?;
                 false
             };
             let _ = cx.release(&format!("agent:{name}")).await;

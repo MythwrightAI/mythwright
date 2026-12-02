@@ -27,6 +27,14 @@ pub fn events() -> Vec<EventSpec> {
     let wrote = "the agent whose work the blueprint that did it did it from, as an actor (`agent:<name>`), where the \
                  blueprint was told that";
     let through = "the blueprint that did it, when one did";
+    let earlier = "the fields of words whose earlier text was kept with the change, by name: what each held before \
+                   is read at the number of this event (`GET /api/records/<id>/earlier/<seq>`)";
+    const WAS: &str = "what each changed field held before, by its name, of those whose value before and after is \
+                       short (a choice, a number, a day, a person, a record named, a line of text of 80 characters \
+                       or fewer, a list of 512 bytes or fewer; never a document or a record's `body`) and that an \
+                       event may carry (not `quiet`, and saying nothing of what giving it a value takes); left out \
+                       where none is";
+    const NOW: &str = "what each field `was` says held before holds now, by its name";
     let all = vec![
         EventSpec::new(
             "collection.exported",
@@ -100,6 +108,7 @@ pub fn events() -> Vec<EventSpec> {
             .field("to", String, "the column it is in now")
             .field("by", String, "who moved it, as an actor")
             .maybe("note", String, "what was said as it was moved")
+            .maybe("moves", Int, "which of its moves this is, by how many times it has been moved between columns, this one counted, where its row keeps that (`moved`): what tells a round begun before the move from one begun after it")
             .maybe("decided", String, "the agent whose decision the move was (`agent:<name>`), where a blueprint moved it as an agent decided")
             .maybe("uncounted", Bool, "that a blueprint sent it back for something other than a verdict on its work (to be brought up to date), which is not counted among the times it was sent back")
             .maybe("given", Int, "how many more times than its stage allows it may be sent back, given it with this move, which is not counted as one; `note` then says what it was last sent back with")
@@ -116,6 +125,12 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("assignee", String, "who it is assigned to")
             .field("changed", List, "the names of what changed")
             .field("reworded", Bool, "whether its title or its body is among them: what the card asks")
+            .maybe("was", Object, WAS)
+            .maybe("now", Object, NOW)
+            .maybe("worded", Object, "the words its Members said a change of who is on it in, by field")
+            .maybe(typed::earlier::KEY, List, earlier)
+            .maybe("member", String, "whom a change of its Members was of")
+            .maybe("policy", List, "what of its review policy a change of its Members changed: `reviewers`")
             .field(
                 "by",
                 String,
@@ -125,7 +140,7 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("decided", String, "the agent whose decision it was (`agent:<name>`), where a blueprint moved it where it was as an agent decided")
             .maybe("approved_by", String, "who approved it, as an actor, where it was changed as whoever asked for it (`record.asked`)")
             .maybe("asked", String, "the ask it was approved by"),
-        card("board.item.removed", "A card was taken off its board."),
+        card("board.item.removed", "A card was taken off its board.").maybe("status", String, "the column it was in"),
         card("board.item.pressed", "Something a card's column offers was pressed on it, or a press was taken back.")
             .field("status", String, "the column it is in, whose row was pressed")
             .field("action", String, "what was pressed, by its name")
@@ -165,8 +180,12 @@ pub fn events() -> Vec<EventSpec> {
             .field("changed", List, "the names of the fields that changed")
             .maybe("approved_by", String, "who approved it, as an actor, where it was changed as whoever asked for it once somebody who could make it approved (`record.asked`)")
             .maybe("asked", String, "the ask it was approved from, by its id")
+            .maybe("worded", Object, "what the line of its history says of each changed field in place of what it changed from and to, by field, as whatever changed it said (`record.update`'s `worded`)")
             .maybe("chose", Object, "what each changed field that is a choice now says, by its name; left out where none of them is one")
-            .maybe("flags", Object, "what each changed field that is a flag now says, by its name: `true`, `false`, or nothing where it was emptied; left out where none of them is one"),
+            .maybe("flags", Object, "what each changed field that is a flag now says, by its name: `true`, `false`, or nothing where it was emptied; left out where none of them is one")
+            .maybe("was", Object, WAS)
+            .maybe("now", Object, NOW)
+            .maybe(typed::earlier::KEY, List, earlier),
         record("record.removed", "A record was taken away.")
             .maybe("with", String, "the record it was taken away with, in the same write: the page it is under, at any depth, of a page deleted with the pages under it")
             .maybe("trash", String, "what the record it went with is in the Trash, which gives it back with it; left out where it went at once")
@@ -197,9 +216,19 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("doing", String, doing)
             .maybe("asker", String, "who asked a question a blueprint said: an agent's name, or a record that asks, which the bot speaks for")
             .maybe(
+                "naming",
+                List,
+                "the agents a blueprint named, saying it for the agent whose words it is, to ask them (`record.ask` with `naming`): on a card each is asked there, as a person naming it would",
+            )
+            .maybe(
                 "parent",
                 Int,
                 "what it answers: the number something said on the same record was said at, a reply being put beside the one it answers where replies would go deeper than eight; left out, it answers nothing",
+            )
+            .maybe(
+                "resolved",
+                Bool,
+                "that it marks what was said on its words resolved (`true`) or open again (`false`), the last that says either being how they stand; left out, it does neither",
             ),
         record("record.attached", "Something was attached to a record: a file kept beside it, read by whoever may read the record.")
             .field("attachment", String, "what is attached, by its id")
@@ -226,12 +255,18 @@ pub fn events() -> Vec<EventSpec> {
         EventSpec::new(
             "collection.grown",
             "A table made by an earlier version was given, as the daemon started, the fields what declares it now \
-             says and it had none of: nothing it had was changed or taken away, not a row, a value, a view or a \
-             column somebody added. Said once for each table, with the fields.",
+             says and it had none of, and the words of its history it now says and it had none of for their \
+             event, and a list of words it had that is now declared to name records was made to name them: \
+             nothing it had was changed or taken away, not a row, a value, a view, a column somebody added or \
+             words of its history somebody wrote. Said once for each table, with the fields; and said too \
+             where a blueprint had a table keep the history of events it kept none of (`collection.history`), \
+             with no field.",
         )
         .field("project", String, "the project")
         .field("name", String, "the collection")
         .field("fields", List, "the fields it was given, by name")
+        .field("retyped", List, "the lists it had that now name records, by name: every word its rows held of each is the id of one")
+        .field("worded", List, "the rules of its history it was given, by the event (or the field of one) each says: `board.item.updated.after.added`")
         .field("by", String, "what declares it: the blueprint, by name"),
         EventSpec::new("collection.views", "The views kept of a collection changed.")
             .field("project", String, "the project")
@@ -283,16 +318,6 @@ pub fn events() -> Vec<EventSpec> {
         .field("project", String, "the project")
         .field("name", String, "the collection")
         .field("store", String, "where its records were kept: `local`, `files` or `service`; files and a service keep theirs"),
-        EventSpec::new("search.indexed", "What can be searched was brought up to date.")
-            .field("docs", Int, "how many things can be searched")
-            .field("written", Int, "how many were read again")
-            .field("took_ms", Int, "how long it took"),
-        EventSpec::new("search.progress", "How far reading for the search has got.")
-            .field("phase", String, "`idle`, `scanning` or `indexing`")
-            .field("done", Int, "how many are read")
-            .field("total", Int, "how many there are to read")
-            .field("docs", Int, "how many things can be searched")
-            .passing(),
     ];
     // Who may be told of each: whoever may read what it is about.
     let mut all = behaviour::events::heard(
@@ -305,9 +330,10 @@ pub fn events() -> Vec<EventSpec> {
             ("card", "board:read"),
             ("record", "records:read"),
             ("collection", "records:read"),
-            ("search", "search"),
         ],
     );
+    // And what the search says, described where it is said (`search`).
+    all.extend(search::events::events());
     // What is said of accounts and keys, and of channels, is described
     // where each is said (`people`, `talk`), and is handed out with these
     // where it always was.

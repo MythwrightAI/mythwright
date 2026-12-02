@@ -5,21 +5,28 @@
 //! the factory. One binary means one thing to install and no version skew
 //! between the daemon and the tool that talks to it.
 
+mod analysed;
 mod applied;
 mod args;
 mod asked;
 mod attached;
 mod behaved;
+mod bots;
 mod callers;
 mod channels;
 mod client;
+mod coded;
 mod collab;
+mod committed;
 mod compare;
 mod created;
 mod credential;
+mod designed;
 mod devices;
 mod docs;
 mod drained;
+mod earlier;
+mod elevated;
 mod environs;
 mod examples;
 mod extensions;
@@ -30,12 +37,21 @@ mod followed;
 mod follows;
 mod gitseen;
 mod grouped;
+mod histories;
 mod inbox;
 mod joined;
+mod keymapped;
+mod kinded;
+mod mcp;
+mod membered;
 mod moved;
+mod offered;
 mod opened;
 mod outlined;
 mod owned;
+mod parted;
+mod pathed;
+mod pinned;
 mod profiled;
 mod profiles;
 mod ran;
@@ -43,12 +59,16 @@ mod records;
 mod removed;
 mod repack;
 mod routed;
+mod sent;
 mod serve;
 mod settled;
 mod signins;
+mod site;
 mod sought;
 mod spent;
+mod stopped;
 mod store;
+mod studied;
 mod topics;
 mod trash;
 mod work;
@@ -132,12 +152,28 @@ async fn act(args: &Args) -> ExitCode {
         // Laying behaviours out is a matter of their text and nobody's daemon.
         // A program of its own, which a behaviour hosts: it talks to no daemon.
         "store" if !args.has("help") => return store::store(args).await,
+        // The same, for a folder served as plain files (a static site's builder).
+        "site" if !args.has("help") => return site::site(args).await,
         // Asked by git, of a step that sends a branch as a key the factory
         // keeps: it talks to no daemon either.
         "credential" if !args.has("help") => return credential::credential(args),
         // What is on this device, whichever of it is running: asked of the
         // list the factories keep, not of a daemon.
         "profiles" | "env" | "environments" if !args.has("help") => return profiles::list(args).await,
+        // A profile started over: asked of the list and of its folder, not of the daemon this would talk to.
+        "profile" if !args.has("help") => {
+            return match args.word(1) {
+                Some("reset") => profiles::reset(args).await,
+                _ => {
+                    eprintln!(
+                        "error: `{} profile` does: reset <name>. `{} profiles` lists them",
+                        brand::CLI,
+                        brand::CLI
+                    );
+                    ExitCode::from(2)
+                }
+            };
+        }
         // A program written out as pages, which asks no daemon either.
         "docs" if !args.has("help") => return docs::docs(args).await,
         "help" => {
@@ -201,7 +237,10 @@ async fn act(args: &Args) -> ExitCode {
         "login" => opened::login(&client, args).await,
         "logout" => work::logout(&client, args).await,
         "whoami" => work::whoami(&client).await,
+        "elevate" => elevated::elevate(&client, args).await,
+        "elevations" => elevated::elevations(&client, args).await,
         "project" | "projects" => work::project(&client, args).await,
+        "git" => committed::git(&client, args).await,
         "file" | "files" => files::file(&client, args).await,
         "workspace" | "workspaces" => workspaces::workspace(&client, args).await,
         "fleet" => work::fleet(&client, args).await,
@@ -215,6 +254,7 @@ async fn act(args: &Args) -> ExitCode {
         "trash" => trash::trash(&client, args).await,
         "actions" => work::actions(&client, args).await,
         "channel" | "channels" => channels::channel(&client, args).await,
+        "bots" => bots::bots(&client).await,
         "read" => channels::read(&client, args).await,
         "post" => channels::post(&client, args).await,
         "attachment" => attached::attachment(&client, args).await,
@@ -227,13 +267,16 @@ async fn act(args: &Args) -> ExitCode {
         "board" => collab::board(&client, args).await,
         "record" | "records" => records::record(&client, args).await,
         "topic" | "topics" => topics::topic(&client, args).await,
+        "study" => studied::study(&client, args).await,
         "follow" => follows::follow(&client, args, true).await,
         "unfollow" => follows::follow(&client, args, false).await,
         "following" => follows::following(&client).await,
         "agent" | "agents" => collab::agent(&client, args).await,
         "search" => sought::search(&client, args).await,
+        "history" => histories::history(&client, args).await,
         "events" => collab::events(&client, args).await,
         "emit" => collab::emit(&client, args).await,
+        "api" => sent::api(&client, args).await,
         "metrics" => collab::metrics(&client, args).await,
         "compare" | "comparisons" => compare::compare(&client, args).await,
         "blueprint" | "blueprints" => behaved::behaviour(&client, args).await,
@@ -249,6 +292,11 @@ async fn act(args: &Args) -> ExitCode {
         "group" | "groups" => grouped::group(&client, args).await,
         "flag" | "flags" => flagged::run(&client, args).await,
         "settings" => settled::run(&client, args).await,
+        "part" => parted::run(&client, args).await,
+        "design" => designed::run(&client, args).await,
+        "keymap" => keymapped::run(&client, args).await,
+        "code" => coded::run(&client, args).await,
+        "mcp" => mcp::serve(&client, args).await,
         other => return usage(&format!("`{other}` is not a command; `{} help` lists them", brand::CLI)),
     };
     match outcome {

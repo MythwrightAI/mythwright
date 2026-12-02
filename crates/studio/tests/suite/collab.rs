@@ -24,7 +24,8 @@ async fn cards_are_numbered_per_project_and_moving_one_is_an_event() {
     let event = &rig.events("board.item.moved").await[0];
     assert_eq!(
         event.data,
-        json!({ "id": "shop-1", "project": "shop", "title": "Add a cart", "from": "draft", "to": "ready", "by": "user:ada" })
+        // Which of its moves this is: the first.
+        json!({ "id": "shop-1", "project": "shop", "title": "Add a cart", "from": "draft", "to": "ready", "by": "user:ada", "moves": 1 })
     );
 
     let err = board.move_to("shop-1", "shipped", None, &ada()).await.unwrap_err();
@@ -408,10 +409,14 @@ async fn a_view_somebody_saved_is_kept_when_the_blueprint_is_applied_again() {
         done: None,
         only: None,
         shown: Default::default(),
+        lanes: None,
+        sort: None,
+        stamps: None,
+        ..Default::default()
     };
 
     let kept = collections
-        .save_view(&project, "board", view("When", "calendar", Some("due")), &ada())
+        .save_view(&project, "board", view("When", "calendar", Some("due")), &Default::default(), &ada())
         .await
         .unwrap();
     let names = |collection: &studio::Collection| -> Vec<String> {
@@ -421,7 +426,7 @@ async fn a_view_somebody_saved_is_kept_when_the_blueprint_is_applied_again() {
 
     // A calendar goes by a date of its records, and says so of anything else.
     let error = collections
-        .save_view(&project, "board", view("Wrong", "calendar", Some("title")), &ada())
+        .save_view(&project, "board", view("Wrong", "calendar", Some("title")), &Default::default(), &ada())
         .await
         .unwrap_err()
         .to_string();
@@ -540,8 +545,12 @@ async fn a_view_says_which_fields_it_leaves_out_and_a_field_that_it_is_left_out_
         done: None,
         only: None,
         shown: Default::default(),
+        lanes: None,
+        sort: None,
+        stamps: None,
+        ..Default::default()
     };
-    let kept = collections.save_view(&project, "notes", theirs, &ada()).await.unwrap();
+    let kept = collections.save_view(&project, "notes", theirs, &Default::default(), &ada()).await.unwrap();
     assert_eq!(hides(&kept, "short"), Some(vec!["kept".to_string()]));
     // One saved saying nothing is kept as leaving nothing out: it is not taken for one from before.
     let plain = studio::View {
@@ -554,8 +563,12 @@ async fn a_view_says_which_fields_it_leaves_out_and_a_field_that_it_is_left_out_
         done: None,
         only: None,
         shown: Default::default(),
+        lanes: None,
+        sort: None,
+        stamps: None,
+        ..Default::default()
     };
-    let kept = collections.save_view(&project, "notes", plain, &ada()).await.unwrap();
+    let kept = collections.save_view(&project, "notes", plain, &Default::default(), &ada()).await.unwrap();
     assert_eq!(hides(&kept, "Mine"), Some(Vec::new()));
 
     // The behaviour applied again, with the field somebody's view leaves out gone from the table:
@@ -642,7 +655,11 @@ async fn a_cards_journey_across_its_board_is_kept_and_outlasts_the_card() {
     let history = rig.studio.collections.history(&card.id).await.unwrap();
     assert_eq!(
         said(&history),
-        ["ada added it to draft", "builder moved it from draft to doing", "ada changed its title"]
+        [
+            "ada added it to draft",
+            "builder moved it from draft to doing",
+            "ada changed its title from Ship it to Ship it today"
+        ]
     );
     assert!(history.windows(2).all(|pair| pair[0].seq < pair[1].seq), "in the order it happened");
     assert_eq!(history[1].actor.as_deref(), Some("agent:builder"));

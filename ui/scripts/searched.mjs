@@ -9,7 +9,7 @@
 // the caret in its box, and leaves it open pressed again; Escape closes
 // it. What is typed finds, each with its kind and where it is: a page of
 // the wiki under the wiki, which opens its page; the reply, which opens its
-// page's talk with it marked and in view; a row of a table, which opens in its
+// page with its drawer at Comments, the reply marked there and in view; a row of a table, which opens in its
 // form in the drawer; a document of the library, under its library and
 // folder, which opens its file; the channel, which opens it; and Nell, who
 // opens in the drawer. The arrows go through what was found and Enter
@@ -27,6 +27,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
+import { inPane } from './topicdrawer.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -59,7 +60,7 @@ for (const dir of [home, hers]) await mkdir(dir, { recursive: true });
 await mkdir(join(folder, 'notes', 'guides', 'ops'), { recursive: true });
 await writeFile(join(folder, 'notes', 'guides', 'ops', 'install.md'), `# Install\n\n${'Get the tools.\n\n'.repeat(40)}## Rolling back\n\nRestore the greengage snapshot.\n`);
 const as = (dir) => ({ ...process.env, HOME: dir, XDG_CONFIG_HOME: join(dir, 'config'), XDG_DATA_HOME: join(dir, 'share') });
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env: as(home), stdio: ['ignore', 'pipe', 'inherit'] });
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env: as(home), stdio: ['ignore', 'pipe', 'inherit'] });
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env: as(home) });
@@ -113,7 +114,7 @@ try {
   };
 
   const desk = await signedIn({ width: 1350, height: 860 });
-  const box = desk.getByLabel('Search', { exact: true });
+  const box = desk.getByRole('textbox', { name: 'Search', exact: true });
   const modal = desk.locator('.modal.wide');
   const hits = desk.locator('.palette-results .hit');
   /** Each hit as it reads: its kind, what it is called and where it is; as said in the page, and read from here. */
@@ -156,13 +157,13 @@ try {
   const drawerSays = (words) => document.querySelector('.drawer-head')?.textContent.includes(words) ?? false;
   const drawerHead = () => desk.locator('.drawer-head').innerText().catch(() => '');
 
-  // Ctrl, Shift and F opens it over the page, in the middle across, with the caret in its box.
+  // Ctrl, Shift and F opens it over the page, in the middle across, wider than other dialogs so a hit and where it is fit on one line, with the caret in its box.
   await open();
   const laid = await modal.evaluate((one) => {
     const { left, right, top } = one.getBoundingClientRect();
     return { left, right, top, width: window.innerWidth, focused: document.activeElement?.getAttribute('aria-label') };
   });
-  expect(`the search in the middle of the page across: ${JSON.stringify(laid)}`, Math.abs((laid.left + laid.right) / 2 - laid.width / 2) < 2 && laid.top > 0 && laid.focused === 'Search');
+  expect(`the search in the middle of the page across: ${JSON.stringify(laid)}`, Math.abs((laid.left + laid.right) / 2 - laid.width / 2) < 2 && laid.top > 0 && laid.focused === 'Search' && laid.right - laid.left >= 760);
   await desk.keyboard.press('Control+Shift+F');
   expect('the search to stay open, pressed again', (await modal.count()) === 1);
   await desk.screenshot({ path: `${out}/searched-0-open${looked}.png` });
@@ -172,15 +173,17 @@ try {
   // A page of the wiki, under the wiki, opens its page.
   await choose('quince', 'topic | Rolling back | Handbook');
   await until(() => decodeURIComponent(location.pathname).includes('Rolling back'), 'the page of the wiki to be opened', () => desk.evaluate(() => decodeURIComponent(location.pathname)));
-  // The reply opens its page's talk at it.
+  // The reply opens its page with its drawer at Comments, at it.
   await open();
   await finds('medlar', 'reply | Rolling back | Handbook');
   await desk.screenshot({ path: `${out}/searched-1-reply${looked}.png` });
   await box.press('Enter');
-  // Its talk shows, with the reply marked as the one asked for, and in view.
-  await until(() => location.hash.startsWith('#talk'), 'the reply to open its talk', () => desk.evaluate(() => location.hash));
-  const marked = desk.locator('.topic-reply.asked[aria-current="true"]');
-  await until(() => document.querySelector('.topic-reply.asked[aria-current="true"]')?.textContent.includes('medlar') ?? false, `the reply said at ${reply.seq} to be marked`, () => marked.innerText().catch(() => ''));
+  // Its Comments show in its drawer, with the reply marked as the one asked for, and in view.
+  await until(() => location.hash === '#comments', 'the reply to open its drawer at Comments', () => desk.evaluate(() => location.hash));
+  await inPane(desk, 'comments', 'the reply opening its page with the drawer at Comments');
+  const marked = desk.locator('.drawer .topic-drawer .topic-reply.asked[aria-current="true"]');
+  await until(() => document.querySelector('.drawer .topic-drawer .topic-reply.asked[aria-current="true"]')?.textContent.includes('medlar') ?? false, `the reply said at ${reply.seq} to be marked in Comments`, () => marked.innerText().catch(() => ''));
+  await desk.screenshot({ path: `${out}/searched-1b-reply-opened${looked}.png` });
   const seen = await marked.evaluate((one) => {
     const { top, bottom } = one.getBoundingClientRect();
     return top >= 0 && bottom <= window.innerHeight;
@@ -235,7 +238,7 @@ try {
   for (const width of [390, 412]) {
     const phone = await signedIn({ width, height: 800 }, { hasTouch: true, isMobile: true });
     await phone.keyboard.press('Control+Shift+F');
-    const phoneBox = phone.getByLabel('Search', { exact: true });
+    const phoneBox = phone.getByRole('textbox', { name: 'Search', exact: true });
     await phoneBox.waitFor();
     await phoneBox.fill('quarry');
     await phone.locator('.palette-results .hit').first().waitFor();

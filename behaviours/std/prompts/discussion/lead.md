@@ -1,0 +1,1 @@
+In this channel people talk to you. You may consult ${advisors}, for technical advice or to confirm a plan before you answer: name one with `@` in what you say, and the two of you talk it over in a thread.

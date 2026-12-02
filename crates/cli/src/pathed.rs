@@ -1,0 +1,165 @@
+//! `board path <card> [field=value...]`: where a card has been and where
+//! it is expected to go, as the daemon lays it out
+//! (`GET /api/board/items/{id}/path`), written down: each stay a line,
+//! then what is expected from where it is as a tree, each step under the
+//! one it follows with the condition of its edge. A field given of its
+//! review policy or where its worker's questions go is tried over the
+//! card, and nothing is changed. Under where it is now, what is being
+//! done there: an agent's turn in hand and the last step it said, the
+//! agents it waits for, or who holds it and the last they said on it. With
+//! `--log`, what the program of the turn in hand printed as it worked
+//! (`GET /api/board/items/{id}/turns/{turn}/log`), as its Stages tab opens
+//! it. Worked out not at all here.
+
+use serde_json::Value;
+
+use crate::args::Args;
+use crate::client::{Client, encode, now_ms, took};
+use crate::work::{list, show, text};
+
+/// A column as a line names it: its first letter a capital.
+fn called(column: &str) -> String {
+    let mut letters = column.chars();
+    letters.next().map(|first| first.to_uppercase().chain(letters).collect()).unwrap_or_default()
+}
+
+pub async fn path(client: &Client, args: &Args) -> Result<(), String> {
+    let id = args.need(2, "the card")?;
+    let mut tried = Vec::new();
+    for pair in args.words_from(3) {
+        let (name, value) = pair.split_once('=').ok_or_else(|| {
+            format!("`{pair}` is no field to try: give each as `field=value`, as `seats=3`")
+        })?;
+        tried.push(format!("{}={}", encode(name), encode(value)));
+    }
+    let query = if tried.is_empty() { String::new() } else { format!("?{}", tried.join("&")) };
+    let log = args.has("log");
+    let laid = client.get(&format!("/api/board/items/{}/path{query}", encode(id))).await?;
+    if log {
+        let turns = list(&laid["now"]["turns"]);
+        let Some(turn) = turns.iter().find(|turn| turn["waiting"] != true) else {
+            return Err(format!("no agent has {id} in hand just now, so there is no turn's log to read"));
+        };
+        let at = format!("/api/board/items/{}/turns/{}/log", encode(id), encode(text(turn, "turn")));
+        let read = client.get(&at).await?;
+        show(client, &read, || {
+            list(&read["lines"]).iter().map(|line| text(line, "text")).collect::<Vec<_>>().join("\n")
+        });
+        return Ok(());
+    }
+    show(client, &laid, || written(id, &laid, now_ms()));
+    Ok(())
+}
+
+/// What is being done with it where it is now, in a line, where anything is.
+fn doing(now: &Value, at: i64) -> Option<String> {
+    let turns = list(&now["turns"]);
+    let last = |of: &Value| match text(&of["last"], "words") {
+        "" => String::new(),
+        words => format!(": {words}"),
+    };
+    if let Some(turn) = turns.iter().find(|turn| turn["waiting"] != true) {
+        let since = turn["since"].as_i64().unwrap_or(at);
+        return Some(format!(
+            "{} has it in hand, for {}{} (its log: --log)",
+            text(turn, "slot"),
+            took(at - since),
+            last(turn)
+        ));
+    }
+    if let Some(turn) = turns.first() {
+        let ahead = turn["ahead"].as_i64().filter(|ahead| *ahead > 0);
+        return Some(format!(
+            "waiting for {}{}",
+            text(turn, "slot"),
+            ahead.map(|ahead| format!(", {ahead} ahead")).unwrap_or_default()
+        ));
+    }
+    let holder = &now["holder"];
+    (!holder.is_null()).then(|| format!("held by {}{}", text(holder, "who"), last(holder)))
+}
+
+/// How a stay ended, in a few words, with what it was said with.
+fn went(stay: &Value) -> String {
+    let words = text(stay, "words");
+    let with = |said: &str| match words.is_empty() {
+        true => said.to_string(),
+        false => format!("{said}: {}", words.lines().next().unwrap_or_default()),
+    };
+    match text(stay, "went") {
+        "passed" => with("passed"),
+        "back" => with("sent back"),
+        "left" => with("left for a person"),
+        "asked" => with("asked"),
+        "asks" => with("waits on an answer to"),
+        _ => String::new(),
+    }
+}
+
+fn written(id: &str, laid: &Value, now: i64) -> String {
+    let mut lines = vec![format!("{id} has been:")];
+    for stay in list(&laid["past"]) {
+        let who: Vec<&str> = list(&stay["who"]).iter().filter_map(Value::as_str).collect();
+        let mut parts: Vec<String> = Vec::new();
+        if stay["now"] == true {
+            parts.push("now".into());
+        }
+        match text(stay, "came") {
+            "added" => parts.push(format!("added by {}", text(stay, "by"))),
+            "back" => parts.push(format!("sent back by {}", text(stay, "by"))),
+            "given" => parts.push(format!("given more rounds by {}", text(stay, "by"))),
+            _ => {}
+        }
+        if !who.is_empty() {
+            parts.push(who.join(", "));
+        }
+        let ended = went(stay);
+        if !ended.is_empty() {
+            parts.push(ended);
+        }
+        if let Some(round) = stay["round"].as_u64().filter(|round| *round > 0) {
+            parts.push(format!("round {round}"));
+        }
+        let since = stay["since"].as_i64().unwrap_or(0);
+        let long = match stay["until"].as_i64() {
+            Some(until) if since > 0 => took(until - since),
+            None if since > 0 => format!("for {}", took(now - since)),
+            _ => String::new(),
+        };
+        lines.push(
+            format!("  {:<10} {:<64} {long}", called(text(stay, "column")), parts.join(" · "))
+                .trim_end()
+                .into(),
+        );
+    }
+    if let Some(doing) = doing(&laid["now"], now) {
+        lines.push(format!("  now: {doing}"));
+    }
+    let steps = list(&laid["expected"]);
+    if steps.is_empty() {
+        lines.push(format!("nothing more is expected of {id}: it is finished"));
+        return lines.join("\n");
+    }
+    lines.push(format!("{id} is expected to go:"));
+    under(steps, "now", 1, &mut lines);
+    lines.join("\n")
+}
+
+/// The steps that follow `after`, each a line under it, and theirs under it.
+fn under(steps: &[Value], after: &str, depth: usize, lines: &mut Vec<String>) {
+    for step in steps.iter().filter(|step| step["after"] == after) {
+        let when = text(step, "when");
+        let when = if when.is_empty() { String::new() } else { format!("{when} → ") };
+        let again = if step["again"] == true { " (back where it has been)" } else { "" };
+        lines.push(format!(
+            "{}{when}{}: {}{again}",
+            "  ".repeat(depth),
+            called(text(step, "column")),
+            text(step, "says")
+        ));
+        for also in list(&step["also"]).iter().filter_map(Value::as_str) {
+            lines.push(format!("{}  {also}", "  ".repeat(depth)));
+        }
+        under(steps, text(step, "id"), depth + 1, lines);
+    }
+}

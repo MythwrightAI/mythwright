@@ -46,7 +46,7 @@ await mkdir(home, { recursive: true });
 await writeFile(join(shop, 'docs', 'plans', 'x.md'), '# The plan\n\nThe plan itself, as it is written.\n');
 await writeFile(join(shop, 'README.md'), '# Shop\n\nWhat the shop is.\n');
 const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
-const daemon = spawn(binary, ['serve', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
@@ -122,7 +122,13 @@ try {
   /** Presses a link and waits for the file it names to be shown with what it holds. */
   const opens = async (page, link, holds, how = 'click') => {
     await link[how]();
-    await page.locator('.view', { hasText: holds }).filter({ visible: true }).first().waitFor();
+    // Named in a channel it is read in the channel's Docs tab, beside it, drawn in a frame of its own there; named anywhere
+    // else it is a tab of its own.
+    const asTab = page.locator('.view', { hasText: holds }).filter({ visible: true }).first();
+    const inDocs = page.locator('.context iframe').filter({ visible: true }).first();
+    await asTab.or(inDocs).first().waitFor();
+    if (await asTab.isVisible()) return;
+    await page.frameLocator('.context iframe').first().getByText(holds).first().waitFor();
   };
 
   // ── A project's channel ─────────────────────────────────────────────────
@@ -190,7 +196,7 @@ try {
 
   // ── A phone ─────────────────────────────────────────────────────────────
   const phone = await signedIn({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-  await phone.getByRole('button', { name: 'Expand the side panel' }).tap();
+  await phone.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
   await sideSettled(phone);
   await unfoldChannels(phone);
   await shopTalk(phone, 'tap');

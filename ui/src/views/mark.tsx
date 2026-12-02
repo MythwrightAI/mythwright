@@ -61,6 +61,15 @@ export function KindMark({ kind }: { kind: string }) {
       </Mark>
     );
   }
+  // A moment every row has (`stamps.ts`): a clock.
+  if (kind === 'time') {
+    return (
+      <Mark>
+        <circle cx="8" cy="8" r="5.5" />
+        <path d="M8 5v3.2l2.2 1.4" />
+      </Mark>
+    );
+  }
   if (kind === 'flag') {
     return (
       <Mark>

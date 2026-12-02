@@ -51,7 +51,8 @@ button.inbox-open { cursor: pointer; }
 /* A line a blueprint told, as a page of its own (`views/inboxpage.tsx`): a column a reader's width, its words whole. */
 .inbox-page { min-height: 0; overflow-y: auto; }
 .inbox-page-title { min-width: 0; overflow-wrap: anywhere; }
-.inbox-page-message { max-width: 720px; margin: 0 20px 24px; padding: calc(16px * var(--density)) 18px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); background: var(--bg1); }
+/* As wide as a document is read (`--column`, which Wide in how what is read looks widens), its words at that width. */
+.inbox-page-message { box-sizing: border-box; max-width: calc(var(--column) + 38px); margin: 0 20px 24px; padding: calc(16px * var(--density)) 18px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); background: var(--bg1); }
 .inbox-page-message.unread { border-color: var(--accent); }
 /* One that lists cards fills its tab, with the room at its sides at either side (as a page of tables fills its tab),
    its words still a reader's width: at a reader's width the table's title had a few letters' room and whom a card is
@@ -62,8 +63,32 @@ button.inbox-open { cursor: pointer; }
 .inbox-page-from { min-width: 0; overflow-wrap: anywhere; }
 .inbox-page-when { color: var(--faint); font-size: calc(12px * var(--size)); white-space: nowrap; }
 .inbox-page-times { margin: 4px 0 0; font-size: calc(12px * var(--size)); }
-/* Its own words as they were told, every line of them, and an address as long as it is broken where it must be. */
-.inbox-page-words { margin: 14px 0 0; font-size: calc(14px * var(--size)); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text); }
+/* Its own words as they were told, drawn as a message is (`Prose`), and an address as long as it is broken where it must be. */
+.inbox-page-words { margin: 14px 0 0; font-size: calc(14px * var(--size)); line-height: 1.5; overflow-wrap: anywhere; color: var(--text); }
+.inbox-page-words .prose-heading { margin-top: 10px; }
+.inbox-page-words > :first-child .prose-heading:first-child, .inbox-page-words > .prose-heading:first-child { margin-top: 0; }
+.inbox-words-part + .inbox-asks, .inbox-asks + .inbox-words-part { margin-top: 12px; }
+/* What it asks of a person, apart: a box in the accent, its heading kept, and the way to answer under it. */
+.inbox-asks { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: calc(10px * var(--density)) 14px; border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--line)); border-radius: calc(8px * var(--round)); background: var(--accent-soft); min-width: 0; }
+.inbox-asks-words { align-self: stretch; min-width: 0; }
+.inbox-asks-words > .prose-heading:first-child, .inbox-asks-words > .prose-text:first-child { margin-top: 0; }
+/* The head of a line about a card: the card (its id faint, its title), which opens it, and its state beside. */
+.inbox-page-headed > .inbox-page-title { flex: 0 1 auto; }
+.inbox-card-head { margin: 0; }
+.inbox-card-link { display: inline; height: auto; padding: 0; margin: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; white-space: normal; overflow-wrap: anywhere; cursor: pointer; }
+.inbox-card-link:hover .inbox-card-title, .inbox-card-link:focus-visible .inbox-card-title { text-decoration: underline; text-underline-offset: 3px; }
+.inbox-card-id { margin-right: 8px; font-weight: 500; color: var(--faint); }
+.inbox-state { flex: none; }
+.inbox-page-said { min-width: 0; overflow-wrap: anywhere; }
+.inbox-page-agent strong.agent { color: var(--agent); font-weight: 600; }
+/* What can be done to the card: open it, its column and whom it is given to, then answering on it. */
+.inbox-card-acts { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); min-width: 0; }
+.inbox-card-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.inbox-card-field { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: calc(13px * var(--size)); }
+.inbox-card-field select { min-width: 0; }
+.inbox-card-failed { margin: 0; }
+.inbox-card-say { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.inbox-card-say textarea { width: 100%; box-sizing: border-box; }
 .inbox-page-about { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); min-width: 0; }
 .inbox-page-label { margin: 0; font-size: calc(11.5px * var(--size)); font-weight: 600; color: var(--faint); text-transform: uppercase; letter-spacing: 0.04em; }
 .inbox-page-opens { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; max-width: 100%; height: auto; min-height: calc(28px * var(--tall)); padding: 4px 8px; margin-left: -8px; text-align: left; overflow-wrap: anywhere; color: var(--accent); }
@@ -72,8 +97,8 @@ button.inbox-open { cursor: pointer; }
 .inbox-page-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
 .inbox-page-acts button { display: inline-flex; align-items: center; gap: 6px; }
 .inbox-page-away { flex: 1 1 100%; }
-.inbox-page-none { margin: 0 20px; max-width: 720px; color: var(--dim); }
+.inbox-page-none { margin: 0 20px; max-width: var(--column); color: var(--dim); }
 @media (max-width: 760px) {
   .inbox-page-message { margin: 0 12px 16px; padding: 14px 12px; }
-  .inbox-page-acts button { min-height: calc(40px * var(--tall)); }
+  .inbox-page-acts button, .inbox-card-acts button, .inbox-card-acts select, .inbox-asks-answer { min-height: calc(40px * var(--tall)); }
 }

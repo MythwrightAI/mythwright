@@ -32,7 +32,9 @@ export type Shown = 'write' | 'source' | 'page';
 
 /** One anchor told from another: by what it quotes and what was either side, wherever it stood. */
 export function keyOf(anchor: Anchor): string {
-  return JSON.stringify([anchor.quote, anchor.before ?? '', anchor.after ?? '']);
+  const told = [anchor.quote, anchor.before ?? '', anchor.after ?? ''];
+  // Words of its text keep the key they always had; the same words in another part of the page are other words.
+  return JSON.stringify(anchor.part ? [...told, anchor.part] : told);
 }
 
 /** A comment on a few words, by where it is in the record's history and what it is about. */
@@ -41,9 +43,20 @@ export interface OnWords {
   anchor: Anchor;
 }
 
-/** The comments that are on a few words, each once. */
+/**
+ * The words whose comments stand resolved, by `keyOf`: those the last comment on them that said either marked
+ * resolved, and not open again.
+ */
+export function resolvedOf(comments: Comment[]): Set<string> {
+  const stands = new Map<string, boolean>();
+  for (const { said } of comments) if (said.on && said.resolved !== undefined) stands.set(keyOf(said.on), said.resolved);
+  return new Set([...stands].filter(([, resolved]) => resolved).map(([key]) => key));
+}
+
+/** The comments that are on a few words, each once: those of words whose comments stand resolved are left out, and their words are marked no more. */
 export function onWords(comments: Comment[]): OnWords[] {
-  return comments.flatMap(({ line, said }) => (said.on ? [{ seq: line.seq, anchor: said.on }] : []));
+  const resolved = resolvedOf(comments);
+  return comments.flatMap(({ line, said }) => (said.on && !resolved.has(keyOf(said.on)) ? [{ seq: line.seq, anchor: said.on }] : []));
 }
 
 /** What is said of what a comment was about, over its words: where it is shown away from its mark, and whether its words are still there. */
@@ -58,9 +71,20 @@ export interface Thread {
   seqs: number[];
 }
 
+/** A thread's comments: those on its words, and any said in reply to one of them wherever that was said (a topic's Comments). */
 export function threadOf(comments: Comment[], thread: Thread): Comment[] {
   const key = keyOf(thread.anchor);
-  return comments.filter(({ line, said }) => said.on && (thread.seqs.includes(line.seq) || keyOf(said.on) === key));
+  const within = new Set<number>();
+  return comments.filter(({ line, said }) => {
+    const on = said.on ? thread.seqs.includes(line.seq) || keyOf(said.on) === key : said.parent !== undefined && within.has(said.parent);
+    if (on) within.add(line.seq);
+    return on;
+  });
+}
+
+/** Whether a thread's comments stand resolved: the last of them that said either marked them so. */
+export function standsResolved(thread: Comment[]): boolean {
+  return thread.findLast(({ said }) => said.resolved !== undefined)?.said.resolved === true;
 }
 
 /** The comments that marks drawn over one stretch of text stand for, by the stretch. */
@@ -99,4 +123,24 @@ export function marginOf(column: number, inside: number): { left: number; width:
   const left = column + CARD.gap;
   const width = Math.min(CARD.most, inside - CARD.edge - left);
   return width >= CARD.least ? { left, width } : null;
+}
+
+/** Between one card in a page's margin and the next, and between a card and a box there. */
+export const STACK_GAP = 8;
+
+/**
+ * Where cards in a page's margin stand (`topicmargin.tsx`): each wanted at its words' height (`wants`, in order down
+ * the page), of the heights `heights`, clear of the boxes there (each its top and bottom). Each stands at its words,
+ * or under the card before it where that one reaches past them, or under a box it would meet: never above its words,
+ * never over a box or another card, and so as high as that lets it.
+ */
+export function stacked(wants: number[], heights: number[], boxes: { top: number; bottom: number }[]): number[] {
+  const meets = (top: number, height: number) => boxes.find((box) => top < box.bottom + STACK_GAP && top + height > box.top - STACK_GAP);
+  const tops: number[] = [];
+  for (let at = 0; at < wants.length; at++) {
+    let top = at === 0 ? wants[at]! : Math.max(wants[at]!, tops[at - 1]! + heights[at - 1]! + STACK_GAP);
+    for (let box = meets(top, heights[at]!); box; box = meets(top, heights[at]!)) top = box.bottom + STACK_GAP;
+    tops.push(top);
+  }
+  return tops;
 }

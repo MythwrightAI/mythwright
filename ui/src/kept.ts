@@ -38,6 +38,9 @@ export function hashed(channel: Pick<Called, 'name' | 'kept' | 'title'>): string
   return channel.kept ? calledOf(channel) : `#${channel.name}`;
 }
 
+/** What reads every kept channel, one is in it or not: the owner holds it while elevated (`talk::kept::EVERYTHING`). */
+export const EVERYTHING = 'elevated:read';
+
 const within = (channel: Called, actor: string) => channel.members.some((member) => member.actor === actor);
 
 /** Whether `by` is offered making an open channel private: somebody who is in it and may change channels. */
@@ -62,7 +65,7 @@ export function mayLeave(channel: Called, by: Asks): boolean {
 
 /** Whether `by` is offered adding to it and taking an agent out: of a private one, somebody who is in it. */
 export function mayAdd(channel: Called, by: Asks): boolean {
-  return covers(by.scopes, 'channels:write') && (!channel.kept || within(channel, by.actor) || covers(by.scopes, 'private'));
+  return covers(by.scopes, 'channels:write') && (!channel.kept || within(channel, by.actor) || covers(by.scopes, EVERYTHING));
 }
 
 /** The channels that were listed and are listed no longer, by id: taken away, kept from whoever reads this, or left. */

@@ -3,7 +3,7 @@
 //! from after the sentence; anybody else's as it was written.
 
 use kernel::Event;
-use kernel::worded::{Rule, as_called, bare, from_what, said, through};
+use kernel::worded::{Rule, as_called, bare, from_what, replied, said, through};
 use serde_json::{Value, json};
 
 /// Who a line says did it, what it says, what its event said, what the bot
@@ -160,4 +160,17 @@ fn each_part_in_square_brackets_is_said_only_where_every_name_in_it_says_somethi
         "Ada did it, saying [x] y"
     );
     assert_eq!(said(&rule, &event(json!({ "from": "a", "to": "b" })), "Ada"), "Ada did it from a to b");
+}
+
+#[test]
+fn a_reply_is_said_as_replied_to_whoever_said_what_it_answers() {
+    let cases: [(&str, Option<&str>, &str); 4] = [
+        ("Bob said: yes", Some("Ada"), "Bob replied to Ada: yes"),
+        ("Bob said: yes", None, "Bob replied: yes"),
+        ("Bob noted: yes", Some("Ada"), "Bob noted: yes (replying to Ada)"),
+        ("Bob noted: yes", None, "Bob noted: yes (a reply)"),
+    ];
+    for (line, to, comes) in cases {
+        assert_eq!(replied(line, "Bob", to), comes, "{line} to {to:?}");
+    }
 }

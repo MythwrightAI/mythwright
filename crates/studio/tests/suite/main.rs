@@ -8,6 +8,7 @@ mod change;
 mod collab;
 mod counted;
 mod documents;
+mod earlier;
 mod first;
 mod inside;
 mod laid;
@@ -16,6 +17,7 @@ mod models;
 mod moved;
 mod ordered;
 mod pages;
+mod parts;
 #[path = "../../../runs/tests/suite/plan.rs"]
 pub mod plan;
 mod projects;
@@ -26,12 +28,14 @@ mod reworded;
 mod rows;
 mod search;
 mod shown;
+mod stamped;
 mod steered;
 mod stepped;
 mod stood;
 mod stores;
 mod takes;
 mod trashed;
+mod whose;
 mod windowed;
 mod workspaces;
 
@@ -81,6 +85,7 @@ pub fn ada() -> Principal {
         name: "Ada".into(),
         scopes: vec!["*".into()],
         key: None,
+        held_back: Vec::new(),
     }
 }
 
@@ -91,6 +96,7 @@ pub fn agent(name: &str, scopes: &[&str]) -> Principal {
         name: name.into(),
         scopes: scopes.iter().map(|scope| scope.to_string()).collect(),
         key: None,
+        held_back: Vec::new(),
     }
 }
 

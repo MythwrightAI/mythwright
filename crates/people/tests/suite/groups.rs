@@ -146,8 +146,10 @@ async fn nobody_gives_by_a_group_what_they_do_not_hold_and_only_whoever_manages_
     let refused = identity.make_group("mine", &[], &member).await.unwrap_err();
     assert_eq!(refused.kind, ErrorKind::Denied);
 
-    // Given `admin` and not the environments' secrets.
+    // Given `admin` and handing power on, elevated, and not the environments' secrets.
     identity.give(&grace, "admin", &owner).await.unwrap();
+    identity.give(&grace, "elevated:grant", &owner).await.unwrap();
+    identity.elevate_with_password(&session, "correct horse", None).await.unwrap();
     let manager = identity.authenticate(&session).await.unwrap();
     let refused =
         identity.make_group("secrets", &scopes(&["environments:secrets"]), &manager).await.unwrap_err();
@@ -199,8 +201,11 @@ async fn an_agent_never_changes_a_group_it_is_in_nor_its_own_place_in_one() {
     let own = identity.join_group("crew", "agent:boss", &agent).await.unwrap_err();
     assert_eq!(own.kind, ErrorKind::Denied);
     assert!(own.message.contains("never changes a group it is in"), "{}", own.message);
-    // A group it is not in is changed as by anybody who manages the factory.
-    identity.join_group("crew", "agent:other", &agent).await.unwrap();
+    // Nor one it is not in: changing a group hands power on, which an agent never holds.
+    let other = identity.join_group("crew", "agent:other", &agent).await.unwrap_err();
+    assert_eq!(other.kind, ErrorKind::Denied, "{}", other.message);
+    assert!(other.message.contains("never holds it"), "{}", other.message);
+    identity.join_group("crew", "agent:other", &owner).await.unwrap();
 
     identity.join_group("crew", "agent:boss", &owner).await.unwrap();
     let refusals = [

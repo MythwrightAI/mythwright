@@ -14,10 +14,11 @@ use tokio::sync::{mpsc, oneshot};
 use hosting::kept;
 
 use crate::adapter::Turn;
-use crate::remembered::{keeping, remembered};
 use crate::running::Kept;
 use crate::together::{Answer, Unbegun};
 use crate::{Agents, Slot};
+use deciding::chosen::{decision, without_decision};
+use kernel::remembered::{keeping, remembered};
 
 /// A piece of work for an agent.
 #[derive(Clone, Debug, Default)]
@@ -58,6 +59,18 @@ pub struct TurnRequest {
     /// again, the turn that was asked for before is given, ended or not.
     pub asking: Option<String>,
     pub asked_by: Option<String>,
+}
+
+/// Where a turn waiting comes among the others in `order`, as SQL orders
+/// rows of `turns` before which of all each is: `kernel::queues::Order::rank`,
+/// the smaller first, and nothing for the oldest first.
+fn ranked(order: kernel::queues::Order) -> &'static str {
+    use kernel::queues::Order;
+    match order {
+        Order::Oldest => "",
+        Order::PeopleFirst => "NOT (kind = 'message' AND coalesce(asking, '') = ''), ",
+        Order::CardsFirst => "(kind = 'message' AND coalesce(asking, '') = ''), ",
+    }
 }
 
 /// How many times a turn is begun again after a daemon was started and
@@ -211,35 +224,6 @@ pub(crate) fn read_turn(row: &rusqlite::Row<'_>) -> rusqlite::Result<TurnInfo> {
     })
 }
 
-/// The option an agent chose, from the last `DECISION: <option>` line of its
-/// reply.
-fn decision(reply: &str, options: &[String]) -> Option<String> {
-    reply.lines().rev().find_map(|line| {
-        let line = line.trim().trim_matches(['*', '`', '_']);
-        let (label, choice) = line.split_once(':')?;
-        if !label.trim().eq_ignore_ascii_case("decision") {
-            return None;
-        }
-        let choice = choice.trim().trim_matches(['*', '`', '.', '"', '\'']).to_lowercase();
-        options.iter().find(|option| option.to_lowercase() == choice).cloned()
-    })
-}
-
-/// What an agent said, without the line it chose on: for work, where the
-/// choice is the behaviour's to read and the rest is what is shown.
-fn without_decision(reply: &str, options: &[String]) -> String {
-    let lines: Vec<&str> = reply.lines().collect();
-    let chosen = lines.iter().rposition(|line| decision(line, options).is_some());
-    match chosen {
-        Some(at) => {
-            let kept: Vec<&str> =
-                lines.iter().enumerate().filter(|(index, _)| *index != at).map(|(_, line)| *line).collect();
-            kept.join("\n").trim().to_string()
-        }
-        None => reply.to_string(),
-    }
-}
-
 /// Whether a program that went on without the daemon has yet to end.
 fn still_at_work(files: &kept::Files, hosting: &hosting::Hosting) -> bool {
     kept::Process::found(files, hosting.watch()).is_some_and(|process| !process.has_ended())
@@ -348,14 +332,26 @@ impl Agents {
             }
             return Err(refused);
         }
+        // An agent that has had as much on a card as the card's Members
+        // allow is asked nothing more there, and the card says so, once.
+        if let Some((card, why)) = self.stops_on(&slot.name, &request.thread).await {
+            if !request.thread.starts_with(crate::carded::THREAD) {
+                let agents = self.clone();
+                let said = why.clone();
+                self.spawn(async move { agents.say_stopped(&card, &said).await });
+            }
+            return Err(Error::conflict(why));
+        }
         let id = self.inner.journal.new_id("turn");
+        let thread = request.thread.clone();
         let nth = self.queue(&id, request, &slot, kept).await?;
         self.was_given(&slot.name, nth);
+        self.kept_promise(&thread, &slot.name);
         self.wake(&slot.name);
         Ok(id)
     }
 
-    fn wake(&self, slot: &str) {
+    pub(crate) fn wake(&self, slot: &str) {
         let mut workers = self.inner.workers.lock().expect("agents lock");
         if let Some(worker) = workers.get(slot)
             && worker.send(()).is_ok()
@@ -429,14 +425,8 @@ impl Agents {
         self.notify(id);
     }
 
-    /// Ends everything a slot has in hand, saying why: what it is doing
-    /// is stopped where it is, and what waits behind that is not begun.
-    pub(crate) async fn stop_turns_of(&self, slot: &str, why: &str) {
-        // What waits is called off first, in one write, so that nothing
-        // of it is begun as what is at work is stopped.
-        for id in self.call_off_unbegun(Unbegun::Of(slot.to_string()), why).await {
-            self.notify(&id);
-        }
+    /// Stops what a slot is doing where it is.
+    pub(crate) async fn stop_at_work(&self, slot: &str) {
         let lookup = slot.to_string();
         let asked = move |connection: &mut rusqlite::Connection| {
             let mut statement =
@@ -461,30 +451,35 @@ impl Agents {
 
     /// The next turn for a slot: one that was in hand when the conductor
     /// last stopped (running, or answered and not yet said to have
-    /// ended), else the oldest queued, of every file that holds a turn
-    /// of its.
+    /// ended), else the first queued in the order its slot says
+    /// (`kernel::queues::Order`; the oldest, unless it says otherwise), of
+    /// every file that holds a turn of its. One stopped takes nothing
+    /// queued: what was kept for it waits until it is added back.
     async fn next(&self, slot: &str) -> Option<TurnInfo> {
         let (lookup, draining) = (slot.to_string(), self.draining());
+        let (order, stopped) = (self.inner.queues.order(slot), self.inner.queues.stopped(slot));
         // While the daemon drains, one somebody said to it in a channel
         // waits for the next daemon (`crate::drained`).
         let asked = move |connection: &mut rusqlite::Connection| {
             optional(connection.query_row_kept(
                 &format!(
                     "SELECT {TURN} FROM turns WHERE slot = ?1 AND status IN ('answered', 'running', 'queued')
-                     AND NOT (?2 AND status = 'queued' AND kind = 'message')
-                     ORDER BY status = 'queued', rowid LIMIT 1"
+                     AND NOT (?2 AND status = 'queued' AND kind = 'message') AND NOT (?3 AND status = 'queued')
+                     ORDER BY status = 'queued', {}rowid LIMIT 1",
+                    ranked(order)
                 ),
-                rusqlite::params![lookup, draining],
+                rusqlite::params![lookup, draining, stopped],
                 read_turn,
             ))
         };
         let held = self.may_hold(slot);
         let first = self.of_each(held.clone(), asked).await.ok()?;
-        let (journal, next) = held
-            .into_iter()
-            .zip(first)
-            .filter_map(|(journal, turn)| Some((journal, turn?)))
-            .min_by_key(|(_, turn)| (turn.status == "queued", turn.nth))?;
+        let (journal, next) =
+            held.into_iter().zip(first).filter_map(|(journal, turn)| Some((journal, turn?))).min_by_key(
+                |(_, turn)| {
+                    (turn.status == "queued", order.rank(&turn.kind, turn.asking.as_deref()), turn.nth)
+                },
+            )?;
         // Where it was found is where it is written as begun and ended.
         self.found_in(&next.id, &journal);
         Some(next)
@@ -566,8 +561,12 @@ impl Agents {
         // With the conversation it is part of: for a card, that says which
         // card the agent now has, to whatever draws the fleet at work.
         let mut about = json!({
-            "slot": turn.slot, "turn": turn.id, "kind": turn.kind, "channel": turn.channel, "thread": turn.thread,
+            "slot": turn.slot, "turn": turn.id, "kind": turn.kind, "channel": turn.channel, "thread": turn.thread, "reply_to": turn.reply_to,
         });
+        // How freely its program is started: what its slot says now.
+        if let Ok(Some(slot)) = self.find(&turn.slot).await {
+            about["permission"] = json!(slot.permission_mode);
+        }
         if cut_off {
             about["again"] = json!(turn.restarts);
             about["taken_up"] = json!(goes_on);
@@ -708,18 +707,11 @@ impl Agents {
         // way is asked which way it ended, in other words: something that
         // can choose but cannot do work (the built-in assistant) tells the
         // two apart by them, and does not answer work with a choice.
-        if turn.kind == "consult" && !turn.options.is_empty() {
-            prompt.push_str(&format!(
-                "\n\nWhen you have done what you can, end your reply with a line of exactly this form, choosing one:\n\
-                 DECISION: <{}>",
-                turn.options.join(" | ")
-            ));
-        } else if !turn.options.is_empty() {
-            prompt.push_str(&format!(
-                "\n\nEnd your reply with a line of exactly this form, saying which of these it came to:\n\
-                 DECISION: <{}>",
-                turn.options.join(" | ")
-            ));
+        // The word the line begins with is the one it is read back by.
+        if !turn.options.is_empty() {
+            let asked = if turn.kind == "consult" { &crate::prompts::CHOOSE } else { &crate::prompts::CAME };
+            let with = [("decision", deciding::chosen::DECISION), ("options", &turn.options.join(" | "))];
+            prompt.push_str(&format!("\n\n{}", self.told(asked, slot.project.as_deref(), &with)));
         }
         // A limit is a sign-in's and not the work's: the turn begins again
         // on another, from what it was asked. It does so no more often
@@ -727,11 +719,14 @@ impl Agents {
         // which takes every failure for a limit cannot keep it going.
         let most = self.could_draw(&slot);
         // What the channel it is asked in keeps to hand, as the agent may read it: titles and places, read once.
-        let mut docs = self.docs_told(turn.channel.as_deref(), &slot.principal()).await;
-        docs.push_str(&self.discussing_told(turn.channel.as_deref(), &slot.name));
+        let of = slot.project.as_deref();
+        let mut docs = self.docs_told(turn.channel.as_deref(), &slot.principal(), of).await;
+        docs.push_str(&self.discussing_told(turn.channel.as_deref(), &slot.name, of));
         // And what is attached to the card it is about, by name and size, with what reads each.
-        docs.push_str(&self.attached_told(&turn.thread, &slot.principal()).await);
-        let mut again = 0;
+        docs.push_str(&self.attached_told(&turn.thread, &slot.principal(), of).await);
+        // On a card whose Members say a model for it, its turns there run on that.
+        let model = self.model_on(&slot.name, &turn.thread).await.or_else(|| slot.model.clone());
+        let (mut again, mut retried) = (0, false);
         loop {
             // And under the sign-in it was held under: what a program keeps
             // of a conversation is the account's it was signed in with.
@@ -811,9 +806,9 @@ impl Agents {
                 Some(handed) => keys.unsaid(&handed.unsaid(said)),
                 None => keys.unsaid(said),
             };
-            let shown = unsaid.clone();
-            let (progress_journal, progress_slot, progress_turn) =
-                (journal.clone(), slot.name.clone(), turn.id.clone());
+            let (shown, print) = (unsaid.clone(), self.printing(&turn.id));
+            let (progress_journal, progress_slot, progress_turn, progress_thread) =
+                (journal.clone(), slot.name.clone(), turn.id.clone(), turn.thread.clone());
             // Whose the agent is goes with what it prints, as with
             // everything said of it: nothing here names an instance.
             let (progress_project, progress_takes) = (slot.project.clone(), turn.takes());
@@ -822,8 +817,10 @@ impl Agents {
                 principal: slot.principal(),
                 system,
                 prompt: prompt.clone(),
+                kind: turn.kind.clone(),
+                options: turn.options.clone(),
                 session: session.filter(|_| under == held && held_in == Some(own_home)),
-                model: slot.model.clone(),
+                model: model.clone(),
                 workdir: workdir.clone(),
                 env,
                 without,
@@ -832,6 +829,8 @@ impl Agents {
                 permission_mode: slot.permission_mode.clone(),
                 cli: Some(self.client()),
                 web: slot.web,
+                steps: slot.steps,
+                planned: crate::plans::telling(&journal, &slot, turn, unsaid.clone()),
                 cancel: cancel.clone(),
                 // Only the first try takes up what an earlier daemon
                 // started: one begun again on another sign-in is begun.
@@ -841,8 +840,14 @@ impl Agents {
                 progress: Arc::new(move |text: &str| {
                     let mut data =
                         json!({ "slot": progress_slot, "turn": progress_turn, "text": shown(text) });
+                    // Kept as it is said, as the turn's log (`crate::doing`).
+                    print(data["text"].as_str().unwrap_or_default());
                     if let Some(project) = &progress_project {
                         data["project"] = json!(project);
+                    }
+                    // Which conversation it is of, so that whoever follows one knows its words from the first.
+                    if !progress_thread.is_empty() {
+                        data["thread"] = json!(progress_thread);
                     }
                     // Of a turn of a kept channel, to that channel's members.
                     let source =
@@ -854,6 +859,7 @@ impl Agents {
             if request.kept.is_none() {
                 self.inner.piped.lock().expect("agents lock").insert(turn.id.clone());
             }
+            let began = journal.now_ms();
             let outcome = adapter.run(request).await;
             self.inner.piped.lock().expect("agents lock").remove(&turn.id);
             let failure = match outcome {
@@ -879,6 +885,17 @@ impl Agents {
                     ..failure
                 },
             };
+            // A file of its program's own met as something else wrote it: tried once more, a moment later (`crate::again`).
+            let met = self
+                .met_written(&slot, &failure, journal.now_ms() - began)
+                .filter(|_| !retried && !cancel.is_cancelled());
+            if let Some(met) = met {
+                if let Some(drawn) = drawn {
+                    self.give_back(drawn).await;
+                }
+                retried = self.try_again(turn, met, &failure, &cancel).await;
+                if retried { continue } else { return Err(failure.message) }
+            }
             let Some(drawn) = drawn else { return Err(failure.message) };
             let limit = self.limited(&slot, &failure).filter(|_| !cancel.is_cancelled());
             if let Some(limit) = limit {
@@ -956,9 +973,13 @@ impl Agents {
                 if !event.is_durable() {
                     continue;
                 }
+                // And on a card, which asks an agent it names or that follows it (`crate::carded`).
                 match event.topic.as_str() {
                     "channel.message" => agents.dispatch(&event).await,
-                    _ => agents.topical(&event).await,
+                    _ => {
+                        agents.topical(&event).await;
+                        agents.carded(&event).await;
+                    }
                 }
                 let _ = journal.kv_set("agents", "cursor", &follow.places().kept()).await;
             }

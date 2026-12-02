@@ -1,0 +1,500 @@
+// A table drawn as a chart: what its cells say as numbers, which of its
+// columns are numbers, the reader's choice of how it is drawn, and the
+// series, panels and scales that choice comes to. Plain functions with
+// cases (`charts.test.ts`); `views/charted.tsx` draws what they say.
+//
+// A table is anybody's (a Markdown table in a document, a topic, a comment
+// or a message, written by a person or an agent) or a project's rows
+// (`rowcharts.ts`): both come here as columns of cells as they are said.
+// Nothing is written into the text: how a reader draws a table is theirs,
+// kept in their browser by the table (`chartKey`).
+//
+// A cell is a number as people write one: `179,632`, `0.52%`, `958 ms`,
+// `1,303 / s`, `$12.50`, `1.2k`. A column is numbers where every cell that
+// says something is one, in one unit or in units of one kind (`ms` and `s`,
+// `MB` and `GB`, which are brought to the one most of its cells use).
+// Columns in different units are drawn as small charts side by side, a
+// panel each, never one chart with two scales.
+
+/** How a table is drawn: bars side by side, lines, points, or bars stacked. */
+export type Kind = 'bars' | 'lines' | 'scatter' | 'stacked';
+
+export const KINDS: { id: Kind; name: string }[] = [
+  { id: 'bars', name: 'Bars' },
+  { id: 'lines', name: 'Lines' },
+  { id: 'scatter', name: 'Scatter' },
+  { id: 'stacked', name: 'Stacked' },
+];
+
+/** How many series one chart draws: each its own colour of the palette, in a fixed order, never a colour twice. */
+export const MOST_SERIES = 8;
+
+/** A cell read as a number: its value, and the unit written with it (`''` where none). */
+export interface Read {
+  value: number;
+  unit: string;
+}
+
+/** A column of a table: its cells as said, and as numbers where it is a column of numbers. */
+export interface Column {
+  name: string;
+  texts: string[];
+  /** Each cell in the column's unit; `null` where it says nothing, or is no number. */
+  values: (number | null)[];
+  numeric: boolean;
+  unit: string;
+  /** What a project's field holds (`rowcharts.ts`): a choice's cells are counted, a date's are in order. */
+  kind?: 'choice' | 'date' | 'text' | 'number';
+  /** A choice's values, in the order its table declares them, so that each is a bar even where nothing has chosen it. */
+  order?: string[];
+}
+
+/** What says nothing in a cell: empty, a dash, or not applicable. */
+const BLANK = /^(?:|[-–—?]|n\/?a|none|null|tbd)$/i;
+
+/** A number as written: a sign, a currency, digits grouped by commas or not, a fraction, and what follows. */
+const NUMBER = /^([-+]?)([$€£¥]?)((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?|\.\d+)(.*)$/;
+
+/** A multiple written straight after the digits: `1.2k`, `3M`. */
+const MULTIPLE = /^([kKM])(?![A-Za-z])/;
+const MULTIPLES: Record<string, number> = { k: 1e3, K: 1e3, M: 1e6 };
+
+/** Units of one kind, each by how many of the smallest it is: a column in `ms` and `s` is one column of times. */
+const FAMILIES: Record<string, number>[] = [
+  { ns: 1e-9, µs: 1e-6, us: 1e-6, ms: 1e-3, s: 1, sec: 1, secs: 1, min: 60, mins: 60, h: 3600, hr: 3600, hrs: 3600 },
+  { B: 1, kB: 1e3, KB: 1e3, MB: 1e6, GB: 1e9, TB: 1e12, KiB: 1024, MiB: 1024 ** 2, GiB: 1024 ** 3, TiB: 1024 ** 4 },
+];
+
+/** Whether a cell says nothing. */
+export function blank(text: string): boolean {
+  return BLANK.test(text.trim());
+}
+
+/** A unit as compared: `/s` and `/ s` are one. */
+function unitKey(unit: string): string {
+  return unit.replace(/\s*\/\s*/g, '/').replace(/\s+/g, ' ').trim();
+}
+
+/** A cell as a number with its unit, a range as its middle (`10–20` is 15), or nothing where it is no number (`2026-11-30`, `v1.2`, `three`). */
+export function numberOf(text: string): Read | null {
+  // A range of two numbers is its middle (`20–100 µs`, `~80–150 ms`, `5 to 10 GB`), its unit the one said: by an en or em
+  // dash, a hyphen with room either side, or `to`. A hyphen between digits alone is a date or a version, never a range.
+  const ranged = /^\s*[~≈]?\s*(.+?)\s*(?:[–—]|\s-\s|\sto\s)\s*(.+?)\s*$/.exec(text);
+  if (ranged) {
+    const high = single(ranged[2]!);
+    const low = high && single(/^[-+]?[$€£¥]?[\d.,]+[kKM]?$/.test(ranged[1]!.trim()) ? `${ranged[1]!.trim()}${high.unit ? ` ${high.unit}` : ''}` : ranged[1]!);
+    if (low && high && unitKey(low.unit) === unitKey(high.unit)) return { value: (low.value + high.value) / 2, unit: high.unit };
+  }
+  return single(text);
+}
+
+/** One number as written, with its unit. */
+function single(text: string): Read | null {
+  const said = text
+    .trim()
+    .replace(/^[~≈]\s*/, '')
+    .replace(/−/g, '-')
+    .replace(/(\d)[   ](?=\d{3}\b)/g, '$1');
+  const found = NUMBER.exec(said);
+  if (!found) return null;
+  const [, sign, currency, digits, after] = found as unknown as [string, string, string, string, string];
+  let value = Number(digits.replace(/,/g, ''));
+  let rest = after;
+  const multiple = MULTIPLE.exec(rest);
+  if (multiple) {
+    value *= MULTIPLES[multiple[1]!]!;
+    rest = rest.slice(1);
+  }
+  rest = rest.trim();
+  // Words that go on, or another number, make it no number: a range, a date, a version, a sentence.
+  if (/\d/.test(rest) || rest.length > 14 || /^[.,]/.test(rest)) return null;
+  if (sign === '-') value = -value;
+  if (!Number.isFinite(value)) return null;
+  const unit = currency ? (rest ? `${currency} ${rest}` : currency) : rest.replace(/\s+/g, ' ');
+  return { value, unit };
+}
+
+/** The unit a column's heading says its numbers are in: `Latency (ms)`, `Size [MB]`, `Dropped %`. */
+export function headingUnit(heading: string): string {
+  const bracketed = /[([]\s*([^)\]]{1,12}?)\s*[)\]]\s*$/.exec(heading);
+  if (bracketed) return bracketed[1]!;
+  return /(?:^|\s)%$/.test(heading.trim()) ? '%' : '';
+}
+
+/** The family a unit is of, and how many of its smallest the unit is. */
+function familyOf(unit: string): { family: number; size: number } | null {
+  const at = FAMILIES.findIndex((family) => unit in family);
+  return at < 0 ? null : { family: at, size: FAMILIES[at]![unit]! };
+}
+
+/** A column of cells as said: numbers where every cell that says something is one, in one unit or one kind of unit. */
+export function columnOf(name: string, texts: string[]): Column {
+  const reads = texts.map((text) => (blank(text) ? undefined : numberOf(text)));
+  const said = reads.filter((read) => read !== undefined);
+  const none = { name, texts, values: texts.map(() => null), numeric: false, unit: '' };
+  if (said.length === 0 || said.some((read) => read === null)) return none;
+  const numbers = said as Read[];
+  const units = new Map<string, { unit: string; count: number }>();
+  for (const { unit } of numbers) {
+    if (!unit) continue;
+    const key = unitKey(unit);
+    const had = units.get(key);
+    units.set(key, { unit: had?.unit ?? unit, count: (had?.count ?? 0) + 1 });
+  }
+  const values = reads.map((read) => (read ? read.value : null));
+  if (units.size === 0) return { name, texts, values, numeric: true, unit: headingUnit(name) };
+  const most = [...units.values()].sort((a, b) => b.count - a.count)[0]!;
+  if (units.size === 1) return { name, texts, values, numeric: true, unit: most.unit };
+  // Units of one kind are brought to the one most cells use; units of different kinds are words, not one measure.
+  const to = familyOf(most.unit);
+  const all = [...units.values()].map(({ unit }) => familyOf(unit));
+  if (!to || all.some((one) => one === null || one.family !== to.family)) return none;
+  const brought = reads.map((read) => (read ? (read.unit ? (read.value * familyOf(read.unit)!.size) / to.size : read.value) : null));
+  return { name, texts, values: brought, numeric: true, unit: most.unit };
+}
+
+/** A table's columns, from its headings and its rows of cells as said. */
+export function columnsOf(head: string[], rows: string[][]): Column[] {
+  return head.map((name, at) => columnOf(name || `Column ${at + 1}`, rows.map((row) => (row[at] ?? '').trim())));
+}
+
+/** What a reader chose of how a table is drawn, by its columns' names. */
+export interface Choice {
+  kind: Kind;
+  x: string;
+  series: string[];
+  log: boolean;
+  /** Its rows counted by the value of the x axis, a bar for each value. */
+  count: boolean;
+}
+
+/** Whether rows can be counted by a column: a choice or a date, or words that some rows share; never a measure. */
+export function countable(column: Column | undefined): boolean {
+  if (column === undefined || column.numeric) return false;
+  if (column.kind === 'choice' || column.kind === 'date') return true;
+  const said = column.texts.filter((text) => !blank(text));
+  return new Set(said).size < said.length;
+}
+
+/** The rows of a table counted by the values of one column: how many say each, and the sums of its other numbers. */
+export function counted(columns: Column[], by: string): Column[] {
+  const column = columns.find((one) => one.name === by);
+  if (!column) return columns;
+  const keys: string[] = [...(column.order ?? [])];
+  const at = new Map(keys.map((key, nth) => [key, nth]));
+  const rowsOf: number[][] = keys.map(() => []);
+  column.texts.forEach((text, row) => {
+    const key = blank(text) ? '' : text;
+    if (!at.has(key)) {
+      at.set(key, keys.length);
+      keys.push(key);
+      rowsOf.push([]);
+    }
+    rowsOf[at.get(key)!]!.push(row);
+  });
+  // Dates are counted in the order of the days they say; anything else in the order its values first come.
+  let order = keys.map((_, nth) => nth);
+  if (column.kind === 'date') order = order.sort((a, b) => (keys[a]! === '' ? 1 : keys[b]! === '' ? -1 : keys[a]!.localeCompare(keys[b]!)));
+  const labels = order.map((nth) => keys[nth] || '(none)');
+  const rows = order.map((nth) => rowsOf[nth]!);
+  const counts = rows.map((all) => all.length);
+  const sums = columns
+    .filter((one) => one.numeric && one.name !== by)
+    .map((one): Column => {
+      const values = rows.map((all) => all.reduce((sum, row) => sum + (one.values[row] ?? 0), 0));
+      return { name: `Sum of ${one.name}`, texts: values.map((value) => said(value, one.unit)), values, numeric: true, unit: one.unit };
+    });
+  return [
+    { name: column.name, texts: labels, values: labels.map(() => null), numeric: false, unit: '', kind: column.kind },
+    { name: 'Rows', texts: counts.map(String), values: counts, numeric: true, unit: '' },
+    ...sums,
+  ];
+}
+
+/** The columns a choice is drawn from: its rows counted by its x axis where it says so. */
+export function drawnFrom(columns: Column[], choice: Choice): Column[] {
+  return choice.count && countable(columns.find((one) => one.name === choice.x)) ? counted(columns, choice.x) : columns;
+}
+
+/** Whether a column's numbers go up from row to row, as a measure over time does. */
+function ascending(column: Column): boolean {
+  const values = column.values.filter((value) => value !== null);
+  return values.length > 1 && values.every((value, at) => at === 0 || value > values[at - 1]!);
+}
+
+/** The series a choice draws at first: every column of numbers but its x axis, as many as there are colours. */
+function seriesFor(columns: Column[], x: string): string[] {
+  return columns
+    .filter((one) => one.numeric && one.name !== x)
+    .slice(0, MOST_SERIES)
+    .map((one) => one.name);
+}
+
+/**
+ * The first guess of how a table is drawn: its first column of words along
+ * the x axis (a project's first choice, counted), every column of numbers a
+ * series; bars, or lines where the x axis is numbers that go up, or points
+ * where they do not.
+ */
+export function guessed(columns: Column[]): Choice {
+  const choice = columns.find((one) => one.kind === 'choice');
+  const x = choice ?? columns.find((one) => !one.numeric) ?? columns[0];
+  const name = x?.name ?? '';
+  const count = choice !== undefined;
+  const kind: Kind = x?.numeric ? (ascending(x) ? 'lines' : 'scatter') : 'bars';
+  const from = count ? counted(columns, name) : columns;
+  return { kind, x: name, series: count ? ['Rows'] : seriesFor(from, name), log: false, count };
+}
+
+/** A choice kept for a table, held to what its columns are now: anything that names no column is guessed again. */
+export function choiceOf(kept: unknown, columns: Column[]): Choice {
+  const guess = guessed(columns);
+  if (typeof kept !== 'object' || kept === null) return guess;
+  const was = kept as Partial<Record<keyof Choice, unknown>>;
+  const kind = KINDS.some((one) => one.id === was.kind) ? (was.kind as Kind) : guess.kind;
+  let x = typeof was.x === 'string' && columns.some((one) => one.name === was.x) ? was.x : guess.x;
+  // Points are placed by two numbers: the x axis of a scatter is a column of numbers.
+  if (kind === 'scatter' && !columns.find((one) => one.name === x)?.numeric) x = columns.find((one) => one.numeric)?.name ?? x;
+  const count = typeof was.count === 'boolean' ? was.count && countable(columns.find((one) => one.name === x)) : guess.count && x === guess.x;
+  const log = was.log === true;
+  const from = count ? counted(columns, x) : columns;
+  const numbers = new Set(from.filter((one) => one.numeric && one.name !== x).map((one) => one.name));
+  const series = Array.isArray(was.series) ? was.series.filter((name): name is string => typeof name === 'string' && numbers.has(name)).slice(0, MOST_SERIES) : null;
+  const first = x === guess.x && count === guess.count ? guess.series : seriesFor(from, x);
+  return { kind, x, series: series && series.length > 0 ? series : first, log, count };
+}
+
+/** One series as drawn: its column's name, its colour's place in the palette, and its values and what each said. */
+export interface Series {
+  name: string;
+  slot: number;
+  values: (number | null)[];
+  texts: string[];
+}
+
+/** One chart of several side by side: the series of one unit. */
+export interface Panel {
+  unit: string;
+  series: Series[];
+}
+
+/** What a choice comes to: what is along the x axis, and a panel for each unit of the series drawn. */
+export interface Plotted {
+  /** The x axis's name, and each place along it as said. */
+  axis: string;
+  labels: string[];
+  /** Where each place is, where the x axis is numbers that place it (lines over numbers, a scatter); none where places are evenly apart. */
+  xs: number[] | null;
+  /** Of a scatter, what each point is called: its row's first words. */
+  names: string[];
+  panels: Panel[];
+}
+
+/** The places along the x axis in the order they are drawn: by their numbers where they place it, as written otherwise. */
+function placesOf(x: Column, byValue: boolean): number[] {
+  const rows = x.texts.map((_, row) => row);
+  if (!byValue) return rows;
+  return rows.filter((row) => x.values[row] !== null).sort((a, b) => x.values[a]! - x.values[b]!);
+}
+
+/** What a choice of how to draw a table comes to. */
+export function plotted(columns: Column[], choice: Choice): Plotted {
+  const from = drawnFrom(columns, choice);
+  const x = from.find((one) => one.name === choice.x) ?? from[0];
+  if (!x) return { axis: '', labels: [], xs: null, names: [], panels: [] };
+  const byValue = x.numeric && (choice.kind === 'lines' || choice.kind === 'scatter');
+  const rows = placesOf(x, byValue);
+  const words = from.find((one) => !one.numeric && one !== x);
+  const numbers = from.filter((one) => one.numeric);
+  const chosen = choice.series.map((name) => from.find((one) => one.name === name && one.numeric && one !== x)).filter((one) => one !== undefined);
+  // A colour follows its column: a series left out does not change the colour of the others.
+  const slotOf = (column: Column) => (numbers.length <= MOST_SERIES ? numbers.indexOf(column) : chosen.indexOf(column));
+  const panels: Panel[] = [];
+  for (const column of chosen.slice(0, MOST_SERIES)) {
+    const series: Series = { name: column.name, slot: slotOf(column), values: rows.map((row) => column.values[row] ?? null), texts: rows.map((row) => column.texts[row] ?? '') };
+    const key = unitKey(column.unit);
+    const panel = panels.find((one) => unitKey(one.unit) === key);
+    if (panel) panel.series.push(series);
+    else panels.push({ unit: column.unit, series: [series] });
+  }
+  // What is told apart by: the columns that are neither the x axis nor drawn, words before numbers.
+  const others = [...from.filter((one) => !one.numeric && one !== x), ...from.filter((one) => one.numeric && one !== x && !chosen.includes(one))];
+  return {
+    axis: x.name,
+    labels: byValue ? rows.map((row) => x.texts[row] ?? '') : toldApart(rows.map((row) => x.texts[row] ?? ''), rows, others),
+    xs: byValue ? rows.map((row) => x.values[row]!) : null,
+    names: rows.map((row) => (words ? words.texts[row] : x.texts[row]) ?? ''),
+    panels,
+  };
+}
+
+/**
+ * Labels of the x axis that repeat, each told apart by the first other column whose cells make every one different
+ * ("Round robin · 16", "Round robin · 10"); as they are where none does, or where none repeats.
+ */
+export function toldApart(labels: string[], rows: number[], others: Column[]): string[] {
+  if (new Set(labels).size === labels.length) return labels;
+  for (const other of others) {
+    const joined = labels.map((label, nth) => {
+      const more = other.texts[rows[nth]!] ?? '';
+      return more ? `${label} · ${more}` : label;
+    });
+    if (new Set(joined).size === joined.length) return joined;
+  }
+  return labels;
+}
+
+/** The least and the most a panel draws: each value, or each stack's sums where it is stacked; only what is above nothing on a log scale. */
+export function extentOf(panel: Panel, stacked: boolean, log: boolean): { lo: number; hi: number } | null {
+  const all: number[] = [];
+  if (stacked) {
+    const places = Math.max(0, ...panel.series.map((one) => one.values.length));
+    for (let at = 0; at < places; at++) {
+      let up = 0;
+      let down = 0;
+      for (const one of panel.series) {
+        const value = one.values[at] ?? 0;
+        if (value >= 0) up += value;
+        else down += value;
+      }
+      all.push(up, down);
+    }
+  } else for (const one of panel.series) for (const value of one.values) if (value !== null) all.push(value);
+  const kept = log ? all.filter((value) => value > 0) : all;
+  if (kept.length === 0) return null;
+  return { lo: Math.min(...kept), hi: Math.max(...kept) };
+}
+
+/** A scale: where it starts and ends, the values ruled across it, and whether it goes by powers of ten. */
+export interface Scale {
+  min: number;
+  max: number;
+  ticks: number[];
+  log: boolean;
+}
+
+/** A round step near `raw`: 1, 2 or 5 of a power of ten. */
+function niceStep(raw: number): number {
+  const power = 10 ** Math.floor(Math.log10(raw));
+  const share = raw / power;
+  return (share <= 1 ? 1 : share <= 2 ? 2 : share <= 5 ? 5 : 10) * power;
+}
+
+/** A value with no more digits than a step of `step` needs, so that 0.1 + 0.2 is ruled at 0.3. */
+function rounded(value: number, step: number): number {
+  const digits = Math.max(0, -Math.floor(Math.log10(step)) + 1);
+  return Number(value.toFixed(Math.min(12, digits)));
+}
+
+/**
+ * A scale from `lo` to `hi`, ruled at round values, about `count` of them.
+ * Bars stand on nothing, so their scale takes in zero (`zero`). On a log
+ * scale it goes from a power of ten to a power of ten, ruled at each, and
+ * at 2 and 5 of each where it spans few of them.
+ */
+export function scaleOf(lo: number, hi: number, { log = false, zero = false, count = 4 } = {}): Scale {
+  if (log && hi > 0) {
+    const low = Math.floor(Math.log10(lo > 0 ? lo : hi));
+    let high = Math.ceil(Math.log10(hi));
+    if (high <= low) high = low + 1;
+    const ticks: number[] = [];
+    for (let power = low; power <= high; power++) {
+      const at = 10 ** power;
+      ticks.push(rounded(at, at));
+      if (high - low <= 2 && power < high) ticks.push(rounded(2 * at, at), rounded(5 * at, at));
+    }
+    return { min: 10 ** low, max: 10 ** high, ticks, log: true };
+  }
+  let low = zero ? Math.min(lo, 0) : lo;
+  let high = zero ? Math.max(hi, 0) : hi;
+  if (high === low) {
+    if (high === 0) high = 1;
+    else if (zero || low > 0) [low, high] = [Math.min(0, low), Math.max(0, high)];
+    else [low, high] = [low - Math.abs(low) / 2, high + Math.abs(high) / 2];
+    if (high === low) high = low + 1;
+  }
+  const step = niceStep((high - low) / count);
+  const min = rounded(Math.floor(low / step + 1e-9) * step, step);
+  const max = rounded(Math.ceil(high / step - 1e-9) * step, step);
+  const ticks: number[] = [];
+  for (let at = min; at <= max + step / 2; at += step) ticks.push(rounded(at, step));
+  return { min, max, ticks, log: false };
+}
+
+/** Where a value is along a scale, from 0 at its start to 1 at its end; nothing for what a log scale cannot place (zero or less). */
+export function shareOf(scale: Scale, value: number): number | null {
+  if (scale.log) return value > 0 ? (Math.log10(value) - Math.log10(scale.min)) / (Math.log10(scale.max) - Math.log10(scale.min)) : null;
+  return scale.max === scale.min ? 0 : (value - scale.min) / (scale.max - scale.min);
+}
+
+/** Digits grouped by commas, as the tables these are read from write them. */
+function grouped(value: number, decimals: number): string {
+  return value.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+}
+
+/** A value as a scale's ruling says it: in full under ten thousand, shortened past that (12K, 1.5M), with a percent sign where its unit is one. */
+export function tickSaid(value: number, scale: Scale, unit = ''): string {
+  const size = Math.abs(value);
+  let said: string;
+  if (size >= 10_000) {
+    const [by, mark] = size >= 1e9 ? [1e9, 'B'] : size >= 1e6 ? [1e6, 'M'] : [1e3, 'K'];
+    said = `${Number((value / by).toFixed(1))}${mark}`;
+  } else {
+    const step = scale.log ? size || 1 : scale.ticks.length > 1 ? scale.ticks[1]! - scale.ticks[0]! : size || 1;
+    const decimals = Math.max(0, Math.min(6, -Math.floor(Math.log10(step) + 1e-9)));
+    said = grouped(value, value === 0 ? 0 : decimals);
+  }
+  return unit === '%' ? `${said}%` : said;
+}
+
+/** A number in a unit, as a cell of a counted table says it. */
+export function said(value: number, unit: string): string {
+  const number = Math.abs(value) >= 1 || value === 0 ? value.toLocaleString('en-US', { maximumFractionDigits: 2 }) : value.toLocaleString('en-US', { maximumSignificantDigits: 3 });
+  return unit === '%' ? `${number}%` : unit ? `${number} ${unit}` : number;
+}
+
+/** How many of a plot's values a log scale does not draw: zero or less. */
+export function unplaced(plot: Plotted): number {
+  return plot.panels.reduce((sum, panel) => sum + panel.series.reduce((more, one) => more + one.values.filter((value) => value !== null && value <= 0).length, 0), 0);
+}
+
+/** What a reader keeps of a table's chart in their browser: whether it shows as one, and how it is drawn. */
+export interface Kept extends Partial<Choice> {
+  shown?: boolean;
+}
+
+/** What is kept of a table's chart, read back: nothing where it makes no sense. */
+export function keptOf(text: string | null): Kept {
+  if (!text) return {};
+  try {
+    const kept: unknown = JSON.parse(text);
+    return typeof kept === 'object' && kept !== null && !Array.isArray(kept) ? (kept as Kept) : {};
+  } catch {
+    return {};
+  }
+}
+
+/** What a written table's chart is kept by: its headings, so that the same table is drawn the same way wherever it is read. */
+export function chartKey(head: string[]): string {
+  let hash = 5381;
+  for (const char of head.join('\u0001')) hash = ((hash * 33) ^ char.codePointAt(0)!) >>> 0;
+  return `client.chart.${hash.toString(36)}`;
+}
+
+/** What is kept of a table's chart in this browser; nothing where the browser keeps nothing. */
+export function keptChart(key: string): Kept {
+  try {
+    return keptOf(localStorage.getItem(key));
+  } catch {
+    return {};
+  }
+}
+
+/** Keeps what is changed of a table's chart with what was kept of it. */
+export function keepChart(key: string, change: Kept): void {
+  try {
+    localStorage.setItem(key, JSON.stringify({ ...keptChart(key), ...change }));
+  } catch {
+    // A browser that keeps nothing draws the table its first way each time.
+  }
+}

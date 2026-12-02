@@ -110,7 +110,7 @@ fn chain() -> Value {
     };
     let breaks = r#"case " $CARDS " in *" shop-3 "*) echo "shop-3 breaks it"; exit 1;; esac"#;
     json!([
-        { "title": "work", "column": "ready", "does": "work", "role": "worker", "pass": "c" },
+        { "title": "work", "column": "ready", "does": "work", "asks_first": "channel", "role": "worker", "pass": "c" },
         train("c", "b", json!({ "size": 3, "into": "train/c" })),
         train("b", "a", json!({ "size": 3, "into": "train/b", "gates": breaks })),
         train("a", "done", json!({ "size": 2 })),
@@ -202,7 +202,7 @@ pub(super) struct RoutedByHand;
 
 fn routed_by_hand() -> Value {
     json!([
-        { "title": "work", "column": "ready", "does": "work", "role": "worker", "pass": "c" },
+        { "title": "work", "column": "ready", "does": "work", "asks_first": "channel", "role": "worker", "pass": "c" },
         { "title": "c", "column": "c", "does": "review", "role": "reviewer", "pass": "b", "fail": "draft", "rounds": 1,
           "merge": true, "merges": "std/merge-train", "size": 2, "wait": "1h", "into": "train/c" },
         { "title": "b", "column": "b", "does": "review", "role": "reviewer", "pass": "a", "fail": "draft", "rounds": 1,

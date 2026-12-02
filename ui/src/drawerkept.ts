@@ -23,7 +23,7 @@
 
 import { effect, signal } from '@preact/signals';
 import { ApiError } from './api.ts';
-import { drawerKeeper, drawerScope, forgetScope, keepsDrawer } from './returned.ts';
+import { drawerKeeper, drawerScope, keepAgain, keepsDrawer } from './returned.ts';
 import { active, drawer } from './store.ts';
 import type { Drawer } from './store.ts';
 
@@ -35,6 +35,18 @@ let owner: string | null = null;
 let seen: Drawer | null = null;
 let giving: Drawer | null = null;
 
+/**
+ * Told as the drawer comes to hold something else, before what the one
+ * before kept is let go of, which `views/drawerback.tsx` answers: `replacing`
+ * says what the drawer's scope is to hold now (what was set aside for one
+ * gone back to, or nothing), `closed` that it was put away, while what it
+ * held is still on the page.
+ */
+export const drawerSteps = {
+  replacing: (_was: Drawer | null, _now: Drawer, _scope: string | null): Map<string, unknown> | undefined => undefined,
+  closed: (_was: Drawer | null, _scope: string | null): void => {},
+};
+
 /** Whether the open drawer is one given back to its tab: drawn with no way in. */
 export const back = signal(false);
 
@@ -44,16 +56,21 @@ export const drawerOwner = signal<string | null>(null);
 effect(() => {
   const now = drawer.value;
   if (now === seen) return;
+  const was = seen;
   seen = now;
   if (now === null) {
+    drawerSteps.closed(was, owner ? drawerScope(owner) : null);
     owner = null;
     back.value = false;
   } else if (now === giving) {
     back.value = true;
   } else {
-    // A drawer opened afresh is of the tab showing, and keeps nothing of the one it took the place of.
+    // A drawer opened afresh is of the tab showing, and keeps nothing of the one it took the place of, unless it
+    // is one gone back to, which has what it kept then (`drawerSteps`).
     owner = active.peek() || null;
-    if (owner) forgetScope(drawerScope(owner));
+    const scope = owner ? drawerScope(owner) : null;
+    const kept = drawerSteps.replacing(was, now, scope);
+    if (scope) keepAgain(scope, kept);
     back.value = false;
   }
   drawerOwner.value = owner;

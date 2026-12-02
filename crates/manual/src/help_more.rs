@@ -1,6 +1,6 @@
 //! What the command line says of things that each have a file of their
 //! own in the command line: what a card cost, groups of people and
-//! agents, and a project's feature flags.
+//! agents, a project's feature flags, and a board's kinds.
 
 /// `help cost`.
 pub fn cost() -> String {
@@ -32,6 +32,100 @@ Nothing is kept for it: it is read from the card's turns and its history
 each time it is asked, by whoever may read the board. The client shows
 the same in the card's drawer. With --json, exactly what the daemon laid
 out."
+    )
+}
+
+/// `help path`.
+pub fn path() -> String {
+    let cli = brand::CLI;
+    format!(
+        "{cli} board path <card> [field=value]... [--log]
+
+Where a card has been and where it is expected to go. First each stay of
+it in a column, from its history, oldest first: how it came there (added,
+moved on, sent back, given more rounds), who held it there (the agents
+that worked it, looked it over or asked about it), how it left (passed,
+sent back, left for a person, asked) with what that was said with, how
+long it was there, and the round of what it cost (help cost) it was part
+of. The last is where it is now, and under it what is being done there:
+the agent whose turn has it in hand, for how long and the last step its
+program said it was on (or the last thing it said on the card), the
+agents it waits for and how many of their turns are ahead of it, or who
+holds it (an agent the factory does not start, or a person) and the last
+thing they said on it. With --log, everything the program of the turn in
+hand printed as it worked, as pressing the stage in the client opens it
+(GET /api/board/items/<card>/turns/<turn>/log); a turn's log is let go of
+with the logs of runs, where the factory says how long those are kept.
+
+Then what is expected from where it is, as the board's rules (help rules)
+and the card's own settings say it, a step a line under the one it
+follows, each with the condition of its edge: once it is worked, on pass
+and on fail (with how many more times it may be sent back), while what its
+worker asks waits on an answer, and, where no rule moves a card on, that
+it waits for a person, who is expected to move it to the next column. A
+review says how many look it over and how many are to pass it, the card's
+own over its column's (`{cli} board review <card>`).
+
+A field of its review policy or of where its worker's questions go,
+given as `seats=3` or `asks_first=channel`, is tried over the card: what
+is expected is said as it would be, and nothing is changed. An empty value
+(`needed=`) is the column's. The client's Stages tab of a card draws the
+same, and redraws what is expected as those fields are changed, before
+they are saved. With --json, exactly what the daemon laid out
+(GET /api/board/items/<card>/path)."
+    )
+}
+
+/// `help analytics`.
+pub fn analytics() -> String {
+    let cli = brand::CLI;
+    format!(
+        "{cli} board activity <project> [--by WHO] [--kind K] [--since 7d] [--limit N] [--before AT]
+{cli} board activity <project> --views [--since 7d]
+{cli} board activity <project> --counts [--since 7d]
+{cli} board activity <project> --times [--limit N] [--after C]
+
+A board's Analytics, as its head's Analytics in the client shows it.
+
+First, everything that happened to its cards, newest first: each line of
+each card's history (made, moved, finished, given to somebody, labelled,
+changed, commented on, merged, worked on, taken away), when, the card and
+what was said of it, by whom, people and agents alike. What a blueprint's
+step did is the agent's whose decision it was, else the factory's bot's.
+--by holds it to one (a person's name, an agent's, an actor such as
+`agent:builder`, or `me`), --kind to one kind of change (made, moved,
+finished, assigned, labelled, changed, commented, merged, worked,
+removed, attached, other), --since to what happened since then (`7d`,
+`3h`, or a time in milliseconds). It is read --limit lines at a time
+(50 unless said); the line after the last says how to read on (--before).
+
+--views: who looked at the board and its cards, with how many views and
+when last, and how many views and viewers each day (thirty days unless
+--since says). A view is one a viewer, a page and a half hour, however
+often they looked in it: reading the board or a card whole, in the
+client or through the API, an agent's reading included. Whether views
+are kept is the factory's to say, on unless its manager said otherwise
+(PUT /api/system/views); each person may say theirs are not kept, and is
+then shown among nobody's (Settings, or PUT /api/me/views).
+
+--counts: who did what over the span: how many cards each made, moved,
+finished (moved into the last column), changed and commented on, and how
+many lines in all. Counted, never scored or ranked: the rows are in the
+order of who did anything last.
+
+--times: how long each card took, every card's, with nothing to turn on:
+where it is, how long from being added to the last column (or so far),
+how long in each column it was in, how often it was sent back, how many
+rounds it was worked in and who worked it, each read from the card's
+history as it is asked (GET /api/board/<project>/times). Read --limit
+cards at a time (100 at most) in the order of their numbers; the line
+after the last says how to read on (--after). The same is on each card,
+in its Stages tab and in `{cli} board path <card> --json` (`times`).
+
+Reading any of it takes what reading the board takes. Any other table's
+is read the same way through the API
+(GET /api/collections/<project>/<table>/activity and .../analytics).
+With --json, exactly what the daemon answered."
     )
 }
 
@@ -121,6 +215,14 @@ pub fn topics() -> String {
 {cli} topic move <topic> --under <page> | --top [--before <page>]
 {cli} topic move <wiki> --workspace W | --project P
 {cli} topic follow <topic> [--with-pages] [--often once|hourly|daily|off] [--at HH:MM] [--not]
+{cli} topic icon <topic> <emoji> | <name>[:<colour>] | none [--colour C]
+{cli} topic cover <topic> <gallery> | --file <picture> | --library <path> | none [--position 0-100]
+{cli} topic visualise <topic> [<words...>] [--heading H] [--simulation] [--agent A]
+{cli} topic visualise <topic> --again <visual> [--changes W]
+{cli} topic visualise <topic> --stop <visual>
+{cli} topic visualise <topic> --pick [--agent A]
+{cli} topic visuals <project> [on|off] [--most N]
+{cli} topic unvisualise <topic> <visual>
 
 A topic is made for one purpose and carries what makes it useful: a title,
 a body written as a document, a summary of what is known now, and, where
@@ -154,6 +256,49 @@ the page linked to says it is linked from this one. A source is a
 footnote: `[^1]` after what it supports, and `[^1]: …` on a line of its
 own, listed at the end of the page as its References.
 
+A page's icon stands before its title wherever it is named: an emoji
+(`topic icon Handbook 📘`), or the name of an icon of the client's set in
+small letters and dashes (`topic icon Handbook book-open`, as the client's
+picker names them), or `none` for the plain page's. An icon of the set is
+drawn in the colour of the text, or in one of the theme's said after a
+colon or with `--colour` (`book-open:blue`): grey, accent, amber, green,
+blue, red, purple, rose or olive. It is the topic's `icon` field, which
+`icon` sets as `record set <topic> icon=📘` would.
+
+A page's cover is a wide picture across the top of its page, above its
+icon and title: a picture from a file (`topic cover Handbook --file
+map.png`), attached to the page and so read by whoever may read it; a
+picture of its project's library, by its path from the top of the project
+(`--library guides/map.png`), read by whoever may read the library; or one
+of the gallery's, made of the theme's colours: a gradient (dusk, dawn, sea,
+forest, ember, orchid, slate, meadow; `gradient:dusk` or `dusk`) or a
+colour (`colour:blue` or `blue`). `none` takes it away. `--position` says
+how far down a picture the band shows, from 0 at its top to 100 at its
+foot, the middle where nothing is said. They are the topic's `cover` and
+`cover_position` fields (`record set <topic> cover=gradient:dusk`);
+nothing written there is ever fetched from anywhere.
+
+A page of a project may have visuals: short moving pictures one of the
+project's agents makes of some of its words, or simulations of a
+section's ideas at work, each an HTML file of the project
+(`visuals/<page>-<n>.html`). `visualise` asks for one of the words said
+(and of the section `--heading` names), or of a section with `--simulation
+--heading H`; the project's agent in the role `tutor` makes it unless
+`--agent` names another, which costs one turn. `--again` asks for one
+made before again, with the changes `--changes` says. `--stop` stops one
+being made, and its agent's turn with it. `--pick` asks the agent named
+(the tutor where none is) to name the passages of the page a moving
+picture would help most, and makes a visual of each. An agent that writes
+or rewrites a page of a project is asked so as it writes it, after the
+text, while `visuals <project>` says on (as it does unless it was turned
+off), and names up to `--most` a page (3 unless said, 10 at most); each is
+an agent's turn. That is the project's setting Visuals picked as a page is
+written, the row of its table `page-visuals` and of its `pages` settings
+file (`settings`); asking for a visual at will is never limited by it. `show --json` says how
+each stands (making, made or failed, and why). `unvisualise` takes one
+away, its file into the Trash. In the client they are Visualise on the bar
+over words chosen, and the drawer's Visual.
+
 Its title, body, summary and status are changed as any record's are:
 `{cli} record set <topic> body=...`, from any door alike. Each change of
 what it says is a revision of it, kept whole. Where it is and the page it
@@ -173,6 +318,26 @@ told, and everything else that can be followed, is `{cli} help follow`.
 
 The first topic is made by whoever manages the factory: it sets the
 topics up, applying `std/topics`, which takes `admin`."
+    )
+}
+
+/// What `help bots` says.
+pub fn bots() -> String {
+    let cli = brand::CLI;
+    format!(
+        "{cli} bots
+
+Lists every bot, as the Members page's Bots does. First the factory's own,
+`conductor` unless it has been called something else (`{cli} channel speaker
+<name>`), which says what its blueprints say and takes commands, with how
+many channels you read it is in. Then each other bot of a channel you read:
+what it is called, the channel (and its project), what it answers to
+(`@uptime`), and, where you may read what is applied, whether what runs it
+runs, which instance that is (`{cli} instance <id>`, `{cli} stop <id>`) and
+its blueprint (`std/bot`, or one of your own that joins a channel as a
+name). One applied that has not come into its channel yet is said to be
+coming in; one in a channel that nothing runs any more says so.
+`--json` has each as the API hands it (`GET /api/bots`)."
     )
 }
 
@@ -337,6 +502,56 @@ written out by `{cli} docs export`) says all of it with an example."
     )
 }
 
+pub fn search() -> String {
+    let cli = brand::CLI;
+    format!(
+        "{cli} search <words...> [--kind KIND] [--project P] [--in P] [--limit N]
+{cli} search --settings
+{cli} search --set NAME=VALUE [--set NAME=VALUE]...
+
+Searches everything you may read, on this machine: files, documents of a
+library, messages, cards, rows of every table, topics and what was said on
+them, what a blueprint put in of its own, and projects, channels, people,
+agents and runs by what they are called. Every word must be found; the last
+may be the beginning of one. What you may not read is never shown, and you
+are handed as many as there are that you may, up to the limit.
+
+What is typed may say more than words:
+
+  \"reserves stock\"     a phrase, as written
+  -stock               nothing that says it
+  kind:card            of a kind: file, document, message, card, row, topic,
+                       project, channel, person, agent, run, or a blueprint's own
+  project:shop         of a project
+  by:ada               written by somebody: their name, handle or actor
+  label:ui             carrying a label
+  after:2026-11-01     changed since a day, or a time before now
+  before:7d            (today, yesterday, 7d, 2w)
+  status:doing         any other field it says (a card's status, a row's
+  path:docs/*          choice, a file's path); `*` at the end for a beginning
+
+A word that finds nothing is tried as the index's word nearest it (a letter
+or two away), and the answer says what was searched instead: `Showing
+results for ...`. `--in` names the project you are working in, whose
+things count for more.
+
+`--settings` lists the search's settings, each with what it is now, its
+default and what it is for; `--set` changes one (that takes `admin`), and
+`--set NAME=default` puts it back. They say which index is kept (`index`),
+how words are split (`analysis`: `words` or `stems`, and `parts` for parts
+of words and Chinese, Japanese and Korean), what a word in a title counts
+against one in a body (`weight.title`, `weight.body`), what each kind
+counts (`kind.card`, ...), what the project looked at counts
+(`weight.here`), how much more what changed lately counts
+(`recent.weight`, `recent.half_life`), whether words typed wrong are tried
+as near ones (`typos`), and how far a search reads to fill a page for
+somebody who may read little (`most_read`).
+
+  {cli} search checkout kind:card label:ui
+  {cli} search --set weight.title=8 --set kind.message=0.5"
+    )
+}
+
 pub fn settings() -> String {
     let (cli, folder) = (brand::CLI, brand::ID);
     format!(
@@ -354,10 +569,14 @@ told what (`tells`, `chain`), what runs its pipelines (`triggers`) and its
 flags (`flags`). Each kind of them is also a TOML file of the project's
 folder, which says the rows and nothing else:
 
-  {folder}/teams/<project>.toml       agents
+  {folder}/teams/<project>.toml       agents; `channel`, where its fleet
+                                      reports where not its own
   {folder}/boards/<project>.toml      the board's columns; stages, steps (the
                                       table `segments`), actions, tells, chain
   {folder}/pipelines/<project>.toml   triggers
+  {folder}/pages/<project>.toml       page-visuals: Visuals picked as a page
+                                      is written, `on` and `most` (0 to 10);
+                                      asking for one at will is never limited
   {folder}/hosting/<project>.toml     flags
 
 A row is `[[agents]]` and a cell a line after it, known by its title (a
@@ -390,5 +609,278 @@ a card already under way keeps what it began with (help record). Without
 a kind, each file kept with the rows, or every one, is exported or
 applied in turn. Applying takes what writing each row takes; exporting,
 reading the records and writing the project's files."
+    )
+}
+
+/// `help kinds`.
+pub fn kinds() -> String {
+    let cli = brand::CLI;
+    format!(
+        "{cli} board kinds <project> | kinds add <project> <name> [--description D] [--colour C] [--icon I] | kinds take|decline <project> <name>...
+{cli} board parts <card>
+
+What kind a card is, and what it is part of. A board keeps its own kinds
+of card, rows of the table beside it called `kinds` (each a name, a line
+saying what it is for, and a colour and an icon to draw it with), changed
+as any rows are and said in the board's settings file; the client calls
+them card types, listed in the board's Settings. A board made now starts
+with Feature (\"A new capability or request\"), Task, Bug and Issue. A card's `kind` is one of them, or none, and nothing is done
+differently for any kind: it is what the board's people make of it.
+
+A kind that ships is given to a board once. One taken away or called
+something else is never given again, and one a later version ships is not
+added to a board made before it: it is offered, here and on the board's
+settings, and taken with `take` (or `add` by its name). A kind given and
+taken away is offered back the same way, and `decline` says not to offer
+it again. A board made before kinds shipped is given none of them, and is
+offered all four.
+
+A card is part of another by its `part_of`, any card of the same board:
+`{cli} board add <project> <title> --field part_of=<card> --field after=<card>`
+adds one that is part of a card and waits on another, and
+`{cli} board set <card> kind=Bug part_of=<card>` sets what it is and what it
+is part of (a kind by its name or its id). `board parts` says what a card
+is part of and its parts, with how many of them are in the board's last
+column (\"1 of 2 done\")."
+    )
+}
+
+/// `help rules`: what the factory's bot does with the cards of a column,
+/// and how each rule is changed.
+pub fn rules() -> String {
+    let cli = brand::CLI;
+    format!(
+        "{cli} board rules <project>
+
+A board's columns are worked by the factory's bot, by rules: when a worker
+is free, the bot moves the next card from Ready to Doing and gives it to a
+worker; when a card comes to Review, it asks the reviewers to look it over.
+`board rules` says each column's rules in sentences, with the bot's name,
+and what a rule that moves cards into a column says there (Doing: the bot
+brings cards here from Ready, so many at work, so many free). The client's
+menu at the head of each column says the same.
+
+A rule is a row of the project's `stages`, and is changed there, a cell at
+a time ({cli} record list <project> stages, then {cli} record set <row>
+<cell>=<value>):
+
+  driven     who moves the column's cards on: `bot` (the usual); `person`,
+             whoever moves a card by hand, after which the bot gives it to an
+             agent and it is worked as one the bot took; or an agent, by its
+             name, which moves them itself the same way
+  paused     `true`: the bot takes no card from the column until it is
+             `false` again; what is in hand goes on
+  gives      who a card the bot takes is given to: `role` (the usual), the
+             first free agent of the row's role, as its `picks` orders them;
+             `labels`, as `gives_to` says by the card's labels or kind, else
+             as `role`; `members`, an agent on the card's Members of no other
+             role there, else as `role`; `least`, the one of the role given
+             least so far; `person`, nobody: a card waits until a person
+             gives it to an agent
+  gives_to   with `gives = labels`, a list of lines, each what a card fits and
+             whom: `ui=shop-worker-2`, `kind:bug=role:fixer`
+
+The bot sets the card's assignee to the agent it gives it to, and its history
+says so as the bot's (`assigned it to shop-worker-1 · by the rule for Ready`);
+the agent is given its turn on the card, and one the factory does not start
+is told in its inbox. A card already given to an agent goes to that agent; one
+given to a person is theirs, and the bot leaves it where it is (the column
+says how many are held for people). Given to another agent by hand while its
+agent is at it, its turn is stopped, as moving it away stops it
+(`moved_away`), and it is taken up by the new one."
+    )
+}
+
+/// `help part`: the factory's own parts, as files of its application project.
+/// `help keymap`: the keys somebody bound to the client's commands.
+pub fn keymap() -> String {
+    let cli = brand::CLI;
+    format!(
+        "{cli} keymap [list]
+{cli} keymap set <keys> <command> [--context C]
+{cli} keymap unbind <keys> [--context C]
+{cli} keymap reset <keys> [--context C]
+{cli} keymap vim [on|off]
+
+Everything the client does is a command with an id (`format.bold`,
+`search.everything`, `tab.next`), run from its keys or from the list of
+commands (Ctrl+Shift+P or F1 in the client). The client binds keys to many
+of them itself; the keys you bind yourself are kept with your account, so
+they are yours in every browser you sign in to, and they come before the
+client's. Settings › Keys in the client lists every command with its keys,
+and says where two commands are bound to the same keys.
+
+Keys are a press, as `ctrl+shift+p`, or presses one after another, apart,
+as `g g`: a key after any of `ctrl`, `alt`, `shift`, `meta` and `mod`
+(Ctrl, or ⌘ on a Mac), joined by `+`, a key being a letter, a figure, a
+sign, or one of escape, enter, tab, space, backspace, delete, insert, home,
+end, pageup, pagedown, up, down, left, right, plus and f1 to f24.
+
+A binding holds in a context: `anywhere` (the usual), `page`, `side` (the
+side panel), `board`, `table`, `card` (a card that has the keyboard),
+`editor` (a box being written in), `selection` (words chosen in one),
+`canvas` (a design canvas), `tree` (a line of a tree in the side panel
+that has the keyboard) or `drawer` (the drawer, where the keyboard is in
+it). The narrower context is heard first, so keys bound in `editor` are
+what they say while something is written, whatever they do elsewhere.
+
+Everything is reached by keys: F6 and Shift+F6 go round the rail, the
+side panel, the tabs, the page and the drawer, and Ctrl+W then h, j, k
+or l to the one that way, as Vim's windows. In a tree, on a board and in
+a table the arrows, and h, j, k and l, go line by line, card by card and
+cell by cell; on a board `m` moves a card to a column by its letter, `a`
+gives it to somebody, `x` chooses it among several and `/` searches.
+A visual or a simulation of a page is played by keys where the keyboard
+is on it (the `visual` context): Space plays and pauses it, `.` steps,
+h and l scrub, 1, 2 and 3 set its speed, n and p go through its lesson,
+r plays it again, f is full screen and Escape goes back to the page; with
+Vim on, `] v` and `[ v` go from one to the next on the page.
+
+Vim mode is built into the client and off until you turn it on (`vim on`,
+or Settings › Keys › Vim mode); it is kept with your account. With it on,
+a page's editor and the message box have Vim's Normal, Insert, Visual and
+Visual Line modes, and outside them j and k move the page, `g g` and G go
+to its top and foot, and `:` lists the commands. Its contexts are heard
+only while it is on: `vim` (outside a box written in), and `vim_normal`,
+`vim_visual` and `vim_insert` in a box, in each mode. Visual mode chooses
+the words, so a command on words chosen bound in `vim_visual` acts on what
+Visual mode chose. `vim` alone says whether it is on.
+
+`set` binds the keys to a command there. `unbind` has them do nothing
+there, what the client binds to them too. `reset` takes your own line
+away, so what the client binds holds again. `list` shows your own lines
+alone: the client's are in the client. `{cli} keys` is something else: the
+keys scripts sign in with (`help key`).
+
+Reading yours takes `themes:read`, changing it `themes:write`."
+    )
+}
+
+pub fn part() -> String {
+    let (cli, product) = (brand::CLI, brand::DISPLAY);
+    format!(
+        "{cli} part
+{cli} part show <path>
+{cli} part take|keep|leave|hand <path>
+{cli} part set-up [--internal <project>]|decline
+{cli} part css [on|off]
+
+A new factory is given the {product} workspace: an application project whose
+folder holds every part the factory runs as a file, and an internal project
+of your own. The parts are the blueprints that ship written in JavaScript
+(`blueprints/`), the words agents are asked in (`prompts/`), the manifests of
+the packages that came with this installation (`packages/`), the client's
+themes (`themes/`) and what the blueprints that ship written in Rust are
+applied with unless told (`settings/`). A file you change there is what the
+factory runs from then on, with no restart: a blueprint is loaded as the
+factory's own, words are read from it, a package's manifest is what came (and
+`{cli} package update <name>` installs it), a theme is offered to everybody,
+a setting is what a blueprint is applied with where nothing else is said.
+A file put back as it shipped is as it ships again.
+
+Among the words are those {product} tells agents itself, each read as it is
+told: an agent's brief (`prompts/brief.md`, and `prompts/brief/` for each
+part of it: where it works, its wall and what it may do with git, its keys,
+what its slot lets it do), how it ends a turn that may end more than one way
+(`prompts/decision/`), where a message or a thread asks it
+(`prompts/channel/`), a channel's discussions and documents
+(`prompts/discussion/`, `prompts/docs/`), what it is shown of a card
+(`prompts/card/`), how its work is finished (`prompts/finish.md`), what to do
+where its branch no longer merges (`prompts/merge/`) and what a judge is
+shown (`prompts/judge/`). Changed, they are told from the next turn; a
+project may have its own `prompts/<file>` among its own files, read first.
+Each fills its `${{blanks}}` with what is so; a blank it is not handed, or
+one whose words are read back from what the agent answers left out (the
+`${{step}}`, `${{done}}` and `${{not_done}}` of `finish.md`, the `${{decision}}`
+and `${{options}}` of `prompts/decision/`), and the file is not used as it
+is: you are told why, and the words as they ship are told instead.
+
+What each file shipped as is kept beside the project. When {product} is
+upgraded, a file you have not changed takes the new version quietly. One you
+changed is never replaced without your word: where its new version changed
+too, a card on the application project's board shows what the new version
+changes against what you changed, and the two put together a line at a time.
+
+  {cli} part                  every part, and how it stands: as it ships, your
+                              own, waiting on a new version, left, or marked
+  {cli} part show <path>      one part, and where it waits, what the card says
+  {cli} part take <path>      the two put together written as the part; a place
+                              both changed is marked in it, and the file is
+                              read as it ships until the marks are put right
+  {cli} part keep <path>      yours, as it is
+  {cli} part leave <path>     yours, and no new version of it offered again
+  {cli} part hand <path>      the two put together, marks and all, committed,
+                              and the card put in ready for the project's fleet
+                              (given the usual fleet where it has none)
+  {cli} part set-up           a factory from before is offered the workspace
+  {cli} part decline          once; this gives it, or turns it down for good.
+                              `{cli} part` says which projects it would make
+  {cli} part set-up --internal <project>
+                              gives it with a project of yours as the internal
+                              one, in place of making one: put in the
+                              workspace, and nothing of it changed
+
+The application project may also hold a stylesheet of the factory's own,
+`styles/custom.css`, which every page of the client puts after its own
+styles, for everybody using the factory; saved, every open page takes it up
+at once. Nothing of it ships, so an upgrade never touches it. A picture or a
+font it names by a path from where it is (`url(hud.png)`, `url(../art/x.svg)`)
+is read from the application project; one it names elsewhere is refused by
+the client, so nothing leaves the machine.
+
+  {cli} part css              whether there is one, and whether it is on
+  {cli} part css off          no page wears it: for a sheet that breaks the
+                              client (`?nocss` in the client's address leaves
+                              it out of that one window)
+  {cli} part css on           every page wears it again
+
+Saying what becomes of a part, giving the workspace and switching the
+stylesheet take admin. A
+factory started with `{cli} up --workspace off` is given and offered nothing.
+A blueprint that may run a command or use a secret is not loaded from a file
+heard saved: load it by hand (`{cli} blueprint load`)."
+    )
+}
+
+pub fn code() -> String {
+    let cli = brand::CLI;
+    format!(
+        "{cli} code
+{cli} code on | {cli} code off
+{cli} code block <page> <n> [--seconds N] [--allow open|gpu|theirs]...
+{cli} code page <page>
+{cli} code shown <project> [all|own]
+
+A block of code on a topic's page, or in a document of a library, whose
+language has a runner here has Run: the daemon writes it to a scratch folder
+of its own, builds it there where its runner builds, and runs it as whoever
+asked, behind the wall, with no network at all (not the daemon either), held
+to a time, a memory and an output limit. What it printed, its errors, the
+code it ended with and how long it took are kept with the page: the last run
+of each block. Only the toolchains already on this machine are used; a
+language whose tool is not here has no Run, and `{cli} code` says why.
+
+It is off until it is turned on: `{cli} code on` installs the package that
+came with the program and says the runners (a line for each language, its
+limits, and how a GPU is reached), and `{cli} code off` removes it. Turning it
+on or off takes what installing a package takes (`admin`); running a block
+takes what using that package takes (`extensions:<package>`), and reading
+the page.
+
+A page is `topic:<id>`, or `file:<project>:<path>` for a document. A block
+is counted among the page's blocks that name their language, from nought.
+`code block` runs it as the page keeps it, and is how an agent checks what a
+page says a block prints (as the action `code.run` does in a blueprint);
+`--seconds` holds it to less time than its runner allows.
+
+A person is asked once before a block runs where no wall is held (a factory
+started with `--walls off`, Windows, macOS: `open`), before the first run
+on the GPU (`gpu`), and before running a block of a page somebody else wrote
+in, for each block as it is written (`theirs`). Answered in the client, or
+here with `--allow`. An agent is asked nothing, and is refused where a
+person would be asked about the wall or the GPU.
+
+`code shown` says whether a project keeps the last run of each block for
+whoever reads its pages (`all`, the usual) or for who ran it alone (`own`)."
     )
 }

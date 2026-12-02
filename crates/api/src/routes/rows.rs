@@ -2,7 +2,9 @@
 //! counted of a view of it: how a page reads a table of a million rows.
 //!
 //! `GET /collections/{project}/{table}/rows` answers one window: the rows
-//! of a view (`view`) as the reader sorts it (`sort`, `down`), of one band
+//! of a view (`view`) as the reader sorts it (`sort`, `down`; several by
+//! commas, each greatest first written after `-`: `due,-points`), with a
+//! filter's days worked out in the reader's time zone (`zone`), of one band
 //! (`band`), from where they got to (`after` or `before`, a place handed
 //! out and handed back unread; `at`, a rank; or `around` a row, by its id
 //! or its number, which says whether the view shows it and where it
@@ -17,18 +19,19 @@
 //! table has, the bands of the column it is gathered by and the figures
 //! asked (`figures`, `points:sum,due:filled`), or the view's own; `whole`
 //! is false where that is so far, and each count at least so many, with
-//! how many of the table's rows were `looked` through.
+//! how many of the table's rows were `looked` through. A view whoever
+//! asks changed and has not saved is read as they changed it.
 
 use std::collections::BTreeMap;
 
 use axum::extract::{Path, Query, State};
 use axum::routing::get;
 use axum::{Json, Router};
-use kernel::Error;
-use kernel::window::{Sort, USUAL};
+use kernel::{Error, Principal};
 use serde::Deserialize;
 use serde_json::Value;
 use studio::window::{Asked, Reading};
+use windowed::window::{Sort, USUAL};
 
 use crate::http::ApiResult;
 use crate::state::{App, Auth};
@@ -45,6 +48,7 @@ struct Window {
     view: Option<String>,
     sort: Option<String>,
     down: Option<String>,
+    zone: Option<String>,
     band: Option<String>,
     after: Option<String>,
     before: Option<String>,
@@ -83,16 +87,39 @@ fn asked(query: &Window) -> Result<Asked, Error> {
         }
     };
     let down = matches!(said(&query.down), Some("1" | "true" | "yes"));
+    let mut sorts = listed(said(&query.sort)).unwrap_or_default().into_iter().map(|field| {
+        match field.strip_prefix('-') {
+            Some(field) => Sort { field: field.trim().to_string(), down: true },
+            None => Sort { field, down: false },
+        }
+    });
     Ok(Asked {
         view: said(&query.view).map(str::to_string),
-        sort: said(&query.sort).map(|field| Sort { field: field.to_string(), down }),
+        sort: sorts.next().map(|first| Sort { down: first.down || down, ..first }),
+        then: sorts.collect(),
+        zone: said(&query.zone).map(str::to_string),
         // A band of rows that name nothing is said as nothing: kept as it is.
         band: query.band.clone(),
         find: said(&query.find).map(str::to_string),
         reading,
         limit: query.limit.unwrap_or(USUAL),
         fields: listed(said(&query.fields)),
+        drafted: None,
     })
+}
+
+/// What is asked, with the asker's own unsaved changes to the view in its place (`people::drafted`).
+async fn drafted(
+    app: &App,
+    query: &Window,
+    (project, name): (&str, &str),
+    who: &Principal,
+) -> Result<Asked, Error> {
+    let mut asked = asked(query)?;
+    if let Some(view) = asked.view.as_deref() {
+        asked.drafted = app.studio.drafted.one(who, project, name, view).await?;
+    }
+    Ok(asked)
 }
 
 async fn rows(
@@ -101,10 +128,10 @@ async fn rows(
     Path((project, name)): Path<(String, String)>,
     Query(query): Query<Window>,
 ) -> ApiResult<Json<Value>> {
-    let asked = asked(&query)?;
+    let asked = drafted(&app, &query, (&project, &name), &who).await?;
     // Where the events had got to before the rows were read: what is said
     // after it may not be in them.
-    let at = crate::cursor::at(&app.journal.now());
+    let at = journal::cursor::at(&app.journal.now());
     let records = &app.studio.records;
     if let Some(ids) = listed(query.ids.as_deref()) {
         let rows = records.window_ids(&project, &name, &asked, &ids, &who).await?;
@@ -121,7 +148,7 @@ async fn counted(
     Path((project, name)): Path<(String, String)>,
     Query(query): Query<Window>,
 ) -> ApiResult<Json<Value>> {
-    let asked = asked(&query)?;
+    let asked = drafted(&app, &query, (&project, &name), &who).await?;
     let figures = match listed(query.figures.as_deref()) {
         None => None,
         Some(said) => {
