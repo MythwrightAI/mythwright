@@ -69,7 +69,7 @@ import { api, ApiError, call } from '../api.ts';
 import { covers } from '../holds.ts';
 import { replyOf } from '../replies.ts';
 import type { Reply } from '../replies.ts';
-import { attempt, closeTab, drawer, hints, me, openTab, tabKey, takeHint } from '../store.ts';
+import { attempt, closeTab, drawer, hints, me, openTab, tabKey, tabs, takeHint } from '../store.ts';
 import { isTopicId, lineOf, partsOf, statusOf, titled, topicOfEvent, wholeOf } from '../topicpage.ts';
 import { isShelved, tabOfPage } from '../shelf.ts';
 import type { Handed, Status, TopicLine, TopicWhole } from '../topicpage.ts';
@@ -304,6 +304,15 @@ export function DocumentPage({ project, path, record }: { project: string; path:
   // How it is shown, kept by its tab: it opens written in place, as its page.
   const [chosen, setChosen] = useKept<Shown>('doc.shown', 'write');
   const doc = useDocumentFile(file, of, chosen);
+  // Its drawer goes with its tab as that is closed (or the file taken away), as a file's did: opened from another group,
+  // it would otherwise outlive the page it is of.
+  useEffect(
+    () => () => {
+      const tab = tabKey({ kind: 'file', project, path });
+      if (topicOfDrawer(drawer.peek()) === record && !tabs.peek().some((one) => tabKey(one) === tab)) drawer.value = null;
+    },
+    [record],
+  );
   return <TopicPage id={record} document={{ file, of, doc, show: setChosen }} />;
 }
 

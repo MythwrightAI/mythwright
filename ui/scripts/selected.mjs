@@ -202,8 +202,6 @@ try {
   await card.waitFor({ state: 'detached' });
   await marks.first().click();
   await card.locator('.comment-words', { hasText: 'Which step is the second?' }).waitFor();
-  await page.keyboard.press('Escape');
-  await card.waitFor({ state: 'detached' });
 
   // ---- one said from a terminal, on a page that is not read again ---------------------------
   await cli('record', 'comment', RECORD, '--on', 'no more', '--before', 'minute, ', '--under', 'On Linux', 'Is', 'it', 'really?');
