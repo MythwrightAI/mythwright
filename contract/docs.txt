@@ -345,6 +345,7 @@ page events/clock.kept.md
 page events/code.allowed.md
 page events/code.ran.md
 page events/code.shown.md
+page events/code.tests.md
 page events/collection.by_hand.md
 page events/collection.ensured.md
 page events/collection.exported.md

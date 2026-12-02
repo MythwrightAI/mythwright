@@ -146,6 +146,7 @@ mod grouped;
 mod guarded;
 mod halfdone;
 mod held;
+mod hiddentests;
 mod histories;
 mod holding;
 mod hostscripts;

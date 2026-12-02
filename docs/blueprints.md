@@ -238,6 +238,26 @@ each with its cases:
 | `insights/` | Builds, deployments and merge trains kept as tables nobody writes by hand, from what build wrappers, CI jobs, deploy scripts and pipelines say happened (`mw emit`); [recording.md](recording.md) says why. |
 | `councils/` | Ways of reviewing a card by several agents (a debate, a critic, a relay, a moderated panel), each a segment of the review column. |
 
+### Running a page's block, and its hidden tests
+
+While running blocks is on, `code.run` runs a page's block behind the
+wall (`page`: `topic:<id>` or `file:<project>:<path>`; `block`, counted
+from nought among those that name their language). Given `code`, it runs
+that in place of the block as the page keeps it, with the block's hidden
+tests: what checks that a challenge's solution passes and its starter
+fails without writing either into a page. A block's fence names its hidden
+tests (```` ```python tests=rate ````), and `code.tests` keeps them beside
+the page (`page`, `name`, `tests`; empty tests take them away), which takes
+being able to change the page. `code.run` then outputs `tests`: `passed`,
+`total` and what each that failed said ([Pages](pages.md), *Blocks of code
+and hidden tests*).
+
+```js
+{ key: "tests", do: "code.tests", with: { page: "file:learn:docs/practice/rates.md", name: "rate", tests: tests } }
+{ key: "right", do: "code.run", with: { page: "file:learn:docs/practice/rates.md", block: 0, code: solution } }
+{ key: "wrong", do: "code.run", with: { page: "file:learn:docs/practice/rates.md", block: 0 } }
+```
+
 ### Loading it
 
 ```sh

@@ -15,26 +15,26 @@ import type { Node as Doc } from 'prosemirror-model';
 import { Plugin, PluginKey } from 'prosemirror-state';
 import { Decoration, DecorationSet } from 'prosemirror-view';
 import type { EditorView } from 'prosemirror-view';
-import { languageOf } from '../coderunsaid.ts';
+import { languageOf, testsOf } from '../coderunsaid.ts';
 
 /** What draws a block's Run and its last run. */
 export interface Running {
   /** The page the editor is of: `topic:<id>`, `file:<project>:<path>`. */
   page: string;
   /** Draws block `block` into `host`: its text as it is now is `code()`, read again as `changed` changes. What takes it away. */
-  draw(host: HTMLElement, at: { block: number; language: string; code: () => string; changed: Signal<number> }): () => void;
+  draw(host: HTMLElement, at: { block: number; language: string; tests: string | null; code: () => string; changed: Signal<number> }): () => void;
 }
 
 const key = new PluginKey<DecorationSet>('blocks run');
 const drawnIn = new WeakMap<HTMLElement, () => void>();
 
-/** Each block of `doc` that names its language, with its place among them, and where it ends. */
-export function blocksOf(doc: Doc): { block: number; language: string; end: number }[] {
-  const found: { block: number; language: string; end: number }[] = [];
+/** Each block of `doc` that names its language, with its place among them, the hidden tests its fence names, and where it ends. */
+export function blocksOf(doc: Doc): { block: number; language: string; tests: string | null; end: number }[] {
+  const found: { block: number; language: string; tests: string | null; end: number }[] = [];
   doc.descendants((node, pos) => {
     if (node.type.name !== 'code_block') return true;
     const language = languageOf(node.attrs.params);
-    if (language) found.push({ block: found.length, language, end: pos + node.nodeSize });
+    if (language) found.push({ block: found.length, language, tests: testsOf(node.attrs.params), end: pos + node.nodeSize });
     return false;
   });
   return found;
@@ -46,7 +46,7 @@ export function blocksRun(running: Running): Plugin<DecorationSet> {
   const decorations = (doc: Doc): DecorationSet =>
     DecorationSet.create(
       doc,
-      blocksOf(doc).map(({ block, language, end }) =>
+      blocksOf(doc).map(({ block, language, tests, end }) =>
         Decoration.widget(
           end,
           (view: EditorView, getPos: () => number | undefined) => {
@@ -58,12 +58,12 @@ export function blocksRun(running: Running): Plugin<DecorationSet> {
               const node = at === undefined ? null : view.state.doc.resolve(at).nodeBefore;
               return node?.type.name === 'code_block' ? node.textContent : '';
             };
-            drawnIn.set(host, running.draw(host, { block, language, code, changed }));
+            drawnIn.set(host, running.draw(host, { block, language, tests, code, changed }));
             return host;
           },
           {
             side: 1,
-            key: `run:${block}:${language}`,
+            key: `run:${block}:${language}:${tests ?? ''}`,
             ignoreSelection: true,
             // What is pressed and typed there is its own, not the editor's.
             stopEvent: () => true,

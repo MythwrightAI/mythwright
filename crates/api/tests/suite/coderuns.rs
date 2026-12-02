@@ -27,7 +27,7 @@ async fn factory() -> Rig {
 }
 
 /// The package of `list` (`packages` installed, or `offered`) that says runners.
-async fn runners_package(rig: &Rig, list: &str) -> Option<String> {
+pub(crate) async fn runners_package(rig: &Rig, list: &str) -> Option<String> {
     let packages = rig.read("/api/packages").await;
     packages[list]
         .as_array()?
@@ -45,7 +45,7 @@ async fn turned_on(rig: &Rig) -> Value {
 
 /// A factory with running blocks on, where the wall is held and `languages` can each run; nothing,
 /// said, where they cannot.
-async fn ready(languages: &[&str]) -> Option<Rig> {
+pub(crate) async fn ready(languages: &[&str]) -> Option<Rig> {
     if let Err(why) = api::Walls::system().can() {
         println!("skipped: this system holds no wall ({why})");
         return None;
@@ -69,13 +69,13 @@ async fn ready(languages: &[&str]) -> Option<Rig> {
 }
 
 /// A topic whose article is `body`: its page.
-async fn page(rig: &Rig, title: &str, body: &str) -> String {
+pub(crate) async fn page(rig: &Rig, title: &str, body: &str) -> String {
     let made = rig.send("/api/pages", json!({ "title": title, "body": body })).await;
     format!("topic:{}", made["id"].as_str().unwrap())
 }
 
 /// Runs a block as the owner: what the daemon answered.
-async fn run(rig: &Rig, body: Value) -> Value {
+pub(crate) async fn run(rig: &Rig, body: Value) -> Value {
     rig.send("/api/code/run", body).await
 }
 
