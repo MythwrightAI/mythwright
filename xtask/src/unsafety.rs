@@ -15,7 +15,15 @@
 //! the keyword `unsafe` and the name `unsafe_code`, however rustfmt or a
 //! person has laid them out across lines, and wherever a `//` stands in a
 //! string. A word in a string or a comment (`'unsafe-inline'` of a page's
-//! policy) is not code, and a raw identifier (`r#unsafe`) is a name.
+//! policy) is not code, and a raw identifier (`r#unsafe`) is a name; but
+//! `r#unsafe_code` is the lint's name to the compiler, and is counted. A
+//! word is taken as a literal's prefix (`r"…"`, `br#"…"#`) or a raw
+//! identifier only where a token begins: after a lifetime's quote it is
+//! the lifetime's name, and after a number or a literal's closing quote
+//! it is that literal's suffix, as Rust reads them.
+//!
+//! It reads files that end in `.rs` and no others: code brought in by
+//! `include!` from a file with another ending is not read.
 
 use crate::gates::{GateResult, Scope};
 use crate::repo::Repo;
@@ -98,24 +106,35 @@ fn tokens(text: &str) -> Vec<usize> {
         } else if here == '/' && next == '*' {
             index = pass(index, block_comment_end(&text, index), &mut line);
         } else if here == '"' {
-            index = pass(index, string_end(&text, index + 1), &mut line);
+            index = pass(index, suffixed(&text, string_end(&text, index + 1)), &mut line);
         } else if here == '\'' {
             index = pass(index, quote_end(&text, index), &mut line);
+        } else if here.is_ascii_digit() {
+            // A number is one run of digits, letters and `_`, its suffix
+            // and all (`7u8`, `1r`), which no word after it begins.
+            index = word_end(&text, index);
         } else if here == '_' || here.is_alphabetic() {
-            let end = (index..text.len()).find(|&i| !word_char(text[i])).unwrap_or(text.len());
+            let end = word_end(&text, index);
             let word: String = text[index..end].iter().collect();
             let hashes = (end..text.len()).take_while(|&i| text[i] == '#').count();
             index = match word.as_str() {
                 // A raw string, whose end is its quote and as many `#`.
                 "r" | "br" | "cr" if at(end + hashes) == '"' => {
                     let closing = raw_string_end(&text, end + hashes + 1, hashes);
-                    pass(index, closing, &mut line)
+                    pass(index, suffixed(&text, closing), &mut line)
                 }
-                // A raw identifier: a name, whatever word it spells.
+                // A raw identifier: a name, whatever word it spells, but
+                // `r#unsafe_code`, which the compiler reads as the lint's.
                 "r" if hashes == 1 && (at(end + 1) == '_' || at(end + 1).is_alphabetic()) => {
-                    (end + 1..text.len()).find(|&i| !word_char(text[i])).unwrap_or(text.len())
+                    let name_end = word_end(&text, end + 1);
+                    if text[end + 1..name_end].iter().collect::<String>() == "unsafe_code" {
+                        found.push(line);
+                    }
+                    name_end
                 }
-                "b" | "c" if at(end) == '"' => pass(index, string_end(&text, end + 1), &mut line),
+                "b" | "c" if at(end) == '"' => {
+                    pass(index, suffixed(&text, string_end(&text, end + 1)), &mut line)
+                }
                 "b" if at(end) == '\'' => pass(index, quote_end(&text, end), &mut line),
                 "unsafe" | "unsafe_code" => {
                     found.push(line);
@@ -135,6 +154,19 @@ fn tokens(text: &str) -> Vec<usize> {
 
 fn word_char(c: char) -> bool {
     c == '_' || c.is_alphanumeric()
+}
+
+/// Past the run of word characters that begins at `from`.
+fn word_end(text: &[char], from: usize) -> usize {
+    (from..text.len()).find(|&i| !word_char(text[i])).unwrap_or(text.len())
+}
+
+/// Past the suffix of a literal that ends at `end` (`"a"r`, `'a'br`), if it has one.
+fn suffixed(text: &[char], end: usize) -> usize {
+    match text.get(end) {
+        Some(&c) if c == '_' || c.is_alphabetic() => word_end(text, end),
+        _ => end,
+    }
 }
 
 /// Past the end of a block comment begun at `from`, comments in it nested.
@@ -179,13 +211,15 @@ fn raw_string_end(text: &[char], from: usize, hashes: usize) -> usize {
         .map_or(text.len(), |i| i + 1 + hashes)
 }
 
-/// Past a character literal begun at the quote at `from`, or just past the
-/// quote of a lifetime or a label (`'a`), which says nothing more.
+/// Past a character literal begun at the quote at `from`, with its suffix,
+/// or past a lifetime or a label (`'a`, `'r`) and the whole of its name.
 fn quote_end(text: &[char], from: usize) -> usize {
     match (text.get(from + 1), text.get(from + 2)) {
         // An escape (`'\''`, `'\u{1F600}'`): to the quote after it.
-        (Some('\\'), _) => (from + 3..text.len()).find(|&i| text[i] == '\'').map_or(text.len(), |i| i + 1),
-        (Some(_), Some('\'')) => from + 3,
-        _ => from + 1,
+        (Some('\\'), _) => {
+            suffixed(text, (from + 3..text.len()).find(|&i| text[i] == '\'').map_or(text.len(), |i| i + 1))
+        }
+        (Some(_), Some('\'')) => suffixed(text, from + 3),
+        _ => word_end(text, from + 1),
     }
 }

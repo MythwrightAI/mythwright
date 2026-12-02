@@ -47,6 +47,27 @@ fn unsafe_is_let_through_where_it_is_listed_and_nowhere_else() {
     assert!(!passed && told.contains("0 times"), "{told}");
 }
 
+/// A macro that drops its first two tokens, handed `first` and an ordinary
+/// string as them, and then a function with an `unsafe` block, after
+/// which a comment holds a quote: a lexer that read `first` and the string
+/// as a raw string would read the code as a string.
+fn taken(first: &str) -> String {
+    format!(
+        "macro_rules! m {{ ($a:tt $b:tt $($t:tt)*) => {{ $($t)* }}; }}\n\
+         m!({first} #[allow(unsafe_code)] pub fn f() -> u8 {{ let p = &7u8 as *const u8; unsafe {{ *p }} }} /* \" */);\n"
+    )
+}
+
+/// A macro that drops a token and a `#`, handed `first` before
+/// `#unsafe { … }`: a lexer that read `first`'s `r` and the `#` as a raw
+/// identifier would read the keyword as a name.
+fn hashed(first: &str) -> String {
+    format!(
+        "macro_rules! n {{ ($a:tt # $($t:tt)*) => {{ $($t)* }}; }}\n\
+         pub fn g() -> u8 {{\n    let p = &7u8 as *const u8;\n    n!({first}#unsafe {{ *p }})\n}}\n"
+    )
+}
+
 #[test]
 fn unsafe_is_found_however_it_is_laid_out() {
     for (what, code) in [
@@ -68,6 +89,20 @@ fn unsafe_is_found_however_it_is_laid_out() {
         ("after a lifetime", "fn f<'a>(x: &'a u8) {\n    unsafe { load(x) };\n}\n"),
         ("after a raw string", "fn f() {\n    g(r#\"a \" b\"#, unsafe { load() });\n}\n"),
         ("after a nested comment", "/* one /* two */ still */ unsafe fn f() {}\n"),
+        // What only a token's beginning makes a prefix: `r`, `br` and `cr`
+        // after a lifetime's quote, a number or a literal's closing quote
+        // are a lifetime's name or a suffix, and what follows is an
+        // ordinary string. Each compiles with rustc 1.98, edition 2024.
+        ("a lifetime named `r` before a string", &taken("'r\"\\\"\"")),
+        ("a number with the suffix `r` before a string", &taken("1r\"\\\"\"")),
+        ("a string with the suffix `r` before a string", &taken("\"a\"r\"\\\"\"")),
+        ("a character with the suffix `br` before a string", &taken("'a'br\"\\\"\"")),
+        ("a number with the suffix `r` before `#`", &hashed("1r")),
+        ("a string with the suffix `r` before `#`", &hashed("\"a\"r")),
+        (
+            "the lint's name as a raw identifier",
+            "#[allow(r#unsafe_code)]\nmod a {\n    core::arch::global_asm!(\"nop\");\n}\n",
+        ),
     ] {
         let (passed, told) = gate(&[("crates/studio/src/lib.rs", code)]);
         assert!(!passed, "{what}: {told}");
@@ -92,6 +127,7 @@ fn the_word_in_a_comment_a_string_or_a_name_is_not_unsafe() {
                  const BYTES: &[u8] = b\"unsafe {}\";\n\
                  const QUOTE: char = '\\'';\n\
                  fn r#unsafe() {}\n\
+                 fn lifetimes<'r, 'b>(x: &'r str, y: &'b str) -> (&'r str, &'b str) { (x, y) }\n\
                  fn unsafely(unsafe_ly: u8) {}\n";
     let (passed, told) = gate(&[("crates/served/src/lib.rs", words)]);
     assert!(passed, "{told}");
