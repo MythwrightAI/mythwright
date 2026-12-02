@@ -73,6 +73,7 @@ async fn each_kind_deleted_is_in_the_trash_and_in_nothing_that_lists_what_it_was
     rig.send(&format!("/api/records/{note}/comments"), json!({ "body": "Said on it." })).await;
     write(&rig, "docs/plan.md", "# Plan\n").await;
     let doc = "shop-docs:plan";
+    rig.discussed(doc).await;
     rig.send(&format!("/api/records/{doc}/comments"), json!({ "body": "Said on the plan." })).await;
     let folder = rig.dir.join("data").join("projects").join("shop");
 
@@ -149,6 +150,7 @@ async fn a_document_given_back_beside_what_took_its_place_takes_what_was_said_on
     let rig = Rig::new().await;
     shop(&rig).await;
     write(&rig, "docs/plan.md", "# Plan\n").await;
+    rig.discussed("shop-docs:plan").await;
     rig.send("/api/records/shop-docs:plan/comments", json!({ "body": "Said on the plan." })).await;
     delete(&rig, "/api/projects/shop/file?path=docs/plan.md").await;
     write(&rig, "docs/plan.md", "# Another plan\n").await;

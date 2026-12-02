@@ -277,7 +277,7 @@ secret is filled by the daemon and is never in what is kept or answered.
 | `GET /api/setups/{name}` | `projects:read` | One setup's rows; `default` is the factory's. |
 | `PUT /api/setups/{name}` | `projects:write`, `blueprints:run`; `admin` for `default` | Saves `rows` as a setup. |
 | `DELETE /api/setups/{name}` | as saving one | Removes a setup; removing `default` brings back the shipped one. |
-| `POST /api/pages/preview` | `projects:read` | Markdown `source` as the page a library would make of it. |
+| `POST /api/preview` | `projects:read` | Markdown `source` as the page a library would make of it. |
 | `GET /api/comparisons` | `blueprints:read` | Comparisons, of a `project` or all. |
 | `POST /api/comparisons` | `blueprints:run` | Starts one blueprint several ways and counts each: `counts`. |
 | `GET /api/comparisons/{name}` | `blueprints:read` | One comparison, its figures side by side. |
@@ -556,7 +556,7 @@ These are pages a browser opens by their address, not for a service.
 | `GET /mockups/in/{name}` | none | Sends the browser on to the way in with `/` at its end. |
 | `GET /mockups/in/{name}/` | none: the way in, for as long as it lasts | A mockup's page, in a sandbox. |
 | `GET /mockups/in/{name}/{*path}` | none: the way in | A file of the mockup's folder, in a sandbox. |
-| `POST /api/pages/way` | `projects:read`, and what a table keeps private | Opens a way in to a project's pages for a while: `project`, `path` (an `.html` file); the page's `path` under it, its `address`, when it runs out (`expires`) and how long that is from now, in milliseconds (`left`), by which a page shown longer asks for a new one. |
+| `POST /api/livepages/way` | `projects:read`, and what a table keeps private | Opens a way in to a project's pages for a while: `project`, `path` (an `.html` file); the page's `path` under it, its `address`, when it runs out (`expires`) and how long that is from now, in milliseconds (`left`), by which a page shown longer asks for a new one. |
 | `GET /pages/{project}/{*path}` | `projects:read`, and what a table keeps private | A page's own address: opens a way in and sends the browser to the page under it. |
 | `GET /pages/in/{name}` | none | Sends the browser on to the way in with `/` at its end. |
 | `GET /pages/in/{name}/` | none: the way in, for as long as it lasts | The project's `index.html`, in a sandbox. |

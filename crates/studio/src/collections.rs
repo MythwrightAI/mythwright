@@ -89,8 +89,12 @@ pub(crate) fn read_collection(row: &rusqlite::Row<'_>) -> rusqlite::Result<Colle
     // are wanted by has one now, and nobody applied anything.
     let said: Option<String> = row.get(10)?;
     let model = crate::models::of(&name, said.as_deref()).ok().flatten();
-    if let Some(model) = model {
-        model.complete(&mut fields);
+    let store = Store::parse(&row.get::<_, String>(4)?).unwrap_or(Store::Local);
+    // And a library's documents are pages, each with what a page has (`typed::documents::PAGE`).
+    match model {
+        Some(model) => model.complete(&mut fields),
+        None if store == Store::Documents => ::typed::documents::complete(&mut fields),
+        None => {}
     }
     Ok(Collection {
         project: row.get(0)?,
@@ -98,7 +102,7 @@ pub(crate) fn read_collection(row: &rusqlite::Row<'_>) -> rusqlite::Result<Colle
         model: model.map(|model| model.name.to_string()),
         fields,
         views: serde_json::from_str(&row.get::<_, String>(3)?).unwrap_or_default(),
-        store: Store::parse(&row.get::<_, String>(4)?).unwrap_or(Store::Local),
+        store,
         owner: row.get(5)?,
         created: row.get(6)?,
         updated: row.get(7)?,

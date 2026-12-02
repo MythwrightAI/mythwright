@@ -127,6 +127,7 @@ async fn std_docs_makes_a_library_of_a_projects_folder_and_a_document_is_written
         std::fs::read_to_string(dir.join("docs/guides/releases.md")).unwrap(),
         "---\ntags: [\"news\"]\n---\n\n# Release notes\n\nThe first one.\n"
     );
+    rig.discussed(id).await;
     rig.send(&format!("/api/records/{id}/comments"), json!({ "body": "Is this the place for 0.2?" })).await;
 
     // Edited as a file by someone signed in, it is the same document's change.
@@ -178,6 +179,7 @@ async fn a_document_another_program_wrote_is_in_the_library_without_anyone_askin
     assert_eq!(ids(&rig).await, ["shop-docs:deep:down:found", "shop-docs:welcome"]);
 
     // What was said on one is still said of it when everything is started again.
+    rig.discussed("shop-docs:welcome").await;
     rig.send("/api/records/shop-docs:welcome/comments", json!({ "body": "Kept." })).await;
     kept(&rig, "shop-docs:welcome", "Ada said: Kept.").await;
     rig.restart().await;
@@ -323,6 +325,7 @@ async fn a_watch_says_in_a_channel_what_happens_to_a_document() {
 
     let made = json!({ "fields": { "title": "Returns", "body": "Thirty days." } });
     rig.send("/api/collections/shop/docs/records", made).await;
+    rig.discussed("shop-docs:returns").await;
     rig.send("/api/records/shop-docs:returns/comments", json!({ "body": "Forty, surely." })).await;
 
     let mut posted = rig.follow("channel.message");

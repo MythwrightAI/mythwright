@@ -29,6 +29,11 @@ async fn a_librarys_documents_are_listed_a_line_each_written_and_spoken_on_from_
 
     let tagged = rig.run(&["record", "set", "shop-docs:guides:releases", "tags=news,first"]).await.ok();
     assert!(tagged.contains("shop-docs:guides:releases"), "{tagged}");
+    // A document is a page, whose discussion is off until it is switched on, which the refusal says how to do.
+    let refused = rig.run(&["record", "comment", "shop-docs:guides:releases", "Is", "it?"]).await;
+    assert_ne!(refused.code, 0, "{}", refused.out);
+    assert!(refused.err.contains("page discussion shop-docs:guides:releases on"), "{}", refused.err);
+    rig.run(&["page", "discussion", "shop-docs:guides:releases", "on"]).await.ok();
     let said =
         rig.run(&["record", "comment", "shop-docs:guides:releases", "Is", "this", "the", "place?"]).await;
     assert!(said.ok().contains("shop-docs:guides:releases"));

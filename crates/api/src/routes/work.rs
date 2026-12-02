@@ -23,7 +23,7 @@ pub fn routes() -> Router<App> {
         .route("/projects/{id}/starts", post(project_starts))
         .route("/starts", get(starts_settings))
         .route("/projects/{id}/scan", post(scan))
-        .route("/pages/preview", post(page_preview))
+        .route("/preview", post(page_preview))
         .route("/actions", get(actions))
         .route("/apply", post(apply))
         .route("/instances", get(instances))

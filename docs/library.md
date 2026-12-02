@@ -7,6 +7,10 @@ listed, written in, commented on, searched, and read as pages. It is a
 table like a board, but its records are not kept in a database or in
 files the factory made. They are the files already in the folder.
 
+A library is also a wiki in the factory's one tree of pages: its folders
+and documents are the pages under it, each document still the file it is.
+[Pages](pages.md#a-projects-library-documents-as-pages) says how.
+
 ## Making a library
 
 ```sh
@@ -128,6 +132,7 @@ From a blueprint or the terminal, a document is a record like any other:
 ```sh
 mw record add shop docs title="Release notes" path=guides/releases
 mw record set shop-docs:guides:releases tags=news,first
+mw page discussion shop-docs:guides:releases on
 mw record comment shop-docs:guides:releases "Is this the place for 0.2?"
 mw record show shop-docs:guides:releases
 mw record remove shop-docs:guides:releases
@@ -428,7 +433,11 @@ the same way; pressed again, it is the page again.
 
 The gear opens the drawer beside the page, with three tabs:
 
-- **Details**: what the document is: where it is, its library, its size,
+- **Details**: first, its **Discussion**: a document is a page, whose
+  discussion is off until it is switched on here (or with `mw page
+  discussion <document> on`); until then nothing is said on it as a whole,
+  and what is said on a few of its words is taken as always. Then what the
+  document is: where it is, its library, its size,
   when it was changed and by whom, whether it is marked public, and how
   many comments it has. Under that, what can be done with it:
   **Preview as published** (the page it would be published as, until
@@ -436,7 +445,7 @@ The gear opens the drawer beside the page, with three tabs:
   **Export as Markdown**, **Copy path**, **Copy link**, the project's
   activity and measurements, and **Delete this file…**.
 - **Comments**: every comment, with who said it, when, and the words,
-  newest last. Under them is **Add a comment** (Enter sends; Shift+Enter
+  newest last. Under them, while its discussion is on, is **Add a comment** (Enter sends; Shift+Enter
   starts a new line). A comment marked public says so here, as its
   history line does. The page cannot mark a comment public; to post a
   public one, use the terminal or a blueprint

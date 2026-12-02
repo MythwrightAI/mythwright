@@ -105,6 +105,54 @@ own workspace: a whole wiki is put in another with `mw page move <wiki>
 --workspace W`. `mw page show` says where a page is and the pages under
 it. In this version the Pages panel still lists every page flat.
 
+## A project's library: documents as pages
+
+A project's library (its documents, the Markdown files of a folder, see
+[A library](library.md)) is a wiki in the same tree. The Pages panel lists
+it after the wikis of pages, called by its name (**Docs**) and said to be its
+project's where it is pointed at; a project's **Docs** line under Resources
+unfolds into the same pages.
+
+- **Its folders and documents are the pages under it**, by name. A folder is
+  the page of what is in it, unless a document beside it is called what it is:
+  `howto.md` beside a folder `howto/` is one page, the documents in the folder
+  under it, as the pictures pasted into a document are kept in the folder
+  called what it is.
+- **A document stays the file it is.** Pressing it opens the file to be
+  written in, as before; written as a page (`PATCH /api/pages/<id>`, or
+  renamed in the panel) its file is written, and nothing else of it. An agent
+  reads, writes and diffs it as it always did, and a file another program
+  writes is a page the next time the library is read.
+- **What it has of a page** beside its words, its summary, icon, cover and
+  whether it has a discussion, is kept beside its file in the factory's own
+  data, never in the file: `mw page icon shop-docs:guides:install 📘`
+  writes nothing into `guides/install.md`. A block of settings at the top of
+  the file that says `icon: 📘` stands over that, as it does for any field.
+- **Its discussion is off until it is switched on** (its Details, or `mw
+  page discussion shop-docs:guides:install on`): until then nothing is said
+  on it as a whole, by any door, and what is said on a few of its words is
+  taken as always. What was said on a document as a whole before documents
+  were pages is kept and read with it.
+- **New page** in a library's page's menu asks the title first and makes a
+  document named by it in that page's folder (`guides/first-steps.md`, the
+  next free name where that is taken), the title its heading;
+  `mw page make "First steps" --under shop-docs:guides` does the same.
+- **Where a document is, is where its file is.** It is not carried in the
+  tree, put in another workspace, followed or given visuals as a page of a
+  wiki is, and each says so; to move one, move its file (where it then is, it
+  is another document, as a library always had it).
+
+A library's pages are known by their documents' ids: `shop-docs` is Shop's
+`docs` library, `shop-docs:guides` its folder `guides`, and
+`shop-docs:guides:install` the document `guides/install.md`. `mw page list`
+prints each with its file, and `mw page show shop-docs:guides:install` reads
+it. Links are where they are written: a document linking to a page
+(`[the rule](topic:@-topics-3)`) or to another document by where it is
+(`guides/install.md`) is among what links to it, and nothing is rewritten.
+The library's own page (its list of documents, its views) and the pages
+`std/site` writes it out as read the same documents: the list draws a
+document's icon before its title, and the pages written out are as they were.
+
 ## A page's icon
 
 A page may have an icon of its own: an emoji, or one of the client's own

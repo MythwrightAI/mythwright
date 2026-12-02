@@ -69,8 +69,9 @@ import { api, ApiError, call } from '../api.ts';
 import { covers } from '../holds.ts';
 import { replyOf } from '../replies.ts';
 import type { Reply } from '../replies.ts';
-import { attempt, drawer, me, openTab } from '../store.ts';
-import { isTopicId, partsOf, statusOf, titled, topicOfEvent, wholeOf } from '../topicpage.ts';
+import { attempt, closeTab, drawer, me, openTab, tabKey } from '../store.ts';
+import { isTopicId, lineOf, partsOf, statusOf, titled, topicOfEvent, wholeOf } from '../topicpage.ts';
+import { isShelved, tabOfPage } from '../shelf.ts';
 import type { Handed, Status, TopicLine, TopicWhole } from '../topicpage.ts';
 import { readTopics, topics, topicsApi, topicsRead, wantTopics } from '../topicsread.ts';
 import { freshPages, sayTopicShowing, topicAsked } from '../topicshown.ts';
@@ -308,6 +309,13 @@ export function TopicPage({ id, wiki }: { id: string; wiki?: string }) {
     try {
       const whole = await topicsApi.read(it);
       if (mine !== asked.current) return;
+      // A library's page (an address or a link that named it) opens as what it is: a document as its file (`shelf.ts`).
+      const shelved = lineOf(whole.page);
+      if (isShelved(shelved)) {
+        openTab(tabOfPage(shelved));
+        closeTab(tabKey({ kind: 'topic', id }), true);
+        return;
+      }
       const pages = (whole.pages ?? []).map((page) => ({ ...namedOf(page), status: statusOf((page as Record<string, unknown>).status) }));
       setRead({ topic: wholeOf(whole.page), replies: whole.replies.map(replyOf), path: (whole.path ?? []).map(namedOf), pages, gone: null, failed: null });
     } catch (error) {

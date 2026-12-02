@@ -47,6 +47,8 @@ try {
   await writeFile(join(docs, 'guides', 'install.md'), '# Installing it\n\nRun the installer.\n');
   await writeFile(join(docs, 'guides', 'what-the-workshop-keeps-on-its-longest-shelves.md'), '# Shelves\n\nWhat is kept.\n');
   await cli('apply', 'std/docs', '--project', 'shop');
+  // A document is a page whose discussion is off until it is switched on (card 734): what is said on it as a whole is taken once it is.
+  await cli('page', 'discussion', 'shop-docs:welcome', 'on');
   const onDisk = (name) => readFile(join(docs, name), 'utf8');
 
   const cache = `${homedir()}/.cache/ms-playwright`;

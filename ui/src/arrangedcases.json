@@ -16,7 +16,7 @@
   [{"tabs": [{"channel": "ch_a"}]}, "A tab is said as a mapping of its `kind` and the words that name it."],
   [{"tabs": [{"channel": "ch_a", "tab": {"kind": "activity"}, "public": true}]}, "A tab of `tabs` is a mapping of its `channel` and the `tab` it shows."],
   [{"unseen": [{"channel": "", "tab": {"kind": "activity"}}]}, "A channel is named by its id, and this one is empty."],
-  [{"tabs": [{"channel": "ch_a", "tab": {"kind": "settings"}}]}, "`settings` is no page a pinned tab shows: it is one of activity, metrics, api, project, board, table, library, mockups, analytics, file, page, repo, git, environments, pipelines, design, blueprints, run, topic."],
+  [{"tabs": [{"channel": "ch_a", "tab": {"kind": "settings"}}]}, "`settings` is no page a pinned tab shows: it is one of activity, metrics, api, project, board, table, library, mockups, analytics, file, livepage, repo, git, environments, pipelines, design, blueprints, run, topic."],
   [{"tabs": [{"channel": "ch_a", "tab": {"kind": "activity"}}, {"channel": "ch_a", "tab": {"kind": "activity"}}]}, "`activity` is said twice in `tabs` of one channel: each is there once."],
   [{"hidden": "shop/blueprints"}, "`hidden` is a list of ids."],
   [{"hidden": ["shop/git", "shop/git"]}, "`shop/git` is said twice in `hidden`: each is there once."],

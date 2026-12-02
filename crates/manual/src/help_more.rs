@@ -258,6 +258,15 @@ its wiki is: a wiki is put in a workspace or a project with every page
 under it, and moves only within its workspace otherwise. `show` says where
 a page is and the pages under it.
 
+A project's library is a wiki too, its folders and documents the pages
+under it, each document still the Markdown file it is: `shop-docs` is
+Shop's `docs`, `shop-docs:guides` its folder and `shop-docs:guides:install`
+the file `guides/install.md`. `show` reads one, `make --under` one of them
+writes a document named by its title in that folder, and its icon, cover,
+summary and discussion are kept beside its file, never in it. A document's
+discussion is off until it is switched on. It is where its file is: it is
+not moved, followed or given visuals as a page of a wiki is.
+
 Its replies are nested eight deep (`--to`, the number `show` prints before
 one); a reply to one at the eighth stands beside it. `answer` marks the
 reply that answered the page, which is then answered; `--none` opens it

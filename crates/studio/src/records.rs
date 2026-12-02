@@ -534,6 +534,7 @@ impl Records {
         }
         // An agent's answer is to what was asked when it could be; the rest said of the whole is its keeper's to refuse.
         let quiet = self.collections.keeper_of(&collection).and_then(|keeper| keeper.quiet(&record));
+        let quiet = quiet.or_else(|| ::typed::documents::quiet(&collection, &record));
         if let Some(why) = quiet.filter(|_| anchor.is_none() && !answered)
             && !self.on_words(&record, parent).await?
         {

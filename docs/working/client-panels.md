@@ -289,7 +289,8 @@ checks in `client-checks.md`.
   rows, and the Factory's lines.
 - A line that can hold anything folds, whether or not it holds anything now; unfolded with nothing
   in it, it says **Nothing inside** in the panel's quiet note (`NOTHING_INSIDE`), where the mark of
-  what would be in it would stand. A board, a table, a library and mockups unfold into their first
+  what would be in it would stand. A library unfolds into its pages, as the Pages panel draws them
+  (`LibraryPages` in `views/wikitree.tsx`, card 734). A board, a table and mockups unfold into their first
   rows (`views/thingrows.tsx`: a window of `FIRST_ROWS`, read the first time the line is unfolded and
   again as the table's records change while it is, `More…` opening the page that holds the rest);
   a row opens as it does elsewhere (a card on its board, a document as its file, any other row its

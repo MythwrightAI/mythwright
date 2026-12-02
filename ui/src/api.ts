@@ -903,7 +903,7 @@ export const api = {
    * A way in to a project's pages, for running one in a frame: `path` is the page under it, from which what it uses is
    * read anywhere in the project, for a while and for whoever asked. `address` is where it is opened outside the client.
    */
-  pageWay: (project: string, path: string) => call<{ path: string; address: string; expires: number; left: number }>('POST', '/pages/way', { project, path }),
+  pageWay: (project: string, path: string) => call<{ path: string; address: string; expires: number; left: number }>('POST', '/livepages/way', { project, path }),
   /** A way in to a project's site drawn live (D7), for whoever may read its design: its forms are kept in their tables as them. */
   siteWay: (project: string) => call<{ path: string; address: string; expires: number }>('POST', '/sites/way', { project }),
   /** Publishes a project's site into a folder of it (`site` unless said): the files written, those put in the Trash, and what is not right. */
@@ -925,7 +925,7 @@ export const api = {
   giveAgent: (name: string, scopes: string[]) => call<Slot>('PATCH', `/agents/${id(name)}`, { scopes }),
   /** A document as the page it would be published as. Its text is sent, so the preview is of what is in the editor, saved or not. */
   pagePreview: (source: string, name: string) =>
-    call<{ html: string; title: string | null }>('POST', '/pages/preview', { source, name }).then((answer) => answer.html),
+    call<{ html: string; title: string | null }>('POST', '/preview', { source, name }).then((answer) => answer.html),
   /** The factory's secrets by name, with who set each and what names it: the owner's to ask. No route gives a value out. */
   secrets: () => call<{ secrets: Secret[] }>('GET', '/secrets?named=true').then((answer) => answer.secrets),
   /** Sets a secret, or sets it again over what was there. */

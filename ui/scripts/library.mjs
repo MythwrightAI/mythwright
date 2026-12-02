@@ -151,6 +151,8 @@ try {
 
   // Said on from a terminal, its line says how many, without the page being read again.
   await page.evaluate(() => (window.sameReading = true));
+  // A document is a page whose discussion is off until it is switched on (card 734): what is said on it as a whole is taken once it is.
+  await cli('page', 'discussion', 'shop-docs:welcome', 'on');
   await cli('record', 'comment', 'shop-docs:welcome', 'Does this cover Windows?');
   await page.getByRole('button', { name: '1 comment on Welcome', exact: true }).waitFor();
   expect('the count to be drawn at rest', (await drawnAt('Welcome')) === '1' && (await mark('Welcome').locator('.comment-count').innerText()) === '1');
@@ -320,7 +322,10 @@ try {
   await details.locator('.doc-detail', { hasText: 'Comments' }).waitFor();
   // Whether it is marked public is read from its record as Details is shown, and says Reading until it is.
   await details.locator('.doc-detail', { hasText: /^Public(Yes|No)/ }).waitFor();
-  const said = await details.locator('.doc-detail').evaluateAll((all) => all.map((one) => `${one.querySelector('dt').textContent}: ${one.querySelector('dd').textContent}`));
+  const listed = await details.locator('.doc-detail').evaluateAll((all) => all.map((one) => `${one.querySelector('dt').textContent}: ${one.querySelector('dd').textContent}`));
+  // Its discussion's switch is first, a page's as it is (card 734).
+  expect(`Details to say first that its discussion is on, got ${listed.join(' | ')}`, listed[0] === 'Discussion: On');
+  const said = listed.slice(1);
   expect(
     `Details to say where it is, its library, how big, when it was changed, that it is not public, and how many comments, got ${said.join(' | ')}`,
     said[0] === 'Path: docs/welcome.md' && said[1] === 'Library: Docs' && /^Size: (.* · )?3 lines$/.test(said[2]) && said.some((one) => /^Changed: Last edited/.test(one)) && said.includes('Public: No') && said.at(-1) === 'Comments: 6',
@@ -489,7 +494,9 @@ try {
   await gear.click();
   expect('the drawer of a document opened anew at Details', (await tools.getByRole('tab', { name: 'Details', exact: true }).getAttribute('aria-selected')) === 'true');
   await tools.getByRole('tab', { name: 'Comments', exact: true }).click();
-  await adding.waitFor();
+  // Made as a page is, with no discussion: nothing is said on it as a whole until it is switched on in Details.
+  await comments.locator('.doc-no-discussion').waitFor();
+  expect('no line a comment on it as a whole is added by while its discussion is off', (await adding.count()) === 0);
   expect('a document nothing was said on to have no comment listed', (await comments.locator('.comment').count()) === 0);
   await comments.getByText('Nobody has commented on it yet', { exact: false }).waitFor();
   await laidOut(page, 'with nothing said');

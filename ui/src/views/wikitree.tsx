@@ -46,12 +46,13 @@ import type { Found } from '../panelsought.ts';
 import { api } from '../api.ts';
 import { active, attempt, openTab, projects, tabKey, toast, turn, turned, turnedTo } from '../store.ts';
 import type { Tab } from '../store.ts';
-import { statusSaid, titled, whereSaid } from '../topicpage.ts';
+import { lineOf, statusSaid, titled, whereSaid } from '../topicpage.ts';
 import type { TopicLine } from '../topicpage.ts';
 import { readTopics, topics, topicsApi, topicsRead, wantTopics } from '../topicsread.ts';
+import { isShelved, libraryPageOf, tabOfPage } from '../shelf.ts';
 import { Twist } from '../ui.tsx';
 import { classes } from '../util.ts';
-import { landing, UNTITLED } from '../wikis.ts';
+import { landing, listedWikis, UNTITLED } from '../wikis.ts';
 import type { Drawn } from '../wikis.ts';
 import { More } from './grouped.tsx';
 import { RowActs } from './rowacts.tsx';
@@ -76,8 +77,8 @@ const said = (refused: unknown) => (refused instanceof Error ? refused.message :
 /** The page just made whose title is being written in its line, until it is saved or let be. */
 const writing = signal<string | null>(null);
 
-/** What is being asked of a page, until it is answered or put away. */
-const asking = signal<{ kind: 'rename' | 'move'; id: string } | null>(null);
+/** What is being asked of a page, until it is answered or put away: a library's page asks a new page's title first (`new`). */
+const asking = signal<{ kind: 'rename' | 'move' | 'new'; id: string; discussion?: boolean } | null>(null);
 
 // The fold of a page that is not there is dropped once the topics are read: nothing else would take it away.
 effect(() => {
@@ -122,8 +123,44 @@ async function movePage(page: string, under: string | null, before: string | nul
   }
 }
 
+/**
+ * What a library's page's menu offers (`shelf.ts`): a page under it, which is a document of the library named by the
+ * title asked for first, since its file is named by it; and a document's, it called something else and moved to the
+ * Trash. Nothing of it is moved in the tree: it is where its file is.
+ */
+function shelfLines(line: TopicLine): Offered[] {
+  const tab = tabOfPage(line);
+  if (!mayMakeTopic()) return newTabLines(tab);
+  const trash = async () => {
+    const gone = await attempt(() => api.removeRecord(line.id));
+    if (gone === undefined) return;
+    saidDeleted(gone as { trash?: string; kept?: number | null }, line.title);
+    await readTopics();
+  };
+  const document = line.kind === 'document';
+  return [
+    { label: 'New page', mark: signs.plus(), act: () => (asking.value = { kind: 'new', id: line.id }) },
+    { label: 'New discussion', mark: signs.chat(), act: () => (asking.value = { kind: 'new', id: line.id, discussion: true }) },
+    ...(document ? [{ label: 'Rename…', mark: signs.pencil(), act: () => (asking.value = { kind: 'rename', id: line.id }) }] : []),
+    ...newTabLines(tab),
+    ...(document ? [{ label: 'Move to Trash', mark: signs.bin(), look: 'grave' as const, apart: true, act: () => void trash() }] : []),
+  ];
+}
+
+/** Makes a document called `title` under a library's page, its discussion on where asked: read, unfolded where it is, and opened as its file. */
+async function makeShelved(under: string, title: string, discussion: boolean): Promise<void> {
+  const made = await topicsApi.makeUnder(title, under, discussion);
+  await readTopics();
+  unfolded(TOPICS.page(under));
+  openTab(tabOfPage(lineOf(made)));
+}
+
+/** Whether any of the pages named is a library's, which nothing is carried to or from. */
+const shelvedAmong = (ids: (string | null | undefined)[]): boolean => ids.some((id) => id && topics.value.some((one) => one.id === id && isShelved(one)));
+
 /** What a page's menu offers: for whoever may write records, a page under it, it called something else, moved and moved to the Trash; and in a browser, it opened in a tab of its own. */
 function pageLines(line: TopicLine): Offered[] {
+  if (isShelved(line)) return shelfLines(line);
   const tab: Tab = { kind: 'topic', id: line.id, title: line.title };
   if (!mayMakeTopic()) return newTabLines(tab);
   const trash = async () => {
@@ -223,15 +260,17 @@ function TitleField({ line }: { line: TopicLine }) {
  * pages folds them by its arrow, and is held open while something under it
  * is found by the panel's box.
  */
-function PageLine({ page, found, may, apart }: { page: Drawn<TopicLine>; found: Found | null; may: boolean; apart?: boolean }) {
+function PageLine({ page, found, may, apart, inProject }: { page: Drawn<TopicLine>; found: Found | null; may: boolean; apart?: boolean; inProject?: boolean }) {
   const { line } = page;
   if (!shows(found, ofTopics.topic(line.id))) return null;
   const fold = TOPICS.page(line.id);
   const hold = holds(found, ofTopics.topic(line.id));
   const any = page.pages.length > 0;
   const open = any && (hold || turned.value.has(fold));
-  const tab: Tab = { kind: 'topic', id: line.id, title: line.title };
-  const current = active.value === tabKey(tab);
+  const tab = tabOfPage(line);
+  const current = active.value === tabKey(tab) && line.kind !== 'folder';
+  // A library's page is where its file is, and is no place a line is carried to or from (`shelf.ts`).
+  const shelved = isShelved(line);
   // A wiki under Closed is not said to be closed again: the branch it is under says it. The project a wiki is of is
   // said where its line is pointed at, and not in the line, where it read as the title again (the owner, 2026-11-30).
   const hint = (apart ? null : statusSaid(line.status)) ?? undefined;
@@ -246,7 +285,8 @@ function PageLine({ page, found, may, apart }: { page: Drawn<TopicLine>; found: 
   const chevrons = appearance.value.folds === 'chevrons';
   const iconInFold = chevrons && any;
   // For whoever may change the page its icon is a button of its own; for anybody else it is part of the name's.
-  const ownIcon = may && !iconInFold;
+  // Under a project in Resources its icon is its mark, as every line of a project's tree has one (`linemarks.ts`).
+  const ownIcon = may && !iconInFold && !inProject && line.kind !== 'library' && line.kind !== 'folder';
   const named =
     writing.value === line.id ? (
       <TitleField line={line} />
@@ -263,7 +303,12 @@ function PageLine({ page, found, may, apart }: { page: Drawn<TopicLine>; found: 
     );
   const folding = { 'aria-label': open ? `Fold ${line.title}` : `Unfold ${line.title}`, 'aria-expanded': open, 'aria-disabled': hold || undefined, onClick: () => !hold && turn(fold) };
   return (
-    <div class={classes('topic-line', 'wiki-page', line.status === 'closed' && 'closed')} data-topic={line.id} data-place={line.id} data-outline={line.id}>
+    <div
+      class={classes('topic-line', 'wiki-page', line.status === 'closed' && 'closed', shelved && `shelf-${line.kind}`)}
+      data-topic={line.id}
+      data-place={shelved ? undefined : line.id}
+      data-outline={shelved ? undefined : line.id}
+    >
       {iconInFold ? (
         <div class={classes('nav-row', 'inner', current && 'current')}>
           {/* Its icon, which turns into the arrow where the line is pointed at, as Notion's does (`pageicons.css`). */}
@@ -300,7 +345,7 @@ function PageLine({ page, found, may, apart }: { page: Drawn<TopicLine>; found: 
       {open && (
         <div class="tree">
           {page.pages.map((one) => (
-            <PageLine key={one.line.id} page={one} found={found} may={may} />
+            <PageLine key={one.line.id} page={one} found={found} may={may} inProject={inProject} />
           ))}
         </div>
       )}
@@ -327,7 +372,7 @@ export function WikiTree({ found, text }: { found: Found | null; text: string })
             if (came && by === 'keys' && to.into) unfolded(TOPICS.page(to.into));
             return came;
           },
-          allows: (node, to) => !('refused' in landing(tree, node, to.into ?? null, to.before ?? null)),
+          allows: (node, to) => !shelvedAmong([node, to.into, to.before]) && !('refused' in landing(tree, node, to.into ?? null, to.before ?? null)),
         }
       : null,
   );
@@ -361,6 +406,26 @@ export function WikiTree({ found, text }: { found: Found | null; text: string })
   );
 }
 
+/**
+ * A project's library as pages, where its line in the project's tree is unfolded: the pages under the library's own,
+ * drawn as the Pages panel draws them (`shelf.ts`), read as the pages are and followed.
+ */
+export function LibraryPages({ project, library }: { project: string; library: string }) {
+  useEffect(wantTopics, []);
+  const id = libraryPageOf(topics.value, project, library);
+  if (!topicsRead.value) return <span class="nav-who faint">Reading the pages</span>;
+  if (!id) return null;
+  const { listed } = listedWikis(topics.value, () => null, (line) => line.id === id);
+  const may = mayMakeTopic();
+  return (
+    <div class="wikis library-pages" data-library={id}>
+      {(listed[0]?.pages ?? []).map((one) => (
+        <PageLine key={one.line.id} page={one} found={null} may={may} inProject />
+      ))}
+    </div>
+  );
+}
+
 /** What is asked of a page, while something is: drawn once, by the Topics panel. */
 export function WikiAsked() {
   const now = asking.value;
@@ -369,6 +434,20 @@ export function WikiAsked() {
   const line = topics.value.find((one) => one.id === now.id);
   if (!line) return null;
   if (now.kind === 'move') return <WikiMoved key={`move-${line.id}`} page={line} onClose={close} />;
+  if (now.kind === 'new')
+    return (
+      <Named
+        key={`new-${line.id}`}
+        title={`New page in ${line.title}`}
+        label="Title"
+        typed=""
+        says="A document of the library, its file named by its title in the folder this page holds its pages in."
+        check={(typed) => titled(typed).refused}
+        same={() => false}
+        save={(typed) => makeShelved(line.id, titled(typed).title, now.discussion === true)}
+        onClose={close}
+      />
+    );
   return (
     <Named
       key={`rename-${line.id}`}

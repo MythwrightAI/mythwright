@@ -104,7 +104,7 @@ export function pageOfLink(href: string, written: WrittenIn, origin: string): Na
   const asked = tabAt(to.pathname);
   if (!asked || !('tab' in asked)) return null;
   const { tab } = asked;
-  return (tab.kind === 'file' || tab.kind === 'page') && isPage(tab.path) ? { project: tab.project, path: tab.path, height } : null;
+  return (tab.kind === 'file' || tab.kind === 'livepage') && isPage(tab.path) ? { project: tab.project, path: tab.path, height } : null;
 }
 
 /** Where a page is opened by itself, outside the client, for whoever is signed in there. */

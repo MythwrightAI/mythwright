@@ -620,13 +620,12 @@ async fn only_the_owner_can_ask_the_daemon_to_stop() {
 async fn a_document_is_previewed_as_the_page_it_would_be_published_as() {
     let rig = Rig::new().await;
     let (status, _) =
-        rig.call(Method::POST, "/api/pages/preview", None, Some(json!({ "source": "# Hello" }))).await;
+        rig.call(Method::POST, "/api/preview", None, Some(json!({ "source": "# Hello" }))).await;
     assert_eq!(status, StatusCode::UNAUTHORIZED);
 
     // The text is sent, so what is previewed is what is in the editor.
-    let answer = rig
-        .send("/api/pages/preview", json!({ "source": "# Hello\n\nSome *text*.", "name": "notes.md" }))
-        .await;
+    let answer =
+        rig.send("/api/preview", json!({ "source": "# Hello\n\nSome *text*.", "name": "notes.md" })).await;
     assert_eq!(answer["title"], "Hello");
     let html = answer["html"].as_str().unwrap();
     assert!(html.contains("<h1>Hello</h1>") && html.contains("<em>text</em>"), "{html}");
