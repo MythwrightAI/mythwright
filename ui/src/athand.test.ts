@@ -57,3 +57,19 @@ test('what an agent prints goes to the turn it is at and to nobody idle', () => 
   const working = workingAfter({}, { topic: 'agent.output', data: { slot: 'idle', text: 'hello' } }, 0);
   assert.deepEqual(working, {});
 });
+
+test('a turn handed on as its agent was stopped waits for the agent it was handed to', () => {
+  let waiting = waitingAfter({}, { topic: 'agent.turn.queued', data: { slot: 'first', turn: 't1', channel: 'ch', reply_to: 'm1' } }, 100);
+  waiting = waitingAfter(waiting, { topic: 'agent.turn.queued', data: { slot: 'first', turn: 't2', channel: 'ch', reply_to: 'm2' } }, 200);
+  waiting = waitingAfter(waiting, { topic: 'agent.turn.handed', data: { slot: 'second', turn: 't1', from: 'first' } }, 300);
+  assert.deepEqual(
+    waiting.first!.map((one) => one.turn),
+    ['t2'],
+  );
+  assert.deepEqual(
+    waiting.second!.map((one) => [one.turn, one.reply_to, one.created]),
+    [['t1', 'm1', 100]],
+  );
+  // Heard again, or of a turn not known, it changes nothing.
+  assert.equal(waitingAfter(waiting, { topic: 'agent.turn.handed', data: { slot: 'second', turn: 't1', from: 'first' } }, 400), waiting);
+});

@@ -1,14 +1,15 @@
 //! What an agent chose, read from the end of its reply: the last
 //! `DECISION: <option>` line, and the reply without it. It came out of
-//! `turns.rs` when that file was at its ceiling.
+//! the agents' `turns.rs` when that file was at its ceiling, and out of
+//! that crate when it was at its own (card 721).
 
 /// The word the line an agent chooses on begins with, as it is told it
 /// (`decision/*.md`'s `${decision}`) and as it is read back here.
-pub(crate) const DECISION: &str = "DECISION";
+pub const DECISION: &str = "DECISION";
 
 /// The option an agent chose, from the last `DECISION: <option>` line of its
 /// reply.
-pub(crate) fn decision(reply: &str, options: &[String]) -> Option<String> {
+pub fn decision(reply: &str, options: &[String]) -> Option<String> {
     reply.lines().rev().find_map(|line| {
         let line = line.trim().trim_matches(['*', '`', '_']);
         let (label, choice) = line.split_once(':')?;
@@ -22,7 +23,7 @@ pub(crate) fn decision(reply: &str, options: &[String]) -> Option<String> {
 
 /// What an agent said, without the line it chose on: for work, where the
 /// choice is the behaviour's to read and the rest is what is shown.
-pub(crate) fn without_decision(reply: &str, options: &[String]) -> String {
+pub fn without_decision(reply: &str, options: &[String]) -> String {
     let lines: Vec<&str> = reply.lines().collect();
     let chosen = lines.iter().rposition(|line| decision(line, options).is_some());
     match chosen {

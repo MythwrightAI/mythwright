@@ -57,6 +57,18 @@ pub fn settings() -> Vec<behaviour::Setting> {
             text(""),
             "Whether it is asked to list its steps before it starts: `on` or `off`. On, a sentence more is in what it is told.",
         ),
+        (
+            "on_stop",
+            "text",
+            text(""),
+            "What stopping it does to what waits for it: `fail`, `keep` (taken when it is added back) or `hand_on` (to another of its role). If empty, as it was; a new one's fails.",
+        ),
+        (
+            "order",
+            "text",
+            text(""),
+            "The order it takes what waits in: `oldest`, `people_first` or `cards_first`. If empty, as it was; a new one's is the oldest first.",
+        ),
         ("joins", "text", text(""), "A channel it is brought into, to listen in; none, if empty."),
         (
             "reports",
@@ -76,6 +88,8 @@ pub fn settings() -> Vec<behaviour::Setting> {
 pub fn behaviour() -> Stands {
     let settings = one_of(settings(), "permission", &["read", "edit", "full"]);
     let settings = one_of(settings, "leave", &["", "finish", "now"]);
+    let settings = one_of(settings, "on_stop", &["", "fail", "keep", "hand_on"]);
+    let settings = one_of(settings, "order", &["", "oldest", "people_first", "cards_first"]);
     let mut meta = meta(NAME, VERSION, settings, &["agent.ensure", "agent.stop"], &["agents"]);
     // It holds its slot as long as it stands: kept as it goes, as its text.
     meta.keeps_nothing = false;
@@ -104,7 +118,8 @@ fn brought(steps: &mut Steps) -> Option<()> {
         "adapter": a("adapter"), "model": a("model"), "permission_mode": a("permission"), "scopes": a("holds"),
         "wall": a("wall"), "reads": a("reads"), "changes": a("changes"), "git": a("git"),
         "secrets": a("secrets"), "signins": a("signins"), "outlives": a("outlives"), "web": a("web"),
-        "steps": a("steps"), "channel": a("joins"), "reports": a("reports"),
+        "steps": a("steps"), "on_stop": a("on_stop"), "order": a("order"), "channel": a("joins"),
+        "reports": a("reports"),
     });
     steps.must("agent", "agent.ensure", with)?;
     Some(())

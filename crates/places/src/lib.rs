@@ -60,6 +60,7 @@ use kernel::{Fields, git};
 use serde_json::{Value, json};
 
 mod asking;
+mod branched;
 pub mod branches;
 pub mod commit;
 pub mod fetched;
@@ -70,6 +71,7 @@ mod merged;
 mod registered;
 mod reverted;
 pub mod seen;
+mod styled;
 mod taken;
 pub mod worked;
 
@@ -167,6 +169,9 @@ struct Place {
     /// The project's folder, which is its repository.
     project: PathBuf,
     item: String,
+    /// Its branch (`branched`): as always, `lane/<item>`, unless its place
+    /// was made under another name.
+    branch: String,
     /// A use of the project's folder, held while git is asked there: it
     /// is not moved from under the action.
     _use: conductor::WorkdirUse,
@@ -182,7 +187,10 @@ impl Place {
         };
         let (hosting, git) = (places.hosting.clone(), places.git.clone());
         let (project, held) = cx.workdir_briefly(action).await;
-        Ok(Place { hosting, git, project, cx, item, _use: held })
+        let branch = branched::usual(&item);
+        let mut place = Place { hosting, git, project, cx, item, branch, _use: held };
+        place.branch = place.branch_said(args).await?;
+        Ok(place)
     }
 
     /// Where the item is worked, from the top of the project.
@@ -191,12 +199,12 @@ impl Place {
     }
 
     fn branch(&self) -> String {
-        format!("{BRANCHES}/{}", self.item)
+        self.branch.clone()
     }
 
     /// The branch of another item, `other`, where the repository has one.
     async fn branch_of(&self, other: &str) -> Result<Option<String>, ActionError> {
-        let branch = format!("{BRANCHES}/{other}");
+        let branch = self.named_branch(other).await?;
         let head = format!("refs/heads/{branch}");
         Ok(self
             .ask(&self.project, &["rev-parse", "--verify", "--quiet", &head])
@@ -631,6 +639,7 @@ async fn make(it: &Place, args: &Fields) -> ActionResult {
         if !made.ok() {
             return Err(ActionError::new(format!("its place {place} could not be made ({})", made.words())));
         }
+        it.keep_name().await?;
         how
     };
     // A place that was there already takes in what the remote has had
@@ -759,8 +768,8 @@ async fn send(it: &Place, args: &Fields) -> ActionResult {
 /// Its worktree is removed, and its branch with it when nothing
 /// would be lost.
 async fn clear(it: &Place, args: &Fields) -> ActionResult {
-    let came = |how: &str, why: &str| Ok(json!({ "came": how, "why": why }));
     let (project, place, branch) = (&it.project, it.place(), it.branch());
+    let came = |how: &str, why: &str| Ok(json!({ "came": how, "why": why, "branch": it.branch() }));
     let remote = text(args, "remote").unwrap_or_else(|| "origin".to_string());
     // 128 is no such directory. Where git cannot be asked at all there was
     // nothing of its making to tidy.
@@ -796,6 +805,9 @@ async fn clear(it: &Place, args: &Fields) -> ActionResult {
     }
     if discard {
         let dropped = it.ask(project, &["branch", "--quiet", "-D", &branch]).await?;
+        if dropped.ok() {
+            it.forget_name(&it.item).await?;
+        }
         return if dropped.ok() { came("cleared", "") } else { came("untidied", &dropped.why()) };
     }
     // Whether everything on the branch is in the project's own branch; or
@@ -806,7 +818,14 @@ async fn clear(it: &Place, args: &Fields) -> ActionResult {
     if !known(&merged) {
         return came("untidied", &merged.why());
     }
-    if !merged.ok() {
+    // Or is the one commit a squash of it made there (`styled`).
+    let squashed = match follows::merge_of(it).await? {
+        Some(merge) if !merge.squashed.is_empty() && !merged.ok() => {
+            it.ask(project, &["rev-parse", &branch]).await?.out.trim() == merge.squashed
+        }
+        _ => false,
+    };
+    if !merged.ok() && !squashed {
         let theirs = format!("refs/remotes/{remote}/{branch}");
         let sent = it.ask(project, &["merge-base", "--is-ancestor", &branch, &theirs]).await?;
         if !known(&sent) {
@@ -821,6 +840,7 @@ async fn clear(it: &Place, args: &Fields) -> ActionResult {
     if !dropped.ok() {
         return came("untidied", &dropped.why());
     }
+    it.forget_name(&it.item).await?;
     came("cleared", "")
 }
 

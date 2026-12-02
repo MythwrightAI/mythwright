@@ -667,6 +667,8 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
                  `off`. With it on, one sentence asking that is added to what it is told, and its program's own \
                  list is turned on where its package says how. A new agent is not; said as nothing, it is as it was",
             )
+            .arg("on_stop", T::String, "what stopping it does to what waits for it: `fail`, `keep` or `hand_on`")
+            .arg("order", T::String, "the order it takes what waits in: `oldest`, `people_first` or `cards_first`")
             .capability("agents:write")
             .output("name", "the agent's name")
             .output("adapter", "what runs it")
@@ -706,6 +708,8 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
                 outlives: crate::running::said(args.get("outlives"))?,
                 web: crate::running::said_of_the_web(args.get("web"))?,
                 steps: crate::running::said_of_steps(args.get("steps"))?,
+                on_stop: text(&args, "on_stop"),
+                order: text(&args, "order"),
             };
             // One this factory does not start is nothing a behaviour
             // brings up, counts or holds: it is never a row of a fleet's.
@@ -909,6 +913,11 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
                 "let it finish what it has in hand first: it is given no more work from now, and is stopped \
                  when it has none (default: it is stopped at once, and what it was doing with it)",
             )
+            .arg(
+                "queue",
+                T::String,
+                "stopped at once, what waits for it: `fail`, `keep` or `hand_on`; its slot's, if unsaid",
+            )
             .capability("agents:write")
             .output("stopped", "the agent's name")
             .output("leaving", "whether it is still finishing what it had in hand")
@@ -923,7 +932,8 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
             } else if args.get("idle").and_then(Value::as_bool).unwrap_or(false) {
                 !agents.leave(&name).await?
             } else {
-                agents.deactivate(&name).await?;
+                let queue = text(&args, "queue").map(|word| kernel::queues::OnStop::of(&word)).transpose();
+                agents.stop_as(&name, queue.map_err(ActionError::new)?).await?;
                 false
             };
             let _ = cx.release(&format!("agent:{name}")).await;

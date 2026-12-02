@@ -57,7 +57,8 @@ impl Agents {
             forgotten.stopped.push(root.id);
         }
         for name in self.its(project).await? {
-            self.deactivate(&name).await?;
+            // What waits for it goes with its project, whatever its slot says.
+            self.stop_as(&name, Some(kernel::queues::OnStop::Fail)).await?;
             for turn in self.in_hand_now().await?.into_iter().filter(|turn| turn.slot == name) {
                 let _ = tokio::time::timeout(WAITED, self.wait(&turn.turn)).await;
             }

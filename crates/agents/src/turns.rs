@@ -14,11 +14,11 @@ use tokio::sync::{mpsc, oneshot};
 use hosting::kept;
 
 use crate::adapter::Turn;
-use crate::chosen::{decision, without_decision};
-use crate::remembered::{keeping, remembered};
 use crate::running::Kept;
 use crate::together::{Answer, Unbegun};
 use crate::{Agents, Slot};
+use deciding::chosen::{decision, without_decision};
+use kernel::remembered::{keeping, remembered};
 
 /// A piece of work for an agent.
 #[derive(Clone, Debug, Default)]
@@ -59,6 +59,18 @@ pub struct TurnRequest {
     /// again, the turn that was asked for before is given, ended or not.
     pub asking: Option<String>,
     pub asked_by: Option<String>,
+}
+
+/// Where a turn waiting comes among the others in `order`, as SQL orders
+/// rows of `turns` before which of all each is: `kernel::queues::Order::rank`,
+/// the smaller first, and nothing for the oldest first.
+fn ranked(order: kernel::queues::Order) -> &'static str {
+    use kernel::queues::Order;
+    match order {
+        Order::Oldest => "",
+        Order::PeopleFirst => "NOT (kind = 'message' AND coalesce(asking, '') = ''), ",
+        Order::CardsFirst => "(kind = 'message' AND coalesce(asking, '') = ''), ",
+    }
 }
 
 /// How many times a turn is begun again after a daemon was started and
@@ -339,7 +351,7 @@ impl Agents {
         Ok(id)
     }
 
-    fn wake(&self, slot: &str) {
+    pub(crate) fn wake(&self, slot: &str) {
         let mut workers = self.inner.workers.lock().expect("agents lock");
         if let Some(worker) = workers.get(slot)
             && worker.send(()).is_ok()
@@ -413,14 +425,8 @@ impl Agents {
         self.notify(id);
     }
 
-    /// Ends everything a slot has in hand, saying why: what it is doing
-    /// is stopped where it is, and what waits behind that is not begun.
-    pub(crate) async fn stop_turns_of(&self, slot: &str, why: &str) {
-        // What waits is called off first, in one write, so that nothing
-        // of it is begun as what is at work is stopped.
-        for id in self.call_off_unbegun(Unbegun::Of(slot.to_string()), why).await {
-            self.notify(&id);
-        }
+    /// Stops what a slot is doing where it is.
+    pub(crate) async fn stop_at_work(&self, slot: &str) {
         let lookup = slot.to_string();
         let asked = move |connection: &mut rusqlite::Connection| {
             let mut statement =
@@ -445,30 +451,35 @@ impl Agents {
 
     /// The next turn for a slot: one that was in hand when the conductor
     /// last stopped (running, or answered and not yet said to have
-    /// ended), else the oldest queued, of every file that holds a turn
-    /// of its.
+    /// ended), else the first queued in the order its slot says
+    /// (`kernel::queues::Order`; the oldest, unless it says otherwise), of
+    /// every file that holds a turn of its. One stopped takes nothing
+    /// queued: what was kept for it waits until it is added back.
     async fn next(&self, slot: &str) -> Option<TurnInfo> {
         let (lookup, draining) = (slot.to_string(), self.draining());
+        let (order, stopped) = (self.inner.queues.order(slot), self.inner.queues.stopped(slot));
         // While the daemon drains, one somebody said to it in a channel
         // waits for the next daemon (`crate::drained`).
         let asked = move |connection: &mut rusqlite::Connection| {
             optional(connection.query_row_kept(
                 &format!(
                     "SELECT {TURN} FROM turns WHERE slot = ?1 AND status IN ('answered', 'running', 'queued')
-                     AND NOT (?2 AND status = 'queued' AND kind = 'message')
-                     ORDER BY status = 'queued', rowid LIMIT 1"
+                     AND NOT (?2 AND status = 'queued' AND kind = 'message') AND NOT (?3 AND status = 'queued')
+                     ORDER BY status = 'queued', {}rowid LIMIT 1",
+                    ranked(order)
                 ),
-                rusqlite::params![lookup, draining],
+                rusqlite::params![lookup, draining, stopped],
                 read_turn,
             ))
         };
         let held = self.may_hold(slot);
         let first = self.of_each(held.clone(), asked).await.ok()?;
-        let (journal, next) = held
-            .into_iter()
-            .zip(first)
-            .filter_map(|(journal, turn)| Some((journal, turn?)))
-            .min_by_key(|(_, turn)| (turn.status == "queued", turn.nth))?;
+        let (journal, next) =
+            held.into_iter().zip(first).filter_map(|(journal, turn)| Some((journal, turn?))).min_by_key(
+                |(_, turn)| {
+                    (turn.status == "queued", order.rank(&turn.kind, turn.asking.as_deref()), turn.nth)
+                },
+            )?;
         // Where it was found is where it is written as begun and ended.
         self.found_in(&next.id, &journal);
         Some(next)
@@ -699,7 +710,7 @@ impl Agents {
         // The word the line begins with is the one it is read back by.
         if !turn.options.is_empty() {
             let asked = if turn.kind == "consult" { &crate::prompts::CHOOSE } else { &crate::prompts::CAME };
-            let with = [("decision", crate::chosen::DECISION), ("options", &turn.options.join(" | "))];
+            let with = [("decision", deciding::chosen::DECISION), ("options", &turn.options.join(" | "))];
             prompt.push_str(&format!("\n\n{}", self.told(asked, slot.project.as_deref(), &with)));
         }
         // A limit is a sign-in's and not the work's: the turn begins again

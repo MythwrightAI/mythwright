@@ -173,6 +173,8 @@ impl Agents {
             web: false,
             // Nothing it is told is the factory's: it tells itself.
             steps: false,
+            on_stop: "fail".into(),
+            order: "oldest".into(),
             active: true,
             leaving: false,
             created: existing.as_ref().map_or(now, |slot| slot.created),

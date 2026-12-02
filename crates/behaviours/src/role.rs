@@ -58,6 +58,18 @@ pub fn behaviour() -> Stands {
             text(""),
             "Whether each one is asked to list its steps before it starts: `on` or `off`.",
         ),
+        (
+            "on_stop",
+            "text",
+            text(""),
+            "What stopping one does to what waits for it: `fail`, `keep` or `hand_on`.",
+        ),
+        (
+            "order",
+            "text",
+            text(""),
+            "The order each takes what waits in: `oldest`, `people_first` or `cards_first`.",
+        ),
         ("adapter", "text", text(""), "What runs them; the device's usual, if empty."),
         ("model", "text", text(""), "Which model, where there is a choice."),
         ("channel", "text", text(""), "A channel they listen in; none, if empty."),
@@ -117,7 +129,7 @@ fn brought(steps: &mut Steps) -> Option<usize> {
             "name": names[nth], "role": a("role"), "rank": a("rank"), "instructions": instructions,
             "permission": a("permission"), "holds": a("holds"), "wall": a("wall"), "reads": a("reads"),
             "changes": a("changes"), "git": a("git"), "secrets": a("secrets"), "outlives": a("outlives"),
-            "web": a("web"), "steps": a("steps"), "adapter": a("adapter"), "model": a("model"), "joins": a("channel"),
+            "web": a("web"), "steps": a("steps"), "on_stop": a("on_stop"), "order": a("order"), "adapter": a("adapter"), "model": a("model"), "joins": a("channel"),
             "reports": a("reports"), "signins": a("signins"),
         });
         let called = json!({ "blueprint": crate::agent::NAME, "as": names[nth], "with": with });

@@ -3,7 +3,10 @@
 //! or changes the files of again.
 //!
 //! Each merge `place.merge` makes ends in a line that says which item it
-//! merged (a trailer, as git reads `Signed-off-by:`: [`ITEM`]), so that
+//! merged (a trailer, as git reads `Signed-off-by:`: [`ITEM`]), and so does
+//! the one commit a squash makes, and the last of an item's commits a
+//! rebase replays, with the commit they were replayed onto beside it
+//! (`styled::ONTO`), which is where its work begins (card 721); so that
 //! the item a commit came with is known long after its branch is gone. At
 //! an item's merge what it brought is read back from git: each commit
 //! that says it reverts another (`This reverts commit …`, as `git revert`
@@ -37,19 +40,37 @@ const SAYING: &str = "20";
 /// none are said.
 const WITHIN: u64 = 14;
 
-/// One merge into the project's own branch: its commit, when it was made,
-/// the item it says it merged, and the files it changed against what the
-/// branch had before it.
-struct Merge {
-    commit: String,
+/// One item's work put into the project's own branch, by a merge, a
+/// squash or a rebase: its (last) commit, when it was made, the item it
+/// says it put in, what a rebase replayed it onto and the branch a squash
+/// put in, and the files it changed against what the branch had before it.
+pub(super) struct Merge {
+    pub commit: String,
     at: i64,
     item: String,
+    pub onto: String,
+    pub squashed: String,
     files: Vec<String>,
 }
 
-/// The format a merge is read in: where it begins, its commit, its time and its item.
+impl Merge {
+    /// What the project's branch had before it: what it was replayed onto,
+    /// or its first parent.
+    pub fn before(&self) -> String {
+        if self.onto.is_empty() { format!("{}^1", self.commit) } else { self.onto.clone() }
+    }
+}
+
+/// The format a merge is read in: where it begins, its commit, its time,
+/// its item, and what it was replayed onto and the branch it squashed.
 fn format() -> String {
-    format!("--format=%x01%H%x00%ct%x00%(trailers:key={ITEM},valueonly,separator=%x2C)")
+    let trailer = |key: &str| format!("%(trailers:key={key},valueonly,separator=%x2C)");
+    format!(
+        "--format=%x01%H%x00%ct%x00{}%x00{}%x00{}",
+        trailer(ITEM),
+        trailer(super::styled::ONTO),
+        trailer(super::styled::SQUASHED)
+    )
 }
 
 /// The merges git listed in [`format`], with the files each changed.
@@ -60,9 +81,11 @@ fn merges(listed: &str) -> Vec<Merge> {
         let commit = head.next()?.trim().to_string();
         let at = head.next()?.trim().parse().ok()?;
         // One item: a merge that says two is taken as the first's.
-        let item = head.next().unwrap_or_default().split(',').next().unwrap_or_default().trim().to_string();
+        let mut first =
+            || head.next().unwrap_or_default().split(',').next().unwrap_or_default().trim().to_string();
+        let (item, onto, squashed) = (first(), first(), first());
         let files = lines.map(str::trim).filter(|line| !line.is_empty()).map(str::to_string).collect();
-        (!commit.is_empty()).then_some(Merge { commit, at, item, files })
+        (!commit.is_empty()).then_some(Merge { commit, at, item, onto, squashed, files })
     };
     listed.split('\u{1}').filter_map(one).collect()
 }
@@ -87,38 +110,60 @@ pub(super) fn reverted(messages: &str) -> Vec<String> {
 /// else the first merge after it on that branch that has it.
 async fn whose(it: &Place, commit: &str, before: &str) -> Result<Option<String>, ActionError> {
     let project = &it.project;
-    let item = |listed: &str| {
-        merges(listed).into_iter().next().map(|merge| merge.item).filter(|item| !item.is_empty())
-    };
-    let itself = it.read(project, &["log", "--no-walk", "--merges", &format(), commit, "--"]).await?;
+    let item =
+        |listed: &str| merges(listed).into_iter().map(|merge| merge.item).find(|item| !item.is_empty());
+    let itself = it.read(project, &["log", "--no-walk", &format(), commit, "--"]).await?;
     if itself.ok()
         && let Some(item) = item(&itself.out)
     {
         return Ok(Some(item));
     }
     let after = format!("{commit}..{before}");
-    let brought = ["rev-list", "--first-parent", "--ancestry-path", "--merges", "--reverse", &after, "--"];
+    let brought = ["log", "--first-parent", "--ancestry-path", "--reverse", &format(), &after, "--"];
     let brought = it.read(project, &brought).await?;
-    let Some(merge) = brought.out.lines().next().filter(|_| brought.ok()) else { return Ok(None) };
-    let said = it.read(project, &["log", "--no-walk", &format(), merge.trim(), "--"]).await?;
-    Ok(if said.ok() { item(&said.out) } else { None })
+    Ok(if brought.ok() { item(&brought.out) } else { None })
 }
 
 /// The newest merge on `onto` (the project's branch, `HEAD`) that says
-/// the item: looked for by its words, which may be in another's (`shop-1`
-/// in `shop-12`), and then taken whole.
+/// the item, or squash or rebase: looked for by its words, which may be in
+/// another's (`shop-1` in `shop-12`), and then taken whole, with the files
+/// a rebase's commits changed together.
 async fn newest(it: &Place, onto: &str) -> Result<Option<Merge>, ActionError> {
     let saying = format!("{ITEM}: {}", it.item);
-    let asked = ["log", "--first-parent", "--merges", "-m", "--name-only", &format(), "--fixed-strings"];
+    let asked = ["log", "--first-parent", "-m", "--name-only", &format(), "--fixed-strings"];
     let asked = [&asked[..], &["--grep", &saying, "-n", SAYING, onto, "--"]].concat();
     let found = it.read(&it.project, &asked).await?;
-    Ok(merges(if found.ok() { &found.out } else { "" }).into_iter().find(|one| one.item == it.item))
+    let Some(mut merge) =
+        merges(if found.ok() { &found.out } else { "" }).into_iter().find(|one| one.item == it.item)
+    else {
+        return Ok(None);
+    };
+    replayed_files(it, &mut merge).await?;
+    Ok(Some(merge))
 }
 
-/// The commit of the newest merge on the project's branch that says the
-/// item, where there is one.
-pub(super) async fn merge_of(it: &Place) -> Result<Option<String>, ActionError> {
-    Ok(newest(it, "HEAD").await?.map(|merge| merge.commit))
+/// Of a rebase, the files all its commits changed, which its last alone does not say.
+async fn replayed_files(it: &Place, merge: &mut Merge) -> Result<(), ActionError> {
+    if !merge.onto.is_empty() {
+        let changed =
+            it.read(&it.project, &["diff", "--name-only", &merge.onto, &merge.commit, "--"]).await?;
+        if changed.ok() {
+            merge.files = changed
+                .out
+                .lines()
+                .map(str::trim)
+                .filter(|line| !line.is_empty())
+                .map(str::to_string)
+                .collect();
+        }
+    }
+    Ok(())
+}
+
+/// The newest merge, squash or rebase on the project's branch that says
+/// the item, where there is one.
+pub(super) async fn merge_of(it: &Place) -> Result<Option<Merge>, ActionError> {
+    newest(it, "HEAD").await
 }
 
 /// What the item's merge follows up: the items whose work it reverts, and
@@ -139,7 +184,7 @@ pub(super) async fn follows(it: &Place, args: &Fields) -> ActionResult {
         None => "HEAD",
     };
     let Some(merged) = newest(it, onto).await? else { return none() };
-    let before = format!("{}^1", merged.commit);
+    let before = merged.before();
 
     let brought =
         it.read(project, &["log", "--format=%B", &format!("{before}..{}", merged.commit), "--"]).await?;
@@ -157,10 +202,11 @@ pub(super) async fn follows(it: &Place, args: &Fields) -> ActionResult {
     // them in order: no more is read than that.
     let days = i64::try_from(within.saturating_mul(86_400)).unwrap_or(i64::MAX);
     let since = format!("--since=@{}", merged.at.saturating_sub(days).max(0));
-    let asked = ["log", "--first-parent", "--merges", "-m", "--name-only", &format(), &since, "-n", LOOKED];
+    let asked = ["log", "--first-parent", "-m", "--name-only", &format(), &since, "-n", LOOKED];
     let earlier = it.read(project, &[&asked[..], &[before.as_str(), "--"]].concat()).await?;
     let mut again: Vec<String> = Vec::new();
-    for one in merges(if earlier.ok() && within > 0 { &earlier.out } else { "" }) {
+    for mut one in merges(if earlier.ok() && within > 0 { &earlier.out } else { "" }) {
+        replayed_files(it, &mut one).await?;
         let shares = one.files.iter().any(|file| merged.files.contains(file));
         if shares && !one.item.is_empty() && one.item != it.item && !again.contains(&one.item) {
             again.push(one.item);

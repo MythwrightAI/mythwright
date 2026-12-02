@@ -29,7 +29,6 @@ pub mod assigned;
 mod athand;
 mod builtin;
 pub mod carded;
-mod chosen;
 /// What the package that came differs by from an installed copy, which
 /// is `kernel::came`: a function of two manifests, with no agent in it.
 pub use kernel::came;
@@ -67,7 +66,6 @@ mod plans;
 pub mod present;
 pub mod prompts;
 pub mod real;
-mod remembered;
 pub mod removed;
 pub mod repository;
 pub mod rule;
@@ -75,6 +73,7 @@ mod rules;
 mod schema;
 pub mod shown;
 pub mod signins;
+pub mod stopping;
 pub mod timeline;
 mod together;
 mod told;
@@ -239,6 +238,12 @@ pub struct Slot {
     /// the list as it goes (one sentence more in what it is told): off unless somebody says so,
     /// since it changes what the agent is told.
     pub steps: bool,
+    /// What stopping it does to what waits for it (`fail`, `keep`,
+    /// `hand_on`; [`kernel::queues::OnStop`]), and the order it takes
+    /// what waits in (`oldest`, `people_first`, `cards_first`;
+    /// [`kernel::queues::Order`]): as ever, unless somebody says otherwise.
+    pub on_stop: String,
+    pub order: String,
     pub active: bool,
     /// It is given no more work, and is stopped when what it has in hand
     /// is finished.
@@ -311,6 +316,10 @@ pub struct SlotSpec {
     /// Whether it is asked to list its steps; unsaid, it is as it was, and
     /// a new one is not.
     pub steps: Option<bool>,
+    /// What stopping it does to what waits for it, and the order it takes
+    /// that in, each a word; unsaid, as it was, and a new one's as ever.
+    pub on_stop: Option<String>,
+    pub order: Option<String>,
     /// The environment of its project's it works under; unsaid, it is as
     /// it was, and a new one works under none. The empty text is none.
     pub environment: Option<String>,
@@ -368,6 +377,8 @@ struct Inner {
     /// The agents whose programs go on without the daemon, as their
     /// slots say now (`running::Outliving`).
     outliving: Arc<running::Outliving>,
+    /// Each agent's queue as its slot says: its order, and whether it is stopped.
+    queues: kernel::queues::Held,
     /// The turns in hand whose programs are on pipes (`crate::running`),
     /// which end with the daemon whatever their slots say.
     piped: Mutex<std::collections::HashSet<String>>,
@@ -416,11 +427,13 @@ fn read_slot(row: &rusqlite::Row<'_>) -> rusqlite::Result<Slot> {
         since: row.get(21)?,
         environment: row.get(22)?,
         steps: row.get::<_, i64>(23)? != 0,
+        on_stop: row.get(24)?,
+        order: row.get(25)?,
     })
 }
 
 const SLOT: &str = "name, adapter, model, project, instructions, scopes, permission_mode, active, created, updated, \
-                    signins, role, leaving, rank, wall, reads, changes, git, secrets, outlives, web, since, environment, steps";
+                    signins, role, leaving, rank, wall, reads, changes, git, secrets, outlives, web, since, environment, steps, on_stop, queue_order";
 
 impl Agents {
     pub async fn open(
@@ -472,6 +485,18 @@ impl Agents {
         for name in outlive.await? {
             outliving.is(&name, true);
         }
+        let queues = kernel::queues::Held::default();
+        let said = journal.db().call(|connection| {
+            let mut statement = connection.prepare(
+                "SELECT name, queue_order, active FROM slots WHERE queue_order != 'oldest' OR NOT active",
+            )?;
+            let rows = statement
+                .query_map([], |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?, row.get(2)?)));
+            rows?.collect::<rusqlite::Result<Vec<(String, String, bool)>>>()
+        });
+        for (name, order, active) in said.await? {
+            queues.is(&name, kernel::queues::Order::kept(&order), active);
+        }
         let in_hand = left.into_iter().map(|(turn, ..)| (turn, asked::Left::Open));
         let left_in_hand =
             in_hand.chain(waiting.into_iter().map(|turn| (turn, asked::Left::Waiting))).collect();
@@ -503,6 +528,7 @@ impl Agents {
                 draining: Default::default(),
                 hand,
                 outliving,
+                queues,
                 piped: Mutex::default(),
                 given: Mutex::new(given),
                 filed,

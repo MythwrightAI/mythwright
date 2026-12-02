@@ -157,6 +157,10 @@ const TAKES_VALUE: &[&str] = &[
     "answer",
     // The project taken as the internal one (`part set-up --internal`).
     "internal",
+    // What stopping an agent does to what waits for it, and the order it takes that in (`agent add`, `agent stop --queue`).
+    "on-stop",
+    "order",
+    "queue",
 ];
 
 /// The flags every command takes: which daemon, as whom, how it is said,

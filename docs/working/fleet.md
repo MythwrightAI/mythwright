@@ -386,12 +386,24 @@ it is used, so the change holds from then on as the cell says below.
 | `rerun_most` | `stages` | 3 | How often a check that never exited is begun again: the row's `after`, and a train's `gates` (`std/merge-train-gates` takes it as `runs`) | From the next merge, or the next train |
 | `train_most` | `stages` | 12 | How often a train is gathered in one run, before what is left in it is left for a person | From the next train |
 | `conflicts_named` | `stages` | 20 | How many files that conflict are named to whoever works a card whose branch no longer merges, git naming the rest (`review.verdict`'s `named`) | From the next merge |
+| `merge_as` | `stages` | `merge` | How a card's branch goes into the project's (card 721): `merge`, a merge commit (`--no-ff`); `squash`, one commit saying `message`; `rebase`, its commits replayed onto the project's branch in the card's place and the branch moved on to them (`places::styled`). A conflict either way is called off and put to the worker as a merge's is (`merge/*.md`). Takes `projects:write` | From the next merge |
+| `message` | `stages` | `${item}: ${title}` | What the commit that puts a card in says, filled as a prompt is (`deciding::templated`); one that names another blank, or does not read, is the default | From the next merge |
+| `branch` | `stages` | `lane/${item}` | What a card's branch is called, said by the stage that works it as its place is first made (`std/work`'s `branch`, `place.make`); `${title}` is made fit for a branch's name. The name is written in the repository's own settings (`lane.<item>.branch`, `places::branched`), so everything asked of the card afterwards finds it, and a card begun keeps the branch it has | From the next card whose place is made |
 | `tail` | `segments` | 1200 | How many characters of the end of what a failing command printed its card goes back with (`std/run`'s `tail`, `segments.ran`) | From the next time the row's command runs |
 
 What a behaviour that ships in Rust takes has its factory-wide default in
 the application project's `settings/std/<name>.toml` (`std/run`'s `tail`,
 `std/cards`' `history` and `comments`, `std/turn`'s `again_most`), applied
 to what is begun after it changes (`mw help part`).
+
+What follows a card's work up after it is in (`place.follows`,
+`place.revert`, `place.clear`) finds it by the lines its last commit ends
+in, whichever way it went in: `Item: <card>`, with `Squashed: <the branch>`
+of a squash (what lets its branch be tidied away though it is no
+ancestor) and `Onto: <commit>` of a rebase (where its commits begin; a
+rebase's commits are taken back together, each file as it was before
+them). `into` and a train gather cards with merges whatever `merge_as`
+says.
 
 A behaviour's earlier versions run this code, and an instance begun before
 a cell was there is handed nothing of it and does what ships. None of them

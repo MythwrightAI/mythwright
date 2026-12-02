@@ -241,7 +241,7 @@ impl Adapter for Builtin {
                         .or(options.last());
                     format!(
                         "I cannot judge this without a language model, so I am choosing the cautious option.\n{}: {}",
-                        crate::chosen::DECISION,
+                        deciding::chosen::DECISION,
                         choice.copied().unwrap_or_default()
                     )
                 }

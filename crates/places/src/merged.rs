@@ -28,6 +28,7 @@ use conductor::{ActionError, ActionResult};
 use kernel::{Fields, git};
 use serde_json::json;
 
+use super::styled::{self, Style};
 use super::{Place, Said, flag, follows, text};
 
 /// How often at most the item's branch is brought up to date and merged
@@ -36,7 +37,7 @@ use super::{Place, Said, flag, follows, text};
 const AGAIN: usize = 3;
 
 /// What putting the item's branch into the project's came to.
-enum Merged {
+pub(super) enum Merged {
     Made(String),
     /// It no longer goes in: called off, and what git said.
     Conflict(String),
@@ -56,7 +57,9 @@ enum Brought {
 
 pub(super) async fn merge(it: &Place, args: &Fields) -> ActionResult {
     let came = |how: &str, said: &str, why: &str| {
-        Ok(json!({ "came": how, "said": said, "why": why, "files": [], "begun": false }))
+        Ok(
+            json!({ "came": how, "said": said, "why": why, "files": [], "begun": false, "branch": it.branch() }),
+        )
     };
     let (project, branch) = (&it.project, it.branch());
     let under_way = ["rev-parse", "--verify", "--quiet", "MERGE_HEAD"];
@@ -84,6 +87,10 @@ pub(super) async fn merge(it: &Place, args: &Fields) -> ActionResult {
             "a merge of this branch was cut off before it was committed; it was called off and is made again",
         );
     }
+    let style = Style::of(text(args, "as").as_deref())?;
+    if style == Style::Squash {
+        styled::cut_off_squash(it, &branch).await?;
+    }
     // What somebody has put forward in the project's folder and not
     // committed is theirs, and git would refuse to merge over it. It is
     // said in words of our own, and is also what tells, after a merge
@@ -100,7 +107,12 @@ pub(super) async fn merge(it: &Place, args: &Fields) -> ActionResult {
     let bring = flag(args, "bring", false);
     let mut brought = 0;
     loop {
-        let said = match into_project(it, &message, &item, &branch).await? {
+        let merged = match style {
+            Style::Merge => into_project(it, &message, &item, &branch).await?,
+            Style::Squash => styled::squash(it, &message, &item, &branch).await?,
+            Style::Rebase => styled::rebase(it, &item, &branch).await?,
+        };
+        let said = match merged {
             Merged::Made(said) => return came("merged", &said, ""),
             Merged::Stuck(said, why) => return came("stuck", &said, &why),
             Merged::Conflict(said) if !bring => return came("conflict", &said, ""),
@@ -117,8 +129,9 @@ pub(super) async fn merge(it: &Place, args: &Fields) -> ActionResult {
         match bring_up(it).await? {
             Brought::Made => it.note(&format!("{branch} has the project's branch now; it is merged again")),
             Brought::Begun(files) => {
+                let branch = it.branch();
                 return Ok(
-                    json!({ "came": "conflict", "said": said, "why": "", "files": files, "begun": true }),
+                    json!({ "came": "conflict", "said": said, "why": "", "files": files, "begun": true, "branch": branch }),
                 );
             }
             Brought::Not(why) => {
@@ -189,18 +202,9 @@ async fn bring_up(it: &Place) -> Result<Brought, ActionError> {
         name if named.ok() && name != "HEAD" => name.to_string(),
         _ => head.clone(),
     };
-    // Its place is where it was worked; one tidied away, or that git was
-    // cut off making, is made again on its branch.
-    if let Some(kept) = it.half_made(&place).await? {
-        it.retake(&place, &kept).await?;
+    if let Err(why) = it.ready().await? {
+        return Ok(Brought::Not(why));
     }
-    if !it.ask(&at, &["rev-parse", "--show-prefix"]).await?.ok() {
-        let made = it.ask(project, &["worktree", "add", "--quiet", &place, &branch]).await?;
-        if !made.ok() {
-            return Ok(Brought::Not(format!("its place {place} could not be made again ({})", made.words())));
-        }
-    }
-    it.unlocked(&at).await?;
     let under_way = ["rev-parse", "--verify", "--quiet", "MERGE_HEAD"];
     let was = it.ask(&at, &under_way).await?;
     if was.ok() {
@@ -245,6 +249,26 @@ async fn bring_up(it: &Place) -> Result<Brought, ActionError> {
             merged.err = format!("{}\n{}", merged.err, git::lock_kept(&lock));
         }
         return Ok(Brought::Not(merged.words().trim().to_string()));
+    }
+}
+
+impl Place {
+    /// The item's place, where it was worked: one tidied away, or that git
+    /// was cut off making, is made again on its branch. Or why it could not be.
+    pub(super) async fn ready(&self) -> Result<Result<std::path::PathBuf, String>, ActionError> {
+        let (project, place, branch) = (&self.project, self.place(), self.branch());
+        let at = project.join(&place);
+        if let Some(kept) = self.half_made(&place).await? {
+            self.retake(&place, &kept).await?;
+        }
+        if !self.ask(&at, &["rev-parse", "--show-prefix"]).await?.ok() {
+            let made = self.ask(project, &["worktree", "add", "--quiet", &place, &branch]).await?;
+            if !made.ok() {
+                return Ok(Err(format!("its place {place} could not be made again ({})", made.words())));
+            }
+        }
+        self.unlocked(&at).await?;
+        Ok(Ok(at))
     }
 }
 
