@@ -128,7 +128,7 @@ fn text<'a>(data: &'a Map<String, Value>, field: &str) -> &'a str {
 
 impl studio::factory::Written for Revised {
     fn keeps(&self, model: &str) -> bool {
-        model == MODEL
+        model == MODEL || model == typed::documents::PAGE.name
     }
 
     fn written(
@@ -142,6 +142,18 @@ impl studio::factory::Written for Revised {
         let data = &record.data;
         let by = source.actor.clone();
         let source = source.clone().taking(collection.reads.as_deref());
+        // A library's document (card 735) has its revisions in its file's history: what is said of it here is how it
+        // stands, its discussion read as a document's is, off where nothing says it is on.
+        if collection.store == studio::Store::Documents {
+            let held = |data: &Map<String, Value>| {
+                let mut held = data.clone();
+                held.insert(kernel::topics::DISCUSSION.into(), json!(typed::documents::discussion_of(data)));
+                held
+            };
+            let before = before.map(held);
+            let now = Record { data: held(data), ..record.clone() };
+            return self.status(writing, before.as_ref(), &now, &by, source);
+        }
         let sitting = taken(&record.id, data);
         if kernel::topics::revised(before, data) {
             let last = latest(writing, &record.id)?;
@@ -325,22 +337,37 @@ impl Revised {
     ) -> rusqlite::Result<()> {
         let data = &record.data;
         if let Some(topic) = kernel::topics::status_said(before, data) {
-            let mut said = about(&record.id, data);
+            let mut said = about_of(record);
             if let Some(by) = &by {
                 said["by"] = json!(by);
             }
             if topic == "topic.answered" && !text(data, "answer").is_empty() {
                 said["answer"] = json!(text(data, "answer"));
             }
-            writing.say_here(topic, source.clone(), said)?;
+            say(writing, record, topic, source.clone(), said)?;
         }
         if let Some(topic) = kernel::topics::discussion_said(before, data) {
-            let mut said = about(&record.id, data);
+            let mut said = about_of(record);
             if let Some(by) = &by {
                 said["by"] = json!(by);
             }
-            writing.say_here(topic, source, said)?;
+            say(writing, record, topic, source, said)?;
         }
         Ok(())
+    }
+}
+
+/// Says `topic` of a page in the write that keeps it: a page of a wiki's in the factory's journal for good, a library's
+/// document's (card 735) in its project's, as everything else of it is.
+fn say(
+    writing: &mut Writing<'_>,
+    record: &Record,
+    topic: &str,
+    source: Source,
+    said: Value,
+) -> rusqlite::Result<u64> {
+    match record.project == kernel::place::FACTORY {
+        true => writing.say_here(topic, source, said),
+        false => writing.say(topic, source, said),
     }
 }

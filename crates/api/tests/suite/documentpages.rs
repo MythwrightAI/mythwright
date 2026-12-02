@@ -174,9 +174,31 @@ async fn a_document_has_a_status_followers_and_visuals_kept_beside_its_file_as_a
             .await;
     assert_eq!(refused, StatusCode::BAD_REQUEST, "{said}");
     assert!(said.contains("`followers` of a `document` is written by"), "{said}");
+    let opened = rig.event("topic.opened", |event| event.data["record"] == doc).await;
+    assert_eq!(
+        (&opened.data["project"], &opened.data["library"]),
+        (&json!("shop"), &json!("docs")),
+        "{:?}",
+        opened.data
+    );
     let reply = rig.send(&format!("/api/pages/{doc}/replies"), json!({ "body": "This is how." })).await;
     let answered = rig.send(&format!("/api/pages/{doc}/answer"), json!({ "reply": reply["seq"] })).await;
     assert_eq!(answered["data"]["status"], "answered", "{answered}");
+    // How it stands is said as a page's is, by whatever door changed it: of its project, to whoever reads its library.
+    let said = rig.event("topic.answered", |event| event.data["record"] == doc).await;
+    assert_eq!(said.data["answer"], json!(reply["seq"].to_string()), "{:?}", said.data);
+    let mark = rig.mark();
+    let closed = asked(
+        &rig,
+        Method::PATCH,
+        &format!("/api/records/{doc}"),
+        json!({ "fields": { "status": "closed" } }),
+    )
+    .await;
+    assert_eq!(closed.0, StatusCode::OK, "{}", closed.1);
+    let said = rig.event("topic.closed", |event| event.seq > mark && event.data["record"] == doc).await;
+    assert_eq!(said.data["title"], "How to");
+    rig.send(&format!("/api/pages/{doc}/answer"), json!({ "reply": reply["seq"] })).await;
     let listed = rig.read("/api/pages?discussion=on&status=answered").await;
     let ids: Vec<&str> =
         listed["pages"].as_array().unwrap().iter().filter_map(|one| one["id"].as_str()).collect();
