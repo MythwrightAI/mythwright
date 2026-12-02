@@ -1,5 +1,7 @@
 //! A library's documents' own fields kept beside the files, in the
-//! factory's own data, where the library says so (`fields_kept: beside`).
+//! factory's own data, where the library says so (`fields_kept: beside`);
+//! and what each has of a page (its summary, icon, cover and discussion,
+//! `typed::documents::PAGE`), whatever the library says.
 //!
 //! A library's files may be somebody else's to show as they are: the
 //! guides of a repository, read on its host's pages, where a block of
@@ -36,15 +38,11 @@ use crate::whole::Say;
 
 impl Collections {
     /// What is kept beside the files of every document of `collection`
-    /// that has anything kept, by its id; nothing, for a library that
-    /// keeps its fields in its files.
+    /// that has anything kept, by its id.
     pub(crate) async fn beside_all(
         &self,
         collection: &Collection,
     ) -> Result<HashMap<String, Map<String, Value>>> {
-        if collection.fields_kept.in_file() {
-            return Ok(HashMap::new());
-        }
         let (project, name) = (collection.project.clone(), collection.name.clone());
         self.rows(&collection.project)
             .db()
@@ -70,9 +68,6 @@ impl Collections {
         collection: &Collection,
         id: &str,
     ) -> Result<Option<Map<String, Value>>> {
-        if collection.fields_kept.in_file() {
-            return Ok(None);
-        }
         let (project, name, id) = (collection.project.clone(), collection.name.clone(), id.to_string());
         let data: Option<String> = self
             .rows(&collection.project)
@@ -90,10 +85,8 @@ impl Collections {
 
     /// Keeps beside the document's file what of `record` its file does not
     /// keep (`kept`: that of it, which [`crate::documents::beside_of`]
-    /// gives), and says `say` of it, as one write. A document with
-    /// nothing kept beside it has no row. A library that keeps its fields
-    /// in its files keeps nothing here, and `say` is said after its file
-    /// was written.
+    /// gives), and says `say` of it, as one write, after its file was
+    /// written. A document with nothing kept beside it has no row.
     pub(crate) async fn keep_beside(
         &self,
         collection: &Collection,
@@ -101,10 +94,6 @@ impl Collections {
         kept: Map<String, Value>,
         say: Vec<Say>,
     ) -> Result<()> {
-        if collection.fields_kept.in_file() {
-            self.say_after(say).await;
-            return Ok(());
-        }
         let row = record.clone();
         self.rows(&collection.project)
             .write(move |writing| {

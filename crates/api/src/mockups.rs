@@ -30,7 +30,7 @@ pub async fn follow(app: App) {
 pub fn api() -> Router<App> {
     Router::new()
         .route("/mockups/way", post(way))
-        .route("/pages/way", post(page_way))
+        .route("/livepages/way", post(page_way))
         .route("/sites/way", post(site_way))
         .route("/projects/{id}/design/publish", post(publish))
 }

@@ -52,7 +52,7 @@ async fn sim(rig: &Rig) -> PathBuf {
 
 /// A way in to the project's pages for `token`, for the page at `path`: the status, and what was said.
 async fn way(rig: &Rig, token: Option<&str>, path: &str) -> (StatusCode, Value) {
-    rig.call(Method::POST, "/api/pages/way", token, Some(json!({ "project": "sim", "path": path }))).await
+    rig.call(Method::POST, "/api/livepages/way", token, Some(json!({ "project": "sim", "path": path }))).await
 }
 
 /// The page's address under a way in, for the rig's owner.

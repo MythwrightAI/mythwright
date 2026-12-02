@@ -164,7 +164,16 @@ async fn a_document_is_written_changed_and_taken_away_through_the_library_and_it
     assert!(moved.message.contains("Move the file itself"), "{}", moved.message);
 
     // Something is said on it, and it is taken away; each is a line of
-    // its history, which outlasts the file.
+    // its history, which outlasts the file. A document is a page, whose
+    // discussion is off until it is switched on (a change that is no line).
+    let refused = records.comment(&placed.id, "Is it?", false, &ada(), None).await.unwrap_err();
+    assert!(refused.message.contains("has no discussion"), "{}", refused.message);
+    records.update(&placed.id, data(json!({ "discussion": true })), &ada(), None).await.unwrap();
+    let text = std::fs::read_to_string(dir.join("docs/guides/install.md")).unwrap();
+    assert_eq!(
+        text, "---\nlayout: wide\nreaders: 3\n---\n\n# Install\n\nNew words.\n",
+        "nothing written for it"
+    );
     records.comment(&placed.id, "Does this cover Windows?", false, &ada(), None).await.unwrap();
     records.remove(&placed.id, &ada(), None).await.unwrap();
     assert!(!dir.join("docs/guides/install.md").exists());

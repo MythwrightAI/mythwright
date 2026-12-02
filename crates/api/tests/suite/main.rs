@@ -167,6 +167,7 @@ mod late;
 mod leads;
 mod letgo;
 mod library;
+mod librarypages;
 mod limited;
 mod listening;
 mod livepages;
@@ -740,6 +741,16 @@ impl Rig {
         let body = serde_json::json!({ "blueprint": "std/board", "project": project, "params": params, "wait": true });
         let applied = self.send("/api/apply", body).await;
         assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+    }
+
+    /// Switches on the discussion of the page `id` (a library's document has none until it is, card 734), so that
+    /// what is said on it as a whole is taken.
+    pub async fn discussed(&self, id: &str) {
+        let fields = serde_json::json!({ "fields": { "discussion": true } });
+        let (status, answer) = self
+            .call(reqwest::Method::PATCH, &format!("/api/records/{id}"), Some(&self.token), Some(fields))
+            .await;
+        assert_eq!(status, StatusCode::OK, "{id}: {answer}");
     }
 
     pub async fn send(&self, path: &str, body: Value) -> Value {
