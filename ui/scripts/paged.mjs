@@ -435,6 +435,8 @@ try {
   await cardsAre(`Card ${pad(CARDS)}`, 'the first page of the column');
   expect(`no more than a page in the column, got ${await column.locator('.cards').getAttribute('data-shown')}`, Number(await column.locator('.cards').getAttribute('data-shown')) === 25);
   expect('no Show more where the column is paged', (await column.locator('.cards-more').count()) === 0);
+  const held = await column.evaluate((one) => ({ column: one.getBoundingClientRect(), pager: one.querySelector('.pager').getBoundingClientRect() }));
+  expect(`the pager inside its column, got ${JSON.stringify(held)}`, held.pager.left >= held.column.left - 0.5 && held.pager.right <= held.column.right + 0.5);
   await page.screenshot({ path: `${out}/paged-3-board.png` });
   from = asked.length;
   await column.locator('.pager-next').click();

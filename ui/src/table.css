@@ -283,4 +283,5 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
 .band-paged { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .band-paged > .pager { margin-left: auto; }
 .cards-pages { display: flex; justify-content: center; padding: 4px 0; }
-.cards-pages > .pager { margin-left: 0; }
+/* In a narrow column its size goes under its pages. */
+.cards-pages > .pager { margin-left: 0; max-width: 100%; flex-wrap: wrap; justify-content: center; }
