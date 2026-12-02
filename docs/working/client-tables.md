@@ -495,6 +495,54 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   the rows in hand, so only of a table of `WHOLE` rows or fewer, and again as they are read
   again. What the reader chose is kept in their browser by the table and its view. Only a
   project's table's page hands one (`RowsChart` in `views/rowschart.tsx`), not a board or a library.
+  A view laid out as a chart has no such line: what it draws is the view's (below).
+
+## A view laid out as a chart
+
+- **A chart is a layout of a view** (card 728, after Notion's chart views), beside Table, List,
+  Gallery, Calendar and Study: `chart` in `typed::LAYOUTS` and `LAYOUTS` of `ui/src/table.ts`, offered
+  wherever a table's views are (`Laid`) but on a board's page, whose cards a table of them draws.
+  What it draws is the view's `chart` (`typed::charted::Chart`, `ChartSaid` in `table.ts`): its
+  `kind` (bars, lines, scatter, stacked), `x` (a column, or `created` or `edited`), `time` (where `x`
+  is a date, the text column of the time of day on it), `y` (columns of numbers, at most eight),
+  `colour` (a choice, text, somebody or a flag), `count` and `log`. It is kept however the view is laid
+  out, as a table keeps what a board went by (`goes`), so a chart laid out as a table and back is the
+  chart it was. A blueprint may declare one (`views.*.chart`, `docs/blueprints.md`). What it names is
+  checked as the view is declared or saved (`View::shows`), each refusal a sentence, never as it is
+  kept: a column taken away is taken out of it (`Chart::forget`), and the view stays.
+- **It is set up under Layout in the Tools panel's Details**: choosing the Chart tile shows its
+  settings in the same part (`ChartSettings` in `views/chartpart.tsx`, handed as `chart` of
+  `LayoutMenuProps`, so the drawer's Layout popover has them too): the kind, X axis, Time of day where
+  the x axis is a date, Count, the y axis's columns as chips, Colour by and Log scale. Each change is a
+  change to the view as any is (`changedChart`, made in its turn from what the change before left):
+  the reader's draft of a view everybody sees until Save for everyone, saved at once for one's own.
+  A view that says nothing is first drawn as points of its first number field over its first date,
+  coloured by its first choice (`chartGuess`), else as any table is first drawn.
+- **Time along the x axis** (`ui/src/charttime.ts`, with cases): a date is its day; a date and the
+  time of day written beside it (`6:00:00 PM CET`, `18:05`, `6 pm`) are one time (`joined`), read on
+  the wall clock it is written in, the zone after it left as words, so that a point stands at the hour
+  its cell says; when a row was made or edited is brought to the reader's clock (`wallOf`). There is
+  no field kind of a date with a time: the stamps are times already, and a table written by a script
+  keeps a day and a time of day, which the view joins; a kind of its own would need an editor, a
+  filter, a sort and a migration of every such table for what the join already reads. The axis is
+  ruled by the shortest step that keeps to about as many rulings as there is room for (`timeScale`):
+  minutes, hours (`6 PM`, midnight said as its day), days and weeks (`Nov 23`, weeks on Mondays),
+  months (`Nov`, January as its year) or years. Lines and points are placed by time; bars along a date
+  are a bar a day, as before.
+- **A point's colour by a column** (`tonesOf`, `toneOf` in `views/charted.tsx`): each value a series
+  in the order its table declares them, then as they come, past seven the rest one series, Other, in
+  the page's quiet colour; colours from the chart palette (`--chart-*`, light and dark) without its
+  orange, which is the page's accent; each value its shape of point too. The legend is headed by the
+  column and names each value. Pointing at a point says its row (`Tip`): its title, its place along
+  the x axis, each value up the y axis and the colour column's; pressing it opens the row
+  (`onPick`). The table layout stays the way to read exact values.
+- **Rows are read with a bound** (`views/chartlayout.tsx`): a table of `WHOLE` rows or fewer is drawn
+  from the rows the page holds, filtered and searched as the view is; one larger is read by the chart
+  itself a window at a time (`useChartRows`, at most 200 a window, as the view has it, the reader's
+  draft too), the latest by its x axis first (`latestFirst`), no more than `CHART_MOST` (2,000), and
+  the chart says *Drawn from the 2,000 most recent of N rows by Date*. Within the last day it reads,
+  rows are ordered by the time of day as text, so which of that day's rows come in may be a few off.
+- `chartview.mjs` checks it.
 - What the view is sorted by orders every layout of rows in hand (`Laid`), not a table alone; an
   order goes by what comes before what.
 - `tabletools.mjs` checks the panel from the top by its boxes on a table, a list, a board and a

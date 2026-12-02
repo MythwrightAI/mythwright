@@ -48,6 +48,7 @@ import { AT_FIRST, stampsOf, stampsShown, turned } from '../stamps.ts';
 import { isStamped } from './stamped.tsx';
 import { answering, answerOf } from '../study.ts';
 import { StudyLayout } from './study.tsx';
+import { ChartLayout } from './chartlayout.tsx';
 import { FindBox, useViewsKept } from './viewfind.tsx';
 import { TuneRow } from './viewtune.tsx';
 import type { TuneProps } from './viewtune.tsx';
@@ -248,6 +249,8 @@ export function useViews(project: string, given: Collection | undefined, name: s
       answers: answering(now.fields, titleField(now.fields)?.name ?? null),
       answer: answerOf(now.fields, view.by),
       onAnswer: (name) => save((view) => ({ name: view.name, kind: view.kind, by: name })),
+      // Made in its turn from what the view draws as the change before it left it, so two made at once both hold.
+      chart: layout === 'chart' ? { fields: stamped, said: view.chart ?? null, onChart: (change) => save((view) => ({ name: view.name, kind: view.kind, chart: change(view.chart) })) } : undefined,
     },
   };
 }
@@ -380,10 +383,12 @@ interface LaidProps extends Rows {
   byHand?: boolean;
   /** Where the page reads the table a window at a time, laid out as a table (`rowsread.ts`). */
   reads?: Reads;
+  /** How many rows the table has, where the page counted them and holds none of them (too many to read whole): a chart reads its own. */
+  unheld?: number | null;
 }
 
 /** A table's records, laid out as the view being looked at says. */
-export function Laid({ views, own, adding, onChange, onAdd, byHand, reads, ...all }: LaidProps) {
+export function Laid({ views, own, adding, onChange, onAdd, byHand, reads, unheld, ...all }: LaidProps) {
   const { layout, by } = views;
   // What the view is sorted by orders every layout of rows in hand, as it orders a table; an order goes by what comes
   // before what, and a table read a window at a time is sorted by the daemon.
@@ -396,6 +401,8 @@ export function Laid({ views, own, adding, onChange, onAdd, byHand, reads, ...al
   const rows = { ...all, rows: sorts ? sorted(held, views.heads.fields, views.sorts) : held, inOrder: sorts || undefined };
   const drawn = own?.[layout];
   if (drawn) return <>{drawn(rows.rows)}</>;
+  // A chart draws the rows the view shows, or reads its own where the page holds none of a table too large to.
+  if (layout === 'chart') return <ChartLayout views={views} rows={unheld === undefined || unheld === null ? rows.rows : null} of={unheld} what={rows.what} onOpen={rows.onOpen} />;
   // A study asks what the view holds, one row at a time: what it is held to is what it asks.
   if (layout === 'study') return <StudyLayout {...rows} of={views.of} answer={answerOf(rows.fields, by)} onChange={byHand === false ? undefined : onChange} />;
   const unchanged = () => undefined;

@@ -12,6 +12,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { bandCalled } from '../ordered.ts';
 import { heading, LAYOUTS, titled } from '../table.ts';
 import type { Field, Layout, Named, View } from '../table.ts';
+import { ChartSettings } from './chartpart.tsx';
+import type { ChartOf } from './chartpart.tsx';
 import { stroke } from './mark.tsx';
 import { signs } from './signs.tsx';
 import { reveal, sideways } from './sideways.ts';
@@ -223,6 +225,7 @@ export function LayoutMark({ kind }: { kind: Layout['kind'] }) {
     calendar: 'M2.5 3.5h11v10h-11zM2.5 6.8h11M5.5 2v3M10.5 2v3M5.5 9.5h.01M8 9.5h.01M10.5 9.5h.01M5.5 11.5h.01M8 11.5h.01',
     order: 'M2 3h3.5v3H2zM2 10h3.5v3H2zM6.8 6.5h3v3h-3zM11 6.5h3v3h-3zM5.5 4.5h1.3v2M5.5 11.5h1.3v-2M9.8 8H11',
     study: 'M4.5 2.5h9v8h-9zM2.5 5v8.5h9M7 5.5h4M7 7.5h3',
+    chart: 'M2.5 2.5v11h11M5 10.5l2.6-3.2 2.3 1.7 3.6-4.5',
   }[kind];
   return (
     <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true" {...stroke}>
@@ -279,6 +282,8 @@ export interface LayoutMenuProps {
   answers?: Field[];
   answer?: string | null;
   onAnswer?: (name: string) => void;
+  /** For a chart: what it draws, and what changes it (`chartpart.tsx`). */
+  chart?: ChartOf;
 }
 
 /** A thing a view may be held to as it is said: a record a field names by what it is known by, anything else as it is. */
@@ -299,7 +304,7 @@ export const COLUMNED = ['table', 'list', 'gallery'];
  * the ways and that way's options, Property visibility the switches of
  * what is shown.
  */
-export function LayoutPanel({ settings, layouts, layout, onLayout, options, columns, onColumn, onMove, groups, group, onGroup, name, onRename, onRemove, properties, onProperty, answers, answer, onAnswer, onPanel, onClose, box, inPanel, part }: LayoutMenuProps & { onClose: () => void; box?: Ref<HTMLDivElement>; inPanel?: boolean; part?: 'layout' | 'properties' }) {
+export function LayoutPanel({ settings, layouts, layout, onLayout, options, columns, onColumn, onMove, groups, group, onGroup, name, onRename, onRemove, properties, onProperty, answers, answer, onAnswer, chart, onPanel, onClose, box, inPanel, part }: LayoutMenuProps & { onClose: () => void; box?: Ref<HTMLDivElement>; inPanel?: boolean; part?: 'layout' | 'properties' }) {
   const now = layouts.find((one) => one.kind === layout) ?? layouts[0]!;
   const whole = part === undefined;
   const ways = whole || part === 'layout';
@@ -388,6 +393,8 @@ export function LayoutPanel({ settings, layouts, layout, onLayout, options, colu
           </select>
         </label>
       )}
+      {/* What a chart draws is chosen under its layout, as Notion's chart view is set up. */}
+      {ways && now.kind === 'chart' && chart && <ChartSettings {...chart} />}
       {/* Which columns this view shows. One left out is a switch away, and is no more private for being left out. */}
       {shown && columned && columns && columns.length > 0 && onColumn && (
         <div class="layout-columns" role="group" aria-label="Columns shown">

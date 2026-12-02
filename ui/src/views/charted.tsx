@@ -10,11 +10,18 @@
 // light and one for dark (`--chart-1` … in `charts.css`), never a colour
 // twice. Pointing anywhere over a panel reads off the nearest place along
 // the x axis, every series there with the value as it was written.
+//
+// Along a time (`charttime.ts`) the x axis is ruled in hours, days, weeks
+// or months as its span asks. Coloured by a column, each of its values is
+// a series with a colour of its own (`toneOf`), named in the legend under
+// the column's name; pointing at a point says its row, and pressing it
+// opens the row (`onPick`), where the page says what opening one is.
 
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { extentOf, scaleOf, shareOf, tickSaid } from '../charts.ts';
+import { extentOf, MOST_COLOURS, scaleOf, shareOf, tickSaid } from '../charts.ts';
 import type { Kind, Panel, Plotted, Scale, Series } from '../charts.ts';
+import { timeScale } from '../charttime.ts';
 
 /** How tall a panel is drawn where it is read among words; in full screen it takes the room there is. */
 const HEIGHT = 240;
@@ -30,6 +37,19 @@ const SHAPES = ['circle', 'square', 'triangle', 'diamond', 'down', 'plus', 'cros
 
 /** A series' colour, as a property its marks are drawn with. */
 export const colourOf = (slot: number) => ({ '--c': `var(--chart-${(slot % 8) + 1})` });
+
+/**
+ * The colours of the values a chart's points are coloured by, in order: the palette's but its orange, which is the
+ * page's own accent and would read as something chosen. Other, the rest of them, is the page's quiet colour.
+ */
+const TONES = [1, 3, 7, 5, 8, 6, 4];
+
+/** A series' colour: its value's, where its points are coloured by a column, else its column's. */
+export const toneOf = (one: Pick<Series, 'slot' | 'tone'>) =>
+  one.tone === undefined ? colourOf(one.slot) : { '--c': one.tone >= MOST_COLOURS ? 'var(--faint)' : `var(--chart-${TONES[one.tone % TONES.length]})` };
+
+/** The shape a series' points are drawn as: its value's, where its points are coloured by a column, else its column's. */
+const shapeOf = (one: Pick<Series, 'slot' | 'tone'>) => one.tone ?? one.slot;
 
 /** A point of a series at `x`, `y`: its shape, filled with its colour, ringed with the page's. */
 export function Mark({ slot, x, y, r = 4.5 }: { slot: number; x: number; y: number; r?: number }) {
@@ -75,13 +95,14 @@ const shortened = (label: string) => (label.length > LONGEST ? `${label.slice(0,
 
 /** What a panel is headed by: its one series and the unit it is in, or its series' unit. */
 export function panelTitle(panel: Panel): string {
-  const unit = panel.unit && !panel.series.some((one) => one.name.includes(panel.unit)) ? ` (${panel.unit})` : '';
-  if (panel.series.length === 1) return `${panel.series[0]!.name}${unit}`;
-  return `${panel.series.map((one) => one.name).join(', ')}${unit}`;
+  // Coloured by a column, the series are parts of the columns drawn: the panel is headed by those columns.
+  const names = [...new Set(panel.series.map((one) => one.of ?? one.name))];
+  const unit = panel.unit && !names.some((one) => one.includes(panel.unit)) ? ` (${panel.unit})` : '';
+  return `${names.join(', ')}${unit}`;
 }
 
 /** One panel: the series of one unit, on one scale. */
-function PanelChart({ plot, panel, kind, log, tall }: { plot: Plotted; panel: Panel; kind: Kind; log: boolean; tall: boolean }) {
+function PanelChart({ plot, panel, kind, log, tall, onPick }: { plot: Plotted; panel: Panel; kind: Kind; log: boolean; tall: boolean; onPick?: (row: number) => void }) {
   const host = useRef<HTMLDivElement>(null);
   const { width, height: room } = useBox(host);
   const [hover, setHover] = useState<{ at: number; x: number; y: number } | null>(null);
@@ -96,7 +117,12 @@ function PanelChart({ plot, panel, kind, log, tall }: { plot: Plotted; panel: Pa
   const count = plot.labels.length;
   const band = plotW / Math.max(1, count);
   const xs = plot.xs;
-  const xScale = xs && xs.length > 0 ? scaleOf(Math.min(...xs), Math.max(...xs), { count: Math.max(2, Math.min(6, Math.floor(plotW / 70))) }) : null;
+  // Along a time, ruled at what a person reads (`timeScale`); each ruling's words are wider than a number's.
+  const xCount = Math.max(2, Math.min(6, Math.floor(plotW / (plot.time ? 84 : 70))));
+  const lowest = xs && xs.length > 0 ? xs.reduce((a, b) => Math.min(a, b)) : 0;
+  const highest = xs && xs.length > 0 ? xs.reduce((a, b) => Math.max(a, b)) : 0;
+  const timed = xs && xs.length > 0 && plot.time ? timeScale(lowest, highest, xCount) : null;
+  const xScale = timed ?? (xs && xs.length > 0 ? scaleOf(lowest, highest, { count: xCount }) : null);
   const longest = Math.min(LONGEST, Math.max(1, ...plot.labels.map((label) => label.length)));
   // Places too many to be written side by side are written slanted, and every so many where even that has no room.
   const slanted = !xScale && longest * LETTER > band - 6;
@@ -123,7 +149,7 @@ function PanelChart({ plot, panel, kind, log, tall }: { plot: Plotted; panel: Pa
         return <path key={at} class="chart-bar" d={barPath(x, base, end, barW)} data-series={one.name} data-at={at} data-value={value} />;
       });
       marks.push(
-        <g key={one.name} style={colourOf(one.slot)}>
+        <g key={one.name} style={toneOf(one)}>
           {bars}
         </g>,
       );
@@ -155,7 +181,7 @@ function PanelChart({ plot, panel, kind, log, tall }: { plot: Plotted; panel: Pa
     }
     panel.series.forEach((one, nth) =>
       marks.push(
-        <g key={one.name} style={colourOf(one.slot)}>
+        <g key={one.name} style={toneOf(one)}>
           {segments[nth]}
         </g>,
       ),
@@ -174,9 +200,9 @@ function PanelChart({ plot, panel, kind, log, tall }: { plot: Plotted; panel: Pa
         gone = false;
       }
       marks.push(
-        <g key={one.name} style={colourOf(one.slot)} data-series={one.name}>
+        <g key={one.name} style={toneOf(one)} data-series={one.name}>
           {kind === 'lines' && path && <path class="chart-line" d={path} data-series={one.name} />}
-          {points.map((point) => point && (kind === 'scatter' || count <= 60 || hover?.at === point.at) && <g key={point.at} data-at={point.at} data-value={point.value} class="chart-mark"><Mark slot={one.slot} x={point.x} y={point.y} /></g>)}
+          {points.map((point) => point && (kind === 'scatter' || count <= 60 || hover?.at === point.at) && <g key={point.at} data-at={point.at} data-value={point.value} class="chart-mark"><Mark slot={shapeOf(one)} x={point.x} y={point.y} /></g>)}
         </g>,
       );
     });
@@ -204,6 +230,18 @@ function PanelChart({ plot, panel, kind, log, tall }: { plot: Plotted; panel: Pa
   };
   const shown = hover && hover.at < count ? hover.at : null;
   const title = panelTitle(panel);
+  // A point is pressed where it is near, and opens its row; anywhere else nothing is.
+  const picked = (x: number, y: number): number | null => {
+    if (!onPick || !plot.rows) return null;
+    const at = nearest(x, y);
+    if (at === null) return null;
+    const near = panel.series.some((one) => {
+      const value = one.values[at];
+      const py = value === null || value === undefined ? null : yOf(value);
+      return py !== null && Math.hypot(xOf(at) - x, py - y) <= 14;
+    });
+    return near ? at : null;
+  };
 
   return (
     <div class="chart-panel">
@@ -220,6 +258,12 @@ function PanelChart({ plot, panel, kind, log, tall }: { plot: Plotted; panel: Pa
           setHover(at === null ? null : { at, x, y });
         }}
         onPointerLeave={() => setHover(null)}
+        onClick={(event) => {
+          const box = event.currentTarget.getBoundingClientRect();
+          const at = picked(event.clientX - box.left, event.clientY - box.top);
+          if (at !== null && plot.rows) onPick?.(plot.rows[at]!);
+        }}
+        data-picks={onPick && plot.rows ? '' : undefined}
       >
         {width > 0 && (
           <svg width={width} height={height} role="img" aria-label={`${title}, ${kind === 'stacked' ? 'stacked bars' : kind} over ${count} ${plot.axis || 'places'}`} data-kind={kind} data-scale={scale.log ? 'log' : 'linear'}>
@@ -241,8 +285,8 @@ function PanelChart({ plot, panel, kind, log, tall }: { plot: Plotted; panel: Pa
                   const share = shareOf(xScale, tick);
                   if (share === null || share < -0.001 || share > 1.001) return null;
                   return (
-                    <text key={tick} class="chart-tick" x={left + share * plotW} y={TOP + plotH + 16} text-anchor="middle">
-                      {tickSaid(tick, xScale)}
+                    <text key={tick} class="chart-tick chart-xtick" x={left + share * plotW} y={TOP + plotH + 16} text-anchor="middle">
+                      {timed ? timed.said[timed.ticks.indexOf(tick)] : tickSaid(tick, xScale)}
                     </text>
                   );
                 })
@@ -264,26 +308,43 @@ function PanelChart({ plot, panel, kind, log, tall }: { plot: Plotted; panel: Pa
             </text>
           </svg>
         )}
-        {shown !== null && hover && <Tip plot={plot} series={panel.series} at={shown} x={xOf(shown)} y={hover.y} width={width} scatter={kind === 'scatter'} />}
+        {shown !== null && hover && <Tip plot={plot} series={panel.series} at={shown} x={xOf(shown)} y={hover.y} width={width} scatter={kind === 'scatter'} opens={onPick !== undefined && !!plot.rows} />}
       </div>
     </div>
   );
 }
 
 /** What is said on pointing at a place: where it is, and each series there as its cell said it. */
-function Tip({ plot, series, at, x, y, width, scatter }: { plot: Plotted; series: Series[]; at: number; x: number; y: number; width: number; scatter: boolean }) {
-  const head = scatter ? `${plot.names[at] ?? ''}${plot.names[at] !== plot.labels[at] ? ` · ${plot.axis} ${plot.labels[at]}` : ''}` : plot.labels[at];
+function Tip({ plot, series, at, x, y, width, scatter, opens }: { plot: Plotted; series: Series[]; at: number; x: number; y: number; width: number; scatter: boolean; opens: boolean }) {
+  // A place that is one row says that row: what it is known by, then where it is along the x axis.
+  const row = plot.rows ? at : null;
+  const head = row !== null ? plot.names[at] : scatter ? `${plot.names[at] ?? ''}${plot.names[at] !== plot.labels[at] ? ` · ${plot.axis} ${plot.labels[at]}` : ''}` : plot.labels[at];
+  // Coloured by a column, a row is in one series alone: the others say nothing of it.
+  const said = plot.colour ? series.filter((one) => one.values[at] !== null && one.values[at] !== undefined) : series;
   const right = x > width / 2;
   return (
     <div class="chart-tip" role="status" style={{ top: `${Math.max(0, y - 12)}px`, ...(right ? { right: `${width - x + 12}px` } : { left: `${x + 12}px` }) }}>
       <div class="chart-tip-head">{head || '(none)'}</div>
-      {series.map((one) => (
-        <div key={one.name} class="chart-tip-line" style={colourOf(one.slot)}>
+      {row !== null && (
+        <div class="chart-tip-line">
+          <span class="grow">{plot.axis}</span>
+          <strong>{plot.labels[at] || '—'}</strong>
+        </div>
+      )}
+      {said.map((one) => (
+        <div key={one.name} class="chart-tip-line" style={toneOf(one)}>
           <span class="chart-key" aria-hidden="true" />
+          <span class="grow">{one.of ?? one.name}</span>
+          <strong>{one.texts[at] || '—'}</strong>
+        </div>
+      ))}
+      {(plot.told ?? []).map((one) => (
+        <div key={one.name} class="chart-tip-line">
           <span class="grow">{one.name}</span>
           <strong>{one.texts[at] || '—'}</strong>
         </div>
       ))}
+      {opens && <div class="chart-tip-more faint">Press to open</div>}
     </div>
   );
 }
@@ -291,13 +352,19 @@ function Tip({ plot, series, at, x, y, width, scatter }: { plot: Plotted; series
 /** The series a chart draws, named beside their colour and shape: there for two or more. */
 export function Legend({ plot, kind }: { plot: Plotted; kind: Kind }) {
   const all = plot.panels.flatMap((panel) => panel.series);
-  if (all.length < 2) return null;
+  // Coloured by a column, the legend says its values under its name, even one alone.
+  if (all.length < 2 && !plot.colour) return null;
   return (
-    <ul class="chart-legend" aria-label="Series">
+    <ul class="chart-legend" aria-label={plot.colour ? `Coloured by ${plot.colour}` : 'Series'}>
+      {plot.colour && (
+        <li class="chart-legend-head" aria-hidden="true">
+          {plot.colour}
+        </li>
+      )}
       {all.map((one) => (
-        <li key={one.name} style={colourOf(one.slot)}>
+        <li key={one.name} style={toneOf(one)}>
           <svg width="22" height="12" aria-hidden="true">
-            {kind === 'bars' || kind === 'stacked' ? <rect class="chart-bar" x="5" y="0.5" width="11" height="11" rx="2.5" /> : <>{kind === 'lines' && <line class="chart-line" x1="1" x2="21" y1="6" y2="6" />}<Mark slot={one.slot} x={11} y={6} r={3.6} /></>}
+            {kind === 'bars' || kind === 'stacked' ? <rect class="chart-bar" x="5" y="0.5" width="11" height="11" rx="2.5" /> : <>{kind === 'lines' && <line class="chart-line" x1="1" x2="21" y1="6" y2="6" />}<Mark slot={shapeOf(one)} x={11} y={6} r={3.6} /></>}
           </svg>
           {one.name}
         </li>
@@ -307,11 +374,11 @@ export function Legend({ plot, kind }: { plot: Plotted; kind: Kind }) {
 }
 
 /** A chart's panels, a unit each, side by side as there is room. */
-export function Panels({ plot, kind, log, tall }: { plot: Plotted; kind: Kind; log: boolean; tall: boolean }) {
+export function Panels({ plot, kind, log, tall, onPick }: { plot: Plotted; kind: Kind; log: boolean; tall: boolean; onPick?: (row: number) => void }) {
   return (
     <div class="chart-panels" data-panels={plot.panels.length}>
       {plot.panels.map((panel) => (
-        <PanelChart key={`${panel.unit}:${panel.series.map((one) => one.name).join(',')}`} plot={plot} panel={panel} kind={kind} log={log} tall={tall} />
+        <PanelChart key={`${panel.unit}:${panel.series.map((one) => one.name).join(',')}`} plot={plot} panel={panel} kind={kind} log={log} tall={tall} onPick={onPick} />
       ))}
     </div>
   );

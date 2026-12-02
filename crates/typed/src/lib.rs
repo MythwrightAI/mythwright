@@ -16,6 +16,7 @@
 //! it under the names it had there (`studio::collections`,
 //! `studio::models`, `studio::shown`).
 
+pub mod charted;
 pub mod chosen;
 mod collection;
 pub mod declared;
