@@ -70,6 +70,11 @@ async fn a_card_added_by_somebody_else_rings_the_bell_of_a_member_of_its_project
     let (mira, nell, odo) =
         (person(&rig, "Mira").await, person(&rig, "Nell").await, person(&rig, "Odo").await);
     let shop = project(&rig, "Shop", &mira).await;
+    // The work's news rings only for whoever turns it on (card 760): Mira does, Nell does not.
+    for who in [&mira, &nell] {
+        let on = choose(&rig, &who.token, "card.added", json!({ "told": who.actor == mira.actor })).await;
+        assert_eq!(on.0, StatusCode::OK, "{}", on.1);
+    }
 
     let mark = rig.mark();
     let id = card(&rig, &odo.token, &shop, "Add a cart").await;
@@ -172,19 +177,23 @@ async fn a_notice_of_a_row_of_a_private_table_rings_nobody_who_cannot_read_it() 
 }
 
 #[tokio::test]
-async fn a_kind_turned_off_rings_no_bell_until_it_is_on_again_for_a_person_a_project_and_everybody() {
+async fn the_works_news_rings_only_once_turned_on_for_a_person_a_project_and_everybody() {
     let rig = Rig::new().await;
     rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, odo) = (person(&rig, "Mira").await, person(&rig, "Odo").await);
     let shop = project(&rig, "Shop", &mira).await;
 
-    // Mira turns it off for herself: Odo's card rings nothing, and a card moved to Review still does.
-    let off = choose(&rig, &mira.token, "card.added", json!({ "told": false })).await;
-    assert_eq!(off, (StatusCode::OK, json!({ "kind": "card.added", "told": false })));
+    // The work's news is off as it ships. Mira turns Review on for herself: Odo's card rings nothing, and a
+    // card moved to Review does.
+    let on = choose(&rig, &mira.token, "card.review", json!({ "told": true })).await;
+    assert_eq!(on, (StatusCode::OK, json!({ "kind": "card.review", "told": true })));
     let kinds = does(&rig, &mira.token, Method::GET, "/api/notices/kinds", json!(null)).await;
     let added =
         kinds["kinds"].as_array().unwrap().iter().find(|kind| kind["kind"] == "card.added").unwrap().clone();
-    assert_eq!((&added["told_now"], &added["mine"]), (&json!(false), &json!(false)), "{added}");
+    assert_eq!(
+        (&added["told_now"], &added["mine"], &added["told"]),
+        (&json!(false), &json!(null), &json!(false))
+    );
     let id = card(&rig, &odo.token, &shop, "Add a cart").await;
     let mark = rig.mark();
     does(&rig, &odo.token, Method::PATCH, &format!("/api/board/items/{id}"), json!({ "status": "review" }))
@@ -197,8 +206,9 @@ async fn a_kind_turned_off_rings_no_bell_until_it_is_on_again_for_a_person_a_pro
         (1, &json!("card.review"), &json!("Odo moved “Add a cart” to Review"))
     );
 
-    // On again, for her: the next card rings.
-    choose(&rig, &mira.token, "card.added", json!({ "told": true })).await;
+    // On for her, a card added rings; off again, it does not.
+    let on = choose(&rig, &mira.token, "card.added", json!({ "told": true })).await;
+    assert_eq!(on, (StatusCode::OK, json!({ "kind": "card.added", "told": true })));
     let mark = rig.mark();
     card(&rig, &odo.token, &shop, "Take payment").await;
     rung(&rig, &mira.actor, "card.added", mark).await;
@@ -229,17 +239,19 @@ async fn a_kind_turned_off_rings_no_bell_until_it_is_on_again_for_a_person_a_pro
     );
     choose(&rig, &mira.token, "card.added", json!({ "told": null })).await;
     card(&rig, &odo.token, &shop, "Ship it").await;
-    // The owner, now in the project, turns the kind itself off: nobody is told it where nobody chose otherwise.
+    // The owner turns the kind Done itself on: whoever did not choose otherwise is told it, and turned off
+    // again, nobody is.
+    does(&rig, &rig.token, Method::PUT, "/api/notices/kinds/card.done", json!({ "told": true })).await;
+    let refused = rig
+        .call(Method::PUT, "/api/notices/kinds/card.done", Some(&mira.token), Some(json!({ "told": false })))
+        .await;
+    assert_eq!(refused.0, StatusCode::FORBIDDEN, "{}", refused.1);
     let mark = rig.mark();
     does(&rig, &odo.token, Method::PATCH, &format!("/api/board/items/{id}"), json!({ "status": "done" }))
         .await;
     rung(&rig, &mira.actor, "card.done", mark).await;
     assert_eq!(bell(&rig, &mira.token).await.0.len(), 3, "Ship it rang nothing; Done did");
     does(&rig, &rig.token, Method::PUT, "/api/notices/kinds/card.done", json!({ "told": false })).await;
-    let refused = rig
-        .call(Method::PUT, "/api/notices/kinds/card.done", Some(&mira.token), Some(json!({ "told": true })))
-        .await;
-    assert_eq!(refused.0, StatusCode::FORBIDDEN, "{}", refused.1);
     let mark = rig.mark();
     does(&rig, &odo.token, Method::PATCH, &format!("/api/board/items/{id}"), json!({ "status": "done" }))
         .await;
@@ -302,6 +314,7 @@ async fn the_bell_is_read_a_window_at_a_time_one_by_one_and_all_at_once_and_a_li
     rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let (mira, odo) = (person(&rig, "Mira").await, person(&rig, "Odo").await);
     let shop = project(&rig, "Shop", &mira).await;
+    choose(&rig, &mira.token, "card.added", json!({ "told": true })).await;
     for title in ["one", "two", "three"] {
         let mark = rig.mark();
         card(&rig, &odo.token, &shop, title).await;
@@ -347,4 +360,111 @@ async fn the_bell_is_read_a_window_at_a_time_one_by_one_and_all_at_once_and_a_li
     let all = does(&rig, &mira.token, Method::POST, "/api/notices/read", json!({})).await;
     assert_eq!((&all["read"], &all["unread"]), (&json!(4), &json!(0)));
     assert!(bell(&rig, &mira.token).await.0.iter().all(|line| !line["read"].is_null()));
+}
+
+#[tokio::test]
+async fn a_factory_whose_kinds_shipped_on_is_carried_to_the_new_ones_and_what_a_person_said_stays() {
+    let mut rig = Rig::new().await;
+    rig.send("/api/tier", json!({ "tier": "premium" })).await;
+    let mira = person(&rig, "Mira").await;
+    project(&rig, "Shop", &mira).await;
+    // As a program from before card 760 left them: every kind that ships on, written by nobody.
+    let wrote = rig
+        .node()
+        .app
+        .journal
+        .db()
+        .call(|connection| connection.execute("UPDATE notice_kinds SET told = 1", []));
+    assert!(wrote.await.unwrap() > 5);
+    // The owner keeps Review on as the kind's own, and makes a kind of their own; Mira turns Done on for herself.
+    does(&rig, &rig.token, Method::PUT, "/api/notices/kinds/card.review", json!({ "told": true })).await;
+    let blocked = json!({ "label": "A card is blocked", "topic": "board.item.moved", "fits": "to=blocked" });
+    does(&rig, &rig.token, Method::PUT, "/api/notices/kinds/card.blocked", blocked).await;
+    choose(&rig, &mira.token, "card.done", json!({ "told": true })).await;
+
+    rig.restart().await;
+    let kinds = does(&rig, &mira.token, Method::GET, "/api/notices/kinds", json!(null)).await;
+    let of = |name: &str| {
+        let kind = kinds["kinds"].as_array().unwrap().iter().find(|kind| kind["kind"] == name).unwrap();
+        (
+            kind["told"].as_bool().unwrap(),
+            kind["told_now"].as_bool().unwrap(),
+            !kind["by"].as_str().unwrap().is_empty(),
+        )
+    };
+    // The work's news is off as it ships now; the factory's own news and a message that names her ring.
+    for name in ["card.added", "deploy.ready", "train.landed", "followed", "following"] {
+        assert_eq!(of(name), (false, false, false), "{name}");
+    }
+    for name in
+        ["factory.upgraded", "parts.waiting", "parts.refused", "package.broken", "deploy.failed", "named"]
+    {
+        assert_eq!(of(name), (true, true, false), "{name}");
+    }
+    // What a person said stays as they said it.
+    assert_eq!(of("card.review"), (true, true, true));
+    assert_eq!(of("card.blocked"), (true, true, true));
+    assert_eq!(of("card.done"), (false, true, false));
+}
+
+/// Waits for `owner`'s bell to be told of `kind` after `after`: its line.
+async fn rung_of(rig: &Rig, token: &str, owner: &str, kind: &str, after: u64) -> Value {
+    let (owner, wanted) = (owner.to_string(), kind.to_string());
+    let told = rig
+        .event("inbox.told", move |event| {
+            event.seq > after && event.data["owner"] == owner.as_str() && event.data["kind"] == "notice"
+        })
+        .await;
+    assert_eq!(told.data["bell"], json!(true), "{}", told.data);
+    let (lines, _) = bell(rig, token).await;
+    lines.into_iter().find(|line| line["why"] == wanted.as_str()).unwrap_or_else(|| panic!("no {kind}"))
+}
+
+#[tokio::test]
+async fn a_new_version_running_rings_everybodys_bell_once_and_opens_what_is_new() {
+    let mut rig = Rig::new().await;
+    rig.send("/api/tier", json!({ "tier": "premium" })).await;
+    let mira = person(&rig, "Mira").await;
+    let owner = rig.call(Method::GET, "/api/me", Some(&rig.token), None).await.1["actor"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    // As if this factory last ran another version.
+    rig.node().app.journal.kv_set("program", "ran", &json!("0.0.1")).await.unwrap();
+
+    let mark = rig.mark();
+    rig.restart().await;
+    let upgraded = rig.event("system.upgraded", |event| event.seq > mark).await;
+    let started = rig.event("system.started", |event| event.seq > mark).await;
+    let version = started.data["version"].as_str().unwrap().to_string();
+    assert_eq!(upgraded.data, json!({ "version": version, "was": "0.0.1" }));
+    for (token, actor) in [(&mira.token, mira.actor.as_str()), (&rig.token, owner.as_str())] {
+        let line = rung_of(&rig, token, actor, "factory.upgraded", mark).await;
+        assert_eq!(
+            (&line["says"], &line["about"]),
+            (
+                &json!(format!("This factory runs {version} now, after 0.0.1: see what is new")),
+                &json!(format!("releases:{version}"))
+            ),
+            "{actor}"
+        );
+    }
+    // What it ran is kept with what was said, so it is said once.
+    let kept = rig.node().app.journal.kv_get("program", "ran").await.unwrap();
+    assert_eq!(kept, Some(json!(version)));
+
+    // A factory that kept nothing goes by what it said as it last started.
+    let journal = rig.node().app.journal.clone();
+    let forgot =
+        journal.db().call(|connection| connection.execute("DELETE FROM kv WHERE namespace = 'program'", []));
+    assert_eq!(forgot.await.unwrap(), 1);
+    let before =
+        json!({ "address": "127.0.0.1:1", "version": "0.0.2", "resumed": 0, "runs_from": "checkout" });
+    journal.emit("system.started", kernel::Source::actor("system"), before).await.unwrap();
+    let mark = rig.mark();
+    rig.restart().await;
+    let upgraded = rig.event("system.upgraded", |event| event.seq > mark).await;
+    assert_eq!(upgraded.data["was"], json!("0.0.2"));
+    let line = rung_of(&rig, &mira.token, &mira.actor, "factory.upgraded", mark).await;
+    assert_eq!(line["count"], json!(2), "the same line raised: {line}");
 }

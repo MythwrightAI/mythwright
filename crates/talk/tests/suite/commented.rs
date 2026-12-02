@@ -219,6 +219,10 @@ async fn a_follower_is_told_by_one_line_of_the_page_which_each_change_raises_and
     let nell = who("nell", &["inbox"]);
     let rig = rig_of(&[mira.clone(), nell.clone()], &[], &[], records(&[(7, "Linking."), (9, "")])).await;
     let followers = vec![mira.actor(), nell.actor(), "user:ada".to_string()];
+    // A page followed rings once chosen (card 760): both choose it.
+    for one in [&mira, &nell] {
+        rig.channels.choose_notice(one, "followed", None, false, Some(true)).await.unwrap();
+    }
     let said = Comment { followers: followers.clone(), ..comment(7, "Linking.", "user:ada") };
     // Mira follows and reads the page; Nell follows and may not; Ada made the change.
     assert_eq!(rig.channels.tell_commented(said.clone()).await.unwrap(), 1);
@@ -247,6 +251,7 @@ async fn a_follower_named_in_a_reply_is_told_by_their_line_of_the_page_and_not_n
     let nell = who("nell", &["board:read", "inbox"]);
     let rig =
         rig_of(&[mira.clone(), nell.clone()], &[], &[], records(&[(7, "@mira @nell which tag?")])).await;
+    rig.channels.choose_notice(&mira, "followed", None, false, Some(true)).await.unwrap();
     let said = Comment { followers: vec![mira.actor()], ..comment(7, "@mira @nell which tag?", "user:ada") };
     assert_eq!(rig.channels.tell_commented(said).await.unwrap(), 2);
     let kinds = |lines: Vec<talk::inbox::Line>| lines.into_iter().map(|line| line.kind).collect::<Vec<_>>();

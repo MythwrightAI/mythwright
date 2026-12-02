@@ -1,6 +1,7 @@
 //! One's own bell from a terminal, with the real program: a card an agent
 //! from outside adds to a board of a project one works in rings it, listed
-//! by `notices`, read there; which kinds ring is said there too, and a kind
+//! by `notices`, read there, once its kind is turned on (the work's news
+//! is off until chosen); which kinds ring is said there too, and a kind
 //! turned off rings nothing until it is on again.
 
 use crate::external::{handed, invitation};
@@ -22,6 +23,16 @@ async fn a_card_added_by_an_agent_rings_the_bell_of_whoever_works_in_its_project
     let as_walls =
         async |args: &[&str]| run_in(&rig.dir, &rig.url, &[], &[&["--as", "walls"], args].concat()).await;
 
+    // The work's news rings only once chosen (card 760): she turns on cards added and come to Review.
+    let kinds = rig.run(&["notices", "kinds"]).await.ok();
+    assert!(
+        kinds.contains("card.added  off  A card is added to a board  [from board.item.created]")
+            && kinds.contains("factory.upgraded  on   A new version of the program is running"),
+        "{kinds}"
+    );
+    assert_eq!(rig.run(&["notices", "on", "card.added"]).await.ok().trim(), "card.added: on for you");
+    rig.run(&["notices", "on", "card.review"]).await.ok();
+
     let before = now(&rig);
     as_walls(&["board", "add", "shop", "Hang", "the", "gate"]).await.ok();
     event_after(&rig, before, "inbox.told", |event| event.data["kind"] == "notice").await;
@@ -35,10 +46,12 @@ async fn a_card_added_by_an_agent_rings_the_bell_of_whoever_works_in_its_project
     assert!(rig.run(&["inbox"]).await.ok().starts_with("nothing waits in your inbox"));
     assert_eq!(rig.run(&["notices", "read", "--all"]).await.ok().trim(), "1 notice read; 0 unread");
 
-    // Which kinds ring, and one turned off: the next card rings nothing, a card moved to Review still does.
+    // Which kinds ring, and one turned off again: the next card rings nothing, a card moved to Review still does.
     let kinds = rig.run(&["notices", "kinds"]).await.ok();
     assert!(
-        kinds.contains("card.added  on   A card is added to a board  [from board.item.created]"),
+        kinds.contains(
+            "card.added  on   A card is added to a board  [from board.item.created]  (you chose on)"
+        ),
         "{kinds}"
     );
     assert_eq!(rig.run(&["notices", "off", "card.added"]).await.ok().trim(), "card.added: off for you");

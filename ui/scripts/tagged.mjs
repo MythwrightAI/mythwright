@@ -113,6 +113,8 @@ try {
   await cli('channel', 'create', 'general');
   await cli('page', 'make', '--discussion', 'Deploying');
   await nell('page', 'follow', 'Deploying');
+  // A page she follows rings her bell once she chooses it (card 760).
+  await nell('notices', 'on', 'followed');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();

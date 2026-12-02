@@ -767,11 +767,13 @@ part of itself; that one is not run alone.
   keyboard, Alt+Shift+N), a press outside; a line opening its channel and read; Mark all read; what
   waits in another workspace as a dot and a line that shows it; Open the inbox; Help's menu
   downward; at a phone's width.
-- `notices.mjs`: the bell lists notices, the inbox what waits: a card added from a terminal one
-  short line on the bell of whoever works in its project, pressed opening the card on its board in
-  its drawer; an approval in the inbox and nothing of it on the bell; Choose what rings opening
-  Settings at Notifications, a kind turned off there (said so in the terminal) ringing nothing and
-  another still ringing; the log and Settings at a phone's width.
+- `notices.mjs`: the bell lists notices, the inbox what waits: the empty log saying what rings as
+  it ships and that card moves ring once chosen; turned on from a terminal, a card added from a
+  terminal one short line on the bell of whoever works in its project, pressed opening the card on
+  its board in its drawer; an approval in the inbox and nothing of it on the bell; Choose what rings
+  opening Settings at Notifications, what rings as it ships listed apart from what else she may
+  choose, a kind turned off there (said so in the terminal) ringing nothing and another still
+  ringing; the log and Settings at a phone's width.
 - `told.mjs`: what a fleet tells whoever applied it, a told line's page, links in its words.
 - `toldreport.mjs`: a card left blocked with an agent's report in Markdown, on its line's page: the box saying the words short with no marks, the page headed by the card's id and title with its state as a badge and its tab called by title and state, the bot telling what the agent said, the report's headings, bold, list, inline code and block of code drawn, what it needs in a box of its own with its heading, the card moved, given to nobody and back, answered on (a comment in its history and drawer) and opened from the page, the words a document's reading width and wider when read Wide, nothing over anything else at three widths and a phone's.
 - `viewmenu.mjs`: a view's tab's menu by the right button, Shift+F10 and a finger resting on it:

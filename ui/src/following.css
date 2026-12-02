@@ -28,4 +28,6 @@
 .notice-kind-from { font-size: calc(12px * var(--size)); }
 .notice-kind-switch { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; }
 .notices-where select { width: auto; }
+/* What rings unless turned off, then what rings once chosen (card 760), each under a head of its own. */
+.notice-kinds-head { margin: 8px 0 0; }
 @media (max-width: 560px) { .notice-kind-said { flex-basis: 100%; } }

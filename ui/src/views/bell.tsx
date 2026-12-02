@@ -237,7 +237,7 @@ function Log({ bell }: { bell: RefObject<HTMLButtonElement | null> }) {
           </button>
         )}
         {held.lines.length === 0 && others.length === 0 && (
-          <p class="bell-none faint">Nothing yet. What happens in the projects you work in, the pages you follow, and messages that name you are listed here.</p>
+          <p class="bell-none faint">You’re all caught up. Messages that name you and news of the factory itself show up here; card moves, merges and pages you follow do too once you choose them.</p>
         )}
       </div>
       {/* What the reader saved of what was said: a line of its own over the foot, out of the arrows' way (`savedside.tsx`). */}
@@ -294,5 +294,7 @@ export function openNotice(line: Line): void {
       return openTab({ kind: 'environments', project: to.project });
     case 'channel':
       return openTab({ kind: 'channel', id: to.id });
+    case 'releases':
+      return openTab({ kind: 'releases' });
   }
 }
