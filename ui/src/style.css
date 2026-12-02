@@ -400,7 +400,6 @@ code .path-link, .code-block-text .path-link, code .commit-link, .code-block-tex
 .view-head { display: flex; align-items: center; gap: 10px; padding: calc(14px * var(--density)) 20px calc(10px * var(--density)); flex-wrap: wrap; }
 .view-body { padding: 4px 20px 24px; }
 /* What a table is for, as its blueprint says: a line of its own at the foot of its head. */
-.view-head > .table-said { flex: 1 0 100%; order: 99; margin: 0; color: var(--dim); font-size: calc(13px * var(--size)); overflow-wrap: anywhere; }
 .split { display: grid; grid-template-rows: auto 1fr; height: 100%; min-height: 0; }
 
 /* A panel that floats over the right of the workbench, clear of its edges

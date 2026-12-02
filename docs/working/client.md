@@ -346,6 +346,9 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - Something new that opens a thing goes through `openTab`. A new kind of tab gets an address
   (`addressOf`, `tabAt`, a case each), a title (`tabTitle`), and is let go of in `letGoOf` for
   anything kept for it by its key.
+- Pointed at, every tab says what it is called whole (`tabTip`): a tab is cut to its room, and a
+  narrow one shows a few letters. A file's tab says its path, so two files of one name are told
+  apart; an inbox line's, its first sentence (`newtab.mjs`).
 - The checks run as the window unless they say otherwise (`ui/scripts/windowed.ts`, read through
   `where.ts`), since they press tabs; `inplace.mjs` checks the browser's way.
 

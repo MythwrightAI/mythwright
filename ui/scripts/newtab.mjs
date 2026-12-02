@@ -200,6 +200,14 @@ try {
     return tabs.join() === `home,${key}` && document.querySelector('.panes > .tabs .tab[aria-selected="true"]')?.dataset.key === key;
   }, topicKey('quince'));
 
+  // Pointed at, a tab says what it is called whole: a tab is cut to its room, and a narrow one shows a few letters.
+  const tipped = page.locator(`.panes > .tabs .tab[data-key="${topicKey('quince')}"]`);
+  await tipped.hover();
+  await page.locator('.tip-said').filter({ hasText: 'The quince ledger' }).waitFor();
+  expect('pointing at a tab to say its name whole', (await page.locator('.tip-said').innerText()).trim() === 'The quince ledger');
+  await page.mouse.move(5, 400);
+  await page.locator('.tip-said').waitFor({ state: 'detached' });
+
   // From the start page there always was, what is opened opens beside it, and it stays.
   await page.locator('.panes > .tabs .tab[data-key="home"]').click();
   await searchAndOpen(page, 'home', 'damson', 'The damson ledger');

@@ -315,8 +315,9 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
       <div class="view-head">
         <Titled>
           {/* In the drawer its name is the drawer's own head. */}
+          {/* What it is for, as its blueprint says, is said where its name is pointed at, and takes no line of the head. */}
           {!aside && (
-            <h1>
+            <h1 title={table.description || undefined}>
               {projectName(project)} {table.title_chosen || table.title || name}
             </h1>
           )}
@@ -366,8 +367,6 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
           onTool={aside ? undefined : (at) => tools.show(at, true)}
           search={views.layout === 'table' ? <RowsFind key={views.at} find={find} onFind={views.seek} reading={reading} fields={fields} onOpen={open} /> : undefined}
         />
-        {/* What it is for, as its blueprint says, on a line of its own under the rest of its head. */}
-        {table.description && <p class="table-said">{table.description}</p>}
       </div>
       <div class="table-body">
       {views.layout !== 'table' && views.layout !== 'chart' && counted !== null && !whole ? (
