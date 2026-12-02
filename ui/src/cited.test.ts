@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { backMarks, notesOf } from './cited.ts';
+import { backMarks, notesOf, notesOfPieces } from './cited.ts';
+import type { Piece } from './cited.ts';
 import { read } from './prose.ts';
 
 const numbered = (text: string) => notesOf(read(text)).list.map((note) => [note.n, note.label, note.text, note.uses]);
@@ -42,4 +43,29 @@ test('text with no marker and no source has no sources', () => {
 test('the way back from a source is an arrow, or a letter for each use', () => {
   assert.deepEqual(backMarks(1), ['↑']);
   assert.deepEqual(backMarks(3), ['a', 'b', 'c']);
+});
+
+test("a table's markers held apart from the page are numbered in the page's order, as the page read as one text numbers them", () => {
+  const table = '| Cache | Holds it for |\n|---|---|\n| The resolver | the TTL[^ttl] and[^roots] |';
+  const page = `Roots.[^roots]\n\n${table}\n\nAfter.[^after]\n\n[^ttl]: The time to live.\n[^roots]: Thirteen roots.\n[^unused]: Nobody.`;
+  const note = (line: string) => read(line)[0] as Extract<ReturnType<typeof read>[number], { is: 'note' }>;
+  const pieces: Piece[] = [
+    { is: 'cite', label: 'roots' },
+    { is: 'words', blocks: read(table) },
+    { is: 'cite', label: 'after' },
+    { is: 'source', note: note('[^ttl]: The time to live.') },
+    { is: 'source', note: note('[^roots]: Thirteen roots.') },
+    { is: 'source', note: note('[^unused]: Nobody.') },
+  ];
+  const held = notesOfPieces(pieces).list.map((one) => [one.n, one.label, one.text, one.uses]);
+  assert.deepEqual(held, [
+    [1, 'roots', 'Thirteen roots.', 2],
+    [2, 'ttl', 'The time to live.', 1],
+    [3, 'after', null, 1],
+    [4, 'unused', 'Nobody.', 0],
+  ]);
+  assert.deepEqual(held, numbered(page));
+  // A marker put before the table renumbers the table's.
+  const before = notesOfPieces([{ is: 'cite', label: 'new' }, ...pieces]);
+  assert.deepEqual(['ttl', 'roots'].map((label) => before.byLabel.get(label)?.n), [3, 2]);
 });
