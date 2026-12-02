@@ -168,7 +168,8 @@ pub fn events() -> Vec<EventSpec> {
             "arranged.kept",
             "Somebody changed how they arranged the side panel (their groups of channels, the channels pinned to \
              the top, what is pinned in Resources) or a channel's Tools panel (its own tabs they keep, the tabs \
-             they pinned there, a channel's they hid): heard by them alone.",
+             they pinned there, a channel's they hid), or a project's new channel was put at the end of the group \
+             where they keep that project's other channels: heard by them alone.",
         )
         .field("owner", String, "whose arrangement it is, as an actor")
         .field(

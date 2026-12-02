@@ -227,6 +227,9 @@ pub struct Channels {
     place: Option<String>,
     /// What is held of what people follow ([`crate::following`]).
     pub(crate) following: Arc<crate::following::Held>,
+    /// What puts a project's new channel where each person keeps its
+    /// siblings ([`crate::arranging`]).
+    pub(crate) arranging: Arc<std::sync::OnceLock<Arc<crate::arranging::Arranging>>>,
 }
 
 /// What gives a channel that is no project's its place, in the write
@@ -376,6 +379,7 @@ impl Channels {
         let following = Arc::new(crate::following::Held::open(&journal).await?);
         Ok(Channels {
             following,
+            arranging: Arc::default(),
             journal,
             attachments,
             speaker,
@@ -473,6 +477,7 @@ impl Channels {
     ) -> impl FnOnce(&mut journal::Writing<'_>) -> rusqlite::Result<()> + Send + 'static {
         let (row, maker) = (channel.clone(), maker.clone());
         let (placing, asked) = (self.placing.get().cloned(), self.place.clone());
+        let arranging = self.arranging.get().cloned();
         move |writing| {
             writing.transaction().execute(
                 &format!("INSERT INTO channels ({CHANNEL}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)"),
@@ -506,6 +511,10 @@ impl Channels {
             // said of that: all of it or none.
             if let (None, Some(placing)) = (&row.project, placing) {
                 placing(writing, &row, asked.as_deref(), source(&maker.actor))?;
+            }
+            // A project's is put where each person keeps its siblings.
+            if let Some(arranging) = arranging {
+                crate::arranging::arranged(writing, &row, &*arranging, &maker.actor)?;
             }
             Ok(())
         }

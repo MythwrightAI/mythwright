@@ -767,7 +767,8 @@ session. So whoever could have a command run could be the owner.
   missing, and what says one was saved, renamed or taken away takes being its owner
   (`member:own:<actor>`), so nobody else hears even its name. Nobody's scope reaches another's
   private view, `admin` and the factory's owner included, and an agent's actor is never an owner.
-  A name only somebody else's private view has is made free rather than refused. Something new
+  A name only somebody else's private view has is made free rather than refused (so is a name only
+  private channels' heading has, *No two headings* in client-panels.md). Something new
   that hands a table out goes through `seen`.
 - What somebody changed of a shared view and keeps to themselves (`people::drafted`) is a row of
   the factory's own, under their account, as their arrangement of the side panel is: handed to

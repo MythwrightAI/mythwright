@@ -141,7 +141,7 @@ try {
   // pressed.
   expect(`the agent and the bots to be who can be asked, and not the person, got ${await offeredNames()}`, (await offeredNames()).join() === '@builder,@parrot,@conductor');
   expect('no mark on the pill while none of them is at work', (await page.locator('.agents-pill.busy').count()) === 0);
-  expect(`the pill to count the one agent, got "${await asking.innerText()}"`, (await asking.innerText()).trim() === '1 agent');
+  expect(`the pill to count none at work, and say so read out and pointed at, got "${await asking.innerText()}"`, (await asking.innerText()).trim() === '0 agents' && (await asking.getAttribute('aria-label')) === '0 agents at work');
   // The pill's list is of those at work: none is, and it says so, with the way to everybody in the channel, which has
   // the keyboard as the list opens.
   await asking.click();
