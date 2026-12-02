@@ -44,6 +44,9 @@ export interface Field {
   calls?: number | null;
   /** It is one of what every row has and nobody writes, read from the row and not what it holds (`stamps.ts`). */
   stamp?: boolean;
+  /** Its words say where a file is, as its table declared and as somebody chose, which stands over that (`machinefile.ts`). */
+  file?: boolean;
+  file_chosen?: boolean | null;
 }
 
 /** What a table says of how it is shown, as its blueprint declared it (`sits.ts`). */
@@ -56,6 +59,8 @@ export interface Sits {
   groups?: Group[] | null;
   /** `false` where its rows are written only by the commands and blueprints that keep it (`byhand.ts`). */
   by_hand?: boolean | null;
+  /** `false` where somebody who may change its columns said so of it (`byhand.ts`). */
+  by_hand_chosen?: boolean | null;
   /** What it is called for people, as its blueprint declared it, and what somebody called it, which stands over that (`called.ts`). */
   title?: string | null;
   title_chosen?: string | null;
@@ -342,7 +347,7 @@ export function said(value: unknown): string {
  * that collection's fields, and the records it has. One that has not been
  * read yet is not here.
  */
-export type Named = Record<string, { fields: Field[]; rows: Row[] }>;
+export type Named = Record<string, { fields: Field[]; rows: Row[]; want?: (id: string) => void; gone?: ReadonlySet<string> }>;
 
 /**
  * What a record is known by where it is named: what the fields its table
@@ -362,7 +367,10 @@ export function knownBy(row: Row, fields: Field[]): string {
  * What a `record` field holds, as it is read: what the record it names is
  * known by, or its id and that it is `gone` when there is no such record
  * any more. `null` when it names nothing. Until what it can name has been
- * read, it is its id and nothing is said to be gone.
+ * read, it is its id and nothing is said to be gone. Where the rows of
+ * what it names are read only as they are named (`want`, `views/others.ts`),
+ * one not read yet is asked for and is its id meanwhile, and gone once the
+ * daemon says there is no such row (`gone`).
  */
 export function named(field: Field, value: unknown, others: Named): { id: string; words: string; gone: boolean } | null {
   const id = said(value);
@@ -370,7 +378,10 @@ export function named(field: Field, value: unknown, others: Named): { id: string
   const of = others[field.of[0] ?? ''];
   if (!of) return { id, words: id, gone: false };
   const row = of.rows.find((one) => one.id === id);
-  return row ? { id, words: knownBy(row, of.fields), gone: false } : { id, words: id, gone: true };
+  if (row) return { id, words: knownBy(row, of.fields), gone: false };
+  if (!of.want || of.gone?.has(id)) return { id, words: id, gone: true };
+  of.want(id);
+  return { id, words: id, gone: false };
 }
 
 /** Whether a field names records of another table: one (`record`) or several (`records`). */
@@ -388,32 +399,6 @@ export function idsOf(value: unknown): string[] {
 /** What a field that names several records holds, each as [`named`] says one. */
 export function namedAll(field: Field, value: unknown, others: Named): { id: string; words: string; gone: boolean }[] {
   return idsOf(value).flatMap((id) => named(field, id, others) ?? []);
-}
-
-/**
- * What can be chosen for a field that names several, each under words no
- * other is under: two records called the same are told apart by their ids.
- */
-export function choosable(field: Field, value: unknown, others: Named, self?: string): { id: string; name: string }[] {
-  const now = namedAll(field, value, others).filter((one) => one.gone);
-  const all = [...now.map((one) => ({ value: one.id, name: `${one.id}, which is no longer there` })), ...nameable(field, null, others, self)];
-  const times = new Map<string, number>();
-  for (const one of all) times.set(one.name, (times.get(one.name) ?? 0) + 1);
-  return all.map((one) => ({ id: one.value, name: (times.get(one.name) ?? 0) > 1 ? `${one.name} (${one.value})` : one.name }));
-}
-
-/**
- * What a `record` field of the record `self` can be changed to: every
- * other record of the collection it names, in the order they were made;
- * and before them the one it names now, when that one is gone, so that
- * leaving the choice as it is does not change it.
- */
-export function nameable(field: Field, value: unknown, others: Named, self?: string): { value: string; name: string }[] {
-  const of = others[field.of[0] ?? ''];
-  const rows = [...(of?.rows ?? [])].sort((a, b) => a.number - b.number).filter((row) => row.id !== self);
-  const now = named(field, value, others);
-  const kept = now && !rows.some((row) => row.id === now.id) ? [{ value: now.id, name: of ? `${now.id}, which is no longer there` : now.id }] : [];
-  return [...kept, ...rows.map((row) => ({ value: row.id, name: knownBy(row, of!.fields) }))];
 }
 
 /** A table whose records name records of another: which, and by which of its fields. */
@@ -537,6 +522,8 @@ export interface View {
   lanes?: Record<string, Lane> | null;
   /** For a board: the order every column shows its cards in where its own lane says none (`viewfind.ts`); nothing said is as placed. */
   sort?: Lane['sort'];
+  /** How many rows a page of it shows, read a page at a time (`paging.ts`); nothing said, read as it is scrolled. */
+  pages?: number | null;
   /** Who sees it: everybody who may read the table, or its owner alone (`drafts.ts`). */
   visibility?: 'shared' | 'private';
   /** Who made it, as an actor, where somebody did. */
@@ -650,7 +637,8 @@ export function goes(kind: string, fields: Field[], view: View, all: View[] = []
   // What each column of a board shows of its cards goes with a board, and nowhere else.
   const lanes = kind === 'board' && view.lanes && Object.keys(view.lanes).length > 0 ? view.lanes : null;
   // And the order it shows its records in, however it is laid out: a board's order from before as the columns it comes to.
-  const shown = { ...(lanes ? { lanes } : {}), sorts: sorting.length > 0 ? sorting : null, sort: null, stamps: view.stamps ?? null, columns: order.length > 0 ? order : null, freezes: kind === 'table' && view.freezes && shows(view.freezes) ? view.freezes : null, figures: figures.length > 0 ? Object.fromEntries(figures) : null, widths: widths.length > 0 ? Object.fromEntries(widths) : null };
+  // How many rows a page shows goes with it however it is laid out: a table's rows and a board's columns are paged alike.
+  const shown = { ...(lanes ? { lanes } : {}), ...(view.pages ? { pages: view.pages } : {}), sorts: sorting.length > 0 ? sorting : null, sort: null, stamps: view.stamps ?? null, columns: order.length > 0 ? order : null, freezes: kind === 'table' && view.freezes && shows(view.freezes) ? view.freezes : null, figures: figures.length > 0 ? Object.fromEntries(figures) : null, widths: widths.length > 0 ? Object.fromEntries(widths) : null };
   // A table, a list and a gallery go by nothing, and keep what the view went by, so that laid out as a board or a
   // calendar again it goes by what it went by before, and a round trip through a table comes back to the same view.
   const kept = ['table', 'list', 'gallery'].includes(kind) && view.by ? view.by : null;
@@ -675,6 +663,7 @@ export interface Carried {
   figures: Record<string, string> | null;
   widths: Record<string, number> | null;
   stamps: string[] | null;
+  pages?: number | null;
 }
 
 /** What a view is saved as, beside what is carried over to it. */
@@ -697,6 +686,7 @@ export interface Saved {
   lanes?: Record<string, Lane> | null;
   sort?: Lane['sort'];
   stamps?: string[] | null;
+  pages?: number | null;
 }
 
 /**

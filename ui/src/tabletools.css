@@ -7,8 +7,6 @@
 .table-main, .table-body { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: 0; min-width: 0; }
 /* The page beside the panel is as wide as its column and no wider: its head wraps there, and nothing of it lies under the panel. */
 .table-main > .split { grid-template-columns: minmax(0, 1fr); min-width: 0; }
-.table-tools .context-tabs .view-tabs-list { flex: 1; min-width: 0; }
-.table-tools .context-away { flex: none; }
 /* In the panel the layout is a part of it, not a popover: no frame, and its lists as long as they are. */
 .layout-panel { display: grid; gap: 4px; min-width: 0; }
 .layout-panel .layout-columns-all, .table-tools-part .layout-columns-all { max-height: none; overflow: visible; }
@@ -19,34 +17,54 @@
 .table-tools-order[aria-checked="true"] { color: var(--accent); }
 .table-tools-draft { display: flex; align-items: center; gap: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
 .layout-to-panel { justify-content: flex-start; gap: 6px; margin: -2px 0 4px; padding: 0 2px; color: var(--dim); }
-/* Its Details (`views/tabledetails.tsx`): a heading at the left of each group and its lines beside it, as a topic's Details
-   are; each line quiet, its drawing and its word at its end in the theme's greys. */
-.table-details-list { align-items: start; row-gap: calc(10px * var(--density)); }
-/* A heading stands on the line of the first of its lines, which are taller than words alone. */
-.table-details-list > dt, .table-detail-edited { line-height: calc(26px * var(--tall)); }
+/* Its head: the way back where a part shows, what shows (Details, or the part's name), and the way it is put away. */
+.table-tools .tools-head { gap: 4px; padding-bottom: calc(6px * var(--density)); }
+.tools-title { flex: 1; min-width: 0; margin: 0; padding-left: 2px; font-size: calc(14px * var(--size)); font-weight: 600; line-height: calc(29px * var(--size)); }
+.tools-back { flex: none; color: var(--dim); }
+.table-tools .context-away { flex: none; }
+/* Its list (`views/tabledetails.tsx`), one column as Notion's view settings are: each group's heading over its lines, each
+   line quiet, its drawing, its name and at its end how it is or what it opens, in the theme's greys. */
+.table-details { display: grid; gap: calc(10px * var(--density)); align-content: start; min-width: 0; }
+.tools-name { width: 100%; min-width: 0; height: calc(30px * var(--tall)); font-weight: 600; }
+.tools-group { display: grid; gap: 2px; min-width: 0; }
+.tools-heading { padding: 0 6px 2px; color: var(--faint); font-size: calc(11.5px * var(--size)); font-weight: 600; line-height: 1.4; }
 .table-details-lines.table-details-lines { display: grid; gap: 1px; justify-items: stretch; font-size: calc(13px * var(--size)); }
-.table-details { container-type: inline-size; }
 /* A line is never cut short: where its name and its word do not fit on one line, the word goes under at the right, and
    a long name goes on as many lines as it takes. */
-.table-details-lines > .table-detail { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 0; width: calc(100% + 6px); min-width: 0; height: auto; min-height: calc(26px * var(--tall)); margin-left: -6px; padding: 3px 6px; color: var(--text); font-weight: 400; font-size: calc(13px * var(--size)); line-height: 1.35; text-align: left; }
+.table-tools-body .table-detail { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 0; width: 100%; min-width: 0; height: auto; min-height: calc(28px * var(--tall)); margin: 0; padding: 3px 6px; border-radius: calc(6px * var(--round)); color: var(--text); font-weight: 400; font-size: calc(13px * var(--size)); line-height: 1.35; text-align: left; justify-content: flex-start; }
+.table-tools-body .table-detail:hover { background: var(--bg3); }
 .table-detail > .truncate { flex: 0 1 auto; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 .table-detail > .hint { flex: 0 1 auto; min-width: 0; margin-left: auto; overflow-wrap: anywhere; text-align: right; color: var(--faint); font-size: calc(12px * var(--size)); }
 .table-detail-mark { display: inline-flex; flex: none; width: 16px; justify-content: center; color: var(--dim); }
 .table-detail-more { display: inline-flex; flex: none; color: var(--faint); }
+.table-detail > .hint + .table-detail-more { margin-left: 0; }
+.table-detail > .truncate + .table-detail-more { margin-left: auto; }
+.table-detail.grave { color: var(--bad, var(--text)); }
 .table-details-lines > .table-detail[aria-disabled="true"], .table-detail-switch.closed { color: var(--dim); }
 .table-detail-switch { cursor: pointer; border-radius: calc(6px * var(--round)); }
 .table-detail-switch.closed { cursor: default; }
 .table-detail-switch > .switch { margin-left: auto; }
-.table-detail-said { display: block; padding: 0 0 4px; color: var(--dim); font-size: calc(12px * var(--size)); line-height: 1.4; overflow-wrap: anywhere; }
+.table-detail-said, .tools-said { display: block; margin: 0; padding: 2px 6px 4px; color: var(--dim); font-size: calc(12px * var(--size)); line-height: 1.4; overflow-wrap: anywhere; }
 .table-detail-said .menu-note { font-size: inherit; }
-.table-detail-edited { color: var(--dim); font-size: calc(13px * var(--size)); }
-/* In a narrow panel each heading stands over its lines. */
-@container (max-width: 320px) {
-  .table-details-list.table-details-list { grid-template-columns: minmax(0, 1fr); row-gap: 2px; }
-  .table-details-list > dt { padding-top: 8px; line-height: 1.4; }
-  .table-details-list > dt:first-child { padding-top: 0; }
-}
+.table-detail-edited { padding: 0 6px; color: var(--dim); font-size: calc(13px * var(--size)); line-height: calc(26px * var(--tall)); }
+/* A part (`views/viewparts.tsx`, `views/tableparts.tsx`): its lines as the list's are. */
+.tools-part-lines, .tools-choices { display: grid; gap: 1px; align-content: start; min-width: 0; }
+.tools-choice > .tools-chosen { margin-left: auto; color: var(--dim); }
+.tools-condition { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.tools-condition > .table-detail { flex: 1; width: auto; }
+.tools-condition-out { flex: none; color: var(--dim); }
+.tools-column-head { display: flex; align-items: center; gap: 8px; min-width: 0; margin-bottom: 4px; }
+.tools-column-head > .headmenu-name { flex: 1; min-width: 0; }
+.tools-column .headmenu-refused { margin: 0 0 4px; }
+.tools-archived { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 3px 0; }
+.tools-archived-what { display: grid; flex: 1; min-width: 0; font-size: calc(13px * var(--size)); }
+.tools-archived-what > .faint { font-size: calc(12px * var(--size)); }
+.tools-archived-back { flex: none; }
 @media (max-width: 480px) {
-  .table-details-lines > .table-detail { min-height: calc(38px * var(--tall)); }
-  .table-details-list > dt, .table-detail-edited { line-height: calc(38px * var(--tall)); }
+  .table-tools-body .table-detail { min-height: calc(40px * var(--tall)); }
+  .tools-name { height: calc(40px * var(--tall)); }
+  .table-detail-edited { line-height: calc(38px * var(--tall)); }
 }
+/* Load limit's own number (`views/loadpart.tsx`): a line as the others are, the box at its end. */
+.tools-load-own > .tools-load-number { width: calc(72px * var(--size)); margin-left: auto; padding: 2px 6px; font-size: calc(13px * var(--size)); }
+.tools-load-own > .tools-chosen { color: var(--dim); }

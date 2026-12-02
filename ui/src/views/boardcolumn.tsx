@@ -68,6 +68,10 @@ interface ColumnProps {
   /** How many of its cards were not read: Show more is offered where there are some. */
   left: number;
   onMore: () => Promise<unknown>;
+  /** Read a page at a time (`boardpages.tsx`): its pager, at its foot in place of Show more. */
+  pager?: ComponentChildren;
+  /** Which page of it is shown, where it is read a page at a time: a page turned is seen from its top. */
+  page?: number;
   /** The card being carried, where one is: read here, so that taking one up draws the columns again and not the board. */
   carrying: Signal<string | null>;
   /** It was let go in this column, before a card as the column shows them, or below them all (`null`). */
@@ -135,6 +139,9 @@ export function BoardColumn(props: ColumnProps) {
     }
     if (changed) setMeasured((n) => n + 1);
   });
+  useLayoutEffect(() => {
+    if (list.current && props.page !== undefined) list.current.scrollTop = 0;
+  }, [props.page]);
   const next = cards[shown.last + 1]?.id;
   // What the keys go through (`boardkeys.tsx`): its cards whole, drawn or not, and a card not drawn scrolled to, as far
   // down the list as the cards over it are tall (as they were drawn, or a guess).
@@ -225,6 +232,7 @@ export function BoardColumn(props: ColumnProps) {
           </button>
         )}
       </div>
+      {props.pager && <div class="cards-pages">{props.pager}</div>}
     </section>
   );
 }

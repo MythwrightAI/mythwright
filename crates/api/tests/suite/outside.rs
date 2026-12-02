@@ -409,3 +409,89 @@ async fn a_description_of_a_caller_that_would_prove_nothing_is_refused_when_it_i
     assert!(said(&refused).contains("cannot be a caller's name"), "{refused}");
     assert_eq!(rig.read("/api/callers").await["callers"], json!([]));
 }
+
+/// The rows of a table of the shop's, each its id and what it holds.
+async fn rows(rig: &Rig, table: &str) -> Vec<Value> {
+    let read = rig.read(&format!("/api/collections/shop/{table}/records")).await;
+    read["records"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| json!({ "id": row["id"], "data": row["data"] }))
+        .collect()
+}
+
+/// Says `topic` with `token`, and waits for the run of `flow` it begins to end well.
+async fn told(rig: &Rig, token: &str, topic: &str, data: Value, flow: &str) {
+    let mark = rig.mark();
+    let (status, answer) =
+        rig.call(Method::POST, &format!("/api/emit/{topic}"), Some(token), Some(data)).await;
+    assert_eq!(status, StatusCode::OK, "{answer}");
+    let ended = rig.event("run.finished", |event| event.seq > mark && event.data["flow"] == flow).await;
+    assert_eq!(ended.data["status"], "ok", "{:?}", ended.data);
+}
+
+#[tokio::test]
+async fn what_is_said_of_a_build_an_install_and_a_train_is_kept_by_the_insights_example_as_rows_nobody_writes_by_hand()
+ {
+    let rig = Rig::new().await;
+    rig.send("/api/projects", json!({ "name": "Shop", "bare": true })).await;
+    rig.board("shop").await;
+    let card = rig.send("/api/board/shop/items", json!({ "title": "Hang the sign" })).await;
+    let card = card["id"].as_str().unwrap().to_string();
+    let repo = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let source = std::fs::read_to_string(repo.join("examples/insights/insights.js")).unwrap();
+    rig.send("/api/blueprints", json!({ "source": source, "file": "insights.js" })).await;
+    let applied =
+        rig.send("/api/apply", json!({ "blueprint": "insights", "project": "shop", "wait": true })).await;
+    assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+    // Its tables are read in the client and not written in.
+    let listed = rig.read("/api/collections?project=shop").await;
+    for name in ["build-times", "deployments", "merge-trains"] {
+        let table = listed["collections"].as_array().unwrap().iter().find(|one| one["name"] == name).cloned();
+        assert_eq!(table.map(|table| table["by_hand"].clone()), Some(json!(false)), "{name}: {listed}");
+    }
+
+    let token = key(&rig, &["emit:build.ran", "emit:release.installed", "emit:train.landed"]).await;
+    let built = json!({ "kind": "build", "built": "cli", "seconds": 201, "result": "passed", "worktree": "main", "card": card });
+    told(&rig, &token, "build.ran", built, "on.built").await;
+    let train = json!({
+        "release": "abcdef01", "landed": "Dec 1, 5:00 PM", "cards": [card, "shop-99"], "to_release_seconds": 5400, "on_main": "no",
+    });
+    told(&rig, &token, "train.landed", train, "on.landed").await;
+    let installed = json!({ "commit": "abcdef0123", "result": "up", "seconds": 70, "at": "Dec 1, 6:17 PM", "branch": "release" });
+    told(&rig, &token, "release.installed", installed, "on.installed").await;
+    let reached = json!({ "release": "abcdef01", "on_main": "yes", "to_main_seconds": 90000 });
+    told(&rig, &token, "train.landed", reached, "on.landed").await;
+
+    let builds = rows(&rig, "build-times").await;
+    assert_eq!(builds.len(), 1, "{builds:?}");
+    let build = &builds[0]["data"];
+    assert_eq!(
+        (&build["title"], &build["took"], &build["seconds"], &build["card"]),
+        (&json!("build cli · main"), &json!("3 min 21 s"), &json!(201), &json!(card))
+    );
+    // Said again, a train is the one row, and a card that is not on the board is left out of it.
+    let trains = rows(&rig, "merge-trains").await;
+    assert_eq!(trains.len(), 1, "{trains:?}");
+    let train = &trains[0]["data"];
+    assert_eq!(
+        (&train["cards"], &train["to_release"], &train["on_main"], &train["to_main"], &train["installed"]),
+        (&json!([card]), &json!("1 h 30 min"), &json!("yes"), &json!("1 d 1 h"), &json!("Dec 1, 6:17 PM"))
+    );
+    let deployments = rows(&rig, "deployments").await;
+    assert_eq!(deployments[0]["data"]["built"], "built from abcdef01 of release", "{deployments:?}");
+    // A row is the factory's own doing, through the blueprint, and not whoever applied it.
+    let id = deployments[0]["id"].as_str().unwrap();
+    let history = rig.read(&format!("/api/records/{id}/history")).await;
+    let lines: Vec<&Value> =
+        history["history"].as_array().unwrap().iter().map(|line| &line["said"]).collect();
+    assert_eq!(lines, [&json!("conductor added it")], "{history}");
+
+    // A key for another topic says none of these.
+    let other = key(&rig, &["emit:shop.paid"]).await;
+    let (status, refused) =
+        rig.call(Method::POST, "/api/emit/build.ran", Some(&other), Some(json!({ "kind": "build" }))).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
+    assert!(said(&refused).contains("emit:build.ran"), "{refused}");
+}

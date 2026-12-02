@@ -156,6 +156,17 @@ for the person. `mw read shop` shows what the worker said in the
 project's channel. On the built-in assistant the worker says it cannot
 do the work, and what would.
 
+## Recording what happens outside it
+
+When the person asks you to track builds, deploys, releases or anything
+else that happens outside the factory, do not write rows from a script.
+Have the script say what happened (`mw emit <topic> --data '<json>'`,
+with a key made with `--scope emit:<topic>` and nothing else), and let a
+blueprint applied to the project hear it and keep the table, with
+`by_hand: false`. [docs/recording.md](docs/recording.md) says why and
+how, and [examples/insights](examples/insights/README.md) keeps builds,
+deployments and merge trains so.
+
 ## When something fails
 
 - **Read the error.** Each one is a sentence that says what to do next

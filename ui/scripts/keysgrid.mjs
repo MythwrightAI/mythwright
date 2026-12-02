@@ -58,13 +58,24 @@ try {
       const tr = td?.closest('tr[data-row]');
       return { row: tr?.getAttribute('data-row') ?? null, rank: Number(tr?.getAttribute('data-rank') ?? -1), col: td ? [...tr.children].indexOf(td) : -1, editing: Boolean(at?.closest('td.editing')), words: td?.querySelector('.cell-words')?.textContent ?? '' };
     });
+  // l on Shop unfolds it, and l again goes to its first line: each press is let be drawn before the next, since the
+  // second goes nowhere while what the first unfolded has not yet come (the check went faster than the tree, now and then).
+  const intoShop = async (page) => {
+    for (let n = 0; n < 3 && /Shop$/.test((await where(page)).text); n += 1) {
+      await page.keyboard.press('l');
+      await page
+        .waitForFunction(() => !/Shop$/.test(document.activeElement?.textContent?.trim() ?? '') || [...document.querySelectorAll('.shell > .sidebar .nav button.nav-item')].some((line) => /runs$/i.test(line.textContent.trim())))
+        .catch(() => undefined);
+    }
+    expect(`l goes to a line under Shop, got ${(await where(page)).text}`, !/Shop$/.test((await where(page)).text));
+  };
   const openTable = async (page) => {
     await page.keyboard.press('Alt+3');
     await page.locator('.shell > .sidebar .nav button.nav-item', { hasText: 'Shop' }).waitFor();
     await pressUntil(page, 'F6', (now) => now.pane === 'side' && /nav-item|section-fold/.test(now.what), 'a line of the tree', 8);
     await page.keyboard.press('Home');
     await page.keyboard.type('sho');
-    await pressUntil(page, 'l', (now) => !/Shop$/.test(now.text), 'a line under Shop', 2);
+    await intoShop(page);
     await page.locator('.shell > .sidebar .nav button.nav-item', { hasText: /runs$/i }).waitFor();
     await page.keyboard.press('Home');
     await page.keyboard.type('runs');
@@ -211,7 +222,7 @@ try {
       await pressUntil(page, 'F6', (now) => now.pane === 'side' && /nav-item|section-fold/.test(now.what), 'a line of the tree', 8);
       await page.keyboard.press('Home');
       await page.keyboard.type('sho');
-      await pressUntil(page, 'l', (now) => !/Shop$/.test(now.text), 'a line under Shop', 2);
+      await intoShop(page);
       await page.locator('.shell > .sidebar .nav button.nav-item', { hasText: /runs$/i }).waitFor();
       await page.keyboard.press('Home');
       await page.keyboard.type('runs');

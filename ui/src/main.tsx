@@ -46,6 +46,7 @@ import './reviewed.css';
 import './conversed.css';
 import './composer.css';
 import './table.css';
+import './machinefile.css';
 import './stamps.css';
 import './ticks.css';
 import './comments.css';

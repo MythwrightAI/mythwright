@@ -235,6 +235,7 @@ each with its cases:
 | `compare-agents/` | The same work given to two agents, each on a card of its own, and measured side by side by variant. |
 | `kv-cache/` | A small cache built, hosted behind a stable address and rolled out to each new version as a canary, by the slot that ships (`kv-cache.js`); and a service with a log feed attached (`logged-service.js`). |
 | `period-notes/` | A person's notes by year, quarter, month, week and day, five tables each naming the one it is in, the days kept private. |
+| `insights/` | Builds, deployments and merge trains kept as tables nobody writes by hand, from what build wrappers, CI jobs, deploy scripts and pipelines say happened (`mw emit`); [recording.md](recording.md) says why. |
 | `councils/` | Ways of reviewing a card by several agents (a debate, a critic, a relay, a moderated panel), each a segment of the review column. |
 
 ### Loading it
@@ -498,6 +499,7 @@ How to read the table:
 | `collection.ensure` | `fields.*.indexed` | bool | its column is kept in order by an index from the first row, so that a table of many rows is sorted and held by it at once: any column of a large table is indexed when it is first sorted by, and this says it of one before anybody asks. Not of a field that holds several things |
 | `collection.ensure` | `fields.*.suggests` | list | for a text that takes any word, the usual ones, which are offered to whoever fills it |
 | `collection.ensure` | `fields.*.zoned` | bool | for words that are a time of day with the zone it is in after it (`02:00 Europe/Zagreb`): whoever writes one with no zone is given their own |
+| `collection.ensure` | `fields.*.file` | bool | for words that say where a file is: each cell has Open beside it, which opens the file in a tab of its own, until somebody who looks at the table says otherwise |
 | `collection.ensure` | `fields.*.calls` | number | where it is among the fields a record is called by, from 1, wherever the record is named: an attempt called by its card and its contender, where its title is what something else knows it by |
 | `collection.ensure` | `fields.*.writer_of` | string | another field of the table, whose writer it keeps: the factory writes into it who wrote that field each time it is written, and nobody writes it themselves |
 | `collection.ensure` | `fields.*.icon` | string | the name of the icon its column is drawn with, until somebody who looks at the table chooses another |
@@ -526,6 +528,7 @@ How to read the table:
 | `collection.ensure` | `views.*.figures` | object | for a table, a map from a column to the figure at its foot |
 | `collection.ensure` | `views.*.widths` | object | for a table, a map from a column to how wide it is |
 | `collection.ensure` | `views.*.stamps` | list | which of what every row has it shows (`created`, `created_by`, `edited`, `edited_by`): a table as columns, a board on its cards; one that says nothing is offered them, one that says none was |
+| `collection.ensure` | `views.*.pages` | number | how many of its rows a page shows, read a page at a time with the way to the next (1 to 200); nothing said, they are read as they are scrolled |
 | `collection.ensure` | `views.*.only.*` | each | a field, with the things a record has to hold one of there: a list, or one alone |
 | `collection.ensure` | `views.*.figures.*` | each | a column, with the figure at its foot |
 | `collection.ensure` | `views.*.figures.*.filled` | word | how many rows say something there |
@@ -557,6 +560,7 @@ How to read the table:
 | `record.add` | `declaring.*.indexed` | bool | its column is kept in order by an index from the first row, so that a table of many rows is sorted and held by it at once: any column of a large table is indexed when it is first sorted by, and this says it of one before anybody asks. Not of a field that holds several things |
 | `record.add` | `declaring.*.suggests` | list | for a text that takes any word, the usual ones, which are offered to whoever fills it |
 | `record.add` | `declaring.*.zoned` | bool | for words that are a time of day with the zone it is in after it (`02:00 Europe/Zagreb`): whoever writes one with no zone is given their own |
+| `record.add` | `declaring.*.file` | bool | for words that say where a file is: each cell has Open beside it, which opens the file in a tab of its own, until somebody who looks at the table says otherwise |
 | `record.add` | `declaring.*.calls` | number | where it is among the fields a record is called by, from 1, wherever the record is named: an attempt called by its card and its contender, where its title is what something else knows it by |
 | `record.add` | `declaring.*.writer_of` | string | another field of the table, whose writer it keeps: the factory writes into it who wrote that field each time it is written, and nobody writes it themselves |
 | `record.add` | `declaring.*.icon` | string | the name of the icon its column is drawn with, until somebody who looks at the table chooses another |

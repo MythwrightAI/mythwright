@@ -37,7 +37,6 @@ import { RecordTabs } from './recordtabs.tsx';
 import { TagBox } from './tagbox.tsx';
 import { Laid, ViewsHead, useViews } from './laid.tsx';
 import { TableActs } from './tablehead.tsx';
-import { TableDetails } from './tabledetails.tsx';
 import { Titled, copy } from './pagehead.tsx';
 import { signs } from './signs.tsx';
 import { rowLink } from '../address.ts';
@@ -195,7 +194,9 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
   const sort = views.sorts;
   const setSort = views.setSorts;
   // A view the table keeps, or the reader's own changes to the look it is drawn with where it keeps none, read as they have it.
-  const keptView = [...(table?.views ?? []), ...(table?.drafts ?? [])].some((one) => one.name === views.view.name);
+  // Judged by the table the view was saved to here, with its sort: by the tables as last read, a first change was read
+  // twice, by no view and a moment later by the view, and its rows drawn, taken away and drawn again.
+  const keptView = views.kept;
   const says = { filter: views.filter, group: views.view.group ?? null, figures: views.view.figures ?? null };
   // What is searched for among the view's rows, the view's alone and kept by the tab: laid out as a table, the daemon
   // looks for it row by row (`rowsfind.tsx`); laid out another way, the rows in hand are narrowed to it (`Laid`).
@@ -290,11 +291,8 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
   };
   // Written out and read in against every record as it is then, read as it is asked for: the rows drawn are a window of them.
   const every = counted ? { read: () => api.records(project, name), count: counted.of, again: () => reading.again() } : undefined;
-  // What the table has of its own to be done with it, first in its Details.
-  const lead = () => {
-    const own = tableLines(project, name);
-    return own.length > 0 ? [{ heading: 'Table', lines: own }] : [];
-  };
+  // What the table has of its own to be done with it, first among its settings in its Details.
+  const own = () => tableLines(project, name);
   // The Tools panel takes room beside the whole page, its head too, from the top of the page's area (`tabletools.tsx`).
   return (
     <TableWith
@@ -305,8 +303,9 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
           views={views}
           rows={rows}
           what={what}
+          counted={counted}
           chart={() => <RowsChart views={views} rows={rows} what={what} />}
-          details={() => <TableDetails tab={{ kind: 'table', project, name }} table={table} rows={rows} what={what} every={every} lead={lead} />}
+          details={{ tab: { kind: 'table', project, name }, table, rows, what, every, own }}
         />
       )}
     >
@@ -360,9 +359,9 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
           counted={counted}
           what={what}
           aside={aside}
-          onPanel={aside ? undefined : () => tools.show('layout')}
-          // Where the page has a Tools panel its layout is the panel's Layout tab, with no button of the head for it.
-          onTool={aside ? undefined : tools.show}
+          onPanel={aside ? undefined : () => tools.show('layout', true)}
+          // Where the page has a Tools panel its layout is a line of the panel's list, with no button of the head for it.
+          onTool={aside ? undefined : (at) => tools.show(at, true)}
           search={views.layout === 'table' ? <RowsFind key={views.at} find={find} onFind={views.seek} reading={reading} fields={fields} onOpen={open} /> : undefined}
         />
         {/* What it is for, as its blueprint says, on a line of its own under the rest of its head. */}

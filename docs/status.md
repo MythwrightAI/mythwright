@@ -3,7 +3,7 @@
 What this preview holds, and what each claim rests on. The README says it
 in short; this is the whole of it.
 
-Version 0.2.0. It is early, and this is what that means.
+Version 0.3.0. It is early, and this is what that means.
 
 | | |
 |---|---|

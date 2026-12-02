@@ -480,6 +480,28 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   is no graph of a run. It is drawn again as `run.*` and `step.*` say something of it, and on no
   timer.
 
+## A file of this machine in a tab
+
+- A file a table's cell names that is no project's opens in a tab of its own (`{ kind: 'machine',
+  path }`, `views/machinefile.tsx`), titled by its file's name, with where it is whole under it.
+  Its address is said as addresses were before they were paths (`/#/machine/<path>`), so that no
+  word is kept from projects for it.
+- Its last part is read first (`GET /api/machine/file`, 64 KB), in letters of one width; Read
+  the … before reads 256 KB more before it. What the tab holds is put together by `held` in
+  `ui/src/machinefile.ts` (with cases), at most four million letters, the far end let go of.
+- It is followed while open: the browser follows `GET /api/machine/follow` by itself (an
+  address made with `shown`), which says the file's size at once and as the system tells the
+  daemon it changed, and the tab reads from where it had read to (`from`), one reading at a
+  time; a size smaller than what it read means it was begun again, and its last part is read
+  again. Nothing is looked at on a timer. The tab is kept at the end while it is read there, and
+  stays where it was scrolled back to until **Jump to end**.
+- Finding is its own, not the code editor's: a box in its head (Ctrl+F in the tab), Enter and
+  Shift+Enter or the arrows for the match after and before, round from one end to the other,
+  how many and which is shown said beside it; matches are marked in greys of the theme, at most
+  `MOST_MARKED` near the one shown.
+- A path the daemon refuses shows the daemon's sentence (in no folder: where to add it); a file
+  that is no text says so, and nothing of it is shown.
+
 ## Pages, code blocks and path links
 
 - A page shown whole (`WholePage` in `ui/src/views/file.tsx`) is in a frame that allows

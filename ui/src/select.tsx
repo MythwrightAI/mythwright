@@ -6,9 +6,6 @@
 // more may be made, typing something that is not there offers to make it.
 // Where their order matters, an option is dragged by its grip, or moved
 // with Alt and an arrow, and what is chosen follows the order they are in.
-// Where a tag stands for something that can be gone to (a relation's
-// record), its name is pressed, or Enter or Space given to it, to open what
-// it offers (`opens`): pressing it does not open the options.
 //
 // The options lie over what is under the field and do not push it down:
 // a button further down must not move from under the pointer as the
@@ -39,21 +36,13 @@ export interface SelectProps {
   focused?: boolean;
   /** What the field says while nothing is chosen, where that is not how to choose (what applies when nothing is: `cardfields.ts`). */
   placeholder?: string;
-  /** What pressing a chosen one's name opens, given what was pressed, where it opens anything: a relation's Go to card. */
-  opens?: (item: Item) => ((from: HTMLElement) => void) | null;
   onChange: (chosen: Item[]) => void;
 }
 
-function Tag({ item, onRemove, onOpen }: { item: Item; onRemove?: () => void; onOpen?: ((from: HTMLElement) => void) | null }) {
+function Tag({ item, onRemove }: { item: Item; onRemove?: () => void }) {
   return (
     <span class={`tag tag-${colour(item)}`}>
-      {onOpen ? (
-        <button type="button" class="tag-open truncate" aria-haspopup="menu" onClick={(event) => onOpen(event.currentTarget)}>
-          {String(item)}
-        </button>
-      ) : (
-        <span class="truncate">{String(item)}</span>
-      )}
+      <span class="truncate">{String(item)}</span>
       {onRemove && (
         // Not to take the caret out of the field, which would close what is under it.
         <button type="button" class="tag-x" aria-label={`Remove ${item}`} onMouseDown={(event) => event.preventDefault()} onClick={onRemove}>
@@ -167,10 +156,9 @@ export function Select(props: SelectProps) {
     <div
       class={classes('select', open && 'open')}
       ref={root}
-      onFocusIn={(event) => {
+      onFocusIn={() => {
         settled.current = false;
-        // A tag's name given the keyboard is for what it opens, not for choosing: the options are put away.
-        setOpen(!(event.target instanceof HTMLElement && event.target.classList.contains('tag-open')));
+        setOpen(true);
       }}
       onFocusOut={(event) => {
         if (!root.current?.contains(event.relatedTarget as Node | null)) {
@@ -187,7 +175,7 @@ export function Select(props: SelectProps) {
     >
       <div class="select-field" onMouseDown={(event) => event.target === event.currentTarget && (event.preventDefault(), input.current?.focus())}>
         {value(picked).map((item) => (
-          <Tag key={String(item)} item={item} onRemove={props.many || props.clears ? () => change(toggle(picked, item)) : undefined} onOpen={props.opens?.(item)} />
+          <Tag key={String(item)} item={item} onRemove={props.many || props.clears ? () => change(toggle(picked, item)) : undefined} />
         ))}
         <input
           ref={input}

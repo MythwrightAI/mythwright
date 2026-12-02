@@ -143,10 +143,11 @@ try {
   expect(`the address of the table at the view copied, got ${copied}`, copied.startsWith(url) && copied.includes('/shop/runs') && copied.toLowerCase().includes('recent'));
   await tab(page, 'Recent').click({ button: 'right' });
   await choose(page, 'Settings');
-  const laying = toolsOf(page).locator('.layout-panel');
+  const laying = toolsOf(page).locator('.table-details');
   await laying.waitFor();
-  expect('the Tools panel open at Layout', (await toolsOf(page).getByRole('tab', { name: 'Layout', exact: true }).getAttribute('aria-selected')) === 'true');
-  expect('the layout of the view the menu was opened on', (await laying.getByLabel('What this view is called', { exact: true }).inputValue()) === 'Recent');
+  expect('the Tools panel open at its list, Details', (await toolsOf(page).locator('.tools-title').textContent()) === 'Details');
+  expect('the settings of the view the menu was opened on', (await laying.getByLabel('What this view is called', { exact: true }).inputValue()) === 'Recent');
+  expect('the keyboard in the panel, on the view\'s name', await laying.getByLabel('What this view is called', { exact: true }).evaluate((one) => one === document.activeElement));
   await closeTools(page);
 
   // ── The keyboard: Shift and F10 ────────────────────────────────────────

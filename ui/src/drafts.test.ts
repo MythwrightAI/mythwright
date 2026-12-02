@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { asDrafted, draftOf, goesTo, isPrivate, sameAs, whoSees } from './drafts.ts';
+import { asDrafted, draftOf, goesTo, isPrivate, keptByName, sameAs, whoSees } from './drafts.ts';
 import { changed } from './table.ts';
 import type { Field, View } from './table.ts';
 
@@ -20,6 +20,15 @@ test('the views are drawn as the reader changed them, each draft in place of its
   assert.deepEqual(asDrafted([board, mine], undefined), [board, mine]);
   assert.equal(draftOf([draft], 'board'), draft);
   assert.equal(draftOf([draft], 'Mine'), undefined);
+});
+
+test('a view is read by its name where the table keeps it or the reader keeps a draft of it, judged by one table', () => {
+  // A table that keeps no view: its own look is read by no name until the reader's first change to it is saved.
+  assert.equal(keptByName([], undefined, 'ledger'), false);
+  assert.equal(keptByName([], [{ name: 'ledger', kind: 'table', by: null, sorts: [{ field: 'sum', down: true }] }], 'ledger'), true);
+  assert.equal(keptByName([board, mine], undefined, 'board'), true);
+  assert.equal(keptByName([board, mine], [], 'Mine'), true);
+  assert.equal(keptByName([board, mine], [{ ...board }], 'Table 2'), false);
 });
 
 test('a change to a view everybody sees is the reader’s draft; a new view, a rename and a change to one’s own are saved', () => {

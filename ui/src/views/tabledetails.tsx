@@ -1,34 +1,38 @@
-// The Details tab of the Tools panel beside a table, a library or a board
-// (`tabletools.tsx`): what else is done with the page, which its head's
-// gear held before the panel had a tab for it. The gear is gone from those
-// pages; the panel is the one place for it, opened by the button at the
-// end of the head and by the command that opens it at Details.
+// The list of the Tools panel beside a table, a library or a board
+// (`tabletools.tsx`): one list, Details, as Notion's view settings are. The
+// view's own lines come first (its name, layout, what it shows, its filter,
+// sort, group and chart, a link to it: `viewparts.tsx`), then the table
+// itself, which its head's gear held before the panel had a place for it:
+// what the page has of its own (a board's A/B testing), the table's
+// settings (what declares it, its properties, what acts on it by itself,
+// its rows in the Trash: `tableparts.tsx`), what is done to a board, how
+// its records are written out and read in, the tables that sit beside it,
+// pinning it to a channel, what is known of it and its project elsewhere,
+// and when it was last changed.
 //
-// It is drawn as a topic's Details are: a heading at the left of each
-// group and its lines beside it, quiet, each with its word on what it
-// does at its end. In one order: what the page has of its own first (a
-// board's A/B testing, a table's Rename), how its records are written out
-// and read in, the blueprint that declared it, the tables that sit beside
-// it, what is done to a board, pinning it to a channel, what is known of
-// it and its project elsewhere, and when it was last changed.
-//
-// A line is a line of a menu (`Offered`, `Said`), so that a page hands
-// the same lines here that it would hand a gear: a switch is a switch, a
-// line that opens more opens it as a menu under it, and one that cannot
-// be pressed says why to whoever points at it.
+// Each group has its heading over its lines, quiet, each with its word on
+// what it does or how it is at its end. A line is a line of a menu
+// (`Offered`, `Said`), so that a page hands the same lines here that it
+// would hand a gear: a switch is a switch, a line that opens more opens it
+// as a menu under it, and one that cannot be pressed says why to whoever
+// points at it. A line that `opens` a part of the panel opens it in the
+// list's place, with the way back at the panel's head.
 
 import type { ComponentChildren } from 'preact';
 import { useRef, useState } from 'preact/hooks';
+import { call } from '../api.ts';
 import type { Collection } from '../api.ts';
 import { analysedOf } from '../analytics.ts';
 import { nameOf } from '../behaving.ts';
-import { offered } from '../byhand.ts';
+import { BY_KEEPER, BY_PEOPLE, byHand, offered, switched, WRITTEN_BY, writtenChoices } from '../byhand.ts';
+import { mayShape } from '../added.ts';
 import { toCsv } from '../csv.ts';
 import { saidOf } from '../edited.ts';
 import { besideLines } from '../gear.ts';
 import { mayChoose } from '../icons.ts';
-import { me, narrowTo, openTab, projectName, toast } from '../store.ts';
+import { attempt, collections, me, narrowTo, openTab, projectName, toast } from '../store.ts';
 import type { Tab } from '../tab.ts';
+import { columns as columnsOf } from '../table.ts';
 import type { Row } from '../table.ts';
 import { CsvImport } from './csvdialog.tsx';
 import { glyph, useEdited } from './pagehead.tsx';
@@ -42,10 +46,13 @@ import { signs } from './signs.tsx';
 import type { Sat } from '../sits.ts';
 import { useBeside } from './sits.tsx';
 
-/** A group of the Details: its heading, and the lines beside it. */
+/** A line of the Details that opens a part of the panel in the list's place (`tabletools.ts`), by its path. */
+export type ToolLine = Offered & { opens?: string };
+
+/** A group of the Details: its heading, and the lines under it. */
 export interface Detail {
   heading: string;
-  lines: Lines;
+  lines: (ToolLine | Said)[];
 }
 
 /** What is not seen of a table's last change, for whoever asks. */
@@ -57,6 +64,30 @@ export function blueprintLine(table: Collection): Offered | null {
   if (!table.owner || declared === 'gone') return null;
   const owner = table.owner;
   return { label: 'Its blueprint', mark: glyph('◈'), hint: declared ? nameOf(declared.blueprint) : undefined, act: () => openTab({ kind: 'instance', id: owner }) };
+}
+
+/**
+ * The line of a table's settings that says who writes its rows, People or What keeps it (`byhand.ts`), for a table of
+ * plain records; offered to whoever may change its columns, as the daemon asks (`studio::byhand`), and said to the rest.
+ * Chosen, the table is drawn as it then is at once: the event that says so tells every other page.
+ */
+export function writtenLine(tab: Tab, table: Collection): ToolLine | null {
+  if (tab.kind !== 'table' || table.name === 'board' || table.store === 'documents' || table.store === 'mockups') return null;
+  const write = async (by_hand: boolean) => {
+    const at = `/collections/${encodeURIComponent(table.project)}/${encodeURIComponent(table.name)}/by-hand`;
+    if ((await attempt(() => call('PUT', at, { by_hand }))) === undefined) return;
+    const kept = collections.value[table.project];
+    if (kept) collections.value = { ...collections.value, [table.project]: kept.map((one) => (one.name === table.name ? switched(one, by_hand) : one)) };
+  };
+  const may = mayShape(me.value?.principal.scopes ?? [], table);
+  return {
+    label: WRITTEN_BY,
+    mark: signs.person(),
+    hint: byHand(table) ? BY_PEOPLE : BY_KEEPER,
+    closed: may ? undefined : 'Saying who writes its rows takes changing its columns.',
+    sub: writtenChoices(table).map((one) => ({ label: one.label, chosen: one.chosen, closed: one.closed, act: () => void write(one.by_hand) })),
+    act: () => {},
+  };
 }
 
 /** The tables that sit beside `table`, each by the mark a table has in the side panel, opened in the drawer beside the page; without the heading. */
@@ -75,7 +106,8 @@ function saveAs(name: string, text: string): void {
   setTimeout(() => URL.revokeObjectURL(address), 10_000);
 }
 
-interface Props {
+/** What a page hands its Details: the table, its rows and what the page has of its own. */
+export interface DetailsOf {
   /** The page it is on. */
   tab: Tab;
   table: Collection;
@@ -92,9 +124,25 @@ interface Props {
   lead?: () => Detail[];
   /** What is done to the page's own kind of table, after the tables beside it: a board's cards and columns. */
   doings?: () => Detail[];
+  /** What the table has of its own to be done with it, first among its settings: a table's Rename. */
+  own?: () => Lines;
 }
 
-export function TableDetails({ tab, table, rows, what = 'record', every, lead, doings }: Props) {
+interface Props extends DetailsOf {
+  /** Opens a part of the panel, by its path. */
+  open: (at: string) => void;
+  /** Drawn first: the view's name, and its settings as a group (`viewparts.tsx`). */
+  view: { top: ComponentChildren; group: Detail };
+  /** Lines the panel has of the page's own settings, first among the table's: a board's card types. */
+  settings?: ToolLine[];
+}
+
+/** What the group of a table's own settings is headed by: the board's, a library's, or a table's. */
+export function settingsCalled(tab: Tab): string {
+  return tab.kind === 'board' ? 'Board settings' : tab.kind === 'library' ? 'Library settings' : 'Table settings';
+}
+
+export function TableDetails({ tab, table, rows, what = 'record', every, lead, doings, own, open, view, settings }: Props) {
   const edited = useEdited(table.project, table.name, table.updated, rows);
   const sat = useBeside(table.project, table.name);
   // A table's rows and a board's cards are written out and read in; a library's documents are files.
@@ -118,7 +166,22 @@ export function TableDetails({ tab, table, rows, what = 'record', every, lead, d
       toast(`${picked.name} could not be read.`, true);
     }
   };
-  const groups: Detail[] = [...(lead?.() ?? [])];
+  const groups: Detail[] = [view.group, ...(lead?.() ?? [])];
+  // The table itself: what declares it, its properties, what acts on it by itself, and its rows in the Trash.
+  const blueprint = blueprintLine(table);
+  const changeable = columnsOf(table.fields).length;
+  groups.push({
+    heading: settingsCalled(tab),
+    lines: [
+      ...(settings ?? []),
+      ...(own?.() ?? []),
+      ...[writtenLine(tab, table)].filter((line) => line !== null),
+      blueprint ? { ...blueprint, label: 'Source' } : { said: <span class="faint">Declared by no blueprint that is running</span> },
+      { label: 'Edit properties', mark: signs.pencil(), hint: `${changeable} ${changeable === 1 ? 'property' : 'properties'}`, opens: 'edit', act: () => open('edit') },
+      { label: 'Automations', mark: signs.bolt(), opens: 'automations', act: () => open('automations') },
+      { label: `View archived ${what}s`, mark: signs.archive(), opens: 'archived', act: () => open('archived') },
+    ],
+  });
   if (tabular && (rows || every)) {
     const many = every?.count ?? rows!.length;
     const count = `${many.toLocaleString()} ${many === 1 ? what : `${what}s`}`;
@@ -129,8 +192,6 @@ export function TableDetails({ tab, table, rows, what = 'record', every, lead, d
     if (offered(table).readsIn && mayChoose(me.value?.principal.scopes ?? [], table)) data.push({ label: 'Import or merge a CSV…', mark: signs.up(), act: () => chosen.current?.click() });
     groups.push({ heading: 'Data', lines: data });
   }
-  const blueprint = blueprintLine(table);
-  if (blueprint) groups.push({ heading: 'Blueprint', lines: [blueprint] });
   const beside = besideOffered(table.project, sat);
   if (beside.length > 0) groups.push({ heading: 'Its tables', lines: beside });
   groups.push(...(doings?.() ?? []));
@@ -155,22 +216,21 @@ export function TableDetails({ tab, table, rows, what = 'record', every, lead, d
   const said = edited ? saidOf(edited) : null;
   return (
     <section class="table-tools-part table-details" aria-label="Details">
-      <dl class="topic-details-list table-details-list">
-        {groups.map((group) => (
-          <Group key={group.heading} heading={group.heading}>
-            {group.lines.map((line, at) => (
-              <DetailLine key={at} line={line} heading={group.heading} onSwitched={() => pressed((was) => was + 1)} />
-            ))}
-          </Group>
-        ))}
-        {said && (
-          <Group heading="Last edited">
-            <span class="table-detail-edited" data-at={edited?.at} title={`${said.whole}. ${BLIND}`}>
-              {said.detail}
-            </span>
-          </Group>
-        )}
-      </dl>
+      {view.top}
+      {groups.map((group) => (
+        <Group key={group.heading} heading={group.heading}>
+          {group.lines.map((line, at) => (
+            <DetailLine key={at} line={line} heading={group.heading} open={open} onSwitched={() => pressed((was) => was + 1)} />
+          ))}
+        </Group>
+      ))}
+      {said && (
+        <Group heading="Last edited">
+          <span class="table-detail-edited" data-at={edited?.at} title={`${said.whole}. ${BLIND}`}>
+            {said.detail}
+          </span>
+        </Group>
+      )}
       {tabular && <input ref={chosen} type="file" accept=".csv,text/csv" hidden aria-label="A CSV file to import" onChange={(event) => void read(event)} />}
       {file && (
         <CsvImport
@@ -190,19 +250,22 @@ export function TableDetails({ tab, table, rows, what = 'record', every, lead, d
   );
 }
 
-function Group({ heading, children }: { heading: string; children: ComponentChildren }) {
+/** A group of the list: its heading over its lines. */
+export function Group({ heading, children }: { heading: string; children: ComponentChildren }) {
   return (
-    <>
-      <dt>{heading}</dt>
-      <dd class="table-details-lines" data-heading={heading}>
+    <div class="tools-group" role="group" aria-label={heading} data-heading={heading}>
+      <div class="tools-heading" aria-hidden="true">
+        {heading}
+      </div>
+      <div class="table-details-lines" data-heading={heading}>
         {children}
-      </dd>
-    </>
+      </div>
+    </div>
   );
 }
 
-/** One line: pressed, a switch, or only said. */
-function DetailLine({ line, heading, onSwitched }: { line: Offered | Said; heading: string; onSwitched: () => void }) {
+/** One line: pressed, a switch, a part of the panel opened, or only said. */
+export function DetailLine({ line, heading, open, onSwitched }: { line: ToolLine | Said; heading: string; open?: (at: string) => void; onSwitched?: () => void }) {
   const button = useRef<HTMLButtonElement>(null);
   if ('said' in line) return <span class="table-detail-said">{line.said}</span>;
   const mark = line.mark ? (
@@ -227,15 +290,19 @@ function DetailLine({ line, heading, onSwitched }: { line: Offered | Said; headi
           disabled={line.closed !== undefined}
           onChange={() => {
             line.act();
-            onSwitched();
+            onSwitched?.();
           }}
         />
       </label>
     );
   }
-  // A line that opens more opens it under itself, as a menu, as it opened beside it in a gear's.
+  // A line that opens more opens it under itself, as a menu, as it opened beside it in a gear's; one that opens a part
+  // of the panel opens it in the list's place.
   const sub = line.sub;
-  const press = sub
+  const opens = line.opens;
+  const press = opens !== undefined && open
+    ? () => open(opens)
+    : sub
     ? () => {
         const from = button.current;
         if (!from) return;
@@ -251,6 +318,7 @@ function DetailLine({ line, heading, onSwitched }: { line: Offered | Said; headi
       class={line.look === 'grave' ? 'ghost table-detail grave' : 'ghost table-detail'}
       aria-haspopup={sub ? 'menu' : undefined}
       aria-disabled={line.closed ? true : undefined}
+      data-line={opens}
       title={line.closed}
       onClick={line.closed ? undefined : press}
     >
@@ -258,6 +326,7 @@ function DetailLine({ line, heading, onSwitched }: { line: Offered | Said; headi
       <span class="truncate">{line.label}</span>
       {line.hint && <span class="hint">{line.hint}</span>}
       {sub && <span class="table-detail-more" aria-hidden="true">{signs.chevron()}</span>}
+      {opens !== undefined && <span class="table-detail-more" aria-hidden="true">{signs.on()}</span>}
     </button>
   );
 }

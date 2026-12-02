@@ -18,7 +18,7 @@ import { drafted, shareView } from '../draftsapi.ts';
 import type { Collection } from '../api.ts';
 import { InTurn } from '../inturn.ts';
 import { attempt, me, tablesChangedHere } from '../store.ts';
-import { asDrafted, draftOf, isPrivate } from '../drafts.ts';
+import { asDrafted, draftOf, isPrivate, keptByName } from '../drafts.ts';
 import { mayChoose } from '../icons.ts';
 import { DraftBar, sendChange } from './drafted.tsx';
 import { tabMenu, useRenaming } from './tabmenu.tsx';
@@ -50,6 +50,7 @@ import { answering, answerOf } from '../study.ts';
 import { StudyLayout } from './study.tsx';
 import { FindBox, useViewsKept } from './viewfind.tsx';
 import { TuneRow } from './viewtune.tsx';
+import type { TuneProps } from './viewtune.tsx';
 import { thingSaid, whoSaid } from '../stamps.ts';
 import { daySaid } from '../filtering.ts';
 import { calledIn } from './layouts.tsx';
@@ -94,6 +95,11 @@ export interface Views {
   of: { project: string; name: string };
   /** The fields the view leaves out, by name. */
   hides: string[];
+  /**
+   * Whether the daemon keeps the view looked at (`keptByName`), judged by the table as the view was last saved here, as
+   * what it is sorted and filtered by is: its rows are read by its name.
+   */
+  kept: boolean;
   /** The words typed in the view's search, the reader's and the view's alone (`viewtools.ts`), and what changes them. */
   find: string;
   seek: (typed: string) => void;
@@ -210,6 +216,7 @@ export function useViews(project: string, given: Collection | undefined, name: s
     setFilter: (filter) => save((view) => ({ name: view.name, kind: view.kind, only: null, filter: filter.length > 0 ? filter : null })),
     setSorts: (sorts) => save((view) => ({ name: view.name, kind: view.kind, sort: null, sorts: sorts.length > 0 ? sorts : null })),
     hides,
+    kept: keptByName(now.views, now.drafts, view.name),
     stamps: stampsShown(view, now.fields),
     lines,
     wrap,
@@ -242,6 +249,8 @@ export function useViews(project: string, given: Collection | undefined, name: s
       groups: groupable(now.fields, now.name, layout === 'board' ? goes(layout, now.fields, view, all).by : null, goes(layout, now.fields, view, all).group),
       group: goes(layout, now.fields, view, all).group,
       onGroup: (name) => save((view) => ({ name: view.name, kind: view.kind, group: name })),
+      pages: view.pages ?? null,
+      onPages: (pages) => save((view) => ({ name: view.name, kind: view.kind, pages })),
       answers: answering(now.fields, titleField(now.fields)?.name ?? null),
       answer: answerOf(now.fields, view.by),
       onAnswer: (name) => save((view) => ({ name: view.name, kind: view.kind, by: name })),
@@ -262,6 +271,22 @@ function sayIn(fields: Field[]): (field: string, thing: string) => string {
   };
 }
 
+/** What a view's Filter and Sort are drawn with: the dropdowns under its tabs, and the lines of its Tools panel. */
+export function tuneOf(views: Views, rows: Row[] | null, counted: { count: number; of: number } | null, what: string): TuneProps {
+  return {
+    at: views.at,
+    fields: views.heads.fields,
+    rows: rows ?? [],
+    filter: views.filter,
+    sorts: views.sorts,
+    onFilter: views.setFilter,
+    onSorts: views.setSorts,
+    say: sayIn(views.heads.fields),
+    what,
+    single: views.layout === 'table' && (counted?.of ?? 0) >= SORTED_ONE ? `A table of ${SORTED_ONE.toLocaleString()} rows or more is sorted by one column at a time` : undefined,
+  };
+}
+
 /** Why a table is sorted by one column at a time: past so many rows the daemon sorts a window by one (`windowed::window::SMALL`). */
 const SORTED_ONE = 10_000;
 
@@ -273,7 +298,7 @@ const SORTED_ONE = 10_000;
  * drawer (`aside`), which has no gear, also the button for the tables that sit beside this one; a page that is a tab
  * says those in its gear.
  */
-export function ViewsHead({ views, rows, counted, what = 'record', aside, onPanel, search, onTool }: { views: Views; rows?: Row[] | null; counted?: { count: number; of: number } | null; what?: string; aside?: boolean; onPanel?: () => void; search?: ComponentChildren; onTool?: (tab: 'layout') => void }) {
+export function ViewsHead({ views, rows, counted, what = 'record', aside, onPanel, search, onTool }: { views: Views; rows?: Row[] | null; counted?: { count: number; of: number } | null; what?: string; aside?: boolean; onPanel?: () => void; search?: ComponentChildren; onTool?: (at: string) => void }) {
   const [open, setOpen] = useState(false);
   // A view's tab opens its menu (`tabmenu.tsx`), whose Settings is the layout panel.
   const renamed = useRenaming();
@@ -285,8 +310,8 @@ export function ViewsHead({ views, rows, counted, what = 'record', aside, onPane
     rename: views.menu.onRename,
     duplicate: views.duplicate,
     share: views.share,
-    // Where the page has a Tools panel the layout is its Layout tab, as a board's tab menu has it.
-    settings: () => (onTool ? onTool('layout') : setOpen(true)),
+    // Where the page has a Tools panel its settings are the panel's list, as a board's tab menu has it.
+    settings: () => (onTool ? onTool('') : setOpen(true)),
     remove: views.menu.onRemove,
   }, renamed);
   const box = useRef<HTMLDivElement>(null);
@@ -303,18 +328,7 @@ export function ViewsHead({ views, rows, counted, what = 'record', aside, onPane
       window.removeEventListener('keydown', away);
     };
   }, [open]);
-  const tune = {
-    at: views.at,
-    fields: views.heads.fields,
-    rows: rows ?? [],
-    filter: views.filter,
-    sorts: views.sorts,
-    onFilter: views.setFilter,
-    onSorts: views.setSorts,
-    say: sayIn(views.heads.fields),
-    what,
-    single: views.layout === 'table' && (counted?.of ?? 0) >= SORTED_ONE ? `A table of ${SORTED_ONE.toLocaleString()} rows or more is sorted by one column at a time` : undefined,
-  };
+  const tune = tuneOf(views, rows ?? null, counted ?? null, what);
   return (
     <>
       {aside && <Beside project={views.of.project} name={views.of.name} />}
@@ -396,7 +410,7 @@ export function Laid({ views, own, adding, onChange, onAdd, byHand, reads, ...al
   // A table draws what every row has that the view shows among its columns.
   if (layout === 'table') shown.fields = [...shown.fields, ...views.stamps];
   if (layout === 'table') {
-    return <TableLayout {...shown} of={views.of} heads={{ ...views.heads, rows: all.rows, named: all.named }} lines={views.lines} wrap={views.wrap} adding={adding ?? false} onChange={onChange ?? unchanged} onAdd={onAdd ?? unchanged} byHand={byHand} reads={reads} />;
+    return <TableLayout {...shown} of={views.of} heads={{ ...views.heads, rows: all.rows, named: all.named }} lines={views.lines} wrap={views.wrap} adding={adding ?? false} onChange={onChange ?? unchanged} onAdd={onAdd ?? unchanged} byHand={byHand} reads={reads} sought={views.find} />;
   }
   // A list and a gallery say a record's fields side by side in the order the view's columns stand in.
   shown.fields = banded(shown.fields, all.groups, views.view.columns).flatMap((band) => band.fields);

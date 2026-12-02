@@ -376,25 +376,27 @@ try {
   await page.waitForFunction(() => /^Last edited by Ada/.test(document.querySelector('.view-head .head-edited')?.getAttribute('title') ?? ''));
   expect('no gear in the head of a table', (await gear.count()) === 0);
 
-  // ---- a table's Details: what its gear held, in groups, a heading at the left of each and its lines beside it
+  // ---- a table's Details: the view's settings and what its gear held, in groups, a heading over each one's lines
   const boxes = () => page.locator('.view-head').first().evaluate((head) => [...head.querySelectorAll('*')].map((one) => { const at = one.getBoundingClientRect(); return [at.left, at.top, at.width, at.height].map((figure) => Math.round(figure * 10) / 10).join(','); }).join(' '));
   const table = page.locator('table.grid');
   const tableAt = async () => JSON.stringify(await table.boundingBox());
   await openDetails(page);
   // Who edited it last is read for the Details as for the head, and said once it is.
-  await page.waitForFunction(() => /^Ada · /.test(document.querySelector('.table-details dd[data-heading="Last edited"]')?.textContent?.trim() ?? ''));
+  await page.waitForFunction(() => /^Ada · /.test(document.querySelector('.table-details .tools-group[data-heading="Last edited"] .table-details-lines')?.textContent?.trim() ?? ''));
   const grouped = (await detailGroups(page)).map((group) => `${group.heading}: ${group.lines.join(' | ')}`);
   expect(
-    `a table's Details to hold what it is called for people (\`views/outline.tsx\`), the table as a file and one read in, its blueprint, its Analytics, what its project runs and measures, and when it was changed, and no Copy link, which is the head's; got ${grouped.join(' || ')}`,
+    `a table's Details to hold its view's settings, what it is called for people (\`views/outline.tsx\`) and its blueprint among its own, the table as a file and one read in, its Analytics, what its project runs and measures, and when it was changed, and no Copy link but the view's, the page's being the head's; got ${grouped.join(' || ')}`,
     grouped.length === 5 &&
-      grouped.slice(0, 4).join(' || ') === 'Table: Rename… || Data: Export as CSV 3 tickets | Import or merge a CSV… || Blueprint: Its blueprint tables || Activity: Analytics who looked, who did what | Activity of Shop | Measurements of Shop' &&
+      /^View settings: Layout Table \| Property visibility \d+ of \d+ shown \| Filter None \| Sort None( \| Group \S+)? \| Load limit None \| Chart \| Copy link to view$/.test(grouped[0]) &&
+      /^Table settings: Rename… \| Rows written by People \| Source tables \| Edit properties \d+ properties \| Automations \| View archived tickets$/.test(grouped[1]) &&
+      grouped.slice(2, 4).join(' || ') === 'Data: Export as CSV 3 tickets | Import or merge a CSV… || Activity: Analytics who looked, who did what | Activity of Shop | Measurements of Shop' &&
       /^Last edited: Ada · /.test(grouped[4]),
   );
   // Nothing moves as a line is pressed and what it opened is put away: the panel stays, with the table beside it.
   const [headBefore, tableBefore] = [await boxes(), await tableAt()];
   await page.screenshot({ path: `${out}/head-08-details-of-a-table.png` });
-  // Its blueprint opens what declared the table: the page of what runs the blueprint.
-  await detailLine(page, /^Its blueprint/);
+  // Its source opens what declared the table: the page of what runs the blueprint.
+  await detailLine(page, /^Source/);
   await page.locator('.blueprint-page[data-blueprint^="tables"]').waitFor();
   // What a project runs, held to the project as its own page holds it.
   await open('/table/shop/tickets', 'Shop tickets');
@@ -911,8 +913,9 @@ try {
   await onPhone('/table/shop/tickets', 'Shop tickets', 'a table once it is read');
   const theirDetails = await openDetails(small, 'tap');
   const [detailsAt, room] = [await theirDetails.boundingBox(), small.viewportSize()];
-  expect(`the Details to be on a phone's screen: ${JSON.stringify(detailsAt)}`, detailsAt.x >= 0 && detailsAt.y >= 0 && detailsAt.x + detailsAt.width <= room.width && detailsAt.y + detailsAt.height <= room.height);
-  await theirDetails.locator('dd[data-heading="Last edited"]').waitFor();
+  // As wide as the screen and no wider; as long as they are, scrolled in the panel.
+  expect(`the Details to be on a phone's screen: ${JSON.stringify(detailsAt)}`, detailsAt.x >= 0 && detailsAt.y >= 0 && detailsAt.x + detailsAt.width <= room.width);
+  await theirDetails.locator('.tools-group[data-heading="Last edited"]').waitFor();
   await small.screenshot({ path: `${out}/head-11-phone.png` });
   await toolsOf(small).getByRole('button', { name: 'Back to the table' }).tap();
   await toolsOf(small).waitFor({ state: 'detached' });

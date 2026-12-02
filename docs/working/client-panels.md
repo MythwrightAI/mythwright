@@ -637,41 +637,43 @@ checks in `client-checks.md`.
   in the drawer, nor on non-things (a channel, Activity, Measurements, Members, Settings);
   something running has none yet.
 - **The gear is the one thing to press for what else is done with a page**, and on a table, a
-  library and a board **the Details tab of the Tools panel beside it is** (card mythwright-711):
+  library and a board **the list of the Tools panel beside it is**, Details (cards mythwright-711, 724):
   those pages have no gear. A new action on a page is a gear line, or a line of those Details,
   before it is a button.
 - **A table's, a library's and a board's Details** (`TableDetails` in `views/tabledetails.tsx`,
-  the last tab of `TableTools`, *The Tools panel beside a table* in client-tables.md) are drawn as a
-  topic's Details are: a heading at the left of each group (`topic-details-list`, `dt`) and its
-  lines beside it, each a `RowMenu` line drawn quiet (`DetailLine`: its mark, its name, its `hint` at
-  its end; a `note` under it; `on` a switch with `closed` as its title; `sub` a menu opened under
-  it). In one order: what the page has of its own (a board's A/B testing from `startDetails` in
-  `views/starts.tsx`, under its own name with Off or On by its switch; a table's Rename… under
-  Table), Data (Export as CSV with its count, Import or merge a CSV… for whoever may), Blueprint
-  (Its blueprint, its name as the hint), Its tables (each with its side panel mark and its row count,
-  opened in the drawer; live, so a count comes as its rows are read), the board's tools (Board: add
-  a card, add a column, arrange the columns with its note), Pin (to a channel, `pinLines`), Activity
-  (a table's or a library's Analytics, the project's Activity and Measurements) and Last edited (who
-  and when, `saidOf(..).detail`, what it leaves out as its title). No Copy link (the head's link
-  button) and no Settings (the panel's first tab). In a panel narrower than 320px a heading stands
-  over its lines (a container query); a line is never cut short, its word going under it at the
-  right. The palette's *Details of this page, in its Tools panel* (`tools.details`) opens the panel
-  at Details on the page in front.
+  the list of `TableTools`, *The Tools panel beside a table* in client-tables.md) are one column, as
+  Notion's view settings are: each group's heading over its lines (`.tools-group`, `data-heading`),
+  each a `RowMenu` line drawn quiet (`DetailLine`: its mark, its name, its `hint` at its end; `on` a
+  switch with `closed` as its title; `sub` a menu opened under it; `opens` a part of the panel in
+  the list's place, with a chevron). In one order: the view's name in place and View settings
+  (client-tables.md); what the page has of its own (a board's A/B testing from `startDetails` in
+  `views/starts.tsx`, under its own name with Off or On by its switch); the table's settings (Board
+  settings, Library settings, Table settings: a board's Card types, a table's Rename…, Source (the
+  blueprint that declares it, its name as the hint), Edit properties, Automations, View archived
+  rows); Data (Export as CSV with its count, Import or merge a CSV… for whoever may); Its tables
+  (each with its side panel mark and its row count, opened in the drawer; live, so a count comes as
+  its rows are read); the board's tools (Board: add a card, add a column, arrange the columns with
+  its note); Pin (to a channel, `pinLines`); Activity (a table's or a library's Analytics, the
+  project's Activity and Measurements); and Last edited (who and when, `saidOf(..).detail`, what it
+  leaves out as its title). No Copy link but the view's (the page's is the head's link button). A
+  line is never cut short, its word going under it at the right. The palette's *Details of this
+  page, in its Tools panel* (`tools.details`) opens the panel at its list on the page in front, with
+  the keyboard on the view's name.
 - A gallery of mockups has no Tools panel, and keeps its gear (`GearActs` in `views/tablehead.tsx`):
   its blueprint, and the tables beside it under a non-pressable heading (Its tables), from the same
   `blueprintLine` and `besideOffered`.
 - Which lines exist and their words are plain functions with cases (`besideLines`, `boardLines` in
   `ui/src/gear.ts`): a line's explanation is its `hint` where it fits, else a `note` under it.
-- A board's Settings (its card types, then the view's layout under a heading; `settings` of
-  `LayoutPanel`) are the first tab of its Tools panel, and nothing hangs under a head any more.
+- A board's card types (`settings` of `LayoutPanel`) are the first line of its Board settings, Card
+  types, which opens them in the list's place; nothing hangs under a head any more.
 - **Something that captures a key stops listening in the commit that removes it**
   (`useLayoutEffect`), or a key pressed in that moment goes nowhere.
 - A table's page has no Layout button beside its view tabs: its layout is the Tools panel's Layout
-  tab; a table in the drawer (no panel) keeps both its buttons, Beside and Layout (`aside` of
+  line; a table in the drawer (no panel) keeps both its buttons, Beside and Layout (`aside` of
   `ViewsHead`). A check goes through the gear with
   `ui/scripts/gear.mjs` (`gearLine`), and through a table's, a library's or a board's Details with
-  the same file (`openDetails`, `detailLine`, `detailGroups`, `detailTables`, `openSettings`,
-  `closeTools`); a gear opened before rows were read says `being read` until reopened, and the
+  the same file (`openDetails`, `openPart`, `openLayout`, `openProperties`, `openGroup`,
+  `openTypes`, `detailLine`, `detailGroups`, `detailTables`, `closeTools`); a gear opened before rows were read says `being read` until reopened, and the
   Details say the count once it is read.
 - Share is on a library and on a document of one that keeps the mark (`views/shared.tsx`): the
   library as pages, written out by the shipped blueprint applied from there; a document's `public`
@@ -712,7 +714,8 @@ checks in `client-checks.md`.
 - Before the gear or Share opens, anything else open over the page is told as an outside press would
   tell it (`opensMenu` in `pagehead.tsx`). The head's own drawings are from `views/signs.tsx`.
   `head.mjs` checks it all, with `boarddetails.mjs` and `headaddress.mjs`; `tabletools.mjs` the
-  Details of each kind of page and the panel from the top, `detailswitch.mjs` a switch in them.
+  Details of each kind of page and the panel from the top, `toolslist.mjs` the list by keys and its
+  parts, `detailswitch.mjs` a switch in them.
 
 ## A page's top row
 
