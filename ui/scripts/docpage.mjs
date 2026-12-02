@@ -1,7 +1,7 @@
 // A library's document as a page with a topic's interface (`views/docpage.tsx`): its top row (where it is at the
 // left, how saving stands by its name; words then icons at the right, the gear last; no Write, Page or Save); the
 // gear opening the drawer at Details, Comments and History; what is typed saved by itself a second after typing
-// stops, and as the page is left for another; its source an explicit choice (Source at the top row), written in and
+// stops, and as the page is left for another, but nothing where its file was never read; its source an explicit choice (Source at the top row), written in and
 // saved the same way, and pressed again to go back; Preview as published from Details; a comment said in the
 // drawer's Comments; and all of it at a phone's width, nothing past the screen's edge.
 //
@@ -227,6 +227,25 @@ try {
   await page.screenshot({ path: `${out}/docpage-7-phone-drawer.png` });
 
   expect(`no errors on the page, got ${problems.join('; ')}`, problems.length === 0);
+  // ── Left before its file was read, its file is as it was ──
+  const unread = await context.newPage();
+  const kept = () => readFile(join(docs, 'guides', 'install.md'), 'utf8');
+  const before = await kept();
+  const wrote = [];
+  unread.on('request', (request) => request.method() === 'PUT' && request.url().includes('/projects/shop/file') && wrote.push(request.postData()));
+  let asked = 0;
+  await unread.goto(`${url}/shop/docs/welcome.md`);
+  await unread.locator('.tab', { hasText: 'welcome.md' }).first().waitFor();
+  await unread.route(/\/api\/projects\/shop\/file\?/, () => void (asked += 1));
+  await unread.goto(`${url}/shop/docs/guides/install.md`);
+  for (let nth = 0; nth < 200 && asked === 0; nth += 1) await unread.evaluate(() => new Promise((done) => requestAnimationFrame(done)));
+  await unread.locator('.tab', { hasText: 'install.md' }).first().waitFor();
+  await unread.locator('.tab', { hasText: 'welcome.md' }).first().click();
+  await unread.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await unread.goto('about:blank');
+  if (asked === 0) throw new Error('expected its file to be asked for and not answered');
+  if (wrote.length > 0 || (await kept()) !== before) throw new Error(`expected nothing written to a file that was never read, got ${JSON.stringify(wrote)}`);
+
   await browser.close();
   console.log('docpage: a document with a topic\'s top row and drawer, written in place and saved by itself, on a wide screen and a phone\'s');
 } catch (err) {
