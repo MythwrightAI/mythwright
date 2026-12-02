@@ -244,6 +244,8 @@ try {
   await pressed(page, 'Title').click();
   await menu(page).getByRole('menuitemcheckbox', { name: 'Sort ascending' }).click();
   await menu(page).waitFor({ state: 'detached' });
+  // The view's sort is kept with the view as the reader's draft: its head says so once that is written.
+  await page.waitForFunction(() => [...document.querySelectorAll('table.grid thead th')].some((th) => th.textContent.includes('Title') && th.getAttribute('aria-sort') === 'ascending'), null, { timeout: 5000 }).catch(() => undefined);
   expect('the menu of a column\'s head to sort by it', (await head(page, 'Title').getAttribute('aria-sort')) === 'ascending');
   // The daemon sorts a table's rows and the window it answers comes a moment after the head says so.
   await page

@@ -304,7 +304,7 @@ try {
 
   // ---- inserted on either side of a column, from its menu
   await open(page, 'Points');
-  expect(`the lines of a declared number's menu, got ${(await said(page)).join(' | ')}`, (await said(page)).join(' | ') === 'Sort ascending | Sort descending | Calculate | Freeze up to here | Hide | Move left | Move right | Insert left | Insert right | Duplicate column | What filling it takes | This column is read by stock, which declares it');
+  expect(`the lines of a declared number's menu, got ${(await said(page)).join(' | ')}`, (await said(page)).join(' | ') === 'Filter | Sort ascending | Sort descending | Calculate | Freeze up to here | Hide | Move left | Move right | Insert left | Insert right | Duplicate column | What filling it takes | This column is read by stock, which declares it');
   await line(page, 'Insert left').click();
   await menu(page).waitFor({ state: 'detached' });
   await form(page).waitFor();
