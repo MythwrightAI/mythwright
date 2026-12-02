@@ -238,18 +238,18 @@ function Line({ line }: { line: HistoryLine }) {
       <span class="history-said">{line.said}</span>
       <span class="history-where">
         {project && (
-          <button type="button" class="ghost link history-project" title={`Open ${project}`} onClick={() => openTab({ kind: 'project', id: line.project })}>
+          <button type="button" class="ghost link history-project history-step" title={`Open ${project}`} onClick={() => openTab({ kind: 'project', id: line.project })}>
             {project}
           </button>
         )}
         {table ? (
-          <button type="button" class="ghost link history-table" title={`Open ${tableSaid(line)}`} onClick={() => openTab(table)}>
+          <button type="button" class="ghost link history-table history-step" title={`Open ${tableSaid(line)}`} onClick={() => openTab(table)}>
             {tableSaid(line)}
           </button>
         ) : (
-          <span class="muted history-table">{tableSaid(line)}</span>
+          <span class="muted history-table history-step">{tableSaid(line)}</span>
         )}
-        <button type="button" class="ghost link history-record" title={`Open ${called}`} onClick={() => openRecord(line)}>
+        <button type="button" class="ghost link history-record history-step" title={`Open ${called}`} onClick={() => openRecord(line)}>
           <code>{line.record}</code> {line.title ?? ''}
         </button>
       </span>
