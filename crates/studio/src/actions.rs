@@ -318,6 +318,13 @@ fn kept(registry: &mut Registry, studio: &Studio) {
             .idempotent(),
         |studio, cx, args| async move {
             let project = project_of(&cx, &args)?;
+            // A board is listed as it was said to be: a move written as the
+            // daemon went and not yet said is said first (`board.settle`,
+            // at once once it has been). Else a stage's look at its column
+            // could take a card up before its late move was said, and the
+            // move would never be said: the card's row and what was last
+            // said of it would agree by then.
+            studio.board.settle(&project).await?;
             let (only, except) = (text(&args, "status"), text(&args, "except"));
             let cards = match args.get("ids").and_then(Value::as_array) {
                 Some(ids) => {
