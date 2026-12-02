@@ -20,6 +20,7 @@
 pub mod counted;
 pub mod events;
 pub mod feed;
+pub mod history;
 pub mod kinds;
 pub mod viewed;
 

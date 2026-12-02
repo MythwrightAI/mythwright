@@ -2,6 +2,7 @@
 
 mod costs;
 mod counts;
+mod everything;
 mod feeds;
 mod kinded;
 mod views;

@@ -225,6 +225,7 @@ page commands/git.md
 page commands/give.md
 page commands/group.md
 page commands/help.md
+page commands/history.md
 page commands/inbox.md
 page commands/instance.md
 page commands/instances.md
@@ -600,6 +601,7 @@ page help/flag.md
 page help/follow.md
 page help/git.md
 page help/group.md
+page help/history.md
 page help/inbox.md
 page help/invite.md
 page help/key.md

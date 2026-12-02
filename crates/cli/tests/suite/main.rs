@@ -33,6 +33,7 @@ mod flagged;
 mod fleets;
 mod followed;
 mod guarded;
+mod histories;
 mod inbox;
 mod kept;
 mod kept_logs;
