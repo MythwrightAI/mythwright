@@ -274,21 +274,6 @@ pub struct Node {
     pub made: Option<people::SignedIn>,
 }
 
-/// Makes the command-line client available to agents under the product's
-/// command name, whatever the binary itself is called.
-fn link_client(bin: &std::path::Path) {
-    let Ok(exe) = std::env::current_exe() else { return };
-    if std::fs::create_dir_all(bin).is_err() {
-        return;
-    }
-    let link = bin.join(brand::CLI);
-    let _ = std::fs::remove_file(&link);
-    #[cfg(unix)]
-    let _ = std::os::unix::fs::symlink(&exe, &link);
-    #[cfg(not(unix))]
-    let _ = std::fs::copy(&exe, link.with_extension("exe"));
-}
-
 impl Node {
     pub async fn start(config: Config) -> Result<Node> {
         // The port is bound before anything slow happens, so "is it up?" has
@@ -440,6 +425,8 @@ impl Node {
             api_url: own_url(addr),
             home: data.join(snapshot::SLOTS),
             bin: data.join("bin"),
+            // Found as hosting began, before anything could replace it.
+            program: hosting::program().map(std::path::Path::to_path_buf),
             default_adapter: config.default_adapter.clone(),
             extensions: data.join(snapshot::EXTENSIONS),
             offered: config.packages_dir.clone(),
@@ -448,7 +435,6 @@ impl Node {
             data: data.clone(),
             user_home: config.user_home.clone(),
         };
-        link_client(&agent_config.bin);
         let agents = Agents::open(journal.clone(), studio.clone(), hosting.clone(), agent_config).await?;
         for (name, argv) in &config.adapters {
             agents.add_adapter(name, Arc::new(agents::adapter::Command { argv: argv.clone() }));

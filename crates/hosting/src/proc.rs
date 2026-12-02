@@ -170,9 +170,13 @@ pub const ENVIRONMENT_ENV: &str = environments::held::ENV_VAR;
 
 /// Where this program is, found once and kept. It is asked for as the
 /// conductor starts, while the file it was started from is certainly still
-/// the one on disk: a program that is rebuilt while it runs is afterwards
-/// reported by some systems under a name that leads nowhere.
-pub(crate) fn program() -> Option<&'static Path> {
+/// the one on disk: a program that is rebuilt or installed again while it
+/// runs is afterwards reported by some systems under a name that leads
+/// nowhere (Linux says `<path> (deleted)`), though the path it was started
+/// from holds a whole program again, the new one. Everything that names
+/// this program to something it starts, or shows it behind a wall, asks
+/// here and never the system again.
+pub fn program() -> Option<&'static Path> {
     static PROGRAM: OnceLock<Option<PathBuf>> = OnceLock::new();
     PROGRAM.get_or_init(|| std::env::current_exe().ok()).as_deref()
 }
