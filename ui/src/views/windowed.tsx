@@ -764,7 +764,7 @@ function OpensNamed({ project, field, value, named: others }: { project: string;
   if (!one || one.gone || one.hidden) return null;
   const of = field.of[0] ?? '';
   return (
-    <button class="grid-open-named" aria-label={`Go to ${one.words}`} title={`Go to ${one.words}, of ${of}`} onClick={() => openNamed(project, of, one.id, others[of]?.rows)}>
+    <button class="grid-open-named" aria-label={`Go to ${one.words}`} title="Open new tab to this page" onClick={() => openNamed(project, of, one.id, others[of]?.rows)}>
       {signs.openOut(13)}
     </button>
   );

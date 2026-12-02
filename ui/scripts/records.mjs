@@ -175,6 +175,7 @@ try {
   // What a cell names is opened from the cell, as a row is from its title: a card on its board.
   const after = line.locator('td').filter({ has: page.getByRole('button', { name: /^After of/ }) });
   await after.hover();
+  expect('the way to it saying what it does', (await after.getByRole('button', { name: 'Go to Basket', exact: true }).getAttribute('title')) === 'Open new tab to this page');
   await after.getByRole('button', { name: 'Go to Basket', exact: true }).click();
   await drawerAtRest(page).getByText('shop-1', { exact: true }).waitFor();
   expect('the card it names to be the one opened', (await drawerAtRest(page).getByLabel('Title', { exact: true }).inputValue()) === 'Basket');
