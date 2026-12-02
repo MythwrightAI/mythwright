@@ -228,13 +228,7 @@ async fn no_such_route(method: axum::http::Method, uri: axum::http::Uri) -> Resp
 }
 
 /// A string field of a JSON body.
-pub(crate) fn text<'a>(body: &'a Value, key: &str) -> Option<&'a str> {
-    body.get(key).and_then(Value::as_str).filter(|text| !text.is_empty())
-}
-
-pub(crate) fn required<'a>(body: &'a Value, key: &str) -> Result<&'a str, Error> {
-    text(body, key).ok_or_else(|| Error::invalid(format!("`{key}` is needed")))
-}
+pub(crate) use kernel::body::{required, text};
 
 /// What a client needs to know before anyone has signed in.
 async fn meta(State(app): State<App>, parts: axum::http::request::Parts) -> ApiResult<Json<Value>> {
@@ -314,17 +308,9 @@ pub(crate) async fn signed_in(
     }
     // The cookie the browser sent as it signed in, if this is another page of the same browser.
     let cookies = headers.get(axum::http::header::COOKIE).and_then(|sent| sent.to_str().ok());
-    let carried = cookies.into_iter().flat_map(|sent| sent.split(';')).find_map(|pair| {
-        let (name, value) = pair.trim().split_once('=')?;
-        (name == app.place.cookie).then_some(value)
-    });
-    let signed = app.studio.identity.for_page(signed, carried).await?;
-    let cookie = format!(
-        "{}={}; Path=/; HttpOnly; SameSite=Strict; Max-Age={}",
-        app.place.cookie,
-        signed.token,
-        30 * 24 * 3600
-    );
+    let signed =
+        app.studio.identity.for_page(signed, kernel::cookie::sent(cookies, &app.place.cookie)).await?;
+    let cookie = kernel::cookie::kept(&app.place.cookie, &signed.token, 30);
     // With its key, what the page says in the address of what its browser
     // fetches by itself (`state::SHOWN`).
     let shows = signed.page.as_deref().map(studio::Identity::shows);
@@ -416,7 +402,7 @@ async fn logout(State(app): State<App>, request: axum::extract::Request) -> ApiR
     } else if let Some(token) = crate::state::token_of(&parts, &app.place.cookie) {
         app.studio.identity.sign_out(&token).await?;
     }
-    let expired = format!("{}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0", app.place.cookie);
+    let expired = kernel::cookie::kept(&app.place.cookie, "", 0);
     Ok((StatusCode::OK, [(SET_COOKIE, expired)], Json(answer)).into_response())
 }
 
