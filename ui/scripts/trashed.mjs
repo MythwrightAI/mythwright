@@ -151,10 +151,11 @@ try {
   await page.locator('.toast', { hasText: 'Opening hours: Moved to Trash, kept 30 days.' }).waitFor();
   await row.waitFor({ state: 'detached' });
 
-  // A file, from the drawer its gear opens (a document's, `views/docpage.tsx`), behind a question that says it goes to the Trash.
+  // A file, from the drawer its gear opens (a library's document, a page as every page is: card 735), behind a question
+  // that says it goes to the Trash.
   await go(page, '/file/shop/docs/overview.md');
-  await page.getByRole('heading', { name: 'overview.md', level: 1 }).waitFor();
-  await page.locator('.doc-top .topic-drawer-open').click();
+  await page.locator('.topic-page[data-file="docs/overview.md"] .topic-post').waitFor();
+  await page.locator('.topic-page[data-file="docs/overview.md"] .topic-drawer-open').click();
   await page.locator('.drawer[data-rest]').getByRole('button', { name: 'Delete this file…', exact: true }).click();
   const asks = page.getByRole('dialog');
   await asks.getByRole('heading', { name: 'Move overview.md to the Trash?' }).waitFor();

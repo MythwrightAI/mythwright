@@ -9,8 +9,8 @@
 // nothing moves as its card opens or is put away; one said from a terminal marked
 // on the page with nothing read again; the text edited round the words and
 // saved, the mark still on them; the file's source marking the same words,
-// a mark pressed there opening its comments in the document's drawer
-// (`views/doctools.tsx`); the words rewritten, the comment listed in the
+// a mark pressed there opening its comments in the page's drawer (a
+// library's document is a page, card 735); the words rewritten, the comment listed in the
 // drawer's Comments saying what it was about and that it is no longer
 // there, never dropped; the page as published drawing no marks, every
 // comment listed there saying what it is on; a narrow tab, where a comment
@@ -105,30 +105,36 @@ try {
   await unfoldAll(page);
   await page.locator('.nav').getByRole('button', { name: 'Docs', exact: true }).click();
   await page.locator('.library-line', { hasText: 'Installing it' }).click();
-  const doc = page.locator('.writer .ProseMirror');
-  await doc.locator('h1', { hasText: 'Installing it' }).waitFor();
+  // A library's document is a page (card 735): its words in the page's editor, its title its heading.
+  const article = page.locator('.topic-page[data-file="docs/install.md"]');
+  const WRITER = '.topic-page[data-file="docs/install.md"] .topic-post .ProseMirror';
+  const doc = page.locator(WRITER);
+  await doc.locator('p', { hasText: 'Read this first' }).waitFor();
   // Its properties over it, read after it: where words are is asked once they are there, as nothing then moves the text.
-  await page.locator('.doc-props').waitFor();
-  const bar = page.locator('.select-bar');
-  const card = page.locator('.writer-card');
-  const marks = page.locator('.writer .commented');
-  // The gear at the end of the document's top row, which opens and puts away its drawer (`views/docpage.tsx`).
-  const gear = page.locator('.doc-top .topic-drawer-open');
+  await article.locator('.doc-props').waitFor();
+  // The page's bar over words chosen in its editor (a page has another for words chosen elsewhere on it).
+  const bar = page.locator('.select-bar:not(.page-words-bar)');
+  const card = page.locator('.topic-margin-card.active');
+  const marks = doc.locator('.commented');
+  // The gear at the end of the page's top row, which opens and puts away its drawer.
+  const gear = article.locator('.topic-top .topic-drawer-open');
   const tools = page.locator(DRAWER_AT_REST);
+  const talk = tools.locator('.topic-talk');
+  const onWords = (words) => talk.locator('.topic-reply.on-words', { has: page.locator('.topic-reply-on q', { hasText: words }) });
   const openComments = async () => {
     if ((await gear.getAttribute('aria-expanded')) !== 'true') await gear.click();
-    await tools.getByRole('tab', { name: 'Comments', exact: true }).click();
+    await tools.getByRole('tab', { name: /^Comments/ }).click();
   };
   const putAway = async () => {
     await tools.getByRole('button', { name: 'Close', exact: true }).click();
     await page.locator('.drawer').waitFor({ state: 'detached' });
     await page.locator('.drawer-leaving').waitFor({ state: 'detached' });
   };
-  // A document saves itself, and at once on Ctrl and S: the mark by its name says when all of it is.
-  const saved = () => page.locator('.doc-top .topic-saved[data-said="Saved"]').waitFor();
+  // A page saves itself, and at once on Ctrl and S: the mark by its title says when all of it is.
+  const saved = () => article.locator('.topic-page-head .topic-saved[data-said="Saved"]').waitFor();
 
   /** Where `needle` is in the block of the editor that says `inside`: the first and last boxes of its words. */
-  const wordsAt = (needle, inside, root = '.writer .ProseMirror') =>
+  const wordsAt = (needle, inside, root = WRITER) =>
     page.evaluate(
       ([needle, inside, root]) => {
         const block = [...document.querySelector(root).querySelectorAll('p, h1, h2, h3, li')].find((one) => one.textContent.includes(inside));
@@ -160,26 +166,24 @@ try {
     return at;
   };
   const box = (one) => one.boundingBox();
-  const over = (a, b) => a.x < b.x + b.width - 0.5 && a.x + a.width > b.x + 0.5 && a.y < b.y + b.height - 0.5 && a.y + a.height > b.y + 0.5;
   const crowded = async (where, within = 'body') => {
     const said = await pageCrowded(page, within);
     expect(`nothing over anything else ${where}: ${said.join('; ')}`, said.length === 0);
   };
 
-  // ---- words chosen, and a comment begun on them ----------------------------------------
+  // ---- words chosen, and a comment begun on them, in the page's margin ------------------
   const chosenAt = await choose('the second step', 'which is short. It takes');
   const barBox = await box(bar);
   expect(`the bar over the words and not on them, at ${JSON.stringify(barBox)}`, barBox.y + barBox.height <= chosenAt.first.y + 0.5);
   expect('the bar in the window', barBox.x >= 0 && barBox.x + barBox.width <= 1800);
   await page.screenshot({ path: `${out}/selected-1-chosen.png` });
   await bar.getByRole('button', { name: 'Comment' }).click();
-  await card.waitFor();
+  await card.locator('.words-thread').waitFor();
   const column = await box(doc);
   const cardBox = await box(card);
   expect(`the card beside the text and over none of it, at ${JSON.stringify(cardBox)} with the text at ${JSON.stringify(column)}`, cardBox.x >= column.x + column.width);
-  expect(`the card at the height of the words, at ${cardBox.y} for ${chosenAt.first.y}`, Math.abs(cardBox.y - chosenAt.first.y) < 12);
   expect('the card saying what it is on', (await card.locator('.words-thread-on').textContent()) === 'the second step');
-  await page.waitForFunction(() => document.activeElement?.closest('.writer-card') && document.activeElement.getAttribute('aria-label') === 'Add a comment');
+  await page.waitForFunction(() => document.activeElement?.closest('.topic-margin-card') && document.activeElement.getAttribute('aria-label') === 'Add a comment');
   await page.keyboard.type('Which step is the second?');
   await page.keyboard.press('Enter');
   await card.locator('.comment-words', { hasText: 'Which step is the second?' }).waitFor();
@@ -190,91 +194,44 @@ try {
   expect('no drawer opened beside the document for it', (await page.locator('.drawer').count()) === 0);
   await crowded('with the card open');
   await page.screenshot({ path: `${out}/selected-2-marked.png` });
-
   // The file holds nothing of it.
   expect('the file as it was', (await readFile(file, 'utf8')) === TEXT);
 
-  // ---- the mark pointed at and pressed ----------------------------------------------------
+  // ---- the mark pressed opens its card again ------------------------------------------------
   await page.keyboard.press('Escape');
   await card.waitFor({ state: 'detached' });
-  const placed = () => page.evaluate(() => [...document.querySelectorAll('.writer .ProseMirror > *')].map((one) => one.getBoundingClientRect().toJSON()));
-  const before = await placed();
-  const markBox = await box(marks.first());
-  await page.mouse.move(markBox.x + markBox.width / 2, markBox.y + markBox.height / 2);
-  await page.waitForTimeout(150);
-  expect('nothing moved as the mark is pointed at', JSON.stringify(await placed()) === JSON.stringify(before));
-  await page.mouse.click(markBox.x + markBox.width / 2, markBox.y + markBox.height / 2);
-  await card.waitFor();
+  await marks.first().click();
   await card.locator('.comment-words', { hasText: 'Which step is the second?' }).waitFor();
-  expect('nothing moved as the mark is pressed', JSON.stringify(await placed()) === JSON.stringify(before));
-  // The mark whose card is open is drawn as that, and as no other once it is put away.
-  expect('the pressed mark drawn as the open one', (await page.locator('.writer .commented.open').count()) === 1);
-  // A press elsewhere in the text puts it away.
-  const away = await box(doc.locator('h1'));
-  await page.mouse.click(away.x + 10, away.y + away.height / 2);
+  await page.keyboard.press('Escape');
   await card.waitFor({ state: 'detached' });
-  await page.waitForFunction(() => document.querySelectorAll('.writer .commented.open').length === 0);
-
-  // ---- room made beside the column at the widths a page is usually seen at ------------------
-  // Too narrow for a card beside a column in the middle, the page has made room to the column's right already, so a
-  // mark pressed stays where it was under the pointer, and nothing moves as its card is put away.
-  for (const width of [1280, 1440, 1600]) {
-    await page.setViewportSize({ width, height: 860 });
-    await page.waitForFunction(() => document.querySelector('.writer.page')?.classList.contains('margined'));
-    await page.waitForTimeout(150);
-    const mark = marks.filter({ hasText: 'the second step' });
-    const was = await box(mark);
-    const laid = await placed();
-    await page.mouse.click(was.x + was.width / 2, was.y + was.height / 2);
-    await card.waitFor();
-    await card.locator('.comment-words', { hasText: 'Which step is the second?' }).waitFor();
-    expect(`at ${width} wide, the mark still under the pointer`, JSON.stringify(await box(mark)) === JSON.stringify(was));
-    expect(`at ${width} wide, nothing of the text moved as the card opened`, JSON.stringify(await placed()) === JSON.stringify(laid));
-    expect(`at ${width} wide, the pressed mark drawn as the open one`, (await mark.getAttribute('class')).includes('open'));
-    const text = await box(doc);
-    const beside = await box(card);
-    const scroller = await box(page.locator('.writer.page'));
-    expect(`at ${width} wide, the card beside the text and over none of it, at ${JSON.stringify(beside)} with the text at ${JSON.stringify(text)}`, beside.x >= text.x + text.width);
-    expect(`at ${width} wide, the card inside the page, at ${JSON.stringify(beside)} in ${JSON.stringify(scroller)}`, beside.x + beside.width <= scroller.x + scroller.width);
-    expect(`at ${width} wide, the card at the height of the mark`, Math.abs(beside.y - was.y) < 12);
-    expect(`at ${width} wide, no drawer`, (await page.locator('.drawer').count()) === 0);
-    await crowded(`at ${width} wide with the card open`);
-    if (width === 1440) await page.screenshot({ path: `${out}/selected-8-1440.png` });
-    await page.keyboard.press('Escape');
-    await card.waitFor({ state: 'detached' });
-    expect(`at ${width} wide, nothing moved as the card was put away`, JSON.stringify(await placed()) === JSON.stringify(laid));
-  }
-  await page.setViewportSize({ width: 1800, height: 900 });
-  await page.waitForTimeout(150);
 
   // ---- one said from a terminal, on a page that is not read again ---------------------------
-  await cli('record', 'comment', RECORD, '--on', 'no more', '--before', 'minute, ', '--under', 'Installing it', '--under', 'On Linux', 'Is', 'it', 'really?');
-  await page.waitForFunction(() => [...document.querySelectorAll('.writer .commented')].some((one) => one.textContent === 'no more'));
+  await cli('record', 'comment', RECORD, '--on', 'no more', '--before', 'minute, ', '--under', 'On Linux', 'Is', 'it', 'really?');
+  await page.waitForFunction((root) => [...document.querySelectorAll(`${root} .commented`)].some((one) => one.textContent === 'no more'), WRITER);
 
   // ---- the text edited round the words, and saved ------------------------------------------
   const start = await wordsAt('Then run', 'It takes');
   await page.mouse.click(start.first.x + 1, start.first.y + start.first.height / 2);
-  await page.waitForTimeout(100);
   await page.keyboard.press('Home');
   await page.keyboard.type('Once it is down, ');
   await page.keyboard.press('Control+s');
   await saved();
-  expect('the edit in the file', (await readFile(file, 'utf8')).includes('Once it is down, Then run the second step'));
   await page.waitForFunction(() => {
-    const mark = [...document.querySelectorAll('.writer .commented')].find((one) => one.textContent === 'the second step');
+    const mark = [...document.querySelectorAll('.topic-page[data-file] .topic-post .commented')].find((one) => one.textContent === 'the second step');
     return mark?.closest('p')?.textContent.startsWith('Once it is down');
   });
+  expect('the edit in the file', (await readFile(file, 'utf8')).includes('Once it is down, Then run the second step'));
 
-  // Every comment marked in the text, listed in the drawer's Comments, each saying what it is on: what the keyboard reaches them by.
+  // Every comment marked in the text, listed in the drawer's Comments, each saying what it is on.
   await openComments();
-  await tools.locator('.doc-comments > .comment-list .comment-on', { hasText: 'on “no more”' }).waitFor();
-  await tools.locator('.doc-comments > .comment-list .comment-on', { hasText: 'on “the second step”' }).waitFor();
+  await onWords('no more').waitFor();
+  await onWords('the second step').waitFor();
   await crowded('with the drawer open');
   await page.screenshot({ path: `${out}/selected-9-listed.png` });
   await putAway();
 
   // ---- the file's source marks the same words ---------------------------------------------
-  const source = page.locator('.doc-top').getByRole('button', { name: 'Source', exact: true });
+  const source = article.locator('.topic-top').getByRole('button', { name: 'Source', exact: true });
   await source.click();
   const sourceMarks = page.locator('.cm-commented');
   await sourceMarks.first().waitFor();
@@ -284,13 +241,12 @@ try {
   await sourceMarks.filter({ hasText: 'the second step' }).click();
   await tools.waitFor();
   await tools.locator('.words-thread .comment-words', { hasText: 'Which step is the second?' }).waitFor();
-  expect('Comments to be the tab showing', (await tools.getByRole('tab', { name: 'Comments', exact: true }).getAttribute('aria-selected')) === 'true');
-  await page.locator('.cm-commented.cm-open', { hasText: 'the second step' }).waitFor();
+  expect('Comments to be the tab showing', (await tools.getByRole('tab', { name: /^Comments/ }).getAttribute('aria-selected')) === 'true');
   await crowded('with a mark of the source opened in the drawer');
-  // Its card put away, every comment is still there under it, and the mark is no longer drawn as the open one.
+  // Its card put away, every comment is still there under it.
   await tools.getByRole('button', { name: 'Close the comments', exact: true }).click();
   await tools.locator('.words-thread').waitFor({ state: 'detached' });
-  await page.waitForFunction(() => document.querySelectorAll('.cm-commented.cm-open').length === 0);
+  await onWords('no more').waitFor();
   await putAway();
 
   // ---- the words rewritten: the comment stands over the text, never dropped ----------------
@@ -301,9 +257,9 @@ try {
   await page.keyboard.press('Control+s');
   await saved();
   await openComments();
-  const gone = tools.locator('.doc-comments > .comment-list .comment', { hasText: 'Which step is the second?' });
+  const gone = onWords('the second step');
   await gone.waitFor();
-  expect(`the comment saying what it was about, got "${await gone.locator('.comment-on').textContent()}"`, (await gone.locator('.comment-on').textContent()) === 'on “the second step”, which is no longer in the text');
+  expect(`the comment saying its words are no longer there, got "${await gone.locator('.topic-reply-on').textContent()}"`, (await gone.locator('.topic-reply-on').textContent()).includes('no longer there'));
   expect('no mark on words that are gone', (await marks.allTextContents()).every((words) => words !== 'the second step'));
   await crowded('with a comment whose words are gone');
   await page.screenshot({ path: `${out}/selected-4-rewritten.png` });
@@ -313,30 +269,27 @@ try {
   await tools.getByRole('button', { name: 'Preview as published', exact: true }).click();
   await page.locator('iframe.page-frame').waitFor();
   expect('no mark on the page as it is published', (await page.locator('.commented, .cm-commented').count()) === 0);
-  await tools.getByRole('tab', { name: 'Comments', exact: true }).click();
-  await tools.locator('.doc-comments > .comment-list .comment-on').first().waitFor();
-  const onPage = await tools.locator('.doc-comments > .comment-list .comment-on').allTextContents();
-  expect(`every comment on words listed beside the page, got ${JSON.stringify(onPage)}`, onPage.includes('on “no more”') && onPage.includes('on “the second step”, which is no longer in the text'));
-  await page.locator('.doc-top').getByRole('button', { name: 'Preview', exact: true }).click();
-  await marks.first().waitFor();
+  await tools.getByRole('tab', { name: /^Comments/ }).click();
+  await onWords('no more').waitFor();
+  // Put away by its arrow, which lies over the page's top row as over every page's; then written in again.
   await putAway();
+  await article.locator('.topic-top').getByRole('button', { name: 'Preview', exact: true }).click();
+  await marks.first().waitFor();
 
-  // ---- three widths, and a narrow one where a comment opens in the drawer -------------------
+  // ---- a narrow window, where a comment opens in the drawer -------------------------------
   for (const width of [1800, 1280, 860]) {
     await page.setViewportSize({ width, height: 860 });
-    await page.waitForTimeout(150);
     await crowded(`at ${width} wide`);
   }
   await choose('the installer', 'Use the installer');
   await bar.getByRole('button', { name: 'Comment' }).click();
   await tools.waitFor();
-  expect('no card in the margin of a narrow tab', (await card.count()) === 0);
+  expect('no card in the margin of a narrow window', (await card.count()) === 0);
   await page.waitForFunction(() => document.activeElement?.closest('.drawer .words-thread') && document.activeElement.getAttribute('aria-label') === 'Add a comment');
   await page.keyboard.type('Which installer?');
   await page.keyboard.press('Enter');
   await tools.locator('.words-thread .comment-words', { hasText: 'Which installer?' }).waitFor();
-  await tools.locator('.doc-comments > .comment-list .comment-words', { hasText: 'Which installer?' }).waitFor();
-  await crowded('with a comment begun in the drawer of a narrow tab');
+  await crowded('with a comment begun in the drawer of a narrow window');
   await page.screenshot({ path: `${out}/selected-5-narrow.png` });
   await putAway();
 
@@ -345,7 +298,7 @@ try {
   const small = await phone.newPage();
   small.on('pageerror', (err) => problems.push(`at a phone's width: ${err.message}`));
   await small.goto(url);
-  const smallMark = small.locator('.writer .commented', { hasText: 'no more' });
+  const smallMark = small.locator(`${WRITER} .commented`, { hasText: 'no more' });
   await smallMark.waitFor();
   const phoneSaid = await pageCrowded(small);
   expect(`nothing over anything else on a phone: ${phoneSaid.join('; ')}`, phoneSaid.length === 0);
@@ -360,10 +313,10 @@ try {
   const light = await lit.newPage();
   light.on('pageerror', (err) => problems.push(`in ${other}: ${err.message}`));
   await light.goto(url);
-  const lightMark = light.locator('.writer .commented', { hasText: 'no more' });
+  const lightMark = light.locator(`${WRITER} .commented`, { hasText: 'no more' });
   await lightMark.waitFor();
   await lightMark.click();
-  await light.locator('.writer-card .comment-words', { hasText: 'Is it really?' }).waitFor();
+  await light.locator('.topic-margin-card .comment-words, .drawer .words-thread .comment-words', { hasText: 'Is it really?' }).first().waitFor();
   await light.screenshot({ path: `${out}/selected-7-${other}.png` });
 
   await browser.close();

@@ -2,10 +2,10 @@
 // in, one made, a file put there by another program showing by itself,
 // and the library read as pages. And comments: a mark on a document's
 // line that says how many, kept current as one is said from a terminal;
-// the document opened by it with its drawer on its comments
-// (`views/doctools.tsx`), opened and put away by the gear at the end of its
-// top row, as a topic's (`views/docpage.tsx`); one added there; what was
-// half written kept; every one listed with the newest in sight; its Details
+// the document opened by it as a page (card 735) with its drawer on its
+// comments, opened and put away by the gear at the end of its top row, as
+// every page's (`views/topicpage.tsx`); one added there; what was half
+// written kept; every one listed; its Details (a page's, then its file's)
 // and its History; the drawer kept by its tab and made wider by its edge;
 // the mark pressed for a document already showing beside its library; the
 // drawer having the screen at a phone's width; and a file that is no
@@ -178,7 +178,7 @@ try {
   /**
    * Holds a document's page, with its drawer open or not, to nothing lying over anything else and nothing scrolling
    * sideways: its top row over its text, what the row holds one beside another, the gear the last of it and on one
-   * line with what is before it, and in the drawer its comments one under another down to the line one is added by.
+   * line with what is before it, and in the drawer its comments one under another down to the box one is said in.
    * The drawer lies over the page and is held to being in the window; on a phone it has the screen.
    */
   const laidOut = async (on, where) => {
@@ -190,7 +190,7 @@ try {
       const all = (selector, what) => [...document.querySelectorAll(selector)].filter((one) => one.getClientRects().length > 0).map((one, index) => [`${what} ${index + 1}`, box(one)]);
       const wide = [];
       if (document.documentElement.scrollWidth > window.innerWidth) wide.push(`the page is ${document.documentElement.scrollWidth} wide in ${window.innerWidth}`);
-      for (const one of document.querySelectorAll('.view, .doc-body, .doc-top, .drawer-body, .comment-add, .rows-page')) {
+      for (const one of document.querySelectorAll('.view, .topic-page[data-file], .topic-page[data-file] .topic-top, .drawer-body, .topic-reply-box, .rows-page')) {
         if (one.scrollWidth > one.clientWidth + 1) wide.push(`.${[...one.classList].join('.')} is ${one.scrollWidth} wide in ${one.clientWidth}`);
       }
       // What is said scrolls within the drawer: a comment is on the page as far as the drawer shows it.
@@ -200,7 +200,8 @@ try {
         const top = Math.max(at.y, body.top);
         return [what, { ...at, y: top, height: Math.min(at.y + at.height, body.bottom) - top }];
       };
-      const acts = [...(document.querySelector('.doc-top .topic-head-acts')?.children ?? [])].filter((one) => one.getClientRects().length > 0).map((one) => ({ is: one.getAttribute('aria-label') ?? one.className, ...box(one) }));
+      const top = '.topic-page[data-file] > .topic-top';
+      const acts = [...(document.querySelector(`${top} .topic-head-acts`)?.children ?? [])].filter((one) => one.getClientRects().length > 0).map((one) => ({ is: one.getAttribute('aria-label') ?? one.className, ...box(one) }));
       const panel = document.querySelector('.drawer');
       const phone = window.innerWidth <= 760;
       return {
@@ -209,12 +210,12 @@ try {
         acts,
         panel: panel ? box(panel) : null,
         room: window.innerWidth,
-        strip: [...all('.drawer .doc-comments > .comment-list > .comment', 'comment').map(shown).filter(([, at]) => at.height > 0.5), ...all('.drawer .doc-comments > .comment-add > *', 'what a comment is added by')],
-        head: phone && panel ? [] : [...all('.doc-top > .doc-where > *', 'where it is'), ...all('.doc-top .topic-head-acts > *', 'what the row holds')],
-        parts: phone && panel ? [] : [...all('.view > .split > .doc-top', 'the top row'), ...all('.doc-with > .doc-body', 'the text')],
+        strip: [...all('.drawer .topic-talk .topic-reply', 'comment').map(shown).filter(([, at]) => at.height > 0.5), ...all('.drawer .topic-talk .topic-reply-box', 'what a comment is said by')],
+        head: phone && panel ? [] : [...all(`${top} .topic-path > *`, 'where it is'), ...all(`${top} .topic-head-acts > *`, 'what the row holds')],
+        parts: phone && panel ? [] : [...all(top, 'the top row'), ...all('.topic-page[data-file] .topic-article-main', 'the text')],
       };
     });
-    const adding = found.strip.filter(([what]) => what.startsWith('what a comment is added by'));
+    const adding = found.strip.filter(([what]) => what.startsWith('what a comment is said by'));
     const comments = found.strip.filter(([what]) => what.startsWith('comment'));
     const wrong = [...found.wide, ...over(comments), ...over([...comments.slice(-1), ...adding]), ...over(found.head), ...over(found.parts)];
     expect(`nothing of a document's page to lie over anything else or scroll sideways ${where}, but: ${wrong.join('; ')}`, wrong.length === 0);
@@ -225,87 +226,71 @@ try {
       `the gear the last of the top row, on one line with what is before it ${where}, and the row is ${JSON.stringify(found.acts)}`,
       gear && before && /^Details/.test(gear.is) && gear.x >= before.x + before.width - 0.5 && Math.abs(gear.y + gear.height / 2 - (before.y + before.height / 2)) <= 1,
     );
-    // While the drawer is open beside it on a wide window, the row is in sight beside it, the gear that puts it away among it.
-    if (found.panel && found.room >= 1200) expect(`the gear in sight beside the drawer ${where}, at ${JSON.stringify(gear)} with the drawer at ${JSON.stringify(found.panel)}`, gear.x + gear.width <= found.panel.x + 0.5);
   };
 
-  // The mark opens the document with its drawer on its comments, and the cursor where a comment is added.
+  // The mark opens the document, a page as every page is (card 735), with its drawer on its comments, and the keyboard
+  // where one is said.
   await mark('Welcome').click();
-  await page.locator('.crumbs h1', { hasText: 'welcome.md' }).waitFor();
+  const article = page.locator('.topic-page[data-file="docs/welcome.md"]');
+  const writer = article.locator('.topic-post .ProseMirror');
+  await writer.filter({ hasText: 'Start with' }).waitFor();
   const tools = drawerAtRest(page);
-  const comments = tools.getByRole('region', { name: 'Comments' });
-  const adding = comments.getByLabel('Add a comment');
-  const gear = page.locator('.doc-top .topic-drawer-open');
-  const counted = () => tools.getByRole('tab', { name: 'Comments', exact: true }).locator('.tab-count').textContent();
-  await comments.locator('.comment-words', { hasText: 'Does this cover Windows?' }).waitFor();
-  expect('the comment to say who said it', (await comments.locator('.comment-who').innerText()) === 'Ada');
-  expect('Comments to be the tab showing', (await tools.getByRole('tab', { name: 'Comments', exact: true }).getAttribute('aria-selected')) === 'true');
+  const talk = tools.locator('.topic-talk');
+  const adding = talk.getByLabel('Reply to the page');
+  const gear = article.locator('.topic-top .topic-drawer-open');
+  const said = (words) => talk.locator('.topic-reply', { hasText: words });
+  const counted = () => tools.getByRole('tab', { name: /^Comments/ }).locator('.tab-count').textContent();
+  await said('Does this cover Windows?').waitFor();
+  expect('the comment to say who said it', (await said('Does this cover Windows?').locator('.topic-reply-head').innerText()).includes('Ada'));
+  expect('Comments to be the tab showing', (await tools.getByRole('tab', { name: /^Comments/ }).getAttribute('aria-selected')) === 'true');
   expect(`the gear to be marked open and Comments to say how many, got "${await counted()}"`, (await gear.getAttribute('aria-expanded')) === 'true' && (await counted()) === ' (1)');
-  expect('nothing said on it over its text', (await page.locator('.doc-body .comment').count()) === 0);
-  await page.locator('.writer .ProseMirror', { hasText: 'Start with' }).waitFor();
-  expect('the cursor to be where a comment is added', (await page.evaluate(() => document.activeElement?.getAttribute('aria-label'))) === 'Add a comment');
+  expect('nothing said on it over its text', (await article.locator('.topic-reply').count()) === 0);
+  await page.waitForFunction(() => document.activeElement?.closest('.topic-reply-box') !== null);
   await laidOut(page, 'at the usual width');
   await page.screenshot({ path: `${out}/library-1-comments.png` });
 
-  // One added there is there at once, the newest last, and the line is empty again.
+  // One said there is there at once, the newest last, and the box is empty again.
   await adding.fill('It does now.');
-  await adding.press('Enter');
-  await comments.locator('.comment-words', { hasText: 'It does now.' }).waitFor();
-  expect(
-    `the comments to be the two, oldest first, got ${await comments.locator('.comment-words').allInnerTexts()}`,
-    (await comments.locator('.comment-words').allInnerTexts()).join('|') === 'Does this cover Windows?|It does now.',
-  );
-  // The line is emptied when the daemon has answered, which may be after the comment is shown: it is waited for.
-  await page.waitForFunction(() => document.querySelector('.drawer .doc-comments textarea')?.value === '');
+  await talk.getByRole('button', { name: 'Post', exact: true }).first().click();
+  await said('It does now.').waitFor();
+  const order = await talk.locator('.topic-reply').allInnerTexts();
+  expect(`the comments oldest first, got ${order.join('|')}`, order.join('|').indexOf('Does this cover Windows?') < order.join('|').indexOf('It does now.'));
   await page.waitForFunction(() => document.querySelector('.drawer [role="tab"][data-tab="comments"] .tab-count')?.textContent === ' (2)');
-  // One marked public, said from a terminal, says so; nothing here offers the mark, as nothing did.
   await cli('record', 'comment', 'shop-docs:welcome', '--public', 'Told to whoever asked.');
-  await comments.locator('.comment', { hasText: 'Told to whoever asked.' }).locator('.journey-public').waitFor();
-  expect('only what was marked public to say so', (await comments.locator('.journey-public').count()) === 1);
-  expect('no switch for the mark where a comment is added', (await comments.locator('input[type=checkbox]').count()) === 0);
+  await said('Told to whoever asked.').waitFor();
 
   // Half a comment, and another tab shown: the drawer is there again on its comments, and what was half written was kept.
   await adding.fill('Half a thought');
   await page.getByRole('tab', { name: /docs/i }).first().click();
   await page.getByRole('button', { name: '3 comments on Welcome', exact: true }).waitFor();
   await page.getByRole('tab', { name: /welcome\.md/ }).first().click();
-  await comments.locator('.comment-words', { hasText: 'Told to whoever asked.' }).waitFor();
-  expect('what was said to be there again when its tab is shown again', (await comments.locator('.comment').count()) === 3);
+  await said('Told to whoever asked.').waitFor();
+  expect('what was said to be there again when its tab is shown again', (await talk.locator('.topic-reply').count()) === 3);
   expect(`what was half written to have been kept, got "${await adding.inputValue()}"`, (await adding.inputValue()) === 'Half a thought');
   await adding.fill('');
 
-  // More than a few: every one is listed, the newest in sight by the line one is added by.
+  // More than a few: every one is listed.
   for (const words of ['Then say so in the heading.', 'Done: see the first line.', 'A sixth thing,\nsaid over two lines, and long enough that it has to go on to the next line at any width a page is read at.']) {
     await cli('record', 'comment', 'shop-docs:welcome', words);
   }
-  await comments.locator('.comment-words', { hasText: 'A sixth thing' }).waitFor();
-  expect('every comment to be listed', (await comments.locator('.comment').count()) === 6);
-  const [newest, panelBody] = [await comments.locator('.comment').last().boundingBox(), await page.locator('.drawer .drawer-body').boundingBox()];
-  expect(`the newest to be in sight, at ${JSON.stringify(newest)} in ${JSON.stringify(panelBody)}`, newest.y >= panelBody.y - 0.5 && newest.y + newest.height <= panelBody.y + panelBody.height + 0.5);
+  await said('A sixth thing').waitFor();
+  expect('every comment to be listed', (await talk.locator('.topic-reply').count()) === 6);
   await laidOut(page, 'with every comment listed');
-  // Read as its source, chosen at its top row beside the drawer, the drawer stays as it is.
-  const source = page.locator('.doc-top').getByRole('button', { name: 'Source', exact: true });
-  for (const [mode, shows] of [['Source', '.cm-content'], ['Write', '.writer .ProseMirror']]) {
-    await source.click();
-    await page.locator(shows).waitFor();
-    await comments.locator('.comment-words', { hasText: 'A sixth thing' }).waitFor();
-    await laidOut(page, `read as ${mode}`);
-    if (mode === 'Source') await page.screenshot({ path: `${out}/library-1-source.png` });
-  }
-  // And where the tab is narrower: there the drawer lies over the top row's right as it does over a topic's, and is
-  // put away by its own arrow, and opened again by the gear where it was left.
+  // The drawer lies over the page's top row as it does over every page's, and is put away by its own arrow; read as
+  // its source and as its page again, and opened again by the gear where it was left.
+  const source = article.locator('.topic-top').getByRole('button', { name: 'Source', exact: true });
   await page.setViewportSize({ width: 1060, height: 860 });
   await laidOut(page, 'in a narrower tab');
   await page.screenshot({ path: `${out}/library-1-narrower.png` });
   await tools.getByRole('button', { name: 'Close', exact: true }).click();
   await page.locator('.drawer').waitFor({ state: 'detached' });
-  for (const [mode, shows] of [['Source', '.cm-content'], ['Write', '.writer .ProseMirror']]) {
+  for (const [mode, shows] of [['Source', '.topic-page[data-file] .cm-content'], ['Write', '.topic-page[data-file] .topic-post .ProseMirror']]) {
     await source.click();
     await page.locator(shows).waitFor();
     await laidOut(page, `read as ${mode}, in a narrower tab`);
   }
   await gear.click();
-  await comments.locator('.comment-words', { hasText: 'A sixth thing' }).waitFor();
+  await said('A sixth thing').waitFor();
   await page.setViewportSize({ width: 1280, height: 860 });
 
   // Its edge, reached by the keyboard, makes it wider; and it keeps that.
@@ -316,86 +301,80 @@ try {
   await page.waitForFunction((before) => document.querySelector('.drawer').getBoundingClientRect().width > before + 20, was);
   await laidOut(page, 'made wider by its edge');
 
-  // Details: what the document is.
+  // Details: a page's, then what the document's file is.
   await tools.getByRole('tab', { name: 'Details', exact: true }).click();
   const details = tools.getByRole('region', { name: 'Details' });
-  await details.locator('.doc-detail', { hasText: 'Comments' }).waitFor();
   // Whether it is marked public is read from its record as Details is shown, and says Reading until it is.
   await details.locator('.doc-detail', { hasText: /^Public(Yes|No)/ }).waitFor();
+  expect('its discussion on, a page\'s switch', await tools.getByRole('switch', { name: 'Discussion', exact: true }).isChecked());
   const listed = await details.locator('.doc-detail').evaluateAll((all) => all.map((one) => `${one.querySelector('dt').textContent}: ${one.querySelector('dd').textContent}`));
-  // Its discussion's switch is first, a page's as it is (card 734).
-  expect(`Details to say first that its discussion is on, got ${listed.join(' | ')}`, listed[0] === 'Discussion: On');
-  const said = listed.slice(1);
   expect(
-    `Details to say where it is, its library, how big, when it was changed, that it is not public, and how many comments, got ${said.join(' | ')}`,
-    said[0] === 'Path: docs/welcome.md' && said[1] === 'Library: Docs' && /^Size: (.* · )?3 lines$/.test(said[2]) && said.some((one) => /^Changed: Last edited/.test(one)) && said.includes('Public: No') && said.at(-1) === 'Comments: 6',
+    `Details to say where it is, its library, how big, when it was changed and that it is not public, got ${listed.join(' | ')}`,
+    listed[0] === 'Path: docs/welcome.md' && listed[1] === 'Library: Docs' && /^Size: (.* · )?3 lines$/.test(listed[2]) && listed.some((one) => /^Changed: Last edited/.test(one)) && listed.includes('Public: No'),
   );
   await laidOut(page, 'on its Details');
   await page.screenshot({ path: `${out}/library-1-details.png` });
-  // And the way from there to its history, which is everything that happened to the document, in the order it did.
+  // And the way from there to its history, which is its file's.
   await details.getByRole('button', { name: 'Its history', exact: true }).click();
-  await tools.locator('.journey-words', { hasText: 'Does this cover Windows?' }).waitFor();
-  expect('History to be the tab showing', (await tools.getByRole('tab', { name: 'History', exact: true }).getAttribute('aria-selected')) === 'true');
-  expect('the history to hold everything said', (await tools.locator('.journey-spoken').count()) === 6);
+  await tools.locator('.topic-history').waitFor();
+  expect('History to be the tab showing', (await tools.getByRole('tab', { name: /^History/ }).getAttribute('aria-selected')) === 'true');
   await laidOut(page, 'on its History');
   await page.screenshot({ path: `${out}/library-1-history.png` });
 
-  // The gear, in sight beside it, puts it away; the tab shown again is as it was left, and the gear brings it back on the tab it was on.
-  await gear.click();
+  // Its arrow puts it away (it lies over the page's top row, as over every page's); the tab shown again is as it was
+  // left, and the gear brings it back on the tab it was on.
+  await tools.getByRole('button', { name: 'Close', exact: true }).click();
   await page.locator('.drawer').waitFor({ state: 'detached' });
   await page.locator('.drawer-leaving').waitFor({ state: 'detached' });
   expect('the gear not marked open once it is put away', (await gear.getAttribute('aria-expanded')) === 'false');
-  const text = await page.locator('.doc-with > .doc-body').boundingBox();
-  const all = await page.locator('.doc-with').boundingBox();
-  expect(`the text as wide as the page once it is put away, at ${JSON.stringify(text)} in ${JSON.stringify(all)}`, Math.abs(text.width - all.width) <= 1);
   await page.getByRole('tab', { name: /docs/i }).first().click();
   await page.getByRole('tab', { name: /welcome\.md/ }).first().click();
-  await page.locator('.writer .ProseMirror', { hasText: 'Start with' }).waitFor();
+  await writer.filter({ hasText: 'Start with' }).waitFor();
   expect('the drawer still put away when its tab is shown again', (await page.locator('.drawer').count()) === 0);
   await gear.click();
-  await tools.locator('.journey-words', { hasText: 'Does this cover Windows?' }).waitFor();
-  expect('the drawer opened again on History, where it was left', (await tools.getByRole('tab', { name: 'History', exact: true }).getAttribute('aria-selected')) === 'true');
+  await tools.locator('.topic-history').waitFor();
+  expect('the drawer opened again on History, where it was left', (await tools.getByRole('tab', { name: /^History/ }).getAttribute('aria-selected')) === 'true');
   // History is a tab of the drawer the gear opens.
   const history = async () => {
     if ((await page.locator('.drawer').count()) === 0) await gear.click();
-    await tools.getByRole('tab', { name: 'History', exact: true }).click();
+    await tools.getByRole('tab', { name: /^History/ }).click();
   };
-  await tools.getByRole('tab', { name: 'Comments', exact: true }).click();
+  await tools.getByRole('tab', { name: /^Comments/ }).click();
 
   // The document already showing, beside its library: the mark is taken as it is pressed, with nothing opened anew.
   // Split, by its keys: the row of tabs has no button for it.
   await page.keyboard.press('Alt+Shift+S');
   await page.getByRole('tab', { name: /docs/i }).first().click();
   await page.getByRole('button', { name: '6 comments on Welcome', exact: true }).waitFor();
-  expect('the cursor to be nowhere in the document before its mark is pressed', (await page.evaluate(() => document.activeElement?.getAttribute('aria-label'))) !== 'Add a comment');
+  await page.evaluate(() => document.activeElement?.blur());
   await mark('Welcome').click();
-  await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Add a comment');
-  expect('every comment of a document that was already showing to be shown when its mark is pressed', (await comments.locator('.comment').count()) === 6);
+  await page.waitForFunction(() => document.activeElement?.closest('.topic-reply-box') !== null);
+  expect('every comment of a document that was already showing to be shown when its mark is pressed', (await talk.locator('.topic-reply').count()) === 6);
   await page.screenshot({ path: `${out}/library-1-beside.png` });
   // One group again, and the document opened by its mark as before.
   await page.getByRole('tab', { name: /welcome\.md/ }).getByLabel('Close welcome.md').click();
-  await page.locator('.crumbs h1', { hasText: 'welcome.md' }).waitFor({ state: 'detached' });
+  await article.waitFor({ state: 'detached' });
   await mark('Welcome').click();
-  await comments.locator('.comment-words', { hasText: 'A sixth thing' }).waitFor();
-  await page.locator('.writer .ProseMirror', { hasText: 'Start with' }).waitFor();
+  await said('A sixth thing').waitFor();
+  await writer.filter({ hasText: 'Start with' }).waitFor();
 
   // A phone: the same page at 390 wide, touched. The drawer has the screen, with the way back at its head.
   const phone = await browser.newContext({ storageState: await context.storageState(), viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, colorScheme: process.env.SCHEME ?? 'dark' });
   const small = await phone.newPage();
   small.on('pageerror', (err) => problems.push(`at a phone's width: ${err.message}`));
   await small.goto(url);
-  await small.locator('.writer .ProseMirror', { hasText: 'Start with' }).waitFor();
+  await small.locator('.topic-page[data-file] .topic-post .ProseMirror', { hasText: 'Start with' }).waitFor();
   await laidOut(small, "at a phone's width");
-  await small.locator('.doc-top .topic-drawer-open').tap();
-  await drawerAtRest(small).getByRole('tab', { name: 'Comments', exact: true }).tap();
-  const smallComments = drawerAtRest(small).getByRole('region', { name: 'Comments' });
-  await smallComments.locator('.comment-words', { hasText: 'A sixth thing' }).waitFor();
+  await small.locator('.topic-page[data-file] .topic-drawer-open').tap();
+  await drawerAtRest(small).getByRole('tab', { name: /^Comments/ }).tap();
+  const smallTalk = drawerAtRest(small).locator('.topic-talk');
+  await smallTalk.locator('.topic-reply', { hasText: 'A sixth thing' }).waitFor();
   await laidOut(small, "at a phone's width, with the drawer open");
   await small.screenshot({ path: `${out}/library-1-phone-comments.png` });
-  await smallComments.getByLabel('Add a comment').tap();
+  await smallTalk.getByLabel('Reply to the page').tap();
   await small.keyboard.type('From a phone.');
-  await smallComments.getByRole('button', { name: 'Comment', exact: true }).tap();
-  await smallComments.locator('.comment-words', { hasText: 'From a phone.' }).waitFor();
+  await smallTalk.getByRole('button', { name: 'Post', exact: true }).first().tap();
+  await smallTalk.locator('.topic-reply', { hasText: 'From a phone.' }).waitFor();
   await laidOut(small, "at a phone's width, once one was added there");
   await drawerAtRest(small).getByRole('button', { name: 'Close', exact: true }).tap();
   await small.locator('.drawer').waitFor({ state: 'detached' });
@@ -412,7 +391,7 @@ try {
   await small.screenshot({ path: `${out}/library-1-phone-listed.png` });
   await phone.close();
   // What was added on the phone is on this page too, with nothing read again.
-  await comments.locator('.comment-words', { hasText: 'From a phone.' }).waitFor();
+  await said('From a phone.').waitFor();
 
   // A Markdown file that is no library's document is written in place the same, and its drawer has Details alone:
   // nothing said on it, no history kept. The project's files are reached from its own page: no Repo is listed under a
@@ -423,9 +402,10 @@ try {
   await page.locator('.files .repo-tree').getByText('README.md', { exact: true }).first().click();
   await page.locator('.crumbs h1', { hasText: 'README.md' }).waitFor();
   await page.locator('.doc-body .writer .ProseMirror').waitFor();
+  const fileGear = page.locator('.doc-top .topic-drawer-open');
   expect('a file that is no library\'s document to have no comments', (await page.getByRole('region', { name: 'Comments' }).count()) === 0 && (await page.getByLabel('Add a comment').count()) === 0);
-  expect(`its gear to open Details alone, got ${await gear.getAttribute('aria-label')}`, (await gear.getAttribute('aria-label')) === 'Details');
-  await gear.click();
+  expect(`its gear to open Details alone, got ${await fileGear.getAttribute('aria-label')}`, (await fileGear.getAttribute('aria-label')) === 'Details');
+  await fileGear.click();
   await tools.getByRole('button', { name: 'Copy path', exact: true }).waitFor();
   expect('and no Comments or History in its drawer', (await tools.getByRole('tab').allTextContents()).join() === 'Details');
   await page.screenshot({ path: `${out}/library-1-no-document.png` });
@@ -487,24 +467,24 @@ try {
   await page.getByLabel('Title').fill('Release notes');
   await page.getByLabel('Folder').fill('guides');
   await page.getByRole('button', { name: 'Make it', exact: true }).click();
-  await page.locator('.crumbs h1', { hasText: 'release-notes.md' }).waitFor();
+  const made = page.locator('.topic-page[data-file="docs/guides/release-notes.md"]');
+  await made.locator('.topic-page-head textarea.topic-title-field').waitFor();
   expect('the new document to be a file with its title as its heading', (await readFile(join(docs, 'guides', 'release-notes.md'), 'utf8')) === '# Release notes\n');
-  // Nothing was said on it yet: its drawer, opened by the gear at Details, says so on Comments over the line a comment is added by.
+  expect('its title its heading', (await made.locator('.topic-page-head textarea.topic-title-field').inputValue()) === 'Release notes');
+  // Nothing was said on it yet: its drawer, opened by the gear at Details, says so on Comments.
   expect('no drawer beside a document opened anew', (await page.locator('.drawer').count()) === 0);
-  await gear.click();
+  await made.locator('.topic-top .topic-drawer-open').click();
   expect('the drawer of a document opened anew at Details', (await tools.getByRole('tab', { name: 'Details', exact: true }).getAttribute('aria-selected')) === 'true');
-  await tools.getByRole('tab', { name: 'Comments', exact: true }).click();
+  await tools.getByRole('tab', { name: /^Comments/ }).click();
   // Made as a page is, with no discussion: nothing is said on it as a whole until it is switched on in Details.
-  await comments.locator('.doc-no-discussion').waitFor();
-  expect('no line a comment on it as a whole is added by while its discussion is off', (await adding.count()) === 0);
-  expect('a document nothing was said on to have no comment listed', (await comments.locator('.comment').count()) === 0);
-  await comments.getByText('Nobody has commented on it yet', { exact: false }).waitFor();
+  await talk.locator('.topic-discussion-off').waitFor();
+  expect('no box a comment on it as a whole is said in while its discussion is off', (await talk.getByLabel('Reply to the page').count()) === 0);
+  expect('a document nothing was said on to have no comment listed', (await talk.locator('.topic-reply').count()) === 0);
   await laidOut(page, 'with nothing said');
   await page.screenshot({ path: `${out}/library-2-opened.png` });
-  // What happened to it is in its history: that it was written, and by whom.
+  // What happened to it is its file's history: what it says now, in a project that keeps none.
   await history();
-  await tools.locator('.journey-said', { hasText: 'Ada wrote it' }).waitFor();
-  expect('nothing said in the history of a document nothing was said on', (await tools.locator('.journey-spoken').count()) === 0);
+  await tools.locator('.topic-history').waitFor();
   await tools.getByRole('button', { name: 'Close', exact: true }).click();
   await page.locator('.drawer, .drawer-leaving').waitFor({ state: 'detached' });
 

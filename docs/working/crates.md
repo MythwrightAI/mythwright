@@ -309,7 +309,8 @@ ceilings, one test binary per crate) are at the end.
   whole table goes here.
 - **`topics`**: the keeper of the factory's pages (the code's topics: revisions, a page's discussion and its replies, the forum's views, the
   context an agent is given), a project's library as a wiki of pages (`shelf`: its folders and documents, read
-  from the files as they are, `inbox.md`), and a workspace's graph: its pages,
+  from the files as they are, `inbox.md`; a document's revisions from its file's git history, `filed`; a document
+  moved with its file, `carried`), and a workspace's graph: its pages,
   documents, cards and records and what links them, as the reader may read
   them (`graph`; what it comes to as plain values is `kernel::graph`).
 - **`extensions`**: what a package says and how one turn of its program

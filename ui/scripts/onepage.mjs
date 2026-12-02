@@ -15,7 +15,9 @@
 // head says, and its file on the disk says what was typed and is otherwise
 // as it was; its title written in place is its file's heading. Its drawer's
 // History is its file's: what it says now, not committed yet. Its Details
-// say its discussion and its file. The environment variables are those of
+// say its discussion and its file. Its Source marks the words a comment is
+// on, a mark pressed opening it in the drawer; and a block's Comment begins
+// a reply to the page naming the block. The environment variables are those of
 // walkthrough.mjs (`SCHEME`, `LOOK` among them).
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
@@ -200,6 +202,36 @@ try {
     return field?.value === 'Installing the shop' && !field.classList.contains('unsaved');
   });
   expect(`its heading written, got ${JSON.stringify(await kept())}`, (await kept()).startsWith('# Installing the shop\n\n## Before'));
+
+  // ── Its source marks the words said on, and a mark pressed opens them in its drawer ──
+  const source = guide.locator('.topic-top').getByRole('button', { name: 'Source', exact: true });
+  await source.click();
+  const mark = page.locator('.cm-commented', { hasText: 'the shed' });
+  await shown(mark, 'the words commented on marked in its source');
+  expect('its source the file as it is', (await page.locator('.cm-content').innerText()).includes('# Installing the shop'));
+  await mark.click();
+  const aside = page.locator('.drawer[data-rest] .topic-words-aside .words-thread');
+  await shown(aside.locator('.comment-words', { hasText: 'Which the shed?' }), 'the comment on the words marked in its source, in its drawer');
+  await page.locator('.drawer[data-rest]').getByRole('button', { name: 'Close', exact: true }).click();
+  await shown(page.locator('.drawer'), 'the drawer put away', 'detached');
+  await source.click();
+  await shown(guide.locator('.topic-post .ProseMirror'), 'written in as its page again');
+
+  // ── A block's Comment begins a reply to the page naming the block ──────
+  await page.locator('.drawer, .drawer-leaving').waitFor({ state: 'detached' });
+  await cli('page', 'discussion', 'shop-docs:guides:install', 'on');
+  // The block's menu, by the keys, for the block the caret is in.
+  await guide.locator('.topic-post .ProseMirror > p', { hasText: 'Weigh each crate' }).click();
+  await page.keyboard.press('Control+/');
+  await page.getByRole('menu', { name: 'Block' }).getByRole('menuitem', { name: 'Comment' }).click();
+  const box = page.locator('.drawer[data-rest] .topic-talk').getByLabel('Reply to the page');
+  await shown(box, "the page's box for a reply, in its drawer");
+  await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Reply to the page');
+  const begun = await box.inputValue();
+  expect(`the reply begun naming the block, got ${JSON.stringify(begun)}`, begun.startsWith('On “Weigh each crate'));
+  await box.fill('');
+  await page.locator('.drawer[data-rest]').getByRole('button', { name: 'Close', exact: true }).click();
+  await page.locator('.drawer, .drawer-leaving').waitFor({ state: 'detached' });
 
   // ── Its drawer: History is its file's, Details its file ─────────────────
   await guide.locator('.topic-top .topic-drawer-open').click();

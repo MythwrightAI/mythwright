@@ -60,7 +60,15 @@ const isScreenName = (name: string): boolean => name.length <= 64 && /^[a-z][a-z
 const isPart = (part: string): boolean => part !== '' && part !== '.' && part !== '..' && /^[A-Za-z0-9._~-]+$/.test(part);
 
 /** Whether `id` is a topic's: `@-topics-` and its number. */
-export const isTopic = (id: string): boolean => /^@-topics-[0-9]{1,18}$/.test(id);
+/**
+ * Whether a route names a page: of a wiki (`@-topics-12`), or of a project's library (card 735: `shop-docs`, a folder
+ * or a document of it, `shop-docs:guides:install`), as the daemon reads one (`design::site::is_topic`).
+ */
+export const isTopic = (id: string): boolean => {
+  if (id.startsWith('@-topics-')) return /^@-topics-[0-9]{1,18}$/.test(id);
+  const [library = '', ...parts] = id.split(':');
+  return id.length <= 512 && /^[a-z0-9_][a-z0-9_-]*-[a-z0-9_-]+$/.test(library) && parts.every((part) => part !== '' && part !== '.' && part !== '..' && !/[/\\]/.test(part));
+};
 
 /** Each component, by its name and its tree, and whether it has a slot: what a page's `template` is checked against. */
 export type Slotted = [string, boolean][];
@@ -124,8 +132,8 @@ function topicOf(who: string, page: Record<string, Json>, key: 'page' | 'wiki'):
   const said = page[key];
   if (said === undefined) return undefined;
   if (typeof said === 'string' && isTopic(said)) return said;
-  if (key === 'page') return refuse(`${who} draws the page \`${shown(said)}\`, which is no page's id: a page of the factory is named by its id, like \`@-topics-12\`.`);
-  return refuse(`${who} draws the wiki \`${shown(said)}\`, which is no page's id: a wiki is named by the id of its top page, like \`@-topics-12\`.`);
+  if (key === 'page') return refuse(`${who} draws the page \`${shown(said)}\`, which is no page's id: a page of the factory is named by its id, like \`@-topics-12\`, or a library's document like \`shop-docs:guides:install\`.`);
+  return refuse(`${who} draws the wiki \`${shown(said)}\`, which is no page's id: a wiki is named by the id of its top page, like \`@-topics-12\`, or a library's like \`shop-docs\`.`);
 }
 
 /** The template a page says, checked against the components where they are known. */

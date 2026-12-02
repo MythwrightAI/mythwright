@@ -262,10 +262,13 @@ A project's library is a wiki too, its folders and documents the pages
 under it, each document still the Markdown file it is: `shop-docs` is
 Shop's `docs`, `shop-docs:guides` its folder and `shop-docs:guides:install`
 the file `guides/install.md`. `show` reads one, `make --under` one of them
-writes a document named by its title in that folder, and its icon, cover,
-summary and discussion are kept beside its file, never in it. A document's
-discussion is off until it is switched on. It is where its file is: it is
-not moved, followed or given visuals as a page of a wiki is.
+writes a document named by its title in that folder, and what it has of a
+page (icon, cover, summary, discussion, status, followers, visuals) is kept
+beside its file, never in it. A document's discussion is off until it is
+switched on; a library and its folders have none of their own. A
+document's history is its file's git history. `move <document> --under <page>`
+moves it under another page of its library, and its file with it: what was
+said on it and the links to it go with it to its new id.
 
 Its replies are nested eight deep (`--to`, the number `show` prints before
 one); a reply to one at the eighth stands beside it. `answer` marks the

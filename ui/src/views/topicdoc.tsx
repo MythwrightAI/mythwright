@@ -32,6 +32,7 @@ import type { Live } from './topiclive.tsx';
 import type { Choosing, Joined } from '../topicsread.ts';
 import { ChooseBetween } from './topicchoose.tsx';
 import { useFileOfPage } from './pagefile.tsx';
+import { beginReply } from './replies.tsx';
 import { besideDocument } from './bringing.tsx';
 
 /**
@@ -474,6 +475,8 @@ export function DocField(props: {
           pageMargin={onWords !== null}
           boxesApart={boxesApart}
           onVisualise={visuals?.visualise}
+          // A block's Comment begins a reply to the page naming the block, in its drawer's Comments.
+          onComment={props.name === 'body' ? (begun) => beginReply(props.record, begun) : undefined}
           visual={visuals?.part}
           visuals={visualMarks}
           elsewhere

@@ -34,6 +34,8 @@ import type { SaveState } from '../topicsaving.ts';
 import { cannotKeep } from '../write/blocks.ts';
 import { sourceTaking } from './bringing.tsx';
 import type { DocLive } from './doctools.tsx';
+import type { Anchor } from '../anchors.ts';
+import type { OnWords } from '../anchored.ts';
 import { useFileDoings } from './filehead.tsx';
 import { useFileText } from './filetext.tsx';
 import { PagePreview } from './file.tsx';
@@ -193,7 +195,7 @@ export function DocumentPlace({ file }: { file: FileOf }) {
  * A document seen as what it is beside its page: its source, the Markdown as the file says it, written in as a file
  * is and saved a second after typing stops; or the page it would be published as.
  */
-export function DocumentSource({ file, doc, line }: { file: FileOf; doc: DocumentFile; line?: number }) {
+export function DocumentSource({ file, doc, line, marked, onMark }: { file: FileOf; doc: DocumentFile; line?: number; marked?: OnWords[]; onMark?: (seqs: number[], anchor: Anchor) => void }) {
   const { text, saving, unkept, shown } = doc;
   const taking = useMemo(() => sourceTaking(file.project, file.path), [file.project, file.path]);
   if (text.saved === null) return <div class="empty">Opening {file.path}</div>;
@@ -217,6 +219,9 @@ export function DocumentSource({ file, doc, line }: { file: FileOf; doc: Documen
             saving.typed();
           }}
           onSave={() => void saving.now()}
+          // What was said on a few of its words is marked in its source too, a mark pressed opening it in the drawer.
+          marked={marked}
+          onMark={onMark ? (seqs, anchor) => onMark(seqs, anchor) : undefined}
           taking={taking}
         />
       )}
