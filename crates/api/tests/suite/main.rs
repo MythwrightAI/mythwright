@@ -16,12 +16,6 @@ pub(crate) const PASSING: [&str; 3] = ["std/looked", "std/due", "std/resumed"];
 /// plays still to make when every other test was over. Under a name
 /// that comes before the rest they are made beside the rest. A test is
 /// still found by its module (`cargo test -p api --test suite simulated::`).
-///
-/// And `thousand`, which is not played stopped anywhere but is long by
-/// itself (a column of a thousand cards, some forty seconds on one
-/// processor): begun where its name put it, near the end, it was the last
-/// test running for thirty to forty-five seconds with most processors
-/// idle (card 761). Begun here it runs beside the rest.
 #[path = "."]
 mod abreast {
     mod approving;
@@ -44,7 +38,6 @@ mod abreast {
     mod tagging;
     mod takenout;
     mod telling;
-    mod thousand;
     mod triggering;
 }
 use abreast::simulated;
@@ -208,6 +201,7 @@ mod ordered;
 mod out_of_hand;
 mod outlined;
 mod outside;
+mod overfull;
 mod ownjudge;
 mod ownprompt;
 mod ownround;
