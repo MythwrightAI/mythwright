@@ -21,7 +21,7 @@ Each kind of setting is a file of the project's folder, under
 | File | Its rows |
 |---|---|
 | `mythwright/teams/shop.toml` | `agents`: who works the board, a row so many agents of one role; and `channel`, where its fleet reports, where that is not the project's own |
-| `mythwright/boards/shop.toml` | the board's `columns` and `kinds` (each a `[[kinds]]` row: `title`, `colour`, `icon`); `stages`, `steps` (the table `segments`), `actions`, `tells`, `chain`: how work goes on the board |
+| `mythwright/boards/shop.toml` | the board's `columns`, `blocked_start` where it is not the usual, and `kinds` (each a `[[kinds]]` row: `title`, `colour`, `icon`); `stages`, `steps` (the table `segments`), `actions`, `tells`, `chain`: how work goes on the board |
 | `mythwright/pipelines/shop.toml` | `triggers`: what runs the project's pipelines, and when |
 | `mythwright/pages/shop.toml` | `page-visuals`: one row, `Visuals picked as a page is written`, whether a page's writer picks the passages a moving picture would help most as it writes or revises the page (`on`) and how many at most a page (`most`, 0 to 10; on and 3 to begin with). Asking for a visual at will is never limited by it |
 | `mythwright/hosting/shop.toml` | `flags`: the project's feature flags (what one says in an environment is kept there) |
@@ -69,6 +69,17 @@ role = "reviewer"
   right. A file that leaves them out leaves them as they are. Changed,
   they are written after the rows, by the board, which keeps a column
   that still has cards.
+- **`blocked_start`**, in the board's file, is what moving a card that
+  waits on cards not done yet (its **Waits on**) to `doing` does: `allow`,
+  the usual, which a file says by leaving it out (the card is moved, and
+  its history says what it waits on); `warn` (the client asks whoever moves
+  it first; to `mw` and a blueprint it is `allow`); `refuse` (it is not
+  moved, by anybody, with a sentence naming what it waits on). It is said
+  on the board's dependency (`blocked_start` of the field `after`, `PATCH
+  /api/collections/<project>/board/fields/after`, the board's Tools panel,
+  *Dependencies*), so the file says it whatever changed it, and changed in
+  the file it is written after the rows. Said of a board with no
+  dependencies, the whole file is refused.
 - **`channel`**, in the team's file, is the channel the project's fleet
   reports in, by its name, where it is not the project's own: one several
   projects' fleets share, say (`channel = "self-education"`). Left out, it

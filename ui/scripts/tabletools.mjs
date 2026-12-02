@@ -226,7 +226,7 @@ try {
   await shownTab(page, 'Details');
   expect('no tabs in the panel: it is one list', (await panel(page).getByRole('tab').count()) === 0);
   const viewLines = await groupsWhen(page, (now) => now.length > 0);
-  expect(`the view's settings first, in Notion's order, got ${viewLines[0]}`, /^View settings: Layout Table \| Property visibility \d+ of \d+ shown \| Filter None \| Sort None( \| Group \S+)? \| Load limit None \| Conditional colour None \| Chart \| Copy link to view$/.test(viewLines[0]));
+  expect(`the view's settings first, in Notion's order, got ${viewLines[0]}`, /^View settings: Layout Table \| Property visibility \d+ of \d+ shown \| Filter None \| Sort None( \| Group \S+)? \| Dependencies (On|Off) \| Load limit None \| Conditional colour None \| Chart \| Copy link to view$/.test(viewLines[0]));
   expect('no gear in the head of a page with a Tools panel', (await page.locator('.view .view-head').getByRole('button', { name: 'More for this page', exact: true }).count()) === 0);
   await besideIt(page, 'opened');
   await page.screenshot({ path: `${out}/tabletools-1-opened.png` });

@@ -21,6 +21,8 @@ import { saidDeleted } from './trash.tsx';
 import { ago } from '../util.ts';
 import { addedBy, asker, questionOf, waitingOn } from '../journey.ts';
 import { useReview } from './cardreview.tsx';
+import { blockersOf, dependsOf } from '../blocked.ts';
+import { moveBlocked } from './blockedask.tsx';
 import { CardProcess, PROCESS } from './cardprocess.tsx';
 import { POLICY } from '../cardreview.ts';
 import { CardRows } from './cardrows.tsx';
@@ -224,9 +226,16 @@ export function CardForm({ item, about: given, at, onChanged, onDone }: { item: 
     onDone();
   };
 
+  // What it waits on that is not done (`blocked.ts`): said here, and asked of first or told after where it is moved to Doing.
+  const depends = dependsOf(about.extras);
+  const known = (id: string) => {
+    const row = about.others.board?.rows.find((one) => one.id === id);
+    return row ? { title: String(row.data.title ?? id), column: String(row.data.status ?? '') } : undefined;
+  };
+  const blockers = blockersOf(item.more, depends, known, columns.at(-1));
   const save = async (event: Event) => {
     event.preventDefault();
-    const done = await attempt(() =>
+    const done = await moveBlocked(item, status, depends, blockers, () => attempt(() =>
       api.changeItem(item.id, {
         title,
         body,
@@ -238,7 +247,7 @@ export function CardForm({ item, about: given, at, onChanged, onDone }: { item: 
         // Only where the board keeps a day for a card: one made before it did has nowhere to put one.
         ...(dated ? { due: due || null } : {}),
       }),
-    );
+    ));
     if (done) {
       onChanged();
       onDone();
@@ -279,6 +288,21 @@ export function CardForm({ item, about: given, at, onChanged, onDone }: { item: 
         </div>
       )}
       {waitsFor(item.more) && <p class="faint">It waits its turn: {waitsFor(item.more)}.</p>}
+      {blockers.length > 0 && (
+        <div class="card-asks card-blocked-line" role="group" aria-label="Blocked">
+          <span class="faint">Blocked: it waits on {blockers.length === 1 ? 'a card' : `${blockers.length} cards`} not done yet</span>
+          <ul class="blocked-list">
+            {blockers.map((one) => (
+              <li key={one.id}>
+                <button type="button" class="link" onClick={() => openNamed(item.project, 'board', one.id)}>
+                  <span class="id">{one.id}</span> {one.title}
+                </button>{' '}
+                <span class="faint">in {one.column}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {sentBack(item.more) > 0 && (
         <p class="faint">
           It has been sent back {sentBack(item.more) === 1 ? 'once' : `${sentBack(item.more)} times`}.

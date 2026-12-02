@@ -1,5 +1,6 @@
 // What a card's form says of some of the fields its board keeps: what people call its kind, the card it is part of,
-// the cards it waits on and the cards it fixes (the board's `kind`, `part_of`, `after` and `fixes`, the last three of
+// the cards it waits on, those that wait on it and the cards it fixes (the board's `kind`, `part_of`, `after`, `blocking`
+// and `fixes`, the last four of
 // which name cards of the same board), with a line under each
 // saying what it does; and, in a review field the card leaves empty, what applies instead and where that comes
 // from, as the daemon lays the card's review out (`cardreview.ts`), and the same of where its worker's questions go. Nothing here works anything out.
@@ -11,7 +12,8 @@ import type { Field } from './table.ts';
 const OWN: Record<string, { label: string; says: string }> = {
   kind: { label: 'Kind', says: '' },
   part_of: { label: 'Part of', says: 'This card is one of the parts of that one.' },
-  after: { label: 'Waits on', says: 'This card is started only once these are done.' },
+  after: { label: 'Waits on', says: 'This card is blocked until these are done: the fleet begins it only then.' },
+  blocking: { label: 'Blocking', says: 'These cards wait on this one.' },
   fixes: { label: 'Fixes', says: 'This card is a fix for these.' },
 };
 

@@ -391,6 +391,12 @@ part of itself; that one is not run alone.
   terminal reads it; a column somebody added changed to name pages in its Change type, Pages offered
   first; somebody from whom a page is kept (the daemon made to list none of it) seeing it as a hidden
   page, its title nowhere on the table; at a phone's width the picker inside the window.
+- `dependencies.mjs`: a board's dependencies (card 726): a card given what it waits on from its drawer, the
+  other said to block it (Blocking in its drawer, and as the terminal reads it), the quiet `blocked` mark on the
+  board naming it on hover and on the keyboard, the drawer saying it is blocked; moved to Doing by keys under
+  each of the board's Dependencies (allowed with a notice; Ask first, Cancel leaving it and Move it anyway
+  moving it; refused by the daemon with its sentence and put back); a ring refused; at a phone's width the mark
+  within its card and the part within the screen.
 - `waitson.mjs`: a card's Waits on and Fixes, each with what it does said under it; a card
   added to Waits on from the cards offered and found by part of its title, kept, and said once in the
   form, by its title listed in the picker, which opens a menu of Go to card alone (by a press, Space or Enter; Escape puts it away), Enter on

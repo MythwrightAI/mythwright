@@ -56,7 +56,10 @@ impl Collections {
         record.updated = self.factory().now_ms();
         let said = say(&record);
         edited(collection, &mut record, &said);
-        self.save_also(collection, &record, said, also).await?;
+        // What it holds where a reverse keeps it, as the write found it.
+        if let Some(data) = self.save_also(collection, &record, said, also).await? {
+            record.data = data;
+        }
         Ok(record)
     }
 
@@ -71,19 +74,22 @@ impl Collections {
     /// `say` of it: in the one write, where that is the journal's
     /// database.
     pub(crate) async fn save(&self, collection: &Collection, record: &Record, say: Vec<Say>) -> Result<()> {
-        self.save_also(collection, record, say, None).await
+        self.save_also(collection, record, say, None).await.map(|_| ())
     }
 
     /// The same, with what else the write does (`also`), which only a
     /// table kept in the journal's database can do in the same write: one
-    /// kept anywhere else is refused, with nothing written.
+    /// kept anywhere else is refused, with nothing written. Of a table
+    /// whose relations to itself have reverses, the other rows are written
+    /// in step in the same write ([`crate::depended`]), and what the row
+    /// was written holding is given.
     pub(crate) async fn save_also(
         &self,
         collection: &Collection,
         record: &Record,
         say: Vec<Say>,
         also: Option<Also>,
-    ) -> Result<()> {
+    ) -> Result<Option<serde_json::Map<String, Value>>> {
         let say: Vec<Say> = say.into_iter().map(|said| said.carrying(collection, &record.data)).collect();
         if also.is_some() && collection.store != Store::Local {
             return Err(Error::invalid(format!(
@@ -98,14 +104,26 @@ impl Collections {
                 let counting = self.counted.writing(&collection.project, &collection.name);
                 let model = self.also_for(collection, say.first().map(|said| &said.source));
                 let table = collection.clone();
+                let paired = !typed::depends::reversed(&table.fields).is_empty();
                 let written = self.rows(&collection.project).write(move |writing| {
-                    if let Some(also) = also {
-                        also(writing)?;
-                    }
-                    let before = match model.is_some() || crate::earlier::asks(&say) {
+                    let mut row = row;
+                    let before = match paired || model.is_some() || crate::earlier::asks(&say) {
                         true => crate::factory::before(writing, &row.id)?,
                         false => None,
                     };
+                    let others = match paired {
+                        true => {
+                            match crate::depended::in_step(writing, &table, &mut row, before.as_ref(), &say)?
+                            {
+                                crate::depended::Kept::Ring(ring) => return Ok(Err(ring)),
+                                crate::depended::Kept::Others(others) => others,
+                            }
+                        }
+                        false => Vec::new(),
+                    };
+                    if let Some(also) = also {
+                        also(writing)?;
+                    }
                     // A row written over one that was there adds none.
                     let was: i64 = writing.transaction().query_row(
                         "SELECT count(*) FROM records WHERE id = ?1",
@@ -117,11 +135,16 @@ impl Collections {
                     if let Some(model) = model {
                         model(writing, &row, before)?;
                     }
-                    Ok(1 - was)
+                    for (other, held, said) in others {
+                        ::windowed::put_record(writing.transaction(), &other, true)?;
+                        crate::earlier::said(writing, &table, &other, Some(&held), vec![said])?;
+                    }
+                    Ok(Ok((1 - was, paired.then_some(row.data))))
                 });
-                let (added, _) = written.await?;
+                let (written, _) = written.await?;
+                let (added, data) = written.map_err(|ring| crate::depended::ring_refused(&ring))?;
                 counting.moved(Some(added));
-                return Ok(());
+                return Ok(data);
             }
             Store::Files => {
                 let path = format!("{}/{}.md", collection.name, record.number);
@@ -130,11 +153,11 @@ impl Collections {
             }
             Store::Service => self.service.put(collection, record).await?,
             // What it keeps beside its file is kept in the write that says so.
-            Store::Documents => return self.save_document(collection, record, say).await,
+            Store::Documents => return self.save_document(collection, record, say).await.map(|()| None),
             Store::Mockups => self.save_mockup(collection, record).await?,
         }
         self.say_after(say).await;
-        Ok(())
+        Ok(None)
     }
 
     /// Writes several records of one table back, changed, and says `say`

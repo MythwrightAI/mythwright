@@ -62,7 +62,7 @@ fn record(number: i64, data: Value) -> Record {
 }
 
 fn rows_of(tables: Vec<file::Table>) -> Rows {
-    Rows { columns: None, tables, channel: None }
+    Rows { columns: None, tables, channel: None, blocked_start: None }
 }
 
 fn team() -> &'static file::Kind {
@@ -252,7 +252,12 @@ fn a_file_heard_changed_is_never_applied_with_what_lets_a_program_at_the_device_
 #[test]
 fn the_boards_file_says_its_columns_and_reads_them_back_and_a_team_file_has_none() {
     let board = file::kind("board").unwrap();
-    let rows = Rows { columns: Some(vec!["ready".into(), "done".into()]), tables: Vec::new(), channel: None };
+    let rows = Rows {
+        columns: Some(vec!["ready".into(), "done".into()]),
+        tables: Vec::new(),
+        channel: None,
+        blocked_start: None,
+    };
     let text = file::render(board, "shop", 2, &rows);
     assert!(text.contains("version = 2\ncolumns = [\"ready\", \"done\"]\n"), "{text}");
     assert_eq!(file::read(board, &text, &[]).unwrap().rows.columns, rows.columns);
@@ -260,6 +265,22 @@ fn the_boards_file_says_its_columns_and_reads_them_back_and_a_team_file_has_none
     assert!(wrong[0].starts_with("line 1: `columns` is the board's columns"), "{wrong:?}");
     let wrong = file::read(team(), "columns = [\"ready\"]\n", &[]).unwrap_err();
     assert!(wrong[0].starts_with("line 1: a team file has no `columns`"), "{wrong:?}");
+}
+
+#[test]
+fn the_boards_file_says_what_moving_a_blocked_card_does_where_it_is_not_the_usual_and_refuses_another_word() {
+    let board = file::kind("board").unwrap();
+    let rows = Rows { blocked_start: Some("refuse".into()), ..rows_of(Vec::new()) };
+    let text = file::render(board, "shop", 2, &rows);
+    assert!(text.contains("blocked_start = \"refuse\"\n"), "{text}");
+    assert_eq!(file::read(board, &text, &[]).unwrap().rows.blocked_start.as_deref(), Some("refuse"));
+    // The usual is what saying nothing says, and is read as nothing.
+    assert_eq!(file::read(board, "blocked_start = \"allow\"\n", &[]).unwrap().rows.blocked_start, None);
+    assert!(!file::render(board, "shop", 2, &rows_of(Vec::new())).contains("blocked_start"));
+    let wrong = file::read(board, "blocked_start = \"never\"\n", &[]).unwrap_err();
+    assert!(wrong[0].starts_with("line 1: `blocked_start` is what moving a card"), "{wrong:?}");
+    let wrong = file::read(team(), "blocked_start = \"warn\"\n", &[]).unwrap_err();
+    assert!(wrong[0].starts_with("line 1: a team file has no `blocked_start`"), "{wrong:?}");
 }
 
 #[test]

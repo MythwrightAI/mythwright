@@ -147,7 +147,7 @@ fn keys(played: &[(String, Value)]) -> Vec<&str> {
 fn each_is_found_by_its_name_and_the_version_after_its_texts_last() {
     let shipped = behaviours::shipped();
     for (name, version, stands) in [
-        ("std/board", "20", false),
+        ("std/board", "21", false),
         ("std/cards", "8", true),
         ("std/fleet", "35", false),
         ("std/arrangement", "22", false),
