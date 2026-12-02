@@ -280,7 +280,13 @@ function Strip({ entry, box, open }: { entry: Group; box: Box; open: Map<string,
   // empty parts move the window, and the row that reaches the right-hand
   // corner stops short of the window's buttons.
   const top = cornered && box.y < EDGE;
-  const width = top && box.x + box.w > 1 - EDGE ? `calc(${percent(box.w)} - ${CORNER}px)` : percent(box.w);
+  // Help and the bell are at the top right of the window: in the row of the group there, the window's own buttons after them.
+  const topRight = box.y < EDGE && box.x + box.w > 1 - EDGE;
+  // That row ends where the window's buttons begin, or at the window's edge, wherever the page is: while the side panel's edge is held the page
+  // is moved across and laid out only when let go, and the row is laid out the narrower by as much as it was moved (`--side-slid`,
+  // `views/sideedge.tsx`), so that its end, and Help and the bell at it, stay where they are, clear of the window's buttons.
+  const across = top && topRight ? `${percent(box.w)} - ${CORNER}px` : percent(box.w);
+  const width = topRight ? `calc(${across} - var(--side-slid))` : percent(box.w);
   // On a phone the row is scrolled with a finger and its tabs do not shrink
   // to fit, so the one showing may be off the end of it: it is brought in.
   const row = useRef<HTMLDivElement>(null);
@@ -307,8 +313,6 @@ function Strip({ entry, box, open }: { entry: Group; box: Box; open: Map<string,
   // With the panel away so is the rail, on a phone, and with it the mark that something unread is waiting in a channel: it is here instead. What
   // waits in the inbox is on the bell.
   const waiting = narrow && channelsWait(channels.value, unread.value);
-  // Help and the bell are at the top right of the window: in the row of the group there, the window's own buttons after them.
-  const topRight = box.y < EDGE && box.x + box.w > 1 - EDGE;
   return (
     <div
       class={classes('tabs', focused.value === entry.id && 'focused')}

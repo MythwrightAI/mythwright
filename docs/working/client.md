@@ -100,7 +100,13 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   every frame and nothing of the page is laid out. Let go, the shell is given the width and the
   page is laid out once. Where the panel is narrower than it was, the room at the window's right
   the page has not yet taken is drawn as its ground (a shadow of it), and the shell cuts off
-  what is moved past the window (`overflow: clip`). Laying the page out at every frame was what
+  what is moved past the window (`overflow: clip`). What is at the window's top right is not moved
+  with the page: the row of tabs there is laid out the narrower by as much as the page was moved
+  (`--side-slid`, set on that row and on `.tabs-corner` only), so Help and the bell at its end stay
+  against the window's buttons, and the room kept for those is moved back; while it slides the
+  page does not cut off what reaches past it, so they are drawn where the page has not yet come.
+  Moved with the page, they once slid under the desktop window's buttons as the panel was made
+  wider (`corner.mjs` checks every frame). Laying the page out at every frame was what
   a drag cost beside a board of three hundred cards: slowed eight times in Chromium its frames
   took up to 300 ms. Before, such a drag fell back, within a few frames, to a preview that moved
   only the edge's line with the width beside it, the panel left up to 290 px behind the pointer

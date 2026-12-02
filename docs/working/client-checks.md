@@ -238,6 +238,12 @@ part of itself; that one is not run alone.
   until let go, the channel not drawn again and each frame to a budget; kept after a reload,
   reset by pressing it twice, and moved by the keyboard. `MEASURE=1` says only what a quick drag
   cost; `THROTTLE=<n>` slows the browser n times.
+- `corner.mjs`: the top right corner of the desktop window, framed as the window frames it where the client draws its
+  buttons, as the side panel's edge is dragged slowly out and back, let go, dragged quickly, and as the window is made
+  narrower and wider: at every frame Help and the bell (`.tabs-tail`) at or left of the room kept for the window's buttons
+  (`.tabs-corner`) and never under them, that room and the buttons at the window's right, and the tail not moved across
+  by more than a pixel; at rest the page within the window. Beside Start, and beside a board of several columns in a
+  window 1100 wide. `MEASURE=1` only says what it read, frame by frame.
 - `sideslow.mjs`: the side panel's edge with the browser slowed eight times
   (`Emulation.setCPUThrottlingRate`, `THROTTLE=<n>`) beside a board of three hundred cards in
   columns and beside a topic that is a list of six hundred, two hundred topics in the panel's

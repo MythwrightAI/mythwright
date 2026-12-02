@@ -144,9 +144,11 @@ label { display: grid; gap: 4px; font-size: calc(12px * var(--size)); color: var
 
 /* The shell is the colour of its own top row, so that the strip the window's
  * bar sits over (in the desktop app) is one with the sidebar and the tabs. */
-.shell { position: relative; display: grid; grid-template-columns: 44px var(--side-width, 252px) 1fr; height: 100%; box-sizing: border-box; padding-top: var(--bar); background: var(--bg1); }
+/* The page's column is never wider than the room left it, whatever is in it (`minmax(0, …)`: a bare `1fr` is at least as wide as
+   what is in it may be, which `.main`'s `min-width` alone is left to undo): what is wide scrolls in itself. */
+.shell { position: relative; display: grid; grid-template-columns: 44px var(--side-width, 252px) minmax(0, 1fr); height: 100%; box-sizing: border-box; padding-top: var(--bar); background: var(--bg1); }
 /* Its edges, and what is so while one is held, are in `edges.css`. */
-.shell.side-closed { grid-template-columns: 44px 1fr; }
+.shell.side-closed { grid-template-columns: 44px minmax(0, 1fr); }
 /* What a factory that is not the one somebody would take it for says across the top of every page: a row of
    its own over the rail, the side panel and the page, in the colour a warning is drawn in, that moves nothing under it. */
 .shell:has(> .across-line) { grid-template-rows: auto minmax(0, 1fr); }
