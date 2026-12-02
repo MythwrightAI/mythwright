@@ -2,8 +2,9 @@
 //
 //   DAEMON=../target/debug/factory node scripts/cardreleases.mjs [out-dir]
 //
-// A new project's board has no release, and nothing on it says one: no card's face, and no Release in a card's form;
-// its Details list the table of them beside the board, with none in it. Once a release is made (0.3.0), a card's form
+// A new project's board has no release, and nothing on it says one: no card's face, no Release in a card's form, and
+// laid out as a table no Release column; its Details list the table of them beside the board, with none in it. Once a
+// release is made (0.3.0) the table has the column at once, and a card's form
 // has a Release, chosen by its name, and saved, the card's face says 0.3.0 and the terminal reads it. A card given
 // the release from the terminal says it on its face without the page being read again. Held to 0.3.0 from the
 // board's Filter, the board shows its two cards; gathered by Release, a band for it and one for the rest. From a
@@ -18,7 +19,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { drawerAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
-import { detailTables, openGroup } from './gear.mjs';
+import { detailTables, openGroup, openLayout } from './gear.mjs';
 import { unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
 
@@ -85,8 +86,18 @@ try {
   expect(`the board's Details to list its releases, none yet, got ${empty.join(' | ')}`, empty.includes('Releases no releases yet'));
   await page.screenshot({ path: `${out}/cardreleases-0-none.png`, animations: 'disabled' });
 
-  // A release made, the cart is given it in its form, chosen by its name.
+  // Laid out as a table, the board has no Release column until a release is made, and has one at once after.
+  await (await openLayout(page)).getByRole('radio', { name: 'Table' }).click();
+  await page.locator('.view .table-main table.grid').waitFor();
+  const columnHeads = () => page.locator('.table-main table.grid thead th[data-column] .grid-head .truncate').allInnerTexts();
+  expect(`no Release column while the board has no release, got ${(await columnHeads()).join()}`, !(await columnHeads()).includes('Release') && (await columnHeads()).includes('Title'));
   await cli('record', 'add', 'shop', 'releases', 'title=0.3.0', 'target=2026-12-20');
+  await page.waitForFunction(() => [...document.querySelectorAll('.table-main table.grid thead th[data-column] .grid-head .truncate')].some((one) => one.textContent === 'Release'));
+  await page.screenshot({ path: `${out}/cardreleases-1-table.png`, animations: 'disabled' });
+  await (await openLayout(page)).getByRole('radio', { name: 'Board' }).click();
+  await page.locator('.board .card').first().waitFor();
+
+  // A release made, the cart is given it in its form, chosen by its name.
   await face('A cart').click();
   drawer = drawerAtRest(page);
   await drawer.getByLabel('Title', { exact: true }).waitFor();

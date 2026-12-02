@@ -759,7 +759,8 @@ reviews, segments and its tables) is in `fleet.md`.
   by the daemon a band at a time (`rows/counted`). The client draws a
   card's release on its face beside its kind (`views/cardkind.tsx`,
   `ui/src/releasing.ts`), leaves the form's Release out while the board has
-  none and the card names none (`releaseUnmade`), and draws a release's
+  none and the card names none (`releaseUnmade`), and a board laid out as a
+  table without its Release column until one exists, and draws a release's
   own page over its form (`views/releasecards.tsx`): where it stands, its
   cards counted by column ("8 of 11 done, 3 in review", done being the
   board's last column, the other the one before it), each under its
