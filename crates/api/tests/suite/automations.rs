@@ -406,3 +406,34 @@ async fn a_daemon_stopped_as_it_is_due_tells_it_once() {
         .count();
     assert_eq!(slow, 4, "{messages}");
 }
+
+#[tokio::test]
+async fn a_card_that_comes_to_a_column_is_told_and_given_a_label_and_moving_one_is_refused() {
+    let rig = Rig::new().await;
+    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.board("shop").await;
+    let me = me(&rig).await;
+    let then = json!([
+        { "do": "tell", "to": [me], "says": "{Title} waits for review" },
+        { "do": "set", "field": "labels", "to": ["look"] },
+    ]);
+    let asked = json!({
+        "title": "Review", "table": "board", "when": "matches",
+        "if": json!([{ "field": "status", "is": "any", "value": ["review"] }]).to_string(), "then": then.to_string(),
+    });
+    rig.send(BASE, asked.clone()).await;
+    let card = rig.send("/api/board/shop/items", json!({ "title": "Pack an order" })).await;
+    let card = card["id"].as_str().unwrap().to_string();
+    crate::lanes::move_card(&rig, &card, "doing", None).await;
+    let mark = rig.mark();
+    crate::lanes::move_card(&rig, &card, "review", None).await;
+    assert_eq!(acted(&rig, mark, &card).await, "");
+    assert_eq!(lines(&rig).await[0]["says"], "Pack an order waits for review");
+    assert_eq!(rig.read(&format!("/api/board/items/{card}")).await["labels"], json!(["look"]));
+    // A card is moved by its column's rules, never by an automation.
+    let mut moving = asked;
+    moving["then"] = json!([{ "do": "set", "field": "status", "to": "done" }]).to_string().into();
+    let (status, refused) = rig.post(BASE, moving).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    assert!(said(&refused).contains("does not move one"), "{refused}");
+}
