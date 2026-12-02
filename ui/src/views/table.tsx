@@ -13,7 +13,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { touched } from '../phone.ts';
 import { isScopes } from '../scopes.ts';
 import { Select } from '../select.tsx';
-import { choosable, dayOf, dayString, heading, idsOf, named, namedAll, nothingSaid, offeredBy, said, sorted, titleField, weeksOf } from '../table.ts';
+import { dayOf, dayString, heading, named, namedAll, nothingSaid, offeredBy, said, sorted, titleField, weeksOf } from '../table.ts';
 import type { Field, Group, Named, Row } from '../table.ts';
 import { actorKind, classes, initials } from '../util.ts';
 import { worn } from '../clock.ts';
@@ -135,7 +135,7 @@ function dayWritten(day: string): string {
 }
 
 /** A cell being changed: by what its field is. It says what it was changed to, or that it was left. */
-export function Editing({ field, value, people, others, self, onDone }: { field: Field; value: unknown; people: Person[]; others?: Named; self?: string; onDone: (next?: unknown) => void }) {
+export function Editing({ project, field, value, people, others, self, onDone }: { project?: string; field: Field; value: unknown; people: Person[]; others?: Named; self?: string; onDone: (next?: unknown) => void }) {
   const box = useRef<HTMLDivElement>(null);
   // Whichever comes first, Enter or the caret leaving, is the answer.
   const answered = useRef(false);
@@ -214,33 +214,9 @@ export function Editing({ field, value, people, others, self, onDone }: { field:
       </div>
     );
   }
-  if (field.kind === 'records') {
-    // As many as are wanted, then away: chosen by what each is known by.
-    const from = choosable(field, value, others ?? {}, self);
-    const held = idsOf(value);
-    return (
-      <div
-        class="cell-edit"
-        ref={box}
-        onFocusOut={(event) => {
-          if (!box.current?.contains(event.relatedTarget as Node | null)) done(kept.current);
-        }}
-      >
-        <Select
-          label={heading(field)}
-          chosen={from.filter((one) => held.includes(one.id)).map((one) => one.name)}
-          options={from.map((one) => one.name)}
-          many
-          focused
-          onChange={(next) => {
-            kept.current = from.filter((one) => next.map(String).includes(one.name)).map((one) => one.id);
-          }}
-        />
-      </div>
-    );
-  }
-  if (field.kind === 'record') {
-    // Chosen by typing some of what it is called (`relation.tsx`): one press, then away.
+  if (field.kind === 'record' || field.kind === 'records') {
+    // Picked from the table it names, searched a few rows at a time (`relation.tsx`): one press for one, as many as
+    // are wanted for several, then away.
     return (
       <div
         class="cell-edit"
@@ -250,6 +226,7 @@ export function Editing({ field, value, people, others, self, onDone }: { field:
         }}
       >
         <RelationPick
+          project={project ?? ''}
           field={field}
           value={value}
           others={others ?? {}}
@@ -329,12 +306,12 @@ export function FieldInput({ project, field, value, people, others, self, placeh
     );
   }
   if (field.kind === 'record' || field.kind === 'records') {
-    // What it names, shown once as the picker's tags, each pressed for a menu that goes to it, and chosen from that
-    // table by typing (`relation.tsx`).
+    // What it names, listed once by what each is called, each pressed for a menu that goes to it, and added from that
+    // table by searching it (`relation.tsx`).
     return (
       <div class="field-many field-relation">
         <span>{name}</span>
-        <RelationPick project={project} field={field} value={value} others={others ?? {}} self={self} label={name} placeholder={placeholder} onChange={onChange} />
+        <RelationPick project={project ?? ''} field={field} value={value} others={others ?? {}} self={self} label={name} placeholder={placeholder} onChange={onChange} />
         {note}
       </div>
     );

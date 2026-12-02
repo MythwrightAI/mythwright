@@ -144,12 +144,26 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 
 - A field that names records of another table (`record`, `records`) is a relation, as Notion has
   one: wherever it is shown it says what it names by what each is called (`knownBy`), and
-  wherever it is changed it is chosen from that table's records by typing some of what one is
-  called, never by writing an id. One picker does it everywhere (`RelationPick` in
-  `views/relation.tsx`, over the client's `Select`, its options told apart by `choosable`): a
-  table's cell, a record's form, a card's form and a document's properties. The `Select` takes
-  in options that come while it is open (`offeredNow` in `ui/src/pills.ts`), so a record written
-  meanwhile is offered without the field being opened again.
+  wherever it is changed it is picked from that table (its `of`), never by writing an id. One
+  picker does it everywhere (`RelationPick` in `views/relation.tsx`, what it asks and offers in
+  `ui/src/linkpick.ts` with cases): a table's cell, a record's form, a card's form and a
+  document's properties. It is no choice among tags: what is linked is listed plainly, a line
+  each by what it is called, its name pressed for the Go to menu and its × removing it; under
+  them an **Add** box (`Add a card`, `Choose a kind` for one). Before anything is typed it
+  offers the rows of that table last edited (`/rows?sort=edited&down=1`); typed, what the
+  table's own Search finds (`/rows?find=`), and first a row whose id is what was typed or whose
+  number is (`12` for `shop-12`, `/rows?ids=`). How many of each is `PICKING` (`recent: 5`,
+  `found: 8`), one setting each; typing is read a moment after it stops (`TYPING`). The arrows
+  go through what is offered, Enter adds (with nothing typed, only once the arrows moved: a form
+  opened with the caret there keeps its Enter), Escape closes, Backspace in the empty box
+  removes the last. It never reads the table it names whole (`linkpick.mjs` counts the page's
+  requests).
+- Nor does a page that shows a relation: what it names is read by id as it is first named
+  (`useNamed` in `views/others.ts`: `named` asks through `want` for an id not read yet, the ids
+  of a moment in one `/rows?ids=`, and says one `gone` only once the daemon said it is not
+  there). A row kept is read again when it changes or is taken away, everything kept when the
+  table is declared again or its files change. A board's own cards are in hand, and the small
+  tables a board names (its kinds, sprints) are read whole by the card's form (`useOthers`).
 - A card's form calls the board's own relations to its cards what people call them, unless
   somebody called the column something else: `after` is **Waits on** and `fixes` is **Fixes**, each
   with a line under it saying what it does (`ui/src/cardfields.ts`, `says` of `FieldInput`); `kind` is
@@ -159,8 +173,8 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   the line under the form that says the card's review (`useReview`). `waitson.mjs` checks it.
 - What it names is opened from where it is named (`openNamed`): a document as its file, a card on
   its board, any other row in its table's form. In a record's form (a row's page, a card's) it is
-  shown once, as the picker's tags: a tag's name is a button (`tag-open`, `opens` of `Select`)
-  that, pressed or given Enter or Space, opens the one menu (`rowmenu.tsx`) with **Go to card**
+  shown once, listed in the picker: a linked row's name is a button (`link-pick-name`) that,
+  pressed or given Enter or Space, opens the one menu (`rowmenu.tsx`) with **Go to card**
   for a board's card and else **Go to** what the table calls one of its rows (`goneToAs`, by
   `rowWords`); its × still removes it, and a press in that menu is a press in the drawer for its way
   back (`pressedAt`). Among a document's properties each is a link (`RelationLinks`); in a

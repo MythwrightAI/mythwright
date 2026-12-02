@@ -31,15 +31,14 @@ export function saysOf(field: Field): string {
 
 /**
  * What a field of a card's form says while it is empty: of its own review policy, what applies instead and where
- * that comes from (`1, the column's`; `2, by default`); of a field that names cards, how one is found. Nothing where
+ * that comes from (`1, the column's`; `2, by default`). Nothing where
  * the card's review is not read yet, or says the card has its own (then the form holds it).
  */
 export function placeholderOf(field: Field, review: Pick<CardReview, 'cells'> | { cells: { name: string; value: number | string; from: string }[] } | null): string | undefined {
   const cells: { name: string; value: number | string; from: string }[] = review?.cells ?? [];
   const cell = cells.find((one) => one.name === field.name);
   if (cell) return cell.from === 'card' ? undefined : `${cell.value}, ${cell.from === 'column' ? "the column's" : 'by default'}`;
-  if ((field.kind === 'records' || field.kind === 'record') && field.of[0] === 'board') return "Type part of a card's title";
-  if (field.kind === 'record' && field.of[0] === 'kinds' && !field.added) return 'None';
+  // A relation's picker says itself how one is added (`Add a card`, `Choose a kind`).
   return undefined;
 }
 

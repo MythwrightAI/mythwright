@@ -3,9 +3,10 @@
 //   DAEMON=../target/debug/factory node scripts/waitson.mjs [out-dir]
 //
 // A new project's board, three cards. One is opened from the board: its form has Waits on and Fixes, each with a
-// line under it saying what it does. A card is chosen for Waits on by typing part of its title, which offers the
-// other cards by their titles and never the card itself; saved, the card waits on it, as the terminal reads it,
-// and opened again its form says so once, by the other card's title in the picker, with no line of links beside
+// line under it saying what it does. A card is added to Waits on from its Add box, which offers the other cards last
+// edited by their titles and never the card itself, and searches them by part of a title; saved, the card waits on
+// it, as the terminal reads it, and opened again its form says so once, by the other card's title listed in the
+// picker, with no line of links beside
 // it: pressed, that title opens a menu that says Go to card and nothing more, put away by Escape with the form as it
 // was; Space and Enter open it from the keyboard, Enter on Go to card opens that card with a way back to the one it
 // was gone to from, and the press does the same once gone back. The card's own review fields
@@ -101,7 +102,7 @@ try {
     const said = (await relation(name).locator('.field-says').innerText()).trim();
     expect(`${name} to say "${says}", got "${said}"`, said === says);
     const box = await relation(name).locator('.field-says').boundingBox();
-    const field = await relation(name).locator('.select-field').boundingBox();
+    const field = await relation(name).locator('.link-pick').boundingBox();
     expect(`what ${name} does to be said under it`, box && field && box.y >= field.y + field.height - 1);
   }
   expect('no field headed After any more', (await drawer.getByRole('combobox', { name: 'After', exact: true }).count()) === 0);
@@ -125,19 +126,20 @@ try {
   await drawer.locator('[role="tab"][data-tab="details"]').click();
   await drawer.getByLabel('Title', { exact: true }).scrollIntoViewIfNeeded();
 
-  // A card for Waits on, found by typing part of its title: the other cards are offered by their titles, never this one.
+  // A card for Waits on, from the Add box: the other cards are offered by their titles, never this one, and found by typing part of one.
   const waits = relation('Waits on');
   const choice = waits.getByRole('combobox', { name: 'Waits on', exact: true });
   const placed = (await choice.getAttribute('placeholder')) ?? '';
-  expect(`the picker to say how a card is found, got "${placed}"`, placed === "Type part of a card's title");
+  expect(`the picker to say a card is added there, got "${placed}"`, placed === 'Add a card');
   await choice.click();
   const options = waits.getByRole('listbox', { name: 'Waits on options', exact: true }).getByRole('option');
   await options.first().waitFor();
-  const offered = (await options.allInnerTexts()).map((one) => one.replace('✓', '').trim());
+  const offered = (await options.locator('.truncate').allInnerTexts()).map((one) => one.trim()).sort();
   expect(`the other cards to be offered by their titles, got ${offered.join()}`, offered.join() === 'Lay the floor,Paint the walls');
   await choice.fill('flo');
+  await waits.locator('.link-pick-hint', { hasText: 'Found' }).waitFor();
   await options.filter({ hasText: 'Lay the floor' }).first().click();
-  await waits.locator('.select-field .tag', { hasText: 'Lay the floor' }).waitFor();
+  await waits.locator('.link-pick-one', { hasText: 'Lay the floor' }).waitFor();
   await page.screenshot({ path: `${out}/waitson-0-chosen.png`, animations: 'disabled' });
   await drawer.getByRole('button', { name: 'Save', exact: true }).click();
   await drawer.waitFor({ state: 'detached' });
@@ -145,12 +147,12 @@ try {
   const after = JSON.parse(held).data.after;
   expect(`the card to wait on shop-1, got ${JSON.stringify(after)}`, JSON.stringify(after) === '["shop-1"]');
 
-  // Opened again, it says what it waits on once, by its title in the picker, and that title is pressed for a menu
+  // Opened again, it says what it waits on once, by its title listed in the picker, and that title is pressed for a menu
   // that goes to it (`src/views/relation.tsx`).
   await page.locator('.card', { hasText: 'Put the shelves up' }).click();
   drawer = drawerAtRest(page);
   await drawer.getByLabel('Title', { exact: true }).waitFor();
-  const chip = relation('Waits on').locator('.select-field .tag').getByRole('button', { name: 'Lay the floor', exact: true });
+  const chip = relation('Waits on').locator('.link-pick-linked').getByRole('button', { name: 'Lay the floor', exact: true });
   await chip.waitFor();
   const said = await relation('Waits on').getByText('Lay the floor', { exact: true }).count();
   expect(`the card it waits on to be said once, got ${said} times`, said === 1);
@@ -167,7 +169,7 @@ try {
   await page.keyboard.press('Escape');
   await menu.waitFor({ state: 'detached' });
   expect('Escape to have put the menu away and left the card open', (await drawer.getByLabel('Title', { exact: true }).inputValue()) === 'Put the shelves up');
-  const tagsNow = async () => (await relation('Waits on').locator('.select-field .tag').allInnerTexts()).map((one) => one.replace('×', '').trim()).join();
+  const tagsNow = async () => (await relation('Waits on').locator('.link-pick-linked .link-pick-name').allInnerTexts()).map((one) => one.trim()).join();
   expect(`what it waits on to be as it was, got ${await tagsNow()}`, (await tagsNow()) === 'Lay the floor');
 
   // From the keyboard: Space opens the menu, and so does Enter, which then goes to the card, with a way back.

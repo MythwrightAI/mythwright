@@ -353,11 +353,17 @@ part of itself; that one is not run alone.
   the one before, by the pointer, by the keys, and with the reading of the row asked after the
   last save dropped on its way (`route.abort`): the daemon holds both edits and the last, and the
   grid shows exactly that, and again after a reload; a row nobody edited as it was.
-- `records.mjs`: a card naming a record of another table, chosen in the picker and opened from
-  its cell; in the card's form each named once, a sprint's tag offering Go to sprint; a tick cell's width.
+- `records.mjs`: a card naming a record of another table, picked in the picker and opened from
+  its cell; one gone said so in the picker; in the card's form each named once, a sprint's name offering
+  Go to sprint; a tick cell's width.
+- `linkpick.mjs`: an order's Parts cell over three hundred parts (`ROWS=<n>`): what it names listed
+  plainly, the five last edited offered before anything is typed, a search and a part's number finding
+  one, added by the arrows and Enter, removed by Backspace and by ×, Escape keeping it; Go to part; the
+  same at a phone's width by touch; the page never reading the parts whole, and only a few rows at a
+  time or rows by id.
 - `waitson.mjs`: a card's Waits on and Fixes, each with what it does said under it; a card
-  chosen for Waits on by typing part of its title, kept, and said once in the form, by its title in the
-  picker, which opens a menu of Go to card alone (by a press, Space or Enter; Escape puts it away), Enter on
+  added to Waits on from the cards offered and found by part of its title, kept, and said once in the
+  form, by its title listed in the picker, which opens a menu of Go to card alone (by a press, Space or Enter; Escape puts it away), Enter on
   that opening the card with a way back, and the press doing the same; the empty review
   fields, in its Stages tab, saying what applies, the column's or by default.
 - `icons.mjs`: choosing a table column's icon, kept for everybody.
