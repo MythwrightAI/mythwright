@@ -49,14 +49,14 @@ const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
-const made = async (title, ...more) => JSON.parse((await cli('topic', 'make', title, ...more, '--json')).stdout).id;
+const made = async (title, ...more) => JSON.parse((await cli('page', 'make', '--discussion', title, ...more, '--json')).stdout).id;
 
 let failed = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   const back = await made('Rolling back', '--body', 'Roll back by the tag.');
   const linker = await made('Which linker', '--status', 'open', '--body', 'Which linker is the fastest here?');
-  await cli('topic', 'reply', linker, 'mold, by a long way.');
+  await cli('page', 'reply', linker, 'mold, by a long way.');
   await cli('record', 'set', linker, 'summary=mold is the fastest.');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
@@ -210,7 +210,7 @@ try {
     throw new Error('expected the first revision’s words back in the article');
   });
   const { token } = JSON.parse((await cli('key', 'history', '--json')).stdout);
-  const { revisions } = await (await fetch(`${url}/api/topics/${encodeURIComponent(back)}/revisions`, { headers: { authorization: `Bearer ${token}` } })).json();
+  const { revisions } = await (await fetch(`${url}/api/pages/${encodeURIComponent(back)}/revisions`, { headers: { authorization: `Bearer ${token}` } })).json();
   expect(`three revisions kept by the daemon, got ${revisions.length}`, revisions.length === 3 && revisions[2].body === 'Roll back by the tag.');
 
   // ── By its address ──────────────────────────────────────────────────────

@@ -23,7 +23,7 @@
 // and shows in the tree, on the tab and large above the title, by the
 // boxes; pressed, the large icon opens the picker again, an emoji is
 // found and chosen, and shows in all three; Remove brings back the plain
-// page's icon and Add icon. An icon given from a terminal (`topic icon`)
+// page's icon and Add icon. An icon given from a terminal (`page icon`)
 // shows on a page's line with nothing read again. The plain page's icon
 // and an icon with no colour are drawn in the colour of the text; a
 // colour chosen among the theme's (blue) draws the icon in it. A wiki of
@@ -60,7 +60,7 @@ const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
-const made = async (...args) => (await cli('topic', 'make', ...args)).stdout.match(/@-topics-\d+/)[0];
+const made = async (...args) => (await cli('page', 'make', '--discussion', ...args)).stdout.match(/@-topics-\d+/)[0];
 
 /** What the places a page is named in draw as its icon, by its title: run in the page (`window.__drawnAs`). */
 function DRAWN_AS(title) {
@@ -82,7 +82,7 @@ function DRAWN_AS(title) {
     probe.remove();
     return colour;
   };
-  const line = [...document.querySelectorAll('nav[aria-label="Topics"] .topic-line')].find((one) => one.querySelector(':scope > :is(.nav-row, .nav-line) .truncate')?.textContent === title);
+  const line = [...document.querySelectorAll('nav[aria-label="Pages"] .topic-line')].find((one) => one.querySelector(':scope > :is(.nav-row, .nav-line) .truncate')?.textContent === title);
   const row = line?.querySelector(':scope > :is(.nav-row, .nav-line)');
   const tab = [...document.querySelectorAll('.tab')].find((one) => one.querySelector('.truncate')?.textContent === title);
   const head = document.querySelector('.topic-icon-row');
@@ -149,10 +149,10 @@ try {
     return page;
   };
   const toPanel = async (on, tap = false) => {
-    const rail = on.locator('.rail').getByRole('button', { name: 'Topics', exact: true });
+    const rail = on.locator('.rail').getByRole('button', { name: 'Pages', exact: true });
     await rail.waitFor();
     if ((await rail.getAttribute('aria-pressed')) !== 'true') await (tap ? rail.tap() : rail.click());
-    await on.getByRole('navigation', { name: 'Topics', exact: true }).waitFor();
+    await on.getByRole('navigation', { name: 'Pages', exact: true }).waitFor();
   };
   // What each place a page is named in draws as its icon, by its title (`DRAWN_AS`).
   const drawnAs = (page, title) => page.evaluate((title) => window.__drawnAs(title), title);
@@ -174,7 +174,7 @@ try {
   };
   const page = await signedIn();
   await toPanel(page);
-  const panel = page.getByRole('navigation', { name: 'Topics', exact: true });
+  const panel = page.getByRole('navigation', { name: 'Pages', exact: true });
   const lineOf = (title) => panel.locator('.topic-line').filter({ has: page.locator(`:scope > :is(.nav-row, .nav-line) .truncate:text-is("${title}")`) });
 
   // Before anything is chosen: the plain page's icon in the tree, and not the arrow while nothing points at the line.
@@ -203,7 +203,7 @@ try {
   now = await until(page, 'Deploying', { 'tree.said': 'page', fold: 'none', iconShown: true }, 'a page under it with the plain page, and no box, for it holds none');
   const handbookIcon = (await drawnAs(page, 'Handbook')).tree.box.left;
   expect(`the icons of a page with a box and one without one under the other: ${now.tree.box.left} and ${handbookIcon}`, now.tree.box.left > handbookIcon);
-  let loose = await joined(page, 'nav[aria-label="Topics"]');
+  let loose = await joined(page, 'nav[aria-label="Pages"]');
   expect(`the Topics panel to be one tree with its boxes: ${loose.join('; ')}`, loose.length === 0);
   await panel.getByRole('button', { name: 'Fold Handbook', exact: true }).click();
   await lineOf('Deploying').waitFor({ state: 'detached' });
@@ -274,12 +274,12 @@ try {
   expect(`the topic's field to hold it: ${JSON.stringify(shown.data)}`, shown.data.icon === '📘');
 
   // One given from a terminal shows where the page is named, with nothing read again.
-  await cli('topic', 'icon', deploying, 'rocket');
+  await cli('page', 'icon', deploying, 'rocket');
   now = await until(page, 'Deploying', { 'tree.said': 'icon:rocket' }, 'the rocket given from a terminal on its line');
   expect(`an icon with no colour drawn in the colour of the text, got ${now.tree.colour} for ${now.text}`, now.tree.colour === now.text);
   await page.mouse.move(1200, 820);
   await until(page, 'Handbook', { fold: 'box', iconShown: true }, 'the box and the emoji once nothing points at the line');
-  loose = await joined(page, 'nav[aria-label="Topics"]');
+  loose = await joined(page, 'nav[aria-label="Pages"]');
   expect(`the Topics panel to be one tree with its icons: ${loose.join('; ')}`, loose.length === 0);
   await page.screenshot({ path: `${out}/pageicons-04-dark.png` });
 
@@ -290,7 +290,7 @@ try {
   await picker.waitFor({ state: 'detached' });
   now = await until(page, 'Handbook', { head: null, 'tree.said': 'page', 'tab.said': 'page' }, 'the plain page everywhere once removed');
   expect('Add icon there again', (await page.getByRole('button', { name: 'Add icon', exact: true }).count()) === 1);
-  await cli('topic', 'icon', handbook, '📘');
+  await cli('page', 'icon', handbook, '📘');
   await until(page, 'Handbook', { 'head.said': 'emoji:📘' }, 'the emoji again, given from a terminal');
 
   // Chevrons chosen in Settings: the icon is in the fold's square, and turns into the chevron while the line is pointed at.
@@ -319,7 +319,7 @@ try {
   await page.waitForFunction(() => getComputedStyle(document.querySelector('button[aria-label="Fold Handbook"] .twist-chevron')).transform !== 'none');
   expect(`the chevron turned down once unfolded, from ${folded} to ${await turned()}`, folded === 'none' && (await turned()).startsWith('matrix('));
   now = await until(page, 'Deploying', { fold: 'none', iconShown: true, 'tree.said': 'icon:rocket' }, 'with chevrons, a page that holds none shows its icon and nothing more');
-  loose = await joined(page, 'nav[aria-label="Topics"]');
+  loose = await joined(page, 'nav[aria-label="Pages"]');
   expect(`the Topics panel to be one tree with chevrons: ${loose.join('; ')}`, loose.length === 0);
   await page.reload();
   await toPanel(page);
@@ -338,7 +338,7 @@ try {
   // In the light.
   const light = await signedIn({ viewport: { width: 1280, height: 860 } }, 'light');
   await toPanel(light);
-  const lit = light.getByRole('navigation', { name: 'Topics', exact: true });
+  const lit = light.getByRole('navigation', { name: 'Pages', exact: true });
   await lit.getByRole('button', { name: 'Unfold Handbook', exact: true }).click();
   await lit.locator('.topic-line').filter({ hasText: 'Handbook' }).first().locator(':scope > .nav-row > .nav-item').click();
   await until(light, 'Deploying', { 'tree.said': 'icon:rocket' }, 'the rocket in the light');
@@ -351,7 +351,7 @@ try {
   if ((await phone.locator('nav.sidebar').count()) === 0) await phone.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
   await sideSettled(phone);
   await toPanel(phone, true);
-  const small = phone.getByRole('navigation', { name: 'Topics', exact: true });
+  const small = phone.getByRole('navigation', { name: 'Pages', exact: true });
   await small.getByRole('button', { name: 'Unfold Handbook', exact: true }).tap();
   await until(phone, 'Handbook', { fold: 'box', iconShown: true }, 'the box and the icon under a finger');
   await until(phone, 'Deploying', { 'tree.said': 'icon:rocket' }, "the rocket at a phone's width");
@@ -360,8 +360,8 @@ try {
     const wide = await phone.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     if (wrong.length > 0 || wide > 0) throw new Error(`${what}: ${[...wrong, ...(wide > 0 ? [`the page scrolls ${wide}px sideways`] : [])].join('; ')}`);
   };
-  await laid('nav[aria-label="Topics"]', "the panel at a phone's width");
-  const tree = await joined(phone, 'nav[aria-label="Topics"]');
+  await laid('nav[aria-label="Pages"]', "the panel at a phone's width");
+  const tree = await joined(phone, 'nav[aria-label="Pages"]');
   expect(`the Topics panel to be one tree at a phone's width: ${tree.join('; ')}`, tree.length === 0);
   await phone.screenshot({ path: `${out}/pageicons-06-phone-tree.png` });
   await small.locator('.topic-line').filter({ hasText: 'Deploying' }).last().locator(':scope > .nav-row > .nav-item').tap();

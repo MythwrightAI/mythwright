@@ -92,9 +92,9 @@ try {
   await cli('channel', 'create', 'shop-talk', '--project', 'shop');
   await cli('channel', 'archive', 'old');
   // A wiki with a page under it and one under that: each page that holds pages a fold of the Topics panel.
-  await cli('topic', 'make', 'Handbook');
-  await cli('topic', 'make', 'Deploying', '--under', 'Handbook');
-  await cli('topic', 'make', 'Rolling back', '--under', 'Deploying');
+  await cli('page', 'make', '--discussion', 'Handbook');
+  await cli('page', 'make', '--discussion', 'Deploying', '--under', 'Handbook');
+  await cli('page', 'make', '--discussion', 'Rolling back', '--under', 'Deploying');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -469,9 +469,9 @@ try {
   await until(listed, `+ Pinned + Shop(${waiting}) + Work + Archived[1]`, 'the folds as they were once the box is emptied');
 
   // ---- the Topics panel: each page of a wiki that holds pages a fold, folded as it starts
-  const topicsPanel = page.locator('nav.sidebar[aria-label="Topics"]');
+  const topicsPanel = page.locator('nav.sidebar[aria-label="Pages"]');
   const toTopics = async () => {
-    const topicsRail = page.locator('.rail').getByRole('button', { name: 'Topics', exact: true });
+    const topicsRail = page.locator('.rail').getByRole('button', { name: 'Pages', exact: true });
     if ((await topicsRail.getAttribute('aria-pressed')) !== 'true') await topicsRail.click();
     await topicsPanel.waitFor();
   };
@@ -509,9 +509,9 @@ try {
   await toResources();
   await press('Expand all');
   const boxes = async (where) => {
-    for (const [name, nav] of [['Resources', panel], ['Channels', channelsPanel], ['Topics', topicsPanel]]) {
+    for (const [name, nav] of [['Resources', panel], ['Channels', channelsPanel], ['Pages', topicsPanel]]) {
       if (name === 'Resources') await toResources();
-      else if (name === 'Topics') await toTopics();
+      else if (name === 'Pages') await toTopics();
       else await toChannels();
       const head = await nav.locator('.brand').evaluate((brand) => {
         const frame = brand.getBoundingClientRect();

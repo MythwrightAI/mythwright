@@ -57,8 +57,8 @@ try {
   await cli('tier', 'premium');
   const code = (await cli('invite', 'nell@example.com')).stdout.split('\n')[0].replace('invitation code: ', '').trim();
   await nell('register', '--email', 'nell@example.com', '--name', 'Nell', '--password', 'correct horse', '--invite', code);
-  const topic = JSON.parse((await cli('topic', 'make', 'Together', '--body', BODY, '--json')).stdout).id;
-  const bodyNow = async () => JSON.parse((await cli('topic', 'show', topic, '--json')).stdout).topic?.data?.body ?? '';
+  const topic = JSON.parse((await cli('page', 'make', '--discussion', 'Together', '--body', BODY, '--json')).stdout).id;
+  const bodyNow = async () => JSON.parse((await cli('page', 'show', topic, '--json')).stdout).page?.data?.body ?? '';
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();

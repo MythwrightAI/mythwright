@@ -17,7 +17,7 @@ async fn key(rig: &Rig, scopes: &[&str]) -> String {
 /// A topic whole once `replies` replies of it are in its history.
 async fn with_replies(rig: &Rig, topic: &str, replies: usize) -> Value {
     loop {
-        let read = rig.read(&format!("/api/topics/{topic}")).await;
+        let read = rig.read(&format!("/api/pages/{topic}")).await;
         if read["replies"].as_array().map_or(0, Vec::len) >= replies {
             return read;
         }
@@ -31,18 +31,22 @@ async fn the_first_topic_is_made_by_whoever_manages_the_factory_and_sets_the_top
     let rig = Rig::new().await;
     let member = key(&rig, kernel::principal::MEMBER_SCOPES).await;
     let asked = json!({ "title": "Which store" });
-    let (status, refused) = rig.call(Method::POST, "/api/topics", Some(&member), Some(asked.clone())).await;
+    let (status, refused) = rig.call(Method::POST, "/api/pages", Some(&member), Some(asked.clone())).await;
     assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
     assert!(refused.to_string().contains("whoever manages it makes the first one"), "{refused}");
-    assert_eq!(rig.read("/api/topics").await["topics"], json!([]), "there are none, and nothing was set up");
+    assert_eq!(rig.read("/api/pages").await["pages"], json!([]), "there are none, and nothing was set up");
 
-    let made =
-        rig.send("/api/topics", json!({ "title": "Payment provider options", "body": "# Which" })).await;
+    let made = rig
+        .send(
+            "/api/pages",
+            json!({ "discussion": true, "title": "Payment provider options", "body": "# Which" }),
+        )
+        .await;
     assert_eq!(made["data"]["status"], Value::Null, "made with nothing said, it has no status: {made}");
-    let (status, theirs) = rig.call(Method::POST, "/api/topics", Some(&member), Some(asked)).await;
+    let (status, theirs) = rig.call(Method::POST, "/api/pages", Some(&member), Some(asked)).await;
     assert_eq!(status, StatusCode::OK, "set up, a member makes one: {theirs}");
-    let listed = rig.read("/api/topics").await;
-    let titles: Vec<&str> = listed["topics"]
+    let listed = rig.read("/api/pages").await;
+    let titles: Vec<&str> = listed["pages"]
         .as_array()
         .unwrap()
         .iter()
@@ -57,11 +61,13 @@ async fn the_first_topic_is_made_by_whoever_manages_the_factory_and_sets_the_top
 #[tokio::test]
 async fn replies_nest_under_what_they_answer_and_what_a_topic_says_is_revised_by_any_door() {
     let rig = Rig::new().await;
-    let made = rig.send("/api/topics", json!({ "title": "Why the build is slow", "status": "open" })).await;
+    let made = rig
+        .send("/api/pages", json!({ "discussion": true, "title": "Why the build is slow", "status": "open" }))
+        .await;
     let id = made["id"].as_str().unwrap().to_string();
-    let first = rig.send(&format!("/api/topics/{id}/replies"), json!({ "body": "Linking." })).await;
+    let first = rig.send(&format!("/api/pages/{id}/replies"), json!({ "body": "Linking." })).await;
     let under = json!({ "body": "Which linker?", "parent": first["seq"] });
-    let second = rig.send("/api/topics/why%20the%20build%20is%20slow/replies", under).await;
+    let second = rig.send("/api/pages/why%20the%20build%20is%20slow/replies", under).await;
     let read = with_replies(&rig, &id, 2).await;
     let replies = read["replies"].as_array().unwrap();
     assert_eq!(
@@ -89,8 +95,8 @@ async fn replies_nest_under_what_they_answer_and_what_a_topic_says_is_revised_by
         )
         .await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
-    assert!(refused.to_string().contains("written by the topic's own commands"), "{refused}");
-    let revisions = rig.read(&format!("/api/topics/{id}/revisions")).await;
+    assert!(refused.to_string().contains("written by the page's own commands"), "{refused}");
+    let revisions = rig.read(&format!("/api/pages/{id}/revisions")).await;
     let bodies: Vec<&str> =
         revisions["revisions"].as_array().unwrap().iter().map(|one| one["body"].as_str().unwrap()).collect();
     assert_eq!(bodies, ["", "Mostly linking."]);
@@ -101,7 +107,7 @@ async fn replies_nest_under_what_they_answer_and_what_a_topic_says_is_revised_by
         assert_eq!(revision["who"], me["account"]["name"], "{revision}");
     }
 
-    let answered = rig.send(&format!("/api/topics/{id}/answer"), json!({ "reply": first["seq"] })).await;
+    let answered = rig.send(&format!("/api/pages/{id}/answer"), json!({ "reply": first["seq"] })).await;
     assert_eq!(answered["data"]["status"], json!("answered"));
     rig.event("topic.answered", |event| event.data["record"] == json!(id)).await;
 }
@@ -127,7 +133,7 @@ async fn what_is_said_of_a_workspaces_topic_is_nobodys_and_a_projects_handlers_h
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
     let applied = rig.send("/api/apply", json!({ "source": HEARS, "project": "shop", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
-    let made = rig.send("/api/topics", json!({ "title": "Retired stores" })).await;
+    let made = rig.send("/api/pages", json!({ "discussion": true, "title": "Retired stores" })).await;
     let id = made["id"].as_str().unwrap().to_string();
     let (status, _) = rig
         .call(
@@ -159,26 +165,26 @@ async fn an_agent_named_in_a_reply_is_given_the_topic_where_it_is_in_its_wiki_an
     )
     .await;
     // A page three deep in a wiki, with pages under it.
-    rig.send("/api/topics", json!({ "title": "Handbook" })).await;
-    rig.send("/api/topics", json!({ "title": "Building", "under": "Handbook" })).await;
+    rig.send("/api/pages", json!({ "discussion": true, "title": "Handbook" })).await;
+    rig.send("/api/pages", json!({ "discussion": true, "title": "Building", "under": "Handbook" })).await;
     let made = rig
         .send(
-            "/api/topics",
-            json!({ "title": "Which linker", "body": "The build links for minutes.", "under": "Building" }),
+            "/api/pages",
+            json!({ "discussion": true, "title": "Which linker", "body": "The build links for minutes.", "under": "Building" }),
         )
         .await;
     let id = made["id"].as_str().unwrap().to_string();
     for title in ["Gold", "Mold"] {
         rig.send(
-            "/api/topics",
-            json!({ "title": title, "body": format!("All about {title}."), "under": id }),
+            "/api/pages",
+            json!({ "discussion": true, "title": title, "body": format!("All about {title}."), "under": id }),
         )
         .await;
     }
     let top =
-        rig.send(&format!("/api/topics/{id}/replies"), json!({ "body": "Linking is most of it." })).await;
+        rig.send(&format!("/api/pages/{id}/replies"), json!({ "body": "Linking is most of it." })).await;
     let asking = json!({ "body": "@scout which linker is faster?", "parent": top["seq"] });
-    let asked = rig.send(&format!("/api/topics/{id}/replies"), asking).await;
+    let asked = rig.send(&format!("/api/pages/{id}/replies"), asking).await;
     rig.event("agent.turn.finished", |event| event.data["slot"] == "scout").await;
     let read = with_replies(&rig, &id, 3).await;
     let replies = read["replies"].as_array().unwrap();
@@ -194,7 +200,7 @@ async fn an_agent_named_in_a_reply_is_given_the_topic_where_it_is_in_its_wiki_an
         "It is a page of the wiki \"Handbook\", under Handbook › Building.",
         "The pages under it: \"Gold\", \"Mold\";",
         // It may read and change records, so it is offered what does.
-        &format!("topic reply {id} --to <reply>"),
+        &format!("page reply {id} --to <reply>"),
     ] {
         assert!(said.contains(given), "it was given {given}: {said}");
     }
@@ -214,12 +220,12 @@ async fn an_agents_answer_in_a_topic_said_as_the_daemon_went_is_said_once_when_i
     .await;
     let mut rig = Rig::owned(rig).await;
     rig.send("/api/agents", json!({ "name": "scout", "adapter": "echo" })).await;
-    let made = rig.send("/api/topics", json!({ "title": "Which linker" })).await;
+    let made = rig.send("/api/pages", json!({ "discussion": true, "title": "Which linker" })).await;
     let id = made["id"].as_str().unwrap().to_string();
     // The daemon goes as the answer is said, before the turn is kept as ended.
     let journal = rig.node().app.journal.clone();
     journal.shut_after(|event| event.topic == "record.commented" && event.data["by"] == "agent:scout");
-    rig.send(&format!("/api/topics/{id}/replies"), json!({ "body": "@scout which?" })).await;
+    rig.send(&format!("/api/pages/{id}/replies"), json!({ "body": "@scout which?" })).await;
     journal.shut().await;
     rig.stop().await;
     rig.start().await;
@@ -251,15 +257,15 @@ async fn an_agent_that_may_not_change_records_answers_where_a_person_asked_it_in
     .await;
     let rig = Rig::owned(rig).await;
     rig.send("/api/agents", json!({ "name": "scout", "adapter": "echo", "scopes": ["channels"] })).await;
-    let made = rig.send("/api/topics", json!({ "title": "Which linker" })).await;
+    let made = rig.send("/api/pages", json!({ "discussion": true, "title": "Which linker" })).await;
     let id = made["id"].as_str().unwrap().to_string();
-    let asked = rig.send(&format!("/api/topics/{id}/replies"), json!({ "body": "@scout which?" })).await;
+    let asked = rig.send(&format!("/api/pages/{id}/replies"), json!({ "body": "@scout which?" })).await;
     rig.event("agent.turn.finished", |event| event.data["slot"] == "scout").await;
     let answers = said_by(&rig, &id, 2, "agent:scout").await;
     assert_eq!(answers.len(), 1, "{answers:?}");
     let said = answers[0]["body"].as_str().unwrap();
     assert!(said.contains("Your answer is said for you as a reply"), "{said}");
-    assert!(!said.contains("topic show") && !said.contains("topic reply"), "nothing it is refused: {said}");
+    assert!(!said.contains("page show") && !said.contains("page reply"), "nothing it is refused: {said}");
     assert_eq!(answers[0]["parent"], asked["seq"], "under the reply that asked it");
     let agents = rig.read("/api/agents").await;
     let agent = agents["agents"].as_array().unwrap().iter().find(|agent| agent["name"] == "scout").unwrap();
@@ -274,9 +280,9 @@ async fn an_agent_that_answers_nothing_in_a_topic_is_said_there_by_the_factory_t
     .await;
     let rig = Rig::owned(rig).await;
     rig.send("/api/agents", json!({ "name": "scout", "adapter": "quiet" })).await;
-    let made = rig.send("/api/topics", json!({ "title": "Which linker" })).await;
+    let made = rig.send("/api/pages", json!({ "discussion": true, "title": "Which linker" })).await;
     let id = made["id"].as_str().unwrap().to_string();
-    let asked = rig.send(&format!("/api/topics/{id}/replies"), json!({ "body": "@scout which?" })).await;
+    let asked = rig.send(&format!("/api/pages/{id}/replies"), json!({ "body": "@scout which?" })).await;
     rig.event("agent.turn.finished", |event| event.data["slot"] == "scout").await;
     let said = said_by(&rig, &id, 2, "system").await;
     assert_eq!(said.len(), 1, "{said:?}");
@@ -293,9 +299,9 @@ async fn an_answer_that_cannot_be_said_in_a_topic_is_said_there_by_the_factory_t
     .await;
     let rig = Rig::owned(rig).await;
     rig.send("/api/agents", json!({ "name": "scout", "adapter": "long" })).await;
-    let made = rig.send("/api/topics", json!({ "title": "Which linker" })).await;
+    let made = rig.send("/api/pages", json!({ "discussion": true, "title": "Which linker" })).await;
     let id = made["id"].as_str().unwrap().to_string();
-    let asked = rig.send(&format!("/api/topics/{id}/replies"), json!({ "body": "@scout which?" })).await;
+    let asked = rig.send(&format!("/api/pages/{id}/replies"), json!({ "body": "@scout which?" })).await;
     rig.event("agent.turn.finished", |event| event.data["slot"] == "scout").await;
     let said = said_by(&rig, &id, 2, "system").await;
     assert_eq!(said.len(), 1, "{said:?}");
@@ -313,11 +319,11 @@ async fn that_an_agent_gave_no_answer_in_a_topic_said_as_the_daemon_went_is_said
     .await;
     let mut rig = Rig::owned(rig).await;
     rig.send("/api/agents", json!({ "name": "scout", "adapter": "quiet" })).await;
-    let made = rig.send("/api/topics", json!({ "title": "Which linker" })).await;
+    let made = rig.send("/api/pages", json!({ "discussion": true, "title": "Which linker" })).await;
     let id = made["id"].as_str().unwrap().to_string();
     let journal = rig.node().app.journal.clone();
     journal.shut_after(|event| event.topic == "record.commented" && event.data["by"] == "system");
-    rig.send(&format!("/api/topics/{id}/replies"), json!({ "body": "@scout which?" })).await;
+    rig.send(&format!("/api/pages/{id}/replies"), json!({ "body": "@scout which?" })).await;
     journal.shut().await;
     rig.stop().await;
     rig.start().await;
@@ -346,9 +352,11 @@ async fn a_person_named_in_a_reply_is_told_in_their_box_once_an_agent_named_ther
     rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let nell = crate::kept::person(&rig, "Nell").await;
     rig.send("/api/agents", json!({ "name": "scout", "adapter": "echo" })).await;
-    let id =
-        rig.send("/api/topics", json!({ "title": "Which linker" })).await["id"].as_str().unwrap().to_string();
-    let replies = format!("/api/topics/{id}/replies");
+    let id = rig.send("/api/pages", json!({ "discussion": true, "title": "Which linker" })).await["id"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let replies = format!("/api/pages/{id}/replies");
     let top = rig.send(&replies, json!({ "body": "Linking is most of it." })).await;
 
     // 1: named in a reply under another, with a name of nobody beside hers: she is told, of that reply.
@@ -397,7 +405,10 @@ async fn what_is_said_on_a_few_words_of_a_topic_is_a_reply_on_them_and_one_there
  {
     let rig = Rig::new().await;
     let made = rig
-        .send("/api/topics", json!({ "title": "Linking", "body": "Linking takes most of the time." }))
+        .send(
+            "/api/pages",
+            json!({ "discussion": true, "title": "Linking", "body": "Linking takes most of the time." }),
+        )
         .await;
     let id = made["id"].as_str().unwrap().to_string();
     let comments = format!("/api/records/{id}/comments");

@@ -94,7 +94,7 @@ export const PICKED_TABLE = 'page-visuals';
  * Whether a page's writer picks the passages a moving picture would help most as it writes or revises a page of the
  * project, each made a visual (`topics::picked`), and how many at most a page: the one row of the project's
  * `page-visuals` table, read once and followed as that row is written, from here or anywhere else (a cell, the settings
- * file, `topic visuals`).
+ * file, `page visuals`).
  */
 export function AsWritten({ project }: { project: string }) {
   const [now, setNow] = useState<{ on: boolean; most: number } | null>(null);

@@ -129,8 +129,8 @@ try {
     if ((await rail.getAttribute('aria-pressed')) !== 'true') await rail.click();
     await on.getByRole('navigation', { name, exact: true }).waitFor();
   };
-  const panel = page.getByRole('navigation', { name: 'Topics', exact: true });
-  const other = theirs.getByRole('navigation', { name: 'Topics', exact: true });
+  const panel = page.getByRole('navigation', { name: 'Pages', exact: true });
+  const other = theirs.getByRole('navigation', { name: 'Pages', exact: true });
   const channelsPanel = page.getByRole('navigation', { name: 'Channels', exact: true });
 
   // What the Topics panel draws, as one line: each topic with what is said beside it, Closed with its fold, and what
@@ -148,15 +148,15 @@ try {
     }
     return said.join(' | ');
   })()`;
-  const drawn = (on, name = 'Topics') => on.evaluate(DRAWN(name));
-  const until = async (on, wanted, what, name = 'Topics') => {
+  const drawn = (on, name = 'Pages') => on.evaluate(DRAWN(name));
+  const until = async (on, wanted, what, name = 'Pages') => {
     const there = on.waitForFunction(`(${DRAWN(name)}) === ${JSON.stringify(wanted)}`, null, { timeout: 10000 });
     await there.catch(async () => {
       throw new Error(`expected ${what}: "${wanted}", got "${await drawn(on, name)}"`);
     });
   };
   const closedFold = (nav) => nav.locator('.nav-item[aria-expanded]', { hasText: 'Closed' });
-  const laid = async (on, what, name = 'Topics') => {
+  const laid = async (on, what, name = 'Pages') => {
     const wrong = await pageCrowded(on, `nav[aria-label="${name}"]`);
     expect(`nothing of the ${name} panel over anything else ${what}: ${wrong.join('; ')}`, wrong.length === 0);
     const sideways = await on.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -186,42 +186,42 @@ try {
     const strip = document.querySelector('.rail').getBoundingClientRect();
     return { strip: { left: strip.left, right: strip.right }, places: [...document.querySelectorAll('.rail > .rail-button')].map((one) => ({ name: one.getAttribute('aria-label').replace(/, \d+ unread$/, ''), box: one.getBoundingClientRect().toJSON() })) };
   });
-  const order = ['Channels', 'Topics', 'Resources', 'Inbox', 'Search', 'Packages'];
+  const order = ['Channels', 'Pages', 'Resources', 'Inbox', 'Search', 'Packages'];
   expect(`the rail's places to be ${order.join(', ')}, got ${rail.places.map((one) => one.name).join(', ')}`, rail.places.slice(0, 6).map((one) => one.name).join() === order.join());
   rail.places.slice(1, 6).forEach((one, nth) => {
     const up = rail.places[nth].box;
     expect(`${one.name} under ${rail.places[nth].name}, as big and in the rail, got ${JSON.stringify({ up, it: one.box })}`, one.box.top >= up.bottom - 0.5 && Math.abs(one.box.width - up.width) < 0.5 && Math.abs(one.box.height - up.height) < 0.5 && Math.abs(one.box.left - up.left) < 0.5 && one.box.right <= rail.strip.right + 0.5);
   });
-  expect('Topics drawn by a few strokes of its own, and no icon of the set', (await railOf(page, 'Topics').locator('svg.sign path').count()) === 1);
+  expect('Topics drawn by a few strokes of its own, and no icon of the set', (await railOf(page, 'Pages').locator('svg.sign path').count()) === 1);
   await page.keyboard.press('Alt+2');
   await panel.waitFor();
-  expect('Alt and 2 to show the topics, their place of the rail pressed', (await railOf(page, 'Topics').getAttribute('aria-pressed')) === 'true' && (await railOf(page, 'Channels').getAttribute('aria-pressed')) === 'false');
-  expect('the panel to say what it is at its head', (await panel.locator('.brand > span').first().innerText()).trim() === 'Topics');
-  expect('New topic, Collapse all and Expand all at its head', (await panel.locator('.brand').getByRole('button', { name: 'New topic', exact: true }).count()) === 1 && (await panel.locator('.brand').getByRole('button', { name: 'Collapse all', exact: true }).count()) === 1 && (await panel.locator('.brand').getByRole('button', { name: 'Expand all', exact: true }).count()) === 1);
-  expect('its box under its head', (await panel.getByRole('searchbox', { name: 'Search these topics', exact: true }).count()) === 1);
+  expect('Alt and 2 to show the topics, their place of the rail pressed', (await railOf(page, 'Pages').getAttribute('aria-pressed')) === 'true' && (await railOf(page, 'Channels').getAttribute('aria-pressed')) === 'false');
+  expect('the panel to say what it is at its head', (await panel.locator('.brand > span').first().innerText()).trim() === 'Pages');
+  expect('New page or discussion, Collapse all and Expand all at its head', (await panel.locator('.brand').getByRole('button', { name: 'New page or discussion', exact: true }).count()) === 1 && (await panel.locator('.brand').getByRole('button', { name: 'Collapse all', exact: true }).count()) === 1 && (await panel.locator('.brand').getByRole('button', { name: 'Expand all', exact: true }).count()) === 1);
+  expect('its box under its head', (await panel.getByRole('searchbox', { name: 'Search these pages', exact: true }).count()) === 1);
   expect('the workspace foot at its foot', (await panel.locator('.space-foot').count()) === 1);
-  await until(page, 'Start the first topic', 'Ada offered the first topic');
-  await railOf(page, 'Topics').click();
+  await until(page, 'Start the first page', 'Ada offered the first page');
+  await railOf(page, 'Pages').click();
   await panel.waitFor({ state: 'detached' });
   await sideSettled(page);
   expect('the panel put away by its place pressed again', (await page.locator('nav.sidebar').count()) === 0);
-  await railOf(page, 'Topics').click();
+  await railOf(page, 'Pages').click();
   await panel.waitFor();
   await sideSettled(page);
-  await toPanel(theirs, 'Topics');
+  await toPanel(theirs, 'Pages');
   await until(theirs, 'No wikis here yet', 'Nell told there are none, and offered nothing she may not do');
-  expect('no New topic for Nell', (await other.getByRole('button', { name: 'New topic', exact: true }).count()) === 0);
+  expect('no New page or discussion for Nell', (await other.getByRole('button', { name: 'New page or discussion', exact: true }).count()) === 0);
 
   // ── Topics made from a terminal, arriving on both pages ─────────────────
-  await cli('topic', 'make', 'Why the build is slow on Windows', '--body', 'It takes ten minutes.');
-  await cli('topic', 'make', 'Payment provider options', '--project', 'shop', '--status', 'open');
-  await cli('topic', 'make', 'An old question');
+  await cli('page', 'make', '--discussion', 'Why the build is slow on Windows', '--body', 'It takes ten minutes.');
+  await cli('page', 'make', '--discussion', 'Payment provider options', '--project', 'shop', '--status', 'open');
+  await cli('page', 'make', '--discussion', 'An old question');
   await cli('record', 'set', '@-topics-3', 'status=closed');
   await cli('workspace', 'create', 'Back office');
   const back = (await cli('workspace', 'list')).stdout.split('\n').find((line) => line.includes('Back office')).split(/\s+/)[0];
-  await cli('topic', 'make', 'Where the ledgers are', '--workspace', back);
-  const said = (await cli('topic', 'reply', 'Payment provider options', 'The one with the lowest fees.')).stdout.trim().replace('said at ', '');
-  await cli('topic', 'answer', 'Payment provider options', said);
+  await cli('page', 'make', '--discussion', 'Where the ledgers are', '--workspace', back);
+  const said = (await cli('page', 'reply', 'Payment provider options', 'The one with the lowest fees.')).stdout.trim().replace('said at ', '');
+  await cli('page', 'answer', 'Payment provider options', said);
   await cli('record', 'set', '@-topics-1', 'summary=It is the linker, on Windows alone.');
   const listed = '¶Why the build is slow on Windows | ¶Payment provider options(answered) | ▸Closed[1]';
   const open = `${listed.replace('▸Closed[1]', '▾Closed[1]')} | ¶An old question`;
@@ -236,7 +236,7 @@ try {
   await until(theirs, listed, 'and folded again');
 
   // ── The panel's box ──────────────────────────────────────────────────────
-  const box = panel.getByRole('searchbox', { name: 'Search these topics', exact: true });
+  const box = panel.getByRole('searchbox', { name: 'Search these pages', exact: true });
   await closedFold(panel).click();
   await until(page, listed, 'Closed folded on Ada\'s page');
   // Kept anew as the fold is turned: what the Messaging panel's two nodes were kept as was dropped as it was read, and is gone.
@@ -252,7 +252,7 @@ try {
   await typed('shop', '¶Payment provider options(answered)', 'a topic found by its project');
   await typed('old question', '▾Closed[1] | ¶An old question', 'a closed one under Closed, held open');
   expect('the held arrow to fold nothing', (await closedFold(panel).getAttribute('aria-disabled')) === 'true');
-  await typed('topics', 'Nothing listed here says “topics”.', 'nothing found by the panel being called Topics');
+  await typed('pages', 'Nothing listed here says “pages”.', 'nothing found by the panel being called Pages');
   await typed('ledgers', 'Nothing listed here says “ledgers”.', 'a topic of another workspace not found, and one line saying so');
   await laid(page, 'with something typed');
   await box.press('Escape');
@@ -274,7 +274,7 @@ try {
   await until(page, open, 'Closed unfolded by Expand all');
   await toPanel(page, 'Channels');
   await channelsPanel.getByRole('button', { name: 'Collapse all', exact: true }).click();
-  await toPanel(page, 'Topics');
+  await toPanel(page, 'Pages');
   await until(page, open, "Closed left unfolded by the Channels panel's Collapse all");
   await panel.getByRole('button', { name: 'Collapse all', exact: true }).click();
   await until(page, listed, 'Closed folded by Collapse all');
@@ -282,8 +282,9 @@ try {
   await panel.waitFor();
   await until(page, listed, 'the Topics panel showing and Closed kept folded when the page is read again');
 
-  // ── New topic, at the panel's head: made at once, its title written in its line ─────────
-  await panel.locator('.brand').getByRole('button', { name: 'New topic', exact: true }).click();
+  // ── New discussion, at the panel's head: made at once, its title written in its line ─────────
+  await panel.locator('.brand').getByRole('button', { name: 'New page or discussion', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'New discussion', exact: true }).click();
   const field = panel.getByRole('textbox', { name: 'Page title', exact: true });
   await field.waitFor();
   await page.waitForFunction((said) => [...document.querySelectorAll('.topic-page-title')].some((one) => (one.value ?? one.innerText) === said), 'Untitled');
@@ -305,7 +306,7 @@ try {
   const wiki = page.locator('.topic-page');
   const head = wiki.locator('.topic-page-head');
   const marks = wiki.getByRole('button', { name: 'Mark as the answer', exact: true });
-  await cli('topic', 'reply', 'Card fees on refunds', 'Only on partial refunds.');
+  await cli('page', 'reply', 'Card fees on refunds', 'Only on partial refunds.');
   await shown(page, wiki.locator('.topic-reply', { hasText: 'Only on partial refunds.' }), 'a reply on the page made with no status');
   expect('no status at its head, and none of its replies marked as the answer', (await head.locator('.topic-status').count()) === 0 && (await marks.count()) === 0);
   const pick = async (from, name, picture) => {
@@ -325,7 +326,7 @@ try {
   await laid(page, 'with a status chosen');
   const crowdedHead = await pageCrowded(page, '.topic-page-head');
   expect(`nothing of the page's head over anything else with a status chosen: ${crowdedHead.join('; ')}`, crowdedHead.length === 0);
-  expect(`the terminal to read it open, got ${(await cli('topic', 'list')).stdout}`, /open\s+Card fees on refunds/.test((await cli('topic', 'list')).stdout));
+  expect(`the terminal to read it open, got ${(await cli('page', 'list')).stdout}`, /open\s+Card fees on refunds/.test((await cli('page', 'list')).stdout));
   await head.locator('.topic-status').click();
   await inPane(page, 'details', 'the status by its title pressed opening Details');
   await pick(details.locator('.topic-status'), 'Not tracked');
@@ -354,7 +355,7 @@ try {
   await page.keyboard.press('Control+s');
   await band.waitFor({ state: 'detached' });
   await wiki.locator('.topic-icon-row').getByRole('button', { name: 'Add summary', exact: true }).waitFor();
-  const summed = JSON.parse((await cli('topic', 'show', 'Card fees on refunds', '--json')).stdout).topic.data?.summary;
+  const summed = JSON.parse((await cli('page', 'show', 'Card fees on refunds', '--json')).stdout).page.data?.summary;
   expect(`the terminal to read no summary, got ${JSON.stringify(summed)}`, !summed);
   await wiki.locator('.topic-top').getByRole('button', { name: 'Write an article', exact: true }).click();
   await shown(page, page.locator('.topic-page[data-shows="article"]'), 'Write an article making it an article');
@@ -381,7 +382,7 @@ try {
     await laid(page, `at ${width} wide`);
     await toPanel(page, 'Channels');
     await laid(page, `at ${width} wide`, 'Channels');
-    await toPanel(page, 'Topics');
+    await toPanel(page, 'Pages');
   }
   await page.setViewportSize({ width: 1280, height: 860 });
   const edge = await page.locator('.side-edge').boundingBox();
@@ -396,9 +397,9 @@ try {
   const phone = await signedIn('nell@example.com', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
   await phone.getByRole('button', { name: 'Expand the side panel', exact: true }).tap();
   await sideSettled(phone);
-  const topicsRail = railOf(phone, 'Topics');
+  const topicsRail = railOf(phone, 'Pages');
   if ((await topicsRail.getAttribute('aria-pressed')) !== 'true') await topicsRail.tap();
-  const small = phone.getByRole('navigation', { name: 'Topics', exact: true });
+  const small = phone.getByRole('navigation', { name: 'Pages', exact: true });
   await small.locator('.topic-line', { hasText: 'Payment provider options' }).waitFor();
   await laid(phone, "at a phone's width");
   await phone.screenshot({ path: `${out}/topics-06-phone.png` });

@@ -98,6 +98,13 @@ pub const STEPS: &[&str] = &[
         PRIMARY KEY (project, name)
     ) WITHOUT ROWID;
 ",
+    "
+    -- Topics became pages (card 733), whose discussion (replies, an answer,
+    -- a status, followers) is a part a page has or is without: every topic
+    -- there was had one, and its row says so.
+    UPDATE records SET data = json_set(data, '$.discussion', json('true'))
+     WHERE project = '@' AND collection = 'topics' AND json_extract(data, '$.discussion') IS NULL;
+",
 ];
 
 /// How long a sitting at a topic's page lasts with nothing saved in it:
@@ -170,7 +177,7 @@ pub const MOST_ICON_NAME: usize = 64;
 pub const ICON_COLOURS: &[&str] =
     &["grey", "accent", "amber", "green", "blue", "red", "purple", "rose", "olive"];
 
-/// What a topic's icon is to be, of what was said (`topic icon`): nothing
+/// What a topic's icon is to be, of what was said (`page icon`): nothing
 /// for `none` or nothing said, the plain page's; the name of an icon of
 /// the client's set, in small letters and dashes (`book-open`), with one
 /// of [`ICON_COLOURS`] after a colon where it is drawn in that
@@ -251,10 +258,49 @@ fn said(value: Option<&Value>) -> &str {
     value.and_then(Value::as_str).unwrap_or_default()
 }
 
-/// Where a topic stands as its row says: nothing where it says nothing,
-/// a topic that is not tracked as a question.
+/// Where a page stands as its row says: nothing where it says nothing, a
+/// page that is not tracked as a question, and nothing where its
+/// discussion is off, since how a question stands is its discussion's.
 pub fn status_of(data: &Map<String, Value>) -> Option<&str> {
+    stated(data).filter(|_| discussion_of(data))
+}
+
+/// The status a page's row keeps, whether its discussion is on or not.
+fn stated(data: &Map<String, Value>) -> Option<&str> {
     Some(said(data.get("status"))).filter(|status| !status.is_empty())
+}
+
+/// The field of a page that says whether it has a discussion: replies,
+/// an answer, a status and followers.
+pub const DISCUSSION: &str = "discussion";
+
+/// Whether a page's discussion is on, as its row says: on unless it says
+/// `false`, so that a topic of a program from before, or one given back
+/// from the Trash as it was then, has the discussion it always had. A cell
+/// read by the database alone says `false` as 0 (`Collections::cells`).
+pub fn discussion_of(data: &Map<String, Value>) -> bool {
+    !matches!(data.get(DISCUSSION), Some(Value::Bool(false)))
+        && data.get(DISCUSSION).and_then(Value::as_i64) != Some(0)
+}
+
+/// What is said where something of a page's discussion (a reply, its
+/// answer, following it) is asked of a page whose discussion is off.
+pub fn no_discussion(cli: &str, title: &str, id: &str) -> String {
+    format!(
+        "`{title}` has no discussion, so nothing is said, answered or followed there: switch it on in the page's \
+         Details, or with `{cli} page discussion {id} on`"
+    )
+}
+
+/// What is said of a page whose discussion was switched on or off: the
+/// event's topic, or nothing where it is as it was.
+pub fn discussion_said(
+    before: Option<&Map<String, Value>>,
+    after: &Map<String, Value>,
+) -> Option<&'static str> {
+    let now = discussion_of(after);
+    let switched = before.map(discussion_of).is_some_and(|was| was != now);
+    switched.then_some(if now { "topic.discussion.on" } else { "topic.discussion.off" })
 }
 
 /// The status a topic is made with, of what was said: none where nothing
@@ -292,8 +338,8 @@ pub fn not_a_question(cli: &str, title: &str, id: &str) -> String {
 /// status says nothing of it; one made with a status, or given one, says
 /// what it came to; one whose status is taken away is `topic.untracked`.
 pub fn status_said(before: Option<&Map<String, Value>>, after: &Map<String, Value>) -> Option<&'static str> {
-    let now = status_of(after);
-    let was = before.map(status_of);
+    let now = stated(after);
+    let was = before.map(stated);
     if was == Some(now) || (was.is_none() && now.is_none()) {
         return None;
     }
@@ -320,8 +366,15 @@ pub fn tells_followers(topic: &str, data: &Value, under: bool) -> bool {
         data.and_then(|data| data.get(PARENT)).and_then(Value::as_str).filter(|said| !said.is_empty())
     }
     match topic {
-        "record.commented" | "topic.revised" | "topic.answered" | "topic.closed" | "topic.opened"
-        | "topic.standing" | "topic.untracked" => true,
+        "record.commented"
+        | "topic.revised"
+        | "topic.answered"
+        | "topic.closed"
+        | "topic.opened"
+        | "topic.standing"
+        | "topic.untracked"
+        | "topic.discussion.on"
+        | "topic.discussion.off" => true,
         "topic.moved" => parent(Some(data)) != parent(data.get("was")),
         "topic.placed" => !under,
         _ => false,
@@ -351,6 +404,8 @@ pub fn change_said(topic: &str) -> Option<&'static str> {
         "topic.opened" => "Marked it open",
         "topic.standing" => "Marked it standing",
         "topic.untracked" => "Removed its status",
+        "topic.discussion.on" => "Switched its discussion on",
+        "topic.discussion.off" => "Switched its discussion off",
         "topic.moved" | "topic.placed" => "Moved it",
         _ => return None,
     })

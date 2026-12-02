@@ -21,7 +21,7 @@ test('an icon is an emoji or a name of the set, as the daemon reads one, and any
     ['', { kind: 'page' }],
     [null, { kind: 'page' }],
     [undefined, { kind: 'page' }],
-    // What the daemon would not have from `topic icon`, written by a row's form: drawn plain, and nothing fails.
+    // What the daemon would not have from `page icon`, written by a row's form: drawn plain, and nothing fails.
     ['book open', { kind: 'page' }],
     ['Book-Open', { kind: 'page' }],
     ['-book', { kind: 'page' }],

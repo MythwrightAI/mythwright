@@ -93,6 +93,8 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-details-list { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: calc(8px * var(--density)) 14px; margin: 0; min-width: 0; }
 .topic-details-list dt { color: var(--dim); font-size: calc(12px * var(--size)); }
 .topic-details-list dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; min-width: 0; font-size: calc(13.5px * var(--size)); overflow-wrap: anywhere; }
+/* The switch of a page's discussion and what it says beside it, on one line (`views/topicdrawer.tsx`). */
+.topic-details-discussion label { display: inline-flex; align-items: center; gap: 8px; }
 .topic-details-move { height: calc(24px * var(--tall)); padding: 0 6px; font-size: calc(12.5px * var(--size)); color: var(--dim); }
 .topic-drawer-open { align-self: center; }
 /* The article's column, a reader's width, with room at its left for its contents and at its right for boxes beside it,

@@ -89,7 +89,7 @@ async fn everything_s_history_is_every_project_s_lines_and_the_pages_newest_firs
     rig.send("/api/collections/shop/notes/records", json!({ "fields": { "title": "Quince" } })).await;
     on(&clock, MINUTE);
     let page =
-        rig.send("/api/topics", json!({ "title": "Handbook" })).await["id"].as_str().unwrap().to_string();
+        rig.send("/api/pages", json!({ "title": "Handbook" })).await["id"].as_str().unwrap().to_string();
     on(&clock, MINUTE);
     let began = clock_now(&clock);
     let said = json!({ "body": "Which tea?" });

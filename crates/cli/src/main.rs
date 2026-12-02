@@ -267,7 +267,7 @@ async fn act(args: &Args) -> ExitCode {
         "decline" => asked::decide(&client, args, false).await,
         "board" => collab::board(&client, args).await,
         "record" | "records" => records::record(&client, args).await,
-        "topic" | "topics" => topics::topic(&client, args).await,
+        "page" | "pages" => topics::page(&client, args).await,
         "study" => studied::study(&client, args).await,
         "follow" => follows::follow(&client, args, true).await,
         "unfollow" => follows::follow(&client, args, false).await,

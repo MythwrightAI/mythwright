@@ -42,7 +42,7 @@ export function slottedOf(names: string[], texts: Record<string, string>): Slott
 type Draws = 'screen' | 'topic' | 'wiki';
 const DRAWS: { is: Draws; said: string }[] = [
   { is: 'screen', said: 'Screen' },
-  { is: 'topic', said: 'Topic' },
+  { is: 'topic', said: 'Page' },
   { is: 'wiki', said: 'Wiki' },
 ];
 const drawsOf = (page: SitePage): Draws => (page.topic !== undefined ? 'topic' : page.wiki !== undefined ? 'wiki' : 'screen');
@@ -228,7 +228,7 @@ export function SitePanel({ project, text: told, screens, components = null, wri
             <li key={page.route} class="site-page" data-route={page.route} data-draws={kind}>
               {field('Route', page.route, (value) => changePage(at, (one) => ({ ...one, route: value.trim() })))}
               {kind === 'screen' && field('Screen', page.screen, (value) => changePage(at, (one) => ({ ...one, screen: value.trim() })), { list: 'site-screens' })}
-              {kind !== 'screen' && field(kind === 'topic' ? 'Topic' : 'Wiki', words, (value) => changePage(at, (one) => ({ ...one, [kind]: value.trim() })), { list: 'site-topics' })}
+              {kind !== 'screen' && field(kind === 'topic' ? 'Page' : 'Wiki', words, (value) => changePage(at, (one) => ({ ...one, [kind]: value.trim() })), { list: 'site-topics' })}
               {kind !== 'screen' && field('Template', page.template ?? '', (value) => changePage(at, (one) => ({ ...one, template: said(value) })), { list: 'site-templates' })}
               {titled && (
                 <span class="site-page-words faint" title={kind === 'wiki' ? 'This page and every page under it, each at its own address under the route' : undefined}>
@@ -281,7 +281,7 @@ export function SitePanel({ project, text: told, screens, components = null, wri
               ))}
             </select>
           </label>
-          {field(draws === 'screen' ? 'Its screen' : draws === 'topic' ? 'Its topic' : 'Its wiki', screen, setScreen, { list: draws === 'screen' ? 'site-screens' : 'site-topics' })}
+          {field(draws === 'screen' ? 'Its screen' : draws === 'topic' ? 'Its page' : 'Its wiki', screen, setScreen, { list: draws === 'screen' ? 'site-screens' : 'site-topics' })}
           <button type="submit">Add page</button>
         </form>
       )}

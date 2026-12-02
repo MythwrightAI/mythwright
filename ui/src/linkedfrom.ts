@@ -1,6 +1,6 @@
 // What Linked from, at the end of a topic's article (`views/articleend.tsx`),
 // lists: the pages that link to it as the daemon says them
-// (`GET /api/topics/<topic>/linked`), those whose only link is a series box
+// (`GET /api/pages/<topic>/linked`), those whose only link is a series box
 // gathered apart, by the series' title. Every page of a series carries the
 // same box, so a page in a series of twenty would otherwise list nineteen
 // pages that say nothing of it, over those that do.

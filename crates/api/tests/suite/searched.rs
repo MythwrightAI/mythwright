@@ -94,7 +94,7 @@ fn pair(kind: &str, title: &str) -> (String, String) {
 /// A topic whole once `replies` replies of it are in its history.
 async fn with_replies(rig: &Rig, topic: &str, replies: usize) -> Value {
     loop {
-        let read = rig.read(&format!("/api/topics/{topic}")).await;
+        let read = rig.read(&format!("/api/pages/{topic}")).await;
         if read["replies"].as_array().map_or(0, Vec::len) >= replies {
             return read;
         }
@@ -159,17 +159,19 @@ async fn a_row_of_any_table_is_found_by_its_words_in_its_table_and_by_nobody_it_
 #[tokio::test]
 async fn a_topic_and_what_was_said_on_it_are_found_under_its_wiki_and_a_reply_by_its_number() {
     let rig = Rig::new().await;
-    let wiki = rig.send("/api/topics", json!({ "title": "Handbook", "body": "Everything we do." })).await;
+    let wiki = rig
+        .send("/api/pages", json!({ "discussion": true, "title": "Handbook", "body": "Everything we do." }))
+        .await;
     let wiki = wiki["id"].as_str().unwrap().to_string();
     let page = rig
         .send(
-            "/api/topics",
-            json!({ "title": "Rolling back", "body": "Restore the quince snapshot.", "under": wiki }),
+            "/api/pages",
+            json!({ "discussion": true, "title": "Rolling back", "body": "Restore the quince snapshot.", "under": wiki }),
         )
         .await;
     let page = page["id"].as_str().unwrap().to_string();
     let replied =
-        rig.send(&format!("/api/topics/{page}/replies"), json!({ "body": "the medlar way is faster" })).await;
+        rig.send(&format!("/api/pages/{page}/replies"), json!({ "body": "the medlar way is faster" })).await;
     let seq = replied["seq"].as_u64().expect("the number it was said at");
 
     let hits = found(&rig, None, "quince").await;
@@ -214,7 +216,7 @@ async fn words_in_a_colour_are_found_by_what_they_say_and_the_colour_is_no_word_
     let rig = Rig::new().await;
     let body =
         "Restore the <span data-color=\"blue\">quince</span> snapshot <mark data-bg=\"amber\">first</mark>.";
-    rig.send("/api/topics", json!({ "title": "Rolling back", "body": body })).await;
+    rig.send("/api/pages", json!({ "discussion": true, "title": "Rolling back", "body": body })).await;
 
     let hits = found(&rig, None, "quince").await;
     assert_eq!(called(&hits), [pair("topic", "Rolling back")]);

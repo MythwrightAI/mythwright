@@ -88,7 +88,7 @@ export type Tab =
    * A forum's topic, a page of a wiki, by its id
    * (`@-topics-3`), which says nothing: `title` is what it was called as
    * it was opened and `wiki` what its wiki was called, where it is under
-   * one, said in its address (`/topic/<wiki>/<title>`, `/topic/<title>`
+   * one, said in its address (`/page/<wiki>/<title>`, `/page/<title>`
    * for a wiki), and no part of what the tab is known by.
    */
   | { kind: 'topic'; id: string; title?: string; wiki?: string }
@@ -263,7 +263,7 @@ export const RESERVED = {
   /** The folders the client's own files are served from (`ui/build.mjs`). */
   client: ['assets', 'lib'],
   /** The grammar's own, for what is no project's (`addressOf`). */
-  grammar: ['run', 'instance', 'inbox', 'reference', 'topic'],
+  grammar: ['run', 'instance', 'inbox', 'reference', 'topic', 'page'],
   /**
    * The factory's own pages (`settings`, `activity`, ...), a channel (`channels/<id>`) and a package's page (`packages/<name>`),
    * one taken out (`fleet`), and the agents' (`agents`), which opens the Members page at its Agents tab: kept so that no project
@@ -371,8 +371,8 @@ function pathOf(tab: Tab, known: Known): string | null {
     case 'topic':
       // By its wiki's title and its own, each whole in one part of the path whatever it holds: never the pages between,
       // so that a page moved within its wiki keeps its address. Said by its id where it has no title to be said by.
-      if (tab.title && tab.wiki) return `/topic/${encodeURIComponent(tab.wiki)}/${encodeURIComponent(tab.title)}`;
-      return `/topic/${encodeURIComponent(tab.title ?? tab.id)}`;
+      if (tab.title && tab.wiki) return `/page/${encodeURIComponent(tab.wiki)}/${encodeURIComponent(tab.title)}`;
+      return `/page/${encodeURIComponent(tab.title ?? tab.id)}`;
     case 'channel':
       return `/channels/${part(tab.id)}`;
     case 'extension':
@@ -436,7 +436,7 @@ function shownOf(tab: Tab, shown: Shown): string {
  * of those words), and `<library>/<path>` (a document, by where it is in
  * its library); a row of a table is its table's address with the row's
  * id after the `#`. Of what is no project's: `run/<id>`, `instance/<id>`,
- * `inbox/<line>`, `topic/<wiki>` and `topic/<wiki>/<page>` (a wiki
+ * `inbox/<line>`, `page/<wiki>` and `page/<wiki>/<page>` (a wiki
  * and a page of one, by their titles whole, a `/` in one written `%2F`;
  * by the id where a title does not say which), `channels/<id>`, `extensions/<name>`,
  * and the factory's own pages by their words (`settings`, `activity`,
@@ -535,6 +535,8 @@ export function tabAt(address: string, known: Known = NOTHING_KNOWN): Asked | nu
     case 'instance':
     case 'inbox':
       return second && !more ? named({ kind: first, id: second }) : null;
+    // A page's address, and what it was before topics were called pages, which a bookmark or a link may still say.
+    case 'page':
     case 'topic': {
       // By its title, or its id, and its wiki's before it where it is under one: which page that is, is the page's to
       // find among the topics it read (`address.ts`).

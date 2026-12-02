@@ -67,7 +67,7 @@ let failed = null;
 let lastPage = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  const topic = JSON.parse((await cli('topic', 'make', TITLE, '--body', 'Soon.', '--json')).stdout).id;
+  const topic = JSON.parse((await cli('page', 'make', '--discussion', TITLE, '--body', 'Soon.', '--json')).stdout).id;
   const file = join(home, 'Counting.html');
   await writeFile(file, VIEW);
   const id = /ratt_\w+/.exec((await cli('record', 'attach', topic, file)).stdout)?.[0];

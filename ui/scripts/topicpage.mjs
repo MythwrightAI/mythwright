@@ -94,7 +94,7 @@ try {
   const code = (await cli('invite', 'nell@example.com')).stdout.split('\n')[0].replace('invitation code: ', '').trim();
   await nell('register', '--email', 'nell@example.com', '--name', 'Nell', '--password', 'correct horse', '--invite', code);
   await cli('channel', 'create', 'general');
-  const made = async (...args) => JSON.parse((await cli('topic', 'make', ...args, '--json')).stdout).id;
+  const made = async (...args) => JSON.parse((await cli('page', 'make', '--discussion', ...args, '--json')).stdout).id;
   const question = await made(TITLE, '--body', 'A clean build takes ten minutes there and two here.', '--status', 'open');
   const article = await made(ARTICLE, '--body', 'Tag it, build it, sign it.');
 
@@ -224,10 +224,10 @@ try {
 
   // ── The question: opened from the panel, and by its address ────────────
   const page = await signedIn('ada@example.com');
-  const rail = page.locator('.rail').getByRole('button', { name: 'Topics', exact: true });
+  const rail = page.locator('.rail').getByRole('button', { name: 'Pages', exact: true });
   await rail.waitFor();
   if ((await rail.getAttribute('aria-pressed')) !== 'true') await rail.click();
-  const panel = page.getByRole('navigation', { name: 'Topics', exact: true });
+  const panel = page.getByRole('navigation', { name: 'Pages', exact: true });
   await panel.locator('.topic-line .nav-item', { hasText: TITLE }).click();
   const ours = page.locator(`.topic-page[data-topic="${question}"]`);
   await titledAs(ours, TITLE, 'the topic opened from its line, headed by its title, written in place');
@@ -245,7 +245,7 @@ try {
   await shown(page, ours.locator('.topic-post .ProseMirror', { hasText: 'two here' }), 'its post as the terminal wrote it, written in place, on the thread');
   expect('no Edit offered: it is written in place', !(await offered(ours, 'Edit')));
   expect('neither Add post nor Write an article offered on a question with a post', !(await offered(ours, 'Add post')) && !(await offered(ours, 'Write an article')));
-  await page.waitForFunction((title) => location.pathname === `/topic/${encodeURIComponent(title)}`, TITLE);
+  await page.waitForFunction((title) => location.pathname === `/page/${encodeURIComponent(title)}`, TITLE);
   const address = await page.evaluate(() => location.href);
   await page.getByRole('tab', { name: new RegExp(TITLE.slice(0, 12)) }).first().waitFor();
   const theirs = await signedIn('nell@example.com', { viewport: { width: 1280, height: 860 } }, address);
@@ -279,7 +279,7 @@ try {
   expect(`the thread's parts, got ${await partsIn(ours)}`, (await partsIn(ours)) === 'Summary | Post | Replies');
 
   // ── Replies two deep, and one from a terminal, on the thread ────────────
-  const top = ours.getByLabel('Reply to the topic', { exact: true });
+  const top = ours.getByLabel('Reply to the page', { exact: true });
   await top.fill('Is it the linker, or the antivirus?');
   await ours.getByRole('button', { name: 'Post', exact: true }).click();
   const first = hersPage.locator('.topic-replies > .topic-reply', { hasText: 'or the antivirus' });
@@ -290,7 +290,7 @@ try {
   const second = ours.locator('.topic-reply[data-depth="2"]', { hasText: 'twice as slow' });
   await shown(page, second, "Nell's reply on Ada's page, under the one it answers");
   const answered = await second.getAttribute('data-seq');
-  await cli('topic', 'reply', TITLE, 'Measured: 41 s of 60 is the link.', '--to', answered);
+  await cli('page', 'reply', TITLE, 'Measured: 41 s of 60 is the link.', '--to', answered);
   await shown(page, ours.locator('.topic-reply[data-depth="3"]', { hasText: '41 s of 60' }), 'a reply from a terminal, three deep');
   await shown(theirs, hersPage.locator('.topic-reply[data-depth="3"]', { hasText: '41 s of 60' }), "the same on Nell's page");
   await page.screenshot({ path: `${out}/topicpage-02-replies.png` });
@@ -310,12 +310,12 @@ try {
   await threaded(page, question, 'an answered question still a thread');
   const order = await partsIn(ours);
   expect(`the answer first, over the post, got ${order}`, order === 'Summary | What answered it | Post | Replies');
-  await page.getByRole('navigation', { name: 'Topics', exact: true }).locator('.topic-line', { hasText: 'answered' }).waitFor();
+  await page.getByRole('navigation', { name: 'Pages', exact: true }).locator('.topic-line', { hasText: 'answered' }).waitFor();
   await page.screenshot({ path: `${out}/topicpage-03-answered.png` });
 
   // ── A long chain, folded past its third ─────────────────────────────────
   let under = await ours.locator('.topic-reply[data-depth="3"]', { hasText: '41 s of 60' }).getAttribute('data-seq');
-  for (const words of ['Then link with the other linker.', 'Tried: 12 s.', 'Ship it.']) under = (await cli('topic', 'reply', TITLE, words, '--to', under)).stdout.trim().replace('said at ', '');
+  for (const words of ['Then link with the other linker.', 'Tried: 12 s.', 'Ship it.']) under = (await cli('page', 'reply', TITLE, words, '--to', under)).stdout.trim().replace('said at ', '');
   const more = ours.locator('.topic-reply-more');
   await shown(page, more, 'a chain past five folded past its third');
   expect(`the fold to say how many it holds, got ${await more.innerText()}`, (await more.innerText()) === '3 more replies');
@@ -329,7 +329,7 @@ try {
   await ours.waitFor({ state: 'detached' });
   await page.getByRole('tab', { name: new RegExp(TITLE.slice(0, 12)) }).first().click();
   await threaded(page, question, 'the question shown again');
-  expect('what was half written there again', (await ours.getByLabel('Reply to the topic', { exact: true }).inputValue()) === 'half written');
+  expect('what was half written there again', (await ours.getByLabel('Reply to the page', { exact: true }).inputValue()) === 'half written');
   await top.fill('');
 
   // ── A reply of a question by its address ────────────────────────────────
@@ -383,7 +383,7 @@ try {
   expect('no status in its head, and no Add status there', (await art.locator('.topic-status').count()) === 0 && !(await offered(art, 'Add status')));
   await shown(page, art.locator('.topic-post .ProseMirror', { hasText: 'sign it' }), 'its article as the terminal wrote it, written in place');
   expect('neither Add post nor Write an article offered on an article', !(await offered(art, 'Add post')) && !(await offered(art, 'Write an article')));
-  await page.waitForFunction((title) => location.pathname === `/topic/${encodeURIComponent(title)}`, ARTICLE);
+  await page.waitForFunction((title) => location.pathname === `/page/${encodeURIComponent(title)}`, ARTICLE);
   const artAddress = await page.evaluate(() => location.href);
   await theirs.goto(artAddress);
   const hersArt = theirs.locator(`.topic-page[data-topic="${article}"]`);
@@ -428,7 +428,7 @@ try {
   await page.waitForFunction(() => location.hash === '#comments');
   await openPane(theirs, 'comments');
   const hersComments = theirs.locator('.drawer .topic-drawer');
-  const artTop = comments.getByLabel('Reply to the topic', { exact: true });
+  const artTop = comments.getByLabel('Reply to the page', { exact: true });
   await artTop.fill('Can it be signed in parallel?');
   await comments.getByRole('button', { name: 'Post', exact: true }).click();
   const firstThere = hersComments.locator('.topic-replies > .topic-reply', { hasText: 'in parallel' });
@@ -439,7 +439,7 @@ try {
   const secondThere = comments.locator('.topic-reply[data-depth="2"]', { hasText: 'one signer per target' });
   await shown(page, secondThere, "Nell's reply in Ada's Comments, under the one it answers");
   const linkedSeq = await secondThere.getAttribute('data-seq');
-  await cli('topic', 'reply', ARTICLE, 'Done: four at once.', '--to', linkedSeq);
+  await cli('page', 'reply', ARTICLE, 'Done: four at once.', '--to', linkedSeq);
   await shown(page, comments.locator('.topic-reply[data-depth="3"]', { hasText: 'four at once' }), 'a reply from a terminal, three deep, in Comments');
   await shown(theirs, hersComments.locator('.topic-reply[data-depth="3"]', { hasText: 'four at once' }), "the same in Nell's Comments");
   await page.screenshot({ path: `${out}/topicpage-09-talk.png` });
@@ -454,7 +454,7 @@ try {
   await art.waitFor({ state: 'detached' });
   await page.getByRole('tab', { name: new RegExp(ARTICLE.slice(0, 12)) }).first().click();
   await inPane(page, 'comments', 'Comments still showing in the drawer as the tab is shown again');
-  expect('what was half written there again, in Comments', (await comments.getByLabel('Reply to the topic', { exact: true }).inputValue()) === 'half written');
+  expect('what was half written there again, in Comments', (await comments.getByLabel('Reply to the page', { exact: true }).inputValue()) === 'half written');
 
   // ── The gear and the drawer's tabs by the keyboard ──────────────────────
   await closePane(page);
@@ -505,7 +505,7 @@ try {
   await closePane(page);
 
   // ── A page of a wiki: where it is, the pages in it, its title written in place ──
-  const make = async (title, under) => JSON.parse((await cli('topic', 'make', title, '--under', under, '--json')).stdout).id;
+  const make = async (title, under) => JSON.parse((await cli('page', 'make', '--discussion', title, '--under', under, '--json')).stdout).id;
   const deploying = await make('Deploying', article);
   await make('Rolling back', deploying);
   const pagesIn = art.locator('.topic-pages');
@@ -517,7 +517,7 @@ try {
   await titledAs(deep, 'Deploying', 'the page opened from its line in Pages in it');
   const pathOf = (where) => where.locator('.topic-path .topic-path-page').allInnerTexts();
   expect(`its path to be its wiki, got ${await pathOf(deep)}`, (await pathOf(deep)).join(' › ') === ARTICLE);
-  await page.waitForFunction((title) => location.pathname === `/topic/${encodeURIComponent(title)}/Deploying`, ARTICLE);
+  await page.waitForFunction((title) => location.pathname === `/page/${encodeURIComponent(title)}/Deploying`, ARTICLE);
   await shown(page, deep.locator('.topic-pages-line', { hasText: 'Rolling back' }), 'the page under it');
   await closePane(theirs);
   await hersArt.locator('.topic-pages-line', { hasText: 'Deploying' }).click();
@@ -540,10 +540,10 @@ try {
   expect(`the title on one line as it is written, got ${lines.toFixed(2)} lines`, lines < 1.8);
   await page.keyboard.press('Enter');
   await shown(theirs, hersDeep.locator('.topic-pages-line', { hasText: 'Staging' }), "the page called so in Pages in it on Nell's page, never read again");
-  const staged = (await cli('topic', 'show', 'Staging')).stdout;
+  const staged = (await cli('page', 'show', 'Staging')).stdout;
   expect(`the terminal to read it under its path, got ${staged}`, staged.includes(`in ${ARTICLE} › Deploying`));
   expect(`its path to be its wiki and the page above it, got ${await pathOf(fresh)}`, (await pathOf(fresh)).join(' › ') === `${ARTICLE} › Deploying`);
-  await page.waitForFunction((title) => location.pathname === `/topic/${encodeURIComponent(title)}/Staging`, ARTICLE);
+  await page.waitForFunction((title) => location.pathname === `/page/${encodeURIComponent(title)}/Staging`, ARTICLE);
   const nested = await page.evaluate(() => location.href);
   // The last of its path is the way up.
   const up = fresh.locator('.topic-path-page').last();
@@ -565,11 +565,11 @@ try {
   const byAddress = await signedIn('nell@example.com', { viewport: { width: 1280, height: 860 } }, nested);
   await titledAs(byAddress.locator('.topic-page'), 'Staging', 'a page three deep opened by its address, its wiki and its own title');
   expect('its path drawn there', (await pathOf(byAddress.locator('.topic-page'))).join(' › ') === `${ARTICLE} › Deploying`);
-  const staging = JSON.parse((await cli('topic', 'show', 'Staging', '--json')).stdout).topic.id;
+  const staging = JSON.parse((await cli('page', 'show', 'Staging', '--json')).stdout).page.id;
   for (const old of [`${url}/topic/Staging`, `${url}/topic/${encodeURIComponent(staging)}`, `${url}/#/topic/${encodeURIComponent(staging)}`]) {
     await byAddress.goto(old);
     await titledAs(byAddress.locator('.topic-page'), 'Staging', `the page opened by an address there was before, ${old}`);
-    await byAddress.waitForFunction((title) => location.pathname === `/topic/${encodeURIComponent(title)}/Staging`, ARTICLE);
+    await byAddress.waitForFunction((title) => location.pathname === `/page/${encodeURIComponent(title)}/Staging`, ARTICLE);
   }
   await byAddress.context().close();
 

@@ -86,9 +86,9 @@ let failed = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', 'shop');
-  const tools = idIn(await cli('topic', 'make', 'Tools', '--project', 'shop', '--body', 'What the workshop keeps.'));
-  const workshop = idIn(await cli('topic', 'make', 'Workshop', '--body', `We keep [the tools](topic:${tools}) by the door.`));
-  const kilns = idIn(await cli('topic', 'make', 'Kilns', '--body', 'Fired twice.'));
+  const tools = idIn(await cli('page', 'make', '--discussion', 'Tools', '--project', 'shop', '--body', 'What the workshop keeps.'));
+  const workshop = idIn(await cli('page', 'make', '--discussion', 'Workshop', '--body', `We keep [the tools](topic:${tools}) by the door.`));
+  const kilns = idIn(await cli('page', 'make', '--discussion', 'Kilns', '--body', 'Fired twice.'));
   expect(`three pages made, got ${tools} ${workshop} ${kilns}`, tools && workshop && kilns);
   await writeFile(join(data, 'projects', 'shop', 'docs', 'glazes.md'), `# Glazes\n\nFired in a kiln: see [the overview](overview.md) and [the tools](topic:${tools}).\n`);
   await cli('board', 'add', 'shop', 'Sell mugs');
@@ -190,9 +190,9 @@ try {
   expect('the drawer put away as the page opened', (await page.locator('.drawer').count()) === 0);
 
   // ── Back to the graph, from the Topics panel's head; the keyboard alone ──
-  const rail = page.locator('.rail').getByRole('button', { name: 'Topics', exact: true });
+  const rail = page.locator('.rail').getByRole('button', { name: 'Pages', exact: true });
   if ((await rail.getAttribute('aria-pressed')) !== 'true') await rail.click();
-  await page.getByRole('navigation', { name: 'Topics', exact: true }).getByRole('button', { name: 'Graph', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Pages', exact: true }).getByRole('button', { name: 'Graph', exact: true }).click();
   await settled(page, 'opened from the Topics panel');
   expect('as it was left: Workshop still chosen', (await stage(page).getAttribute('data-chosen')) === workshop);
   await stage(page).focus();
@@ -241,7 +241,7 @@ try {
   // ── Followed: a page linked while it is open is drawn ──────────────────
   const asked = [];
   page.on('request', (request) => request.url().includes('/graph') && asked.push(request.url()));
-  const more = idIn(await cli('topic', 'make', 'Clay', '--body', `Dug near [the kilns](topic:${kilns}).`));
+  const more = idIn(await cli('page', 'make', '--discussion', 'Clay', '--body', `Dug near [the kilns](topic:${kilns}).`));
   await until(page, 'the new page drawn, as the daemon said it was made', (more) => Boolean(document.querySelector(`.graph-name[data-node="${more}"]`)), more);
   expect(`read again once or twice for it, not on a timer: ${asked.length}`, asked.length >= 1 && asked.length <= 3);
 

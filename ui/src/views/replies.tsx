@@ -59,7 +59,7 @@ export function ReplyBox(props: { topic: string; parent: number | null; onDone: 
         among="topic"
         page={props.topic}
         label={props.label}
-        placeholder={props.parent === null ? 'Say something in this topic' : 'Write a reply'}
+        placeholder={props.parent === null ? 'Say something on this page' : 'Write a reply'}
         value={draft}
         rows={3}
         onInput={setDraft}

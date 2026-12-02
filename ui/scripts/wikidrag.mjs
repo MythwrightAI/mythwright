@@ -53,7 +53,7 @@ const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
-const made = async (...args) => (await cli('topic', 'make', ...args)).stdout.match(/@-topics-\d+/)[0];
+const made = async (...args) => (await cli('page', 'make', '--discussion', ...args)).stdout.match(/@-topics-\d+/)[0];
 
 let failed = null;
 try {
@@ -77,7 +77,7 @@ try {
   const expect = (what, ok) => {
     if (!ok) throw new Error(`expected ${what}`);
   };
-  const panelOf = (page) => page.getByRole('navigation', { name: 'Topics', exact: true });
+  const panelOf = (page) => page.getByRole('navigation', { name: 'Pages', exact: true });
 
   /** Ada's page, signed in, with the Topics panel showing and every page unfolded; `lacking` is told it holds no `records:write`. */
   const signedIn = async ({ lacking = false } = {}) => {
@@ -102,7 +102,7 @@ try {
     await page.getByLabel('Email').fill('ada@example.com');
     await page.getByLabel('Password').fill('correct horse');
     await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
-    const rail = page.locator('.rail').getByRole('button', { name: 'Topics', exact: true });
+    const rail = page.locator('.rail').getByRole('button', { name: 'Pages', exact: true });
     await rail.waitFor();
     if ((await rail.getAttribute('aria-pressed')) !== 'true') await rail.click();
     await panelOf(page).locator('.topic-line').first().waitFor();
@@ -117,7 +117,7 @@ try {
       .first();
   /** What is drawn in the panel, page by page, each said with the pages it is under (`Handbook/Notes`); read in the page. */
   const LINES = () => {
-    const root = document.querySelector('nav[aria-label="Topics"] .wikis');
+    const root = document.querySelector('nav[aria-label="Pages"] .wikis');
     if (!root) return [];
     const said = [];
     const walk = (box, within) => {
@@ -142,7 +142,7 @@ try {
   /** The box of every line of the panel and of the rest of the page beside it, to the pixel: what a carry may not move. */
   const boxes = (page) =>
     page.evaluate(() =>
-      [...document.querySelectorAll('nav[aria-label="Topics"] :is(.nav-item, .nav-row, .nav-line, .nav-twist, .row-more, h3), .workbench')].map((one) => {
+      [...document.querySelectorAll('nav[aria-label="Pages"] :is(.nav-item, .nav-row, .nav-line, .nav-twist, .row-more, h3), .workbench')].map((one) => {
         const box = one.getBoundingClientRect();
         return `${Math.round(box.left * 2)},${Math.round(box.top * 2)},${Math.round(box.width * 2)},${Math.round(box.height * 2)}`;
       }),
@@ -188,7 +188,7 @@ try {
     return dropOf(page);
   };
   const crowded = async (page, what) => {
-    const wrong = await pageCrowded(page, 'nav[aria-label="Topics"]');
+    const wrong = await pageCrowded(page, 'nav[aria-label="Pages"]');
     expect(`${what}: nothing over anything else or past its sides, got ${wrong.join('; ')}`, wrong.length === 0);
     const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(`${what}: nothing to scroll sideways, got ${sideways}px`, sideways <= 0);

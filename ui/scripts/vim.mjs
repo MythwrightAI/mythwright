@@ -110,9 +110,9 @@ try {
   await cli('project', 'create', 'shop');
   const filler = Array.from({ length: 40 }, (_, n) => `Filler ${n + 1}: a paragraph long enough to take a line or two, so that the page has a long way to scroll.`);
   const body = ['alpha beta gamma', 'line two here', 'line three here', 'line four here', 'Bold these letters.', 'Copy this line.', 'Spare line.', ...filler].join('\n\n');
-  await cli('topic', 'make', 'Vim', '--body', body);
+  await cli('page', 'make', '--discussion', 'Vim', '--body', body);
   // A page of its own to type in with Vim off, so that the page Vim writes in is opened once, by one page.
-  await cli('topic', 'make', 'Plain', '--body', 'Spare line.');
+  await cli('page', 'make', '--discussion', 'Plain', '--body', 'Spare line.');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -134,9 +134,9 @@ try {
   };
   /** A topic's page, its editor there. */
   const openTopic = async (page, name = 'Vim', words = 'Bold these letters') => {
-    const rail = page.locator('.rail').getByRole('button', { name: 'Topics', exact: true });
+    const rail = page.locator('.rail').getByRole('button', { name: 'Pages', exact: true });
     if ((await rail.getAttribute('aria-pressed')) !== 'true') await rail.click();
-    await page.getByRole('navigation', { name: 'Topics', exact: true }).getByText(name, { exact: true }).click();
+    await page.getByRole('navigation', { name: 'Pages', exact: true }).getByText(name, { exact: true }).click();
     await page.locator('.ProseMirror', { hasText: words }).first().waitFor();
   };
   const page = await signedIn({ width: 1280, height: 800 });
@@ -268,7 +268,7 @@ try {
   for (const scheme of ['dark', 'light']) {
     const phone = await signedIn({ width: 390, height: 800 }, scheme, { hasTouch: true, isMobile: true });
     await phone.keyboard.press('Alt+2');
-    await phone.getByRole('navigation', { name: 'Topics', exact: true }).getByText('Vim', { exact: true }).click();
+    await phone.getByRole('navigation', { name: 'Pages', exact: true }).getByText('Vim', { exact: true }).click();
     await phone.locator('.ProseMirror', { hasText: 'Bold these letters' }).first().waitFor();
     // The side panel, which lies over the page at a phone's width, put away to write.
     if ((await phone.locator('.sidebar').count()) > 0) await phone.keyboard.press('Control+\\');

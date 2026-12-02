@@ -63,7 +63,7 @@ async fn each_of_its_wikis_place(rig: &Rig) {
 }
 
 async fn make(rig: &Rig, title: &str, under: &str) -> String {
-    let made = rig.topics.make_under(title, "", under, None, &ada()).await.unwrap();
+    let made = rig.topics.make_under(title, "", under, (None, false), &ada()).await.unwrap();
     made["id"].as_str().unwrap().to_string()
 }
 
@@ -71,9 +71,11 @@ async fn make(rig: &Rig, title: &str, under: &str) -> String {
 async fn a_page_made_under_another_is_of_its_wikis_place_and_stands_after_every_page() {
     let rig = Rig::new().await;
     rig.studio.projects.create("Shop", None, &ada()).await.unwrap();
-    let handbook = rig.topics.make("Handbook", "", (None, Some("shop")), None, &ada()).await.unwrap();
+    let handbook =
+        rig.topics.make("Handbook", "", (None, Some("shop")), (None, false), &ada()).await.unwrap();
     let deploying = make(&rig, "Deploying", "Handbook").await;
-    let staging = rig.topics.make_under("To staging", "Run it.", &deploying, None, &ada()).await.unwrap();
+    let staging =
+        rig.topics.make_under("To staging", "Run it.", &deploying, (None, false), &ada()).await.unwrap();
     assert_eq!(staging["data"]["parent"], json!(deploying));
     assert_eq!(
         (staging["data"]["project"].clone(), staging["data"]["workspace"].clone()),
@@ -90,7 +92,8 @@ async fn a_page_made_under_another_is_of_its_wikis_place_and_stands_after_every_
     let held = rig.topics.read("Deploying", &ada()).await.unwrap();
     assert_eq!(held["pages"], json!([{ "id": staging["id"], "title": "To staging", "status": null }]));
 
-    let nothing = rig.topics.make_under("Nowhere", "", "Nothing like it", None, &ada()).await.unwrap_err();
+    let nothing =
+        rig.topics.make_under("Nowhere", "", "Nothing like it", (None, false), &ada()).await.unwrap_err();
     assert_eq!(nothing.kind, ErrorKind::NotFound);
     each_of_its_wikis_place(&rig).await;
 }
@@ -99,8 +102,8 @@ async fn a_page_made_under_another_is_of_its_wikis_place_and_stands_after_every_
 async fn a_page_moves_within_its_wiki_to_the_top_and_under_another_wiki_in_one_write_said() {
     let rig = Rig::new().await;
     rig.studio.projects.create("Shop", None, &ada()).await.unwrap();
-    rig.topics.make("Handbook", "", (None, None), None, &ada()).await.unwrap();
-    rig.topics.make("Payments", "", (None, Some("shop")), None, &ada()).await.unwrap();
+    rig.topics.make("Handbook", "", (None, None), (None, false), &ada()).await.unwrap();
+    rig.topics.make("Payments", "", (None, Some("shop")), (None, false), &ada()).await.unwrap();
     make(&rig, "Getting started", "Handbook").await;
     let deploying = make(&rig, "Deploying", "Handbook").await;
     make(&rig, "To staging", &deploying).await;
@@ -153,8 +156,8 @@ async fn a_move_under_itself_below_itself_beside_nothing_or_into_another_workspa
  {
     let rig = Rig::new().await;
     rig.studio.workspaces.create("Research", &ada()).await.unwrap();
-    rig.topics.make("Handbook", "", (None, None), None, &ada()).await.unwrap();
-    rig.topics.make("Papers", "", (Some("research"), None), None, &ada()).await.unwrap();
+    rig.topics.make("Handbook", "", (None, None), (None, false), &ada()).await.unwrap();
+    rig.topics.make("Papers", "", (Some("research"), None), (None, false), &ada()).await.unwrap();
     let deploying = make(&rig, "Deploying", "Handbook").await;
     make(&rig, "To staging", &deploying).await;
     make(&rig, "Getting started", "Handbook").await;
@@ -179,7 +182,7 @@ async fn a_move_under_itself_below_itself_beside_nothing_or_into_another_workspa
     let elsewhere = rig.topics.move_to("Deploying", Some("Papers"), None, &ada()).await.unwrap_err();
     assert!(
         elsewhere.message.contains("`Papers` is a page of a wiki of another workspace")
-            && elsewhere.message.contains("topic move <wiki> --workspace W"),
+            && elsewhere.message.contains("page move <wiki> --workspace W"),
         "{}",
         elsewhere.message
     );
@@ -194,7 +197,7 @@ async fn a_move_under_itself_below_itself_beside_nothing_or_into_another_workspa
 async fn a_wiki_is_put_somewhere_else_with_its_pages_and_a_page_is_where_its_wiki_is() {
     let rig = Rig::new().await;
     rig.studio.projects.create("Shop", None, &ada()).await.unwrap();
-    rig.topics.make("Handbook", "", (None, None), None, &ada()).await.unwrap();
+    rig.topics.make("Handbook", "", (None, None), (None, false), &ada()).await.unwrap();
     let deploying = make(&rig, "Deploying", "Handbook").await;
     make(&rig, "To staging", &deploying).await;
     let placed = rig.topics.place("Handbook", (None, Some("shop")), &ada()).await.unwrap();
@@ -212,7 +215,7 @@ async fn a_wiki_is_put_somewhere_else_with_its_pages_and_a_page_is_where_its_wik
 async fn a_wiki_whose_project_is_gone_is_settled_with_its_pages_and_a_page_astray_is_brought_to_its_wiki() {
     let rig = Rig::new().await;
     rig.studio.projects.create("Shop", None, &ada()).await.unwrap();
-    rig.topics.make("Handbook", "", (None, Some("shop")), None, &ada()).await.unwrap();
+    rig.topics.make("Handbook", "", (None, Some("shop")), (None, false), &ada()).await.unwrap();
     let deploying = make(&rig, "Deploying", "Handbook").await;
     make(&rig, "To staging", &deploying).await;
     rig.studio.projects.forget("shop", &ada()).await.unwrap();
@@ -226,7 +229,7 @@ async fn a_wiki_whose_project_is_gone_is_settled_with_its_pages_and_a_page_astra
 #[tokio::test]
 async fn only_the_keeper_writes_a_pages_place_in_the_tree_and_a_change_by_any_other_door_keeps_it() {
     let rig = Rig::new().await;
-    rig.topics.make("Handbook", "", (None, None), None, &ada()).await.unwrap();
+    rig.topics.make("Handbook", "", (None, None), (None, false), &ada()).await.unwrap();
     let page = make(&rig, "Deploying", "Handbook").await;
     let was = rig.topics.find(&page, &ada()).await.unwrap();
     let mut body = Map::new();
@@ -238,14 +241,14 @@ async fn only_the_keeper_writes_a_pages_place_in_the_tree_and_a_change_by_any_ot
     parent.insert("parent".into(), json!(null));
     let refused = rig.studio.records.update(&page, parent, &ada(), None).await.unwrap_err();
     assert!(refused.message.contains("`parent` of a `topic` is written by"), "{}", refused.message);
-    assert!(refused.message.contains("`topic make --under`"), "{}", refused.message);
+    assert!(refused.message.contains("`page make --under`"), "{}", refused.message);
 }
 
 #[tokio::test]
 async fn two_moves_at_once_that_would_make_a_ring_are_one_moved_and_one_refused() {
     let rig = Rig::new().await;
-    rig.topics.make("One", "", (None, None), None, &ada()).await.unwrap();
-    rig.topics.make("Two", "", (None, None), None, &ada()).await.unwrap();
+    rig.topics.make("One", "", (None, None), (None, false), &ada()).await.unwrap();
+    rig.topics.make("Two", "", (None, None), (None, false), &ada()).await.unwrap();
     let owner = ada();
     let (first, second) = tokio::join!(
         rig.topics.move_to("One", Some("Two"), None, &owner),

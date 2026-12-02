@@ -145,7 +145,7 @@ try {
   ]) {
     const look = `${scheme}${width < 600 ? '-phone' : ''}`;
     const title = `Linear maps ${look}`;
-    await cli('topic', 'make', title, '--body', ARTICLE, '--project', 'learn');
+    await cli('page', 'make', '--discussion', title, '--body', ARTICLE, '--project', 'learn');
     const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: scheme });
     const page = await context.newPage();
     shownLast = page;

@@ -29,7 +29,7 @@ try {
   await cli('board', 'add', 'shop', 'Paint the door');
   await cli('agent', 'add', 'helper');
   await cli('channel', 'create', 'general');
-  await cli('topic', 'make', 'Opening hours', '--body', 'Nine to five.');
+  await cli('page', 'make', '--discussion', 'Opening hours', '--body', 'Nine to five.');
   const chrome = await browser();
 
   for (const [scheme, width] of [['dark', 1360], ['light', 1360], ['dark', 390]]) {
@@ -233,7 +233,7 @@ try {
       await page.locator('.view').filter({ hasText: 'Nine to five' }).first().waitFor();
       // The page as it is written in, which comes a moment after its words: its tools are reached from it.
       await page.locator('.view .ProseMirror[contenteditable="true"]').first().waitFor();
-      await walkPage('Topics', ['New wiki', 'Add icon', 'Add cover', 'Change the icon', 'Change the cover']);
+      await walkPage('Pages', ['New wiki', 'Add icon', 'Add cover', 'Change the icon', 'Change the cover']);
       await pressUntil(page, 'F6', (now) => now.pane === 'page', 'the page', 7);
       for (const key of ['Tab', 'Shift+Tab']) for (let n = 0; n < 60 && !(await page.evaluate(() => document.activeElement?.isContentEditable === true)); n += 1) await page.keyboard.press(key);
       await hold("a block's menu (Ctrl+/)", () => page.keyboard.press('Control+Slash'));

@@ -89,8 +89,9 @@ pub(crate) async fn followed(
     who.require(talk::inbox::WRITE)?;
     let (kind, thing) = resolve(app, who, kind, named).await?;
     if kind == "page" {
-        who.require("records:write")?;
-        app.studio.collections.record(&thing).await?.0.may_change(who)?;
+        keeper(app)
+            .may_follow(&thing, body.get("follows").and_then(Value::as_bool) != Some(false), who)
+            .await?;
     }
     let channels = &app.studio.channels;
     if body.get("follows").and_then(Value::as_bool) == Some(false) {
@@ -130,6 +131,8 @@ async fn list(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>>
             .await
             .unwrap_or_default()
             .iter()
+            // What is followed of a page is its discussion: one switched off is followed no more for now.
+            .filter(|page| page["data"][kernel::topics::DISCUSSION] == json!(true))
             .filter(|page| {
                 let followers = page["data"]["followers"].as_array();
                 followers.is_some_and(|all| all.iter().any(|one| one.as_str() == Some(&actor)))

@@ -43,7 +43,7 @@ let failed = null;
 let shownLast = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
-  await cli('topic', 'make', 'The ledger', '--body', Array.from({ length: 6 }, (_, at) => `## Part ${at + 1}\n\n${PARAGRAPH}\n\n${PARAGRAPH}`).join('\n\n'));
+  await cli('page', 'make', '--discussion', 'The ledger', '--body', Array.from({ length: 6 }, (_, at) => `## Part ${at + 1}\n\n${PARAGRAPH}\n\n${PARAGRAPH}`).join('\n\n'));
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();

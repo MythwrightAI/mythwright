@@ -91,7 +91,7 @@ try {
   await write('sims/flow.html', SIM);
   await write('sims/flow.js', FLOW);
   await write('design/screens/home.json', `${JSON.stringify({ name: 'home', title: 'Home', device: 'desktop', root: { id: 'root', kind: 'frame', props: { tag: 'main' }, children: [{ id: 'title', kind: 'text', props: { tag: 'h1', text: 'Ponds' } }] } }, null, 2)}\n`);
-  const made = async (...args) => JSON.parse((await cli('topic', 'make', ...args, '--json')).stdout).id;
+  const made = async (...args) => JSON.parse((await cli('page', 'make', '--discussion', ...args, '--json')).stdout).id;
   const guide = await made('Pond guide', '--body', 'Start here: every pond begins with a hole.');
   await made('Setting up', '--body', 'Dig, then line it, then fill it.', '--under', guide);
   const about = await made('About ponds', '--body', 'Words.', '--project', 'ponds');
@@ -154,14 +154,14 @@ try {
   const add = async (route, draws, words) => {
     await site.getByLabel('New route', { exact: true }).fill(route);
     await site.getByLabel('It draws', { exact: true }).selectOption(draws);
-    await site.getByLabel(draws === 'topic' ? 'Its topic' : 'Its wiki', { exact: true }).fill(words);
+    await site.getByLabel(draws === 'topic' ? 'Its page' : 'Its wiki', { exact: true }).fill(words);
     await site.getByRole('button', { name: 'Add page', exact: true }).click();
     await site.locator(`.site-page[data-route="${route}"][data-draws="${draws}"]`).waitFor();
   };
   await add('/about', 'topic', about);
   await add('/guide', 'wiki', guide);
   const written = await saved(SITE, (value) => value.pages.length === 3, 'with the topic and the wiki');
-  expect(`the topic's page given the template that ships (${JSON.stringify(written.pages[1])})`, JSON.stringify(written.pages[1]) === JSON.stringify({ route: '/about', topic: about, template: 'article-page' }));
+  expect(`the topic's page given the template that ships (${JSON.stringify(written.pages[1])})`, JSON.stringify(written.pages[1]) === JSON.stringify({ route: '/about', page: about, template: 'article-page' }));
   expect(`the wiki's too (${JSON.stringify(written.pages[2])})`, written.pages[2].wiki === guide && written.pages[2].template === 'article-page');
   await site.locator('.site-page[data-route="/about"] .site-page-words').filter({ hasText: 'About ponds' }).waitFor();
   await site.locator('.site-page[data-route="/guide"] .site-page-words').filter({ hasText: 'Pond guide and the pages under it' }).waitFor();

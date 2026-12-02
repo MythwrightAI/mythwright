@@ -436,17 +436,17 @@ nothing is planned: that takes an agent package (step 2).
 Search everything: Ctrl-K, or Ctrl-Shift-F as an editor searches its
 files (⌘ on a Mac), opens one search over the page. It finds what is
 written in files, the library's documents (opened at the heading nearest
-what matched), every table's rows, topics and their replies (a reply
-opens the topic's talk at it), messages and cards, and projects,
+what matched), every table's rows, pages and their replies (a reply
+opens the page's comments at it), messages and cards, and projects,
 channels, people, agents and runs by what they are called: each with
 what it is and where, and only what you may read. The pills under the
 box narrow it to one kind; the arrows and Enter open one. `mw search
 <words> [--kind topic]` is the same from the command line.
 
 ```sh
-# A forum's topic beside the channels: one question, asked once, answered
-# in replies and marked answered, found again by its title (topics.md).
-mw topic make "Which database for the shop" --project shop
+# A page with a discussion beside the channels: one question, asked once,
+# answered in replies and marked answered, found again by its title (pages.md).
+mw page make "Which database for the shop" --project shop --status open
 
 # A project's folder of documents as a library: listed under Docs, spoken
 # on, and served as pages to whoever is signed in (library.md).

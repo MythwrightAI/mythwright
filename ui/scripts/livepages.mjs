@@ -87,7 +87,7 @@ try {
   await put('docs/writeup.md', '# Black Friday at midnight\n\nThe load was shared four ways: here is [the first simulation](../web/index.html), as it ran.\n\n[The simulator](../web/index.html?h=420)\n\nThat is all.\n');
   await cli('project', 'create', '--bare', 'Sim', '--path', sim);
   await cli('apply', 'std/docs', '--project', 'sim');
-  await cli('topic', 'make', 'Black Friday at midnight', '--body', 'It ran like this:\n\n[The simulator](/sim/run/web/index.html)\n\nOr [open it by itself](/sim/repo/web/index.html) in a tab.');
+  await cli('page', 'make', '--discussion', 'Black Friday at midnight', '--body', 'It ran like this:\n\n[The simulator](/sim/run/web/index.html)\n\nOr [open it by itself](/sim/repo/web/index.html) in a tab.');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();

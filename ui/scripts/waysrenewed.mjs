@@ -77,7 +77,7 @@ try {
   await put('sim/engine.js', 'export const servers = 4;\n');
   await put('sim/data.json', '{ "servers": 4 }\n');
   await cli('project', 'create', '--bare', 'Sim', '--path', sim);
-  await cli('topic', 'make', 'Black Friday at midnight', '--body', 'It ran like this:\n\n[The simulator](/sim/run/web/index.html)\n\nThat is all.');
+  await cli('page', 'make', '--discussion', 'Black Friday at midnight', '--body', 'It ran like this:\n\n[The simulator](/sim/run/web/index.html)\n\nThat is all.');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();

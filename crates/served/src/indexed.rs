@@ -121,7 +121,7 @@ impl Wiki {
             .filter_map(|page| self.pages.get(*page))
             .map(|(title, _)| title.as_str())
             .collect();
-        if titles.is_empty() { "Topics".to_string() } else { titles.join(" › ") }
+        if titles.is_empty() { "Pages".to_string() } else { titles.join(" › ") }
     }
 }
 

@@ -1,7 +1,7 @@
 // The emoji a page's icon is chosen from beside the icons of the client's
 // set: a few hundred that are much used, each with the words it is found
 // by, in the order they are offered. Any other emoji is still a page's
-// icon where it is written (`mw topic icon`, a row's field); these are
+// icon where it is written (`mw page icon`, a row's field); these are
 // only what the picker offers.
 //
 // Written here as text, one to a line: the emoji, then its words in

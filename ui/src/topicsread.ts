@@ -65,55 +65,56 @@ export interface Choosing {
 
 /** What a save came to: the topic as it is now, and each document both it and somebody else changed in the same lines differently, which is not written. */
 export interface Saved {
-  topic: Handed;
+  page: Handed;
   conflicts?: Record<string, Choosing>;
 }
 
-/** What the daemon does with topics, as whoever is signed in (`/api/topics`). */
+/** What the daemon does with pages (the code's topics), as whoever is signed in (`/api/pages`). */
 export const topicsApi = {
-  list: () => call<{ topics: Handed[] }>('GET', '/topics').then((read) => read.topics),
+  list: () => call<{ pages: Handed[] }>('GET', '/pages').then((read) => read.pages),
   /** A topic whole, by its id or its title, with its replies, oldest first. */
-  read: (named: string) => call<{ topic: Handed; replies: Record<string, unknown>[]; path?: unknown[]; pages?: unknown[] }>('GET', `/topics/${at(named)}`),
+  read: (named: string) => call<{ page: Handed; replies: Record<string, unknown>[]; path?: unknown[]; pages?: unknown[] }>('GET', `/pages/${at(named)}`),
   /** Each revision of what it says, oldest first: its title, post and summary whole each time, who and when. */
-  revisions: (named: string) => call<{ revisions: Record<string, unknown>[] }>('GET', `/topics/${at(named)}/revisions`).then((read) => read.revisions),
+  revisions: (named: string) => call<{ revisions: Record<string, unknown>[] }>('GET', `/pages/${at(named)}/revisions`).then((read) => read.revisions),
   /** Makes one, where it is said to be or in the usual workspace; whoever manages the factory makes the first, which sets topics up. */
-  make: (title: string, place: { workspace?: string; project?: string }, body = '') => call<Handed>('POST', '/topics', { title, body, ...place }),
-  /** Makes a page under a page, of its wiki's place and after every page there is. */
-  makeUnder: (title: string, under: string) => call<Handed>('POST', '/topics', { title, body: '', under }),
+  make: (title: string, place: { workspace?: string; project?: string }, body = '', discussion = false) =>
+    call<Handed>('POST', '/pages', { title, body, discussion, ...place }),
+  /** Makes a page under a page, of its wiki's place and after every page there is; with its discussion on where `discussion` says so. */
+  makeUnder: (title: string, under: string, discussion = false) => call<Handed>('POST', '/pages', { title, body: '', under, discussion }),
   /** Moves a page under another (or to the top, where it is a wiki of its own: `under` nothing), before a page beside it there or at the end. */
-  move: (page: string, under: string | null, before: string | null) => call<Handed>('POST', `/topics/${at(page)}/move`, { under, before }),
+  move: (page: string, under: string | null, before: string | null) => call<Handed>('POST', `/pages/${at(page)}/move`, { under, before }),
   /** Puts a wiki, with every page under it, in a workspace. */
-  place: (wiki: string, workspace: string) => call<Handed>('POST', `/topics/${at(wiki)}/place`, { workspace }),
+  place: (wiki: string, workspace: string) => call<Handed>('POST', `/pages/${at(wiki)}/place`, { workspace }),
   /** Says something in it, under the reply it answers (`parent`, the number that one was said at) or the topic itself. */
-  reply: (topic: string, body: string, parent: number | null) => call<{ seq: number }>('POST', `/topics/${at(topic)}/replies`, { body, parent }),
+  reply: (topic: string, body: string, parent: number | null) => call<{ seq: number }>('POST', `/pages/${at(topic)}/replies`, { body, parent }),
   /**
    * Saves what its page says as the page saves itself while it is written: `fields` (its body, summary, title), `base`
    * what the page began from of each document it saves, and the page's `sitting` (`topicsaving.ts`). Where a document
    * was changed elsewhere meanwhile, what it was put together as is the topic handed back; where both changed the same
    * lines differently nothing is written, and `conflicts` hands back each such document to choose between.
    */
-  save: (topic: string, body: Saving) => call<Saved>('PATCH', `/topics/${at(topic)}`, body),
+  save: (topic: string, body: Saving) => call<Saved>('PATCH', `/pages/${at(topic)}`, body),
   /** The same as the page goes (the window closed, the tab hidden): sent so that it is not dropped with the page. */
-  saveLeaving: (topic: string, body: Saving) => call<Saved>('PATCH', `/topics/${at(topic)}`, body, { keepalive: true }),
+  saveLeaving: (topic: string, body: Saving) => call<Saved>('PATCH', `/pages/${at(topic)}`, body, { keepalive: true }),
   /** Joins a document of it written by several at once, as the page `client`: the room's text, version and steps since, and who is here (`topiclive.tsx`). */
-  join: (topic: string, field: string, client: string) => call<Joined & { here: unknown[] }>('POST', `/topics/${at(topic)}/live`, { field, client }),
+  join: (topic: string, field: string, client: string) => call<Joined & { here: unknown[] }>('POST', `/pages/${at(topic)}/live`, { field, client }),
   /** Steps of a document of it, at the version the page has. */
-  steps: (topic: string, body: { field: string; room: string; client: string; version: number; steps: unknown[] }) => call<Sent>('POST', `/topics/${at(topic)}/live/steps`, body),
+  steps: (topic: string, body: { field: string; room: string; client: string; version: number; steps: unknown[] }) => call<Sent>('POST', `/pages/${at(topic)}/live/steps`, body),
   /** Where the page is in it, or that it went (`keepalive`, as it goes): who is here. */
-  here: (topic: string, body: Record<string, unknown>, keepalive = false) => call<{ here: unknown[] }>('POST', `/topics/${at(topic)}/live/here`, body, { keepalive }),
+  here: (topic: string, body: Record<string, unknown>, keepalive = false) => call<{ here: unknown[] }>('POST', `/pages/${at(topic)}/live/here`, body, { keepalive }),
   /** Marks the reply said at `reply` as what answered it, or, with nothing, opens it again. */
-  answer: (topic: string, reply: number | null) => call<Handed>('POST', `/topics/${at(topic)}/answer`, { reply }),
+  answer: (topic: string, reply: number | null) => call<Handed>('POST', `/pages/${at(topic)}/answer`, { reply }),
   /** Asks one of the page's project's agents for a visual of it, or for one of its visuals again (`again`, with the changes `asked`): the visual, being made. */
-  visualise: (topic: string, body: Record<string, unknown>) => call<{ visual: Record<string, unknown>; project: string }>('POST', `/topics/${at(topic)}/visuals`, body),
+  visualise: (topic: string, body: Record<string, unknown>) => call<{ visual: Record<string, unknown>; project: string }>('POST', `/pages/${at(topic)}/visuals`, body),
   /** Takes one of a page's visuals away, its file into the Trash. */
   /** Visuals picked as a page of a project is written: whether, and how many at most a page (the row of its `page-visuals`); and that set. */
   written: (project: string) => call<{ on: boolean; most: number }>('GET', `/projects/${encodeURIComponent(project)}/visuals`),
   setWritten: (project: string, body: { on?: boolean; most?: number }) => call<{ on: boolean; most: number }>('PUT', `/projects/${encodeURIComponent(project)}/visuals`, body),
   /** Stops a visual being made, and its agent's turn with it. */
-  stopVisual: (topic: string, visual: string) => call<Handed>('POST', `/topics/${at(topic)}/visuals/${encodeURIComponent(visual)}/stop`, {}),
-  unvisualise: (topic: string, visual: string) => call<Handed>('DELETE', `/topics/${at(topic)}/visuals/${encodeURIComponent(visual)}`),
+  stopVisual: (topic: string, visual: string) => call<Handed>('POST', `/pages/${at(topic)}/visuals/${encodeURIComponent(visual)}/stop`, {}),
+  unvisualise: (topic: string, visual: string) => call<Handed>('DELETE', `/pages/${at(topic)}/visuals/${encodeURIComponent(visual)}`),
   /** Whoever asks follows it, or follows it no longer. */
-  follow: (topic: string, follows: boolean) => call<Handed>('POST', `/topics/${at(topic)}/follow`, { follows }),
+  follow: (topic: string, follows: boolean) => call<Handed>('POST', `/pages/${at(topic)}/follow`, { follows }),
 };
 
 /** Every topic whoever is signed in may read, as the panel lists them. Empty until they are read. */

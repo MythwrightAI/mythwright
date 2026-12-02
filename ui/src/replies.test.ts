@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { answerOf, chainTo, counted, DEPTH, replyOf, resolvedChains, startsFolded, tree } from './replies.ts';
+import { answerOf, chainTo, counted, DEPTH, onWordsOnly, replyOf, resolvedChains, startsFolded, tree } from './replies.ts';
 import type { Node, Reply } from './replies.ts';
 
 const reply = (seq: number, parent: number | null = null): Reply => ({ seq, parent, by: 'user:ada', who: 'ada', body: `said at ${seq}`, at: seq });
@@ -40,6 +40,16 @@ test('no reply is drawn deeper than replies go: one answering a reply at the dee
     eighth(tree(chain)).under.map((node) => node.reply.seq),
     [DEPTH, DEPTH + 1],
   );
+});
+
+test("with a page's discussion off, only what was said on its words and what answered that is its own still", () => {
+  const on = { quote: 'the words', before: '', after: '' } as unknown as NonNullable<Reply['on']>;
+  const replies = [reply(1), { ...reply(2), on }, reply(3, 2), reply(4, 3), reply(5, 1), reply(6, 9)];
+  assert.deepEqual(
+    onWordsOnly(replies).map((one) => one.seq),
+    [2, 3, 4],
+  );
+  assert.deepEqual(onWordsOnly([reply(1), reply(2, 1)]), []);
 });
 
 test('the chain to a reply runs from the topic\'s own down to it', () => {
