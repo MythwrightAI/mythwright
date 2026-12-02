@@ -568,11 +568,14 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   goes through `asOpened`.
 - A page run is in a frame with `sandbox="allow-scripts allow-forms allow-modals"` and never
   `allow-same-origin` (`LiveFrame` in `ui/src/views/livepage.tsx`), from a way in asked for as it is
-  drawn (`api.pageWay`), and asked for again, the page drawn anew under it, before that runs out
-  (`renewIn` of what the daemon says is `left`) and whenever the daemon has started again
-  (`system.started`, or the stream saying it may have missed something): a way in lasts an hour
-  and the daemon keeps none across a start, and a page drawn again under one that was gone came
-  without its scripts and styles (`useWayIn`, which a mockup's frame uses too). Among words (`PageAmong`) it is drawn for a line that is nothing but a link
+  drawn (`api.pageWay`). Before it runs out (`renewIn` of what the daemon says is `left`) the frame
+  asks for the one it holds to be kept on (`holds`, `Ways::kept_on`): the same way in, lasting
+  longer, so the frame, keyed by it, goes on running as it was (under a new one each hour a
+  simulation left running went back to its start: card 703). Whenever the daemon has started again
+  (`system.started`, or the stream saying it may have missed something) the one it held is gone,
+  and the page is drawn anew under a new one: a way in lasts an hour, the daemon keeps none across
+  a start, and a page drawn again under one that was gone came without its scripts and styles
+  (`useWayIn`, which a mockup's frame uses too). Among words (`PageAmong`) it is drawn for a line that is nothing but a link
   to a page (`linesOf` and `pageOfLink` in `ui/src/livepage.ts`, with cases): by `Prose` where it is
   handed `pages` (a topic's article), and in the block editor by a widget under the line
   (`ui/src/write/livened.ts`), never written into the text. How tall a reader made one is kept in

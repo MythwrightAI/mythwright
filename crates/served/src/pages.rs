@@ -57,13 +57,16 @@ pub fn under(name: &str, path: &str) -> String {
 }
 
 /// A way in to a project's pages, for `who`, who may read the page at
-/// `path`: the way in's name, and when it runs out.
+/// `path`: the way in's name, and when it runs out. Where `holds` is the
+/// address of a page under one of theirs that has not run out, that one is
+/// kept on ([`Ways::kept_on`]), so that the page shown under it is not drawn
+/// again from its start.
 pub async fn open(
     studio: &Studio,
     ways: &Ways,
     who: &Principal,
-    project: &str,
-    path: &str,
+    (project, path): (&str, &str),
+    holds: Option<&str>,
     now: i64,
 ) -> Result<(String, i64)> {
     who.require("projects:read")?;
@@ -89,7 +92,7 @@ pub async fn open(
     })
     .await
     .map_err(|err| Error::internal(format!("looking for the page crashed: {err}")))??;
-    Ok(ways.open_as(Kind::Page, project, "", Some(who), now))
+    Ok(ways.kept_on(Kind::Page, (project, ""), Some(who), holds, now))
 }
 
 /// A file of the project a way in to its pages leads to, for whoever
