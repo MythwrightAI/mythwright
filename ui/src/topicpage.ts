@@ -194,7 +194,8 @@ export function isTopicId(named: string): boolean {
 export function named(lines: readonly TopicLine[], name: string): TopicLine | null {
   if (isTopicId(name)) return lines.find((line) => line.id === name) ?? null;
   const key = titleKey(name);
-  const called = lines.filter((line) => titleKey(line.title) === key);
+  // A library's page is named by its file's address, never by its title (`shelf.ts`).
+  const called = lines.filter((line) => line.kind === undefined && titleKey(line.title) === key);
   return called.length === 1 ? called[0]! : null;
 }
 

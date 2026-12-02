@@ -24,9 +24,11 @@ member views. Channels themselves are in `docs/working/channels.md`.
   `behaviour` behind "blueprint": the crate `topics`, the table `topics` and so
   the ids `@-topics-12`, the model `topic`, the events `topic.*`, the tab kind
   `topic`, a link `[words](topic:<id>)`, the fold and store keys, `std/topics`.
-  The API's `/api/pages/way` and `/api/pages/preview` are a library's served
-  pages, older than this; static routes win, so a page titled `way` or
-  `preview` is read by its id.
+  A project's page run live was asked for at `/api/pages/way` and a Markdown
+  text drawn as published at `/api/pages/preview`, among a page's routes: they
+  are `/api/livepages/way` and `/api/preview` (card 734), and the client's tab
+  of a page run live (and a pinned tab's kind, `kernel::pinned`) is a
+  `livepage`, where it was a `page`. No alias is kept.
 - **A page's discussion** is its replies to the page as a whole, its answer,
   its status and its followers: a field of the row, `discussion` (a flag of the
   model `topic`, set aside from views; `kernel::topics::DISCUSSION`), changed
@@ -69,6 +71,67 @@ member views. Channels themselves are in `docs/working/channels.md`.
   is written with `page` the first time the daemon reads it for the site
   (`site::renamed`, from `served::sites::design_of`), the key alone renamed
   where it can be, the rest as it was written.
+
+### A project's library as pages (card 734)
+
+- **A library is a wiki of the one tree, its folders and documents the pages
+  under it** (the owner, 2026-12-01: "a library's documents become pages too,
+  one kind of page in the same tree"). Nothing is moved or kept twice: the tree
+  is read from the files as they are, as the library is, and kept nowhere
+  (`topics::shelf`). The library is known by what its documents' ids begin
+  with (`shop-docs`, `kind: library`, titled by its name, `shelf::called`); a
+  folder is the page of what is in it (`shop-docs:guides`, `kind: folder`)
+  unless a document is called what it is (`howto.md` is the page of `howto/`,
+  as a document's pasted files are kept in the folder called what it is); a
+  document (`kind: document`) is under its folder's page, with `file`, its
+  place in the project. Among those beside one another they stand by name;
+  the libraries stand after every wiki of pages (`LAST`). A private library,
+  and a document in a folder kept from the reader, is no page of theirs.
+- `Topics::list` lists them after the topics, with no document's words;
+  `read`, `save`, `reply`, `revisions` (none: its file's history is the
+  project's), `linked` and `make_under` ask `Topics::shelved` first, by id;
+  `find` refuses a library's page with a sentence (`Shelved::refused`), so
+  everything that goes through it (answer, follow, visuals, live writing)
+  refuses one, and `move_to` and `place` refuse it before anything else,
+  carried or carried into. `save` writes through the records' door
+  (`Records::checked`, `write`), so its file is written as a library's record
+  always was, and a cover is held to `kernel::topics::fits` there (a library
+  has no model to hold it at the records' door). A page made under a library's
+  page is `records.add` of a document, its `path` its title's slug in the
+  folder that page holds its pages in, the next free name where that is taken
+  (`make_shelved`); a library that keeps no `path` makes them at its top only.
+- **What a document has of a page** (`summary`, `icon`, `cover`,
+  `cover_position`, `discussion`) is `typed::documents::PAGE`, given to every
+  library as it is read (`studio::collections::read_collection`, as a
+  model's fields are given to a table declared before them: nothing is
+  applied again), each `hidden` and `quiet` (no history line). The library
+  keeps it beside the file (`studio::alongside`, rows of the project's
+  `records` by the document's id) whatever `fields_kept` says: the gate that
+  kept nothing beside a library keeping its fields in its files is gone, and
+  such a library reads beside its files only what it has of a page
+  (`in_file`, `of_the_page`). A file's own block that says one stands over it.
+  No table step: a factory from before has no such row, and its documents
+  read with none.
+- **A document's discussion is off until it is switched on**
+  (`typed::documents::discussion_of`: only `true` is on), whatever door made
+  it; `Records::say_on` asks `typed::documents::quiet` beside a model's
+  keeper, so nothing is said on one as a whole by any door while it is off,
+  with the sentence a page's has. What was said on a document as a whole
+  before is kept and read with it. In the client a document's Details have
+  the switch first (`useDiscussion` in `views/doctools.tsx`), and its
+  Comments offer no line for the whole while it is off (`.doc-no-discussion`).
+- **In the client** (`ui/src/shelf.ts`, its cases in `shelf.test.ts`) a
+  library's page opens as what it is (`tabOfPage`: a document as its file,
+  the library and a folder as the library's page; a topic tab that reads one,
+  by an address or a link, opens it so and closes itself). Its line has no
+  `data-place` or `data-outline`, and the carry refuses landing among them
+  (`shelvedAmong`); its menu (`shelfLines`) offers New page and New
+  discussion, which ask the title first (`asking` of kind `new`, `Named`,
+  drawn under Resources too), and for a document Rename… and Move to Trash. A
+  project's library line unfolds into the same lines (`LibraryPages`, in
+  place of its first rows). The pages are read again on `project.file.changed`
+  of a `.md`, `project.rescanned` and `collection.ensured`, and on `record.*`
+  of an id with a `:`. `librarypages.mjs` checks it.
 
 ### Where topics are kept
 

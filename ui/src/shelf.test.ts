@@ -22,3 +22,12 @@ test('a project library is found among the pages by its project and its name', (
   assert.equal(libraryPageOf(lines, 'till', 'docs'), 'till-docs');
   assert.equal(libraryPageOf(lines, 'shop', 'notes'), null);
 });
+
+test("a library's page is never named by its title, which a page of a wiki may share", async () => {
+  const { namedIn } = await import('./wikipage.ts');
+  const { named } = await import('./topicpage.ts');
+  const line = (id: string, title: string, kind?: 'document') => ({ id, number: 0, title, status: null, summary: null, workspace: 'w', project: null, parent: null, icon: null, position: 1, replies: 0, created: 0, updated: 0, ...(kind ? { kind } : {}) });
+  const lines = [line('@-topics-1', 'Black Friday'), line('sim-docs:writeup', 'Black Friday', 'document')];
+  assert.deepEqual(namedIn(lines, null, 'black friday'), { found: lines[0] });
+  assert.equal(named(lines, 'Black Friday')?.id, '@-topics-1');
+});

@@ -497,9 +497,17 @@ part of itself; that one is not run alone.
   document with two in both) and held to one by its Filter's dropdown.
 - `library.mjs`: a project's library, its layouts, and comments in a document's drawer (opened by
   its mark on the library's line and by the gear, kept by the tab, widened by its edge, the screen
-  on a phone; a Markdown file of no library with Details alone);
+  on a phone; a Markdown file of no library with Details alone; its Details' Discussion first, and
+  a new document's Comments offering nothing on it as a whole until it is switched on);
   its pages opened at a bare address and sent on through the client with `by`, and somebody not
   signed in brought to sign-in and then to the page.
+- `librarypages.mjs`: a project's library as pages (card 734): Docs a wiki after the wiki of pages
+  in the Pages panel, said to be Shop's, its folders and documents by name, a how-to holding the
+  page in the folder called what it is, nothing of it carried; a document opened as its file; a
+  folder's New page asking the title first and making the file named by it there; a document
+  renamed writing its heading and nothing else; the project's Docs line unfolding into the same
+  pages; a document's Details saying its discussion is off and its Comments taking nothing on it as
+  a whole until it is switched on there; and no file written but those asked for.
 - `selected.mjs`: comments on selected words of a document (Comment on the bar over them), marks, margin cards.
 - `site.mjs`: a library written out as pages and opened from the disk, with contents beside each
   page.
