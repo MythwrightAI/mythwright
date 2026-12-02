@@ -12,6 +12,8 @@
 // up to date, never answered). A wiki's page or a thread that gathers what
 // is known has no status at all.
 
+import { settingsOf } from './pagesettings.ts';
+import type { PageSettings } from './pagesettings.ts';
 import { visualsOf } from './visuals.ts';
 import type { Visual } from './visuals.ts';
 
@@ -56,6 +58,8 @@ export interface TopicWhole extends TopicLine {
   coverPosition: number | null;
   /** The moving pictures agents made of it, in the order they were asked for (`visuals.ts`). */
   visuals: Visual[];
+  /** How its page is drawn where a project's site shows it (`pagesettings.ts`). */
+  page: PageSettings;
 }
 
 /** What the daemon hands of a topic, as it is handed (`topics::shown`). */
@@ -147,6 +151,7 @@ export function wholeOf(handed: Handed): TopicWhole {
     cover: placeOf(data.cover),
     coverPosition: typeof data.cover_position === 'number' && Number.isFinite(data.cover_position) ? data.cover_position : null,
     visuals: visualsOf(data.visuals),
+    page: settingsOf(data),
   };
 }
 

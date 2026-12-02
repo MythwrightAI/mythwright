@@ -39,7 +39,8 @@ pub fn order(path: &str) -> (u8, String) {
         Some(File::Screen(_)) => 2,
         Some(File::Canvas) => 3,
         Some(File::Site) => 4,
-        None => 5,
+        Some(File::Blocks) => 5,
+        None => 6,
     };
     (rank, path.to_string())
 }
@@ -74,6 +75,7 @@ impl Library {
         match file_of(path) {
             None => Ok(()),
             Some(File::Tokens) => tokens_leave(text, self.tokens.as_deref(), &self.components),
+            Some(File::Blocks) => crate::blocks::read(text).map(|_| ()),
             Some(File::Canvas) | Some(File::Site) => {
                 let known =
                     Known { tokens: None, screens: Some(&self.screens), components: Some(&self.components) };

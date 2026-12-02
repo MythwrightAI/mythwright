@@ -99,3 +99,10 @@ test('a diagram nothing draws says so under its code, and one something draws, o
   assert.equal(undrawnSaid('mermaid', ['mermaid']), null);
   for (const lang of [undefined, 'sh', 'constructor']) assert.equal(undrawnSaid(lang, []), null);
 });
+
+test('a block in four marks or more holds blocks in three, and ends at a line of as many', () => {
+  const inner = 'Left\n```button\ntext: Go\nto: /go\n```\n---\nRight';
+  assert.deepEqual(partsOf('Before\n\n````columns\n' + inner + '\n````\n\nAfter'), [words('Before'), code(inner, 'columns'), words('After')]);
+  assert.deepEqual(partsOf('`````section\n````columns\na\n````\n`````'), [code('````columns\na\n````', 'section')]);
+  assert.deepEqual(partsOf('````\nleft open\n```\nstill inside'), [code('left open\n```\nstill inside')]);
+});

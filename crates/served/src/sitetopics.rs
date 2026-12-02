@@ -43,6 +43,9 @@ async fn topic_of(studio: &Studio, id: &str, who: &Principal) -> Option<Topic> {
         summary: text("summary"),
         project,
         pictures,
+        cover: text(kernel::topics::COVER),
+        cover_position: record.data.get(kernel::topics::COVER_POSITION).and_then(Value::as_f64),
+        settings: kernel::topics::page::Settings::read(&record.data),
     })
 }
 

@@ -240,7 +240,7 @@ try {
   await ours.locator('.topic-page-head .topic-status').click();
   const questionDetails = await inPane(page, 'details', 'its status pressed');
   expect(`Details to say where it is, got ${await questionDetails.locator('.topic-details-where').innerText()}`, (await questionDetails.locator('.topic-details-where').innerText()).includes("Ada's workspace"));
-  expect('a thread\'s drawer to have Details and History alone', (await page.locator('.drawer .topic-drawer [role="tab"]').evaluateAll((all) => all.map((one) => one.dataset.tab))).join(' ') === 'details history');
+  expect('a thread\'s drawer to have Details, Page and History alone', (await page.locator('.drawer .topic-drawer [role="tab"]').evaluateAll((all) => all.map((one) => one.dataset.tab))).join(' ') === 'details page history');
   await closePane(page);
   await shown(page, ours.locator('.topic-post .ProseMirror', { hasText: 'two here' }), 'its post as the terminal wrote it, written in place, on the thread');
   expect('no Edit offered: it is written in place', !(await offered(ours, 'Edit')));
@@ -401,7 +401,7 @@ try {
   await drawerGear(art).click();
   const details = await inPane(page, 'details', 'the gear pressed, the drawer at Details first');
   await page.screenshot({ path: `${out}/topicpage-11-details.png` });
-  expect(`its tabs Details, Comments and History, got ${(await page.locator('.drawer .topic-drawer [role="tab"]').allInnerTexts()).join(' | ')}`, (await page.locator('.drawer .topic-drawer [role="tab"]').evaluateAll((all) => all.map((one) => one.dataset.tab))).join(' ') === 'details comments history');
+  expect(`its tabs Details, Page, Comments and History, got ${(await page.locator('.drawer .topic-drawer [role="tab"]').allInnerTexts()).join(' | ')}`, (await page.locator('.drawer .topic-drawer [role="tab"]').evaluateAll((all) => all.map((one) => one.dataset.tab))).join(' ') === 'details page comments history');
   expect('the gear said pressed while its drawer is open', (await drawerGear(art).getAttribute('aria-expanded')) === 'true');
   await page.waitForFunction(() => location.hash === '#details');
   expect('Details to say who made it', (await details.locator('.topic-details-made').innerText()).startsWith('By Ada'));

@@ -142,7 +142,7 @@ const INDEX: &str = r#"<!doctype html>
 
 const CSS: &str = r#"*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 ul, ol { list-style: none; }
-button, input, textarea { font: inherit; color: inherit; background: none; border: 0; }
+:where(button, input, textarea) { font: inherit; color: inherit; background: none; border: 0; }
 a { color: inherit; text-decoration: none; }
 img { display: block; max-width: 100%; }
 :where([data-field]) { display: flex; flex-direction: column; gap: 4px; }

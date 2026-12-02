@@ -54,6 +54,7 @@ through the routes every file is (`/api/projects/<id>/file`, `mw file`).
   is its screen's or its component's; the canvas says only where it is.
   A page may also say its `flows` (*Prototypes*, below).
 - `design/site.json`: the site made of the screens (*Websites*, below).
+- `design/blocks.json`: what a page's `/` menu offers (*Layout blocks*, below).
 - `site/`: the site published (written, never edited).
 
 ## The tree of nodes
@@ -766,9 +767,11 @@ of a screen (card 713, the first of "publish a topic as a web page"):
   is HTML drawn elsewhere, put into the frame given it by its id
   (`render::Context::held`). The theme is the tokens, as every page's is.
   The library that ships has `article-page` (a header with the site's name
-  and navigation, the words at a reader's width with a wiki's pages beside
-  them, a footer), so a new project has one to choose. The template is
-  chosen per route for now; a page's own settings come with card B.
+  and navigation, a slot `hero` for a page's cover across the page, the
+  words at a reader's width with a wiki's pages beside them, a footer), so
+  a new project has one to choose. Which template draws a page is, in
+  order: the route's own `template`, then the topic's page settings'
+  (*A page's settings*, below), then none.
 - **One renderer.** The topic is drawn by the client's renderer of a
   topic's blocks (`ui/src/prosedrawn.ts`): each kind of block and mark
   drawn into elements a `Maker` makes, Preact's in the client (`Prose` in
@@ -806,6 +809,115 @@ of a screen (card 713, the first of "publish a topic as a web page"):
 - **Not here yet**: drafts, preview links, scheduling, who may see a page
   published, a published mark, hosting. A topic the reader may not read is
   drawn as a page saying there is nothing there, and the publish says why.
+
+## A page's settings
+
+How a topic's page is drawn where a site shows it is its author's to say
+(card 714), kept with the topic as four fields of its row
+(`kernel::topics::page`, `ui/src/pagesettings.ts`, case for case:
+`ui/src/pagesettingcases.json`), never the reader's Aa:
+
+```text
+page_template      article-page                    a component of the library with a slot
+page_width         width.wide | full               a dimension token, or the whole width
+page_hero          band | title | none             how its cover is shown (band where nothing is said)
+page_backgrounds   header=color.accent; root=color.surface-raised
+```
+
+Every door that writes a record holds them to their form (`Model::fits`,
+`kernel::topics::fits`); what they name is the library's, which the daemon
+does not know as the topic is written: the site says what names nothing
+(published, in its notes) and draws it as nothing said. They are chosen in
+the **Page** tab of the topic's drawer, beside Details
+(`views/topicpagetab.tsx`), whose every choice is the topic's project's
+library's: the templates are its components with a slot, the widths its
+dimension tokens under `width` (the library that ships has `narrow`,
+`reading` and `wide`), the colours its colour tokens, and the parts a
+template is coloured by are its top node and each frame directly in it
+(`partsOf`). A page of no project is offered none, and its settings are
+said by the site that shows it.
+
+On the site (`design::laidout`): the template as above; each part's
+`background` its token, as overrides of the template's instance (the top
+part's as the instance's own style); the width as the `max-width` (and
+`margin` auto) of the node that holds the slot the words go in, and
+`none` on each node above it that says a `max-width`, so that nothing
+round the words holds them in; the cover (`kernel::topics::cover`) as the
+page's hero, drawn by the topic's renderer (`topicsite.ts`, `heroOf`): a
+picture the site writes beside it (`assets/_topics/…`, or a library's
+under `_frames/<project>/…`) or a gallery's gradient or colour
+(`topical.css`), in the template's slot `hero` where it has one and over
+the words where it has none; with `title` the title is over it and not
+said again. A part, a token or a template that names nothing is a note of
+the publish, never a refusal.
+
+## Layout blocks
+
+A page is laid out by blocks typed with `/`, as every block is, with no
+free placement (card 714). Each is a block of code in a language of its
+own, as an article's boxes are, so that a page stays text an agent writes
+and a person diffs: a few `key: value` lines at its top, then blocks as
+any text has them, a column or a card ending at a line `---`. What holds
+blocks of code is fenced by four marks (`codeblocks.ts` reads a fence of
+four or more at a line's start first; the editor's Markdown writes one as
+long as it needs).
+
+`````text
+````columns            two or three columns, each blocks
+## Still
+Words.
+---
+```button
+text: See prices
+to: /pricing           a route of the site, or an https:// or mailto: address
+tone: secondary        (primary where it says none)
+```
+````
+
+```section            a band across the page
+background: color.surface-raised
+## Who we are
+```
+
+```cards              a grid of cards, each blocks, apart by ---
+```gallery            a picture a line: ![A pond](attachment:ratt_…)
+```component          name: card, then variant: and each prop as key: value
+```form               name:, table:, url:, sent:, a field a line
+                      (field: Email | email | required; field: Plan | select | Free, Pro),
+                      submit: Send
+`````
+
+The grammar is `ui/src/layouts.ts` (`layoutOf`, `layoutText`, `fenced`;
+every block reads and is written back line for line, `layouts.test.ts`);
+one that cannot be read is drawn as its code with its sentence under it in
+the factory, as its code on the site with the sentence among the publish's
+notes. They are drawn by the one renderer of a topic's blocks
+(`prosedrawn.ts`, through `layoutdrawn.ts`), so the same in reading, in
+the block editor (`drawn.ts`, by `RENDERERS`) and on the site; what a
+place draws its own way is its `Own`: a colour token (a variable of the
+site's tokens; in the factory `--page-…`, the page's project's tokens put
+on `.page-themed` by `PageTokens`, the theme's ground where it has none), a
+route (relative from the page on the site; nothing in the factory, where
+the button says where it leads), and a component or a form, which is a
+tree of nodes (`embedOf`: an instance, or a form of `input`, `select`,
+`checkbox` and `submit`) drawn by the design's renderer: the client's in a
+frame that runs nothing (`DesignEmbed`), the daemon's on the site into the
+element the topic's renderer left for it (`data-embed`), its classes going
+on from the page's (`Context::first`). A form on the site is the site's
+(*Websites*): sent to its `url` once published, and in the live preview
+to `_forms/<topic>/<form>`, held to its fields (`topical::forms_of`, which
+draws the topic again to find them) and kept in its `table` as the reader.
+
+**What the `/` menu offers is data**: `design/blocks.json` of the page's
+project's library, each its `title`, what it `says`, other words for it
+(`also`) and the Markdown it puts in (`text`), checked as it is written
+(`design::blocks`, `layoutoffered.ts`, `layoutofferedcases.json`); where
+the project has none, or the page is of no project, what ships
+(`ui/src/layoutblocks.json`, which `design.init` writes too). So a
+project offers its own (a pricing table made of columns and buttons, say)
+or another wording with no change of code. What is code: the kinds of
+block and how each is read and drawn, the form of a page's settings, and
+which parts of a template are offered for colours.
 
 ## Designing together
 
@@ -928,3 +1040,7 @@ the Trash, and what that comes to named `“…” restored`
 - **D7, websites**: built (*Websites*, above).
 - **D8, together**: built (*Designing together*, above).
 - **A topic as a page of the site** (card 713): built (above).
+- **A page's settings and layout blocks** (card 714): built (above). Not
+  built: drafts, preview links, scheduling, who may see a page, a published
+  mark, sitemap or feed of pages, hosting, domains, analytics: the
+  publishing workflow waits for a discussion.

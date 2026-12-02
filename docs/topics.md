@@ -524,6 +524,49 @@ wrong. The links in boxes are links like any other: they lead where they
 say and count in **Linked from**. An article with none of these looks as
 it did.
 
+## Laying a page out
+
+A page shown on a project's site can be laid out with blocks, typed with
+`/` as every other block is: **Two columns**, **Three columns**,
+**Section** (a band on a colour of the project's design library),
+**Cards**, **Button**, **Gallery**, **Component** (one of the design
+library's, as the Design page draws it) and **Form**. Each is a block of
+code in a language of its own, so the page stays text an agent writes
+and a person can compare: a few `key: value` lines, then what it holds,
+a column or a card ending at a line `---`. A block that holds blocks of
+code is fenced by four marks:
+
+`````
+````columns
+## Still water
+Ponds and lakes.
+---
+## Moving water
+```button
+text: See the guide
+to: /guide
+```
+````
+`````
+
+What the menu offers, and what each puts in, is the project's
+`design/blocks.json` (a new design library has the ones above), so a
+project can offer its own. In the factory they are drawn as the site
+draws them; a button leads somewhere only on the site.
+
+**How the page is drawn on the site** is said in its drawer's **Page**
+tab: the template (a component of the project's design library with a
+slot), how wide its words are (a width of the library, or the whole
+width), how its cover is shown (a band over the words, its title over
+it, or none), and a colour of the library for each part of the template.
+A route of the site that names a template of its own is drawn in that
+one. They are the topic's fields `page_template`, `page_width`,
+`page_hero` and `page_backgrounds` (`header=color.accent; footer=color.text`):
+
+```
+mw record set @-topics-12 page_template=article-page page_width=width.wide page_hero=title
+```
+
 ## Replies
 
 **Reply to the topic**, over the replies (in the drawer's Comments, for an article),

@@ -37,6 +37,7 @@ use std::sync::Arc;
 
 use serde_json::{Map, Value, json};
 
+use crate::laidout;
 use crate::render::{self, Context, Drawn, Library, escape_attr, escape_text};
 use crate::site::{Page, Site};
 
@@ -60,6 +61,11 @@ pub struct Topic {
     pub project: Option<String>,
     /// Its pictures, each its attachment's id and the name it came with.
     pub pictures: Vec<(String, String)>,
+    /// Its cover as its row keeps it (`kernel::topics::cover`), and how far down a picture its band shows.
+    pub cover: String,
+    pub cover_position: Option<f64>,
+    /// How its page is drawn, as its author says (`kernel::topics::page`).
+    pub settings: kernel::topics::page::Settings,
 }
 
 /// A topic at its address on the site: the route of the page of the site it
@@ -168,6 +174,10 @@ pub struct Paged {
     pub frames: Vec<(String, String)>,
     /// What is not right, each a sentence.
     pub notes: Vec<String>,
+    /// Its cover as its page's hero, drawn; nothing where it shows none.
+    pub hero: String,
+    /// The components and forms among its words, each by the id of the element it is drawn into.
+    pub embeds: Vec<(String, Value)>,
 }
 
 /// Where the site keeps a picture of a topic's.
@@ -254,10 +264,18 @@ fn article(asking: &Asking, paged: &mut Paged) -> String {
         .filter(|one| one.route == placed.route && one.parent.as_deref() == Some(placed.topic.as_str()))
         .map(|one| json!({ "title": one.title, "href": render::link(&asking.context, &one.address) }))
         .collect();
+    let (cover, beside) = laidout::cover_asked(topic, prefix);
+    match beside {
+        Some(laidout::Beside::Attached(id, path)) => paged.pictures.push((id, path)),
+        Some(laidout::Beside::Framed(project, path)) => paged.frames.push((project, path)),
+        None => {}
+    }
     let asked = json!({
         "id": topic.id, "title": topic.title, "body": topic.body, "summary": topic.summary,
         "project": topic.project, "links": links, "pictures": pictures,
-        "frames": format!("{prefix}_frames/"), "pages": pages,
+        "frames": format!("{prefix}_frames/"), "pages": pages, "root": prefix,
+        "cover": cover, "coverPosition": topic.cover_position,
+        "hero": topic.settings.hero.as_deref().unwrap_or("band"),
     });
     let drawn = match &asking.topics.drawer {
         Some(drawer) => drawer(&asked),
@@ -275,6 +293,16 @@ fn article(asking: &Asking, paged: &mut Paged) -> String {
                     paged.frames.push((project.to_string(), path.to_string()));
                 }
             }
+            paged.notes.extend(
+                drawn["wrong"].as_array().into_iter().flatten().filter_map(Value::as_str).map(|wrong| {
+                    let mut letters = wrong.chars();
+                    let first: String =
+                        letters.next().map(|first| first.to_lowercase().collect()).unwrap_or_default();
+                    format!("On `{}`, {first}{}", placed.address, letters.as_str())
+                }),
+            );
+            paged.hero = drawn["hero"].as_str().unwrap_or_default().to_string();
+            paged.embeds = laidout::embeds_of(&drawn);
             drawn["html"].as_str().unwrap_or_default().to_string()
         }
         Err(why) => {
@@ -294,20 +322,35 @@ pub fn page(asking: &Asking) -> Paged {
     let mut paged = Paged::default();
     let words = article(asking, &mut paged);
     let wiki = asking.page.wiki.is_some();
-    let template = asking
-        .page
-        .template
-        .as_ref()
-        .and_then(|name| asking.library.components.get(name).map(|component| (name, component)));
-    if let (Some(name), None) = (&asking.page.template, template) {
+    let address = &asking.placed.address;
+    let topic = asking.topics.read.get(&asking.placed.topic);
+    let settings = topic.map(|topic| topic.settings.clone()).unwrap_or_default();
+    // The route's own template, where it says one, before the one the topic's page settings choose.
+    let (said, by) = match (&asking.page.template, &settings.template) {
+        (Some(name), _) => (Some(name), ""),
+        (None, Some(name)) => (Some(name), " (its page settings)"),
+        (None, None) => (None, ""),
+    };
+    let template = said.and_then(|name| {
+        let component = asking.library.components.get(name)?;
+        (!slots_of(component).is_empty()).then_some((name, component))
+    });
+    if let (Some(name), None) = (said, template) {
         paged.notes.push(format!(
-            "The page `{}` is drawn in `{name}`, which is no component of the project: it is drawn with none.",
-            asking.placed.address
+            "The page `{address}` is drawn in `{name}`{by}, which is no template of the project, a component with a slot: it is drawn with none."
         ));
     }
+    let hero = std::mem::take(&mut paged.hero);
     let Some((name, component)) = template else {
         let above = if wiki { tree(asking) } else { String::new() };
-        paged.drawn.html = format!("{above}{words}");
+        paged.drawn.html = format!("{hero}{above}{words}");
+        laidout::embedded(
+            &mut paged.drawn,
+            &paged.embeds,
+            asking.library,
+            asking.context,
+            &asking.placed.topic,
+        );
         return paged;
     };
     let slots = slots_of(component);
@@ -320,6 +363,15 @@ pub fn page(asking: &Asking) -> Paged {
         given.push(json!({ "id": "site-nav", "kind": "frame", "slot": "nav" }));
         held.insert("site-nav".to_string(), asking.nav.clone());
     }
+    // Its cover goes across the page where the template has room for it, and over the words where it has none.
+    let words = match (hero.is_empty(), has("hero")) {
+        (false, true) => {
+            given.push(json!({ "id": "page-hero", "kind": "frame", "slot": "hero" }));
+            held.insert("page-hero".to_string(), hero);
+            words
+        }
+        _ => format!("{hero}{words}"),
+    };
     match (wiki, has("pages")) {
         (true, true) => {
             given.push(json!({ "id": "wiki-pages", "kind": "frame", "slot": "pages" }));
@@ -340,11 +392,36 @@ pub fn page(asking: &Asking) -> Paged {
     if says_prop(component, "title") {
         props.insert("title".into(), json!(asking.placed.title));
     }
-    let root = json!({ "id": "page", "kind": "instance", "props": { "component": name, "props": props }, "children": given });
+    let laid = laidout::laid(address, name, component, &content, &settings, asking.library);
+    paged.notes.extend(laid.notes);
+    let mut root = json!({
+        "id": "page", "kind": "instance",
+        "props": { "component": name, "props": props, "overrides": laid.overrides },
+        "children": given,
+    });
+    if !laid.style.is_empty() {
+        root["style"] = Value::Object(laid.style);
+    }
     let context = Context { held: Some(&held), ..asking.context };
     paged.drawn = render::draw(&root, &Map::new(), asking.library, context);
+    laidout::embedded(&mut paged.drawn, &paged.embeds, asking.library, asking.context, &asking.placed.topic);
     paged.templated = true;
     paged
+}
+
+/// The forms among the words of `topic` as its page on the site draws them: what a form sent from the live preview
+/// (`_forms/<topic>/<form>`) is held to.
+pub fn forms_of(topics: &Topics, library: &Library, topic: &str) -> Vec<render::Form> {
+    let Some(read) = topics.read.get(topic) else { return Vec::new() };
+    let Some(drawer) = &topics.drawer else { return Vec::new() };
+    let asked = json!({ "id": read.id, "title": read.title, "body": read.body, "summary": read.summary, "project": read.project });
+    let Ok(drawn) = drawer(&asked) else { return Vec::new() };
+    let mut drawn_forms = Drawn::default();
+    for (id, node) in laidout::embeds_of(&drawn) {
+        drawn_forms.html = format!("<div class=\"laid-embed\" data-embed=\"{id}\"></div>");
+        laidout::embedded(&mut drawn_forms, &[(id, node)], library, Context::default(), topic);
+    }
+    drawn_forms.forms
 }
 
 /// What lays a topic out on a site, beside the tokens: the client's

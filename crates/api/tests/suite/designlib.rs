@@ -124,6 +124,7 @@ async fn a_project_given_the_design_library_has_its_files_and_asked_again_keeps_
     assert_eq!(
         paths,
         [
+            "design/blocks.json",
             "design/components/article-page.json",
             "design/components/button.json",
             "design/components/card.json",
@@ -157,7 +158,7 @@ async fn a_project_given_the_design_library_has_its_files_and_asked_again_keeps_
         .send("/api/apply", json!({ "blueprint": "std/design-library", "project": "shop", "wait": true }))
         .await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
-    assert_eq!(applied["finished"]["outputs"], json!({ "written": 1, "kept": 7 }), "{applied}");
+    assert_eq!(applied["finished"]["outputs"], json!({ "written": 1, "kept": 8 }), "{applied}");
     assert_eq!(read(&rig, "design/tokens.json").await, mine);
     assert!(read(&rig, "design/components/card.json").await.contains("\"name\": \"card\""));
 }

@@ -78,3 +78,25 @@ test("an article's boxes stand apart from its words, its sources are its Referen
   // The boxes drawn apart are not drawn again among the words.
   assert.equal(html.match(/class="info-box"/g)?.length, 1);
 });
+
+test('a layout block is drawn on a site as in the factory, a button leading from where the page is and a component left for the site to draw', () => {
+  const body = '````columns\nLeft.\n---\n```button\ntext: Prices\nto: /pricing\n```\n````\n\n```component\nname: card\ntitle: Pro\n```\n\n```form\nname: contact\nfield: Email | email | required\n```\n\n```columns\nalone\n```';
+  const drawn = drawTopic(asked(body, { root: '../../' }));
+  assert.match(drawn.html, /<div class="laid laid-columns" data-layout="columns" data-count="2"><div class="laid-column"><span>Left.<\/span><\/div><div class="laid-column">/);
+  assert.match(drawn.html, /<a class="laid-button-link tone-primary" data-to="\/pricing" href="..\/..\/pricing\/">Prices<\/a>/);
+  assert.match(drawn.html, /<div class="laid laid-component" data-layout="component" data-component="card"><div class="laid-embed" data-embed="embed-1"><\/div><\/div>/);
+  assert.deepEqual(drawn.embeds.map((one) => [one.id, one.is, one.node.kind]), [['embed-1', 'component', 'instance'], ['embed-2', 'form', 'form']]);
+  assert.deepEqual(drawn.embeds[0]!.node.props, { component: 'card', props: { title: 'Pro' } });
+  assert.deepEqual(drawn.wrong, ['A `columns` block of “Frogs” is drawn as its code: Columns are two or three, each ended by a line ---: this has 1.']);
+});
+
+test('its cover is the page hero, with the title over it and said once where its page settings say so', () => {
+  const band = drawTopic(asked('Words.', { cover: { gradient: 'sea' } }));
+  assert.equal(band.hero, '<div class="page-hero" data-hero="band"><div class="page-hero-fill" data-gradient="sea"></div></div>');
+  assert.match(band.html, /<h1 class="topic-title">Frogs<\/h1>/);
+  const titled = drawTopic(asked('Words.', { cover: { picture: '../assets/c.png' }, coverPosition: 20, hero: 'title' }));
+  assert.equal(titled.hero, '<div class="page-hero" data-hero="title"><img class="page-hero-picture" src="../assets/c.png" alt="" style="object-position: 50% 20%"><h1 class="page-hero-title">Frogs</h1></div>');
+  assert.doesNotMatch(titled.html, /<h1/);
+  assert.equal(drawTopic(asked('Words.', { cover: { colour: 'blue' }, hero: 'none' })).hero, '');
+  assert.equal(drawTopic(asked('Words.')).hero, '');
+});
