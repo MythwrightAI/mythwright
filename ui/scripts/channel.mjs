@@ -83,7 +83,7 @@ try {
   await page.getByRole('heading', { name: '# general' }).waitFor();
   // Who can be asked is behind the pill of the channel's agents over the box: the list it opens, and the list put away again.
   const asking = page.locator('.channel > .split .agents-pill');
-  const askable = page.getByRole('dialog', { name: 'Agents and bots in this channel' });
+  const askable = page.getByRole('dialog', { name: 'Agents of this channel at work' });
   const counted = (count) => page.getByRole('button', { name: new RegExp(`${count} participants$`) });
   const badges = async () => {
     await asking.click();

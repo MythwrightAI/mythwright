@@ -234,7 +234,7 @@ try {
     });
   const good = (rows) => rows.length > 0 && rows.every((one) => one.below && one.fits);
   const asking = page.locator('.channel > .split .agents-pill');
-  const askable = page.getByRole('dialog', { name: 'Agents and bots in this channel' });
+  const askable = page.getByRole('dialog', { name: 'Agents of this channel at work' });
   await asking.click();
   await askable.waitFor();
   const asked = await whole(askable);

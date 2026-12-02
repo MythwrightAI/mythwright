@@ -230,7 +230,7 @@ try {
   // By the keyboard: reached, opened at its first line, the arrows from line to line, Escape back on the pill.
   await pill.focus();
   await page.keyboard.press('Enter');
-  const listed = page.getByRole('dialog', { name: 'Agents and bots in this channel' });
+  const listed = page.getByRole('dialog', { name: 'Agents of this channel at work' });
   await shown(listed, 'the list of the agents and bots, opened');
   const mine = listed.getByRole('group', { name: 'planner' });
   expect(`its line to say it is answering, with what runs it, got "${(await mine.innerText()).replace(/\s+/g, ' ')}"`, (await mine.locator('.agents-line-stands').innerText()).trim() === 'answering' && (await mine.locator('.asked-under').innerText()).includes('planner'));
@@ -306,7 +306,7 @@ try {
     const at = await small.boundingBox();
     expect(`the pill at least 40 high to touch, and it is ${at.height}`, at.height >= 39.5);
     await small.click();
-    const open = phone.getByRole('dialog', { name: 'Agents and bots in this channel' });
+    const open = phone.getByRole('dialog', { name: 'Agents of this channel at work' });
     await open.waitFor();
     const rim = await open.boundingBox();
     expect(`its list inside the screen, at ${JSON.stringify(rim)}`, rim.x >= 0 && rim.x + rim.width <= 390.5 && rim.y >= 0);

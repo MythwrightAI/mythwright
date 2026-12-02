@@ -255,7 +255,7 @@ async function walk(browser, url, width, whole, problems) {
   await touchable(channel.getByRole('button', { name: 'Attach a file' }), 'what attaches a file');
   // Who can be asked is behind the pill of the channel's agents over the box: the list is on the screen, each big enough to touch.
   const asking = channel.locator('.agents-pill');
-  const askable = page.getByRole('dialog', { name: 'Agents and bots in this channel' });
+  const askable = page.getByRole('dialog', { name: 'Agents of this channel at work' });
   await touchable(asking, 'what lists who can be asked');
   await asking.tap();
   await onScreen(askable, 'the list of who can be asked');

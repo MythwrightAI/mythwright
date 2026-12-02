@@ -151,7 +151,7 @@ try {
     await page.screenshot({ path: `${out}/carried-5-working.png`, clip: { x: working.list.x, y: near.y - 60, width: working.list.width, height: near.height + 60 } });
   }
   await pill.click();
-  const agentsListed = page.getByRole('dialog', { name: 'Agents and bots in this channel' });
+  const agentsListed = page.getByRole('dialog', { name: 'Agents of this channel at work' });
   await agentsListed.getByRole('group', { name: 'shop-worker-1' }).getByRole('button', { name: 'working on shop-2' }).click();
   const tools = page.getByRole('complementary', { name: 'Tools' });
   await toolsAtRest(page).waitFor();

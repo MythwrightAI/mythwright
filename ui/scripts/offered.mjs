@@ -163,7 +163,7 @@ export async function agentsWhole(page, expect, scope, said, shot = null) {
   const before = await composerAt(page, scope);
   const pill = page.locator(`${scope} .agents-pill`);
   await pill.click();
-  const name = 'Agents and bots in this channel';
+  const name = 'Agents of this channel at work';
   const opened = page.getByRole('dialog', { name });
   await opened.waitFor();
   await floatsWhole(page, expect, { list: `.floated[role=dialog][aria-label="${name}"]`, clear: [`${scope} .agents-pill`], lines: '.agents-line', said: `${said}, ${name}` });

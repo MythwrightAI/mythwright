@@ -108,7 +108,7 @@ export async function participants({ page, out, expect, cli, who }) {
   // as wide as it may be, so that a name wraps only where the list is that wide.
   const asking = page.locator('.channel > .split .agents-pill');
   await asking.click();
-  const askable = page.getByRole('dialog', { name: 'Agents and bots in this channel' });
+  const askable = page.getByRole('dialog', { name: 'Agents of this channel at work' });
   await askable.getByRole('group', { name: new RegExp(LONG) }).waitFor();
   const asked = await askable.evaluate((menu) => {
     const most = parseFloat(getComputedStyle(menu).maxWidth);
