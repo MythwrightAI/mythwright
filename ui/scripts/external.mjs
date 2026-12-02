@@ -467,15 +467,10 @@ try {
   await page.keyboard.press('Escape');
   await askable.waitFor({ state: 'detached' });
   await typedIn.fill('');
-  // The pill of the channel's agents lists those at work: one from outside is never one this factory sees at work,
-  // and the other is idle, so it says none is.
+  // The chip of the channel's agents counts those at work (card 770): one from outside is never one this factory sees
+  // at work, and the other is idle, so there is none.
   const asking = page.locator('.channel > .split .agents-pill');
-  await asking.click();
-  const atWork = page.getByRole('dialog', { name: 'Agents of this channel at work' });
-  await atWork.locator('.agents-none').waitFor();
-  expect(`no line in the list for the one from outside nor the idle one, got ${await atWork.locator('.agents-line').count()}`, (await atWork.locator('.agents-line').count()) === 0);
-  await asking.click();
-  await atWork.waitFor({ state: 'detached' });
+  expect(`no chip for the one from outside nor the idle one, got ${await asking.count()}`, (await asking.count()) === 0);
   // Let say things there, it says them as itself; and the card over its name says what it is, with nothing of a program.
   await holds.getByLabel('What it may do with channels').selectOption({ label: 'read and change' });
   await until('it to be let say something in the channel', async () => {
