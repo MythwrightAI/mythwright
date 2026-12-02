@@ -281,6 +281,53 @@ each with its cases:
 | `insights/` | Builds, deployments and merge trains kept as tables nobody writes by hand, from what build wrappers, CI jobs, deploy scripts and pipelines say happened (`mw emit`); [recording.md](recording.md) says why. |
 | `councils/` | Ways of reviewing a card by several agents (a debate, a critic, a relay, a moderated panel), each a segment of the review column. |
 
+### A table whose rows name pages
+
+A field that names records names rows of a table of its own project
+(`of: sprints`). One that says `of: '@pages'` names pages instead: a page
+of a wiki (`@-topics-12`) or a document of a project's library
+(`learn-docs:practice:rates`), wherever it is, as long as whoever writes
+the row may read it:
+
+```js
+{ key: "quiz", do: "collection.ensure", with: { name: "quiz", fields: {
+  title: { type: "text", required: true },
+  page: { type: "record", of: "@pages" },
+  also: { type: "records", of: "@pages" },
+} } }
+```
+
+`@pages` is no table's name (a table's name is a slug, which holds no
+`@`), so a project's own table called `pages` is still named by `of:
+pages`. A row is written with a page's id, as `mw page list` prints it;
+one the writer may not read, or that is not there, is refused in the same
+sentence. The client shows each by its title and icon, as a link to it,
+and a page whoever looks may not read as a hidden page, never by its
+title. A wiki's pages are named anywhere, not only in the table's
+workspace: pages are the factory's own, and the page a row comes from (a
+quiz's question, a card's reading) is often in another workspace than the
+project the table is in.
+
+### Running a page's block, and its hidden tests
+
+While running blocks is on, `code.run` runs a page's block behind the
+wall (`page`: `topic:<id>` or `file:<project>:<path>`; `block`, counted
+from nought among those that name their language). Given `code`, it runs
+that in place of the block as the page keeps it, with the block's hidden
+tests: what checks that a challenge's solution passes and its starter
+fails without writing either into a page. A block's fence names its hidden
+tests (```` ```python tests=rate ````), and `code.tests` keeps them beside
+the page (`page`, `name`, `tests`; empty tests take them away), which takes
+being able to change the page. `code.run` then outputs `tests`: `passed`,
+`total` and what each that failed said ([Pages](pages.md), *Blocks of code
+and hidden tests*).
+
+```js
+{ key: "tests", do: "code.tests", with: { page: "file:learn:docs/practice/rates.md", name: "rate", tests: tests } }
+{ key: "right", do: "code.run", with: { page: "file:learn:docs/practice/rates.md", block: 0, code: solution } }
+{ key: "wrong", do: "code.run", with: { page: "file:learn:docs/practice/rates.md", block: 0 } }
+```
+
 ### Loading it
 
 ```sh
@@ -583,7 +630,7 @@ How to read the table:
 | `collection.ensure` | `fields.*.type.records` | word | several records of the one collection `of` names, by their ids |
 | `collection.ensure` | `fields.*.type.document` | word | a document: its Markdown, kept in the row, as a topic's body is |
 | `collection.ensure` | `fields.*.required` | bool | a record cannot be without it |
-| `collection.ensure` | `fields.*.of` | any | for a choice what can be chosen, in order; for a record or records the collection whose records it names |
+| `collection.ensure` | `fields.*.of` | any | for a choice what can be chosen, in order; for a record or records the collection whose records it names, or `@pages` for pages: a wiki's or a library's documents, any its writer may read |
 | `collection.ensure` | `fields.*.quiet` | bool | its changes are not news: no line of a record's history is written for a change to it alone |
 | `collection.ensure` | `fields.*.hidden` | bool | it is left out of a view of the collection until somebody shows it there |
 | `collection.ensure` | `fields.*.said` | bool | every event about a record of the collection carries what it holds, under `fields` of the event's data, so that a handler is chosen by it with nothing run: a text longer than a kilobyte cut there, and anything else that long left out. Not of a field that is quiet or says what giving it a value takes |
@@ -653,7 +700,7 @@ How to read the table:
 | `record.add` | `declaring.*.type.records` | word | several records of the one collection `of` names, by their ids |
 | `record.add` | `declaring.*.type.document` | word | a document: its Markdown, kept in the row, as a topic's body is |
 | `record.add` | `declaring.*.required` | bool | a record cannot be without it |
-| `record.add` | `declaring.*.of` | any | for a choice what can be chosen, in order; for a record or records the collection whose records it names |
+| `record.add` | `declaring.*.of` | any | for a choice what can be chosen, in order; for a record or records the collection whose records it names, or `@pages` for pages: a wiki's or a library's documents, any its writer may read |
 | `record.add` | `declaring.*.quiet` | bool | its changes are not news: no line of a record's history is written for a change to it alone |
 | `record.add` | `declaring.*.hidden` | bool | it is left out of a view of the collection until somebody shows it there |
 | `record.add` | `declaring.*.said` | bool | every event about a record of the collection carries what it holds, under `fields` of the event's data, so that a handler is chosen by it with nothing run: a text longer than a kilobyte cut there, and anything else that long left out. Not of a field that is quiet or says what giving it a value takes |

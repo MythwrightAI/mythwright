@@ -21,6 +21,8 @@ import { zoned } from '../zoned.ts';
 import { Scopes } from './scopes.tsx';
 import { Tag } from './tag.tsx';
 import { RelationPick } from './relation.tsx';
+import { NamedWords, hiddenSaid } from './pagenamed.tsx';
+import { namesPages } from '../pagerelation.ts';
 import { attachingOf } from './picturein.tsx';
 import { WriteBox } from './writebox.tsx';
 import { exactly, since } from '../stamps.ts';
@@ -67,6 +69,7 @@ export function Shown({ field, value, people, others }: { field: Field; value: u
   if (value === null || value === undefined || value === '' || (Array.isArray(value) && value.length === 0)) return null;
   // A moment every row has: how long ago, in the reader's words, and exactly when on pointing at it, in their zone.
   if (field.kind === 'time') return <When at={Number(value)} />;
+  const pages = namesPages(field);
   if (field.kind === 'record') {
     const one = named(field, value, others ?? {});
     if (!one) return null;
@@ -76,8 +79,8 @@ export function Shown({ field, value, people, others }: { field: Field; value: u
         <s>{one.words}</s> no longer there
       </span>
     ) : (
-      <span class="cell-names" title={one.id}>
-        {one.words}
+      <span class="cell-names" title={one.hidden ? hiddenSaid : one.id}>
+        <NamedWords one={one} pages={pages} />
       </span>
     );
   }
@@ -90,8 +93,8 @@ export function Shown({ field, value, people, others }: { field: Field; value: u
               <s>{one.words}</s>
             </span>
           ) : (
-            <span key={one.id} class="tag cell-names" title={one.id}>
-              {one.words}
+            <span key={one.id} class="tag cell-names" title={one.hidden ? hiddenSaid : one.id}>
+              <NamedWords one={one} pages={pages} />
             </span>
           ),
         )}

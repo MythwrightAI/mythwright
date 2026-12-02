@@ -454,6 +454,12 @@ said here.
   already named, and answers the same whether or not the record exists.
   A new path that writes a record's fields checks it beside `may_set`
   (API suite `scoped.rs`).
+- A field of pages (`of: ['@pages']`) names a page anywhere; naming one takes reading it
+  (`Collections::may_name_page`, asked of each page newly named in `may_name`): a wiki's page as
+  records are read, a library's document as its library and its file are (`may_read_path`). A page
+  that is not there and one kept from the writer are refused in one sentence. The client says a page
+  the reader may not read as a hidden page from the pages it was handed, and never asks for it by id
+  (API suite `pagerelations.rs`).
 - A field may say what setting it takes (`takes`, `fields::may_set`) or
   what setting one of its values takes (`takes: { on: shell }`,
   `Field::takes_of`, for a choice or a flag). Either is one scope or a
@@ -530,6 +536,20 @@ said here.
 - A project's own file in its repository under a shipped name is used
   only when the project is trusted (`Library::passed_over`); one in the
   factory's place for its own (`@blueprints/`) always is.
+
+## A block's hidden tests
+
+- A block's hidden tests (`ran::tested`, card 750) are kept beside its page (`code_tests`), never in
+  its words, so the page's many doors (its record, revisions, history lines, events, live writing,
+  search, a site, a document's file and repository) carry nothing of them. One door reads and writes
+  them, `Ran::tests` and `set_tests`, which asks the right to change the page (`Ran::may_change`: a
+  topic's as the topics' records are written, a document's as its project's files); `code.tests`
+  says they changed and nothing of what they are. What is kept of a run is read by every reader of
+  the page, so a run with them keeps what it printed with every line that shows a line of them
+  hidden (`tested::hidden`), and its `code` is the block alone. A block run with tests somebody else
+  kept is asked of once per text of them (`theirs`). They run in one program with the block, so code
+  written to read its own file reads them: hidden from every door, not from the code run with them.
+  API suite `hiddentests.rs`.
 
 ## What a blueprint's step does: the factory's bot
 

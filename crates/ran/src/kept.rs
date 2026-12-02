@@ -1,6 +1,6 @@
 //! What is kept of running blocks: the last run of each block of a page
-//! by each who ran it, what each person allowed once, and whether a
-//! project keeps runs for all or each to who ran it. The factory's own
+//! by each who ran it, what each person allowed once, whether a project
+//! keeps runs for all or each to who ran it, and a page's hidden tests. The factory's own
 //! tables, never a project's: a page may be a topic, which is the factory's.
 
 use journal::optional;
@@ -8,7 +8,8 @@ use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-pub(crate) const SCHEMA: &[&str] = &["
+pub(crate) const SCHEMA: &[&str] = &[
+    "
     CREATE TABLE code_runs (
         page TEXT NOT NULL,
         block INTEGER NOT NULL,
@@ -30,7 +31,18 @@ pub(crate) const SCHEMA: &[&str] = &["
         project TEXT PRIMARY KEY,
         shown TEXT NOT NULL
     ) WITHOUT ROWID;
-"];
+",
+    "
+    CREATE TABLE code_tests (
+        page TEXT NOT NULL,
+        name TEXT NOT NULL,
+        tests TEXT NOT NULL,
+        by TEXT NOT NULL,
+        at INTEGER NOT NULL,
+        PRIMARY KEY (page, name)
+    ) WITHOUT ROWID;
+",
+];
 
 /// How a project keeps the last run of each block: for whoever reads its
 /// pages (`all`, the usual), or each to who ran it (`own`).
@@ -62,6 +74,9 @@ pub struct Outcome {
     pub walled: bool,
     /// The GPU it was given, by its name, where it was given one.
     pub gpu: Option<String>,
+    /// How its hidden tests went, where it was run with some.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tests: Option<crate::tested::Tested>,
 }
 
 /// A run as it is kept.
@@ -183,4 +198,49 @@ pub fn said(row: &Row, who: &str) -> Value {
         "project": row.project,
         "outcome": row.outcome,
     })
+}
+
+/// A page's hidden tests of one name, as they are kept.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Hidden {
+    pub name: String,
+    pub tests: String,
+    pub by: String,
+    pub at: i64,
+}
+
+/// The hidden tests of `page`, each by its name; of one name where `name` says it.
+pub(crate) fn tests_of(
+    connection: &Connection,
+    page: &str,
+    name: Option<&str>,
+) -> rusqlite::Result<Vec<Hidden>> {
+    let mut statement = connection.prepare(
+        "SELECT name, tests, by, at FROM code_tests WHERE page = ?1 AND (?2 IS NULL OR name = ?2) ORDER BY name",
+    )?;
+    statement
+        .query_map(params![page, name], |row| {
+            Ok(Hidden { name: row.get(0)?, tests: row.get(1)?, by: row.get(2)?, at: row.get(3)? })
+        })?
+        .collect()
+}
+
+/// Keeps `page`'s hidden tests called `hidden.name`, or takes them away where
+/// they are empty; whether anything changed.
+pub(crate) fn set_tests(connection: &Connection, page: &str, hidden: &Hidden) -> rusqlite::Result<bool> {
+    if hidden.tests.trim().is_empty() {
+        let taken = connection
+            .execute("DELETE FROM code_tests WHERE page = ?1 AND name = ?2", params![page, hidden.name])?;
+        return Ok(taken > 0);
+    }
+    let was = tests_of(connection, page, Some(&hidden.name))?;
+    if was.first().is_some_and(|was| was.tests == hidden.tests) {
+        return Ok(false);
+    }
+    connection.execute(
+        "INSERT INTO code_tests (page, name, tests, by, at) VALUES (?1, ?2, ?3, ?4, ?5)
+         ON CONFLICT (page, name) DO UPDATE SET tests = excluded.tests, by = excluded.by, at = excluded.at",
+        params![page, hidden.name, hidden.tests, hidden.by, hidden.at],
+    )?;
+    Ok(true)
 }

@@ -35,6 +35,24 @@ export interface Outcome {
   cut: boolean;
   walled: boolean;
   gpu: string | null;
+  /** How its hidden tests went, where it was run with some (`ran::tested::Tested`). */
+  tests?: Tested;
+}
+
+/** How a block's hidden tests went: how many passed of how many, and what each that failed said (never its source). */
+export interface Tested {
+  name: string;
+  passed: number;
+  total: number;
+  failed: string[];
+}
+
+/** A page's hidden tests of one name, as whoever may change the page reads them. */
+export interface HiddenTests {
+  name: string;
+  tests: string;
+  who: string;
+  at: number;
 }
 
 /** A block's last run, as its page keeps it. */
@@ -55,6 +73,20 @@ export type RunAnswer = { run: BlockRun } | { asks: 'open' | 'gpu' | 'theirs'; s
 /** The language a block names, as its fence says it (its first word), in small letters. */
 export function languageOf(params: unknown): string {
   return typeof params === 'string' ? (params.trim().split(/\s+/)[0] ?? '').toLowerCase() : '';
+}
+
+/** The hidden tests a block's fence names (`python tests=rate`), as the daemon reads them (`ran::tested::named_in`); nothing where it names none. */
+export function testsOf(params: unknown): string | null {
+  if (typeof params !== 'string') return null;
+  const named = params.trim().split(/\s+/).slice(1).find((word) => word.startsWith('tests='));
+  const name = named?.slice('tests='.length) ?? '';
+  return /^[A-Za-z0-9_-]{1,64}$/.test(name) ? name : null;
+}
+
+/** How a run's hidden tests went, in a few words. */
+export function testsSaid(tested: Tested): string {
+  if (tested.total === 1 && tested.passed <= 1) return tested.passed === 1 ? 'The hidden tests passed' : 'The hidden tests failed';
+  return tested.passed === tested.total ? `All ${tested.total} hidden tests passed` : `${tested.passed} of ${tested.total} hidden tests passed`;
 }
 
 /** The runner of a block in `language` where running blocks is on and one runs it. */

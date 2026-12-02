@@ -255,6 +255,10 @@ impl Collections {
         }
         let of = match kind {
             "choice" => options(field, of)?,
+            // Pages are named anywhere their writer may read one, each asked as it is named.
+            "record" | "records" if of.iter().any(|one| one.trim() == typed::fields::PAGES) => {
+                vec![typed::fields::PAGES.to_string()]
+            }
             "record" | "records" => {
                 let named: Vec<String> =
                     of.iter().map(|one| kernel::text::slug(one)).filter(|one| !one.is_empty()).collect();

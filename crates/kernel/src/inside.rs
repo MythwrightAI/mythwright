@@ -39,7 +39,8 @@ pub const FIELDS: &[Row] = &[
     (
         "*.of",
         "any",
-        "for a choice what can be chosen, in order; for a record or records the collection whose records it names",
+        "for a choice what can be chosen, in order; for a record or records the collection whose records it names, \
+         or `@pages` for pages: a wiki's or a library's documents, any its writer may read",
     ),
     (
         "*.quiet",

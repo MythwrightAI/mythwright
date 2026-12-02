@@ -8,12 +8,15 @@
 // in one asking (`/rows?ids=`, as a table's own window asks about rows it
 // heard of), and kept; one the daemon says is not there is `gone`. A row
 // kept is asked for again when it is changed or taken away, and all of
-// them when the table is declared again or its files change.
+// them when the table is declared again or its files change. Pages are
+// named from the pages the client has whole already (`pagerelation.ts`).
 
-import { useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { coalesce } from '../events.ts';
+import { PAGES, namesPages, pagesNamed } from '../pagerelation.ts';
 import { rowsApi } from '../rowsapi.ts';
 import { collections } from '../store.ts';
+import { topics, wantTopics } from '../topicsread.ts';
 import { RENAMING, names, renames } from '../table.ts';
 import type { Field, Named, Row } from '../table.ts';
 import { useEvents } from '../ui.tsx';
@@ -29,7 +32,8 @@ type Known = Map<string, Row | null>;
  * left to whoever has them. `own` is `''` where every table named is to be read so (a document's properties).
  */
 export function useNamed(project: string, fields: Field[], own: string): Named {
-  const naming = [...new Set(fields.filter((field) => names(field) && field.of[0] !== own).map((field) => field.of[0]!))].sort().join(' ');
+  const naming = [...new Set(fields.filter((field) => names(field) && !namesPages(field) && field.of[0] !== own).map((field) => field.of[0]!))].sort().join(' ');
+  const pages = usePagesNamed(fields);
   const known = useRef<Record<string, Known>>({});
   // Ids named and not yet asked for, by table; and those asked for and not yet answered, not to be asked for twice.
   const wanted = useRef<Record<string, Set<string>>>({});
@@ -115,6 +119,19 @@ export function useNamed(project: string, fields: Field[], own: string): Named {
         want: want[table],
       };
     }
-    return out;
-  }, [project, naming, want, turn, collections.value]);
+    return pages ? { ...out, ...pages } : out;
+  }, [project, naming, want, turn, collections.value, pages]);
+}
+
+/**
+ * What fields that name pages name, from the pages the client has whole already, as the Pages panel lists them
+ * (`pagerelation.ts`), read once where they are not yet; nothing where no field names pages.
+ */
+export function usePagesNamed(fields: Field[]): Named | null {
+  const pages = fields.some(namesPages);
+  useEffect(() => {
+    if (pages) wantTopics();
+  }, [pages]);
+  const lines = topics.value;
+  return useMemo(() => (pages ? { [PAGES]: pagesNamed(lines) } : null), [pages, lines]);
 }

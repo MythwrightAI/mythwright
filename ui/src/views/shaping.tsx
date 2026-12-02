@@ -32,6 +32,7 @@ import { attempt, collections, me, refreshCollections, tablesChangedHere } from 
 import { heading } from '../table.ts';
 import type { Field, Group, Row } from '../table.ts';
 import { classes } from '../util.ts';
+import { PAGES } from '../pagerelation.ts';
 import type { Choosing } from './iconpicker.tsx';
 import { KindMark, stroke } from './mark.tsx';
 
@@ -327,7 +328,7 @@ export function Options({ of, field, shapes, onBack, bare }: { of: Choosing; fie
   );
 }
 
-/** What a kind needs said beside itself: what a choice offers, or the table a relation is of. */
+/** What a kind needs said beside itself: what a choice offers, or the table a relation is of (or pages). */
 function KindNeeds({ label, kind, said, tables, onSay }: { label: string; kind: string; said: string[]; tables: string[]; onSay: (next: string[]) => void }) {
   if (kind === 'choice') {
     return <OptionsList label={label} options={said} edits onOffer={onSay} onRename={(from, to) => onSay(said.map((one) => (one === from ? to : one)))} />;
@@ -338,6 +339,8 @@ function KindNeeds({ label, kind, said, tables, onSay }: { label: string; kind: 
         <span class="faint">Rows of</span>
         <select aria-label="The table whose rows it names" value={said[0] ?? ''} onChange={(event) => onSay(event.currentTarget.value ? [event.currentTarget.value] : [])}>
           <option value="">a table…</option>
+          {/* Pages anywhere whoever names one may read it: a wiki's, or a library's documents (`pagerelation.ts`). */}
+          <option value={PAGES}>Pages</option>
           {tables.map((one) => (
             <option key={one} value={one}>
               {one}
