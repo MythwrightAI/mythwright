@@ -94,3 +94,11 @@
 .card-parts-list { display: grid; gap: 4px; }
 .card-parts-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .card-parts-list li { gap: 8px; min-width: 0; }
+/* A card that waits on cards not done says so quietly, and names them as it is pointed at or has the keyboard, on lines
+   of its own within the card (`cardmarks.tsx`). */
+.card-blocked-by { display: none; }
+.card > .row > .badge.card-blocked:is(:hover, :focus-visible) { display: block; white-space: normal; height: auto; padding-block: 2px; line-height: 1.45; }
+.card-blocked > svg { flex: none; vertical-align: -2px; margin-right: 4px; }
+.card-blocked:is(:hover, :focus-visible) .card-blocked-by { display: inline; }
+.blocked-list { margin: 0; padding-left: 18px; display: grid; gap: 2px; }
+.blocked-list .id { color: var(--faint); font-variant-numeric: tabular-nums; }

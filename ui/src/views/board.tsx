@@ -30,6 +30,8 @@ import { columns as columnsOf, goesBy, keptIn, layouts as layoutsOf, offered, le
 import type { Change, Layout, Row, View } from '../table.ts';
 import { Empty, Modal, useEvents, useFocus } from '../ui.tsx';
 import { CardMarks } from './cardmarks.tsx';
+import { blockersOf, dependsOf } from '../blocked.ts';
+import { moveBlocked } from './blockedask.tsx';
 import { CardKind } from './cardkind.tsx';
 import { CardTypes, useKinds } from './cardtypes.tsx';
 import { useHolding } from './holding.tsx';
@@ -477,26 +479,39 @@ export function BoardView({ project }: { project: string }) {
     setAdding(false);
     if (title) await attempt(() => api.addItem(project, { title, status: board.columns[0] }));
   };
+  // What a card waits on that is not done, of what is in hand and what was said of what is not (`blocked.ts`).
+  const depends = dependsOf(table.fields);
+  const known = (id: string) => {
+    const one = board.items.find((item) => item.id === id);
+    if (one) return { title: one.title, column: one.status };
+    const column = board.ends?.[id];
+    return column === undefined ? undefined : { title: board.called?.[id] ?? id, column };
+  };
+  const blockersNow = (item: Item) => blockersOf(item.more, depends, known, board.columns.at(-1));
+  // A card moved by hand, shown moved at once: asked first or told after where it is blocked (`blockedask.tsx`), and
+  // put back where it was where the move was not made.
+  const moveOne = async (id: string, column: string, before: string | null) => {
+    const card = board.items.find((one) => one.id === id);
+    if (!card) return;
+    await moveBlocked(card, column, depends, blockersNow(card), async () => {
+      byHand.current = id;
+      // Show the move at once; what the change answers, and the word that follows, confirm it.
+      setBoard((was) => was && { ...was, items: moved(was.items, id, column, before) });
+      const done = await attempt(() => api.changeItem(id, { status: column, before: before ?? undefined }));
+      setBoard((was) => was && (done ? read(was, id, done, true) : { ...was, items: was.items.map((one) => (one.id === id ? card : one)) }));
+      return done;
+    });
+  };
   // A card let go in a column goes before the card it was let go above, as the column shows them (`dropBefore`).
   const drop = async (column: string, over: string | null, shown: Item[], fromFoot: boolean) => {
     const id = carrying.peek();
     carrying.value = null;
     if (!id || over === id) return;
-    const before = dropBefore(shown.filter((card) => card.id !== id), over, fromFoot);
-    byHand.current = id;
-    // Show the move at once; what the change answers, and the word that follows, confirm it.
-    setBoard((was) => was && { ...was, items: moved(was.items, id, column, before) });
-    const card = await attempt(() => api.changeItem(id, { status: column, before: before ?? undefined }));
-    if (card) setBoard((was) => was && read(was, id, card, true));
+    await moveOne(id, column, dropBefore(shown.filter((card) => card.id !== id), over, fromFoot));
   };
   // Cards moved by keys (`m`, then a column's letter), each to the foot of the column, as one dropped there.
   const moveTo = async (ids: string[], column: string) => {
-    for (const id of ids) {
-      byHand.current = id;
-      setBoard((was) => was && { ...was, items: moved(was.items, id, column, null) });
-      const card = await attempt(() => api.changeItem(id, { status: column }));
-      if (card) setBoard((was) => was && read(was, id, card, true));
-    }
+    for (const id of ids) await moveOne(id, column, null);
   };
   const giveTo = async (ids: string[], to: string | null) => {
     for (const id of ids) {
@@ -528,6 +543,7 @@ export function BoardView({ project }: { project: string }) {
     stamps,
     people,
     holds: (card) => holdsOf(holding, card),
+    blockers: blockersNow,
     said: (card) => talked[card],
     onOpen: stable.open,
     onCarry: stable.carry,
@@ -693,7 +709,7 @@ export function BoardView({ project }: { project: string }) {
         <OrderLayout fields={table.fields} rows={rows} every={every} named={laid.named} by={view.by} doneBy={view.done ?? null} group={banded?.name ?? null} at={at} what="card" onOpen={open} opened={words.length > 0} above={adding && <NewCard onDone={addFirst} />} marks={(row) => (
             <>
               <CardKind card={board.items.find((item) => item.id === row.id)!} kinds={kindRows} cards={board.items} finished={board.columns.at(-1)} />
-              <CardMarks item={board.items.find((item) => item.id === row.id)!} holds={holdsOf(holding, row.id)} said={talked[row.id]} />
+              <CardMarks item={board.items.find((item) => item.id === row.id)!} holds={holdsOf(holding, row.id)} said={talked[row.id]} blockers={blockersNow(board.items.find((item) => item.id === row.id)!)} />
             </>
           )} />
       )}

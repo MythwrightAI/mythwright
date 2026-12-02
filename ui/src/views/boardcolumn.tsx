@@ -32,6 +32,7 @@ import { classes } from '../util.ts';
 import { Waiting } from './cardactions.tsx';
 import { CardKind } from './cardkind.tsx';
 import { CardMarks, hasMarks } from './cardmarks.tsx';
+import type { Blocker } from '../blocked.ts';
 import { CardStamps } from './stamped.tsx';
 import type { Person } from './table.tsx';
 import { Marked } from './viewfind.tsx';
@@ -55,6 +56,8 @@ export interface Faces {
   people: Person[];
   holds: (card: string) => Hold[];
   said: (card: string) => Talker[] | undefined;
+  /** What a card waits on that is not done (`blocked.ts`). */
+  blockers: (card: Item) => Blocker[];
   /** Each the same function from one drawing to the next, so that a card is not drawn again for it. */
   onOpen: (card: Item) => void;
   onCarry: (card: string | null) => void;
@@ -220,6 +223,7 @@ export function BoardColumn(props: ColumnProps) {
             parent={faces.parentOf(item)}
             holds={faces.holds(item.id)}
             said={faces.said(item.id)}
+            blockers={faces.blockers(item)}
             carried={carrying === item.id}
             marked={over === item.id}
           />
@@ -244,6 +248,7 @@ interface CardProps {
   parent: { id: string; title?: string } | null;
   holds: Hold[];
   said: Talker[] | undefined;
+  blockers: Blocker[];
   carried: boolean;
   marked: boolean;
 }
@@ -261,6 +266,7 @@ function same(one: CardProps, two: CardProps): boolean {
     one.parent?.title === two.parent?.title &&
     JSON.stringify(one.holds) === JSON.stringify(two.holds) &&
     JSON.stringify(one.said ?? []) === JSON.stringify(two.said ?? []) &&
+    JSON.stringify(one.blockers) === JSON.stringify(two.blockers) &&
     a.words.join('\n') === b.words.join('\n') &&
     a.kinds === b.kinds &&
     a.finished === b.finished &&
@@ -271,7 +277,7 @@ function same(one: CardProps, two: CardProps): boolean {
 }
 
 /** A card's face in its column, drawn again only where what it shows changed. */
-const BoardCard = memo(function BoardCard({ item, faces, parts, parent, holds, said, carried, marked }: CardProps) {
+const BoardCard = memo(function BoardCard({ item, faces, parts, parent, holds, said, blockers, carried, marked }: CardProps) {
   // Chosen with `x` among several, for keys to act on together (`boardkeys.tsx`).
   const chosen = picked.value?.cards.includes(item.id) ?? false;
   return (
@@ -301,9 +307,9 @@ const BoardCard = memo(function BoardCard({ item, faces, parts, parent, holds, s
       <CardKind card={item} kinds={faces.kinds} finished={faces.finished} parts={parts} parent={parent} />
       <Waiting item={item} actions={faces.actions} />
       {faces.stamps.length > 0 && <CardStamps row={rowOf(item)} shown={faces.stamps} people={faces.people} />}
-      {hasMarks(item, holds, said) && (
+      {hasMarks(item, holds, said, blockers) && (
         <span class="row">
-          <CardMarks item={item} holds={holds} said={said} />
+          <CardMarks item={item} holds={holds} said={said} blockers={blockers} />
         </span>
       )}
     </article>

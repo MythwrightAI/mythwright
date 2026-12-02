@@ -156,10 +156,10 @@ pub const KEPT_APART: &[(&str, i64)] = &[
 /// before it asks for the journal.
 pub async fn makes(factory: &Journal) -> Result<()> {
     // A project whose tables the factory's own journal holds is given a
-    // journal that keeps none of them (`crate::tables::held_here`).
-    let held = Some(crate::tables::held_here as journal::Held);
-    factory.makes(keeps::RECORDS, "collections", crate::tables::COLLECTIONS, held).await?;
-    factory.makes(keeps::RECORDS, "files", crate::tables::FILES, None).await
+    // journal that keeps none of them (`::windowed::tables::held_here`).
+    let held = Some(::windowed::tables::held_here as journal::Held);
+    factory.makes(keeps::RECORDS, "collections", ::windowed::tables::COLLECTIONS, held).await?;
+    factory.makes(keeps::RECORDS, "files", ::windowed::tables::FILES, None).await
 }
 
 /// Makes the tables of [`KEPT_APART`] in a database, or brings them up
@@ -167,6 +167,6 @@ pub async fn makes(factory: &Journal) -> Result<()> {
 /// made by in a project's file ([`makes`]): for whatever writes such a
 /// file with no daemon, before any journal is said to keep it.
 pub async fn make(db: &journal::Db) -> Result<()> {
-    db.migrate("collections", crate::tables::COLLECTIONS).await?;
-    db.migrate("files", crate::tables::FILES).await
+    db.migrate("collections", ::windowed::tables::COLLECTIONS).await?;
+    db.migrate("files", ::windowed::tables::FILES).await
 }

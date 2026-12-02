@@ -1,10 +1,11 @@
 //! The tables a project's records are kept in, as they were made and
 //! each thing added to them since: a step is added last and changes none
-//! before it. They are here and not beside what reads them
-//! ([`crate::collections`]) only because that file is as long as a file
-//! may be.
+//! before it. They are here, beside the reading and writing of a row of
+//! them ([`crate::put_record`], [`crate::read_record`]), and not beside
+//! what declares and checks a table (`studio::collections`), whose crate
+//! is as large as a crate may be.
 
-pub(crate) const COLLECTIONS: &[&str] = &[
+pub const COLLECTIONS: &[&str] = &[
     "
     CREATE TABLE collections (
         project TEXT NOT NULL,
@@ -302,9 +303,9 @@ pub(crate) const COLLECTIONS: &[&str] = &[
 /// What a scan last saw of a project's files, as it is made in the file
 /// of a project's journal that keeps the project's tables. In the
 /// factory's own it is made with the list of projects
-/// ([`crate::projects`]), which no project's file holds: so it is made
+/// (`studio::projects`), which no project's file holds: so it is made
 /// here under a name of its own, and only ever in such a file.
-pub(crate) const FILES: &[&str] = &["
+pub const FILES: &[&str] = &["
     CREATE TABLE project_files (
         project TEXT NOT NULL,
         path TEXT NOT NULL,
@@ -318,7 +319,7 @@ pub(crate) const FILES: &[&str] = &["
 /// table of `project`'s: so of a project of a factory from before, and
 /// of nothing a journal of the project's own keeps the records of. A
 /// table is never taken away, so one that was ever declared says so.
-pub(crate) fn held_here(connection: &journal::copy::Connection, project: &str) -> rusqlite::Result<bool> {
+pub fn held_here(connection: &journal::copy::Connection, project: &str) -> rusqlite::Result<bool> {
     let made: bool = connection.query_row(
         "SELECT EXISTS (SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'collections')",
         [],

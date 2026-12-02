@@ -95,7 +95,7 @@ try {
   // Waits on and Fixes, in people's words, each saying what it does.
   const relation = (name) => drawer.locator('.field-relation', { has: page.getByRole('combobox', { name, exact: true }) });
   for (const [name, says] of [
-    ['Waits on', 'This card is started only once these are done.'],
+    ['Waits on', 'This card is blocked until these are done: the fleet begins it only then.'],
     ['Fixes', 'This card is a fix for these.'],
   ]) {
     await relation(name).waitFor();

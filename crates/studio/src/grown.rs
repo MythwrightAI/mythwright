@@ -130,11 +130,23 @@ impl Collections {
                 )),
             }
         }
+        // A relation it keeps that is now declared to be named back by
+        // another field (a card's `after`, by `blocking`) is paired with it.
+        let unpaired = |field: &&Field| {
+            field.reverse.is_some()
+                && written.iter().any(|kept| {
+                    kept.name == field.name
+                        && kept.kind == field.kind
+                        && kept.reverse.is_none()
+                        && !kept.added
+                })
+        };
+        let pairing: Vec<Field> = fields.iter().filter(unpaired).cloned().collect();
         let lacking: Vec<Field> = fields
             .into_iter()
             .filter(|field| !field.added && !written.iter().any(|kept| kept.name == field.name))
             .collect();
-        if lacking.is_empty() && retyped.is_empty() && unworded.is_empty() {
+        if lacking.is_empty() && retyped.is_empty() && unworded.is_empty() && pairing.is_empty() {
             return Ok(Grown { kept, ..Grown::default() });
         }
         self.pointing(project, name, &lacking).await?;
@@ -175,14 +187,30 @@ impl Collections {
                     retyped_now.push(declared.name);
                 }
             }
-            if given.is_empty() && retyped_now.is_empty() && worded.is_empty() {
-                return Ok(Grown::default());
-            }
             let names: Vec<String> = given.iter().map(|field| field.name.clone()).collect();
             // After what is declared and before what people added, where
             // declaring it again would put them.
             let at = fields.iter().position(|field| field.added).unwrap_or(fields.len());
             fields.splice(at..at, given);
+            // Paired only where the two then stand together as a pair: a
+            // column somebody made of the reverse's name is left theirs.
+            let mut paired = fields.clone();
+            let mut newly = Vec::new();
+            for declared in &pairing {
+                let found = paired.iter_mut().find(|kept| kept.name == declared.name && kept.reverse.is_none());
+                if let Some(kept) = found {
+                    (kept.reverse, kept.depends) = (declared.reverse.clone(), declared.depends);
+                    newly.push((declared.name.clone(), declared.reverse.clone().unwrap_or_default()));
+                }
+            }
+            if !newly.is_empty() && typed::depends::check(&name_at, &paired).is_ok() {
+                fields = paired;
+            } else {
+                newly.clear();
+            }
+            if names.is_empty() && retyped_now.is_empty() && worded.is_empty() && newly.is_empty() {
+                return Ok(Grown::default());
+            }
             transaction.execute(
                 "UPDATE collections SET fields = ?3, updated = ?4, history = ?5 WHERE project = ?1 AND name = ?2",
                 params![
@@ -193,9 +221,12 @@ impl Collections {
                     serde_json::to_string(&history).unwrap_or_default()
                 ],
             )?;
+            // What each row names in one of a pair it is named back by in the other.
+            crate::depended::paired(transaction, (&project_at, &name_at), &newly)?;
+            let paired: Vec<&String> = newly.iter().map(|(field, _)| field).collect();
             let said = json!({
                 "project": project_at, "name": name_at, "fields": names, "retyped": retyped_now,
-                "worded": worded, "by": by,
+                "worded": worded, "paired": paired, "by": by,
             });
             // Of a table kept private it is heard by whoever may read the table.
             let source = Source::default().taking(reads.as_deref());

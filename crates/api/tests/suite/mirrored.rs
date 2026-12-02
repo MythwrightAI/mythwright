@@ -375,6 +375,12 @@ async fn a_followed_file_changed_on_the_disk_is_applied_as_whoever_follows_it_an
     let applied = rig.event("settings.applied", |event| event.seq > before).await;
     assert_eq!(applied.data["changed"], 1, "{}", applied.data);
     assert_eq!(cell(&rig, "agents", "worker", "count").await, 2);
+    // The file is written again after the rows, and said as it is (`project.file.changed`): read once it is.
+    let at = applied.seq;
+    rig.event("project.file.changed", move |event| {
+        event.seq > at && event.data["path"].as_str().is_some_and(|path| path.ends_with("teams/shop.toml"))
+    })
+    .await;
     let now = read(&dir, "team");
     assert!(now.contains("version = 2\n"), "{now}");
 

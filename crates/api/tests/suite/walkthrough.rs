@@ -546,7 +546,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     running.sort_unstable();
     assert_eq!(
         running,
-        ["std/board@20", "std/cards@8"],
+        ["std/board@21", "std/cards@8"],
         "the board and what looks after its cards, and nothing for the card"
     );
     let said = |history: &Value| -> Vec<String> {
@@ -584,7 +584,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     );
     let fields: Vec<&str> =
         made["fields"].as_array().unwrap().iter().map(|f| f["name"].as_str().unwrap()).collect();
-    let declared = "after again asker asks_first asks_lead asks_then asks_wait assignee at body decides due \
+    let declared = "after again asker asks_first asks_lead asks_then asks_wait assignee at blocking body decides due \
                     fixes given kind labels members moved needed part_of picks plan pressed priority question rounds rung \
                     seating seats sent status taken title waiting";
     assert_eq!(fields.join(" "), declared);
@@ -654,18 +654,22 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     // `prioritised.rs`, `aftermath.rs`).
     // And what its council is under as it is taken in, and each mark of it (`carded.rs`).
     assert!(kept.contains(&("card.council", true)) && kept.contains(&("card.marked", true)), "{kept:?}");
-    // And how a change of its due date, and of the cards it waits on and fixes, is said.
+    // And how a change of its due date, and of the cards it waits on, blocks and fixes, is said; and that it
+    // was begun while it waited on cards not done (`dependencies.rs`).
     let fields = [
         "board.item.updated.due",
         "board.item.updated.after.added",
         "board.item.updated.after.taken",
+        "board.item.updated.blocking.added",
+        "board.item.updated.blocking.taken",
         "board.item.updated.fixes.added",
         "board.item.updated.fixes.taken",
+        "board.item.blocked",
     ];
     assert!(fields.iter().all(|topic| kept.contains(&(*topic, true))), "{kept:?}");
     // And that a turn that met its sign-in file being written was tried again (`rewritten.rs`).
     assert!(kept.contains(&("agent.turn.again", true)), "{kept:?}");
-    assert_eq!(kept.len(), 45);
+    assert_eq!(kept.len(), 48);
     let instance = rig.read(&format!("/api/instances/{}", applied["instance"].as_str().unwrap())).await;
     assert_eq!(instance["instance"]["holds"], json!(["collection:kinds", "collection:board"]));
 
@@ -737,7 +741,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
         (&versions[0]["by_name"], versions[0]["by"].as_str().unwrap().starts_with("user:")),
         (&json!("Ada"), true)
     );
-    assert!(versions[0]["source"].as_str().unwrap().contains("std/board@20"), "{history}");
+    assert!(versions[0]["source"].as_str().unwrap().contains("std/board@21"), "{history}");
     assert!(versions[0]["applied"].as_i64().unwrap() >= versions[2]["applied"].as_i64().unwrap());
     let (status, _) = rig.get("/api/instances/in_nothing/versions").await;
     assert_eq!(status, StatusCode::NOT_FOUND);

@@ -22,9 +22,9 @@ pub use crate::declared::Spec;
 use crate::fields::check;
 pub use crate::fields::{Field, KINDS, Takes};
 use crate::service::StoreService;
-pub(crate) use crate::tables::COLLECTIONS as SCHEMA;
 pub use crate::views::View;
 pub use crate::whole::Say;
+pub(crate) use ::windowed::tables::COLLECTIONS as SCHEMA;
 // What a collection is, and what its records are made of, came out of
 // this crate as plain values (`typed`), and is offered under the names
 // it had here.
@@ -279,6 +279,7 @@ impl Collections {
         // What somebody added to the table stands beside what is declared (`added`).
         let existing = self.find(project, &name).await?;
         spec.fields = crate::added::beside(spec.fields, existing.as_ref());
+        typed::depends::check(&name, &spec.fields)?;
         spec.shown.fits(&name, &spec.fields, spec.store)?;
         for view in &spec.views {
             view.check(&spec.fields)?;
