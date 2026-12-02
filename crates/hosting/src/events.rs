@@ -1,4 +1,5 @@
-//! The events hosting emits: what becomes of a service and of a router.
+//! The events hosting emits: what becomes of a service and of a router, and
+//! which folders of this machine are read from a table.
 
 use behaviour::{EventSpec, ValueType::*};
 
@@ -45,6 +46,12 @@ pub fn events() -> Vec<EventSpec> {
         EventSpec::new("secret.removed", "A secret was taken away.")
             .field("name", String, "the secret's name")
             .field("by_name", String, "who took it away"),
+        EventSpec::new(
+            "system.folders",
+            "The folders of this machine whose files are read from a table were changed: one added, given another \
+             reader, or taken off.",
+        )
+        .field("folders", List, "every folder now, each with who reads its files (a scope, or `group:<id>`)"),
         EventSpec::new("system.degraded", "Something this device does less well than it could.")
             .field("what", String, "what it is")
             .field("reason", String, "why it is so here")
@@ -70,6 +77,8 @@ pub fn events() -> Vec<EventSpec> {
             ("service", "fleet:read"),
             ("router", "fleet:read"),
             ("system.degraded", "fleet:read"),
+            // Where they are on the machine, which only whoever manages the factory is shown.
+            ("system.folders", "admin"),
             ("device.sample", "fleet:read"),
             // That there is one, by name, is known to whoever may use them.
             ("secret", "secrets:use"),

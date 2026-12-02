@@ -73,6 +73,12 @@ pub const FIELDS: &[Row] = &[
          with no zone is given their own",
     ),
     (
+        "*.file",
+        "bool",
+        "for words that say where a file is: each cell has Open beside it, which opens the file in a tab of its own, \
+         until somebody who looks at the table says otherwise",
+    ),
+    (
         "*.calls",
         "number",
         "where it is among the fields a record is called by, from 1, wherever the record is named: an attempt called \

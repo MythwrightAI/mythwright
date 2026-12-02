@@ -26,6 +26,8 @@ import { WriteBox } from './writebox.tsx';
 import { exactly, since } from '../stamps.ts';
 import { namer } from './stamped.tsx';
 import { Twist } from '../ui.tsx';
+import { OpenFile } from './machinefile.tsx';
+import { opensFile } from '../machinefile.ts';
 
 /** A moment as it is read on a page: how long ago it was, and exactly when where it is pointed at. */
 export function When({ at }: { at: number }) {
@@ -360,6 +362,18 @@ export function FieldInput({ project, field, value, people, others, self, placeh
         <span>{name}</span>
         <Select label={name} chosen={items} options={field.of} many makes placeholder={placeholder} onChange={(next) => onChange(next.map(String))} />
         {note}
+      </div>
+    );
+  }
+  if (opensFile(field)) {
+    // Words that say where a file is: written as words are, however long, and opened beside them in a tab of its own.
+    return (
+      <div class="field-file">
+        <label>
+          {name}
+          <input type="text" placeholder={placeholder} value={said(value)} onInput={(event) => onChange(event.currentTarget.value)} />
+        </label>
+        <OpenFile class="field-open-file" link path={said(value)} project={project} label={name} />
       </div>
     );
   }

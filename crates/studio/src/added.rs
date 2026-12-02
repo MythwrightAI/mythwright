@@ -91,6 +91,9 @@ pub enum Change {
     /// One thing a choice offers, called something else; rows that chose
     /// it say the new word.
     Renamed { from: String, to: String },
+    /// Whether its words name a file of this machine (`file_chosen`), or
+    /// with nothing what its declaration says again: of a text, any column.
+    File(Option<bool>),
 }
 
 /// What a column is headed by: what somebody called it, else its name as it reads.
@@ -202,6 +205,7 @@ pub(crate) fn carry(connection: &rusqlite::Connection, table: &mut Collection) -
         let was = kept.iter().find(|was| was.name == field.name);
         field.icon_chosen = was.and_then(|was| was.icon_chosen.clone());
         field.label_chosen = was.and_then(|was| was.label_chosen.clone());
+        field.file_chosen = was.and_then(|was| was.file_chosen);
         given_back(field, was);
     }
     let declared: Vec<String> = table.fields.iter().map(|field| field.name.clone()).collect();
@@ -213,7 +217,7 @@ pub(crate) fn carry(connection: &rusqlite::Connection, table: &mut Collection) -
 struct Done {
     /// The field it was of, by name.
     field: String,
-    /// What was done: `added`, `called`, `retyped`, `options` or `removed`.
+    /// What was done: `added`, `called`, `retyped`, `options`, `filed` or `removed`.
     did: &'static str,
     /// The views are written with the fields: one was changed, or went.
     views: bool,
@@ -305,45 +309,6 @@ fn options(field: &str, written: &[String]) -> Result<Vec<String>> {
         )));
     }
     Ok(of)
-}
-
-/// Takes what a view says of the column `name` out of it: the column is gone.
-fn forget(view: &mut View, name: &str) {
-    for names in view.hides.iter_mut().chain(view.shown.order.iter_mut()) {
-        names.retain(|one| one != name);
-    }
-    if view.shown.freezes.as_deref() == Some(name) {
-        view.shown.freezes = None;
-    }
-    if let Some(figures) = &mut view.shown.figures {
-        figures.remove(name);
-    }
-    if let Some(widths) = &mut view.shown.widths {
-        widths.remove(name);
-    }
-    view.shown.widths.take_if(|widths| widths.is_empty());
-    view.forget_column(name);
-    view.group.take_if(|group| group == name);
-    view.done.take_if(|done| done == name);
-}
-
-/// Takes away the views the table's fields no longer allow (a board by a
-/// choice that is one no longer), as a declaration does; refused where
-/// that would leave the table none. Whether any went.
-fn tidy(table: &mut Collection, field: &str) -> Result<bool> {
-    let fields = table.fields.clone();
-    let before = table.views.len();
-    let stands: Vec<View> = table.views.iter().filter(|view| view.check(&fields).is_ok()).cloned().collect();
-    if stands.is_empty() && before > 0 {
-        let view = table.views.first().map(|view| view.name.clone()).unwrap_or_default();
-        return Err(Error::conflict(format!(
-            "the view `{view}` of `{}` is laid out by `{field}` and is the only view the table has; save another \
-             view before changing or taking away the column it goes by",
-            table.name
-        )));
-    }
-    table.views = stands;
-    Ok(table.views.len() != before)
 }
 
 impl Collections {
@@ -539,30 +504,9 @@ impl Collections {
         let called = plain::free(&plain::name(&label), &names);
         let (kind, of) = self.kind_of(&table, &called, &kind, &of, by).await?;
         let field = Field {
-            name: called.clone(),
-            kind,
-            of,
-            required: false,
-            quiet: false,
-            takes: Default::default(),
-            takes_of: Default::default(),
-            takes_each: false,
-            stands: false,
-            unsaid: Vec::new(),
-            hidden: false,
-            suggests: Vec::new(),
-            zoned: false,
-            said: false,
-            writer_of: None,
-            icon: None,
-            icon_chosen: None,
             added: true,
             label_chosen: Some(label.clone()).filter(|label| *label != plain::reads(&called)),
-            of_chosen: Vec::new(),
-            of_added: None,
-            rewording: false,
-            calls: None,
-            indexed: false,
+            ..Field::plain(called.clone(), kind, of)
         };
         // A column begins with nothing in it. Rows kept in this database
         // are emptied of what a column of the name once held, in the
@@ -678,7 +622,7 @@ impl Collections {
                         return Err(moved_on(table));
                     }
                     *one = now;
-                    let views = tidy(table, &of)?;
+                    let views = table.tidy(&of)?;
                     Ok(Done { views, ..Done::of(&of, "retyped") })
                 })
                 .await
@@ -780,6 +724,21 @@ impl Collections {
                 })
                 .await
             }
+            // Said of a declared column too, as its label is: it is how the column is shown, and gives nothing.
+            Change::File(file) if was.kind == "text" => {
+                self.reshape(&table, by, move |table| {
+                    let Some(one) = table.fields.iter_mut().find(|one| one.name == of) else {
+                        return Err(no_field(table, &of));
+                    };
+                    one.file_chosen = file;
+                    Ok(Done::of(&of, "filed"))
+                })
+                .await
+            }
+            Change::File(_) => Err(Error::invalid(format!(
+                "`{field}` of `{name}` holds a `{}`, and only words (a `text`) say where a file is",
+                was.kind
+            ))),
         };
         changed.map(|(table, _)| table)
     }
@@ -801,9 +760,9 @@ impl Collections {
             theirs(table, &of, "Whether it is there")?;
             table.fields.retain(|one| one.name != of);
             for view in &mut table.views {
-                forget(view, &of);
+                view.forget_whole(&of);
             }
-            tidy(table, &of)?;
+            table.tidy(&of)?;
             Ok(Done { views: true, strip: true, ..Done::of(&of, "removed") })
         });
         removed.await.map(|(table, _)| table)

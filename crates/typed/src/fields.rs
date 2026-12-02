@@ -192,9 +192,63 @@ pub struct Field {
     /// carries is heard by whoever may read the table.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub said: bool,
+    /// Its words are where a file is on this machine (`file`): whoever
+    /// reads the record may open it in a tab of its own, from the folders
+    /// the factory was told whose files are read (`hosting::machine`).
+    /// Said, never guessed from the words: a text that looks like a path
+    /// is as often a branch, a command or a pattern, and an Open beside
+    /// each would ask the daemon about files nobody meant, and tell them
+    /// apart by whether it refused. Of a `text` only.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub file: bool,
+    /// Whether its words name a file as somebody who looks at the table
+    /// said (`file_chosen`), which stands over what the declaration says
+    /// and is kept when the table is declared again, as a chosen icon is.
+    /// No declaration writes it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub file_chosen: Option<bool>,
 }
 
 impl Field {
+    /// A field of a name and a kind that says nothing else: what a
+    /// model's field is, and what a column somebody adds begins as.
+    pub fn plain(name: String, kind: String, of: Vec<String>) -> Field {
+        Field {
+            name,
+            kind,
+            of,
+            required: false,
+            quiet: false,
+            takes: Takes::default(),
+            takes_of: std::collections::BTreeMap::new(),
+            takes_each: false,
+            stands: false,
+            unsaid: Vec::new(),
+            hidden: false,
+            suggests: Vec::new(),
+            zoned: false,
+            said: false,
+            writer_of: None,
+            icon: None,
+            icon_chosen: None,
+            added: false,
+            label_chosen: None,
+            of_chosen: Vec::new(),
+            of_added: None,
+            rewording: false,
+            calls: None,
+            indexed: false,
+            file: false,
+            file_chosen: None,
+        }
+    }
+
+    /// Whether its words name a file of this machine, to be opened from
+    /// where they are shown: as somebody chose, else as it is declared.
+    pub fn opens_file(&self) -> bool {
+        self.kind == "text" && self.file_chosen.unwrap_or(self.file)
+    }
+
     /// For a field that names a record of a collection, or several of
     /// them (`record`, `records`), that collection.
     pub fn points_at(&self) -> Option<&str> {
@@ -339,6 +393,11 @@ pub fn read(written: Vec<(String, Map<String, Value>)>) -> Result<Vec<Field>> {
                  itself or guarded is never carried. Leave `said` out, or say it of another field"
             )));
         }
+        if flag("file") && kind != "text" {
+            return Err(Error::invalid(format!(
+                "the field `{name}` is a `{kind}` and says `file`, which is for words that say where a file is, a `text`"
+            )));
+        }
         if flag("zoned") && kind != "text" {
             return Err(Error::invalid(format!(
                 "the field `{name}` is a `{kind}` and says `zoned`, which is for words that are a time of day, a `text`"
@@ -361,6 +420,8 @@ pub fn read(written: Vec<(String, Map<String, Value>)>) -> Result<Vec<Field>> {
             calls,
             indexed: flag("indexed"),
             said: flag("said"),
+            file: flag("file"),
+            file_chosen: None,
             name,
             kind,
             of,

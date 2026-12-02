@@ -167,6 +167,7 @@ mod limited;
 mod listening;
 mod livepages;
 mod loaded;
+mod logfiles;
 mod looked;
 mod made;
 mod managed;

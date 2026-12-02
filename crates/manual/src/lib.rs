@@ -13,6 +13,7 @@ mod help_copies;
 mod help_elevated;
 mod help_envs;
 mod help_first;
+mod help_folders;
 mod help_history;
 mod help_limits;
 mod help_more;

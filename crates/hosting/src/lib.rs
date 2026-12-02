@@ -15,6 +15,7 @@ pub mod events;
 pub mod group;
 mod here;
 pub mod kept;
+pub mod machine;
 pub mod named;
 pub mod ports;
 mod proc;

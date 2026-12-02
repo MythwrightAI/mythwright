@@ -205,6 +205,24 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   another*). Neither is declared: a relation is all there is. `records.mjs`, `nested.mjs` and
   `notestree.mjs` check it.
 
+## Cells that say where a file is
+
+- A text column whose words say where a file is (`opensFile` in `ui/src/machinefile.ts`: as
+  somebody chose, `file_chosen`, else as declared, `file`) has **Open** beside each cell's words:
+  a quiet grey box at the cell's end while it is pointed at, as a relation's arrow is
+  (`.grid-open-file`), always shown at a phone's width, and beside the field in the row's form
+  (`.field-open-file`, `FieldInput`). It is said, never guessed from what the words look like:
+  words that look like a path are as often a branch or a command, and asking the daemon about
+  each would tell people which files are there by what it refused.
+- Whoever may save a view says it of any text column, a declared one too, from the column's menu
+  (*Opens a file*, `FileLine` in `views/shaping.tsx`; `PATCH …/fields/<field>` with `file`; not offered for what a record is known by, which is its name), as
+  a label is: it gives nothing, and a table declared again keeps it.
+- What Open opens is one function (`opened`): a path in a project's folder is that project's
+  file; one said from where it is, a file of the table's project; any other a file of this
+  machine, in a tab of its own (`machine`, `views/machinefile.tsx`), read from the folders the
+  factory's owner said in Settings (*Files of this machine*, `views/machinefolders.tsx`); see
+  `client.md`, *A file of this machine in a tab*. `logtab.mjs` checks it.
+
 ## Tables whose rows are not written by hand
 
 - `by_hand: false` of `collection.ensure` (kept like `beside`; `studio::shown`; `true` is stored

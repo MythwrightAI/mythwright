@@ -47,7 +47,7 @@ import { IconPick } from './iconpicker.tsx';
 import type { Choosing } from './iconpicker.tsx';
 import { FieldMark, stroke } from './mark.tsx';
 import { whatIs } from './running.tsx';
-import { AddColumn, duplicate, Gone, Kinds, NameBox, Options, ShapeMark, Takes, useColumnsChanged, useShaping } from './shaping.tsx';
+import { AddColumn, duplicate, FileLine, Gone, Kinds, NameBox, Options, ShapeMark, Takes, useColumnsChanged, useShaping } from './shaping.tsx';
 import { KEPT_SAID, turned } from '../stamps.ts';
 
 /** What the heads of a table's columns go by: the view being looked at, and what changes it. */
@@ -503,6 +503,7 @@ function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, he
           </div>
           {shaped.includes('type') && shape('type', 'Change type', 'What kind of thing this column holds; a kind is taken where every row fits it', () => setWithin('type'), kindCalled(field.kind), true)}
           {shaped.includes('options') && shape('options', 'Options', 'What this column offers to choose from, and in what order', () => setWithin('options'), String(field.of.length), true)}
+          {choosing && heads && !known && !field.stamp && field.kind === 'text' && <FileLine of={choosing} field={field} />}
           <div class="headmenu-rule" role="separator" />
           {all.filter((one) => one !== 'left' && one !== 'right').map(line)}
           {(all.some((one) => one === 'left' || one === 'right') || shaped.some((one) => one !== 'type' && one !== 'options')) && <div class="headmenu-rule" role="separator" />}

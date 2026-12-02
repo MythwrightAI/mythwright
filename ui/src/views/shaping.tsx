@@ -26,7 +26,8 @@ import type { Place } from '../added.ts';
 import { offered } from '../byhand.ts';
 import { placed } from '../icons.ts';
 import { colour } from '../pills.ts';
-import { addColumn, callColumn, offerOptions, removeColumn, renameOption, retypeColumn } from '../shaped.ts';
+import { addColumn, callColumn, markFile, offerOptions, removeColumn, renameOption, retypeColumn } from '../shaped.ts';
+import { opensFile } from '../machinefile.ts';
 import { attempt, collections, me, refreshCollections, tablesChangedHere } from '../store.ts';
 import { heading } from '../table.ts';
 import type { Field, Group, Row } from '../table.ts';
@@ -72,6 +73,7 @@ const MARKS: Record<string, string> = {
   on: 'm3.5 8.5 3 3 6-7',
   off: 'M4 4l8 8M12 4l-8 8',
   rename: 'M3 13l.6-2.6L10.8 3.2l2 2L5.6 12.4zM9.6 4.4l2 2',
+  file: 'M4 2.5h5.5L12.5 5.5v8h-8.5zM9.5 2.5v3h3M6 8.5h4.5M6 11h4.5',
 };
 export const ShapeMark = ({ of }: { of: string }) => (
   <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" {...stroke}>
@@ -138,6 +140,30 @@ export function NameBox({ of, field, fields, onDone }: { of: Choosing; field: Fi
         </div>
       )}
     </>
+  );
+}
+
+/**
+ * Whether a column's words say where a file is, for everybody: a switch
+ * of the column's menu, for whoever may save a view, of any text column but what a record is known by (its name),
+ * a declared one too (its declaration's `file`, stood over). Each of its
+ * cells then has Open beside its words (`machinefile.ts`).
+ */
+export function FileLine({ of, field }: { of: Choosing; field: Field }) {
+  const on = opensFile(field);
+  return (
+    <button
+      type="button"
+      class="headmenu-line"
+      role="menuitemcheckbox"
+      aria-checked={on}
+      title={on ? 'Its words say where a file is, opened beside them in a tab of its own; pressed, they are words again' : 'Its words say where a file is: each cell has Open beside it, which opens the file in a tab of its own'}
+      onClick={() => void asked(of, () => markFile(of.project, of.name, field.name, !on))}
+    >
+      <ShapeMark of="file" />
+      <span class="grow">Opens a file</span>
+      {on && <ShapeMark of="on" />}
+    </button>
   );
 }
 

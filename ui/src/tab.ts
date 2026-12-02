@@ -91,7 +91,14 @@ export type Tab =
    * one, said in its address (`/topic/<wiki>/<title>`, `/topic/<title>`
    * for a wiki), and no part of what the tab is known by.
    */
-  | { kind: 'topic'; id: string; title?: string; wiki?: string };
+  | { kind: 'topic'; id: string; title?: string; wiki?: string }
+  /**
+   * A file of this machine outside every project, by where it is, whole (`/home/…/run.log`): read from the folders the
+   * factory was told whose files are read, its last part first, searched and followed as it grows
+   * (`views/machinefile.tsx`). Its address is said as one before addresses were paths (`/#/machine/<path>`), so that no
+   * word is kept from projects for it.
+   */
+  | { kind: 'machine'; path: string };
 
 export function tabKey(tab: Tab): string {
   switch (tab.kind) {
@@ -135,6 +142,8 @@ export function tabKey(tab: Tab): string {
       return `design:${tab.project}`;
     case 'blueprints':
       return `blueprints:${tab.project}`;
+    case 'machine':
+      return `machine:${tab.path}`;
     default:
       return tab.kind;
   }
@@ -181,6 +190,8 @@ export function keptAs(tab: Tab): string | null {
       return `/${tab.kind}/${part(tab.project)}/${part(tab.path)}`;
     case 'topic':
       return `/topic/${encodeURIComponent(tab.id)}`;
+    case 'machine':
+      return `/machine/${encodeURIComponent(tab.path)}`;
     default:
       return null;
   }
@@ -228,6 +239,8 @@ export function fromKept(hash: string): Tab | null {
     case 'file':
     case 'page':
       return more ? { kind, project: first, path: more } : null;
+    case 'machine':
+      return more ? null : { kind, path: first };
     default:
       return null;
   }
@@ -364,6 +377,8 @@ function pathOf(tab: Tab, known: Known): string | null {
       return `/channels/${part(tab.id)}`;
     case 'extension':
       return `/packages/${part(tab.name)}`;
+    case 'machine':
+      return `/#${keptAs(tab)}`;
     default: {
       const page = PAGES.find(([, kind]) => kind === tab.kind);
       return page ? `/${page[0]}` : null;
