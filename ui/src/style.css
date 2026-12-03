@@ -222,7 +222,9 @@ select.narrow { width: auto; max-width: 220px; height: calc(28px * var(--tall));
    the arrow only stands out when it is the arrow that is pointed at. */
 .nav-row { display: flex; align-items: center; border-radius: calc(6px * var(--round)); }
 .nav-row:hover { background: var(--bg2); }
-.nav-row.current { background: var(--accent-soft); }
+/* The line showing is the client's grey of a thing chosen, as a chosen line of a list is: never the accent, which the
+   owner keeps out of the chrome but for the bell's dot. */
+.nav-row.current { background: var(--bg3); }
 .nav-row .nav-item, .nav-row .nav-item:hover, .nav-row .nav-item[aria-current="true"] { padding-left: 1px; background: transparent; }
 /* The name is what gives way in a row, and never the row: left as wide as what it holds, a long name with a mark
    after it pushed the mark, and the row's menu, out past the panel's edge, where they were cut off. */
@@ -240,9 +242,9 @@ select.narrow { width: auto; max-width: 220px; height: calc(28px * var(--tall));
 .twist .twist-box { width: 11px; height: 11px; fill: var(--bg1); stroke: currentColor; stroke-width: 1; stroke-linecap: square; }
 .twist .twist-chevron { display: none; width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.12s ease; }
 .nav-item:hover .twist { color: var(--text); }
-.nav-item[aria-current="true"] { background: var(--accent-soft); color: var(--text); }
+.nav-item[aria-current="true"] { background: var(--bg3); color: var(--text); }
 .nav-item .glyph { width: 14px; text-align: center; color: var(--faint); flex: none; }
-.nav-item[aria-current="true"] .glyph { color: var(--accent); }
+.nav-item[aria-current="true"] .glyph { color: var(--text); }
 .nav-item .count { margin-left: auto; font-size: calc(11px * var(--size)); color: var(--faint); }
 /* The head of the dialog that adds a project: what it is, and under it in a faint line the workspace it is made in. */
 .ask-head { display: grid; gap: 2px; min-width: 0; }

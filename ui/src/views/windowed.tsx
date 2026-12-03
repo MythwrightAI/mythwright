@@ -243,7 +243,7 @@ export function TableLayout(props: TableProps) {
     return (
       <Fragment>
         {/* A row that changed is drawn where it is: marked where it would now stand elsewhere, struck where the view no longer shows it. */}
-        <tr data-row={row.id} data-rank={rank} data-band={kept} data-live={mark} aria-current={props.current === row.id || undefined} class={classes(mark && `grid-${mark === 'moved' ? 'moved' : 'struck'}`, (marked || props.current === row.id) && 'grid-gone-to', tintClass(tinted.row, 'row'))} title={mark ? markSaid(mark) : undefined} aria-description={tinted.row?.said}>
+        <tr data-row={row.id} data-rank={rank} data-band={kept} data-live={mark} aria-current={props.current === row.id || undefined} class={classes(mark && `grid-${mark === 'moved' ? 'moved' : 'struck'}`, marked && 'grid-gone-to', tintClass(tinted.row, 'row'))} title={mark ? markSaid(mark) : undefined} aria-description={tinted.row?.said}>
           {fields.map((field, nth) => {
             // What every row has is read from the row, and is nobody's to change (`stamps.ts`).
             const value = valueOf(row, field);

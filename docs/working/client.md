@@ -1209,9 +1209,11 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   made from where each thing was last seen, and is held in a ref, no state: the pointer moving draws the canvases again
   and the component not at all.
 - **Names are written on a canvas** of their own over the drawing (`.graph-names`, `ui/src/graphnames.ts`), in the
-  page's letters (`.graph-name`'s size) and colours, one that would lie over another left out unless it is chosen or
-  pointed at: every name in a graph of up to `ALL_NAMED` things, else the most linked and what is chosen or pointed
-  at. The stage says where each was written by a hidden mark (`.graph-marks .graph-name`, `data-node`, `data-cx`,
+  page's letters (`.graph-name`'s size) and colours: under its thing, else over it, to its right or its left, where
+  it lies over no name written before it, else the same shorter (cut with an ellipsis); every name in a graph of up
+  to `ALL_NAMED` things, one with no clear place at last written shortest under its thing (card 809: no thing
+  unnamed); else the most linked and what is chosen or pointed at, one with no clear place left out. The whole name
+  of what the pointer is over is the stage's `title`. The stage says where each was written by a hidden mark (`.graph-marks .graph-name`, `data-node`, `data-cx`,
   `data-cy`), which is how a check presses a thing.
 - **The drawer**: a thing pressed, or Enter, opens the shared drawer (`views/graphinfo.tsx`): where it lives, its first
   lines (`summaryOf`, of the record read once by `GET /api/records/{id}`), when and by whom it was edited, Open

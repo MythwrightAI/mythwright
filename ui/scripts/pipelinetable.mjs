@@ -17,7 +17,8 @@
 //     three again once it is emptied;
 //   - a view added as Graph draws three pipelines, their three sources and
 //     two tables (eight things) and five links, said by the stage and each
-//     thing named where it is drawn, inside the stage's box; its legend
+//     thing named where it is drawn (every name written, shortened where it
+//     must be, whole where the pointer is over it), inside the stage's box; its legend
 //     says the rows, the sources and the tables;
 //   - gathered by kind, the legend says Fills 2 and Runs 1;
 //   - a pipeline pressed where it is drawn opens it in the drawer, as its
@@ -172,7 +173,7 @@ try {
   // Each thing is said where it is seen, its name written beside it where it fits among the others' (`graphstage.tsx`).
   const named = await stage.locator('.graph-name').evaluateAll((all) => all.map((one) => ({ id: one.dataset.node, title: one.textContent, written: !one.hidden, x: Number(one.dataset.cx), y: Number(one.dataset.cy) })));
   expect(`each thing said, got ${named.map((one) => one.title).join(', ')}`, named.length === 8 && ['Build times', 'Merge trains', 'nightly', 'By hand'].every((title) => named.some((one) => one.title === title)));
-  expect(`most names written, got ${named.filter((one) => one.written).length}`, named.filter((one) => one.written).length >= 5);
+  expect(`every name written, got ${named.filter((one) => !one.written).map((one) => one.title).join(', ') || 'all'} left out`, named.every((one) => one.written));
   // No two things drawn one over the other.
   for (const one of named) for (const other of named) if (one !== other) expect(`${one.title} and ${other.title} apart`, Math.hypot(one.x - other.x, one.y - other.y) > 8);
   for (const one of named) expect(`${one.title} drawn inside the stage, at ${one.x},${one.y} of ${box.width}×${box.height}`, one.x >= 0 && one.y >= 0 && one.x <= box.width && one.y <= box.height);
@@ -180,6 +181,12 @@ try {
   const legend = () => list.locator('.rowgraph-legend li').evaluateAll((all) => all.map((one) => one.textContent.trim()).join('|'));
   expect(`the legend to say the pipelines, the sources and the tables, got ${await legend()}`, (await legend()) === 'Pipelines3|Sources3|Tables2');
   await page.screenshot({ path: `${out}/pipelinetable-3-graph-${scheme}.png` });
+  // The whole name of a thing, however short it is written, as the pointer is over it.
+  const long = named.find((one) => one.title.startsWith('build.ran, said by'));
+  await page.mouse.move(box.x + long.x, box.y + long.y);
+  await page.waitForFunction((whole) => document.querySelector('.view:not([hidden]) .pipelines-page .graph-stage')?.getAttribute('title') === whole, long.title);
+  await page.screenshot({ path: `${out}/pipelinetable-3-graph-pointed-${scheme}.png` });
+  await page.mouse.move(box.x + 4, box.y + 4);
 
   // ── Gathered by kind: a colour each ──
   await list.getByRole('button', { name: /^Layout/ }).click();
