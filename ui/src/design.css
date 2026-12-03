@@ -92,6 +92,8 @@
 .inspect-control { position: relative; display: flex; min-width: 0; }
 .canvas-side .inspect-field :is(input:not([type='checkbox']), select), .canvas-side .proto-one :is(input:not([type='checkbox']), select), .canvas-side .proto-flow :is(input:not([type='checkbox']), select) { box-sizing: border-box; width: 100%; min-width: 0; height: var(--field); padding: 0 6px; border: 1px solid var(--line); border-radius: calc(5px * var(--round)); background-color: var(--bg0); color: var(--text); font-size: calc(12px * var(--size)); }
 .canvas-side .inspect-field :is(input, select):focus { border-color: var(--dim); }
+/* Room at its end for the caret every select draws (`style.css`), which the padding above would take. */
+.canvas-side :is(.inspect-field, .proto-one, .proto-flow) select { padding-right: 20px; background-position: calc(100% - 11px) 50%, calc(100% - 7px) 50%; }
 .inspect-size label { grid-template-columns: 4.6rem minmax(0, 1fr) minmax(0, 1fr); }
 .inspect-size label > :nth-child(3) { grid-column: 3; }
 .inspect-size label > select:last-child { grid-column: 2 / -1; }

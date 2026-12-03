@@ -99,6 +99,7 @@
   button { height: calc(34px * var(--tall)); }
   button.icon { width: 34px; }
   input, select { padding: 8px 10px; }
+  select:not([multiple]) { height: calc(1lh + 18px); padding-right: calc(10px + 14px); }
 
   /* The frame: the page has the whole screen, clear of the notch and of the
      bar at the foot of the phone. */
@@ -380,7 +381,7 @@
   .tiles > .tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .tile { padding: 10px 12px; }
   .theme-samples { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; padding: 12px; }
-  select.narrow { height: calc(38px * var(--tall)); max-width: 100%; }
+  select.narrow { max-width: 100%; }
   .pills button { height: calc(32px * var(--tall)); padding: 0 12px; }
   /* Each of these is one column as wide as it is given, so that what is in it is cut short or wraps and is not cut off. */
   .tile, .hit, .glance-column { grid-template-columns: minmax(0, 1fr); }
