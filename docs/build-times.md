@@ -1136,6 +1136,119 @@ of the same program) is larger than the second change's gain, which is
 what the test itself took: 41 to 85 s of wall and about 100 s of
 processor (card 761), now one second.
 
+## The simulation's own thread and its turns, 2026-12-03
+
+Card 555 asked for the API suite's wall time to come down: it waited on
+its longest scenario (a chain of merge trains stopped at every place,
+119 s on 2026-11-29) and on the simulation's turns. Measured first at
+de4d8e6e5, as a gate's lane runs the suite (one process, `taskset` to
+eight processors and `--test-threads=8`, through `capped.sh`), with two
+other workers on the machine: the load was 15 to 53 throughout, and the
+slice they share was throttled for up to 2,700 s of processor time in a
+run (`throttled_usec` in its `cpu.stat`). So every comparison here is two
+programs run side by side, the one before and the one after, each in a
+lane of its own, started together; a figure from one run alone says more
+of the machine than of the tests.
+
+**Where the time is.** The suite is bound by its processors: on eight
+they were 77 to 86% busy throughout, with 2,400 to 2,900 s of processor
+time in a run of 330 to 700 s. Sampled (the sampler of *Where the API's
+suite's time was on 2026-11-26*), each sample given to the innermost
+frame of this repository's own code: the runner (`conductor`) 14%, the
+journals 11%, the WebAssembly host 7%, `runs` 6%, `behaviour` 6%, the
+studio 5%, `api` 5%, `kernel` 4%, the shipped behaviours 4%, the test
+harness itself 6%, and 21% in libraries with none of ours under them
+(mostly the allocator). A node's start was 9% of the process: running
+the migrations 0.8% and building the HTTP router 2.2%, too little for
+either (a template database, a router built once) to show beside what
+two runs differ by.
+
+The simulation is most of it, and half of a play is the factory its
+scenario sets up. Every scenario played once with nothing in its way,
+one after another (`SIMULATE=places`, one test at a time): the 102 plays
+took 109 s of processor setting up and 105 s playing. A shop with a
+fleet takes 0.6 s of processor to set up: 0.10 s the node and its owner,
+0.13 s the project, its repository and board, 0.34 s the fleet applied,
+0.04 s waiting for it to be at rest.
+
+**What was changed.**
+
+- *The longest scenario was waiting on its own thread.* Every play of a
+  scenario is driven from its test's one thread (a `LocalSet`), with the
+  daemons on the test's runtime. Sampled alone, the chain of trains (64
+  plays, sixteen at a time) kept that thread busy all the time: 55% of it
+  was `journal::Following::next` copying the whole list of what was passed
+  on and not kept, to look at its new end, at every event and every 40 ms
+  of quiet; 15% was `tidied` counting every place passed from the first,
+  at every event. The follower now copies only what it has not looked at,
+  and the count goes on from where it was (`Play::tally`): the same
+  events are handed over in the same order, and the count is the same.
+  The chain alone: 71.3 s and 352 s of processor before, 50.8 s and 46.3 s
+  (267 s and 246 s) after; in the whole suite, side by side, 132.6 s to
+  104.0 s and 238.5 s to 215.8 s. The suite as a whole gained little, since
+  it is bound by its processors: 454.9 s to 447.4 s (2,471 s to 2,428 s of
+  processor) and 691.7 s to 666.8 s (2,880 s to 2,794 s), the second at a
+  load of 33 to 53.
+- *Eight turns where the suite runs four tests at a time.* On four
+  processors, which the hosted machines have, the scenarios begun first
+  held all four of the program's threads while each waited for one of
+  four turns, and a quarter of the processors stood idle. Side by side on
+  four processors each: 849 s with four turns and 683 s with eight (74%
+  and 82% busy); 763 s with eight and 676 s with twelve, within what two
+  runs differ by. Eight is two plays to a processor, as sixteen is on
+  eight, where twenty-four gained nothing (410 s and 403 s, side by
+  side). Peak memory 2.3 GB where it was 1.6 GB. `SIMULATE_TURNS=<n>`
+  sets another, for measuring.
+- *A scenario that failed on a busy machine.* `connected::a_file_
+  connected_is_made_once_…` failed in three of the five runs of the
+  suite made without this change (at loads of 20 to 53), and passed
+  alone: what a stopped play came
+  to is read whenever it is quiet, which can be before the table is made,
+  and the read of its rows asserted the table was there. A table not yet
+  made reads as no rows, and the play is looked at again.
+
+All of it, side by side on four processors each: 962.9 s before (with
+the connected file's scenario failing) and 860.6 s after, at a load of
+53 falling to 21.
+
+**The budget.** `test_run_s` went from 450 to 400 s over the last line
+kept (364.6 s, 2026-12-02). `cargo xtask build-times` run at 0cbc56339
+said 589.2 s, with the API's suite 461.0 s and a rebuild from the bottom
+15.5 s where it takes 9.4 s, four lanes of work on the machine and the
+slice they share throttled: that line is not kept, as the one of
+2026-11-18 at a load of thirty was not. What is owed for 200 s is below
+(*a scenario's factory set up once*) and a line taken on a quiet
+machine.
+
+**What each still holds.** Nothing is played or judged otherwise: the
+same places, the same number of plays of each (`PLAYED_TO` is the same),
+the same rule for what a play came to. The follower hands over what it
+did, in the order it did; `tally` counts what `times` counted; more
+turns change only how many plays wait at once, and a play's patience is
+counted from its turn as before. No test was taken out or made to hold
+less.
+
+**Measured and not adopted.**
+
+- *A scenario's factory set up once and copied for every play.* The
+  largest left: about half of a play's processor (above). Not done here,
+  for what it changes: a factory's rows hold its folder's whole path
+  (twice in `journal.db` and once in the project's journal once a shop is
+  set up; a card's worktree adds more), so a copy elsewhere needs those
+  rewritten, or the product's own move or arrival, which give the copy
+  another identity; and a copy is a factory stopped at rest and started
+  again, so the play "with nothing in its way" that every other play is
+  held to would itself have been stopped once. Worth a card of its own,
+  with the scenarios that bring a fleet up (which hold what setting up
+  does) kept as they are.
+- *More turns on eight processors*: as above, nothing.
+- *The allocator told to keep more* (`GLIBC_TUNABLES=glibc.malloc.
+  tcache_count=1000:glibc.malloc.tcache_max=16384`, the chain alone): 57.7 s
+  and 51.9 s against 50.8 s and 46.3 s without, so slower.
+- *Longest first.* The thousand cards are gone (above); the chain of
+  trains no longer runs alone at the end: on eight processors the last
+  scenario ended at 281 s of 447 s and the rest is ordinary tests.
+
 ## What one card costs, 2026-11-20
 
 Not a build or a test, but the same kind of question, asked of what the
@@ -1329,7 +1442,7 @@ rows asked once, after the counts are read):
 - `council`: the same with a row that lays a second review of two seats,
   both of whom have to approve, after the first (`std/review` at 15).
 
-Each is held, as a ceiling, by seven figures, read from what the journal
+Each is held, as a ceiling, by eight figures, read from what the journal
 counts and from nothing timed. The pieces of work, the writes and the
 commits are what the card asked for itself: what the factory does in
 whichever card's moment it falls is counted apart (below), and the
@@ -1337,7 +1450,8 @@ three are the same in every run:
 
 | figure | what it is | plain | command | council |
 |---|---|---:|---:|---:|
-| `events` | everything said, in every journal | 220 | 228 | 316 |
+| `events` | everything said, in every journal, what is passed on and not kept among it | 220 | 228 | 316 |
+| `stored` | of those, what the journals keep (read from them, 2026-12-03) | 61 | 63 | 82 |
 | `instances` | `instance.started` | 8 | 10 | 10 |
 | `runs` | `run.started` | 25 | 27 | 32 |
 | `done` | pieces of work the journals' databases did (`Db::done`, what `db.work` counts), but for what is counted apart | 590 | 635 | 849 |
@@ -1739,7 +1853,11 @@ than were worked in the window, and read high. The p99 at 0.1 a second is
 the slowest of 46 cards. A thousand workers and twelve reviewers were up
 9 s after they were asked for; 1,202 were refused (`there are 1000 of one
 name at most`), and the refusal stopped the whole fleet, its architect and
-pools with it, where it might have kept what it had.
+pools with it, where it might have kept what it had. (Card 511: such a
+row is refused where it is written now, and a change the fleet cannot
+take leaves it as it was however often it comes; what stopped it was the
+second of two failed updates in a row, the reviewers' change arranged
+after the workers' had failed, taken for a failed first apply.)
 
 **The first limit was the repository's one turn for git** (until card
 508, item 1 below). Every write the
@@ -1836,13 +1954,76 @@ flight, the factory's share 1.04 / 2.09 s, 232 events and writes a card,
 3. *Less said and written a card on the project's database thread.* It is
    one thread for the project, at 0.10 s a card at 1 a second and 0.15 s
    at 2.2, so about seven to ten cards a second is where it would be full.
-   Half of a card's 232 events are `step.started` and `step.finished` of
-   the stages' handlers, written with three indexes each beside the steps'
-   own rows (*What one card costs*, above: the events and their indexes
-   are more than half of the project's log); kept as the steps' rows are,
-   and said to followers without being kept, they would take about half
-   the events and a quarter of the 3 MB a card, raising that ceiling
-   towards twenty a second.
+   This item was written thinking that half of a card's 232 events,
+   `step.started` and `step.finished`, were kept in the journal with
+   their indexes, and that telling them to followers without keeping them
+   would take half the events and a quarter of the bytes. They were not
+   kept: that was done on 2026-11-21 (`conductor::owed`), and the 232 is
+   what is *said* (numbered), passed on with it. A card keeps some 60
+   (*The events a card keeps, 2026-12-03*, below).
+
+## The events a card keeps, 2026-12-03
+
+Card 510 asked for `step.started` and `step.finished` to be told to
+whoever follows and not kept, taking half of a card's 232 events and a
+quarter of its bytes off the project's database thread (item 3 of *What
+would raise it most*, above). That was already so, and had been since
+2026-11-21: what the runner says of its own steps and runs
+(`conductor::PASSED_ON`: `step.*`, `run.*`) is numbered and passed on in
+the write it is said in, and kept only while a text in force could be
+owed it, a handler or a `wait` of it (`conductor::owed`; *What the runner
+emits of its own work* in `docs/working/runner.md`). No text of the fleet
+that ships is owed any but `run.failed`. The 232 was what was *said*:
+`cargo xtask rate` counts the events the factory numbered, and the card's
+test counted what the rig heard, both of which have the passed-on in
+them.
+
+**What is kept.** The card's test now reads the journals themselves
+(`stored` in `costed.rs`, held in `[card]`): a plain card says 228 events
+and keeps 61; with a command 232 and 63; with a council 324 and 82; the
+same in each of six runs. Of the 61, none is the runner's own, and the
+test fails where one is. Made to keep everything it says (the runner's
+`keeps_all_it_says`, as the test of letting logs go does), the same plain
+card keeps all 228, 167 of them the runner's own, and writes 1,146 frames
+to the project's log where it writes 860: a quarter of its log, as the
+card expected.
+
+**At a rate.** `cargo xtask rate --steps 0.35x100 --span 10m`, the
+release program at `b48d446bc` (passed on, as it is), and the same with
+the runner made to keep everything it says (a line changed for the
+measuring, `Owed::keeps` always yes, and not kept), each in a lane of
+eight processors:
+
+| | load (start, end) | merged a second | factory's share, median / p99 | processor a card | written a card | journal a card | database writes a card | events numbered a card | project's database thread |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| passed on | 23.4, 25.6 | 0.348 | 0.97 / 5.16 s | 0.58 s | 3.56 MB | 0.27 MB | 235 | 254 | 0.040 cores, 0.115 s a card |
+| kept | 28.0, 10.5 | 0.352 | 0.58 / 1.48 s | 0.42 s | 3.97 MB | 0.29 MB | 274 | 251 | 0.026 cores, 0.074 s a card |
+| passed on, again | 29.8, 25.1 | 0.348 | 0.76 / 2.84 s | 0.52 s | 3.55 MB | 0.35 MB | 268 | 254 | 0.034 cores, 0.098 s a card |
+
+The project's journal at the end of the first two (`target/rate/step-0`, kept with
+`--keep`, read from a copy): passed on, 9,480 events kept of 37,644
+numbered, a quarter; the events' table 4.0 MB and its index of topics
+0.3 MB, beside the steps' table at 19.0 MB and the runs' at 1.4 MB. Kept,
+34,863 of 37,935, with 9,085 `step.started`, 8,985 `step.finished`,
+3,613 `run.started` and 3,313 `run.finished`; the events' table 8.6 MB and
+its index 1.0 MB (the third run passed on came to 9,492 of 37,641 and
+the same sizes as the first). So keeping them would be some 0.4 MB more
+written a card (a ninth) and twice the events' table; the databases'
+writes a card are 235 and 268 in the two runs of the same program, and
+say nothing of the 274 kept.
+
+What the time figures say is the machine's: the run that kept everything
+was the faster in every one, as the other work on the machine fell from a
+load of 28 to 10 under it. The project's database thread is 0.07 to 0.12
+s a card either way, as it was (0.10 to 0.15 s, above). What the
+project's journal holds is mostly the steps' own rows: of its 32.6 MB
+after the third run, the steps' table is 19.0 MB (three fifths), the
+events' 4.0 MB and their index 0.3, the instances' versions 3.1, the
+instances 1.9 and the runs 1.4. A card's next saving on that thread is
+there, and not in the events. Nothing was changed in
+the daemon by this card: what is new is the count of what a card keeps,
+and the test that a card keeps nothing of what the runner says of its own
+steps and runs.
 
 ## Fewer gits a card, and following a merge up, 2026-12-03
 
@@ -1968,6 +2149,92 @@ processor a card. It does not keep every guarantee, so it is not done:
 - *Windows.* A folder that any process has open (an editor, an indexer,
   the virus scanner) cannot be renamed there; removing it fails the same
   way, but leaves nothing that the next card would be handed.
+
+## A minute in which nothing merges, 2026-12-03
+
+Card 512, from *A day at 30,000 merges*: in the 2 a second run, about 650
+merges in, merges went from 680 to 712 in 80 s while cards waiting for a
+worker grew from 0 to 77; on 100 files at 3 a second, from 490 to 505 in
+40 s (the timelines kept in each run's JSON). It is the disk: the whole
+machine waiting on it, every program at once, the daemon's one database
+thread for the project and its gits with them. Nothing in the daemon held
+a lock or waited on the wrong thing.
+
+Five runs of `cargo xtask rate --steps 2x100 --span 9m --keep`, after cards
+508 and 509 (`6948bd226`, and the card 511 commit), each in a lane of eight
+processors of the shared work slice (16 processors and 18 GB between
+four lanes), load (of 32) at the start and the end beside each:
+
+| run | load | merged a second, held | factory's share, median / p99 | ten seconds with fewest merges |
+|---|---|---:|---:|---|
+| 100 files | 24 → 22 | 1.997, yes | 0.43 / 0.84 s | 19 (every ten seconds 19 to 21) |
+| 1,000 files, beside a test run of the workspace, two builds and the API suite | 21 → 34 | 1.869, no | 2.44 / 50.42 s | 6 merges in 60 s (771 → 784 merges), and 31 in 40 s at 277 |
+| 1,000 files, nothing else heavy | 14 → 7 | 1.999, yes | 0.46 / 0.92 s | 60 every 30 s throughout |
+| 1,000 files, the API suite begun a minute in | 7 → 41 | 1.967, yes | 1.15 / 10.98 s | 4 (at 799 merges), 7 |
+| the same again | 35 → 6 | 1.999, yes | 0.56 / 4.47 s | 11 |
+
+So the same program and the same step held at 2 a second with the machine
+quiet and stalled with it busy; what came between them was read a second
+at a time beside the last two runs, from the system's own counts: how long
+every program had been waiting on the disk at once (`full` of
+`/proc/pressure/io`, of the machine and of the slice), the slice's memory
+and how long it was held back for processor time, and each of the
+daemon's threads and gits that waited on the disk, with the system's
+function it waited in (`/proc/<pid>/task/<tid>/wchan`). In the fourth run,
+from 413 to 421 s after the first merge, every program on the machine
+waited on the disk 800 to 980 ms of each second, the slice's own figure
+the same, and 4 cards merged in those ten seconds: the project's database
+thread (`journal-db`) and a git sat in the system's waits for the disk,
+`git config --get` (reading one small file) took 1.6 s, and the merge that
+was under way 6.6 s, in the repository's turn. From 482 to 487 s the same,
+with `journal-db` and `journal-log` waiting. Where merges kept up, so did
+the disk: the slice was held back for processor time for 10 to 24 s of each
+ten (counted over its processors) from 140 s on and 20 merges came every
+ten seconds all the same; its memory went past its high mark in bursts that
+line up with no dip. In the second run, which had no such reading, git's
+`add -A` of a card's place took 3.8 s on average in the stall (27 ms alone),
+the least of gits (`rev-parse`, `config`) three to six times what they
+took before it, the daemon's processor fell to a tenth of one, and the
+rate tool's own sampler, which reads `/proc` and walks the data folder,
+missed 10 to 20 s at a time: everything in the slice was waiting, not the
+daemon on itself.
+
+What the daemon's threads waited in, over the fifth run (samples a
+second): the project's database thread in `jbd2_log_wait_commit` (16),
+`__block_write_begin_int` (18), `folio_wait_bit_common` (10),
+`do_get_write_access` (8) and `wait_transaction_locked` (6), which are
+ext4 waiting for its journal to commit and for pages being written; the
+thread that brings the log back in `jbd2_log_wait_commit` (80); the
+runtime's threads in the same and in `do_unlinkat`; the gits in the same.
+On ext4 as it is mounted here (`data=ordered`, and `discard`, which has
+each commit trim what was deleted: the rate deletes a card's checkout two
+times a second) a journal's commit first writes out what every program
+left to be written, so the database's
+writes, which wait for the disk at no commit (`synchronous = NORMAL` in
+WAL, the log brought back on a thread of its own: `journal::checkpoint`),
+still wait whenever they need the filesystem's journal while a build or a
+test run beside it has hundreds of megabytes waiting; and since every step
+of every card goes through the project's one database thread, a few
+seconds of that is a few seconds of nothing for the whole project. What
+the database thread waits in `jbd2_log_wait_commit` for is likely the log
+begun again after it was brought back, whose first frame the database
+holds to the disk under `NORMAL` (SQLite's `syncHeader`); not shown, and
+not changed: it is one wait each time the log begins again, and the
+writes beside it wait the same way.
+
+`cargo xtask rate` says it of each step now: how long the machine waited
+on its disk, every program at once, over the steady window, and the ten
+seconds it waited most (`rate::disk_waited`, a column of the timeline).
+A step that did not hold, with most of some ten seconds waiting there, was
+held by the disk; one with none, by the factory.
+
+Beside it, on a quiet machine: what a card's gits take grows with the
+merges made before it, `place.follows` from 8 to 94 ms over a thousand
+merges on 1,000 files (it reads the newest thousand merges, as card 509
+left it), `place.clear` from 48 to 105 ms and `place.make` from 110 to
+200 ms. Some of that is the rate's own: each card adds a file to the
+project's top folder, so a checkout after 900 merges is 1,921 files where
+it began at 1,001.
 
 ## Tried on the old codebase, and not adopted
 

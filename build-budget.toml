@@ -142,7 +142,26 @@ clean_dev_s = 300
 # Cards 708 and 709 (an environment's builders, members of environments,
 # `site serve`) came in under the same figure.
 # What is still owed is as above: the simulation's wall time, and card 627.
-test_run_s = 450
+#
+# Lowered on 2026-12-03, from 450 to 400, over the last line kept (364.6 s
+# on 2026-12-02; the API's suite 274.2 s). Card 627 had brought the
+# command line's suite down to 25.5 s by then, and card 555 took from the
+# simulation what its tests' own threads wasted (a follower that copied
+# everything it had read at every event, a count made from the first
+# place at every event), took the connected file's scenario off failing
+# on a busy machine, and gave the hosted machines' four processors eight
+# plays at a time where they had four: side by side, the API's suite
+# 2 to 4% shorter on eight processors and 11 to 20% on four, with no test
+# taken out and nothing played or judged otherwise (docs/build-times.md,
+# *The simulation's own thread and its turns*). A line measured that day
+# said 589.2 s (the API's suite 461.0 s, a bottom rebuild 15.5 s where
+# it takes 9.4 s) with four lanes of work on the machine and their
+# slice throttled, and is not kept: it said more of the machine than of
+# the tests. 400 is room over 365 s for a busy machine and for what is
+# added. What is owed for 200: a scenario's factory set up once and
+# copied for every play (half of a play's processor; the doc says what
+# it takes), and a line measured on a quiet machine.
+test_run_s = 400
 
 # Packages in Cargo.lock. Every one is compiled by everyone on every clean
 # build, so the count is watched: the gate says it on every run. It is a
@@ -371,8 +390,19 @@ remeasure_after_growth_percent = 10
 # one step more for each round, two pieces of work (666 to 668 by the
 # card's own count, the same in each of four runs); the other cards are
 # still under their figures.
+#
+# The events a card keeps added on 2026-12-03 (card 510): `events` is
+# every event said in the card's moment, those passed on and not kept
+# among them, as `cargo xtask rate` counts too, and was read as what a
+# card keeps. `stored` is what the journals keep of them, read from the
+# journals: 61, 63, 82 and 61 in each of six runs, five in a hundred over
+# that, rounded up. Nothing on a topic the runner says of its own steps
+# and runs is among them (`conductor::PASSED_ON`), which the test holds
+# apart from any figure: kept, they were 167 of a plain card's 228 and
+# its log 1,146 frames where it is 860.
 [card]
 plain_events = 231
+plain_stored = 65
 plain_instances = 9
 plain_runs = 27
 plain_done = 620
@@ -380,6 +410,7 @@ plain_writes = 215
 plain_commits = 215
 plain_frames = 891
 command_events = 240
+command_stored = 67
 command_instances = 11
 command_runs = 29
 command_done = 669
@@ -387,6 +418,7 @@ command_writes = 225
 command_commits = 225
 command_frames = 1036
 council_events = 332
+council_stored = 87
 council_instances = 11
 council_runs = 34
 council_done = 892
@@ -403,6 +435,7 @@ council_frames = 1394
 # 225, 206 and 896. Each figure here is five in a hundred over the
 # behaviour's, rounded up.
 behaved_events = 235
+behaved_stored = 65
 behaved_instances = 9
 behaved_runs = 27
 behaved_done = 648

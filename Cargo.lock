@@ -3734,6 +3734,7 @@ dependencies = [
  "behaviour",
  "brand",
  "conductor",
+ "hosting",
  "journal",
  "kernel",
  "serde",
@@ -4310,6 +4311,7 @@ checksum = "e421abadd41a4225275504ea4d6566923418b7f05506fbc9c0fe86ba7396114b"
 name = "typed"
 version = "0.3.0"
 dependencies = [
+ "behaviour",
  "brand",
  "kernel",
  "pages",

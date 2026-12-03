@@ -17,6 +17,10 @@ pub const LOADED: &str = "project.connect.loaded";
 pub const SYNCED: &str = "project.connect.synced";
 /// A window of a round's rows was taken away into the Trash, in the write that took them.
 pub const REMOVED: &str = "project.connect.removed";
+/// A file kept in sync as it changes changed, and has been quiet since.
+pub const CHANGED: &str = "project.connect.changed";
+/// A file kept in sync as it changes changed, and is waited on to be quiet: passed on, never kept.
+pub const CHANGING: &str = "project.connect.changing";
 
 pub fn events() -> Vec<EventSpec> {
     let all = vec![
@@ -89,6 +93,24 @@ pub fn events() -> Vec<EventSpec> {
         .field("removed", Int, "how many rows it took away")
         .field("rows", List, "each by its id, and its key where the table is not kept private")
         .maybe("doing", String, "which of the things done under its step's name took them"),
+        EventSpec::new(
+            CHANGED,
+            "The file of a pipeline kept in sync as it changes (`[sync] when = \"watch\"`) changed, and has been \
+             quiet since (`source.follow`): `std/synced` begins a round of it, or one more after the round under way.",
+        )
+        .field("project", String, "the project")
+        .field("pipeline", String, "the pipeline, by its row of the project's `fills`")
+        .field("path", String, "the file, from the top of the project's folder"),
+        EventSpec::new(
+            CHANGING,
+            "The file of a pipeline kept in sync as it changes changed, and a round waits for it to be quiet a \
+             while first, each change beginning the while again (`source.follow`). Passed on as it is said, and never \
+             kept.",
+        )
+        .field("project", String, "the project")
+        .field("pipeline", String, "the pipeline, by its row of the project's `fills`")
+        .field("path", String, "the file, from the top of the project's folder")
+        .field("until", Int, "when it will have been quiet long enough, where nothing changes meanwhile, in ms"),
     ];
     behaviour::events::heard(all, &[("project.connect", "records:read")])
 }

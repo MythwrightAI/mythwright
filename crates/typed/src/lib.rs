@@ -10,10 +10,11 @@
 //! how it is shown (`shown`), what somebody chose of its columns
 //! (`chosen`), what acts on its rows by itself (`automations`), what a
 //! column that is pressed does (`button`), what fills its rows from
-//! elsewhere (`contract`), a file's columns guessed (`guessed`) and the
+//! elsewhere (`contract`) and when a file of them is read again (`when`),
+//! a file's columns guessed (`guessed`) and the
 //! columns a filter is asked of (`held`), what a behaviour's step did to a
 //! row and who the row is credited to (`through`), the icon a field declares (`icons`), the
-//! colours of a choice's options (`hues`), how a
+//! colours of a choice's options (`hues`), what a number may be (`within`), how a
 //! record kept as a file is known (`documents`, `mockups`), and the
 //! records this program itself reads, field by field (`models`); and
 //! the plain words and figures of a board's cards (`boarded`).
@@ -50,7 +51,9 @@ pub mod stood;
 pub mod takes;
 pub mod through;
 pub mod views;
+pub mod when;
 pub mod whose;
+pub mod within;
 
 pub use collection::{Collection, FieldsKept, LAYOUTS, STAMPS, Store};
 pub use declared::Spec;

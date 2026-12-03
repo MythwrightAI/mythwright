@@ -142,3 +142,10 @@ textarea.contract-text { width: 100%; font-family: var(--mono, monospace); font-
 }
 /* What opens a round is words, never the accent. */
 .pipeline-about button.link, .pipeline-rounds button.link { color: var(--text); text-decoration: underline; text-decoration-color: var(--line-strong); }
+/* When a file kept in sync syncs, in its drawer, and the choosing of it (`views/syncwhen.tsx`). */
+.pipeline-when { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; min-width: 0; font-size: calc(13px * var(--size)); }
+.pipeline-when > * { min-width: 0; overflow-wrap: anywhere; }
+.sync-when { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.sync-when label { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sync-when select, .sync-when input { max-width: 100%; }
+.sync-when-at { display: flex; flex-wrap: wrap; gap: 8px 12px; }

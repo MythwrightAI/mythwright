@@ -87,7 +87,7 @@ pub(crate) fn waits(event: &Event, card: &str) -> bool {
 /// card, so no instance ends when one is finished: the last thing done for
 /// it is its place being tidied, by the stage that worked it.
 pub(crate) fn tidied(play: &Play) -> usize {
-    play.times(|place| {
+    play.tally(|place| {
         place.topic == "run.finished" && place.within("std/working") && place.flow == "on.tidied"
     })
 }

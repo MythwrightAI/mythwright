@@ -401,12 +401,11 @@ pub fn check(contract: &Contract) -> Vec<String> {
     let when = sync.when.split_whitespace().next().unwrap_or_default();
     let file = source.kind == "file";
     match when {
-        "once" | "asked" if file => {}
-        "each" | "every" | "at" | "watch" | "called" if file => wrong.push(format!(
-            "not yet: a file is read once (`when = \"once\"`) or again each time somebody asks (`when = \"asked\"`, \
-             Sync now); `{}` comes later",
-            sync.when
-        )),
+        _ if file => {
+            if let Err(why) = crate::when::of_file(&sync.when) {
+                wrong.push(why);
+            }
+        }
         "each" => {}
         "once" | "asked" | "every" | "at" | "watch" | "called" => wrong.push(format!(
             "not yet: a pipeline is filled as each event comes (`when = \"each\"`); `{}` comes later",
@@ -418,7 +417,7 @@ pub fn check(contract: &Contract) -> Vec<String> {
         )),
     }
     // Synced again, a row of the file is found among the table's by its key; with none, a row is only ever added.
-    if file && when == "asked" && sync.key.is_empty() {
+    if file && when != "once" && crate::when::of_file(&sync.when).is_ok() && sync.key.is_empty() {
         wrong.push(
             "a file kept in sync knows each row by a key, and this contract says none: say `[sync] key` (a field no \
              two rows share), or read the file once (`when = \"once\"`), which only adds rows"

@@ -26,7 +26,8 @@ it) and the pipeline makes it a row. Its contract is one TOML text:
   topic = \"build.ran\"            # who may say it is the key's scope
 
   [sync]
-  when = \"each\"                  # as each event comes
+  when = \"each\"                  # as each event comes; a file: once, asked (Sync
+                                 # now), every 1h, at 02:00 Europe/Zagreb, or watch
   key = \"release\"                # a field a row is known by: said again, the row
                                  # is changed; none, and a row is added each time
   approve = \"shape\"              # a file kept in sync: asked only where its shape
@@ -57,8 +58,8 @@ not fit its field, or that the table refuses (a choice it does not offer, a
 record that is not there), is left out and said with why; the rest of the row
 is written, and a round fails only where the row cannot be. A source of another
 kind than an event or a file, and a time other than each (for an event) or
-once and asked (for a file), are refused for now (\"not yet\"), so a contract
-written today is read the same later.
+once, asked, every, at and watch (for a file), are refused for now (\"not
+yet\"), so a contract written today is read the same later.
 
 A file's pipeline is made by smart connect ({cli} help connect): `when =
 \"once\"` made its table once, and nothing runs it again; `when = \"asked\"`
@@ -74,6 +75,19 @@ fifth of the table or the file has none. A round that waits says so in your
 inbox, and is approved or declined with `{cli} connect accept|refuse <id>`.
 `keep` keeps one connected once in sync from then on, each row known by
 `field`, which no two of its rows may share; `pause` stops `sync` until `on`.
+
+A file kept in sync is also synced by itself where its `when` says so, each
+round as Sync now begins one, as whoever last set the pipeline (and asks
+them where it waits): `every 1h` (so long after the round its timer last
+began, a minute at the least), `at 02:00 Europe/Zagreb` (once a day at that
+time in that zone, the days before it where not every day: `mon,thu 09:30
+UTC`), or `watch` (as the file changes, once it has been quiet two seconds,
+so a file written in bursts is read once). A round due while one is under
+way is not begun; a file that changes while one is under way has one more
+after it, however often it changed. A time that came while the factory was
+stopped is one round as it starts again, and a file that changed meanwhile
+too; the round says so. `pause` stops them until `on`; `show` says when the
+next one begins.
 
 `set` adds a pipeline, or makes its next version where one of its name is
 there; it is refused, a sentence for each thing wrong, where the contract is
@@ -108,7 +122,7 @@ run, and a table a pipeline fills says first in its Automations: Fed by."
 pub fn connect() -> String {
     let cli = brand::CLI;
     format!(
-        "{cli} connect <project> <file> [--sync] [--names-only] [--agent <name>]
+        "{cli} connect <project> <file> [--sync [--when <when>]] [--names-only] [--agent <name>]
 {cli} connect list <project>
 {cli} connect show <id>
 {cli} connect accept <id> [<contract file | ->]
@@ -116,7 +130,8 @@ pub fn connect() -> String {
 
 Makes a file of a project a table, once (or with --sync, kept in sync with
 it: read again by its key each time somebody asks, `{cli} pipeline sync`,
-its rows the file's): CSV or TSV, JSON (a list of objects,
+its rows the file's; and by itself where --when says so: `every 1h`, `at
+02:00 Europe/Zagreb` or `watch`, as it changes): CSV or TSV, JSON (a list of objects,
 or an object holding one) or JSON Lines, of 50,000 rows and 16 MB at most,
 from the top of the project's folder. Its letters (UTF-8, UTF-16, Latin-1),
 what parts a line and whether its first line names the columns are guessed.

@@ -31,6 +31,8 @@ pub(super) struct Passed {
     /// what it said as the play listened again, kept back until what it
     /// said before that has been read back and taken in.
     pub(super) catching: Option<Vec<Event>>,
+    /// How far each tally has counted, and to how many (`Play::tally`).
+    pub(super) tallies: HashMap<usize, (usize, usize)>,
 }
 
 impl Passed {

@@ -31,7 +31,8 @@ import type { Fields } from '../api.ts';
 import { paramsOf } from '../behaving.ts';
 import { metaOf } from '../blueprintread.ts';
 import { namesOf } from '../envsheld.ts';
-import { diffRound, keepInSync, keptInSync, keyGuessed, stepsOf, switchFill, syncedWords, syncNow, syncs } from '../fills.ts';
+import { worn } from '../clock.ts';
+import { diffRound, keepInSync, keptInSync, keyGuessed, stepsOf, switchFill, syncedWords, syncNow, syncs, whenOf, whenWords } from '../fills.ts';
 import type { Fill } from '../fills.ts';
 import { askedOf, asksFirst, asksTriggers, refusedOf, shortName } from '../pipelines.ts';
 import type { Mark } from '../pipelines.ts';
@@ -41,13 +42,14 @@ import { asked as environmentsAsked } from '../projectenvs.ts';
 import { attempt, drawer, learnUsed, openTab, toast, used } from '../store.ts';
 import type { Drawer } from '../store.ts';
 import { Badge, useEvents } from '../ui.tsx';
-import { ago, classes } from '../util.ts';
+import { ago, classes, when as whenAt } from '../util.ts';
 import { Applying } from './applying.tsx';
 import { pressedIn } from './backline.tsx';
 import { showConnect } from './connect.tsx';
 import { editContract, Rounds, showDiff } from './fills.tsx';
 import { tableTab } from './relation.tsx';
 import { signs } from './signs.tsx';
+import { whenForm } from './syncwhen.tsx';
 
 /** What the Pipelines page last read of a project's pipelines: what the drawer draws one of. */
 export const pipelinesNow = signal<{ project: string; fills: Fill[]; running: Running[]; tallies: Record<string, Tally>; called: (table: string) => string; applies: boolean; connects?: Connecting[] } | null>(null);
@@ -155,6 +157,16 @@ function FillAbout({ project, fill, called, within, waiting }: { project: string
         <button type="button" class="link pipeline-waits" onClick={() => showConnect(waiting.instance)}>
           A round waits for you ›
         </button>
+      )}
+      {synced && (
+        <p class="pipeline-when" data-when={whenOf(fill.contract?.sync.when ?? '').kind}>
+          <span class="faint">Syncs</span>
+          <span class="pipeline-when-words">{whenWords(fill.contract?.sync.when ?? '', worn.value.zone)}</span>
+          {fill.on && fill.next ? <span class="faint pipeline-next">next {whenAt(fill.next)}</span> : null}
+          <button type="button" class="link pipeline-when-change" onClick={() => whenForm(project, fill)}>
+            Change…
+          </button>
+        </p>
       )}
       {synced && <p class="faint pipeline-synced">{syncedWords(fill)}</p>}
       <ol class="pipeline-steps">

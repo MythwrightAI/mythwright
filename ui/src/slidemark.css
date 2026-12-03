@@ -7,8 +7,8 @@
    motion is asked for, every change of style is a transition a hundredth of a millisecond long (`style.css`), which
    would be a frame of it on its way. */
 .slide-mark { position: absolute; left: 0; top: 0; pointer-events: none; display: none; background: var(--accent); transform-origin: 0 0; transition-property: none; }
-.slide-mark-x { width: 100px; height: 2px; margin-top: -2px; background: var(--text); }
+.slide-mark-x { width: 100px; height: 2px; margin-top: -2px; }
 /* Beside the place, in the room between it and the rail's edge, as tall as the place less its corners. */
-.rail .slide-mark-y { background: var(--text); width: 2px; height: calc(34px * var(--tall) - 14px); margin: 7px 0 0 -4px; border-radius: calc(2px * var(--round)); }
+.rail .slide-mark-y { width: 2px; height: calc(34px * var(--tall) - 14px); margin: 7px 0 0 -4px; border-radius: calc(2px * var(--round)); }
 /* A row that draws the mark has no line of each tab's own: it is only ever in one place. */
 :is(.view-tabs-list, .iconpick-shelves):has(> .slide-mark) > [aria-selected="true"] { box-shadow: none; }

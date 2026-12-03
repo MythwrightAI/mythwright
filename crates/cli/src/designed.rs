@@ -115,14 +115,15 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
                     brand::CLI
                 ));
             };
-            let record = client.get(&format!("/api/records/{}", crate::client::encode(&card))).await?;
-            let project = record["project"].as_str().unwrap_or_default().to_string();
             let mut params = json!({ "ask": card, "turn": turn });
-            // How many times a refused answer is sent back to the designer, each a turn that is paid for: 2 unless said.
+            // How many times a refused answer is sent back to the designer, each a turn that is paid for: 2 unless
+            // said. Read before anything is sent: a flag not yet read when the first request goes is refused.
             if let Some(retries) = args.value("retries") {
                 let retries: u32 = retries.parse().map_err(|_| format!("`--retries` is a number of turns, not `{retries}`"))?;
                 params["retries"] = json!(retries);
             }
+            let record = client.get(&format!("/api/records/{}", crate::client::encode(&card))).await?;
+            let project = record["project"].as_str().unwrap_or_default().to_string();
             let finished = designer(client, &project, params).await?;
             said(client, &finished, &project, Some(card)).await
         }

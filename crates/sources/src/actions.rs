@@ -141,7 +141,7 @@ pub fn register(registry: &mut Registry, studio: &Studio) {
     .deciding()
     .idempotent()
     .required("read", T::Object, "the file, as `source.read` read it")
-    .arg("when", T::String, "`once` (the default), or `asked` to keep it in sync, each row known by a key guessed")
+    .arg("when", T::String, "`once` (the default), or when it is read again to keep it in sync (`asked`, `every 1h`, `at 02:00 Europe/Zagreb`, `watch`), each row known by a key guessed")
     .arg("project", T::String, "which project (default: this instance's)")
     .capability("records:read")
     .output("contract", "the floor contract")
@@ -154,8 +154,10 @@ pub fn register(registry: &mut Registry, studio: &Studio) {
             let read: Read = given(&args, "read", "file read")?;
             let (tables, pipelines) = taken(&studio, &project, Some(cx.instance()), cx.principal()).await?;
             let mut floor = guessed::floor(&read, &tables, &pipelines);
-            if text(&args, "when") == "asked" {
+            let when = text(&args, "when");
+            if !["", "once"].contains(&when.as_str()) {
                 floor = typed::reshaped::kept_in_sync(floor, &read);
+                floor.sync.when = when;
             }
             let mut asked = floor.clone();
             asked.source = contract::Source { kind: "file".into(), format: floor.source.format.clone(), ..Default::default() };
@@ -174,7 +176,7 @@ pub fn register(registry: &mut Registry, studio: &Studio) {
     .required("floor", T::Object, "the floor contract, as `connect.floor` made it")
     .arg("reply", T::String, "an agent's answer, whose block of TOML is the contract")
     .arg("text", T::String, "a person's contract, as TOML")
-    .arg("when", T::String, "what an agent's contract is held to: `once` (the default), or `asked`, kept in sync")
+    .arg("when", T::String, "what an agent's contract is held to: `once` (the default), or when it is read again, kept in sync (`asked`, `every 1h`, `at …`, `watch`)")
     .arg("was", T::Object, "the contract in force, where this is its next version: the file's shape changed")
     .arg("project", T::String, "which project (default: this instance's)")
     .capability("records:read")

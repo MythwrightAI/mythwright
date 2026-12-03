@@ -20,6 +20,7 @@
 
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { tableCalled } from '../called.ts';
+import { worn } from '../clock.ts';
 import { coalesce } from '../events.ts';
 import { keptInSync, midnight, once, switchFill, syncNow } from '../fills.ts';
 import type { Fill } from '../fills.ts';
@@ -119,7 +120,8 @@ export function PipelinesView({ project, at }: { project: string; at?: string })
     return found ? tableCalled(found) : table;
   };
   const running = useMemo(() => runningOf(names, starts, paused), [asking, starts, paused]);
-  const listed = useMemo(() => pipelineRows(fills ?? [], running, tallies, called, connects), [fills, running, tallies, tables, connects]);
+  const zone = worn.value.zone;
+  const listed = useMemo(() => pipelineRows(fills ?? [], running, tallies, called, connects, zone), [fills, running, tallies, tables, connects, zone]);
   const applies = holds('blueprints:run');
   // What the drawer draws a pipeline of: what was read last.
   useEffect(() => void (pipelinesNow.value = { project, fills: fills ?? [], running, tallies, called, applies, connects }), [project, fills, running, tallies, tables, applies, connects]);
