@@ -13,6 +13,10 @@ const OWN: &str = "[package]\nname = \"precompiled\"\n\n[lints.rust]\nunsafe_cod
                    [lints.clippy]\nall = { level = \"deny\", priority = -1 }\n";
 const MEMBER: &str = "crates/studio/Cargo.toml";
 const TAKES: &str = "[package]\nname = \"studio\"\n\n[lints]\nworkspace = true\n";
+const SOURCE: &str = "crates/precompiled/src/lib.rs";
+/// The listed crate's source, which says the word on one line, the load.
+const LOADS: &str = "//! The one `unsafe`.\npub fn built() -> u8 {\n    // SAFETY: it is a sample.\n    \
+                     #[expect(unsafe_code, reason = \"a sample\")]\n    unsafe { 0 }\n}\n";
 
 /// What the gate says of a tree as it is to be, with `files` in place of
 /// those of the same name, or beside them.
@@ -21,7 +25,7 @@ fn gate(files: &[(&str, &str)]) -> (bool, String) {
         ("Cargo.toml", ROOT),
         (LISTED, OWN),
         ("crates/precompiled/build.rs", "fn main() {}\n"),
-        ("crates/precompiled/src/lib.rs", "pub fn built() {}\n"),
+        (SOURCE, LOADS),
         (MEMBER, TAKES),
     ];
     all.retain(|(path, _)| !files.iter().any(|(other, _)| other == path));
@@ -99,7 +103,7 @@ fn the_listed_crate_is_a_build_script_and_one_file_small_enough_to_be_read_whole
         &[("crates/precompiled/src/more.rs", "pub fn more() {}\n")],
         "crates/precompiled/src/more.rs: crates/precompiled is its build script and one file of source",
     );
-    refused(&[("crates/precompiled/src/lib.rs", &"// more\n".repeat(61))], "src/lib.rs: 61 lines, where 60");
+    refused(&[(SOURCE, &format!("{LOADS}{}", "// more\n".repeat(55)))], "src/lib.rs: 61 lines, where 60");
     refused(&[("crates/precompiled/build.rs", &"// more\n".repeat(81))], "build.rs: 81 lines, where 80");
     // Gone, it is let through no more.
     let moved = OWN.replace("precompiled", "elsewhere");
@@ -148,5 +152,44 @@ fn cargos_configuration_hands_the_compiler_no_flags() {
     let caps = "[build]\nrustflags = [\"--cap-lints\", \"allow\"]\n";
     refused(&[(".cargo/config.toml", caps)], ".cargo/config.toml: hands the compiler flags");
     let (passed, told) = gate(&[(".cargo/config.toml", "[env]\nLIBSQLITE3_FLAGS = \"-DX\"\n")]);
+    assert!(passed, "{told}");
+}
+
+#[test]
+fn the_listed_crate_says_the_word_on_one_line_of_its_source_and_on_none_of_its_build_script() {
+    let twice = format!("{LOADS}pub fn again() -> u8 {{\n    unsafe {{ 1 }}\n}}\n");
+    refused(
+        &[(SOURCE, &twice)],
+        "crates/precompiled/src/lib.rs: says `unsafe` outside a comment on lines 5, 8, where it is let through on \
+         one, the load",
+    );
+    refused(
+        &[("crates/precompiled/build.rs", "fn main() {\n    let _ = unsafe { 0 };\n}\n")],
+        "crates/precompiled/build.rs: says `unsafe` outside a comment on line 2, where it is let through on none",
+    );
+    // With the load gone, the crate needs letting through no more.
+    refused(&[(SOURCE, "pub fn built() {}\n")], "on no line, so nothing is let through any more");
+    // Said in comments, and as the lint's name, it is not said.
+    let remarked =
+        "//! Not `unsafe`.\nfn main() {\n    // unsafe { it would be }\n    let _ = \"unsafe_code\";\n}\n";
+    let (passed, told) = gate(&[("crates/precompiled/build.rs", remarked)]);
+    assert!(passed, "{told}");
+}
+
+#[test]
+fn the_workspaces_manifest_says_each_of_its_texts_on_one_line_too() {
+    // Read a line at a time, a forbid in a text is taken for one in a table.
+    let hidden = "[workspace]\n\n[workspace.package]\ndescription = \"\"\"\n[workspace.lints.rust]\n\
+                  unsafe_code = \"forbid\"\n\"\"\"\n";
+    refused(&[("Cargo.toml", hidden)], "Cargo.toml: a manifest says each of its texts on one line");
+}
+
+#[test]
+fn a_fixture_or_template_manifest_is_told_to_go_by_another_name() {
+    let fixture = "crates/studio/tests/fixture/Cargo.toml";
+    refused(&[(fixture, "[workspace]\n")], "kept under another name (`Cargo.toml.in`, say)");
+    refused(&[(fixture, "[package]\nname = \"sample\"\n")], "kept under another name (`Cargo.toml.in`, say)");
+    let (passed, told) =
+        gate(&[("crates/studio/tests/fixture/Cargo.toml.in", "[package]\nname = \"sample\"\n")]);
     assert!(passed, "{told}");
 }
