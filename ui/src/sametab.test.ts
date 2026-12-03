@@ -55,3 +55,29 @@ test('which table it was shown in the place of waits for the project’s tables 
   const plain = tabAt('/instance/in_4?other=1', known);
   assert.deepEqual(plain && 'tab' in plain ? plain.tab : null, { kind: 'instance', id: 'in_4' });
 });
+
+test('Activity and Measurements say the project they are narrowed to, in a tab of their own and in a table’s place, and are opened so again', () => {
+  const things: [Tab, string, string][] = [
+    [{ kind: 'activity' }, 'shop', '/activity?project=shop'],
+    [{ kind: 'metrics' }, 'shop', '/measurements?project=shop'],
+    [placed({ kind: 'activity' }, table), 'shop', '/activity?from=/shop/build-times&project=shop'],
+    [placed({ kind: 'metrics' }, table), 'a b', '/measurements?from=/shop/build-times&project=a%20b'],
+  ];
+  for (const [tab, project, address] of things) {
+    assert.equal(addressOf(tab, known, { project }), address);
+    const asked = tabAt(address, known);
+    assert.ok(asked && 'tab' in asked, address);
+    assert.equal(tabKey(asked.tab), tabKey(tab), address);
+    assert.equal(asked.shown.project, project, address);
+  }
+  // Nothing else is narrowed so: what it says is not said, and not read.
+  assert.equal(addressOf(blueprint, known, { project: 'shop' }), '/instance/in_4?from=/shop/build-times');
+  assert.equal(addressOf({ kind: 'settings' }, known, { project: 'shop' }), '/settings');
+  const other = tabAt('/settings?project=shop', known);
+  assert.deepEqual(other && 'tab' in other ? other.shown : null, {});
+  // Narrowed to nothing, or to what cannot be read, is not narrowed.
+  for (const address of ['/activity', '/activity?project=', '/activity?project=%E0%A4%A']) {
+    const plain = tabAt(address, known);
+    assert.deepEqual(plain && 'tab' in plain ? plain.shown : null, {}, address);
+  }
+});

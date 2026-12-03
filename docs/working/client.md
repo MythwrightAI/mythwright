@@ -349,7 +349,13 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   going back to that is `history.back()`, so the browser's Back and the path agree, and to anything
   else is opening it in place. Ctrl, Cmd or the middle button opens the thing as itself in a tab
   of its own: the window's (`placeFrom`, and an `auxclick` on `[data-placed]`) or the browser's
-  (`data-names`). A table's Analytics has an address now: `/<project>/analytics/<table>`
+  (`data-names`). Activity and Measurements opened so are of the table's project in a browser's tab
+  too: the line says the project (`data-narrowed`) and the address carries it
+  (`/measurements?project=shop`, *Activity, Measurements and Agents narrowed* in `client-panels.md`).
+  The side panel keeps the table's line marked while anything shows in its place (`panelcurrent.ts`).
+  Alt and the left arrow are heard from the moment the path is drawn (`useLayoutEffect` in
+  `WithinKeys`): an effect after the paint missed keys pressed as the path came, which crowding
+  `sametab.mjs` found in the window now and then. A table's Analytics has an address now: `/<project>/analytics/<table>`
   (`analytics` is one of the words under a project, so a table called so is `tables/analytics`).
   `ui/scripts/sametab.mjs` checks both ways and a phone.
 - **Split is a command, not a button** (card 706): `tab.split` (Alt, Shift and S, in the desktop

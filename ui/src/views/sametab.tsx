@@ -31,12 +31,12 @@
 // browser a tab of the browser's (`data-names`, `address.ts`).
 
 import { Fragment } from 'preact';
-import { useEffect } from 'preact/hooks';
+import { useLayoutEffect } from 'preact/hooks';
 import { openApart } from '../address.ts';
 import { nameOf } from '../behaving.ts';
 import { inPlace, named, names, opensApart } from '../inplace.ts';
 import { runsKnown } from '../runread.ts';
-import { active, collections, drawer, letGoOf, openTab, tabs } from '../store.ts';
+import { active, collections, drawer, letGoOf, narrowTo, openTab, tabs } from '../store.ts';
 import { bare, fromOf, placed, tabKey, trailOf } from '../tab.ts';
 import type { Tab } from '../tab.ts';
 import { goesBack } from '../toolsback.ts';
@@ -80,8 +80,12 @@ function apart(tab: Tab): void {
   else openTab(bare(tab));
 }
 
-/** What a line that opens a thing in a table's place says it opens, for a press that opens it apart (`data-names`). */
-export const placing = (tab: Tab) => ({ 'data-names': names(bare(tab)), 'data-placed': '' });
+/**
+ * What a line that opens a thing in a table's place says it opens, for a press that opens it apart (`data-names`); and
+ * for Activity and Measurements, the project the line narrows them to (`data-narrowed`), which the tab of its own is
+ * narrowed to too, its address saying so (`?project=`, `address.ts`).
+ */
+export const placing = (tab: Tab, narrowed?: string) => ({ 'data-names': names(bare(tab)), 'data-placed': '', 'data-narrowed': narrowed });
 
 /**
  * Goes back from what shows to `to`, one of what it was shown in the place of. In the window `to` takes its place again,
@@ -182,7 +186,8 @@ const typing = (target: EventTarget | null): boolean => target instanceof HTMLEl
  */
 function WithinKeys({ tab }: { tab: Tab }) {
   const key = tabKey(tab);
-  useEffect(() => {
+  // Heard as soon as the path is drawn: an effect run after the paint missed the keys pressed as the path came.
+  useLayoutEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || !goesBack(event, typing(event.target)) || active.peek() !== key || drawer.peek() !== null) return;
       if (document.activeElement?.closest('.context, .table-tools, .drawer')) return;
@@ -204,9 +209,12 @@ if (typeof window !== 'undefined' && !inPlace)
     'auxclick',
     (event) => {
       if (event.button !== 1) return;
-      const tab = named((event.target as Element | null)?.closest?.('[data-placed]')?.getAttribute('data-names'));
+      const line = (event.target as Element | null)?.closest?.('[data-placed]');
+      const tab = named(line?.getAttribute('data-names'));
       if (!tab) return;
       event.preventDefault();
+      const narrowed = line?.getAttribute('data-narrowed');
+      if (narrowed) narrowTo(narrowed);
       openTab(tab);
     },
     true,

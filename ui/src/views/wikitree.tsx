@@ -48,7 +48,8 @@ import { phone } from '../phone.ts';
 import { holds, ofTopics, shows } from '../panelsought.ts';
 import type { Found } from '../panelsought.ts';
 import { api } from '../api.ts';
-import { active, attempt, openTab, projects, tabKey, toast, turn, turned, turnedTo } from '../store.ts';
+import { isCurrent } from '../panelcurrent.ts';
+import { attempt, openTab, projects, tabKey, toast, turn, turned, turnedTo } from '../store.ts';
 import type { Tab } from '../store.ts';
 import { lineOf, statusSaid, titled, whereSaid } from '../topicpage.ts';
 import type { TopicLine } from '../topicpage.ts';
@@ -350,7 +351,7 @@ function PageLine({ page, found, may, apart, inProject, called, ofProject }: { p
   const any = page.pages.length > 0;
   const open = any && (hold || turned.value.has(fold));
   const tab = tabOfPage(line);
-  const current = active.value === tabKey(tab) && line.kind !== 'folder';
+  const current = isCurrent(tabKey(tab)) && line.kind !== 'folder';
   // A library's page is where its file is, and is no place a line is carried to or from (`shelf.ts`).
   const shelved = isShelved(line);
   // A wiki under Closed is not said to be closed again: the branch it is under says it. The project a wiki is of is
