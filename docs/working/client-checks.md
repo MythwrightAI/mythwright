@@ -922,7 +922,8 @@ part of itself; that one is not run alone.
   chosen lit grey with the keyboard on it; arrows, Page Down, Home and End moving the keyboard a day, a week, a
   month and to the week's ends, Enter choosing and the daemon keeping it, the keyboard back on the day; Escape
   changing nothing; a day typed and Enter; Clear; a table's date cell opening the same calendar, a day pressed
-  kept; a filter's exact date chosen from it, the rows held to that day; on a phone the calendar whole on the screen and a day tapped kept (`daypick-*-<scheme>.png`).
+  kept; a filter's exact date chosen from it, the rows held to that day; an automation's Set a property of a date
+  chosen from it, its sentence saying the day and saved; on a phone the calendar whole on the screen and a day tapped kept (`daypick-*-<scheme>.png`).
 - `docdetails.mjs`: a library document's drawer at Details as one list (card 842): the page's lines and its file's
   each label at one left and one size, every value at one point, Made and Path as far apart as other lines, every
   label cut where long with its whole name its tip, the page it is under and Its history in the text's colour,
