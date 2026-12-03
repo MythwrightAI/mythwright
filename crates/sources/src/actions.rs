@@ -342,11 +342,7 @@ pub fn declared(contract: &Contract, private: Option<&str>) -> Value {
         "anew": true,
         // Its columns in the order the contract says them: the fields alone are kept in the order of their letters.
         "views": { "all": { "kind": "table", "columns": contract.fields.iter().map(|field| &field.to).collect::<Vec<_>>() } },
-        "history": {
-            "record.created": "{actor} added it",
-            "record.updated": "{actor} {changes}",
-            "record.removed": "{actor} removed it",
-        },
+        "history": typed::through::history(),
     });
     if let Some(scope) = private {
         declared["reads"] = json!(scope);

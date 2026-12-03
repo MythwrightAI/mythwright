@@ -3588,6 +3588,7 @@ dependencies = [
  "runs",
  "serde_json",
  "studio",
+ "typed",
 ]
 
 [[package]]

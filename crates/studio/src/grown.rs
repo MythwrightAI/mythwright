@@ -72,7 +72,8 @@ impl Collections {
     /// fields as `collection.ensure` takes them, and its history) that it
     /// has none of that name, and each rule of that history it has none
     /// of for that event: the names of those it was given, none where it
-    /// lacked nothing or there is no such table. `by` is what declares the
+    /// lacked nothing or there is no such table. `declared` may be nothing,
+    /// for a table given only the rules of its history it lacks. `by` is what declares the
     /// table, as it is said. Each field is read and checked as declaring
     /// it would check it; one the table cannot take refuses the whole.
     ///
@@ -91,7 +92,11 @@ impl Collections {
         by: &str,
     ) -> Result<Grown> {
         let Some(table) = self.find(project, name).await? else { return Ok(Grown::default()) };
-        let mut fields = Spec::read(declared, &Value::Null, None)?.fields;
+        // Nothing declared of its fields asks only for the rules of its history.
+        let mut fields = match declared.is_null() {
+            true => Vec::new(),
+            false => Spec::read(declared, &Value::Null, None)?.fields,
+        };
         let worded = rules(worded)?;
         if let Some(model) = crate::models::of(name, table.model.as_deref())? {
             fields = model.hold(name, fields)?;

@@ -283,6 +283,16 @@ record, or anything that deletes.
   a window is sorted and held to them in the database: rows written before
   say what they said (nothing is rewritten), and their history lines keep
   the bot with no credit after it. API suite `credited.rs`.
+- A table a pipeline fills (`std/fill`, smart connect) keeps of each row's
+  history what the pipeline wrote and what people do on a row besides:
+  something said on it, a file attached or taken away
+  (`typed::through::HISTORY`). One a pipeline made before kept only the
+  first three, and refused what was said on a row: as the daemon starts it
+  is given the rules it lacks (`setup::grown::piped`, through
+  `Collections::grow`, as a shipped table is: only a table that keeps a
+  history, has no rule for `record.commented`, and whose declaring
+  instance runs `std/fill` or `std/connect`), said once in the project's
+  channel; no row and no rule it has is changed.
   `updated` stays when the row was last written whatever was, which an ask
   to change it is held to (`approvals::stands`): a comment must not make
   an ask stale, so the two are apart.

@@ -13,6 +13,10 @@
 //! agent that decided a step's change is credited with it, as its history
 //! says (`kernel::worded::as_called`), and no row is credited to a person
 //! the factory acted for.
+//!
+//! A table a pipeline fills keeps of each row's history what the pipeline
+//! did and what people do on a row besides ([`HISTORY`]): its rows are
+//! read and talked about, never written, by hand.
 
 use kernel::{Principal, Source};
 use serde_json::{Value, json};
@@ -125,3 +129,28 @@ pub fn said_of(
     }
     (source.taking(table.reads.as_deref()), data)
 }
+
+/// What a table a pipeline fills (`std/fill`, smart connect) keeps of each
+/// row's history, in these words: what the pipeline wrote, and what
+/// people do on a row besides: something said on it, a file attached to
+/// it or taken away. A table such a pipeline made before kept only the
+/// first three, and is given the rest as the daemon starts
+/// (`setup::grown`).
+pub const HISTORY: [(&str, &str); 7] = [
+    ("record.created", "{actor} added it"),
+    ("record.updated", "{actor} {changes}"),
+    ("record.removed", "{actor} removed it"),
+    ("record.commented", "{actor} said: {body}"),
+    ("record.attached", "{actor} attached {name}"),
+    ("record.attached.restored", "{actor} gave {name} back from the Trash"),
+    ("record.detached", "{actor} took away {name}[, moving it to {into}]"),
+];
+
+/// [`HISTORY`], as `collection.ensure` takes a table's `history`.
+pub fn history() -> Value {
+    Value::Object(HISTORY.iter().map(|(topic, said)| (topic.to_string(), json!(said))).collect())
+}
+
+/// The behaviours whose tables are a pipeline's: what fills one from what
+/// is said (`std/fill`) and smart connect (`std/connect`).
+pub const PIPED: [&str; 2] = ["std/fill", "std/connect"];

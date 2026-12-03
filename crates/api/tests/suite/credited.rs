@@ -117,3 +117,52 @@ async fn a_blueprint_that_keeps_a_table_is_credited_by_its_name_and_a_row_of_a_t
         rig.send("/api/collections/shop/notes/records", json!({ "fields": { "title": "mine" } })).await;
     assert_eq!(written["created_by"], me.as_str(), "{written}");
 }
+
+/// Says something on `id`, and the answer.
+async fn comment(rig: &Rig, id: &str, words: &str) -> (reqwest::StatusCode, Value) {
+    let at = format!("/api/records/{id}/comments");
+    rig.call(reqwest::Method::POST, &at, Some(&rig.token), Some(json!({ "body": words }))).await
+}
+
+#[tokio::test]
+async fn a_row_of_a_pipelines_table_is_talked_about_at_once_and_one_made_before_after_the_next_start() {
+    let mut rig = shop().await;
+    set(&rig, BUILDS).await;
+    let token = key(&rig, "build.ran").await;
+    let first = said(&rig, &token, "build.ran", "build.sh", json!({ "name": "cli", "secs": 201 })).await;
+    let id = first["outputs"]["diff"]["added"][0]["id"].as_str().unwrap().to_string();
+    let (status, answer) = comment(&rig, &id, "Slower than yesterday.").await;
+    assert_eq!(status, reqwest::StatusCode::OK, "a table made now keeps what is said on it: {answer}");
+    let lines = history(&rig, &id, "Slower than yesterday.").await;
+    assert!(lines.iter().any(|line| line["said"] == "Ada said: Slower than yesterday."), "{lines:?}");
+
+    // A table a pipeline made before kept only what the pipeline wrote, and refused what was said on a row.
+    let file = rig.kept_in("shop");
+    rig.stop().await;
+    let db = rusqlite::Connection::open(&file).unwrap();
+    let before = json!([
+        { "topic": "record.created", "says": "{actor} added it" },
+        { "topic": "record.updated", "says": "{actor} {changes}" },
+        { "topic": "record.removed", "says": "{actor} removed it" },
+    ]);
+    let write = "UPDATE collections SET history = ?1 WHERE project = 'shop' AND name = 'builds'";
+    assert_eq!(db.execute(write, [before.to_string()]).unwrap(), 1);
+    drop(db);
+    let mark = rig.mark();
+    rig.start().await;
+    // Given what people do on a row as the new program starts, once, and nothing else of it changed.
+    let grown =
+        rig.event("collection.grown", move |event| event.seq > mark && event.data["name"] == "builds").await;
+    let given = ["record.attached", "record.attached.restored", "record.commented", "record.detached"];
+    assert_eq!(
+        (&grown.data["worded"], &grown.data["fields"]),
+        (&json!(given), &json!([])),
+        "{:?}",
+        grown.data
+    );
+    let row = record(&rig, &id).await;
+    assert_eq!((&row["data"]["name"], &row["created_by"]), (&json!("cli"), &json!("system:Builds")), "{row}");
+    let (status, answer) = comment(&rig, &id, "Faster today.").await;
+    assert_eq!(status, reqwest::StatusCode::OK, "{answer}");
+    history(&rig, &id, "Faster today.").await;
+}

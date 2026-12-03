@@ -27,6 +27,7 @@ journal = { workspace = true }
 deciding = { workspace = true }
 conductor = { workspace = true }
 studio = { workspace = true }
+typed = { workspace = true }
 agents = { workspace = true }
 behaviours = { workspace = true }
 folders = { workspace = true }
