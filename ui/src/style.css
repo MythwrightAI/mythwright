@@ -386,7 +386,8 @@ code .path-link, .code-block-text .path-link, code .commit-link, .code-block-tex
 /* What brings the side panel back: a tab's place and size, without being one. */
 .tabs-side { flex: none; width: 38px; height: auto; padding: 0; display: grid; place-items: center; border: 0; border-right: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--faint); }
 .tabs-side:hover { background: var(--bg2); color: var(--text); }
-.tab-edited { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: none; }
+/* A tab holding what is not saved: a grey dot, as the accent is the bell's dot's, the rail's mark's and a chosen tab's underline's alone. */
+.tab-edited { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); flex: none; }
 /* What is left of the row after its tabs, and never taken from them. */
 .tabs-end { flex: 1 0 28px; }
 /* Split stays at the row's end, whole, while its tabs scroll under it: a block of the row's own ground with an edge, and never over a tab's words, since the row scrolls far enough for its last tab to clear it. */
