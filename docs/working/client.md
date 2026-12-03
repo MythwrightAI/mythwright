@@ -919,9 +919,11 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   most on a page (its own tools, a drawer's ways on and back, a view's Filter, Sort and search, a
   token's value, the inspector's fields) is 44 px each way under `(pointer: coarse)`, in the
   component's own sheet, as a plain `44px`: a finger is as big whatever the look. Elsewhere the
-  phone's floor holds: a button 34 px tall, a line of a menu or a list 40. On a phone only the
-  first button column of a table is held at its right edge (`buttons.css`), and a cell's dropdown
-  is as wide as the screen under its cell (`phone.css`). `phonedesign.mjs`, `phonepipes.mjs` and
+  phone's floor holds: a button 34 px tall, a line of a menu or a list 40. On a phone no button
+  column is held at a table's right edge: each scrolls with the rest at its full words, holding
+  them being a desk's (`buttons.css`); a row's Open is an arrow alone, 44 px, at the end of its
+  title, named "Open <title>"; and a cell's dropdown is as wide as the screen under its cell
+  (`phone.css`). `phonedesign.mjs`, `phonepipes.mjs` and
   `phonetables.mjs` hold these by the boxes (`touched.mjs`).
 - Every font stack ends with the systems' emoji fonts (`EMOJI` in `ui/src/looks.ts`, `--sans`
   and `--mono` in `themes.css`, checked by `looks.test.ts`); a stack an older client stored is

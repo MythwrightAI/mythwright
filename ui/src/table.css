@@ -84,6 +84,7 @@
 .grid .cell-opens { cursor: pointer; }
 .grid-open { position: absolute; right: 6px; top: 6px; display: inline-flex; visibility: hidden; height: calc(22px * var(--tall)); padding: 0 7px; font-size: calc(11px * var(--size)); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--dim); background: var(--bg2); }
 .grid tr:hover .grid-open, .grid-open:focus-visible { visibility: visible; }
+.grid-open-mark { display: none; }
 /* A relation's own way to what it names (`views/relation.tsx`): drawn as a row's, shown only while its cell is pointed at. */
 /* A relation's cell: its words underlined as a link to what they name, and beside them a boxed arrow that says the press
    goes elsewhere, never the row's own Open, which opens the row. */

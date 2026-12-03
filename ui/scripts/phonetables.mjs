@@ -266,9 +266,12 @@ try {
 
     // ── the button column held in the window, and the log it opens ──
     const logs = grid.locator('tr[data-row="shop-builds-1"] td.grid-button .row-button', { hasText: 'Logs' });
+    const opener = grid.locator('tr[data-row="shop-builds-1"]').getByRole('button', { name: 'Open Build 1', exact: true });
+    wrong('the Open button', await offScreen(page, opener, "the row's Open"));
+    wrong('the Open button', await tooSmall(page, '.view:not([hidden]) tr[data-row="shop-builds-1"] td.grid-title', width < 761 ? 44 : 34, { except: ':not(.grid-open)' }));
+    await logs.scrollIntoViewIfNeeded();
     await over(logs, 'the Logs button');
     wrong('the Logs button', await tooSmall(page, '.view:not([hidden]) tr[data-row="shop-builds-1"] td.grid-button', 36));
-    wrong('the Open button', await offScreen(page, grid.locator('tr[data-row="shop-builds-1"]').getByRole('button', { name: /^Open/ }), "the row's Open"));
     await logs.tap();
     await drawer.locator('.machinefile-text').waitFor();
     await over(drawer.locator('.drawer-head'), "the drawer's head");

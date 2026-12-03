@@ -191,15 +191,24 @@ try {
     await row.waitFor();
     await page.waitForFunction(() => !document.querySelector('.view:not([hidden]) .pipelines-page tr[data-row^="connect:"]'));
     const syncRow = row.locator('.grid-button button', { hasText: 'Sync now' });
-    wrong("the row's Sync now", await offScreen(page, syncRow, "the row's Sync now"));
-    wrong("the row's Sync now", await tooSmall(page, '.view:not([hidden]) .pipelines-page tr[data-row="fill:Clients"] .grid-button', 36));
-    wrong("the row's Open", await offScreen(page, row.getByRole('button', { name: /^Open/ }), "the row's Open"));
-    const under = await row.evaluate((tr) => {
-      const open = tr.querySelector('.grid-open, .grid-open-named')?.getBoundingClientRect();
-      const held = [...tr.querySelectorAll('td.grid-button')].map((one) => one.getBoundingClientRect().left);
-      return open && held.length ? open.right - Math.min(...held) : 0;
+    // On a phone no button is held at the edge (card 823): each is a column as any other, whole once scrolled to. The
+    // row's title has its room, and its Open is an arrow a finger's size at the title's end.
+    const open = row.getByRole('button', { name: 'Open Clients', exact: true });
+    wrong("the row's Open", await offScreen(page, open, "the row's Open"));
+    wrong("the row's Open", await tooSmall(page, '.view:not([hidden]) .pipelines-page tr[data-row="fill:Clients"] td.grid-title', width < 761 ? 44 : 34, { except: ':not(.grid-open)' }));
+    const titled = await row.evaluate((tr) => {
+      const cell = tr.querySelector('td.grid-title .cell');
+      const words = cell?.querySelector('.truncate') ?? cell;
+      const open = tr.querySelector('.grid-open')?.getBoundingClientRect();
+      return { cut: words ? words.scrollWidth > words.clientWidth + 0.5 : true, over: open && cell ? cell.getBoundingClientRect().right - open.left : 1, held: [...tr.querySelectorAll('td.grid-button')].some((one) => getComputedStyle(one).position === 'sticky') };
     });
-    if (under > 0.5) problems.push(`${width}: the row's Open under the held buttons by ${under}px`);
+    if (titled.cut || titled.over > 0.5) problems.push(`${width}: the title whole and beside its Open, got ${JSON.stringify(titled)}`);
+    if (width < 761 && titled.held) problems.push(`${width}: no button held at the edge on a phone`);
+    await syncRow.scrollIntoViewIfNeeded();
+    wrong("the row's Sync now", await offScreen(page, syncRow, "the row's Sync now, scrolled to"));
+    wrong("the row's Sync now", await tooSmall(page, '.view:not([hidden]) .pipelines-page tr[data-row="fill:Clients"] .grid-button', 36));
+    if (await syncRow.locator('.row-button-words').evaluate((words) => words.scrollWidth > words.clientWidth + 0.5)) problems.push(`${width}: Sync now cut short`);
+    await list.locator('.grid-scroll').evaluate((one) => one.scrollTo(0, 0));
     await seen('pipelines-synced', { within: '.view:not([hidden]) .pipelines-page' });
     await file(project, head + ada(40) + grace + edsger + barbara);
     await syncRow.tap();
