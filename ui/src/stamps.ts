@@ -61,8 +61,16 @@ export function valueOf(row: Row, field: Pick<Field, 'name' | 'stamp'>): unknown
   return value === 0 ? null : (value ?? null);
 }
 
-/** Somebody as one of the four names them, where nobody among the people does: the factory itself, a key, or what is after the colon. */
-export function whoSaid(actor: string): string {
+/** What the factory's bot is called, told by the store once it knows (`store.ts`): what a pipeline or a blueprint keeping a table wrote is said as it. */
+export const calling: { bot: string | null } = { bot: null };
+
+/**
+ * Somebody as one of the four names them, where nobody among the people does: the factory itself, a key, or what is
+ * after the colon. A row the factory wrote for a pipeline or a blueprint that keeps its table (`system:Build times`,
+ * `typed::through` in the daemon) is its bot's, with what it was written for after: `conductor · Build times`.
+ */
+export function whoSaid(actor: string, bot: string | null = calling.bot): string {
+  if (actor.startsWith('system:') && actor.length > 7) return `${bot ?? 'the factory'} · ${actor.slice(7)}`;
   if (actor === 'system') return 'the factory';
   if (actor.startsWith('key:')) return 'a key';
   return actor.slice(actor.indexOf(':') + 1);

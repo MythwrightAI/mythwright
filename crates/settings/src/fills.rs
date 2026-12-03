@@ -36,19 +36,12 @@ const WRITTEN: &str = "record.created,record.updated,record.removed";
 const MOST_READ: usize = 500;
 /// How many failed runs are read whole, for the step each failed at.
 const MOST_FAILED: usize = 20;
-/// The words a row of a table a pipeline fills says it in its history.
-pub const HISTORY: [(&str, &str); 3] = [
-    ("record.created", "{actor} added it"),
-    ("record.updated", "{actor} {changes}"),
-    ("record.removed", "{actor} removed it"),
-];
+// The words a row of a table a pipeline fills says it in its history,
+// and what people do on it besides (`typed::through`).
+pub use typed::through::HISTORY;
 
 fn text(args: &Fields, key: &str) -> String {
     args.get(key).and_then(Value::as_str).unwrap_or_default().trim().to_string()
-}
-
-fn history() -> Value {
-    Value::Object(HISTORY.iter().map(|(topic, said)| (topic.to_string(), json!(said))).collect())
 }
 
 /// What a contract's table is declared as where the project has none:
@@ -71,7 +64,7 @@ pub fn declared(contract: &Contract) -> Value {
         "fields": fields,
         "by_hand": false,
         "views": { "all": { "kind": "table" } },
-        "history": history(),
+        "history": typed::through::history(),
     })
 }
 

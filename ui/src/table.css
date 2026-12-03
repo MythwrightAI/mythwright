@@ -275,7 +275,14 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
    field and the next, as a card's form has between its own (`.stack`), by
    the density as the rest of a form's room is, so that a label is not read
    as said of the box over it. */
-.form > :is(label, .field-many, .field-closed) + :is(label, .field-many, .field-closed) { margin-top: calc(20px * var(--density)); }
+.form > :is(label, .field-many, .field-closed, .field-read) + :is(label, .field-many, .field-closed, .field-read) { margin-top: calc(20px * var(--density)); }
+/* A field of a row nobody writes here (`views/readfield.tsx`): its name as a field's label is, and its value as words,
+   wrapped however long, in no box. */
+.field-read { display: grid; gap: 4px; min-width: 0; }
+.field-read-name { font-size: calc(12px * var(--size)); color: var(--dim); }
+.field-read-value { min-width: 0; color: var(--text); overflow-wrap: anywhere; }
+.field-read-long { white-space: pre-wrap; }
+.field-read-file { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
 
 /* What a table read a window at a time is searched by and gone about by (`views/rowsfind.tsx`), in its head. */
 .rows-find { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }

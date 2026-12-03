@@ -503,12 +503,14 @@ async fn what_is_said_of_a_build_an_install_and_a_train_is_kept_by_the_insights_
     );
     let deployments = rows(&rig, "deployments").await;
     assert_eq!(deployments[0]["data"]["built"], "built from abcdef01 of release", "{deployments:?}");
-    // A row is the factory's own doing, through the blueprint, and not whoever applied it.
+    // A row is the factory's own doing for the pipeline, and not whoever applied it (card 824).
     let id = deployments[0]["id"].as_str().unwrap();
     let history = rig.read(&format!("/api/records/{id}/history")).await;
     let lines: Vec<&Value> =
         history["history"].as_array().unwrap().iter().map(|line| &line["said"]).collect();
-    assert_eq!(lines, [&json!("conductor added it")], "{history}");
+    assert_eq!(lines, [&json!("conductor (Deployments) added it")], "{history}");
+    let row = rig.read(&format!("/api/records/{id}")).await;
+    assert_eq!(row["created_by"], "system:Deployments", "{row}");
 
     // A key for another topic says none of these.
     let other = key(&rig, &["emit:shop.paid"]).await;

@@ -19,6 +19,11 @@ pub fn events() -> Vec<EventSpec> {
             .field("project", String, "the project it is kept for")
             .field("collection", String, "the collection it is a record of")
             .maybe("through", String, "the blueprint that did it, when one did")
+            .maybe(
+                kernel::worded::CREDIT,
+                String,
+                "what the blueprint that did it did it for, as the factory's own doing (a pipeline's name, else                  the blueprint's of a table people do not write): the row's history says the factory's bot did it                  for that, and its stamps say `system:<this>`; left out where it is whoever's it is said to be",
+            )
             .maybe(crate::fieldsaid::KEY, Object, carried)
     };
     let automation = |topic: &str, summary: &str| {

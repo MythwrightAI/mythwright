@@ -56,77 +56,10 @@ pub const COLUMN: &str = "status";
 /// The columns a board has when the behaviour that makes it names none.
 pub const DEFAULT_COLUMNS: &[&str] = &["draft", "ready", "doing", "review", "done"];
 
-/// A change a behaviour's step made, and not a person or an agent asking
-/// for it: which behaviour, and where in which run. Whose authority it was
-/// made with is still whoever applied the behaviour; this is what did it,
-/// so that a card's history does not say a person moved a card they never
-/// touched.
-#[derive(Clone, Debug)]
-pub struct Through {
-    pub behaviour: String,
-    pub source: Source,
-    /// The agent whose work it was done from (`agent:<name>`), where the
-    /// behaviour was handed that and knew it from what is written: the
-    /// architect whose plan a card was added from. It is said, and gives
-    /// nobody anything.
-    pub wrote: Option<String>,
-    /// The agent whose decision it was (`agent:<name>`), where the
-    /// behaviour did what an agent decided: a rung of a project's chain.
-    /// It is said, and gives nobody anything.
-    pub decided: Option<String>,
-    /// How many times the card had been moved when the step that moves it
-    /// looked at it: where it has been moved since, it is left where it
-    /// is and nothing is said. So a step that is kept, done again after a
-    /// stop, does not take back a card another stage has taken since.
-    pub had: Option<u64>,
-    /// Which of the things done under its step's name in its run did it
-    /// (`conductor::ActionCx::doing`): said with what a step adds or says
-    /// on a record, which the step looks for by it where it is done
-    /// again after a stop (`crate::left`). Nothing for no step's doing.
-    pub doing: Option<String>,
-    /// It sends a card back for something other than a verdict on its
-    /// work, which whatever counts how often a card was sent back leaves
-    /// out: said with the move.
-    pub uncounted: bool,
-}
-
-/// Where an event about a card comes from, and what it says did it.
-pub(crate) fn told(by: &Principal, through: Option<&Through>, mut data: Value) -> (Source, Value) {
-    match through {
-        Some(through) => {
-            data["through"] = json!(through.behaviour);
-            if let Some(wrote) = &through.wrote {
-                data["wrote"] = json!(wrote);
-            }
-            if let Some(decided) = &through.decided {
-                data["decided"] = json!(decided);
-            }
-            (through.source.clone(), data)
-        }
-        None => (Source::actor(by.actor()), data),
-    }
-}
-
-/// The same, of a change to a card, which says who made it (`by`): the
-/// key, where somebody made it with a key they were given (`said`) and no
-/// behaviour's step did; whoever a step acts for, where one did.
-pub(crate) fn told_as(
-    by: &Principal,
-    through: Option<&Through>,
-    said: Option<&str>,
-    mut data: Value,
-) -> (Source, Value) {
-    match (through, said) {
-        (None, Some(said)) => {
-            data["by"] = json!(said);
-            (Source::actor(said), data)
-        }
-        _ => {
-            data["by"] = json!(by.actor());
-            told(by, through, data)
-        }
-    }
-}
+// What a behaviour's step did, and who a row it wrote is credited to, are
+// plain values (`typed::through`).
+pub use ::typed::through::Through;
+pub(crate) use ::typed::through::{told, told_as};
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Item {

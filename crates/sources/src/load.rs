@@ -236,7 +236,12 @@ async fn load(studio: &Studio, cx: &ActionCx, args: &kernel::Fields) -> ActionRe
             let also: studio::whole::Also = Box::new(move |writing: &mut journal::Writing<'_>| {
                 writing.say(LOADED, source, said).map(|_| ())
             });
-            match studio.records.lay(&project, wanted.clone(), cx.principal(), Some(also)).await {
+            let through = crate::actions::for_pipeline(cx, &contract);
+            match studio
+                .records
+                .lay(&project, wanted.clone(), (cx.principal(), Some(&through)), Some(also))
+                .await
+            {
                 Ok(_) => break data,
                 Err(studio::laid::Refused { at: Some(index), error })
                     if refusals < MOST_REFUSED && index < wanted.len() =>

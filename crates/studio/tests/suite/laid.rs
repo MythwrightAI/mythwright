@@ -43,7 +43,7 @@ async fn rows_of_two_tables_added_changed_and_taken_away_together_are_one_write_
         writing.say("collection.history", kernel::Source::actor("system"), json!({ "project": "shop" }))?;
         Ok(())
     });
-    let laid = records.lay("shop", wanted, &ada(), Some(also)).await.unwrap();
+    let laid = records.lay("shop", wanted, (&ada(), None), Some(also)).await.unwrap();
     assert_eq!(laid.added, ["shop-agents-2", "shop-stages-2"]);
     assert_eq!((laid.changed.len(), laid.removed.len()), (1, 1));
 
@@ -89,7 +89,7 @@ async fn where_one_row_is_refused_none_is_written_and_the_refusal_says_which() {
         Wanted::Add { table: "agents".into(), cells: data(json!({ "title": "fine" })) },
         Wanted::Add { table: "agents".into(), cells: data(json!({ "title": "loose", "wall": "off" })) },
     ];
-    let refused = records.lay("shop", wanted, &narrow, None).await.unwrap_err();
+    let refused = records.lay("shop", wanted, (&narrow, None), None).await.unwrap_err();
     assert_eq!(refused.at, Some(1));
     assert_eq!(refused.error.kind, ErrorKind::Denied, "{}", refused.error.message);
     let rows = collections.records(&collections.get("shop", "agents").await.unwrap()).await.unwrap();

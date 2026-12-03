@@ -431,7 +431,7 @@ impl Settings {
             writing.say("settings.applied", Source::actor(by_actor), data)?;
             Ok(())
         });
-        let laid = self.studio.records.lay(project, wanted, by, Some(also)).await;
+        let laid = self.studio.records.lay(project, wanted, (by, None), Some(also)).await;
         let laid = laid.map_err(|refused| refused_row(&path, &changes, refused))?;
         // The board's columns are its declaration, written by the board as
         // a write of their own after the rows: a column that still has

@@ -72,16 +72,18 @@ export function found(hits: number, asked: number): string {
   return hits === 1 ? '1 result' : `${hits} results`;
 }
 
+/** The letters a face shows for somebody, of their name before what is said after it: `conductor · Build times`, `Ada (with the key builder)`. */
 export function initials(name: string): string {
-  const words = name.trim().split(/[\s\-_]+/).filter(Boolean);
-  const letters = words.length > 1 ? `${words[0]![0]}${words[1]![0]}` : name.trim().slice(0, 2);
+  const proper = name.split(/ · | \(/)[0]!.trim();
+  const words = proper.split(/[\s\-_]+/).filter(Boolean);
+  const letters = words.length > 1 ? `${words[0]![0]}${words[1]![0]}` : proper.slice(0, 2);
   return letters.toUpperCase();
 }
 
-/** `agent`, `bot`, `council`, `user` or `system`, from `agent:builder`, `council:review`, `user:acct_1`, `system`. */
+/** `agent`, `bot`, `council`, `user` or `system`, from `agent:builder`, `council:review`, `user:acct_1`, `system`; what the factory wrote for something (`system:Build times`) is its bot's. */
 export function actorKind(actor: string): 'agent' | 'bot' | 'council' | 'user' | 'system' {
   if (actor.startsWith('agent:')) return 'agent';
-  if (actor.startsWith('bot:')) return 'bot';
+  if (actor.startsWith('bot:') || (actor.startsWith('system:') && actor.length > 7)) return 'bot';
   if (actor.startsWith('council:')) return 'council';
   if (actor.startsWith('user:')) return 'user';
   return 'system';
