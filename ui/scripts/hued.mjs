@@ -314,8 +314,29 @@ try {
     await page.locator('.table-main .chart-legend[aria-label="Coloured by Result"]').waitFor();
     const legend = await page.locator('.table-main .chart-legend li:not(.chart-legend-head)').evaluateAll((all) => all.map((one) => [one.textContent.trim(), getComputedStyle(one.querySelector('.chart-point')).fill]));
     expect(`${where}: the legend passed green, failed red and skipped the palette's, ${JSON.stringify(want)}, got ${JSON.stringify(legend)}`, JSON.stringify(legend) === JSON.stringify([['passed', want.green], ['failed', want.red], ['skipped', want.chart7]]));
-    const points = await page.locator('.table-main .chart-layout g[data-series]').evaluateAll((all) => all.map((one) => [one.dataset.series, [...new Set([...one.querySelectorAll('.chart-point')].map((point) => getComputedStyle(point).fill))]]));
-    expect(`${where}: each series' points in its colour, got ${JSON.stringify(points)}`, points.length === 3 && points.every(([name, fills]) => fills.length === 1 && fills[0] === { passed: want.green, failed: want.red, skipped: want.chart7 }[name]));
+    // The panels are drawn once their box is measured, which may be a moment after the legend: wait for the points
+    // themselves, bounded, and say how the chart stood if they never come.
+    const fills = { passed: want.green, failed: want.red, skipped: want.chart7 };
+    const drawn = await page
+      .waitForFunction(
+        (fills) => {
+          const series = [...document.querySelectorAll('.table-main .chart-layout g[data-series]')];
+          return series.length === 3 && series.every((one) => {
+            const seen = new Set([...one.querySelectorAll('.chart-point')].map((point) => getComputedStyle(point).fill));
+            return seen.size === 1 && [...seen][0] === fills[one.dataset.series];
+          });
+        },
+        fills,
+        { timeout: 15_000 },
+      )
+      .catch(() => null);
+    const chart = await page.evaluate(() => {
+      const points = [...document.querySelectorAll('.table-main .chart-layout g[data-series]')].map((one) => [one.dataset.series, [...new Set([...one.querySelectorAll('.chart-point')].map((point) => getComputedStyle(point).fill))]]);
+      const panels = [...document.querySelectorAll('.table-main .chart-panel')].map((one) => ({ width: one.querySelector('.chart-plot')?.clientWidth, svgs: one.querySelectorAll('svg').length }));
+      return { points, panels, layout: document.querySelector('.table-main .chart-layout')?.dataset.kind ?? null };
+    });
+    const points = chart.points;
+    expect(`${where}: each series' points in its colour, got ${JSON.stringify(points)} (the chart laid out as ${chart.layout}, its panels ${JSON.stringify(chart.panels)})`, drawn !== null && points.length === 3 && points.every(([name, seen]) => seen.length === 1 && seen[0] === fills[name]));
     expect(`${where}: no colour the accent ${want.accent}`, ![want.red, want.green].includes(want.accent));
   };
   await charted(dark, 'in dark');
