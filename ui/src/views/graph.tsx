@@ -27,6 +27,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { held } from '../chosen.ts';
+import { countDrawn } from '../drawn.ts';
 import { coalesce } from '../events.ts';
 import { drawnOf, FOLLOWED, graphApi, KIND_CALLED, KINDS, pagedOf, touched, toward } from '../graph.ts';
 import type { Drawn, Kind, Read, Way } from '../graph.ts';
@@ -236,6 +237,9 @@ export function GraphView() {
         said(writer.names.draw(shown, drawing, named, writer.look, litOf(shown)), marks.current);
       }
       if (stage.current) stage.current.dataset.settled = laid.current?.settled && shown.pos ? 'yes' : 'no';
+      // A frame drawn with things where they stand while they are still being laid out, counted as it is drawn: the stage's
+      // `settled` says `no` from when a frame is asked for, before anything is drawn, so it cannot tell such a frame.
+      if (shown.pos && !laid.current?.settled) countDrawn('graph moving');
     };
     // Still once a frame asked for is drawn with nothing moving: a canvas sized again is blank until then.
     const paint = () => {

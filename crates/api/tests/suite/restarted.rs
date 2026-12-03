@@ -565,6 +565,7 @@ async fn a_card_sent_back_while_its_round_is_begun_again_after_a_restart_is_not_
     assert_eq!(rows, 1);
     db.close();
     db.closed().await;
+    let back = rig.mark();
     rig.start().await;
 
     // The round begun again finds a card somebody has moved since it was
@@ -577,14 +578,16 @@ async fn a_card_sent_back_while_its_round_is_begun_again_after_a_restart_is_not_
         })
         .await;
     assert_eq!(late.data["note"], "The total is wrong.");
+    // That second time may come before the move is said: a place the
+    // stage's pool gave the card again as the daemon stopped (the card is
+    // said to be due by more than one thing) is taken up as it starts, and
+    // finds the card sent back in its row (card 768). Either way it is
+    // asked once more, and only once.
     let thread = format!("lane:{id}");
-    let after = late.seq;
-    rig.event("agent.turn.started", move |event| {
-        event.seq > after && event.data["thread"] == thread.as_str()
-    })
-    .await;
+    rig.event("agent.turn.started", move |event| event.seq > back && event.data["thread"] == thread.as_str())
+        .await;
     held.work();
-    moved(&rig, &id, "review", after).await;
+    moved(&rig, &id, "review", back).await;
     let told = given(&rig, "shop-worker-1").await;
     assert_eq!(told.len(), 2, "{told:?}");
     assert!(told[1].contains("The total is wrong."), "{}", told[1]);
