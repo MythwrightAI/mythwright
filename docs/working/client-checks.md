@@ -772,9 +772,10 @@ part of itself; that one is not run alone.
   between their lines; one stopped with something waiting listed under none being at work; the setting Ask
   it to list its steps before it starts, off, said, turned on and kept, and its next turn's
   program started as its package says; dark at 1440 and light at a phone's width.
-- `tools.mjs`: the Tools panel beside a channel, its edge dragged fast, and dragged slowed eight
-  times (`SLOWED=<n>`), the panel's edge at the pointer at every frame; runs `toolsslid.mjs`,
-  `toolscard.mjs`.
+- `tools.mjs`: the Tools panel beside a channel, its edge dragged fast, the frames it moves in held
+  (the frame it is taken hold in, where the page puts itself in its held state, said and not held:
+  it measures the machine's load), and dragged slowed eight times (`SLOWED=<n>`), the panel's edge
+  at the pointer at every frame; runs `toolsslid.mjs`, `toolscard.mjs`.
 - `toolsback.mjs`: the back line of the Tools panel and of the drawer: a card's Comments scrolled,
   a name pressed there, back by the line and by Alt+Left to the same tab and scroll; the card it
   waits on gone to from its Waits on menu (Go to card) and back; in the panel two steps gone back one at a time (a thread,
