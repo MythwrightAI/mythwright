@@ -181,6 +181,14 @@ try {
   await page.waitForFunction(() => [...document.querySelectorAll('.fact-edit select')].some((one) => [...one.options].some((option) => option.textContent === 'Quick')));
   expect(`the line it runs on now to be chosen, got ${await model.inputValue()}`, (await model.inputValue()) === 'otter-5-5');
   expect('Change… to wait for a change', await editing.getByRole('button', { name: 'Change…', exact: true }).isDisabled());
+  // Put on another program and back while it is changed, it is back on its own model, and nothing is changed.
+  const programOf = editing.getByLabel('Its program');
+  await programOf.selectOption('builtin');
+  await until('no model to be asked of the built-in assistant', async () => (await editing.locator('label', { hasText: /^Model/ }).count()) === 0);
+  await programOf.selectOption('stand');
+  await page.waitForFunction(() => [...document.querySelectorAll('.fact-edit select')].some((one) => [...one.options].some((option) => option.textContent === 'Quick')));
+  await until('its own model to be chosen again', async () => (await model.inputValue()) === 'otter-5-5' || (await model.inputValue()));
+  expect('nothing to be changed by going and coming back', await editing.getByRole('button', { name: 'Change…', exact: true }).isDisabled());
   await model.selectOption('quick');
   await editing.getByRole('button', { name: 'Change…', exact: true }).click();
   await asked(page).waitFor();

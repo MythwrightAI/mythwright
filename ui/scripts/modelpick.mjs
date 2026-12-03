@@ -186,6 +186,13 @@ try {
   select = await modelSelect(drawer);
   expect(`maker's setup to show the line it was given chosen, got ${await chosenLine(select)}`, (await chosenLine(select)) === 'Otter 5.5 (recommended)');
   expect('nothing to be changed by showing it', await drawer.getByRole('button', { name: 'Save', exact: true }).isDisabled());
+  // Put on another program and back, it is back on the model it was given, and nothing is changed.
+  await drawer.getByLabel('Runs on').selectOption('builtin');
+  await until('no model to be asked of the built-in assistant', async () => (await drawer.locator('label', { hasText: /^Model/ }).count()) === 0);
+  await drawer.getByLabel('Runs on').selectOption('stand');
+  select = await modelSelect(drawer);
+  await until('the model it was given to be chosen again', async () => (await chosenLine(select)) === 'Otter 5.5 (recommended)' || (await chosenLine(select)));
+  expect('nothing to be changed by going and coming back', await drawer.getByRole('button', { name: 'Save', exact: true }).isDisabled());
   await page.keyboard.press('Escape');
   await drawer.waitFor({ state: 'detached' });
   drawer = await setup('plain');

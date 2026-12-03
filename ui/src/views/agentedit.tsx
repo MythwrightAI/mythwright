@@ -160,7 +160,11 @@ function ByHand({ slot, closed }: { slot: Listed; closed: Closed }) {
       <h3>What runs it</h3>
       <ProgramFields
         value={{ adapter: form.adapter, model: form.model, mode: form.permission, instructions: form.instructions }}
-        onChange={(next) => write({ ...form, adapter: next.adapter, model: next.model, permission: next.mode, instructions: next.instructions })}
+        // Put back on its own program, it is put back on its own model and leave too, and not on none.
+        onChange={(next) => {
+          const back = next.adapter !== form.adapter && next.adapter === start.adapter;
+          write({ ...form, adapter: next.adapter, model: back ? start.model : next.model, permission: back ? start.permission : next.mode, instructions: next.instructions });
+        }}
         closed={all}
         fullClosed={closed.full}
         fresh={form.adapter !== start.adapter}

@@ -136,7 +136,7 @@ export function AgentFacts({ slot: kept }: { slot: Slot }) {
             <Editing fact="runs" changed={changed} asking={asking} onAsk={() => setAsking(true)} onCancel={done}>
               <label>
                 Its program
-                <select value={draft.adapter} onChange={(event) => setDraft({ ...draft, adapter: event.currentTarget.value, model: '' })}>
+                <select value={draft.adapter} onChange={(event) => setDraft({ ...draft, adapter: event.currentTarget.value, model: modelOn(event.currentTarget.value, slot) })}>
                   {providers.value.map((option) => (
                     <option key={option.name} value={option.name}>
                       {option.title}
@@ -261,6 +261,9 @@ export function AgentFacts({ slot: kept }: { slot: Slot }) {
     </>
   );
 }
+
+/** The model to start from on `adapter`: the agent's own on its own program, put back as it was; none yet on another. */
+const modelOn = (adapter: string, slot: Listed) => (adapter === slot.adapter ? (slot.model ?? '') : '');
 
 /** Whether what is chosen for `fact` is other than what the agent has. */
 function differs(fact: Fact, draft: Draft, slot: Listed): boolean {
