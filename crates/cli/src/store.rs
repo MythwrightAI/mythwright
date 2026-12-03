@@ -15,11 +15,7 @@ use api::store::StoreServer;
 
 use crate::args::Args;
 use crate::serve::Asked;
-
-fn fail(message: &str, code: u8) -> ExitCode {
-    eprintln!("error: {message}");
-    ExitCode::from(code)
-}
+use crate::site::fail;
 
 pub async fn store(args: &Args) -> ExitCode {
     let cli = brand::CLI;

@@ -9,11 +9,7 @@ use api::moved::{Counted, Looked, Moved, Project};
 use serde_json::json;
 
 use crate::args::Args;
-
-fn fail(message: &str, code: u8) -> ExitCode {
-    eprintln!("error: {message}");
-    ExitCode::from(code)
-}
+use crate::site::fail;
 
 /// What a project holds, by table, each by what its rows are and
 /// leaving out what the database keeps by itself, and then what is kept
