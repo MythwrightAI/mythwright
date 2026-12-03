@@ -1272,7 +1272,12 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   scroll box and are not part of the document, so nothing moves as they appear or as the pointer
   crosses to them; they exist hidden before anything is pressed. A narrow margin shows only the
   grip; one with no room shows neither.
-- `+` adds an empty line below with the `/` menu open. Dragging the grip (pointer events, so
+- `+` adds an empty line below with the `/` menu open. The `/` menu (`blockMenu` in
+  `write/prosemirror.ts`) has one line chosen and lit, which the arrows, Home and End move and the
+  pointer moves as it goes over a line (not as the list scrolls under it), as the side panel's menus
+  do; the line the keys choose is always shown whole, the menu scrolled only as far as that takes; its
+  lines end their words in an ellipsis and it never scrolls sideways (card 841, `slashmenu.mjs`).
+  Dragging the grip (pointer events, so
   touch works) moves the block: it fades, a line shows where it lands, Escape cancels.
 - Pressing the grip (or Enter) opens the client's `RowMenu` (through `writer.tsx`): Turn into
   (the `/` menu's text blocks, current one marked), Duplicate, Move up and Move down where
