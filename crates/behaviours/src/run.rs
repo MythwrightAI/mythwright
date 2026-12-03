@@ -17,6 +17,8 @@ use serde_json::{Value, json};
 use crate::stepped::{Did, Stands, Steps, ended, meta, takes};
 
 pub const NAME: &str = "std/run";
+/// What it is for, in a sentence: shown where blueprints are listed.
+pub const DESCRIPTION: &str = "Runs a command of the project's own for one card, where its work is.";
 pub const VERSION: &str = "9";
 
 pub fn behaviour() -> Stands {
@@ -55,7 +57,7 @@ pub fn behaviour() -> Stands {
         "segments.recorded",
         "record.add",
     ];
-    Stands { meta: meta(NAME, VERSION, takes, &does, &["shell", "projects", "records"]), next }
+    Stands { meta: meta(NAME, VERSION, DESCRIPTION, takes, &does, &["shell", "projects", "records"]), next }
 }
 
 /// What is next for `view`.

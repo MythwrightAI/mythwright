@@ -24,6 +24,7 @@
 
 var meta = {
   name: "research",
+  description: "Puts some questions to an agent of a project, one after another, each answer kept as a document.",
   takes: [
     { name: "project", kind: "text", sentence: "The project whose agent is asked." },
     { name: "questions", kind: "list", sentence: "What is asked, a question each." },

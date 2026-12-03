@@ -31,6 +31,7 @@
 var meta = {
   name: "std/visualise",
   version: 6,
+  description: "Has one of a project's agents make a visual of a page: a short moving explainer, or a simulation.",
   takes: [
     { name: "project", kind: "text", says: "The project whose agent is asked, and whose file the visual is." },
     { name: "topic", kind: "text", says: "The page, by its id." },

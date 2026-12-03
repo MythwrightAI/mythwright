@@ -18,6 +18,7 @@
 var meta = {
   name: "std/discussion",
   version: 2,
+  description: "One stretch of a discussion in a thread: its agents take turns until it is agreed, needs a person or has had as many turns as the channel allows.",
   takes: [
     { name: "channel", kind: "text", says: "The channel's id." },
     { name: "channel_name", kind: "text", says: "What it is called." },

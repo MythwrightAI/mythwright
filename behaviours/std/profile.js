@@ -7,6 +7,7 @@
 var meta = {
   name: "std/profile",
   version: "2",
+  description: "Sets the variables of this factory's profile, for everything here to read.",
   takes: [
     {
       name: "vars", kind: "table", default: {},

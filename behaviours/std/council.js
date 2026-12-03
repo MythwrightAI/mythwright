@@ -29,6 +29,7 @@
 var meta = {
   name: "std/council",
   version: 2,
+  description: "A member of a channel made of several seats, asked one thing with an @, whose answers are counted.",
   takes: [
     { name: "channel", kind: "text", says: "The channel it is a member of." },
     { name: "name", kind: "text", default: "council", says: "What it is called. People ask it as @name." },

@@ -16,6 +16,8 @@ use serde_json::{Value, json};
 use crate::plan::{end, setting, text_at, view_of};
 
 pub const NAME: &str = "std/next-column";
+/// What it is for, in a sentence: shown where blueprints are listed.
+pub const DESCRIPTION: &str = "Moves a card to the next column once its stage has merged or landed it.";
 pub const VERSION: &str = "1";
 
 pub struct NextColumn {
@@ -60,6 +62,7 @@ fn meta() -> Meta {
     Meta {
         name: NAME.into(),
         version: VERSION.into(),
+        description: DESCRIPTION.into(),
         takes: takes(),
         ends: vec!["on".into()],
         ..Meta::default()

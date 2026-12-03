@@ -17,6 +17,7 @@
 var meta = {
   name: "std/features",
   version: 5,
+  description: "A project's features, pieces of work bigger than a card, each planned by an agent and turned into cards once its plan is accepted.",
   takes: [
     { name: "project", kind: "text", sentence: "The project it works in." },
     {

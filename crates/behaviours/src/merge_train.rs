@@ -38,6 +38,11 @@ use crate::plan::{Plan, end, setting, text_at, view_of};
 
 pub const NAME: &str = "std/merge-train";
 pub const KEEPER: &str = "std/merge-train-keeper";
+/// What it is for, in a sentence: shown where blueprints are listed.
+pub const DESCRIPTION: &str =
+    "Gathers a stage's approved cards into a train, gates it once, and lands them together.";
+/// What the keeper is for, in a sentence.
+pub const KEEPER_DESCRIPTION: &str = "Keeps a stage's merge train: the cards waiting gathered, gated once and landed together, those that broke it sent back.";
 pub const VERSION: &str = "1";
 
 /// How many things a card's own instance hears at most while it waits on
@@ -55,6 +60,7 @@ impl Default for MergeTrain {
         let meta = Meta {
             name: NAME.into(),
             version: VERSION.into(),
+            description: DESCRIPTION.into(),
             takes: merge_each::takes(),
             does,
             ends: ["on", "back", "left", "nothing", "stuck", "merge"].map(str::to_string).to_vec(),
@@ -284,6 +290,7 @@ impl Default for Keeper {
         let meta = Meta {
             name: KEEPER.into(),
             version: VERSION.into(),
+            description: KEEPER_DESCRIPTION.into(),
             takes: vec![
                 setting("project", "text", None, "The project it works in."),
                 text("here", "The column of the stage whose train it is."),

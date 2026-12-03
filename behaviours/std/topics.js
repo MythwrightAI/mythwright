@@ -72,6 +72,7 @@ var TOPICS = {
 var meta = {
   name: "std/topics",
   version: 3,
+  description: "The factory's pages, each a page of a wiki with a body, a summary and replies.",
   does: ["collection.ensure"],
   ends: ["on"],
   cases: [

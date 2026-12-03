@@ -13,6 +13,7 @@
 var meta = {
   name: "std/store",
   version: "3",
+  description: "Makes and hosts a SQLite database as a store service, for tables to be kept in.",
   takes: [
     {
       name: "name", kind: "text", default: "store",

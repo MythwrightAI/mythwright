@@ -13,6 +13,7 @@
 
 var meta = {
   name: "research-answer",
+  description: "Puts one question to an agent of a project, and keeps its answer as a document of the project's library.",
   takes: [
     { name: "project", kind: "text", sentence: "The project whose agent is asked, and whose library keeps the answer." },
     { name: "question", kind: "text", sentence: "What is asked." },

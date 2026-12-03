@@ -17,6 +17,7 @@
 var meta = {
   name: "std/rolling",
   version: "3",
+  description: "Does the same thing on each device of a list, one at a time, and stops at the first where it fails.",
   takes: [
     { name: "devices", kind: "list", sentence: "Device names, in the order to go." },
     { name: "run", kind: "text", sentence: "The command to run on each device." },

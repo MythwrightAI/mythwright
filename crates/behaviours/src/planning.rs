@@ -21,6 +21,9 @@ use crate::stage::{
 use crate::stepped::{Stands, Steps, ended, shown, truthy, within};
 
 pub const NAME: &str = "std/planning";
+/// What it is for, in a sentence: shown where blueprints are listed.
+pub const DESCRIPTION: &str =
+    "A column where something is begun for each card that comes to it, such as a proposal of how to do it.";
 pub const VERSION: &str = "7";
 
 const ROW: &str = "The stage's row of the project's `stages`, as the fleet read it, with what the fleet says of \
@@ -53,7 +56,7 @@ fn heard_by() -> Vec<Handler> {
 pub fn behaviour() -> Stands {
     let mut does = stage::DOES.to_vec();
     does.extend(["work.owed", "segments.next"]);
-    Stands { meta: stage::meta(NAME, VERSION, ROW, &heard_by(), &does), next }
+    Stands { meta: stage::meta(NAME, VERSION, DESCRIPTION, ROW, &heard_by(), &does), next }
 }
 
 /// What is next for `view`.

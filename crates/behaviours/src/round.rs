@@ -26,6 +26,9 @@ use serde_json::{Map, Value, json};
 use crate::stepped::{Did, Stands, Steps, ended, meta, number, shown, takes, truthy};
 
 pub const NAME: &str = "std/lane-round";
+/// What it is for, in a sentence: shown where blueprints are listed.
+pub const DESCRIPTION: &str =
+    "One round of a card where it is worked: each thing its stage does with it, one after another.";
 pub const VERSION: &str = "17";
 
 pub fn behaviour() -> Stands {
@@ -123,6 +126,7 @@ pub fn behaviour() -> Stands {
     let mut meta = meta(
         NAME,
         VERSION,
+        DESCRIPTION,
         takes,
         &does,
         &["board", "channels", "agents", "shell", "projects", "secrets", "blueprints"],

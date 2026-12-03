@@ -16,6 +16,7 @@
 var meta = {
   name: "std/log-feed",
   version: "3",
+  description: "Gives every service an instance starts a log feed, which follows the service's log and ships it somewhere.",
   takes: [
     {
       name: "to", kind: "text", default: "",

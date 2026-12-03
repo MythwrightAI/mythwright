@@ -18,6 +18,9 @@ use serde_json::{Value, json};
 use crate::stepped::{Stands, Steps, ended, meta, takes};
 
 pub const NAME: &str = "std/project";
+/// What it is for, in a sentence: shown where blueprints are listed.
+pub const DESCRIPTION: &str =
+    "What a project is set up with: its board, its fleet, its library and what else its settings name.";
 pub const VERSION: &str = "4";
 
 /// What a project is set up with unless somebody says, a row for each
@@ -90,7 +93,7 @@ pub fn behaviour() -> Stands {
             "Whether the project was there before it is set up: what it has then counts.",
         ),
     ]);
-    let mut meta = meta(NAME, VERSION, takes, &["project.set_up"], &["blueprints"]);
+    let mut meta = meta(NAME, VERSION, DESCRIPTION, takes, &["project.set_up"], &["blueprints"]);
     // Kept as it goes: a project stopped half set up is set up the rest of
     // the way, as the text's step was taken up.
     meta.keeps_nothing = false;

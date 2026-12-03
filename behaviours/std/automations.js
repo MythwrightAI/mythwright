@@ -55,6 +55,7 @@ var TABLE = {
 var meta = {
   name: "std/automations",
   version: 1,
+  description: "Does something by itself when a row of a table is added, changed or comes to match: tells somebody, says something in a channel, sets a field or asks an agent.",
   hears: [{ name: "due", on: "automation.due" }],
   does: ["collection.ensure", "automation.due", "automation.do", "automation.done", "agent.task"],
   holds: ["records", "projects", "agents", "channels"],
