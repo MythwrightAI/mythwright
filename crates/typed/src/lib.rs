@@ -10,7 +10,7 @@
 //! how it is shown (`shown`), what somebody chose of its columns
 //! (`chosen`), what acts on its rows by itself (`automations`), what a
 //! column that is pressed does (`button`), what fills its rows from
-//! elsewhere (`contract`) and the
+//! elsewhere (`contract`), a file's columns guessed (`guessed`) and the
 //! columns a filter is asked of (`held`), the icon a field declares (`icons`), how a
 //! record kept as a file is known (`documents`, `mockups`), and the
 //! records this program itself reads, field by field (`models`).
@@ -34,6 +34,7 @@ pub mod documents;
 pub mod earlier;
 pub mod fields;
 pub mod fieldsaid;
+pub mod guessed;
 pub mod held;
 pub mod icons;
 pub mod mockups;

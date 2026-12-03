@@ -23,6 +23,10 @@ pub const WORDS: &[(&str, &str)] = &[
     ("std/prompts/card/reads.md", include_str!("../../../behaviours/std/prompts/card/reads.md")),
     ("std/prompts/chain.md", include_str!("../../../behaviours/std/prompts/chain.md")),
     ("std/prompts/chain/answer.md", include_str!("../../../behaviours/std/prompts/chain/answer.md")),
+    ("std/prompts/connect.md", include_str!("../../../behaviours/std/prompts/connect.md")),
+    ("std/prompts/connect/again.md", include_str!("../../../behaviours/std/prompts/connect/again.md")),
+    ("std/prompts/connect/names.md", include_str!("../../../behaviours/std/prompts/connect/names.md")),
+    ("std/prompts/connect/sample.md", include_str!("../../../behaviours/std/prompts/connect/sample.md")),
     ("std/prompts/feature-round.md", include_str!("../../../behaviours/std/prompts/feature-round.md")),
     (
         "std/prompts/feature-round/back.md",

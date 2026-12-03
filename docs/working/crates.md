@@ -14,7 +14,7 @@ ceilings, one test binary per crate) are at the end.
   `manual`, `windowed` → `environments` → `conductor`, `projects` →
   `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` →
   `comparisons`, `hosting`, `studio` → `deciding`, `trash`, `places`,
-  `told`, `outline`, `topics`, `extensions`, `settings`, `analytics` →
+  `told`, `outline`, `topics`, `extensions`, `settings`, `analytics`, `sources` →
   `agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled` →
   `setup`, `served`, `modules`, `requests`, `automations` → `shaped` → `api` → `cli`.
 - The `layers` gate checks this, dev-dependencies included: a crate may
@@ -320,6 +320,16 @@ ceilings, one test binary per crate) are at the end.
   (`fills`: the actions `fill.contract`, `fill.contracts`, `fill.shape`
   and the door `Fills`; `printed`, what `mw pipeline` prints). A
   contract itself is read by `typed::contract`.
+- **`sources`**: where a table's rows come from beside an event: a
+  file of a project read as rows (`read`, `csv`: its letters, what it is,
+  what parts a line, whether it names its columns, each guessed; a reader
+  of CSV written here, not brought in), and smart connect's actions
+  (`source.read`, `connect.floor`, `connect.check`, `connect.shown`,
+  `connect.make`, `source.load`) and door (`Connects`), which `std/connect`
+  decides with (card 808). What a column's kind is guessed to be, and what
+  a contract for a file must be, are pure functions of `typed::guessed`.
+  Something new that brings rows from elsewhere (SQLite, an address, a
+  package's database) goes here.
 - **`topics`**: the keeper of the factory's pages (the code's topics: revisions, a page's discussion and its replies, the forum's views, the
   context an agent is given), a project's library as a wiki of pages, titled by its project and its name (`shelf`: its folders and documents, read
   from the files as they are, `inbox.md`; a document's revisions from its file's git history, `filed`; a document

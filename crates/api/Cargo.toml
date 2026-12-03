@@ -51,6 +51,7 @@ gateway = { workspace = true }
 folders = { workspace = true }
 setup = { workspace = true }
 settings = { workspace = true }
+sources = { workspace = true }
 manual = { workspace = true }
 modules = { workspace = true }
 shaped = { workspace = true }

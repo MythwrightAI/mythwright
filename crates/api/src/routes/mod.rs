@@ -34,6 +34,7 @@ mod clocked;
 mod coded;
 mod collab;
 mod compared;
+mod connected;
 mod conversed;
 mod deploys;
 mod designed;
@@ -117,6 +118,7 @@ pub fn router(app: App) -> Router {
         .merge(work::routes())
         .merge(files::routes())
         .merge(filled::routes())
+        .merge(connected::routes())
         .merge(coded::routes())
         .merge(designed::routes())
         .merge(collab::routes())

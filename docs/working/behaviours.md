@@ -3456,6 +3456,21 @@ it: it is now four contracts and a shape blueprint, making the same rows
 to). A factory running `insights` keeps it until moved by hand
 (`examples/insights/README.md`).
 
+## As built: smart connect, a file once (`std/connect`, card 808)
+
+A file of a project made a table from a contract an agent proposes and
+the person who asked approves (`docs/working/projects.md`, *Smart
+connect*). `std/connect` 1, JavaScript, a main run of keyed decisions
+(`Steps.need` as `std/visualise`), each stage an action of the `sources`
+crate. The person's answer is heard by the runner's own `wait`, begun
+after the place where the proposal was said (`after`), so an answer said
+between the two, or while the daemon is away, is heard; the door accepts
+one only while the wait is in hand. The load is one step that keeps its
+place in what it says in each window's write, as `record.add` finds what
+it left. Nothing of the runner changed.
+
+**Not raced**: a new blueprint, with nothing before it.
+
 ## Questions the design left open, answered
 
 Each may be answered otherwise later:
