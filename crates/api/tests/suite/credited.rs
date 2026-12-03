@@ -5,7 +5,9 @@
 //! or the blueprint. Whoever set the pipeline up is said where that
 //! happened, in the pipeline's own row. A row a blueprint writes into a
 //! table people write goes on being whoever's authority it was written
-//! with, and a row a person writes is theirs.
+//! with, and a row a person writes is theirs. A table a pipeline fills,
+//! and one made from the side panel, keeps what is said on its rows, and
+//! one made before is given that as the next program starts.
 
 use serde_json::{Value, json};
 
@@ -165,4 +167,62 @@ async fn a_row_of_a_pipelines_table_is_talked_about_at_once_and_one_made_before_
     let (status, answer) = comment(&rig, &id, "Faster today.").await;
     assert_eq!(status, reqwest::StatusCode::OK, "{answer}");
     history(&rig, &id, "Faster today.").await;
+}
+
+/// What a table of `shop` keeps of each row's history, by the event each rule is of, in the order its row keeps them.
+async fn kept_rules(rig: &Rig, name: &str) -> Vec<String> {
+    let tables = rig.read("/api/collections?project=shop").await;
+    let table =
+        tables["collections"].as_array().unwrap().iter().find(|one| one["name"] == name).unwrap().clone();
+    table["history"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|rule| rule["topic"].as_str().unwrap().to_string())
+        .collect()
+}
+
+#[tokio::test]
+async fn a_table_made_from_the_side_panel_is_talked_about_at_once_and_one_made_before_after_the_next_start() {
+    let mut rig = shop().await;
+    let params = json!({ "name": "reading", "layout": "table" });
+    let made = json!({ "blueprint": "std/table", "project": "shop", "key": "table-reading", "params": params, "wait": true });
+    assert_eq!(rig.send("/api/apply", made).await["finished"]["status"], "ok");
+    // It keeps what a pipeline's table keeps, word for word.
+    let mut kept = kept_rules(&rig, "reading").await;
+    kept.sort();
+    let mut wanted: Vec<String> =
+        settings::fills::HISTORY.iter().map(|(topic, _)| topic.to_string()).collect();
+    wanted.sort();
+    assert_eq!(kept, wanted);
+    let row =
+        rig.send("/api/collections/shop/reading/records", json!({ "fields": { "title": "Dune" } })).await;
+    let id = row["id"].as_str().unwrap().to_string();
+    let (status, answer) = comment(&rig, &id, "Read it again.").await;
+    assert_eq!(status, reqwest::StatusCode::OK, "a table made now keeps what is said on it: {answer}");
+    let lines = history(&rig, &id, "Read it again.").await;
+    assert!(lines.iter().any(|line| line["said"] == "Ada said: Read it again."), "{lines:?}");
+
+    // One made before kept no history, and refused what was said on a row.
+    let file = rig.kept_in("shop");
+    rig.stop().await;
+    let db = rusqlite::Connection::open(&file).unwrap();
+    let write = "UPDATE collections SET history = '[]' WHERE project = 'shop' AND name = 'reading'";
+    assert_eq!(db.execute(write, []).unwrap(), 1);
+    drop(db);
+    let mark = rig.mark();
+    rig.start().await;
+    let grown =
+        rig.event("collection.grown", move |event| event.seq > mark && event.data["name"] == "reading").await;
+    assert_eq!(
+        (&grown.data["worded"], &grown.data["fields"]),
+        (&json!(wanted), &json!([])),
+        "{:?}",
+        grown.data
+    );
+    let row = record(&rig, &id).await;
+    assert_eq!(row["data"]["title"], "Dune", "{row}");
+    let (status, answer) = comment(&rig, &id, "And once more.").await;
+    assert_eq!(status, reqwest::StatusCode::OK, "{answer}");
+    history(&rig, &id, "And once more.").await;
 }

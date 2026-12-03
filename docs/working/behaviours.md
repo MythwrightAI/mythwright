@@ -1873,8 +1873,9 @@ name), the four words a grade is (`grades`, default `again`, `hard`,
 - **As it is applied** the table is made to keep the history of a change
   to its rows (`collection.history`, `{ record.updated: "" }`), where it
   keeps none of that event: a table made from the side panel
-  (`std/table`) keeps no history at all, and what the schedule writes is
-  said in it. Nothing else of the table is changed, and words of its
+  (`std/table`) before card 824 kept no history at all (one made since
+  keeps a change to its rows, and is given that as the daemon starts),
+  and what the schedule writes is said in it. Nothing else of the table is changed, and words of its
   history it has stand.
 - **A row graded** (`record.updated` naming the grade, or a row added; in
   the row's own turn) is read, and where its grade is one of the four its

@@ -283,16 +283,22 @@ record, or anything that deletes.
   a window is sorted and held to them in the database: rows written before
   say what they said (nothing is rewritten), and their history lines keep
   the bot with no credit after it. API suite `credited.rs`.
-- A table a pipeline fills (`std/fill`, smart connect) keeps of each row's
-  history what the pipeline wrote and what people do on a row besides:
-  something said on it, a file attached or taken away
-  (`typed::through::HISTORY`). One a pipeline made before kept only the
-  first three, and refused what was said on a row: as the daemon starts it
-  is given the rules it lacks (`setup::grown::piped`, through
-  `Collections::grow`, as a shipped table is: only a table that keeps a
-  history, has no rule for `record.commented`, and whose declaring
-  instance runs `std/fill` or `std/connect`), said once in the project's
-  channel; no row and no rule it has is changed.
+- A table a pipeline fills (`std/fill`, smart connect), and a table of a
+  project's own made from the side panel (`std/table`), keeps of each
+  row's history what is written of it and what people do on a row
+  besides: something said on it, a file attached or taken away
+  (`typed::through::HISTORY`; `std/table`'s text says the same, held to it
+  by the API suite's `credited.rs`). One a pipeline made before kept only
+  the first three rules and one made from the side panel none, and each
+  refused what was said on a row: as the daemon starts it is given the
+  rules it lacks (`setup::grown::kept_talked`, through `Collections::grow`
+  asked for rules alone, which it gives a table keeping none: only a
+  table with no rule for `record.commented` whose declaring instance runs
+  `std/fill`, `std/connect` or `std/table`, `typed::through::KEEPING`),
+  said once in the project's channel; no row and no rule it has is
+  changed. The keeper of histories reads the tables again when somebody
+  changes a table's columns (`collection.fields`), so that a change of a
+  column added since is said with what it held.
   `updated` stays when the row was last written whatever was, which an ask
   to change it is held to (`approvals::stands`): a comment must not make
   an ask stale, so the two are apart.
