@@ -31,6 +31,7 @@ async fn show(State(app): State<App>, Auth(who): Auth, at: Path<String>) -> ApiR
 }
 
 /// Approving sets the project's pipelines that fill going first, so that what the file came to is kept among them.
+/// The connect is held from the check to the saying, so that of two decisions sent at once one is said.
 async fn decide(
     State(app): State<App>,
     Auth(who): Auth,
@@ -38,6 +39,7 @@ async fn decide(
     body: Json<Value>,
 ) -> ApiResult<Json<Value>> {
     let door = Connects::new(&app.studio, &app.engine);
+    let _held = app.deciding.hold(&at).await;
     let decision = door.decided(&at, &body, &who).await?;
     if decision.approved {
         settings::Fills::new(&app.studio, &app.engine).ready(&decision.project, &who).await?;
