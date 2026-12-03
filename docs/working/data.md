@@ -374,7 +374,7 @@ record, or anything that deletes.
 - What names a row is shown on it in two ways (card 851, the owner chose
   both), and neither until somebody turns it on. A relation's column turned
   on to show on the table it names (`shown_on`, its head's Show on Weeks:
-  `PATCH …/fields/{field}` with `shown_on`, `studio::added::Change::ShownOn`,
+  `PATCH …/fields/{field}` with `shown_on`, `studio::added::Change::ShownOn`, `mw table column <project> <table> <field> --show-on on`,
   any relation to a table, declared or added, kept when the table is
   declared again as a chosen label is) shows, on each row it names, the rows
   that name it as a property of theirs: a week its days, in Details of a

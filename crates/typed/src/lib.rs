@@ -35,6 +35,7 @@ pub mod charted;
 pub mod chosen;
 mod collection;
 pub mod coloured;
+pub mod columned;
 pub mod contract;
 pub mod declared;
 pub mod depends;
