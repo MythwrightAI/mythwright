@@ -4,7 +4,11 @@
 //! declines it. What is done is `std/connect`'s, applied as whoever asked;
 //! the door checks who may and says the decision, which that run waits for.
 
+use std::collections::HashMap;
+use std::sync::Arc;
+
 use conductor::{Apply, Engine, InstanceFilter, RunStatus};
+use journal::EventQuery;
 use kernel::{Error, Principal, PrincipalKind, Result, Source};
 use serde_json::{Value, json};
 use studio::Studio;
@@ -20,6 +24,10 @@ pub const BLUEPRINT: &str = "std/connect";
 const LISTED_FOR: i64 = 24 * 60 * 60 * 1000;
 /// The most of a project's listed.
 const MOST_LISTED: usize = 200;
+/// How many of the latest decisions are looked through for one said of a
+/// connect that waits: a decision is a person's, one a connect, so one
+/// said of a connect still waiting is among the latest by far.
+const LATEST_DECISIONS: usize = 10_000;
 
 /// What each step of `std/connect` is a part of, as a person is told it.
 fn stage_of(step: &str) -> &'static str {
@@ -78,6 +86,28 @@ async fn made(studio: &Studio, project: &str, path: &str) -> Result<Option<typed
         }
     }
     Ok(None)
+}
+
+/// What holds each connect while a decision of it is checked and said, so
+/// that two sent at once are taken one after the other: the second finds
+/// the first said ([`Connects::decide`]) and is refused, where both would
+/// have found none and both been said. Kept by the daemon for as long as
+/// it runs; a connect's lock is let go of once nobody holds or waits for it.
+#[derive(Default)]
+pub struct Deciding {
+    held: std::sync::Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
+}
+
+impl Deciding {
+    /// Holds `instance` until what is given back is let go of.
+    pub async fn hold(&self, instance: &str) -> tokio::sync::OwnedMutexGuard<()> {
+        let one = {
+            let mut held = self.held.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            held.retain(|_, one| Arc::strong_count(one) > 1);
+            held.entry(instance.to_string()).or_default().clone()
+        };
+        one.lock_owned().await
+    }
 }
 
 /// What a person decided of a proposal, checked and not yet said.
@@ -244,13 +274,22 @@ impl Connects {
                 .map(|step| step.output.clone())
         };
         let last = run.as_ref().and_then(|run| run.steps.last());
-        let waits = run.as_ref().is_some_and(|run| {
-            run.status == RunStatus::Running
-                && run
-                    .steps
-                    .iter()
-                    .any(|step| step.step == "decided" && step.status == conductor::StepStatus::Running)
-        });
+        // At its decision while the run's last step is `decided`: waiting in
+        // it, being taken up again after a start, or having just heard a
+        // decision that the next step has not begun on.
+        let at_decision = run.as_ref().is_some_and(|run| run.status == RunStatus::Running)
+            && last.is_some_and(|step| step.step == "decided");
+        // A decision said is decided, whether or not the run has heard it
+        // (said as the daemon stopped, and heard as it comes up again): it
+        // waits for no second one, which its run would never hear.
+        let said = match at_decision {
+            true => self.said_of(&one.id).await?,
+            false => None,
+        };
+        let heard = last.map(|step| step.status);
+        let waits = at_decision
+            && said.is_none()
+            && !matches!(heard, Some(conductor::StepStatus::Ok | conductor::StepStatus::Failed));
         let stage = match run.as_ref().map(|run| run.status) {
             Some(RunStatus::Ok) => run
                 .as_ref()
@@ -259,6 +298,13 @@ impl Connects {
             Some(RunStatus::Failed) => "failed".into(),
             Some(RunStatus::Cancelled) => "stopped".into(),
             _ if waits => "waiting".into(),
+            _ if said.as_ref().is_some_and(|said| said["approved"] == json!(true)) => {
+                stage_of("approved").into()
+            }
+            _ if said.is_some() => "declined".into(),
+            // Its wait over with nothing said: past the time it waits.
+            _ if at_decision && heard == Some(conductor::StepStatus::Ok) => "expired".into(),
+            _ if at_decision => "failed".into(),
             _ => stage_of(last.map(|step| step.step.as_str()).unwrap_or("read")).into(),
         };
         let proposal = output("checked-2")
@@ -319,8 +365,10 @@ impl Connects {
     /// Approves what `instance` proposed (`text`, as the person changed it,
     /// or as it was where it says nothing), or declines it with `why`: only
     /// the person who asked (or one who holds `admin`), and only while it
-    /// waits. The text is checked as a proposal is, and refused in a sentence.
-    /// Nothing is said until it is ([`Connects::say`]).
+    /// waits, which it does not once a decision of it has been said. The
+    /// text is checked as a proposal is, and refused in a sentence. Nothing
+    /// is said until it is ([`Connects::say`]); whoever decides holds the
+    /// connect ([`Deciding::hold`]) from here until it is said.
     pub async fn decide(
         &self,
         instance: &str,
@@ -345,6 +393,13 @@ impl Connects {
         let project = one.project.clone().unwrap_or_default();
         let shown = self.shown(&one, true, by).await?;
         if shown["waits"] != json!(true) {
+            if let Some(said) = self.said_of(&one.id).await? {
+                return Err(Error::conflict(format!(
+                    "`{}` was {} already: a decision is made once",
+                    shown["path"].as_str().unwrap_or_default(),
+                    if said["approved"] == json!(true) { "approved" } else { "declined" }
+                )));
+            }
             return Err(Error::conflict(format!(
                 "`{}` does not wait for a decision now: it is {}",
                 shown["path"].as_str().unwrap_or_default(),
@@ -390,6 +445,23 @@ impl Connects {
         Ok(
             json!({ "instance": decision.instance, "approved": decision.approved, "contract": decision.contract }),
         )
+    }
+
+    /// What was decided of `instance`, where a decision of it has been said:
+    /// the first, which is what its run hears.
+    async fn said_of(&self, instance: &str) -> Result<Option<Value>> {
+        let query = EventQuery {
+            topics: DECIDED.to_string(),
+            newest_first: true,
+            limit: LATEST_DECISIONS,
+            ..Default::default()
+        };
+        let said = self.engine.journal().read_every(query).await?;
+        Ok(said
+            .iter()
+            .rev()
+            .find(|event| event.data["instance"] == json!(instance))
+            .map(|event| event.data.clone()))
     }
 
     async fn floor_of(&self, instance: &str) -> Result<Value> {
