@@ -524,8 +524,9 @@ await line.locator('.tag', { hasText: 'shop' }).waitFor();
 const now = new Date();
 const due = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-15`;
 await line.getByRole('button', { name: /^Due of/ }).click();
-await page.locator('.grid tbody input[type=date]').fill(due);
-await page.keyboard.press('Enter');
+// The client's own calendar (card 849): a day typed in its box, and Enter.
+await page.locator('.day-pop').getByLabel('Type a date').fill(due);
+await page.locator('.day-pop').getByLabel('Type a date').press('Enter');
 await line.getByRole('button', { name: /^Due of/ }).filter({ hasText: '15' }).waitFor();
 // A new row is a new card.
 await page.getByRole('button', { name: '+ New card' }).click();

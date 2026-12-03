@@ -949,6 +949,20 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   table of `WHOLE` rows or fewer.
 - `paged.mjs` checks it.
 
+## A day chosen
+
+- Every date field of the client is chosen with its own calendar, never the system's date field (card 849:
+  `views/daypick.tsx`, `DayPick`; the days in `ui/src/days.ts` with cases): a table's cell, a record's and a
+  card's form (Due), a document's properties, a filter's exact date, an automation's value and a release's day.
+  The day reads as any other value does (`Dec 3, 2026`, in the reader's way, at the words' own size, weight and
+  colour) with a calendar's mark before it; pressed, a `Popover` under it holds a box a day is typed in
+  (`dayRead`: `2026-12-19`, `Dec 19`, `19 Dec 2026`, `tomorrow`; numbers alone in another order are no day), the
+  month's head with arrows for the month and the year, six weeks from Monday (the day chosen lit grey, today
+  ringed, never the accent), and Today and Clear. The days go by keys as a menu's lines do: the arrows a day or
+  a week, Page Up and Down a month (a year with Shift), Home and End the week's ends, Enter chooses, Escape
+  closes with nothing changed; the keyboard goes to the day moved to once its month is drawn. A cell being
+  changed opens it at once (`opened`), and closing it with none chosen leaves the cell. `daypick.mjs` checks it.
+
 ## A calendar's day
 
 - A day of a calendar (`Calendar` in `views/table.tsx`) is its number at its cell's top right, today's in the

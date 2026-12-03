@@ -28,6 +28,7 @@ import { ColumnPick, FilterEditor } from './filtermenu.tsx';
 import { openRow } from './records.tsx';
 import { signs } from './signs.tsx';
 import type { Tuned } from './viewtune.tsx';
+import { DayPick } from './daypick.tsx';
 
 /** What a table's automations are drawn with. */
 interface Of {
@@ -498,7 +499,7 @@ function SetTo({ field, value, as, onValue }: { field: Field; value: unknown; as
   return (
     <label class="automation-field">
       <span>To</span>
-      {field.kind === 'number' ? <input type="number" step="any" {...box} /> : field.kind === 'date' ? <input type="date" {...box} /> : <input type="text" {...box} />}
+      {field.kind === 'number' ? <input type="number" step="any" {...box} /> : field.kind === 'date' ? <DayPick value={said} label={label} onChange={(day) => onValue(day)} /> : <input type="text" {...box} />}
     </label>
   );
 }

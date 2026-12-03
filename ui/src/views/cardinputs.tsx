@@ -26,6 +26,7 @@ import type { About } from './cardform.tsx';
 import { attachingOf } from './picturein.tsx';
 import { FieldInput } from './table.tsx';
 import { WriteBox } from './writebox.tsx';
+import { DayPick } from './daypick.tsx';
 
 /**
  * A card's inputs. `stands` and `has` are where the card stands and who has it as its form opens (the board's
@@ -120,7 +121,7 @@ export function CardInputs({
       {about.dated && (
         <label>
           Due
-          <input type="date" value={filled.due} onInput={(event) => onFill({ due: event.currentTarget.value })} />
+          <DayPick value={filled.due} label="Due" onChange={(day) => onFill({ due: day ?? '' })} />
         </label>
       )}
       {/* What else this board keeps of a card, as its blueprint declared it: but what says how it is worked, where
