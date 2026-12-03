@@ -29,6 +29,9 @@ use crate::merging::{self, Asking, cell, column_of};
 use crate::plan::{Plan, end, setting, text_at, view_of};
 
 pub const NAME: &str = "std/reroute";
+/// What it is for, in a sentence: shown where blueprints are listed.
+pub const DESCRIPTION: &str =
+    "Asks a stage's routing rule again for the cards it already routed, once the rule changes.";
 pub const VERSION: &str = "1";
 
 /// What a card sent on by this says as it is moved: that the rule of the
@@ -51,6 +54,7 @@ impl Default for Reroute {
         let meta = Meta {
             name: NAME.into(),
             version: VERSION.into(),
+            description: DESCRIPTION.into(),
             takes: vec![
                 setting("project", "text", None, "The project it works in."),
                 setting("here", "text", None, "The column of the stage whose routing rule changed."),

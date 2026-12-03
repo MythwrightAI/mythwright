@@ -47,3 +47,22 @@ fn every_behaviour_that_ships_as_a_script_loads_and_answers_each_of_its_cases_as
         assert!(!meta.cases.is_empty(), "`{name}` carries no cases");
     }
 }
+
+#[test]
+fn every_blueprint_that_ships_says_what_it_is_for_in_one_sentence() {
+    let scripts = modules::Scripts::new(SCRIPTS, Arc::new(modules::Loader::new()));
+    let mut metas: Vec<behaviour::Meta> = SCRIPTS
+        .iter()
+        .map(|(name, _)| scripts.compiled(name).unwrap_or_else(|why| panic!("{why}")).meta().clone())
+        .collect();
+    metas.extend(behaviours::shipped().all().map(|one| one.meta().clone()));
+    for meta in &metas {
+        let said = meta.description.trim();
+        assert!(!said.is_empty(), "`{}` {} says nothing of what it is for", meta.name, meta.version);
+        assert!(
+            said.ends_with('.') && said.matches(". ").count() == 0,
+            "`{}` says more than a sentence: {said}",
+            meta.name
+        );
+    }
+}

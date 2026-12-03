@@ -9,6 +9,7 @@
 var meta = {
   name: "std/timed-cards",
   version: 1,
+  description: "Keeps how long each of some finished cards took, read from its history, as its row of the project's table of that.",
   takes: [
     { name: "project", kind: "text", says: "The project it works in." },
     { name: "ids", kind: "list", says: "The cards, by id." },

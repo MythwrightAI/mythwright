@@ -16,6 +16,7 @@
 var meta = {
   name: "std/watch",
   version: 4,
+  description: "Says each line of something's history in a channel as it happens.",
   takes: [
     { name: "channel", kind: "text", says: "Where it is said." },
     { name: "record", kind: "text", default: "", says: "The one thing to watch, by its id: a card's, say. Empty to watch every one of a kind." },

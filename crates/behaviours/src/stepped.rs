@@ -314,6 +314,7 @@ pub fn view_of(view: &Value) -> Result<View, behaviour::Failed> {
 pub fn meta(
     name: &str,
     version: &str,
+    description: &str,
     takes: Vec<Setting>,
     does: &[&str],
     holds: &[&str],
@@ -321,6 +322,7 @@ pub fn meta(
     behaviour::Meta {
         name: name.into(),
         version: version.into(),
+        description: description.into(),
         takes,
         does: does.iter().map(|one| one.to_string()).collect(),
         // What its text's `permissions` say: what what it calls may use.

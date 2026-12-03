@@ -48,7 +48,8 @@ var NAME = "jira/issues";
 
 var meta = {
   name: NAME,
-  version: "4",
+  version: "5",
+  description: "Keeps the cards of a project that are linked with an issue of a Jira project in step with it.",
   takes: [
     { name: "site", kind: "text", sentence: "The address of the Jira site, as https://acme.atlassian.net." },
     { name: "jira_project", kind: "text", sentence: "The key of the Jira project whose issues are kept in step with this project's cards, as SHOP." },

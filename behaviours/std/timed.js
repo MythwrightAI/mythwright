@@ -22,6 +22,7 @@
 var meta = {
   name: "std/timed",
   version: 3,
+  description: "Keeps how long each card took to reach the board's last column, a row a card, read from its history.",
   takes: [
     { name: "project", kind: "text", says: "The project it works in." },
     { name: "working", kind: "text", default: "doing", says: "The column cards are worked in: whoever moves a card there by hand is said to have worked it, beside the agents that say they did." },

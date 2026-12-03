@@ -18,6 +18,7 @@
 var meta = {
   name: "std/ab",
   version: "6",
+  description: "A project's A/B tests: a card worked several ways at once, the contenders judged, and the winner's work kept.",
   takes: [
     { name: "project", kind: "text", sentence: "The project it works in." },
     {

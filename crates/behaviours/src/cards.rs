@@ -18,6 +18,8 @@ use crate::stage::{Handler, handler, heard, heard_or, heard_text, its_own};
 use crate::stepped::{Did, Stands, Steps, ended, one_of, shown, takes};
 
 pub const NAME: &str = "std/cards";
+/// What it is for, in a sentence: shown where blueprints are listed.
+pub const DESCRIPTION: &str = "What the cards of a board can do beyond being moved: hold a question, say why they wait, and count how often they were sent back.";
 pub const VERSION: &str = "8";
 
 fn heard_by() -> Vec<Handler> {
@@ -75,6 +77,7 @@ pub fn behaviour() -> Stands {
     let meta = Meta {
         name: NAME.into(),
         version: VERSION.into(),
+        description: DESCRIPTION.into(),
         takes,
         hears: heard_by().iter().map(Handler::hears).collect(),
         does: does.iter().map(|one| one.to_string()).collect(),

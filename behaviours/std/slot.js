@@ -22,6 +22,7 @@
 var meta = {
   name: "std/slot",
   version: "3",
+  description: "Hosts one service behind an address that never changes, and replaces it safely when it changes.",
   takes: [
     { name: "name", kind: "text", sentence: "The slot's name; also the name of its router." },
     {

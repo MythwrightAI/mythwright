@@ -21,6 +21,8 @@ use crate::stepped::{Did, Stands, Steps, ended, one_of, shown, takes};
 use crate::tables;
 
 pub const NAME: &str = "std/fleet";
+/// What it is for, in a sentence: shown where blueprints are listed.
+pub const DESCRIPTION: &str = "The agents that work a project's board, and the way work goes through them.";
 pub const VERSION: &str = "35";
 
 fn heard_by() -> Vec<Handler> {
@@ -93,6 +95,7 @@ pub fn behaviour() -> Stands {
     let meta = Meta {
         name: NAME.into(),
         version: VERSION.into(),
+        description: DESCRIPTION.into(),
         takes: one_of(takes(&all), "planned", &["backlog", "ready"]),
         hears: heard_by().iter().map(Handler::hears).collect(),
         does: does.iter().map(|one| one.to_string()).collect(),

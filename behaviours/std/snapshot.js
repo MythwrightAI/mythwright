@@ -10,6 +10,7 @@
 var meta = {
   name: "std/snapshot",
   version: "2",
+  description: "Writes a copy of this factory to a folder, to start another factory from.",
   takes: [
     {
       name: "to", kind: "text",

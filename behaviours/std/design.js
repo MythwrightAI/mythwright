@@ -42,6 +42,7 @@ var BRIEF = { again: "", components: "- `button`", screens: "There are no screen
 var meta = {
   name: "std/design",
   version: 2,
+  description: "The project's designer makes screens and flows from a request, or changes what was selected on the canvas, and what it makes comes as a card to review.",
   takes: [
     { name: "words", kind: "text", default: "", says: "What is asked for: new screens and flows, or a change to what is selected." },
     { name: "selection", kind: "list", default: [], says: "The nodes selected, where a change to them is asked: each `<file>#<path>` (`design/screens/sign-in.json#submit`)." },

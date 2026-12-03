@@ -22,6 +22,9 @@ use crate::stage::{Handler, handler, heard, heard_or, its_own, kept};
 use crate::stepped::{Did, Stands, Steps, ended, one_of, shown, takes};
 
 pub const NAME: &str = "std/pool";
+/// What it is for, in a sentence: shown where blueprints are listed.
+pub const DESCRIPTION: &str =
+    "Lets a limited number work at once, the rest waiting their turn and told what for.";
 pub const VERSION: &str = "10";
 
 fn heard_by() -> Vec<Handler> {
@@ -58,6 +61,7 @@ pub fn behaviour() -> Stands {
     let meta = Meta {
         name: NAME.into(),
         version: VERSION.into(),
+        description: DESCRIPTION.into(),
         takes: one_of(takes, "order", &["first", "last", "priority"]),
         hears: heard_by().iter().map(Handler::hears).collect(),
         does: vec!["pool.turn".into()],
