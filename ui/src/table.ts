@@ -540,7 +540,7 @@ export interface View {
   lanes?: Record<string, Lane> | null;
   /** For a board: the order every column shows its cards in where its own lane says none (`viewfind.ts`); nothing said is as placed. */
   sort?: Lane['sort'];
-  /** How many rows a page of it shows, read a page at a time (`paging.ts`); nothing said, read as it is scrolled. */
+  /** How many rows a page of it shows, read a page at a time (`paging.ts`): nought is Off, and nothing said is as its reader has it. */
   pages?: number | null;
   /** What it draws laid out as a chart (`chartviews.ts`), kept however it is laid out so that it is the same chart laid out as one again. */
   chart?: ChartSaid | null;
@@ -678,7 +678,7 @@ export function goes(kind: string, fields: Field[], view: View, all: View[] = []
   // What it draws as a chart goes with it however it is laid out, as a table keeps what it went by; and what colours
   // its rows, less the rules of a column that is gone.
   const colours = (view.colours ?? []).filter((rule) => there(rule.field) && (!rule.cell || there(rule.cell)));
-  const shown = { chart: view.chart ?? null, colours: colours.length > 0 ? colours : null, ...(lanes ? { lanes } : {}), ...(view.pages ? { pages: view.pages } : {}), sorts: sorting.length > 0 ? sorting : null, sort: null, stamps: view.stamps ?? null, columns: order.length > 0 ? order : null, freezes: kind === 'table' && view.freezes && shows(view.freezes) ? view.freezes : null, figures: figures.length > 0 ? Object.fromEntries(figures) : null, widths: widths.length > 0 ? Object.fromEntries(widths) : null };
+  const shown = { chart: view.chart ?? null, colours: colours.length > 0 ? colours : null, ...(lanes ? { lanes } : {}), ...(view.pages !== null && view.pages !== undefined ? { pages: view.pages } : {}), sorts: sorting.length > 0 ? sorting : null, sort: null, stamps: view.stamps ?? null, columns: order.length > 0 ? order : null, freezes: kind === 'table' && view.freezes && shows(view.freezes) ? view.freezes : null, figures: figures.length > 0 ? Object.fromEntries(figures) : null, widths: widths.length > 0 ? Object.fromEntries(widths) : null };
   // A table, a list and a gallery go by nothing, and keep what the view went by, so that laid out as a board or a
   // calendar again it goes by what it went by before, and a round trip through a table comes back to the same view.
   const kept = ['table', 'list', 'gallery'].includes(kind) && view.by ? view.by : null;

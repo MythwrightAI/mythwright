@@ -89,6 +89,15 @@ fn a_setting_kept_before_folds_were_a_word_of_it_folds_by_boxes() {
     assert_eq!((chevrons.text.as_str(), chevrons.folds.as_str()), ("usual", "chevrons"));
 }
 
+#[test]
+fn a_setting_kept_before_a_tables_pages_were_a_word_of_it_shows_fifty_rows_and_off_is_kept_as_said() {
+    let before = json!({ "text": "larger", "width": "wide", "colour": "dark", "contents": "hidden", "typeface": "serif", "folds": "chevrons" });
+    let kept: people::appearance::Setting = serde_json::from_value(before).unwrap();
+    assert_eq!((kept.folds.as_str(), kept.rows.as_str()), ("chevrons", "50"));
+    assert_eq!(checked(&json!({})).unwrap().rows, "50");
+    assert_eq!(checked(&json!({ "rows": "off" })).unwrap().rows, "off");
+}
+
 #[tokio::test]
 async fn a_setting_is_its_owners_said_to_them_alone_and_kept_whole() {
     let rig = Rig::new().await;
@@ -122,7 +131,8 @@ async fn a_setting_is_its_owners_said_to_them_alone_and_kept_whole() {
             "colour": "automatic",
             "contents": "shown",
             "typeface": "sans",
-            "folds": "boxes"
+            "folds": "boxes",
+            "rows": "50"
         })
     );
     let told = |who: &Principal| said.iter().filter(|event| rig.journal.may_tell(who, event)).count();
@@ -132,9 +142,9 @@ async fn a_setting_is_its_owners_said_to_them_alone_and_kept_whole() {
 #[test]
 fn where_a_page_stands_is_nothing_until_it_is_chosen_and_then_kept() {
     let before = json!({ "text": "larger", "width": "wide", "colour": "dark", "contents": "hidden", "typeface": "serif", "folds": "chevrons" });
-    let kept: people::appearance::Setting = serde_json::from_value(before.clone()).unwrap();
+    let kept: people::appearance::Setting = serde_json::from_value(before).unwrap();
     assert_eq!((kept.folds.as_str(), kept.page.as_deref()), ("chevrons", None));
-    assert_eq!(serde_json::to_value(&kept).unwrap(), before, "nothing chosen is nothing said");
+    assert_eq!(serde_json::to_value(&kept).unwrap().get("page"), None, "nothing chosen is nothing said");
     assert_eq!(checked(&json!({ "page": null })).unwrap().page, None);
     let left = checked(&json!({ "page": "left" })).unwrap();
     assert_eq!(

@@ -83,6 +83,8 @@ import { useCardSlide } from './cardslide.ts';
 import { headWord, ThingWas } from './thingwas.tsx';
 import { BoardColumn } from './boardcolumn.tsx';
 import { useColumnPages } from './boardpages.tsx';
+import { appearance } from '../appearancekept.ts';
+import { pageSize } from '../paging.ts';
 import { MovingSaid, useBoardKeys } from './boardkeys.tsx';
 import type { Faces } from './boardcolumn.tsx';
 import { arrived, counting, dropBefore, heldOf, leftOf, LONG, more, partsIndex, read, shownAs, totalOf } from '../longcolumns.ts';
@@ -349,7 +351,7 @@ export function BoardView({ project }: { project: string }) {
   const inOrder = bandedBy(fields, table.groups, view.columns).flatMap((band) => band.fields);
   const layout: Layout['kind'] = (ways.find((way) => way.kind === view.kind) ?? ways[0]!).kind;
   // How many cards a page of each column shows, where the view says (`paging.ts`): a column's first page comes with the board.
-  const size = view.pages ?? null;
+  const size = pageSize(view.pages, 'board', appearance.value.rows);
   // A calendar goes by a day the cards are given where the board keeps one, and can then move them.
   const day = goesBy('calendar', table.fields, view.by) ?? 'created';
   const look = (name: string) => {
@@ -434,7 +436,8 @@ export function BoardView({ project }: { project: string }) {
   // What is in hand says how it was read; narrowed, what is counted is what the view holds, read whole a moment later.
   const windowed = board.windows !== undefined && !narrowed;
   const partial = layout === 'order' && board.windows !== undefined;
-  const paged = columnPages({ size: layout === 'board' ? size : null, windowed, shows: JSON.stringify([view.name, size, sorts, filter, lanes, words, banded?.name ?? null]) });
+  const paging = { said: view.pages ?? null, as: 'board' as const, onPages: (pages: number | null) => void save((view) => ({ name: view.name, kind: view.kind, pages })) };
+  const paged = columnPages({ sizes: paging, size: layout === 'board' ? size : null, windowed, shows: JSON.stringify([view.name, size, sorts, filter, lanes, words, banded?.name ?? null]) });
   const cardsAll = windowed ? board.columns.reduce((sum, column) => sum + totalOf(board, column), 0) : board.items.length;
   // What the layout's menu offers to gather and hold the cards by, worked out of every card.
   const groupsOf = workedOut(keptLaid, [every, table.fields, banded?.name, layout], () => groupable(table.fields, 'board', 'status', banded?.name, every));
@@ -487,13 +490,13 @@ export function BoardView({ project }: { project: string }) {
     named: laid.named,
     group: banded?.name ?? null,
     onGroup: (name) => save((view) => ({ name: view.name, kind: view.kind, group: name })),
-    pages: size,
-    onPages: (pages) => save((view) => ({ name: view.name, kind: view.kind, pages })),
+    pages: view.pages ?? null,
+    onPages: paging.onPages,
   };
   // A card added where there is no column to add it in goes to the board's first.
   const addFirst = async (title: string | null) => {
     setAdding(false);
-    if (title) await attempt(() => api.addItem(project, { title, status: board.columns[0] }));
+    return title ? (await attempt(() => api.addItem(project, { title, status: board.columns[0] })))?.id : undefined;
   };
   // What a card waits on that is not done, of what is in hand and what was said of what is not (`blocked.ts`).
   const depends = dependsOf(table.fields);

@@ -100,8 +100,8 @@ export interface Reading {
   changing: (id: string, fields: Record<string, unknown>) => (saved: Row | null | undefined) => void;
   /** A row as it is drawn: as read, with the reader's own changes made over it that what is read has not caught up with. */
   drawn: (row: Row) => Row;
-  /** Reads the view about a row, by its id or its number, for the drawing to bring into view. */
-  goTo: (said: string) => Promise<Gone>;
+  /** Reads the view about a row, by its id or its number, for the drawing to bring into view; marked there, unless it says not. */
+  goTo: (said: string, mark?: boolean) => Promise<Gone>;
   /** A row the drawing is to keep where it was or bring into view, once; taken by `took`. */
   placed: Placed | null;
   took: () => void;
@@ -434,7 +434,7 @@ export function useRowsRead(project: string, name: string, asking: Asking, on = 
       held.placed = null;
     },
     marked: held.marked,
-    goTo: async (said) => {
+    goTo: async (said, mark = true) => {
       const by = (held.now.asking.says as { group?: string | null } | null)?.group ?? null;
       try {
         // Of a view gathered by a column, the row is read about in the band it is in, which reading it first says.
@@ -448,7 +448,7 @@ export function useRowsRead(project: string, name: string, asking: Asking, on = 
         const found = await about(keyOf(band), band, said, null);
         if (!found) return { missing: said };
         if (!found.in) return { in: false, id: found.id, out: found.kept_out ?? [], row: found.row ?? null };
-        held.marked = found.id;
+        if (mark) held.marked = found.id;
         held.now.draw();
         return { in: true, id: found.id };
       } catch (error) {

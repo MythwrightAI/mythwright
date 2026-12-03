@@ -29,6 +29,7 @@ import { sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
+import { unpaged } from './unpaged.mjs';
 
 const run = promisify(execFile);
 const out = resolve(process.argv[2] ?? 'shots');
@@ -52,6 +53,7 @@ const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env }
 let failed = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
+  await unpaged(url, cli);
   // A board and nothing that works it: no fleet takes a card while it is measured.
   await cli('project', 'create', '--bare', 'Shop');
   await cli('apply', 'std/board', '--project', 'shop');
