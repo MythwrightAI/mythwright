@@ -299,8 +299,9 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 - In the client it is one function (`offered` in `ui/src/byhand.ts`, with cases): no new row
   (head button, `+ New`, inline add); no cell or form field to change (cells are text, ticks are
   disabled, fields closed with a reason, no Save, no carrying a row to another column or day);
-  no column changes (`useColumnsChanged` in `views/shaping.tsx`: no `+` after the last head, no
-  rename, no Change type, Options, Insert, Duplicate or Delete); no CSV import. Everything about
+  no column changes (`useColumnsChanged` in `views/shaping.tsx`: no rename, no Change type,
+  Options, Insert, Duplicate or Delete; the `+` after the last head adds a button and nothing
+  else, `useButtonsAdded`, since a button changes no row); no CSV import. Everything about
   how somebody looks at it stays, and a row can be opened and moved to the Trash. Its head says
   so (`keptSaid`).
 - Whoever may change a table's columns (`columns` beside writing records, the check of adding a

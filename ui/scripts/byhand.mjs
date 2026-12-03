@@ -11,7 +11,8 @@
 //   - the runs' page says at its head, in a few faint words, that its rows
 //     are written by what keeps it, and why where they are pointed at; it
 //     offers no button that adds a row, no `+ New` line at the table's
-//     foot, no `+` after the last head, and no cell to press: its cells
+//     foot, a `+` after the last head that adds a button and no other
+//     kind (a button changes no row), and no cell to press: its cells
 //     are words, a pressed one opens nothing to write in, and a tick is
 //     shown and cannot be changed;
 //   - a column's menu offers none of what changes the table's columns (no
@@ -264,7 +265,13 @@ try {
   expect('no button that adds a run', (await page.locator('.view-head').getByRole('button', { name: 'Add a run', exact: true }).count()) === 0);
   expect('no + New at the foot', (await page.locator('.grid-new').count()) === 0);
   expect('the count still at the foot', /^3 runs$/.test((await grid(page).locator('.grid-count').innerText()).trim()));
-  expect('no column added after the last head', (await page.getByRole('button', { name: 'Add a column', exact: true }).count()) === 0 && (await grid(page).locator('.grid-adds').count()) === 0);
+  // After the last head, a button and nothing else is added: it changes no row by being there (card 801).
+  await page.getByRole('button', { name: 'Add a column', exact: true }).click();
+  const adding = page.locator('.headmenu.colform');
+  const kinds = await adding.getByRole('menuitemradio').evaluateAll((all) => all.map((one) => one.textContent.trim()));
+  expect(`a button and no other kind to be added, got ${kinds.join(', ')}`, kinds.join(', ') === 'Button');
+  await page.keyboard.press('Escape');
+  await adding.waitFor({ state: 'detached' });
   expect('no cell to press', (await grid(page).locator('tbody button.cell').count()) === 0);
   expect('every cell read', (await grid(page).locator('tbody .cell.read').count()) === 3 * 4);
   expect('a tick shown and not to be changed', (await grid(page).locator('tbody input[type="checkbox"]:checked:disabled').count()) === 2);
