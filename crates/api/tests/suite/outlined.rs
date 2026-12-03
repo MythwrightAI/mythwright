@@ -258,3 +258,32 @@ async fn a_blueprint_puts_things_in_a_folder_of_the_outline_making_it_and_the_sa
     );
     assert_eq!(outline["nth"], 1, "applied again, nothing was written: {outline}");
 }
+
+/// The things at the top of Shop's outline, by their keys.
+async fn top(rig: &Rig) -> Vec<String> {
+    let read = rig.read(OUTLINE).await;
+    read["outline"]["items"]
+        .as_array()
+        .map(|all| all.iter().filter_map(|one| one["thing"].as_str().map(str::to_string)).collect())
+        .unwrap_or_default()
+}
+
+#[tokio::test]
+async fn insights_chosen_in_a_projects_setup_put_its_line_in_the_outline_once_and_fill_nothing() {
+    let rig = Rig::new().await;
+    // Not chosen, nothing of it: a project is made with no Insights line and no table of it.
+    rig.send("/api/projects", json!({ "name": "Mill" })).await;
+    let mill = rig.read("/api/projects/mill/outline").await;
+    assert!(!mill.to_string().contains("insights"), "{mill}");
+    // Chosen, its line is in the outline, and no table is made: the guide makes each.
+    let made = rig.send("/api/projects", json!({ "name": "Shop", "set_up": ["insights"] })).await;
+    assert!(made["set_up"]["insights"].is_string() && made["set_up"]["left"].is_null(), "{made}");
+    assert_eq!(top(&rig).await, ["insights"]);
+    let tables = rig.read("/api/collections?project=shop").await;
+    assert_eq!(tables["collections"], json!([]), "nothing is filled as it is chosen");
+    // Added again from the project's menu, nothing moves.
+    let applied =
+        rig.send("/api/apply", json!({ "blueprint": "std/insights", "project": "shop", "wait": true })).await;
+    assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+    assert_eq!(top(&rig).await, ["insights"]);
+}

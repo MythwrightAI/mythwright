@@ -338,6 +338,18 @@ environment holds.
 - The design row (`std/design-library`, `--with design`, `mw design init`) writes
   the design library that ships into the project's `design` folder where its
   files are not there (`design.init`; [design.md](design.md)).
+- The insights row (`std/insights`, `--with insights`, card 864) is off unless
+  chosen, and makes no table and sets no pipeline: it puts the `insights` thing
+  in the project's outline (`outline.put`), a line drawn only where an outline
+  puts it, which opens a one-screen guide (`views/insights.tsx`). There a
+  starting point (Build times, Deployments, Merge trains, from
+  `examples/insights`' contracts with their shaping left out, or a blank one)
+  is set as a pipeline that fills a table (`PUT /fills/<project>`), a key that
+  says its topic and nothing else is made and shown once, and the one line a
+  script runs is shown to copy; the table appears with its first row. Nothing a
+  factory or a project is made with fills Insights. The project's New… offers
+  it later (applying `std/insights`). The full guide is `docs/recording.md`,
+  carried as the guide `recording`.
 - The environments row (`std/environments`) makes `dev` and `prod` with no
   variables unless its `names` says others (action `environment.ensure` of
   `blocks`, as whoever adds the project). It is off unless asked for, because

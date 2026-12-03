@@ -784,6 +784,9 @@ and, where it is asked for (`--with <name>`):
   pipelines     the project's own pipelines (`std/pipeline`)
   environments  where what it deploys runs (`std/environments`)
   flags         feature flags, one a row (`std/flags`)
+  insights      an Insights line and its short guide: tables the project's
+                own scripts fill, a row for each thing they say happened
+                (`std/insights`; `{cli} help pipeline`)
 
 Each is a blueprint started as you, the same as starting it by hand. What
 could not be given is said, with why. `--without <name>` leaves one out, and
