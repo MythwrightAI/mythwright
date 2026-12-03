@@ -893,6 +893,8 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   is added to both alone: `--unread`, the orange of the bell's dot while anything waits unread on
   it (card 760, the owner's one exception to no orange accents), set in each list that ships,
   light and dark, and in a made theme by the lightness of its ground. Nothing else wears it.
+  `--warn`, the same way: an amber, apart from the words and from an error's red and never the
+  accent's orange, for what something went on past (a run's warning in Activity, `activity.css`).
 - A switch that is on (`.switch:checked` in `table.css`, a menu's `[aria-checked="true"] > .switch` in
   `grouped.css`) is the words' colour (`--text`) with the ground's knob, as a tick is: never the accent,
   which is the bell's dot, the rail's mark and a chosen tab's line alone (the owner, 2026-12-03).

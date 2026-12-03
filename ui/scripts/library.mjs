@@ -304,13 +304,15 @@ try {
   // Details: a page's, then what the document's file is.
   await tools.getByRole('tab', { name: 'Details', exact: true }).click();
   const details = tools.getByRole('region', { name: 'Details' });
-  // Whether it is marked public is read from its record as Details is shown, and says Reading until it is.
-  await details.locator('.doc-detail', { hasText: /^Public(Yes|No)/ }).waitFor();
+  // Whether it is public is one of its properties, at the top of Details (card 840), and not said again among its file's lines.
+  const isPublic = tools.locator('.topic-details-list > [data-prop="public"]').getByRole('switch', { name: 'Public', exact: true });
+  await isPublic.waitFor();
+  expect('it not public', !(await isPublic.isChecked()));
   expect('its discussion on, a page\'s switch', await tools.getByRole('switch', { name: 'Discussion', exact: true }).isChecked());
   const listed = await details.locator('.doc-detail').evaluateAll((all) => all.map((one) => `${one.querySelector('dt').textContent}: ${one.querySelector('dd').textContent}`));
   expect(
-    `Details to say where it is, its library, how big, when it was changed and that it is not public, got ${listed.join(' | ')}`,
-    listed[0] === 'Path: docs/welcome.md' && listed[1] === 'Library: Docs' && /^Size: (.* · )?3 lines$/.test(listed[2]) && listed.some((one) => /^Changed: Last edited/.test(one)) && listed.includes('Public: No'),
+    `Details to say where it is, its library, how big and when it was changed, and not again whether it is public, got ${listed.join(' | ')}`,
+    listed[0] === 'Path: docs/welcome.md' && listed[1] === 'Library: Docs' && /^Size: (.* · )?3 lines$/.test(listed[2]) && listed.some((one) => /^Changed: Last edited/.test(one)) && !listed.some((one) => one.startsWith('Public')),
   );
   await laidOut(page, 'on its Details');
   await page.screenshot({ path: `${out}/library-1-details.png` });

@@ -110,8 +110,7 @@ try {
   const WRITER = '.topic-page[data-file="docs/install.md"] .topic-post .ProseMirror';
   const doc = page.locator(WRITER);
   await doc.locator('p', { hasText: 'Read this first' }).waitFor();
-  // Its properties over it, read after it: where words are is asked once they are there, as nothing then moves the text.
-  await article.locator('.doc-props').waitFor();
+  // Nothing of its properties is on the page (they are in its drawer's Details, card 840), so nothing read after its text moves it.
   // The page's bar over words chosen in its editor (a page has another for words chosen elsewhere on it).
   const bar = page.locator('.select-bar:not(.page-words-bar)');
   const card = page.locator('.topic-margin-card.active');
