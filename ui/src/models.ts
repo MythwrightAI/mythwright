@@ -19,6 +19,10 @@ export interface Choice {
 
 /** The value the picker uses for "let me type one". It is never sent. */
 export const TYPED = '\u0000typed';
+/** The value of the line that shows the rest of a long list. It is never sent. */
+export const MORE = '\u0000more';
+/** How many lines a long list shows before See more. */
+export const SHOWN = 5;
 
 /** The line that names no model: whatever its program is set to use. */
 const LEFT_TO_IT: Choice = { value: '', label: 'Default', note: 'Whatever its program is set to use' };
@@ -78,3 +82,31 @@ export function offered(models: Model[], value: string): boolean {
   return choices(models).some((choice) => choice.value === value);
 }
 
+/**
+ * The lines a list shows: all of a list of `SHOWN` or fewer, or once the
+ * rest was asked for (`whole`); else the first `SHOWN` as the program lists
+ * them, with the one chosen (`current`) kept beside them where it is further
+ * down, and `more`, that there is a line that shows the rest.
+ */
+export function shortened<T extends { value: string }>(lines: readonly T[], current: string, whole: boolean): { shown: T[]; more: boolean } {
+  if (whole || lines.length <= SHOWN) return { shown: [...lines], more: false };
+  const shown = lines.slice(0, SHOWN);
+  const chosen = lines.slice(SHOWN).find((one) => one.value === current);
+  return { shown: chosen ? [...shown, chosen] : shown, more: true };
+}
+
+/**
+ * Shows the rest of a list in place, where See more was chosen: the list is
+ * drawn whole, what was chosen before stays chosen, and the list is opened
+ * again where the browser lets it, so the rest is in front of whoever asked.
+ */
+export function seeMore(select: HTMLSelectElement, whole: () => void): void {
+  whole();
+  requestAnimationFrame(() => {
+    try {
+      select.showPicker();
+    } catch {
+      select.focus();
+    }
+  });
+}

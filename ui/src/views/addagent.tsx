@@ -33,7 +33,7 @@ import type { Way } from '../agentadded.ts';
 import { held } from '../chosen.ts';
 import { namesOf } from '../envsheld.ts';
 import { nameOf } from '../external.ts';
-import { TYPED, choices, offered } from '../models.ts';
+import { MORE, TYPED, choices, offered, seeMore, shortened } from '../models.ts';
 import { shown } from '../narrowed.ts';
 import { workspaces } from '../spaces.ts';
 import { hashed } from '../kept.ts';
@@ -432,12 +432,16 @@ export function InvitedInto({ made, channel }: { made: InvitedHere; channel: str
  * another program): its list's first line is then what is chosen, as it is
  * what the closed list shows, and it names the model it shows (`choices`).
  * Elsewhere an empty value is an agent given no model, shown as Default.
+ * A long list shows its first lines and See more, which shows the rest in
+ * place (`shortened`).
  */
 export function ModelPicker({ provider, value, onChange, closed, fresh }: { provider: Provider; value: string; onChange: (model: string) => void; closed?: string | null; fresh?: boolean }) {
   const shut = !!closed;
   const [models, setModels] = useState<Model[] | null>(null);
   const [trouble, setTrouble] = useState('');
   const [typing, setTyping] = useState(false);
+  // Whether the rest of a long list was asked for (`shortened`).
+  const [whole, setWhole] = useState(false);
   const lists = provider.models !== 'none' && provider.available;
 
   const ask = (fresh: boolean) => {
@@ -450,6 +454,7 @@ export function ModelPicker({ provider, value, onChange, closed, fresh }: { prov
   };
   useEffect(() => {
     setTyping(false);
+    setWhole(false);
     if (lists) ask(false);
   }, [provider.name, lists]);
   // Once its list is read: chosen again after, Default stays chosen.
@@ -491,6 +496,7 @@ export function ModelPicker({ provider, value, onChange, closed, fresh }: { prov
   }
   const options = choices(models);
   const note = options.find((option) => option.value === value)?.note;
+  const { shown, more } = shortened(options, value, whole);
   return (
     <label>
       Model
@@ -499,15 +505,18 @@ export function ModelPicker({ provider, value, onChange, closed, fresh }: { prov
         title={closed ?? undefined}
         value={offered(models, value) ? value : TYPED}
         onChange={(event) => {
-          if (event.currentTarget.value === TYPED) setTyping(true);
-          else onChange(event.currentTarget.value);
+          const select = event.currentTarget;
+          if (select.value === TYPED) setTyping(true);
+          else if (select.value === MORE) seeMore(select, () => setWhole(true));
+          else onChange(select.value);
         }}
       >
-        {options.map((option) => (
+        {shown.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}
           </option>
         ))}
+        {more && <option value={MORE}>See more</option>}
         <option value={TYPED}>Another model</option>
       </select>
       {note && <span class="muted">{note}</span>}

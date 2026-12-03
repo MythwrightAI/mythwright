@@ -697,7 +697,12 @@ external agent is in a kept channel as a person is.
   line that names none says only "Default", last where the first names a
   model, and is what an agent given no model shows. Where nothing is chosen
   yet (`fresh`: adding, or another program), the first line is chosen as the
-  list is read. Checked by `ui/scripts/modelpick.mjs`.
+  list is read. A list of more than five shows the first five as the program
+  lists them (`shortened`), the one chosen kept in sight beside them where it
+  is further down, then See more, which shows the rest in place and opens the
+  list again, then Another model; no family or version is guessed. A card's
+  Members' model for the card is shortened the same way. Checked by
+  `ui/scripts/modelpick.mjs`.
 - **Add or invite an agent** is one dialog (`AddOrInviteAgent`): run here or
   from outside (`waysOffered` in `ui/src/agentadded.ts`: applying `std/agent`
   takes `agents:write` and `blueprints:run`; inviting `agents:write`). Run here

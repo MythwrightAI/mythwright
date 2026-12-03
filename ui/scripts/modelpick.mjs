@@ -12,6 +12,10 @@
 //   shown is what runs;
 // - its setup in the drawer shows that line chosen again, and an agent
 //   given no model shows Default, the line that names none, last;
+// - a list longer than five shows its first five as the program lists
+//   them, See more and Another model; See more shows the rest in place,
+//   what was chosen staying chosen; one chosen further down is kept in
+//   sight beside the five (card 830);
 //
 // The environment variables are those of walkthrough.mjs; the stand-in is
 // a few lines of shell, and no agent's real program is started.
@@ -152,11 +156,19 @@ try {
   await dialog.getByLabel('Name', { exact: true }).press('Escape');
   await dialog.getByLabel('Runs on').selectOption('stand');
   let select = await modelSelect(dialog);
-  const lines = await select.locator('option').allTextContents();
-  expect(`the usual one and the model it names to be one line, first, and Default naming none last before Another model, got ${lines}`, lines[0] === 'Otter 5.5 (recommended)' && lines.at(-2) === 'Default' && lines.at(-1) === 'Another model' && !lines.includes('Otter 5.5'));
+  const FIVE = ['Otter 5.5 (recommended)', 'Quick', 'Heron 3', 'Heron 2', 'Otter 5'];
+  const WHOLE = [...FIVE, 'Otter 4.5', 'Otter 4', 'Old', 'Default', 'Another model'];
+  const linesOf = (select) => select.locator('option').allTextContents();
   await until('the first line to be chosen as the list is read', async () => (await chosenLine(select)) === 'Otter 5.5 (recommended)' || (await chosenLine(select)));
+  let lines = await linesOf(select);
+  expect(`the usual one and the model it names to be one line, first, then four more as listed, See more and Another model, got ${lines}`, lines.join('|') === [...FIVE, 'See more', 'Another model'].join('|'));
   expect('its note to be said under it', (await dialog.locator('label', { hasText: /^Model/ }).locator('.muted').innerText()) === 'For most things');
   await page.screenshot({ path: `${out}/modelpick-1-first-line-${scheme}.png` });
+  // See more: the rest in place, the line chosen staying chosen and nothing saved by it.
+  await select.selectOption({ label: 'See more' });
+  await until('the rest to be shown', async () => (await linesOf(select)).join('|') === WHOLE.join('|') || (await linesOf(select)).join('|'));
+  expect(`the line chosen before to stay chosen, got ${await chosenLine(select)}`, (await chosenLine(select)) === 'Otter 5.5 (recommended)');
+  await page.screenshot({ path: `${out}/modelpick-3-see-more-${scheme}.png` });
   await dialog.getByRole('button', { name: 'Add agent', exact: true }).click();
   await dialog.waitFor({ state: 'detached' });
   await until('maker to be given the model its line named, by its id', async () => (await slotOf('maker'))?.model === 'otter-5-5' || (await slotOf('maker'))?.model);
@@ -179,9 +191,23 @@ try {
   drawer = await setup('plain');
   select = await modelSelect(drawer);
   expect(`plain, given no model, to show Default chosen, got ${await chosenLine(select)}`, (await chosenLine(select)) === 'Default');
+  lines = await linesOf(select);
+  expect(`Default, chosen and further down, to be kept in sight beside the five, got ${lines}`, lines.join('|') === [...FIVE, 'Default', 'See more', 'Another model'].join('|'));
   expect('nothing to be changed by showing it', await drawer.getByRole('button', { name: 'Save', exact: true }).isDisabled());
   await page.screenshot({ path: `${out}/modelpick-2-given-none-${scheme}.png` });
-  console.log('modelpick: the first line names the model it shows and saves it; one given none shows Default');
+  // One chosen from the rest, saved: shown again beside the five.
+  await select.selectOption({ label: 'See more' });
+  await until('the rest to be shown in the setup', async () => (await linesOf(select)).includes('Otter 4') || (await linesOf(select)).join('|'));
+  await select.selectOption({ label: 'Otter 4' });
+  await drawer.getByRole('button', { name: 'Save', exact: true }).click();
+  await until('plain to be given Otter 4', async () => (await slotOf('plain'))?.model === 'otter-4' || (await slotOf('plain'))?.model);
+  await page.keyboard.press('Escape');
+  await drawer.waitFor({ state: 'detached' });
+  drawer = await setup('plain');
+  select = await modelSelect(drawer);
+  lines = await linesOf(select);
+  expect(`Otter 4, chosen, to be kept in sight beside the five, got ${lines}`, lines.join('|') === [...FIVE, 'Otter 4', 'See more', 'Another model'].join('|') && (await chosenLine(select)) === 'Otter 4');
+  console.log('modelpick: the first line names the model it shows and saves it; one given none shows Default; five, then See more');
   await browser.close();
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
 } catch (err) {
