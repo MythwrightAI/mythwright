@@ -281,8 +281,12 @@ part of itself; that one is not run alone.
   a short one's top at the least of 12% of the window and centred, one as tall as the window allows 24 px from its top and
   foot and scrolling inside with its foot in reach; at a phone's width (390 by 844) each in the middle as before
   (`centred-*.png`).
+- `tabplus.mjs` (card 831): the row's + beside Start alone (shown), beside Shop's page (shown) and with Shop last and not
+  shown: its pointed-at box no more than 4 px past the last tab, the tab shown drawn over it with its sign clear of that
+  tab's right foot, and its + on the middle of the row and no lower than the tab's name, dark and light; run with `LOOK="size=largest
+  density=compact"` and `LOOK="size=smaller density=roomy"` too (`tabplus-*.png`).
 - `newtab.mjs`: a new tab (card 746), framed as `corner.mjs` frames the window: the + after the last tab quiet grey
-  (not the accent), called New tab with Ctrl T, right after the last tab while the row has room, a tab's foot apart so that the shown tab's right foot is drawn whole; pressed, a tab New tab at
+  (not the accent), called New tab with Ctrl T, right against the last tab while the row has room, drawn under the tab shown so that its right foot is whole; pressed, a tab New tab at
   the end of the row showing the start page with its search taking the keyboard; what is found there and opened by Enter
   in the new tab's place, and one already open shown where it is with the new tab gone; from the start page there always
   was, opened beside it with it staying; the palette's New tab and Ctrl and T opening one, and opening no other while one

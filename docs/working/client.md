@@ -400,6 +400,11 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   telling the stylesheet their width as they are drawn), on the row's ground, so it is in sight however the row is
   scrolled; `.tabs-end` has no width of its own, so it does not move across as the row reaches its end, and the tab
   brought into sight is brought clear of it too. Quiet grey (`--faint`), never the accent; a finger wide under a finger.
+- **The + sits snug beside the last tab, on the row's middle** (card 831; the owner, 2026-12-03: "move the + button to the
+  left and up a bit"). Right against the last tab whether it is shown or not, so that choosing another tab lays out
+  nothing anew; the tab shown is drawn over it (`z-index`), so its right foot is whole. 30 px wide by the look's height,
+  standing over the whole row, the room over the tabs too (`--tabs-over`), so that its + is on the row's middle, a
+  little above the tabs' names. `tabplus.mjs` checks it by boxes, plainly and with looks.
 - **A tab is carried as a browser's is** (card 772, `ui/src/tabdrag.ts` with its cases, `ui/src/tabheld.ts`, `Held` and
   `Strip` in `workbench.tsx`). Pressed and moved past `SLACK`, the tab is held under the pointer where it was taken
   (`.tab-held`, drawn apart from its row, which would cut it off; the tab itself is left in its row, not drawn): along a
