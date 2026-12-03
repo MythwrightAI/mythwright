@@ -279,6 +279,17 @@ async fn with_no_agent_the_factorys_own_guess_is_offered_and_declined_nothing_is
     assert!(inbox.to_string().contains("No agent proposed a contract for data/customers.csv"), "{inbox}");
 
     rig.send(&format!("/api/connect/{id}"), json!({ "decline": true, "why": "the wrong export" })).await;
+    // Decided, it waits for no second decision, whether or not its run has
+    // heard the first yet (card 820): a second would never be heard.
+    let shown = rig.read(&format!("/api/connect/{id}")).await;
+    assert_eq!(
+        (shown["stage"].as_str(), shown["waits"].as_bool()),
+        (Some("declined"), Some(false)),
+        "{shown}"
+    );
+    let (status, again) = rig.post(&format!("/api/connect/{id}"), json!({ "approve": true })).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{again}");
+    assert!(again.to_string().contains("was declined already"), "{again}");
     let finished = ended(&rig, &id).await;
     assert_eq!(finished.data["ended"], "declined", "{:?}", finished.data);
     let tables = rig.read("/api/collections?project=shop").await;
@@ -286,6 +297,46 @@ async fn with_no_agent_the_factorys_own_guess_is_offered_and_declined_nothing_is
     // Ended, it does not wait for anybody, and a decision is refused.
     let (status, late) = rig.post(&format!("/api/connect/{id}"), json!({ "approve": true })).await;
     assert_eq!(status, StatusCode::CONFLICT, "{late}");
+}
+
+/// Approved and declined at the same instant, one decision is said and the
+/// other refused in a sentence: each is checked and said with the connect
+/// held, so the second finds the first said (card 820).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn two_decisions_sent_at_once_are_said_once_and_the_other_refused() {
+    let rig = shop("api-connect-at-once", false).await;
+    let asked = rig.send("/api/connect", json!({ "project": "shop", "path": "data/customers.csv" })).await;
+    let id = asked["instance"].as_str().unwrap().to_string();
+    waiting(&rig, &id).await;
+
+    let at = format!("/api/connect/{id}");
+    let (approved, declined) = tokio::join!(
+        rig.post(&at, json!({ "approve": true })),
+        rig.post(&at, json!({ "decline": true, "why": "the wrong export" })),
+    );
+    let answers = [approved, declined];
+    let said: Vec<&Value> =
+        answers.iter().filter(|(status, _)| *status == StatusCode::OK).map(|(_, body)| body).collect();
+    let refused: Vec<&Value> =
+        answers.iter().filter(|(status, _)| *status == StatusCode::CONFLICT).map(|(_, body)| body).collect();
+    assert_eq!((said.len(), refused.len()), (1, 1), "{answers:?}");
+    let sentence = refused[0]["error"]["message"].as_str().unwrap_or_default();
+    let first = if said[0]["approved"] == json!(true) { "approved" } else { "declined" };
+    assert_eq!(sentence, format!("`data/customers.csv` was {first} already: a decision is made once"));
+
+    // Kept once, and what the run came to is the decision that was.
+    let query =
+        journal::EventQuery { topics: "project.connect.decided".into(), limit: 10, ..Default::default() };
+    let kept = rig.node().app.journal.read_every(query).await.unwrap();
+    let kept: Vec<_> = kept.iter().filter(|event| event.data["instance"] == json!(id)).collect();
+    assert_eq!(kept.len(), 1, "{kept:?}");
+    let finished = ended(&rig, &id).await;
+    assert_eq!(
+        finished.data["ended"],
+        if first == "approved" { "loaded" } else { "declined" },
+        "{:?}",
+        finished.data
+    );
 }
 
 #[tokio::test]
@@ -464,7 +515,16 @@ impl Scenario for Connected {
 
     async fn came_to(&self, play: &Play) -> Came {
         let rig = &play.rig;
-        let rows = rig.read("/api/collections/shop/clients/records").await;
+        // Looked at in every quiet moment of a play the daemon was stopped
+        // in, before the person has approved as well as after: a table not
+        // made yet has no rows, which is no failure of the look. A play
+        // that comes to rest so is still held to the rows that were meant.
+        let (status, rows) = rig.get("/api/collections/shop/clients/records").await;
+        let not_made = status == StatusCode::NOT_FOUND
+            && rows["error"]["message"]
+                .as_str()
+                .is_some_and(|said| said.contains("no collection called `clients`"));
+        assert!(status == StatusCode::OK || not_made, "GET the table's rows: {status} {rows}");
         let rows: Vec<Value> = rows["records"]
             .as_array()
             .into_iter()
