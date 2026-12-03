@@ -50,7 +50,7 @@ pub fn next(view: &View) -> Value {
 fn sent(steps: &mut Steps) -> Option<()> {
     let (item, project, channel) = (steps.text("item"), steps.text("project"), steps.text("channel"));
     let (remote, key) = (steps.text("remote"), steps.text("key"));
-    let place = steps.step("where", "place.changed", json!({ "item": item }))?;
+    let place = steps.step("where", "place.changed", json!({ "item": item, "stat": false }))?;
     let publish = steps.step_with(
         "publish",
         "place.send",

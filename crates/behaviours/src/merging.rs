@@ -189,7 +189,10 @@ pub(crate) fn into_branch(
         };
         plan.decide(&format!("cleared-{nth}"), "place.clear", json!({ "item": place, "discard": true }))?;
         match text_at(&forwarded, "/came") {
-            "forwarded" => return Some(Ok(json!({ "came": "merged", "said": "", "why": "" }))),
+            "forwarded" => {
+                let was = text_at(&forwarded, "/was");
+                return Some(Ok(json!({ "came": "merged", "said": "", "why": "", "was": was })));
+            }
             // It moved while this was gathered: gathered again onto it.
             "diverged" => continue,
             _ => return Some(Ok(json!({ "came": "stuck", "why": text_at(&forwarded, "/why") }))),

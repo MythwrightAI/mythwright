@@ -85,6 +85,10 @@ pub(super) async fn merge(it: &Place, args: &Fields) -> ActionResult {
         if let Some((said, why)) = in_the_way(it, style, &branch).await? {
             return came("stuck", &said, &why);
         }
+        // Where the project's branch is before the item's work goes in: what
+        // follows it up later reads only what came after (`place.follows`).
+        let was = it.ask(&it.project, &["rev-parse", "--verify", "--quiet", "HEAD"]).await?;
+        let was = if was.ok() { was.out.trim().to_string() } else { String::new() };
         let merged = match style {
             Style::Merge => into_project(it, &message, &item, &branch).await?,
             Style::Squash => styled::squash(it, &message, &item, &branch).await?,
@@ -92,7 +96,11 @@ pub(super) async fn merge(it: &Place, args: &Fields) -> ActionResult {
         };
         drop(turn);
         let said = match merged {
-            Merged::Made(said) => return came("merged", &said, ""),
+            Merged::Made(said) => {
+                let mut made = came("merged", &said, "")?;
+                made["was"] = json!(was);
+                return Ok(made);
+            }
             Merged::Stuck(said, why) => return came("stuck", &said, &why),
             Merged::Conflict(said) if !bring => return came("conflict", &said, ""),
             Merged::Conflict(said) => said,

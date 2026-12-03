@@ -176,8 +176,9 @@ struct Place {
     /// Its branch (`branched`): as always, `lane/<item>`, unless its place
     /// was made under another name.
     branch: String,
-    /// The folder the repository's worktrees share, once asked (`turns`).
-    common: tokio::sync::OnceCell<PathBuf>,
+    /// The folder the repository's worktrees share, where it is one, once
+    /// asked (`turns`).
+    common: tokio::sync::OnceCell<Option<PathBuf>>,
     /// A use of the project's folder, held while git is asked there: it
     /// is not moved from under the action.
     _use: conductor::WorkdirUse,
@@ -392,11 +393,8 @@ impl Place {
     /// part of a checkout. One that somebody locked for a reason of their
     /// own is theirs.
     async fn half_made(&self, place: &str) -> Result<Option<PathBuf>, ActionError> {
-        let common = self.ask(&self.project, &["rev-parse", "--git-common-dir"]).await?;
-        if !common.ok() {
-            return Ok(None);
-        }
-        let kept = self.project.join(common.out.trim()).join("worktrees");
+        let Some(common) = self.common().await? else { return Ok(None) };
+        let kept = common.join("worktrees");
         // Git writes down where each worktree's own `.git` is: this one's.
         let here = [Some(self.project.clone()), kernel::whole::whole(&self.project).ok()];
         let ours = |written: &str| {
@@ -805,9 +803,10 @@ async fn clear(it: &Place, args: &Fields) -> ActionResult {
     if !known(&merged) {
         return came("untidied", &merged.why());
     }
-    // Or is the one commit a squash of it made there (`styled`).
-    let squashed = match follows::merge_of(it).await? {
-        Some(merge) if !merge.squashed.is_empty() && !merged.ok() => {
+    // Or is the one commit a squash of it made there (`styled`): looked
+    // for only where it is not merged, through the branch's history.
+    let squashed = match if merged.ok() { None } else { follows::merge_of(it).await? } {
+        Some(merge) if !merge.squashed.is_empty() => {
             it.ask(project, &["rev-parse", &branch]).await?.out.trim() == merge.squashed
         }
         _ => false,
@@ -850,7 +849,14 @@ async fn changed(it: &Place, args: &Fields) -> ActionResult {
         None => "HEAD".to_string(),
     };
     let against = format!("{base}...{}", it.branch());
-    let stat = it.ask(project, &["diff", "--stat", &against]).await?;
+    // Counted only for whoever shows it: a step that wants only where the
+    // place is says so, and git is not asked (card 509).
+    let changed = match flag(args, "stat", true) {
+        true => {
+            Some(it.ask(project, &["diff", "--stat", &against]).await?).filter(Said::ok).map(|said| said.out)
+        }
+        false => None,
+    };
     let most = args.get("patch").and_then(Value::as_u64).unwrap_or(0).min(PATCH as u64) as usize;
     let (patch, cut) = match most {
         0 => (String::new(), false),
@@ -859,7 +865,7 @@ async fn changed(it: &Place, args: &Fields) -> ActionResult {
             if read.ok() { bounded(read.out, most) } else { (String::new(), false) }
         }
     };
-    let changed = if stat.ok() { stat.out } else { String::new() };
+    let changed = changed.unwrap_or_default();
     Ok(json!({ "dir": place, "changed": changed, "there": true, "patch": patch, "cut": cut }))
 }
 
