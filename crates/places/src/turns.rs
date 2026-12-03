@@ -18,13 +18,19 @@ pub(super) const MAKING: &str = "initializing";
 impl Place {
     /// The folder the repository's worktrees share, which is what each turn
     /// is of; where there is no repository, the project's folder stands for
-    /// it. Asked once an action.
+    /// it.
     async fn shared(&self) -> Result<PathBuf, ActionError> {
+        let common = self.common().await?;
+        let folder = common.unwrap_or_else(|| self.project.clone());
+        Ok(kernel::whole::whole(&folder).unwrap_or(folder))
+    }
+
+    /// The folder the repository's worktrees share, as git says it; nothing
+    /// where there is no repository. Asked once an action, whatever asks it.
+    pub(super) async fn common(&self) -> Result<Option<PathBuf>, ActionError> {
         let asked = || async {
             let common = self.ask(&self.project, &["rev-parse", "--git-common-dir"]).await?;
-            let folder =
-                if common.ok() { self.project.join(common.out.trim()) } else { self.project.clone() };
-            Ok::<_, ActionError>(kernel::whole::whole(&folder).unwrap_or(folder))
+            Ok::<_, ActionError>(common.ok().then(|| self.project.join(common.out.trim())))
         };
         self.common.get_or_try_init(asked).await.cloned()
     }

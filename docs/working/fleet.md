@@ -403,7 +403,12 @@ of a squash (what lets its branch be tidied away though it is no
 ancestor) and `Onto: <commit>` of a rebase (where its commits begin; a
 rebase's commits are taken back together, each file as it was before
 them). `into` and a train gather cards with merges whatever `merge_as`
-says.
+says. `place.follows` is handed where the branch was before the card's
+work went in (`was` of `place.merge`, of `place.forward`, and of
+`train.landed`, as `since`) and reads only what came after it, a few
+commits whatever the history; it looks through the branch's whole history
+only where the card's merge is not there (card 509). `place.clear` looks
+for a squash only where the branch is not merged.
 
 A behaviour's earlier versions run this code, and an instance begun before
 a cell was there is handed nothing of it and does what ships. None of them

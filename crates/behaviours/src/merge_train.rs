@@ -191,7 +191,8 @@ fn card(plan: &mut Plan<'_>) -> Option<Came> {
         }
         _ => Came { came: "left".into(), merged: String::new(), says: said, behind: false, to: None },
     };
-    if came.merged == "merged" && !merge_each::follows(plan, &item, merging.into.as_deref())? {
+    let since = text_at(&data, "/was").to_string();
+    if came.merged == "merged" && !merge_each::follows(plan, &item, merging.into.as_deref(), &since)? {
         return None;
     }
     // Routed by somebody while it rode: there, and no router is asked.
@@ -546,12 +547,18 @@ fn train(plan: &mut Plan<'_>, merging: &Merging, now: Vec<Value>) -> Option<()> 
     let project = plan.text("project").to_string();
     let train = plan.text("train").to_string();
     let into = merging.into.clone().unwrap_or_default();
-    let say = |plan: &mut Plan<'_>, topic: &str, card: &str, why: &str, said: &str| {
-        let event = json!({
+    let tell = |plan: &mut Plan<'_>, topic: &str, card: &str, why: &str, said: &str, was: &str| {
+        let mut event = json!({
             "topic": topic, "project": project, "train": train, "card": card, "into": into,
             "why": why, "said": said, "with": first,
         });
+        if !was.is_empty() {
+            event["was"] = json!(was);
+        }
         plan.decide(&format!("{}-{card}", topic.trim_start_matches("train.")), "emit", event).map(|_| ())
+    };
+    let say = |plan: &mut Plan<'_>, topic: &str, card: &str, why: &str, said: &str| {
+        tell(plan, topic, card, why, said, "")
     };
     // Gathered in one order whatever order they came in: a train lands
     // whole, so what is merged first is the same however they arrived.
@@ -654,7 +661,8 @@ fn train(plan: &mut Plan<'_>, merging: &Merging, now: Vec<Value>) -> Option<()> 
                     "diverged" => continue,
                     "forwarded" | "nothing" => {
                         for card in std::mem::take(&mut group) {
-                            say(plan, "train.landed", &card, "", text_at(&forwarded, "/at"))?;
+                            let (at, was) = (text_at(&forwarded, "/at"), text_at(&forwarded, "/was"));
+                            tell(plan, "train.landed", &card, "", at, was)?;
                         }
                     }
                     _ => {
