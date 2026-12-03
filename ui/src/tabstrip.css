@@ -69,6 +69,12 @@
 .tabs-new:hover::before { background: var(--tab-pill, var(--bg2)); }
 .tabs-new > * { position: relative; }
 .tabs-new:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+/* Held a foot's width off the last tab: the + is drawn over what is beside it (it stays in sight while the row
+   scrolls under it), so set right against the tab shown it covered that tab's right foot, and the tab's edge looked
+   cut off where its left one curves out (the owner, 2026-12-02). */
+@media (min-width: 761px) and (hover: hover) and (pointer: fine) {
+  .tabs-new { margin-left: calc(9px * var(--round) + 1px); }
+}
 @media (pointer: coarse), (max-width: 760px) {
   .tabs-new { width: 44px; }
 }
