@@ -39,6 +39,7 @@ mod graph;
 mod linked;
 pub mod live;
 mod made;
+pub mod named;
 mod narrowed;
 mod picked;
 pub mod printed;

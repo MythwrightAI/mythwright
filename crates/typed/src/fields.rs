@@ -157,6 +157,14 @@ pub struct Field {
     /// is declared again, as a chosen icon is.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label_chosen: Option<String>,
+    /// Of a relation (`record`, `records`): each row it names shows the
+    /// rows that name it there, as a property of its own (`shown_on`,
+    /// card 851: a day's week, shown on the week as its days), as somebody
+    /// turned it on for the column ([`crate::chosen::shown_on`]). Kept when
+    /// the table is declared again, as a chosen label is. No declaration
+    /// writes it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub shown_on: bool,
     /// For a choice: the order somebody put what can be chosen in, which
     /// `of` is then in. Kept so that a declaration saying its own order
     /// again does not put it back (`kernel::added::ordered`).
@@ -275,6 +283,7 @@ impl Field {
             icon_chosen: None,
             added: false,
             label_chosen: None,
+            shown_on: false,
             of_chosen: Vec::new(),
             of_added: None,
             colours: std::collections::BTreeMap::new(),
@@ -490,6 +499,7 @@ pub fn read(written: Vec<(String, Map<String, Value>)>) -> Result<Vec<Field>> {
             icon_chosen: None,
             added: false,
             label_chosen: None,
+            shown_on: false,
             of_chosen: Vec::new(),
             of_added: None,
             colours: crate::hues::declared(&name, &kind, &of, about.get("colours"))?,
