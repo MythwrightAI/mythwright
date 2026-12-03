@@ -18,9 +18,15 @@
 //     back by the part and by the keys;
 //   - what an automation last acted on opens the row in the drawer over the
 //     same table, which is as it was once the drawer is closed;
+//   - while any of them shows in its place, the side panel keeps the table's
+//     line marked as the line showing (the path's first part), and still
+//     after the way back;
 //   - a line pressed with Ctrl, and by the middle button, opens the thing in
 //     a tab of its own instead: a tab of the window, a tab of the browser's,
-//     as itself (no path), and the table stays;
+//     as itself (no path), and the table stays; Activity and Measurements
+//     there are narrowed to the table's project, which a browser's address
+//     says (`/measurements?project=shop`), read again too, with nothing the
+//     browser kept of the narrowing to say it;
 //   - read again where a run is shown under the path, the same is shown
 //     under the same path, and its first part brings the table back;
 //   - on a phone's width the panel lies over the table: the blueprint
@@ -150,6 +156,30 @@ try {
     throw new Error(`expected ${what} under the path ${words.join(' › ')}, got ${(await parts(page)).join(' › ')}`);
   };
   const tabCount = (page) => page.locator('.panes > .tabs [role="tab"]').count();
+  /** The side panel's line of the table, and whether the panel marks it as the line showing. */
+  const tableLine = (page) => page.locator('.nav [data-project="shop"]').getByRole('button', { name: 'Build-times', exact: true }).first();
+  const marked = async (page, yes, what) => {
+    for (let frames = 0; frames < 120; frames += 1) {
+      if (((await tableLine(page).getAttribute('aria-current')) === 'true') === yes) return;
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(done)));
+    }
+    throw new Error(`expected ${what}: the side panel's line of the table ${yes ? '' : 'not '}marked as the line showing`);
+  };
+  /** Waits for Activity or Measurements to be narrowed to a project, by its choice over the page. */
+  const narrowedTo = async (page, project, what) => {
+    const choice = page.locator('.view select.narrow').first();
+    await choice.waitFor();
+    for (let frames = 0; frames < 120; frames += 1) {
+      if ((await choice.inputValue()) === project) return;
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(done)));
+    }
+    throw new Error(`expected ${what} narrowed to ${project}, got "${await choice.inputValue()}"`);
+  };
+  /** Lets go of what this browser kept of how Activity and Measurements are narrowed, so that only an address can say it. */
+  const forgetNarrowing = (page) =>
+    page.evaluate(() => {
+      for (const key of Object.keys(localStorage)) if (key.startsWith('client.factory.shown')) localStorage.removeItem(key);
+    });
   const fitsAcross = async (page, what) => {
     const wide = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, room: innerWidth, trail: document.querySelector('.view .sametab-trail')?.getBoundingClientRect().right ?? 0 }));
     expect(`${what}: nothing wider than the screen, got ${JSON.stringify(wide)}`, wide.page <= wide.room && wide.trail <= wide.room + 0.5);
@@ -182,16 +212,19 @@ try {
       const at = new URL(page.url());
       expect(`${how}: the address to say it and where from, got ${at.pathname}${at.search}`, at.pathname.startsWith('/instance/') && at.search === '?from=/shop/build-times');
     }
+    await marked(page, true, `${how}: its blueprint shown in the table's place`);
     await page.screenshot({ path: `${out}/sametab-${how}-1-blueprint.png` });
     // A run of it goes on along the path.
     await page.locator('.view .blueprint-runs tr[data-run]').first().click();
     await page.locator('.view .pipeline-run').waitFor();
     await pathIs(page, ['Build-times', 'insights', 'Run'], `${how}: a run of its blueprint`);
+    await marked(page, true, `${how}: a run of its blueprint along the path`);
     if (!windowed) expect(`${how}: the run's address to say the path, got ${new URL(page.url()).search}`, /^\?from=\/shop\/build-times&from=\/instance\/[^&]+$/.test(new URL(page.url()).search));
     await page.screenshot({ path: `${out}/sametab-${how}-2-run.png` });
     // Its first part brings the table back.
     await trail(page).getByRole('button', { name: 'Build-times' }).click();
     await backAs(page, was, `${how}: the path's first part, from a run`);
+    await marked(page, true, `${how}: the table back`);
     if (windowed) expect(`${how}: still no tab more`, (await tabCount(page)) === tabsBefore);
 
     // ── Analytics, from the panel's list, and back by Alt and the left arrow ──
@@ -208,6 +241,12 @@ try {
     await toolsOf(page).locator('.table-detail', { hasText: 'Activity of Shop' }).first().click();
     await page.locator('.view .activity-tabs').waitFor();
     await pathIs(page, ['Build-times', 'Activity'], `${how}: Activity of its project`);
+    await narrowedTo(page, 'shop', `${how}: Activity in the table's place`);
+    await marked(page, true, `${how}: Activity in the table's place`);
+    if (!windowed) {
+      const at = new URL(page.url());
+      expect(`${how}: Activity's address to say the path and the project, got ${at.pathname}${at.search}`, `${at.pathname}${at.search}` === '/activity?from=/shop/build-times&project=shop');
+    }
     await page.screenshot({ path: `${out}/sametab-${how}-3-activity.png` });
     await trail(page).getByRole('button', { name: 'Build-times' }).click();
     await backAs(page, listed, `${how}: the path, from Activity`);
@@ -216,6 +255,7 @@ try {
     await pathIs(page, ['Build-times', 'Measurements'], `${how}: Measurements of its project`);
     await page.keyboard.press('Alt+ArrowLeft');
     await backAs(page, listed, `${how}: Alt and the left arrow, from Measurements`);
+    await marked(page, true, `${how}: the table back from Measurements`);
 
     // ── With Ctrl, and by the middle button, a tab of its own ──
     const line = toolsOf(page).locator('.table-detail', { hasText: 'Measurements of Shop' }).first();
@@ -225,21 +265,36 @@ try {
       expect(`${how}: Ctrl and a press to open a tab more`, (await tabCount(page)) === tabsBefore + 1);
       await page.locator('.view').getByRole('heading', { name: 'Measurements', exact: true }).waitFor();
       expect(`${how}: shown as itself, with no path`, (await page.locator('.view .sametab-trail').count()) === 0);
+      await narrowedTo(page, 'shop', `${how}: Measurements in a tab of its own`);
+      await marked(page, false, `${how}: Measurements in a tab of its own`);
       await page.locator('.panes > .tabs [role="tab"]', { hasText: 'Build-times' }).first().click();
       await backAs(page, listed, `${how}: the table's tab shown again after Ctrl`);
       await toolsOf(page).locator('.table-detail', { hasText: 'Activity of Shop' }).first().click({ button: 'middle' });
       await page.locator('.panes > .tabs [role="tab"]', { hasText: 'Activity' }).first().waitFor();
       expect(`${how}: the middle button to open a tab more`, (await tabCount(page)) === tabsBefore + 2);
+      await page.locator('.panes > .tabs [role="tab"]', { hasText: 'Activity' }).first().click();
+      await narrowedTo(page, 'shop', `${how}: Activity in a tab of its own, by the middle button`);
       await page.locator('.panes > .tabs [role="tab"]', { hasText: 'Build-times' }).first().click();
       await backAs(page, listed, `${how}: the table's tab shown again after the middle button`);
     } else {
+      // Nothing the browser kept says how they are narrowed: the address alone does.
+      await forgetNarrowing(page);
       const [apart] = await Promise.all([page.context().waitForEvent('page'), line.click({ modifiers: ['Control'] })]);
       await apart.waitForLoadState();
-      expect(`${how}: a tab of the browser's at Measurements, as itself, got ${apart.url()}`, new URL(apart.url()).pathname === '/measurements' && new URL(apart.url()).search === '');
+      const atApart = () => `${new URL(apart.url()).pathname}${new URL(apart.url()).search}`;
+      expect(`${how}: a tab of the browser's at Measurements, as itself, of its project, got ${apart.url()}`, atApart() === '/measurements?project=shop');
+      await narrowedTo(apart, 'shop', `${how}: Measurements in a tab of the browser's, by Ctrl`);
+      expect(`${how}: no path over it`, (await apart.locator('.view .sametab-trail').count()) === 0);
+      await forgetNarrowing(apart);
+      await apart.reload();
+      await narrowedTo(apart, 'shop', `${how}: Measurements in a tab of the browser's, read again`);
+      expect(`${how}: the same address read again, got ${apart.url()}`, atApart() === '/measurements?project=shop');
       await apart.close();
+      await forgetNarrowing(page);
       const [middle] = await Promise.all([page.context().waitForEvent('page'), toolsOf(page).locator('.table-detail', { hasText: 'Activity of Shop' }).first().click({ button: 'middle' })]);
       await middle.waitForLoadState();
-      expect(`${how}: the middle button to open a tab of the browser's at Activity, got ${middle.url()}`, new URL(middle.url()).pathname === '/activity');
+      expect(`${how}: the middle button to open a tab of the browser's at Activity of its project, got ${middle.url()}`, `${new URL(middle.url()).pathname}${new URL(middle.url()).search}` === '/activity?project=shop');
+      await narrowedTo(middle, 'shop', `${how}: Activity in a tab of the browser's, by the middle button`);
       await middle.close();
       await backAs(page, listed, `${how}: the table, after opening apart`);
     }

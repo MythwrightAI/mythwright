@@ -379,6 +379,11 @@ export interface Shown {
   part?: string;
   /** Of a topic's article, the heading it is read at, by its slug. */
   section?: string;
+  /**
+   * Of the factory's Activity and Measurements: the one project they are narrowed to (`narrowing.ts`), by its id. Said
+   * after the `?`, not the `#` (`/activity?project=shop`), as what is shown and not where on it.
+   */
+  project?: string;
 }
 
 const libraryOf = (tables: ReturnType<Known>, name: string) => tables?.find((one) => one.name === name && one.store === 'documents');
@@ -499,7 +504,8 @@ function shownOf(tab: Tab, shown: Shown): string {
  * and a page of one, by their titles whole, a `/` in one written `%2F`;
  * by the id where a title does not say which), `channels/<id>`, `extensions/<name>`,
  * and the factory's own pages by their words (`settings`, `activity`,
- * `measurements`, `trash`, `secrets`, `releases`, `about`, `profile`, `routes`), with
+ * `measurements`, `trash`, `secrets`, `releases`, `about`, `profile`, `routes`; Activity
+ * and Measurements narrowed to a project with `?project=<id>`), with
  * the Members page at `agents` (its Agents tab), `/#/members` (its People) and
  * `/#/members/bots` (its Bots):
  * a browser keeps each by its address, so that a thing is shown again by
@@ -517,21 +523,43 @@ export function addressOf(tab: Tab, known: Known = NOTHING_KNOWN, shown: Shown =
   if (path === null) return null;
   if (path.startsWith('/#')) return path;
   const after = shownOf(tab, shown);
-  const whole = `${path}${fromsOf(tab, known)}`;
+  const asked = [...fromsOf(tab, known), ...narrowedOf(tab, shown)];
+  const whole = asked.length > 0 ? `${path}?${asked.join('&')}` : path;
   return after ? `${whole}#${after}` : whole;
 }
 
+/** Whether a thing is one of the factory's pages that are narrowed to a project (`Shown.project`). */
+const narrows = (tab: Tab): boolean => tab.kind === 'activity' || tab.kind === 'metrics';
+
+/** What follows the `?` for the project the factory's Activity or Measurements are narrowed to: `project=shop`. */
+function narrowedOf(tab: Tab, shown: Shown): string[] {
+  return narrows(tab) && shown.project ? [`project=${encodeURIComponent(shown.project)}`] : [];
+}
+
+/** The project the `?project=` of an address narrows Activity or Measurements to: nothing for anything else. */
+function narrowedIn(tab: Tab, query: string): Shown {
+  if (!narrows(tab)) return {};
+  const pair = query.split('&').find((one) => one.startsWith('project='));
+  if (!pair) return {};
+  try {
+    const project = decodeURIComponent(pair.slice('project='.length));
+    return project ? { project } : {};
+  } catch {
+    return {};
+  }
+}
+
 /**
- * What follows the path of a thing shown in a table's place: `?from=` and the path of each thing it was opened from,
+ * What follows the `?` of a thing shown in a table's place: `from=` and the path of each thing it was opened from,
  * the table first (`/run/r-9?from=/shop/build-times&from=/instance/in-4`), their `/` kept. Nothing where one of them
  * has no path of its own.
  */
-function fromsOf(tab: Tab, known: Known): string {
+function fromsOf(tab: Tab, known: Known): string[] {
   const ways = trailOf(tab)
     .slice(0, -1)
     .map((one) => pathOf(one, known));
-  if (ways.length === 0 || ways.some((way) => way === null || way.startsWith('/#'))) return '';
-  return `?${ways.map((way) => `from=${encodeURIComponent(way!).replace(/%2F/g, '/')}`).join('&')}`;
+  if (ways.length === 0 || ways.some((way) => way === null || way.startsWith('/#'))) return [];
+  return ways.map((way) => `from=${encodeURIComponent(way!).replace(/%2F/g, '/')}`);
 }
 
 /** What the `?from=` of an address says a thing was opened from (`fromsOf`): the tables it needs read first, or nothing where it says no place, the thing then being shown as itself. */
@@ -624,7 +652,7 @@ export function tabAt(address: string, known: Known = NOTHING_KNOWN): Asked | nu
   // What it was shown in the place of, where it says: whose tables are read first where they have to be.
   const from = fromIn(query, known);
   if (from && 'reads' in from) return from;
-  const named = (tab: Tab): Asked => ({ tab: from ? placed(tab, from.tab) : tab, shown: shownAt(tab, after) });
+  const named = (tab: Tab): Asked => ({ tab: from ? placed(tab, from.tab) : tab, shown: { ...shownAt(tab, after), ...narrowedIn(tab, query) } });
   const [first, second, ...rest] = parts;
   if (!first) return null;
   const more = rest.join('/');

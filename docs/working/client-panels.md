@@ -494,6 +494,14 @@ checks in `client-checks.md`.
 - `narrowTo(project)` in the store (from a project's page or gear) chooses the project and moves the
   panel to its workspace if needed: the one place opening something moves the panel. It narrows
   first and then opens, so the page opens in the right tab set; keep that order.
+- **The address says a project chosen** (card 799): `/activity?project=shop`, `/measurements?project=shop`
+  (`Shown.project` in `tab.ts`, said by `shownNow` in `address.ts` from `narrowed.ts`'s `shown`, and
+  `narrowTo` when an address is opened by `show`). A tab of the browser's own opened by Ctrl, Cmd or the
+  middle button on a line that narrows (`Activity of Shop` in a table's Details: `data-narrowed`, read
+  by `openApart`), and a reload of it, are of that project, though the press never ran the line's own
+  `narrowTo` and nothing the browser kept says so. The window's middle button narrows likewise
+  (`views/sametab.tsx`). With no `?project=` the choice is what was kept, as before: the whole
+  workspace and All workspaces are not said.
 - **Nothing in the daemon learns which workspace somebody is looking at, and no route takes a
   workspace** but the graph's (`GET /api/workspaces/{id}/graph`, whose wikis may be the workspace's own and no
   project's: *A workspace's graph* in `client.md`) and Activity's History (`GET /api/history?workspace=`,
@@ -820,7 +828,11 @@ checks in `client-checks.md`.
   `views/sametab.tsx`, `.sametab-trail`): the table as people call it, each thing shown in its place,
   and what shows last, unpressable; each part goes back to what it names, and the one before the last
   is the way back (`.sametab-back`, Alt and the left arrow). It is in the page's flow and scrolls with
-  it, as a page's path does; on a phone its parts are as tall as a touch. *Tabs* in client.md says the rest.
+  it, as a page's path does; on a phone its parts are as tall as a touch. While something shows so,
+  the side panel keeps the table's line marked as the line showing (`isCurrent` in
+  `ui/src/panelcurrent.ts`, read by `navtree.tsx`, `lately.tsx` and `wikitree.tsx` in place of
+  comparing with `active`: the path's first part is where the reader is), and the panel stays on the
+  table's workspace (`near` in `chosen.ts` goes by the path's first part). *Tabs* in client.md says the rest.
 
 ## A topic's page head
 

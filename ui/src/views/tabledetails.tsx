@@ -48,7 +48,7 @@ import { useBeside } from './sits.tsx';
 import { placeFrom, placing } from './sametab.tsx';
 
 /** A line of the Details that opens a part of the panel in the list's place (`tabletools.ts`), by its path; or a thing in the table's place (`places`, `views/sametab.tsx`). */
-export type ToolLine = Offered & { opens?: string; places?: Tab };
+export type ToolLine = Offered & { opens?: string; places?: Tab; narrows?: string };
 
 /** A group of the Details: its heading, and the lines under it. */
 export interface Detail {
@@ -205,6 +205,7 @@ export function TableDetails({ tab, table, rows, what = 'record', every, lead, d
     label: `${places.kind === 'activity' ? 'Activity' : 'Measurements'} of ${called}`,
     mark: glyph(places.kind === 'activity' ? '↻' : '◔'),
     places,
+    narrows: table.project,
     act: () => {
       narrowTo(table.project);
       placeFrom(places);
@@ -325,7 +326,7 @@ export function DetailLine({ line, heading, open, onSwitched }: { line: ToolLine
       aria-haspopup={sub ? 'menu' : undefined}
       aria-disabled={line.closed ? true : undefined}
       data-line={opens}
-      {...(line.places ? placing(line.places) : {})}
+      {...(line.places ? placing(line.places, line.narrows) : {})}
       title={line.closed}
       onClick={line.closed ? undefined : press}
     >
