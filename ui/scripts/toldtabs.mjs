@@ -128,7 +128,7 @@ try {
     ['20261123-0930-c', 'passed', 12, '99999999'],
   ]) {
     const printed = `${title} ${'test result: ok. '.repeat(40)}${END}`;
-    await cli('record', 'add', 'shop', 'test-runs', `title=${title}`, `result=${result}`, `seconds=${seconds}`, `commit=${commit}`, `printed=${printed}`);
+    await cli('record', 'add', 'shop', 'test-runs', '--override', `title=${title}`, `result=${result}`, `seconds=${seconds}`, `commit=${commit}`, `printed=${printed}`);
   }
   await cli('record', 'add', 'shop', 'notes', 'title=Kept to some');
   for (let times = 0; times < 3; times += 1) await cli('apply', 'deploy', '--project', 'shop', '--key', 'deploy-dev', '--force');

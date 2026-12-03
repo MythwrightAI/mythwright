@@ -181,6 +181,26 @@ async fn a_comment_pinned_to_a_node_is_kept_by_the_node_and_found_on_it_after_th
     );
     let record = rig.read(&format!("/api/records/{id}")).await;
     assert_eq!((record["data"]["px"].as_f64(), record["data"]["py"].as_f64()), (Some(36.0), Some(70.0)));
+
+    // Its table is written by its page's own door alone: resolved, and seen elsewhere, there; refused at the record's.
+    let (status, refused) = rig
+        .call(
+            Method::PATCH,
+            &format!("/api/records/{id}"),
+            Some(&grace),
+            Some(json!({ "fields": { "resolved": true } })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{refused}");
+    let pins = "/api/projects/shop/design/pins";
+    as_(&rig, &grace, Method::POST, pins, Some(json!({ "pin": id, "resolved": true, "px": 40, "py": 72 })))
+        .await;
+    let record = rig.read(&format!("/api/records/{id}")).await;
+    assert_eq!(
+        (&record["data"]["resolved"], record["data"]["px"].as_f64(), record["data"]["title"].as_str()),
+        (&json!(true), Some(40.0), Some("Are these the words we want, @Ada?")),
+        "{record}"
+    );
 }
 
 #[tokio::test]

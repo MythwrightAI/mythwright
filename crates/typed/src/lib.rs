@@ -13,7 +13,9 @@
 //! elsewhere (`contract`) and when a file of them is read again (`when`),
 //! a file's columns guessed (`guessed`) and the
 //! columns a filter is asked of (`held`), what a behaviour's step did to a
-//! row and who the row is credited to (`through`), the icon a field declares (`icons`), the
+//! row and who the row is credited to (`through`), who alone writes the rows of
+//! a table kept by what keeps it (`kept`), what a change to a row was in words
+//! (`came`), the icon a field declares (`icons`), the
 //! colours of a choice's options (`hues`), what a number may be (`within`), how a
 //! record kept as a file is known (`documents`, `mockups`), and the
 //! records this program itself reads, field by field (`models`); and
@@ -27,6 +29,7 @@
 pub mod automations;
 pub mod boarded;
 pub mod button;
+pub mod came;
 pub mod changed;
 pub mod charted;
 pub mod chosen;
@@ -43,6 +46,7 @@ pub mod guessed;
 pub mod held;
 pub mod hues;
 pub mod icons;
+pub mod kept;
 pub mod mockups;
 pub mod models;
 pub mod reshaped;

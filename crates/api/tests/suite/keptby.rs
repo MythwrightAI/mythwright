@@ -2,8 +2,8 @@
 //! its columns (`PUT /api/collections/{project}/{name}/by-hand`): both
 //! ways, each said in the write that keeps it, kept when the table is
 //! declared again, and never over a blueprint that declares the table
-//! `by_hand: false`. It is how the table is shown: every door that writes
-//! a record writes its rows as before.
+//! `by_hand: false`. Said so, its rows are refused to every door but what
+//! keeps it, and mended by hand only by a deliberate override.
 
 use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
@@ -134,35 +134,39 @@ async fn a_table_its_blueprint_declares_not_written_by_hand_is_refused_being_wri
 }
 
 #[tokio::test]
-async fn a_table_said_to_be_kept_is_written_by_a_command_and_a_blueprint_as_before() {
+async fn a_table_said_to_be_kept_is_refused_a_row_by_hand_and_mended_by_a_deliberate_override() {
     let rig = shop().await;
     assert_eq!(switched(&rig, &rig.token, "reading", false).await.0, StatusCode::OK);
-    // What `mw record add` asks, and what changes a row.
+    // What `mw record add` asks, and what changes a row: refused, saying how to have people write it again.
     let at = "/api/collections/shop/reading/records";
-    let (status, added) =
-        rig.call(Method::POST, at, Some(&rig.token), Some(json!({ "fields": { "title": "Dune" } }))).await;
+    let row = json!({ "fields": { "title": "Dune" } });
+    let (status, refused) = rig.call(Method::POST, at, Some(&rig.token), Some(row.clone())).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{refused}");
+    for words in ["as somebody said in its Details", "record kept shop reading by-hand", "--override"] {
+        assert!(said(&refused).contains(words), "{words}: {refused}");
+    }
+    let over = format!("{at}?override=true");
+    let (status, added) = rig.call(Method::POST, &over, Some(&rig.token), Some(row)).await;
     assert_eq!(status, StatusCode::OK, "{added}");
     let id = added["id"].as_str().unwrap().to_string();
-    let (status, changed) = rig
-        .call(
-            Method::PATCH,
-            &format!("/api/records/{id}"),
-            Some(&rig.token),
-            Some(json!({ "fields": { "title": "Emma" } })),
-        )
-        .await;
+    let change = Some(json!({ "fields": { "title": "Emma" } }));
+    let (status, _) =
+        rig.call(Method::PATCH, &format!("/api/records/{id}"), Some(&rig.token), change.clone()).await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    let (status, changed) =
+        rig.call(Method::PATCH, &format!("/api/records/{id}?override=true"), Some(&rig.token), change).await;
     assert_eq!(status, StatusCode::OK, "{changed}");
-    // A blueprint's step adds one too.
+    // A blueprint of the project's own that does not keep it is refused too.
     let adds = "blueprint: adds\nsteps:\n  added:\n    do: record.add\n    with:\n      collection: reading\n      fields: { title: Ulysses }\n";
-    assert_eq!(applied(&rig, &rig.token, adds).await, ("ok".to_string(), String::new()));
+    let (ended, why) = applied(&rig, &rig.token, adds).await;
+    assert!(ended != "ok" && why.contains("as somebody said in its Details"), "{ended}: {why}");
     let rows = rig.read("/api/collections/shop/reading/records").await;
-    let mut titles: Vec<String> = rows["records"]
+    let titles: Vec<&str> = rows["records"]
         .as_array()
         .unwrap()
         .iter()
-        .map(|row| row["data"]["title"].as_str().unwrap_or_default().to_string())
+        .map(|row| row["data"]["title"].as_str().unwrap_or_default())
         .collect();
-    titles.sort();
-    assert_eq!(titles, ["Emma", "Ulysses"], "{rows}");
+    assert_eq!(titles, ["Emma"], "{rows}");
     assert_eq!(table(&rig, "reading").await["by_hand_chosen"], json!(false), "and it is kept as it was said");
 }

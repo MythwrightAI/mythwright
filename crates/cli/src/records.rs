@@ -200,6 +200,12 @@ fn untaken(answer: &Value, said: String) -> String {
     }
 }
 
+/// What a write asks of the daemon where it mends a row of a table written
+/// by what keeps it, by hand (`--override`, `typed::kept`): nothing else.
+fn over(args: &Args) -> &'static str {
+    if args.has("override") { "?override=true" } else { "" }
+}
+
 pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
     match args.word(1) {
         Some("list") => {
@@ -225,8 +231,9 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some("add") => {
             let (project, collection) = (args.need(2, "the project")?, args.need(3, "the collection")?);
+            let over = over(args);
             let fields = written(args, 4, &fields_of(client, project, collection).await?, None)?;
-            let path = format!("/api/collections/{}/{}/records", encode(project), encode(collection));
+            let path = format!("/api/collections/{}/{}/records{over}", encode(project), encode(collection));
             let added = client.post(&path, json!({ "fields": fields })).await?;
             show(client, &added, || {
                 untaken(&added, format!("added {} to {}", text(&added, "id"), text(&added, "collection")))
@@ -243,17 +250,20 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
             });
         }
         Some("set") => {
-            let id = args.need(2, "the record")?;
+            let (id, over) = (args.need(2, "the record")?, over(args));
             let path = format!("/api/records/{}", encode(id));
             let was = client.get(&path).await?;
             let declared = fields_of(client, text(&was, "project"), text(&was, "collection")).await?;
             let fields = written(args, 3, &declared, Some(&was["data"]))?;
-            let now = client.call(Method::PATCH, &path, Some(json!({ "fields": fields }))).await?;
+            let now = client
+                .call(Method::PATCH, &format!("{path}{over}"), Some(json!({ "fields": fields })))
+                .await?;
             show(client, &now, || untaken(&now, format!("changed {}", text(&now, "id"))));
         }
         Some("remove") => {
-            let id = args.need(2, "the record")?;
-            let gone = client.call(Method::DELETE, &format!("/api/records/{}", encode(id)), None).await?;
+            let (id, over) = (args.need(2, "the record")?, over(args));
+            let gone =
+                client.call(Method::DELETE, &format!("/api/records/{}{over}", encode(id)), None).await?;
             show(client, &gone, || {
                 let said = match gone["with"].as_u64() {
                     Some(1) => format!("took {id} away, with the record under it"),

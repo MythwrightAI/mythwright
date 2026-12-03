@@ -253,6 +253,10 @@ impl Collections {
             let to = self.who_said(&collection.project, &record, parent).await;
             said = kernel::worded::replied(&said, &who, to.as_deref());
         }
+        // A row mended by hand, over what keeps its table, says so after whoever did it (`typed::kept`).
+        if event.data.get(typed::kept::MENDED).and_then(Value::as_bool) == Some(true) {
+            said.push_str(typed::kept::SAID);
+        }
         // A change somebody asked for and another approved says who approved it.
         if let Some(by) = event.data.get("approved_by").and_then(Value::as_str) {
             let by = self::who(identity, &Source::actor(by.to_string())).await;
