@@ -45,7 +45,8 @@ decline it, and the factory makes the table and loads the rows.
    the factory's guess, a sentence each, and the contract as text you can
    change. **Approve** makes it (a change that does not check is refused
    in a sentence, and nothing is made); **Decline** makes nothing. It waits
-   seven days.
+   seven days, and for one decision: once it is approved or declined, a
+   second is refused, even where the factory was stopped before it went on.
 5. The table is made and its rows loaded, a thousand at a time. Its
    columns are in the order the contract says them, and its first column,
    which a row is known by, is the file's first where that is text. A value

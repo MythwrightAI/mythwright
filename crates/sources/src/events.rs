@@ -44,7 +44,8 @@ pub fn events() -> Vec<EventSpec> {
         .field("approved", Bool, "whether it was approved")
         .field("contract", String, "the contract approved, as TOML; empty where declined")
         .field("why", String, "why it was declined, in their words; empty where not said")
-        .field("by", String, "who decided, as an actor"),
+        .field("by", String, "who decided, as an actor")
+        .maybe("asks", String, "which of its waits it answers: `contract`, a round's `changes` or its `removals`; none said, a contract"),
         EventSpec::new(
             LOADED,
             "A window of a file's rows was laid down in its table, in the one write that says this (`source.load`, \

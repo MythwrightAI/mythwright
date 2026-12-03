@@ -612,7 +612,16 @@ environment holds.
   `shown-removals`) until the wait has ended: an answer given before the
   wait begins, or while it is taken up after a stop, is heard, since a
   wait hears what is said after where its question was. The Pipelines
-  page reads its connects again as one of those steps begins.
+  page reads its connects again as one of those steps begins. As card
+  820 holds a connect's decision, so each of a round's waits: its answer
+  is said with what it answers (`project.connect.decided`'s `asks`:
+  `contract`, `changes`, `removals`), the wait hears only an answer of
+  its own, the door reads the kept answer of the wait it is at (so an
+  answer said as the daemon stopped is the answer), refuses a second in
+  a sentence ("the rows `<file>` has not got were let go already: a
+  decision is made once"), and is held per connect from the check to the
+  saying (`sources::Deciding`), so Take them away and Keep them sent at
+  once are said once.
 - **What a hand edit becomes**: a row written since the last round that
   the file says otherwise is made what the file says and named
   (`overwritten`); a row the file has not got goes to the Trash with the

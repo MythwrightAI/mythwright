@@ -344,6 +344,49 @@ async fn a_file_connected_once_is_kept_in_sync_by_a_field_no_two_rows_share_and_
     refused(status, said, StatusCode::BAD_REQUEST, "a file kept in sync knows each row by a key");
 }
 
+#[tokio::test]
+async fn take_them_away_and_keep_them_sent_at_once_are_said_once_and_the_other_refused() {
+    let rig = shop("api-synced-at-once", true).await;
+    connected(&rig, true).await;
+    write(&rig, "name,email,joined,plan,age\nAda,ada@example.com,30/11/2026,pro,36\n");
+    let id = sync(&rig, "Clients").await;
+    waits_at(&rig, &id, "guarded").await;
+
+    let at = format!("/api/connect/{id}");
+    let (gone, kept) =
+        tokio::join!(rig.post(&at, json!({ "approve": true })), rig.post(&at, json!({ "decline": true })));
+    let answers = [gone, kept];
+    let said: Vec<&Value> =
+        answers.iter().filter(|(status, _)| *status == StatusCode::OK).map(|(_, body)| body).collect();
+    let refused: Vec<&Value> =
+        answers.iter().filter(|(status, _)| *status == StatusCode::CONFLICT).map(|(_, body)| body).collect();
+    assert_eq!((said.len(), refused.len()), (1, 1), "{answers:?}");
+    let first = said[0]["approved"] == json!(true);
+    let sentence = refused[0]["error"]["message"].as_str().unwrap_or_default();
+    let was = if first { "let go" } else { "kept" };
+    assert_eq!(
+        sentence,
+        format!("the rows `data/customers.csv` has not got were {was} already: a decision is made once")
+    );
+
+    // Said once, and what the round came to is the answer that was.
+    let query =
+        journal::EventQuery { topics: "project.connect.decided".into(), limit: 10, ..Default::default() };
+    let told = rig.node().app.journal.read_every(query).await.unwrap();
+    let told: Vec<_> = told.iter().filter(|event| event.data["instance"] == json!(id)).collect();
+    assert_eq!(told.len(), 1, "{told:?}");
+    let came = came(&rig, &id).await;
+    assert_eq!(
+        (came["removed"].as_u64(), came["kept"].as_u64()),
+        if first { (Some(2), Some(0)) } else { (Some(0), Some(2)) },
+        "{came}"
+    );
+    assert_eq!(rows(&rig, "clients").await.len(), if first { 1 } else { 3 });
+    // Answered, it waits for no other answer.
+    let (status, again) = rig.post(&at, json!({ "approve": true })).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{again}");
+}
+
 /// A file kept in sync, changed, synced and a removal approved, with the daemon stopped at each place of the round.
 #[derive(Clone)]
 struct Synced;
@@ -391,8 +434,10 @@ impl Scenario for Synced {
                 let (status, came) =
                     play.rig.post(&format!("/api/connect/{id}"), json!({ "approve": true })).await;
                 // Approved before a stop, and heard as the round is taken up again: it waits no more, and says so.
+                let said = came.to_string();
                 let heard = status == StatusCode::CONFLICT
-                    && came.to_string().contains("does not wait for a decision now");
+                    && (said.contains("a decision is made once")
+                        || said.contains("does not wait for a decision now"));
                 assert!(status == StatusCode::OK || heard, "{came}");
             }
             (_, one) => {
