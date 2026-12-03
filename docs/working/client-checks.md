@@ -970,6 +970,7 @@ part of itself; that one is not run alone.
   `agentmenu.mjs`.
 - `stopqueue.mjs`: Stop on an agent's line asks what becomes of what waits for it (fail, keep, hand on), its slot's way first; one nothing waits for stops at once; kept, it is taken when the agent is back; its setup's two settings, What waits for it (card 721). Uses `agentmenu.mjs`.
 - `agentedit.mjs`: an agent's whole setup from Edit… in the drawer; uses `agentmenu.mjs`.
+- `agentfacts.mjs`: an agent's details in the Tools panel beside a channel changed where they are shown (card 833): to the owner Runs on, May do, Sees, Works on and The web each pressed to change it; its model changed in place, asked once with what it does (from its next turn, its conversations carried over, a card's own model kept), held by the daemon, said by its name, and its next turn run on it; full leave asked and not answered changing nothing; the web and another project, each asked with what it does; to somebody who may not change agents, the same lines as words only. Run it with `SCHEME=light` too (`agentfacts-*.png`).
 - `external.mjs`: an agent the factory does not start: invited, joined, given cards; runs
   `addmember.mjs`.
 - `given.mjs`: a person given a scope beyond their role, from Settings.

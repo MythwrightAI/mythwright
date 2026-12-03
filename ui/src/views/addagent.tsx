@@ -301,7 +301,8 @@ export function modeOf(adapter: string, asked: string): string {
   return (modes.find((mode) => mode.name === 'edit') ?? modes[0])?.name ?? '';
 }
 
-const modesOf = (adapter: string) => {
+/** How much an agent on `adapter` may be let do unasked: what its program can be held to. */
+export const modesOf = (adapter: string) => {
   const chosen = providers.value.find((provider) => provider.name === adapter);
   return permissionModes.value.filter((mode) => chosen?.permissions?.includes(mode.name) ?? true);
 };

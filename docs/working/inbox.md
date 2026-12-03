@@ -1314,7 +1314,8 @@ environment deployment)". Nothing is in both.
 - Details shows who they are where anybody is read about (`readAbout` in
   `views/seen.tsx`: the Tools panel beside the channel showing where relevant,
   else the drawer), one drawing for both (`AgentSeen`, `PersonSeen`,
-  `BotSeen`).
+  `BotSeen`). An agent's lines there are changed in place by whoever may
+  (`AgentFacts`, `docs/working/agents.md`).
 - A direct message is a conversation of exactly two; the daemon knows no such
   thing. Which conversation it is comes from the channels read (`directWith`:
   unarchived first, then most recent by its inbox line). With none,

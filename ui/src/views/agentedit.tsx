@@ -39,7 +39,7 @@ import { One } from './records.tsx';
 import { useKept } from './returned.tsx';
 
 /** A slot as the list of agents hands it, with what this reads of it beyond what the list's own type says. */
-type Listed = Slot & SetupSlot & { instance?: string };
+export type Listed = Slot & SetupSlot & { instance?: string };
 
 /** Opens `name`'s setup in the drawer. */
 export function showSetup(name: string): void {
@@ -83,7 +83,7 @@ function AllClosed({ why }: { why: string | null }) {
 }
 
 /** The projects offered to work in: those of the workspace the side panel is of, and the one it works in now. */
-function offeredProjects(now: string | null) {
+export function offeredProjects(now: string | null) {
   const offered = listed(projects.value, workspaces.value, held.value);
   const its = projects.value.find((one) => one.id === now);
   return its && !offered.some((one) => one.id === its.id) ? [its, ...offered] : offered;
