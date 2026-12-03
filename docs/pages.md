@@ -108,10 +108,16 @@ it. In this version the Pages panel still lists every page flat.
 ## A project's library: documents as pages
 
 A project's library (its documents, the Markdown files of a folder, see
-[A library](library.md)) is a wiki in the same tree. The Pages panel lists
-it after the wikis of pages, called by its name (**Docs**) and said to be its
-project's where it is pointed at; a project's **Docs** line under Resources
-unfolds into the same pages.
+[A library](library.md)) is a wiki in the same tree. The Pages panel has
+the libraries under **Project documents**, after the wikis of pages: a line a
+project, by the project's name, folded until you open it. A project with one
+library has its folders and documents directly under its line, which opens
+the library; one with several has a line for each library under its own. A
+library you may not read has no line, and neither has a project that has no
+other. Wherever else a library is named (over a document's title, in the
+pages offered for a link, in what links to a page, by `mw page list`) it is
+called by its project and its name (**Shop Docs**), so that no two read the
+same; a project's **Docs** line under Resources unfolds into the same pages.
 
 - **Its folders and documents are the pages under it**, by name. A folder is
   the page of what is in it, unless a document beside it is called what it is:

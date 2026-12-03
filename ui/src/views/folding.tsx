@@ -41,8 +41,14 @@ import { signs } from './signs.tsx';
 
 /** Every page of the wikis the Topics panel lists that holds pages: what its Expand all unfolds. */
 function topicsHolding(): string[] {
-  const { listed, closed } = topicsListedNow();
-  return holding([...listed, ...closed]);
+  const { listed, documents, closed } = topicsListedNow();
+  return holding([...listed, ...documents.flatMap((one) => one.libraries), ...closed]);
+}
+
+/** Expand all of the Topics panel: every page that holds pages, the closed wikis, and the projects' documents. */
+function topicsExpanded(): string[] {
+  const { closed, documents } = topicsListedNow();
+  return topicsUnfolded(turned.value, closed.length > 0, topicsHolding(), documents.map((one) => one.project));
 }
 
 function expandAll(): void {
@@ -76,7 +82,7 @@ export function FoldAll(props: { of?: 'channels' | 'topics' }) {
     props.of === 'channels'
       ? turnedTo(channelsUnfolded(turned.value, channelsDrawn()))
       : props.of === 'topics'
-        ? turnedTo(topicsUnfolded(turned.value, topicsListedNow().closed.length > 0, topicsHolding()))
+        ? turnedTo(topicsExpanded())
         : expandAll();
   return (
     <>

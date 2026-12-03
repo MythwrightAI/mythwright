@@ -7,8 +7,9 @@
 // any depth, and one with no page above it is a wiki. The panel lists the
 // wikis of the workspace it is of (`holdsTopic`: a page carries its wiki's
 // place, so a page and its wiki are always listed together), each in the
-// order it stands with its pages under it; the wikis that are closed under
-// a branch of their own. What is here is what the panel lists and finds;
+// order it stands with its pages under it; after them the projects' libraries,
+// gathered by project (`byProject` in `shelf.ts`); the wikis that are closed
+// under a branch of their own. What is here is what the panel lists and finds;
 // what draws it, with the `+` and the menu of each line, is `wikitree.tsx`.
 
 import { effect } from '@preact/signals';
@@ -16,6 +17,8 @@ import { held } from '../chosen.ts';
 import { covers } from '../holds.ts';
 import { narrowed, topicItems } from '../panelsought.ts';
 import type { Found, TopicListed } from '../panelsought.ts';
+import { byProject } from '../shelf.ts';
+import type { ProjectDocuments } from '../shelf.ts';
 import { workspaces } from '../spaces.ts';
 import { me, projects } from '../store.ts';
 import { whereSaid } from '../topicpage.ts';
@@ -30,13 +33,15 @@ effect(() => {
   if (!me.value) forgetTopics();
 });
 
-/** The wikis the panel lists, of the workspace it is of, with every page under each; and the tree they are read as, every workspace's. */
-export function topicsListedNow(): { tree: Tree; listed: Drawn<TopicLine>[]; closed: Drawn<TopicLine>[] } {
-  return listedWikis(
+/** The wikis the panel lists, of the workspace it is of, with every page under each, and its projects' documents; and the tree they are read as, every workspace's. */
+export function topicsListedNow(): { tree: Tree; listed: Drawn<TopicLine>[]; documents: ProjectDocuments<TopicLine>[]; closed: Drawn<TopicLine>[] } {
+  const { tree, listed, closed } = listedWikis(
     topics.value,
     (topic) => spaceOfTopic(topic, workspaces.value, projects.value)?.id ?? null,
     (topic) => holdsTopic(held.value, topic, workspaces.value, projects.value),
   );
+  const { wikis, documents } = byProject(listed, (project) => projects.value.find((one) => one.id === project)?.name ?? project);
+  return { tree, listed: wikis, documents, closed };
 }
 
 /** A page as the panel's box finds it: its words, where it is, and the pages under it. */
@@ -48,8 +53,9 @@ function sought(one: Drawn<TopicLine>): TopicListed {
 /** What the panel's box finds among the pages: nothing where nothing is typed, which is the whole panel. */
 export function topicsFound(text: string): Found | null {
   if (text.trim() === '') return null;
-  const { listed, closed } = topicsListedNow();
-  return narrowed(topicItems({ listed: listed.map(sought), closed: closed.map(sought) }), text);
+  const { listed, documents, closed } = topicsListedNow();
+  const ofProjects = documents.map(({ project, name, libraries }) => ({ project, name, libraries: libraries.map(sought) }));
+  return narrowed(topicItems({ listed: listed.map(sought), closed: closed.map(sought), documents: ofProjects }), text);
 }
 
 /**

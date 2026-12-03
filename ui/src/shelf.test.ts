@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isShelved, libraryPageOf, tabOfPage } from './shelf.ts';
+import { byProject, calledInProject, isShelved, libraryPageOf, tabOfPage } from './shelf.ts';
 
 test('a library page opens as what it is: a document as its file, the library and its folders as the library', () => {
   const doc = { id: 'shop-docs:guides:install', title: 'Installing it', kind: 'document' as const, project: 'shop', library: 'docs', file: 'docs/guides/install.md' };
@@ -54,4 +54,18 @@ test('a document is carried under another page of its own library, never under i
   assert.equal(documentLands(lines, 'shop-docs:guides', 'shop-docs:welcome'), false, 'a folder is where its files are');
   assert.equal(documentLands(lines, '@-topics-1', 'shop-docs'), false, 'a page of a wiki into a library');
   assert.equal(documentLands(lines, '@-topics-1', null), null, "a wiki's own landing");
+});
+
+test("the projects' libraries are gathered by project, each project by what it is called, its libraries in the order they stand, apart from the wikis", () => {
+  const line = (id: string, project: string | null, kind?: 'library') => ({ line: { id, project, ...(kind ? { kind } : {}) }, pages: [] });
+  const drawn = [line('@-topics-1', 'shop'), line('shop-docs', 'shop', 'library'), line('life-weeks', 'life', 'library'), line('life-days', 'life', 'library'), line('b-docs', 'b', 'library')];
+  const { wikis, documents } = byProject(drawn, (project) => ({ shop: 'Shop', life: 'life', b: 'Axe' })[project] ?? project);
+  assert.deepEqual(wikis.map((one) => one.line.id), ['@-topics-1'], "a project's own wiki stays a wiki");
+  assert.deepEqual(documents.map((one) => [one.project, one.name, one.libraries.map((each) => each.line.id).join()]), [['b', 'Axe', 'b-docs'], ['life', 'life', 'life-weeks,life-days'], ['shop', 'Shop', 'shop-docs']]);
+  assert.deepEqual(byProject([], String), { wikis: [], documents: [] });
+});
+
+test('a library is called by its name under its project, with a capital and spaces where it has dashes', () => {
+  assert.equal(calledInProject('docs'), 'Docs');
+  assert.equal(calledInProject('life-days_old'), 'Life days old');
 });

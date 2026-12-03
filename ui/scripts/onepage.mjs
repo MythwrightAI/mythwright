@@ -10,7 +10,7 @@
 // editor written in at once, the same Contents of its three headings at its
 // left, and words chosen in either take a comment in a card in the same
 // margin beside them. The guide, a document, has besides its Source and its
-// properties, and says where it is (Docs, then guides) over its title.
+// properties, and says where it is (Shop Docs, then guides) over its title.
 // Written in, the guide saves itself a second after typing stops, which the
 // head says, and its file on the disk says what was typed and is otherwise
 // as it was; its title written in place is its file's heading. Its drawer's
@@ -171,7 +171,7 @@ try {
   const doc = await parts('the guide');
   expect(`its heading its title, got ${doc.title}`, doc.title === 'Installing it');
   const crumbs = await guide.locator('.topic-path .topic-path-page').allTextContents();
-  expect(`where it is over its title, got ${crumbs.join(' › ')}`, crumbs.map((one) => one.trim()).join() === 'Docs,guides');
+  expect(`where it is over its title, got ${crumbs.join(' › ')}`, crumbs.map((one) => one.trim()).join() === 'Shop Docs,guides');
   await shown(guide.locator('.topic-top').getByRole('button', { name: 'Source', exact: true }), 'its Source at its head, a file being one');
   await commented('the shed', 'the guide');
   const crowded = await pageCrowded(page, '.topic-page[data-file="docs/guides/install.md"]');

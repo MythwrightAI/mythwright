@@ -10,7 +10,10 @@
 //! are now, as the library is, and kept nowhere:
 //!
 //! - **The library** is a wiki, known by what its documents' ids begin
-//!   with (`shop-docs`), called by its name (`Docs`), a page of its project.
+//!   with (`shop-docs`), a page of its project, called by the project's name
+//!   and its own (`Shop Docs`): every project has a library called `docs`,
+//!   and wherever one is named it is told from the others (card 787). Under
+//!   its project a page may say its name alone, which is `library`.
 //! - **A folder** is the page of what is in it (`shop-docs:guides`), unless
 //!   a document beside it is called what it is (`guides.md`): that document
 //!   is the page, and what is in the folder is under it, as the files
@@ -55,10 +58,10 @@ impl Shelved {
         }
     }
 
-    /// What it is called.
+    /// What it is called, where it is named with its library and project.
     fn title(&self) -> String {
         match self {
-            Shelved::Library(library) => called(&library.name),
+            Shelved::Library(library) => library.name.clone(),
             Shelved::Folder(_, dir) => dir.rsplit('/').next().unwrap_or(dir).to_string(),
             Shelved::Document(_, record) => title_of(record),
         }
@@ -80,7 +83,9 @@ impl Shelved {
     pub(crate) fn refused(&self, doing: &str) -> Error {
         let library = self.library();
         let what = match self {
-            Shelved::Library(_) => "a project's library, the page of its documents".to_string(),
+            Shelved::Library(_) => {
+                format!("a project's library, `{}`'s, the page of its documents", library.project)
+            }
             Shelved::Folder(..) => format!("a folder of `{}`'s library `{}`", library.project, library.name),
             Shelved::Document(..) => {
                 format!("a document of `{}`'s library `{}`", library.project, library.name)
@@ -98,11 +103,22 @@ impl Shelved {
     }
 }
 
-/// What a library is called as a page: its name, with a capital and spaces where it has dashes.
-pub(crate) fn called(name: &str) -> String {
+/// What a library is called under its project: its name, with a capital and spaces where it has dashes.
+fn called(name: &str) -> String {
     let spaced = name.replace(['-', '_'], " ");
     let mut letters = spaced.chars();
     letters.next().map(|first| first.to_uppercase().chain(letters).collect()).unwrap_or_default()
+}
+
+/// What projects are called, by their ids: what their libraries are called by.
+struct Names(BTreeMap<String, String>);
+
+impl Names {
+    /// What a library is called as a page: its project's name and its own (`Shop Docs`).
+    fn of(&self, library: &Collection) -> String {
+        let project = self.0.get(&library.project).unwrap_or(&library.project);
+        format!("{project} {}", called(&library.name))
+    }
 }
 
 fn title_of(record: &Record) -> String {
@@ -157,6 +173,16 @@ impl Topics {
             .collect())
     }
 
+    /// What the projects are called, for whoever may read them: for anybody else each is called by its id, which its
+    /// libraries' pages begin with.
+    async fn names(&self, by: &Principal) -> Result<Names> {
+        if !by.can("projects:read") {
+            return Ok(Names(BTreeMap::new()));
+        }
+        let all = self.studio.projects.list().await?;
+        Ok(Names(all.into_iter().map(|project| (project.id, project.name)).collect()))
+    }
+
     /// The page of a library `named` names, by its id, where it names one `by` may read: nothing where it names
     /// none, which is then a page of a wiki or nothing.
     pub(crate) async fn shelved(&self, named: &str, by: &Principal) -> Result<Option<Shelved>> {
@@ -198,11 +224,12 @@ impl Topics {
     /// library's own, its folders' and its documents', with no document's words.
     pub(crate) async fn shelf(&self, by: &Principal) -> Result<Vec<Value>> {
         let mut pages = Vec::new();
+        let names = self.names(by).await?;
         for (nth, library) in self.libraries(by).await?.into_iter().enumerate() {
             let documents = self.studio.collections.records(&library).await?;
             let replies = self.studio.records.commented(&library.project, &library.name, by).await?;
             // After every wiki of pages there is, in the order the libraries are listed.
-            pages.push(library_shown(&library, LAST + nth as f64));
+            pages.push(library_shown(&library, &names, LAST + nth as f64));
             let mut shelved: Vec<(String, Value)> = Vec::new();
             let mut dirs = BTreeSet::new();
             for record in documents {
@@ -236,7 +263,7 @@ impl Topics {
     pub(crate) async fn read_shelved(&self, shelved: Shelved, by: &Principal) -> Result<Value> {
         let library = shelved.library().clone();
         let (page, replies) = match &shelved {
-            Shelved::Library(_) => (library_shown(&library, LAST), Vec::new()),
+            Shelved::Library(_) => (library_shown(&library, &self.names(by).await?, LAST), Vec::new()),
             Shelved::Folder(_, dir) => (folder_shown(&library, dir), Vec::new()),
             Shelved::Document(_, record) => {
                 (shown(&library, record, true), self.document_replies(record).await?)
@@ -343,13 +370,13 @@ impl Topics {
 const LAST: f64 = 1.0e12;
 
 /// A library as the wiki it is.
-fn library_shown(library: &Collection, position: f64) -> Value {
+fn library_shown(library: &Collection, names: &Names, position: f64) -> Value {
     json!({
         "id": wiki_of(library),
         "number": 0,
         "position": position,
         "data": {
-            "title": called(&library.name), "kind": "library", "library": library.name, "project": library.project,
+            "title": names.of(library), "kind": "library", "library": library.name, "project": library.project,
             "workspace": null, "parent": null, "status": null, "discussion": false, "file": folder(library),
         },
         "created": library.created,
@@ -431,6 +458,7 @@ impl Topics {
         by: &Principal,
     ) -> Result<Vec<Value>> {
         let mut linking = Vec::new();
+        let names = self.names(by).await?;
         for library in self.libraries(by).await? {
             let same =
                 document.filter(|(of, _)| wiki_of(of) == wiki_of(&library)).map(|(_, path)| path.as_str());
@@ -447,7 +475,7 @@ impl Topics {
                     });
                 if links {
                     let title = cells.get("title").cloned().unwrap_or(Value::Null);
-                    let wiki = json!({ "id": wiki_of(&library), "title": called(&library.name) });
+                    let wiki = json!({ "id": wiki_of(&library), "title": names.of(&library) });
                     linking.push(json!({ "id": id, "title": title, "wiki": wiki, "series": null }));
                 }
             }

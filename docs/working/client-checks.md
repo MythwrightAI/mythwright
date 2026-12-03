@@ -562,13 +562,21 @@ part of itself; that one is not run alone.
   page's then its file's, its History its file's; a Markdown file of no library with Details alone; a new document's
   Comments taking nothing on it as a whole until its discussion is on; its pages opened at a bare address and sent on
   through the client with `by`, and somebody not signed in brought to sign-in and then to the page.
-- `librarypages.mjs`: a project's library as pages (card 734): Docs a wiki after the wiki of pages
-  in the Pages panel, said to be Shop's, its folders and documents by name, a how-to holding the
+- `librarypages.mjs`: a project's library as pages (card 734): Shop's line of Project documents
+  after the wiki of pages in the Pages panel, said to be Shop Docs where it is pointed at, its folders and documents by name, a how-to holding the
   page in the folder called what it is, the library not carried; a document opened as its file, drawn as a page; a
   folder's New page asking the title first and making the file named by it there; a document
   renamed writing its heading and nothing else; the project's Docs line unfolding into the same
   pages; a document's Details saying its discussion is off and its Comments taking nothing on it as
   a whole until it is switched on there; and no file written but those asked for.
+- `projectdocs.mjs`: the projects' documents in the Pages panel (card 787), read by two people: the wiki, then Project
+  documents, closed, and nothing called Docs; a line a project by name, one library's documents directly under its
+  project and a line for each of several; what a line opens, and several's name only folding; the project said by a
+  document's crumbs, a line and a tab pointed at and the pages offered for a link; Move to… of a wiki offering no
+  library; a document carried under another by keys and back, unfolded as it was, its file as it was written though its tab
+  left it before it was read; what was open open after a reload while the pages are being read and after a reading not
+  answered, a page in Recents too; Collapse all and Expand all, the panel's box; a project renamed; nothing of a private library, or of a project with no other, to whoever may
+  not read it.
 - `onepage.mjs`: one page view for every page (card 735): a page of a wiki and a library's document
   each with the top row and its gear, the title written in place, the editor written in at once,
   the same Contents of their three sections and a comment on words chosen in a card in the margin
