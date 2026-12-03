@@ -47,7 +47,7 @@
 .vim-keys { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Normal mode's cursor is a block on the letter, as Vim's is; the caret itself is not shown. */
 .ProseMirror[data-vim="normal"] { caret-color: transparent; }
-.vim-cursor { background: var(--accent); color: var(--accent-ink); border-radius: calc(1px * var(--round)); }
+.vim-cursor { background: var(--text); color: var(--bg0); border-radius: calc(1px * var(--round)); }
 .vim-cursor-end { display: inline-block; width: 0.55em; height: 1.1em; vertical-align: text-bottom; }
 .keys-vim { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: calc(8px * var(--round)); }
 .keys-vim label { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }

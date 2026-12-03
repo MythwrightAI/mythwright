@@ -12,7 +12,7 @@
 .grid th.head-carried .grid-head { opacity: 0.45; }
 /* Where it would land: a line between two heads, over the page and no
    part of its layout, down as far as the table is in sight. */
-.grid-drop { position: fixed; z-index: 55; width: 2px; background: var(--accent); border-radius: calc(1px * var(--round)); pointer-events: none; }
+.grid-drop { position: fixed; z-index: 55; width: 2px; background: var(--text); border-radius: calc(1px * var(--round)); pointer-events: none; }
 
 /* The menu: one panel with no frame, on the page's body where it is put
    (`placed` in `icons.ts`), so it is cut off by nothing and moves nothing.
