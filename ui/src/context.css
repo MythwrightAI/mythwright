@@ -103,3 +103,17 @@ button.context-name:hover { background: transparent; text-decoration: underline;
 .context-turn-asked { font-size: calc(13px * var(--size)); color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .context-turn-now { font-size: calc(12.5px * var(--size)); color: var(--agent); overflow-wrap: anywhere; }
 .context-turns-all { justify-self: start; height: auto; padding: 0; font-size: calc(12.5px * var(--size)); }
+/* An agent's line pressed to change it where it is (`views/agentfacts.tsx`): its words as they are, marked as
+   pressed only by a grey tint under the pointer or the keyboard, and in its place, while it is changed, what it
+   is to be with Cancel and Change… under it. */
+.context-facts button.fact-line {
+  display: inline; height: auto; padding: 1px 4px; margin: -1px -4px; border: 0; border-radius: calc(4px * var(--round));
+  background: none; color: inherit; font-weight: inherit; text-align: left; white-space: normal; overflow-wrap: anywhere; cursor: pointer;
+}
+.context-facts button.fact-line:hover, .context-facts button.fact-line:focus-visible { background: var(--bg3); color: inherit; outline: none; }
+.fact-edit { gap: 6px; min-width: 0; }
+.fact-edit label { display: grid; gap: 4px; min-width: 0; }
+.fact-edit select { width: 100%; min-width: 0; box-sizing: border-box; }
+.fact-edit-foot { justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.fact-asked-said, .agent-facts-row { margin: 0; overflow-wrap: anywhere; }
+.agent-facts-row button.fact-to-setup { display: inline; height: auto; padding: 0; border: 0; background: none; color: inherit; text-decoration: underline; }

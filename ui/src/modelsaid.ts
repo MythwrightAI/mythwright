@@ -49,9 +49,30 @@ export function modelSaid(id: string | null | undefined, slot: RunsOn | undefine
   if (!id) return now;
   const its = slot && (slot.model === id || slot.model_reported === id) ? slot.model_name : null;
   if (its && its !== id) return its;
-  const listed = slot ? lists[slot.adapter]?.find((model) => model.id === id) : undefined;
+  const listed = slot ? listedAs(id, lists[slot.adapter]) : null;
   // What somebody chose for it is said as they wrote it; only an id its program reported is made readable.
-  return listed?.label || (slot?.model === id ? id : readable(id));
+  return listed || (slot?.model === id ? id : readable(id));
+}
+
+/**
+ * What a provider's list calls the model `id`: the name of its line of
+ * that id; else, for an id written as an id, the name of the line its
+ * readable form ends with, word for word (`maker-otter-5-5`, typed by
+ * somebody, is the line called Otter 5.5, which its picker offers by a
+ * short name), the longest where several do; else nothing. A name with
+ * no letter in it is no model's.
+ */
+export function listedAs(id: string, list: readonly { id: string; label: string }[] | undefined): string | null {
+  if (!list) return null;
+  const same = list.find((model) => model.id === id);
+  if (same) return same.label || null;
+  const words = readable(id).toLowerCase().split(' ');
+  if (words.length < 2) return null;
+  const ends = list.filter(({ label }) => {
+    const its = label.trim().toLowerCase().split(/\s+/);
+    return /\p{L}/u.test(label) && its.length <= words.length && its.every((word, at) => word === words[words.length - its.length + at]);
+  });
+  return ends.sort((one, other) => other.label.length - one.label.length)[0]?.label.trim() ?? null;
 }
 
 /**
@@ -79,7 +100,7 @@ export function readable(id: string): string {
  */
 export function knownBy(id: string, slot: RunsOn, lists: Lists): boolean {
   const its = (slot.model === id || slot.model_reported === id) && !!slot.model_name && slot.model_name !== id;
-  return its || !!lists[slot.adapter]?.some((model) => model.id === id);
+  return its || listedAs(id, lists[slot.adapter]) !== null || !!lists[slot.adapter]?.some((model) => model.id === id);
 }
 
 /**
