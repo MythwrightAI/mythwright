@@ -26,6 +26,7 @@ mod counted;
 pub mod events;
 pub mod flagged;
 mod instead;
+pub mod printed;
 mod rolled;
 pub mod shaped;
 

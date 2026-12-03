@@ -306,6 +306,12 @@ const SCHEMA: &[&str] = &[
     WHERE labels LIKE '%behaviour=%';
     UPDATE OR IGNORE metrics SET name = 'blueprint.asked' WHERE name = 'behaviour.asked';
 ",
+    "
+    -- What said an event from outside called itself, where it said
+    -- (`mw emit --from build.sh`): its own word, never checked, kept
+    -- beside who said it (`actor`) and on which device.
+    ALTER TABLE events ADD COLUMN sender TEXT;
+",
 ];
 
 /// Which of the journal's steps makes the index of when anew.

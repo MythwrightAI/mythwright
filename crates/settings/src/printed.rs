@@ -1,0 +1,156 @@
+//! A project's pipelines that fill a table as the command line prints them
+//! (`mw pipeline`): each with its four steps and what they came to, one
+//! with its contract and versions, and a round with its diff. Plain
+//! functions of what the daemon answers (`/api/fills`), here and not in the
+//! command line so that it is said where the pipelines are.
+
+use serde_json::Value;
+
+fn text<'a>(value: &'a Value, key: &str) -> &'a str {
+    value[key].as_str().unwrap_or_default()
+}
+
+fn count(value: &Value, key: &str) -> u64 {
+    value[key].as_u64().unwrap_or(0)
+}
+
+/// A value as a line says it: words as they are, nothing as nothing.
+fn said(value: &Value) -> String {
+    match value {
+        Value::Null => "nothing".into(),
+        Value::String(text) if text.is_empty() => "nothing".into(),
+        other => kernel::text::display(other),
+    }
+}
+
+fn plural(n: u64, one: &str) -> String {
+    if n == 1 { format!("1 {one}") } else { format!("{n} {one}s") }
+}
+
+/// Who said what a round was begun for, the way its first step says it:
+/// `the key insights, from build.sh on argrgic-pc`.
+pub fn from(said: &Value) -> String {
+    let mut line = text(said, "who").to_string();
+    if !text(said, "from").is_empty() {
+        line.push_str(&format!(", from {}", text(said, "from")));
+    }
+    if !text(said, "device").is_empty() {
+        line.push_str(&format!(" on {}", text(said, "device")));
+    }
+    line
+}
+
+/// One pipeline and its steps, as `pipeline list` prints it; `ago` says a time.
+pub fn pipeline(one: &Value, ago: &dyn Fn(i64) -> String) -> String {
+    let contract = &one["contract"];
+    let state = if !text(one, "says").is_empty() {
+        format!("refused: {}", text(one, "says"))
+    } else if one["on"] == false {
+        "paused".into()
+    } else {
+        "on".into()
+    };
+    let steps = &one["steps"];
+    let source = &steps["source"];
+    let last = source["last"]
+        .as_i64()
+        .map_or_else(|| "nothing heard yet".to_string(), |at| format!("last {}", ago(at)));
+    let by =
+        if source["from"].is_null() { String::new() } else { format!(", said by {}", from(&source["from"])) };
+    let reads = &steps["reads"];
+    let writes = &steps["writes"];
+    let failed: u64 =
+        one["failed"].as_object().map_or(0, |all| all.values().map(|one| count(one, "count")).sum());
+    let shape = match contract["shape"]["blueprint"].as_str() {
+        Some(shape) => format!(", shaped by {shape}"),
+        None => String::new(),
+    };
+    [
+        format!("{}  fills {}  {state}", text(one, "name"), text(contract, "fills")),
+        format!(
+            "  1 Source  event {}{by}; {last} · {} in the last day",
+            text(&contract["source"], "topic"),
+            count(source, "today")
+        ),
+        format!(
+            "  2 Reads   {} · {} refused, {} left out",
+            plural(count(reads, "today"), "event"),
+            plural(count(reads, "refused"), "value"),
+            count(reads, "none")
+        ),
+        format!(
+            "  3 Shapes  contract v{} · {} fields{shape}",
+            count(one, "version"),
+            contract["fields"].as_array().map_or(0, Vec::len)
+        ),
+        format!(
+            "  4 Writes  +{} added  ~{} changed  -{} removed · {failed} failed",
+            count(writes, "added"),
+            count(writes, "changed"),
+            count(writes, "removed")
+        ),
+    ]
+    .join("\n")
+}
+
+/// A round in a line: when, how it went, what it came to.
+pub fn round(one: &Value, ago: &dyn Fn(i64) -> String) -> String {
+    let when = ago(one["at"].as_i64().unwrap_or(0));
+    match (text(one, "status"), text(one, "none")) {
+        ("failed", _) => format!("{}  {when}  failed: {}", text(one, "run"), text(one, "error")),
+        (_, none) if !none.is_empty() => format!("{}  {when}  nothing written: {none}", text(one, "run")),
+        (status, _) => format!(
+            "{}  {when}  {status}  +{} ~{} -{} · {} refused",
+            text(one, "run"),
+            count(one, "added"),
+            count(one, "changed"),
+            count(one, "removed"),
+            count(one, "refused")
+        ),
+    }
+}
+
+/// What a round's run said it came to: each row added with its fields,
+/// each changed with what each field was and is now, each removed; and
+/// each value left out with why.
+pub fn diff(run: &Value) -> String {
+    let said = &run["outputs"];
+    let mut lines = Vec::new();
+    if !text(said, "none").is_empty() {
+        lines.push(format!("Nothing written: {}.", text(said, "none")));
+    }
+    let diff = &said["diff"];
+    for added in diff["added"].as_array().into_iter().flatten() {
+        lines.push(format!("+ {}", text(added, "id")));
+        for (field, value) in added["fields"].as_object().into_iter().flatten() {
+            lines.push(format!("    {field}: {}", self::said(value)));
+        }
+    }
+    for changed in diff["changed"].as_array().into_iter().flatten() {
+        lines.push(format!("~ {}", text(changed, "id")));
+        for (field, was) in changed["fields"].as_object().into_iter().flatten() {
+            lines.push(format!("    {field}: {} -> {}", self::said(&was["was"]), self::said(&was["now"])));
+        }
+    }
+    for removed in diff["removed"].as_array().into_iter().flatten() {
+        lines.push(format!("- {} (in the Trash)", text(removed, "id")));
+    }
+    for refused in said["refused"].as_array().into_iter().flatten() {
+        lines.push(format!("left out {}: {}", text(refused, "field"), text(refused, "why")));
+    }
+    if said["diff"].is_null() && text(said, "none").is_empty() && text(run, "status") == "ok" {
+        lines.push(format!(
+            "+{} ~{} -{}; this pipeline keeps no history (`history = false`).",
+            count(said, "added"),
+            count(said, "changed"),
+            count(said, "removed")
+        ));
+    }
+    if lines.is_empty() {
+        lines.push(match text(run, "status") {
+            "failed" => format!("It failed: {}", text(run, "error")),
+            _ => "Nothing changed.".into(),
+        });
+    }
+    lines.join("\n")
+}

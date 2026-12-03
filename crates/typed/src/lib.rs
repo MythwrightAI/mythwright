@@ -8,7 +8,8 @@
 //! waits on and those it blocks (`depends`), its views (`views`)
 //! and whose each is (`whose`),
 //! how it is shown (`shown`), what somebody chose of its columns
-//! (`chosen`), what acts on its rows by itself (`automations`) and the
+//! (`chosen`), what acts on its rows by itself (`automations`), what fills
+//! its rows from elsewhere (`contract`) and the
 //! columns a filter is asked of (`held`), the icon a field declares (`icons`), how a
 //! record kept as a file is known (`documents`, `mockups`), and the
 //! records this program itself reads, field by field (`models`).
@@ -24,6 +25,7 @@ pub mod charted;
 pub mod chosen;
 mod collection;
 pub mod coloured;
+pub mod contract;
 pub mod declared;
 pub mod depends;
 pub mod documents;

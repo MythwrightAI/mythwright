@@ -379,7 +379,7 @@ impl Journal {
             .db
             .call(move |connection| {
                 let mut sql = String::from(
-                    "SELECT seq, ts, topic, device, instance, run, step, actor, data, takes FROM events WHERE seq > ?1",
+                    "SELECT seq, ts, topic, device, instance, run, step, actor, data, takes, sender FROM events WHERE seq > ?1",
                 );
                 // A place past any the database can number is the last
                 // there could be, and not one below nought.
@@ -427,6 +427,7 @@ impl Journal {
                             step: row.get(6)?,
                             actor: row.get(7)?,
                             takes: row.get(9)?,
+                            from: row.get(10)?,
                         },
                         data: serde_json::from_str(&data).unwrap_or(Value::Null),
                     });
@@ -595,8 +596,8 @@ impl Journal {
 /// it, on the database's thread.
 pub(crate) fn insert(connection: &rusqlite::Connection, event: &Event) -> rusqlite::Result<()> {
     connection.execute_kept(
-        "INSERT INTO events (seq, ts, topic, device, instance, run, step, actor, data, takes)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+        "INSERT INTO events (seq, ts, topic, device, instance, run, step, actor, data, takes, sender)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
         rusqlite::params![
             event.seq as i64,
             event.ts,
@@ -608,6 +609,7 @@ pub(crate) fn insert(connection: &rusqlite::Connection, event: &Event) -> rusqli
             event.source.actor,
             event.data.to_string(),
             event.source.takes,
+            event.source.from,
         ],
     )?;
     Ok(())

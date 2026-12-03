@@ -541,7 +541,7 @@ fn several(ids: impl Iterator<Item = String>) -> Value {
 }
 
 /// Whether text is a day as a date field keeps one: `2026-11-30`.
-fn is_day(text: &str) -> bool {
+pub(crate) fn is_day(text: &str) -> bool {
     let parts: Vec<&str> = text.split('-').collect();
     let number = |part: &str, digits: usize| {
         (part.len() == digits && part.bytes().all(|byte| byte.is_ascii_digit()))

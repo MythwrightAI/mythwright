@@ -1,0 +1,105 @@
+//! `pipeline`: a project's pipelines that fill a table (`help pipeline`).
+//! What one is, what it came to and its diff are the daemon's and are
+//! printed as `settings::printed` says; what is here is the words a person
+//! types:
+//!
+//! ```text
+//! pipeline list <project>                 each, its four steps and the last day's figures
+//! pipeline show <project> <name>          its contract, its versions and its latest rounds
+//! pipeline set <project> <file | ->       its contract set, as TOML
+//! pipeline on | pause <project> <name>    switched on, or paused
+//! pipeline remove <project> <name>        into the Trash; its table and rows stay
+//! pipeline round <run>                    what a round came to: its rows added, changed and removed
+//! ```
+
+use reqwest::Method;
+use serde_json::{Value, json};
+use settings::printed;
+
+use crate::args::Args;
+use crate::client::{Client, ago, encode, now_ms};
+use crate::work::{list, show, text};
+
+pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
+    let what = args.need(1, "what to do: list, show, set, on, pause, remove or round")?;
+    let when = |at: i64| ago(now_ms(), at);
+    if what == "round" {
+        let run = client.get(&format!("/api/runs/{}", encode(args.need(2, "the round's run")?))).await?;
+        show(client, &run, || printed::diff(&run));
+        return Ok(());
+    }
+    let project = args.need(2, "the project")?;
+    let at = |name: &str| format!("/api/fills/{}/{}", encode(project), encode(name));
+    match what {
+        "list" => {
+            let since = now_ms() - 86_400_000;
+            let found = client.get(&format!("/api/fills?project={}&since={since}", encode(project))).await?;
+            show(client, &found, || match list(&found["pipelines"]) {
+                [] => format!(
+                    "{project} has no pipeline that fills a table; `{} help pipeline` says how to set one",
+                    brand::CLI
+                ),
+                all => all.iter().map(|one| printed::pipeline(one, &when)).collect::<Vec<_>>().join("\n\n"),
+            });
+        }
+        "show" => {
+            let one = client.get(&at(args.need(3, "the pipeline, by its name")?)).await?;
+            show(client, &one, || {
+                let versions: Vec<String> = list(&one["versions"])
+                    .iter()
+                    .map(|v| {
+                        format!(
+                            "  v{} by {}, {} (history line {})",
+                            v["version"],
+                            text(v, "by"),
+                            when(v["at"].as_i64().unwrap_or(0)),
+                            v["seq"]
+                        )
+                    })
+                    .collect();
+                let rounds: Vec<String> =
+                    list(&one["rounds"]).iter().map(|r| format!("  {}", printed::round(r, &when))).collect();
+                format!(
+                    "{}\n\n{}\nVersions:\n{}\nRounds:\n{}",
+                    printed::pipeline(&one, &when),
+                    text(&one, "text"),
+                    versions.join("\n"),
+                    rounds.join("\n")
+                )
+            });
+        }
+        "set" => {
+            let file = args.need(3, "the contract's file, or - to read it from standard input")?;
+            let contract = match file {
+                "-" => crate::settled::read_stdin()?,
+                file => std::fs::read_to_string(file).map_err(|err| format!("cannot read {file}: {err}"))?,
+            };
+            let set = client
+                .call(
+                    Method::PUT,
+                    &format!("/api/fills/{}", encode(project)),
+                    Some(json!({ "contract": contract })),
+                )
+                .await?;
+            show(client, &set, || format!("{} is set.", text(&set["pipeline"]["data"], "title")));
+        }
+        "on" | "pause" => {
+            let name = args.need(3, "the pipeline, by its name")?;
+            let set = client
+                .call(Method::PUT, &format!("{}/on", at(name)), Some(json!({ "on": what == "on" })))
+                .await?;
+            show(client, &set, || format!("{name} is {}.", if what == "on" { "on" } else { "paused" }));
+        }
+        "remove" => {
+            let name = args.need(3, "the pipeline, by its name")?;
+            let gone: Value = client.call(Method::DELETE, &at(name), None).await?;
+            show(client, &gone, || format!("{name} is in the Trash; its table and its rows stay."));
+        }
+        other => {
+            return Err(format!(
+                "`{other}` is not something `pipeline` does: list, show, set, on, pause, remove or round"
+            ));
+        }
+    }
+    Ok(())
+}

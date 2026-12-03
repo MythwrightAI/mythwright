@@ -44,6 +44,7 @@ mod examples;
 mod experiments;
 mod external;
 mod files;
+mod filled;
 mod flags;
 mod fleet;
 pub(crate) mod follows;
@@ -115,6 +116,7 @@ pub fn router(app: App) -> Router {
         .merge(examples::routes())
         .merge(work::routes())
         .merge(files::routes())
+        .merge(filled::routes())
         .merge(coded::routes())
         .merge(designed::routes())
         .merge(collab::routes())
