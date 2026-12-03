@@ -46,6 +46,7 @@ pub use parts::{Named, PART_OF, Parts};
 /// The name of the collection that is a project's board, which what a
 /// table takes to read and change goes by (`typed`).
 pub use ::typed::BOARD;
+use ::typed::boarded::{check_status, lowest, own_among};
 
 /// The choice of a card that is the column it is in. A board is its cards
 /// by this; what it can be is the board's columns, which the behaviour
@@ -447,33 +448,9 @@ impl Board {
     }
 }
 
-/// What is said to whoever gave one of a card's own fields among the
-/// ones its board declared beyond them.
-fn own_among(name: &str, done: &str, how: &str) -> String {
-    format!("`{name}` is one of a card's own fields and is not {done} among the others; {how}")
-}
-
 /// A board's columns: what the column of a card can be, in order.
 fn columns_of(board: &Collection) -> Vec<String> {
     board.field(COLUMN).map(|field| field.of.clone()).unwrap_or_default()
-}
-
-fn check_status(columns: &[String], status: &str) -> Result<()> {
-    if columns.iter().any(|column| column == status) {
-        Ok(())
-    } else {
-        Err(Error::invalid(format!(
-            "`{status}` is not a column of this board; its columns are: {}",
-            columns.join(", ")
-        )))
-    }
-}
-
-/// The position below the lowest card of a column, that card's being
-/// `highest`: where a card goes that goes to the bottom. Where every
-/// card of the column stands above nought, it goes at one.
-fn lowest(highest: Option<f64>) -> f64 {
-    highest.map_or(0.0, |highest| highest.max(0.0)) + 1.0
 }
 
 /// A board's cards column by column and top to bottom, of two at one

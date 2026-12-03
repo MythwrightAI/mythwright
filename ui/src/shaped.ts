@@ -46,6 +46,11 @@ export function renameOption(project: string, table: string, field: string, from
   return call('PATCH', at(project, table, field), { rename: { from, to } });
 }
 
+/** Gives options of a choice the colours they are drawn in, by the option, or with `null` the one declared again (`hues.ts`). */
+export function colourOptions(project: string, table: string, field: string, colours: Record<string, string | null>): Promise<Collection> {
+  return call('PATCH', at(project, table, field), { colours });
+}
+
 /** Takes a column somebody added away, with what the rows hold there. */
 export function removeColumn(project: string, table: string, field: string): Promise<Collection> {
   return call('DELETE', at(project, table, field));

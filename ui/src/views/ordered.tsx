@@ -115,7 +115,7 @@ export function BandHead({ band, by, shut, onFold, count }: { band: Band; by: Fi
       <span class="bands-fold" aria-hidden="true">
         <Twist open={!shut} />
       </span>
-      {worded(by) && band.key !== '' ? <Tag of={band.name} /> : <strong class="truncate">{band.name}</strong>}
+      {worded(by) && band.key !== '' ? <Tag of={band.name} field={by} /> : <strong class="truncate">{band.name}</strong>}
       {band.gone && <span class="faint">which is no longer there</span>}
       <span class="faint">{count ?? band.rows.length}</span>
     </button>

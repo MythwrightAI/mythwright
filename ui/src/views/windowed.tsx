@@ -48,7 +48,7 @@ import type { Choosing } from './iconpicker.tsx';
 import { BandHead, useBands, useCalled } from './ordered.tsx';
 import { useKept } from './returned.tsx';
 import { ScopesEdit, ScopesSaid } from './scopes.tsx';
-import { AddHead, useButtonsAdded, useShaping } from './shaping.tsx';
+import { AddHead, huesBy, useButtonsAdded, useShaping } from './shaping.tsx';
 import { Editing, Shown } from './table.tsx';
 import type { Rows } from './table.tsx';
 import { WidthEdge } from './widths.tsx';
@@ -179,6 +179,8 @@ export function TableLayout(props: TableProps) {
   // Whoever may add a column has a place for it after the last head, and every row a cell under that.
   // A table whose rows are not written by hand is given buttons only: a button changes no row by being there.
   const buttonsOnly = useButtonsAdded(props.of);
+  // A choice's options are given colours from a cell's dropdown by whoever may change the table's columns (`hues.ts`).
+  const hues = huesBy(props.of);
   const adds = (useShaping(props.of) || buttonsOnly) && heads !== undefined && props.of !== undefined;
   const wide = fields.length + (adds ? 1 : 0) + buttons.length;
   // Each button's cells, held to the right edge: the last at it, each before it a button's width in.
@@ -268,7 +270,7 @@ export function TableLayout(props: TableProps) {
                   // A list of scopes is filled a line at a time, each written as it is changed, in a panel that stays.
                   <ScopesEdit field={field} value={value} called={called} onChange={(next) => props.onChange(row, field, next)} onClose={() => setEditing(null)} />
                 ) : here ? (
-                  <Editing project={props.of?.project} field={field} value={value} people={people} others={props.named} self={row.id} onDone={(next) => change(row, field, next)} />
+                  <Editing project={props.of?.project} field={field} value={value} people={people} others={props.named} self={row.id} onHue={hues && ((option, hue) => hues(field.name, option, hue))} onDone={(next) => change(row, field, next)} />
                 ) : writes ? (
                   <button
                     class="cell"

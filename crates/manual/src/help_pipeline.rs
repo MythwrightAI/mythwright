@@ -44,8 +44,10 @@ it) and the pipeline makes it a row. Its contract is one TOML text:
   change = \"duration\"            # optional, one of: trim, duration, waited, hours,
                                  # seconds-from-ms, first:<n>, lines, split:<sep>, date:<format>
 
-A choice says what it may be (`of = [\"passed\", \"failed\"]`), a record or records
-the table it names (`of = \"board\"`). A field that the event does not say is
+A choice says what it may be (`of = [\"passed\", \"failed\"]`), and may say the
+colour each is drawn in where the pipeline declares its table (`colours = {{
+passed = \"green\", failed = \"red\" }}`: default, grey, brown, orange, yellow, green,
+blue, purple, pink or red); a record or records the table it names (`of = \"board\"`). A field that the event does not say is
 not written, so a later event keeps what an earlier one said. A value that does
 not fit its field, or that the table refuses (a choice it does not offer, a
 record that is not there), is left out and said with why; the rest of the row

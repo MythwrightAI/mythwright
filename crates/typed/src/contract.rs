@@ -118,6 +118,11 @@ pub struct Filled {
     pub of: Vec<String>,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub change: String,
+    /// For a choice, the colour each option is drawn in, by the option
+    /// (`colours = { failed = "red" }`, [`crate::hues`]), as its table
+    /// is declared where the pipeline declares it.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub colours: std::collections::BTreeMap<String, String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -283,8 +288,17 @@ fn fields(value: &toml::Value, wrong: &mut Vec<String>) -> Vec<Filled> {
                     }
                     _ => wrong.push(format!("{named} is words, or a list of them")),
                 },
+                "colours" => match value {
+                    toml::Value::Table(each) if each.values().all(toml::Value::is_str) => {
+                        field.colours = each
+                            .iter()
+                            .filter_map(|(option, colour)| Some((option.trim().to_string(), colour.as_str()?.trim().to_string())))
+                            .collect();
+                    }
+                    _ => wrong.push(format!("{named} is a colour for each option: `colours = {{ failed = \"red\" }}`")),
+                },
                 other => wrong.push(format!(
-                    "field {}'s `{other}` is no part of a field, which says from, to, kind, of and change",
+                    "field {}'s `{other}` is no part of a field, which says from, to, kind, of, change and colours",
                     at + 1
                 )),
             }
@@ -408,6 +422,16 @@ pub fn check(contract: &Contract) -> Vec<String> {
             && let Err(why) = Change::read(&field.change)
         {
             wrong.push(format!("{named}: {why}"));
+        }
+        if !field.colours.is_empty()
+            && let Err(why) = crate::hues::declared(
+                &field.to,
+                &field.kind,
+                &field.of,
+                Some(&serde_json::json!(field.colours)),
+            )
+        {
+            wrong.push(why.message);
         }
     }
     if !sync.key.is_empty() && !contract.fields.iter().any(|field| field.to == sync.key) {
@@ -753,6 +777,14 @@ pub fn render(contract: &Contract) -> String {
         }
         if !field.change.is_empty() {
             out.push_str(&format!("change = {}\n", quoted(&field.change)));
+        }
+        if !field.colours.is_empty() {
+            let each: Vec<String> = field
+                .colours
+                .iter()
+                .map(|(option, colour)| format!("{option} = {}", quoted(colour)))
+                .collect();
+            out.push_str(&format!("colours = {{ {} }}\n", each.join(", ")));
         }
     }
     out

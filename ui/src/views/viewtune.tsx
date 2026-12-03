@@ -269,7 +269,7 @@ function useTune(given: TuneProps): { buttons: ComponentChildren; chips: Compone
               <button type="button" class="ghost view-chip-said" aria-haspopup="dialog" aria-label={`${named(one.field)}: ${said}`} title={`${named(one.field)}: ${said}`} onClick={(event) => setOpen({ what: 'edit', at, opener: event.currentTarget })}>
                 <span class="view-chip-label">{named(one.field)}:</span>
                 {one.is === 'any' && worded(props.fields.find((field) => field.name === one.field)) && Array.isArray(one.value) ? (
-                  one.value.map((thing) => <Tag key={String(thing)} of={thing} small />)
+                  one.value.map((thing) => <Tag key={String(thing)} of={thing} field={props.fields.find((field) => field.name === one.field)} small />)
                 ) : (
                   <span class="truncate">{said}</span>
                 )}

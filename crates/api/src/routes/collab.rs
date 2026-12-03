@@ -383,7 +383,8 @@ async fn column_add(
 /// with `of`), what a choice offers and in what order (`of` alone), or
 /// one thing it offers called something else (`rename`: `from`, `to`),
 /// whether its words name a file (`file`, or `null` for as declared), what
-/// a press of a button does (`button`), or of
+/// a press of a button does (`button`), the colour of each option of a
+/// choice (`colours`: `{"failed": "red"}`, `null` for as declared), or of
 /// a board's dependency what moving a blocked card does (`blocked_start`).
 async fn column_change(
     State(app): State<App>,
@@ -396,6 +397,7 @@ async fn column_change(
     let change = match (body.get("label"), text(&body, "kind"), body.get("rename")) {
         _ if body.get("file").is_some() => Change::File(body["file"].as_bool()),
         _ if body.get("button").is_some() => Change::Button(body["button"].clone()),
+        _ if body.get("colours").is_some() => Change::Colours(body["colours"].clone()),
         _ if body.get("blocked_start").is_some() => {
             Change::BlockedStart(text(&body, "blocked_start").unwrap_or("").into())
         }
@@ -411,8 +413,8 @@ async fn column_change(
             return Err(Error::invalid(
                 "say one thing of the column: `label` (what it is called, or null for its name again), `kind` (what it \
                  holds, with `of` where that kind needs it), `of` (what a choice offers, in order) or `rename` (one \
-                 thing it offers called something else: `from` and `to`), `file` (whether its words name a file) or `button` (what \
-                 a press of a button does)",
+                 thing it offers called something else: `from` and `to`), `file` (whether its words name a file), `button` (what \
+                 a press of a button does) or `colours` (the colour of each option of a choice)",
             )
             .into());
         }

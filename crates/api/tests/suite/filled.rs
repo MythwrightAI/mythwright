@@ -444,3 +444,34 @@ async fn a_pipeline_that_makes_no_rows_is_set_over_a_table_it_cannot_fill_and_ch
     assert_eq!(kept.len(), 1, "{kept:?}");
     assert_eq!((&kept[0]["title"], &kept[0]["took"]), (&json!("cli"), &json!("today")));
 }
+
+#[tokio::test]
+async fn a_contract_says_the_colour_each_option_is_drawn_in_its_table_is_declared_with_and_none_that_is_no_colour()
+ {
+    let rig = shop().await;
+    let choice = "of = [\"passed\", \"failed\"]";
+    let coloured =
+        BUILDS.replace(choice, &format!("{choice}\ncolours = {{ passed = \"green\", failed = \"red\" }}"));
+    let (status, made) = set(&rig, &coloured).await;
+    assert_eq!(status, StatusCode::OK, "{made}");
+    let token = key(&rig, "build.ran").await;
+    said(&rig, &token, "build.ran", "build.sh", json!({ "name": "cli", "secs": 3, "result": "failed" }))
+        .await;
+    let tables = rig.read("/api/collections?project=shop").await;
+    let builds =
+        tables["collections"].as_array().unwrap().iter().find(|one| one["name"] == "builds").unwrap();
+    let result = builds["fields"].as_array().unwrap().iter().find(|one| one["name"] == "result").unwrap();
+    assert_eq!(result["colours"], json!({ "failed": "red", "passed": "green" }), "{result}");
+    for (wrong, words) in [
+        ("colours = { failed = \"teal\" }", "`teal` is no colour an option is drawn in"),
+        (
+            "colours = { cancelled = \"red\" }",
+            "of `cancelled`, which is not one of what it offers: passed, failed",
+        ),
+        ("colours = \"red\"", "is a colour for each option"),
+    ] {
+        let (status, refused) = set(&rig, &BUILDS.replace(choice, &format!("{choice}\n{wrong}"))).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{wrong}: {refused}");
+        assert!(refused["error"]["message"].as_str().unwrap().contains(words), "{words}: {refused}");
+    }
+}

@@ -39,6 +39,7 @@ import type { Heads } from './headmenu.tsx';
 import { LayoutPanel, ViewTabs } from './layouts.tsx';
 import type { LayoutMenuProps } from './layouts.tsx';
 import { CalendarLayout, GalleryLayout, ListLayout } from './table.tsx';
+import { Tag } from './tag.tsx';
 import { TableLayout } from './windowed.tsx';
 import type { Reads } from './windowed.tsx';
 import type { Rows } from './table.tsx';
@@ -567,7 +568,8 @@ function ColumnsLayout({ fields, rows, by, onOpen, onChange, of, tint }: Rows & 
           >
             <div class="column-head">
               <span class="grow column-name">
-                <span>{column || <span class="faint">none</span>}</span>
+                {/* A choice's column is headed by its option, in its colour (`hues.ts`). */}
+                <span>{column && by.kind === 'choice' ? <Tag of={column} field={by} /> : column || <span class="faint">none</span>}</span>
                 <ColumnSetUp project={of.project} sat={sat} column={column} columns={columns} />
               </span>
               <span class="faint">{here.length}</span>
@@ -600,7 +602,7 @@ function ColumnsLayout({ fields, rows, by, onOpen, onChange, of, tint }: Rows & 
                     const words = said(row.data[field.name]);
                     return words ? (
                       <div key={field.name} class="faint truncate">
-                        <span class={tintClass(tinted?.cells[field.name], 'cell')}>{words}</span>
+                        <span class={tintClass(tinted?.cells[field.name], 'cell')}>{field.kind === 'choice' ? <Tag of={words} field={field} small /> : words}</span>
                       </div>
                     ) : null;
                   })}

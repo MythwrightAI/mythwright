@@ -75,6 +75,7 @@ from = "result"
 to = "result"
 kind = "choice"
 of = ["passed", "failed"]
+colours = { passed = "green", failed = "red" }
 
 [[fields]]
 from = "where"
