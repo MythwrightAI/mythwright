@@ -240,6 +240,9 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
 .cal-date { justify-self: end; min-width: 20px; height: calc(20px * var(--tall)); display: grid; place-items: center; font-size: calc(11.5px * var(--size)); color: var(--dim); border-radius: 50%; }
 .cal-day.today .cal-date { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
 .cal-card { min-width: 0; height: calc(22px * var(--tall)); padding: 0 7px; justify-content: flex-start; font-size: calc(12px * var(--size)); border: 1px solid var(--line-strong); border-left: 3px solid var(--card); border-radius: calc(5px * var(--round)); background: var(--bg2); }
+/* The day's first entry a few pixels further from its number than the entries are from each other, the same in every
+   density (the owner, card 838: it sat close under the circle of today). */
+.cal-date + .cal-card { margin-top: 4px; }
 .cal-card.dragging { opacity: 0.4; }
 .cal-nowhere { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .cal-nowhere .cal-card { max-width: 240px; }
