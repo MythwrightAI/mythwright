@@ -401,7 +401,7 @@ async fn apply(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>)
     if body.get("wait").and_then(Value::as_bool).unwrap_or(false)
         && let Some(run) = &applied.run
     {
-        answer["finished"] = handed::run(&app, &asks, app.engine.wait_run(run).await?);
+        answer["finished"] = handed::run(&app, &asks, app.engine.wait_run(run).await?).await;
     }
     Ok(Json(answer))
 }
@@ -498,7 +498,7 @@ async fn instance(State(app): State<App>, Auth(who): Auth, Path(id): Path<String
         "blueprint": behaviour.flatten().as_ref().map(super::behaved::shown),
         "source": info.source,
         "instance": app.engine.shown(vec![info]).pop(),
-        "runs": handed::runs(&app, &who, app.engine.runs(&id, 20).await?),
+        "runs": handed::runs(&app, &who, app.engine.runs(&id, 20).await?).await,
         "children": app.engine.shown(children),
     })))
 }
@@ -537,7 +537,7 @@ async fn instance_apply(
     if flag("wait")
         && let Some(run) = &applied.run
     {
-        answer["finished"] = handed::run(&app, &asks, app.engine.wait_run(run).await?);
+        answer["finished"] = handed::run(&app, &asks, app.engine.wait_run(run).await?).await;
     }
     Ok(Json(answer))
 }
@@ -584,12 +584,12 @@ async fn runs(
             all
         }
     };
-    Ok(Json(json!({ "runs": handed::runs(&app, &who, runs) })))
+    Ok(Json(json!({ "runs": handed::runs(&app, &who, runs).await })))
 }
 
 async fn run(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -> ApiResult<Json<Value>> {
     who.require("blueprints:read")?;
-    Ok(Json(handed::run(&app, &who, app.engine.run(&id).await?)))
+    Ok(Json(handed::run(&app, &who, app.engine.run(&id).await?).await))
 }
 
 /// `tail` is the last so many lines, for a page that draws a long output
@@ -612,7 +612,9 @@ async fn step_log(
     // is: kept from whoever may not be told that, in the words for a run
     // that is not there. A log with no run to ask is read as it was.
     let of = app.engine.run(&run).await.ok();
-    if of.as_ref().is_some_and(|of| !app.tells_of(&who, of)) {
+    if let Some(of) = &of
+        && !app.tells_of(&who, of).await
+    {
         return Err(Error::not_found(format!("there is no run `{run}`")).into());
     }
     let (after, limit) = (query.after.unwrap_or(0), query.limit.unwrap_or(2000).min(10_000));

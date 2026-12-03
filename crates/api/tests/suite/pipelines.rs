@@ -204,6 +204,11 @@ async fn each_asking_by_hand_finds_the_run_it_began_and_never_another_asked_for_
     let two = begun(&rig, "two").await.expect("the second asking began a run");
     assert_ne!(one, two);
     assert_eq!(begun(&rig, "one").await.as_deref(), Some(one.as_str()));
+    // Asked only by whoever may read the project's runs.
+    let narrow = crate::told::key(&rig, &["projects:read", "records:read"]).await;
+    let path = "/api/pipelines/begun?project=shop&asked=one";
+    let (status, refused) = rig.call(Method::GET, path, Some(&narrow), None).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
     // Each is the run of what was handed to it: the first was held, the second not.
     for (run, held) in [(&one, true), (&two, false)] {
         let read = rig.read(&format!("/api/runs/{run}")).await;
@@ -645,4 +650,12 @@ async fn what_a_pipeline_that_runs_came_to_is_counted_since_a_moment_with_its_la
     let (_, later) = rig.get(&format!("{asked}&since={after}")).await;
     assert_eq!(later["pipelines"]["pipelines-gates"]["today"], 0, "{later}");
     assert_eq!(later["pipelines"]["pipelines-gates"]["last"], gates["last"], "{later}");
+    // Read only by whoever may read the project's runs, and of each run
+    // nothing but what any of them is told of one kept from them.
+    let narrow = crate::told::key(&rig, &["projects:read", "records:read"]).await;
+    let (status, refused) = rig.call(Method::GET, asked, Some(&narrow), None).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
+    let mut said: Vec<&String> = latest[0].as_object().unwrap().keys().collect();
+    said.sort();
+    assert_eq!(said, ["run", "started", "status"], "{all}");
 }

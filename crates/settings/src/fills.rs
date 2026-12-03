@@ -91,6 +91,43 @@ fn on(row: &Record) -> bool {
     row.data.get(ON).and_then(Value::as_bool) != Some(false)
 }
 
+/// Whether somebody is told what a round of a pipeline gave, as far as
+/// the event that set it off goes: what the daemon asks of every run it
+/// hands out (`api::handed`), given by the route that asks.
+pub type Told<'a> = dyn Fn(&conductor::RunInfo) -> bool + Sync + 'a;
+
+/// Whether `who` may read what the runs of `instance` gave, where it is a
+/// pipeline's that fills a table (`std/fill`): a round's diff is rows of
+/// that table, and its steps read the row its key names, which whoever may
+/// read runs may not read. Whoever may read the table it fills; where its
+/// pipeline is gone, whoever applied it alone. Any other is no pipeline's.
+pub async fn reads_rounds(studio: &Studio, instance: &conductor::InstanceInfo, who: &Principal) -> bool {
+    if instance.behaviour.split('@').next() != Some(ENGINE) {
+        return true;
+    }
+    let row = instance.key.strip_prefix("fill-").unwrap_or_default();
+    let contract = match studio.collections.record(row).await {
+        Ok((table, row)) if table.name == TABLE => contract_of(&row).ok(),
+        _ => None,
+    };
+    match contract {
+        Some(contract) => {
+            reads_table(studio, instance.project.as_deref().unwrap_or_default(), &contract, who).await
+        }
+        None => instance.principal.actor() == who.actor(),
+    }
+}
+
+/// Whether `who` may read the records of the table `contract` fills, or
+/// records at all where it is not made yet.
+async fn reads_table(studio: &Studio, project: &str, contract: &Contract, who: &Principal) -> bool {
+    match studio.collections.find(project, &kernel::text::slug(&contract.fills)).await {
+        Ok(Some(table)) => table.may_read(who).is_ok(),
+        Ok(None) => who.can("records:read"),
+        Err(_) => false,
+    }
+}
+
 fn contract_of(row: &Record) -> std::result::Result<Contract, String> {
     let text = row.data.get(CONTRACT).and_then(Value::as_str).unwrap_or_default();
     contract::read(text).map_err(|wrong| wrong.join("; "))
@@ -433,26 +470,33 @@ impl Fills {
 
     /// Each pipeline of `project` that fills a table, as its page shows it:
     /// its contract, and its steps with what each came to since `since`.
-    pub async fn list(&self, project: &str, since: i64, by: &Principal) -> Result<Vec<Value>> {
+    /// What a round gave is said where `by` may read the table and `told` says so.
+    pub async fn list(
+        &self,
+        project: &str,
+        since: i64,
+        by: &Principal,
+        told: &Told<'_>,
+    ) -> Result<Vec<Value>> {
         let rows = rows(&self.studio, project, by).await?;
         let engines = self.engines(project).await?;
         let mut listed = Vec::new();
         for row in &rows {
             let ran = self.ran_for(project, row, &engines).await?;
             let ran: Vec<&conductor::InstanceInfo> = ran.iter().collect();
-            listed.push(self.shown(project, row, &ran, since).await?);
+            listed.push(self.shown(project, row, &ran, since, (by, told)).await?);
         }
         Ok(listed)
     }
 
     /// One pipeline of `project`, as [`Fills::list`] shows it, with its
     /// contract as text, each version of it and its latest rounds.
-    pub async fn show(&self, project: &str, name: &str, by: &Principal) -> Result<Value> {
+    pub async fn show(&self, project: &str, name: &str, by: &Principal, told: &Told<'_>) -> Result<Value> {
         let row = self.row(project, name, by).await?;
         let engines = self.engines(project).await?;
         let ran = self.ran_for(project, &row, &engines).await?;
         let ran: Vec<&conductor::InstanceInfo> = ran.iter().collect();
-        let mut shown = self.shown(project, &row, &ran, 0).await?;
+        let mut shown = self.shown(project, &row, &ran, 0, (by, told)).await?;
         shown["text"] = row.data.get(CONTRACT).cloned().unwrap_or(Value::Null);
         shown["versions"] = json!(self.versions(&row).await?);
         Ok(shown)
@@ -483,6 +527,7 @@ impl Fills {
         row: &Record,
         ran: &[&conductor::InstanceInfo],
         since: i64,
+        (by, told): (&Principal, &Told<'_>),
     ) -> Result<Value> {
         // What filled for it, the latest first: one paused and resumed, or
         // stopped by a daemon, is started again as another instance.
@@ -506,37 +551,45 @@ impl Fills {
         let once = contract.as_ref().is_some_and(|contract| contract.source.kind == "file");
         // A file's one round is the run that connected it.
         let round_of = if once { crate::connected::ROUND } else { ROUND };
-        let rounds: Vec<&conductor::RunInfo> = runs.iter().filter(|run| run.flow == round_of).collect();
-        let today: Vec<&&conductor::RunInfo> = rounds.iter().filter(|run| run.started >= since).collect();
-        let today: Vec<&&conductor::RunInfo> = if once { rounds.iter().collect() } else { today };
-        let count = |name: &str| -> u64 {
-            today.iter().map(|run| run.outputs.get(name).and_then(Value::as_u64).unwrap_or(0)).sum()
+        // What a round gave (what it wrote, left out and why it failed) is
+        // the table's rows and what set it off: said to whoever may read
+        // both, and to anybody else only when it was and how it went.
+        let reads = match &contract {
+            Some(contract) => reads_table(&self.studio, project, contract, by).await,
+            None => false,
         };
-        let refused: usize = today.iter().map(|run| crate::connected::refused(&run.outputs)).sum();
-        let none = today
-            .iter()
+        let rounds: Vec<_> =
+            runs.iter().filter(|run| run.flow == round_of).map(|run| (run, reads && told(run))).collect();
+        let today: Vec<_> = rounds.iter().filter(|(run, _)| once || run.started >= since).collect();
+        let whole = || today.iter().filter(|(_, whole)| *whole).map(|(run, _)| run);
+        let count = |name: &str| -> u64 {
+            whole().map(|run| run.outputs.get(name).and_then(Value::as_u64).unwrap_or(0)).sum()
+        };
+        let refused: usize = whole().map(|run| crate::connected::refused(&run.outputs)).sum();
+        let none = whole()
             .filter(|run| {
                 run.outputs.get("none").and_then(Value::as_str).is_some_and(|none| !none.is_empty())
             })
             .count();
         let mut failed = Map::new();
-        for run in today.iter().filter(|run| run.status == RunStatus::Failed).take(MOST_FAILED) {
+        for (run, whole) in today.iter().filter(|(run, _)| run.status == RunStatus::Failed).take(MOST_FAILED)
+        {
             let step = self.failed_at(&run.id).await;
-            let at = failed.entry(step).or_insert(json!({ "count": 0, "why": run.error, "run": run.id }));
+            let why = if *whole { json!(run.error) } else { Value::Null };
+            let at = failed.entry(step).or_insert(json!({ "count": 0, "why": why, "run": run.id }));
             at["count"] = json!(at["count"].as_u64().unwrap_or(0) + 1);
         }
-        let last = rounds.first();
-        let came = last.map(|run| &run.event);
+        let came = rounds.first().map(|(run, _)| &run.event);
         let source: Option<Source> =
             came.and_then(|event| serde_json::from_value(event["source"].clone()).ok());
         let from = match &source {
             Some(source) => self.said_by(source).await,
             None => Value::Null,
         };
-        let latest: Vec<Value> = rounds.iter().take(20).map(|run| round(run)).collect();
+        let latest: Vec<Value> = rounds.iter().take(20).map(|(run, whole)| round(run, *whole)).collect();
         // A file connected once was read as its round began.
         let last = match once {
-            true => rounds.first().map(|run| run.finished.unwrap_or(run.started)),
+            true => rounds.first().map(|(run, _)| run.finished.unwrap_or(run.started)),
             false => came.and_then(|event| event["ts"].as_i64()),
         };
         Ok(json!({
@@ -581,8 +634,13 @@ impl Fills {
     }
 }
 
-/// One round as a page lists it: when, how it went, and what it came to.
-pub fn round(run: &conductor::RunInfo) -> Value {
+/// One round as a page lists it: when, how it went, and what it came to,
+/// where it is said `whole` to whoever reads it (else `kept_from`, as a run is).
+pub fn round(run: &conductor::RunInfo, whole: bool) -> Value {
+    if !whole {
+        let seq = run.event.get("seq").cloned().unwrap_or(Value::Null);
+        return json!({ "run": run.id, "at": run.started, "status": run.status, "seq": seq, "kept_from": true });
+    }
     let said = &run.outputs;
     json!({
         "run": run.id,

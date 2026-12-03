@@ -3814,7 +3814,7 @@ follows from holding to that:
   the page was given with its key, made from the key and not the key, so
   that the cookie reads nothing alone, an address in a log is nobody's
   credential, and neither asks as the page asks (`Identity::shows`,
-  `state::shown`). What `by` is, exactly: one value for a page for as
+  `served::carried::shown`). What `by` is, exactly: one value for a page for as
   long as its person stays signed in, the same in every address that
   page makes, and another when they sign in again. Whoever holds it and
   not the cookie can do nothing with it. Whoever holds it and the cookie

@@ -78,7 +78,7 @@ async fn answer(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>
 
 #[derive(serde::Deserialize)]
 struct Styled {
-    /// What the page shows beside the cookie (`api::state::SHOWN`), said
+    /// What the page shows beside the cookie (`served::carried::SHOWN`), said
     /// again in the address of each file the sheet names, which the browser
     /// fetches by itself.
     #[serde(default)]
