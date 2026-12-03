@@ -387,6 +387,18 @@ record, or anything that deletes.
   acts on the other field with more authority check the writer. Such a field
   is `quiet` and `hidden`. Something new that writes a record's cells goes
   through one of those doors.
+- `least` and `most` of a number (`Field::within`, `crates/typed/src/within.rs`)
+  are whole numbers it may be at least and at most, and `beyond` what to do
+  for more, in words: a write past either is refused by `fields::fit`, so
+  from every door that writes a cell (the API and the client, `mw record`, a
+  settings file, a row a behaviour lays), saying what it may be and, past
+  its most, `beyond`. Something that cannot act on a number past some size
+  says so here, where it is written, rather than taking it and failing where
+  it acts: the fleet's team says a row's `count` is from 0 to
+  `deciding::counted::MOST` (card 511). Declared again with a bound, rows
+  that are past it are not read (nothing at declaration reads every
+  record); each is refused the next time that cell is written, and whatever
+  acts on it meanwhile says what is wrong where it acts.
 
 ## Declaring tables again
 

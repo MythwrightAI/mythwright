@@ -246,6 +246,9 @@ pub struct Field {
     /// it holds nothing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub button: Option<crate::button::Button>,
+    /// Of a number, what it may be at least and at most ([`crate::within`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub within: Option<crate::within::Within>,
 }
 
 impl Field {
@@ -285,6 +288,7 @@ impl Field {
             depends: false,
             blocked_start: None,
             button: None,
+            within: None,
         }
     }
 
@@ -462,12 +466,18 @@ pub fn read(written: Vec<(String, Map<String, Value>)>) -> Result<Vec<Field>> {
             )));
         }
         let (reverse, depends) = crate::depends::declared(&name, &kind, &about)?;
+        let within = crate::within::declared(
+            &name,
+            &kind,
+            [about.get("least"), about.get("most"), about.get("beyond")],
+        )?;
         if let Some(button) = about.get("button") {
             pressed.push((name.clone(), button.clone()));
         }
         read.push(Field {
             reverse,
             depends,
+            within,
             blocked_start: None,
             button: None,
             required: flag("required"),
@@ -864,7 +874,12 @@ fn fit(project: &str, name: &str, field: &Field, value: Value) -> Result<Value> 
             Value::Array(items.iter().map(|item| Value::String(kernel::text::display(item))).collect())
         }
         ("list", _) => return Err(wrong("a list")),
-        ("number", Value::Number(number)) => Value::Number(number),
+        ("number", Value::Number(number)) => {
+            if let Some(within) = &field.within {
+                crate::within::holds(&field.name, within, &number)?;
+            }
+            Value::Number(number)
+        }
         ("number", _) => return Err(wrong("a number")),
         ("date", Value::String(day)) if is_day(&day) => Value::String(day),
         ("date", _) => return Err(wrong("a day written year-month-day, like 2026-11-30")),

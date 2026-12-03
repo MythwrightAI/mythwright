@@ -72,6 +72,14 @@ pub const FIELDS: &[Row] = &[
         "list",
         "for a text that takes any word, the usual ones, which are offered to whoever fills it",
     ),
+    ("*.least", "number", "for a number, the least it may be: a write of less is refused, saying so"),
+    ("*.most", "number", "for a number, the most it may be: a write of more is refused, saying so"),
+    (
+        "*.beyond",
+        "string",
+        "with `most`, what to do for more, in words said after the refusal of more: `add another row of the same \
+         role`",
+    ),
     (
         "*.zoned",
         "bool",

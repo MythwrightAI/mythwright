@@ -45,7 +45,17 @@ pub fn agents(project: &Value) -> Value {
         "fields": {
             "title": { "type": "text", "required": true },
             "role": { "type": "text", "suggests": ROLES },
-            "count": { "type": "number" },
+            // As many as a role can bring up of one row's name
+            // (`deciding::counted`): more is refused where it is written,
+            // not taken and then failed where the fleet is arranged.
+            "count": {
+                "type": "number", "least": 0, "most": deciding::counted::MOST,
+                "beyond": format!(
+                    "a row brings up {} agents at most: for more, add another row of the same role, whose \
+                     agents work with these as one",
+                    deciding::counted::MOST
+                ),
+            },
             "rank": { "type": "number" },
             "adapter": { "type": "text" },
             "model": { "type": "text" },
