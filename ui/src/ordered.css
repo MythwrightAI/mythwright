@@ -55,7 +55,7 @@
 /* A column that holds none of a band's records keeps its place and says little. */
 .ordered-none { opacity: 0.55; }
 .ordered-head, .ordered-fold { text-transform: none; }
-.ordered-ringlane { border-color: var(--accent); }
+.ordered-ringlane { border-color: var(--text); }
 
 .ordered-card { cursor: pointer; }
 .ordered-card > span:first-child { overflow-wrap: anywhere; }
@@ -65,7 +65,7 @@
 /* Pointed at, a record marks what it waits on and what waits on it: by
    its edge alone, so that nothing moves. */
 .ordered-first { border-color: var(--info); box-shadow: inset 3px 0 0 var(--info); }
-.ordered-next { border-color: var(--accent); box-shadow: inset -3px 0 0 var(--accent); }
+.ordered-next { border-color: var(--text); box-shadow: inset -3px 0 0 var(--text); }
 
 /* Bands: records gathered by what one of their fields names. */
 .bands { height: 100%; min-width: 0; overflow: auto; padding: 0 20px 20px; display: grid; gap: 14px; align-content: start; }

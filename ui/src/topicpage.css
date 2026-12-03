@@ -8,7 +8,7 @@
 .topic-page-head:empty { display: none; }
 .topic-page-title { min-width: 0; overflow-wrap: anywhere; }
 .topic-status { padding: 1px 8px; border: 1px solid var(--line-strong); border-radius: calc(10px * var(--round)); font-size: calc(12px * var(--size)); color: var(--dim); white-space: nowrap; }
-.topic-status.is-answered { border-color: color-mix(in srgb, var(--accent) 60%, transparent); color: var(--text); }
+.topic-status.is-answered { border-color: var(--ok); color: var(--text); }
 .topic-status.is-closed { color: var(--faint); }
 /* Pressed, the status is chosen: drawn as it is shown to anybody, with a button's hover. */
 button.topic-status-pick { height: auto; gap: 0; background: transparent; }
@@ -18,9 +18,9 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-page > section, .topic-parts > section { box-sizing: border-box; max-width: calc(var(--column) + 40px); margin: 0 0 calc(18px * var(--density)); padding: 0 20px; min-width: 0; }
 .topic-part-label { margin: 0 0 6px; font-size: calc(11.5px * var(--size)); font-weight: 600; color: var(--faint); text-transform: uppercase; letter-spacing: 0.04em; }
 /* The summary is what is known now, so it stands out at the top: a band of its own. */
-.topic-summary .topic-doc, .topic-summary .topic-doc-read, .topic-summary .topic-doc-empty { padding: calc(8px * var(--density)) 12px; border: 1px solid var(--line); border-left: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); border-radius: calc(8px * var(--round)); background: var(--bg1); }
+.topic-summary .topic-doc, .topic-summary .topic-doc-read, .topic-summary .topic-doc-empty { padding: calc(8px * var(--density)) 12px; border: 1px solid var(--line); border-left: 3px solid var(--line-strong); border-radius: calc(8px * var(--round)); background: var(--bg1); }
 .topic-answer { padding-top: 4px; }
-.topic-answer-words { padding: calc(8px * var(--density)) 12px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: calc(8px * var(--round)); background: var(--bg1); font-size: calc(14px * var(--size)); line-height: 1.5; overflow-wrap: anywhere; }
+.topic-answer-words { padding: calc(8px * var(--density)) 12px; border: 1px solid var(--line-strong); border-radius: calc(8px * var(--round)); background: var(--bg1); font-size: calc(14px * var(--size)); line-height: 1.5; overflow-wrap: anywhere; }
 .topic-answer time { display: block; margin-top: 4px; font-size: calc(12px * var(--size)); }
 /* A document of the topic is written in place, in the flow of the page: the block editor's own scrolling and the room
    it keeps for a document's page are not this page's. */
@@ -36,7 +36,7 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-replies-under { margin-left: calc(14px * var(--density)); padding-left: calc(12px * var(--density)); border-left: 1px solid var(--line); }
 .topic-reply { margin: calc(10px * var(--density)) 0 0; min-width: 0; }
 .topic-reply-body { min-width: 0; }
-.topic-reply.answer > .topic-reply-body { padding: 6px 10px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: calc(8px * var(--round)); }
+.topic-reply.answer > .topic-reply-body { padding: 6px 10px; border: 1px solid var(--line-strong); border-radius: calc(8px * var(--round)); }
 .topic-reply-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-size: calc(13px * var(--size)); min-width: 0; }
 .topic-reply-who { overflow-wrap: anywhere; }
 .topic-reply-head time { font-size: calc(12px * var(--size)); }
@@ -73,7 +73,7 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-pages-title { min-width: 0; overflow-wrap: anywhere; }
 .topic-pages-status { flex: none; font-size: calc(12px * var(--size)); }
 .topic-new-page { margin-top: 4px; height: calc(28px * var(--tall)); padding: 0 8px; font-size: calc(13px * var(--size)); color: var(--dim); }
-.topic-reply.asked > .topic-reply-body { padding: 6px 10px; border: 1px solid var(--accent); border-radius: calc(8px * var(--round)); background: var(--bg1); }
+.topic-reply.asked > .topic-reply-body { padding: 6px 10px; border: 1px solid var(--dim); border-radius: calc(8px * var(--round)); background: var(--bg1); }
 /* The drawer of a topic's page (views/topicdrawer.tsx): its tabs as a card's, and under them its details as a list of
    what each is beside what it is called, or its replies or its revisions in the drawer's width, with no room at their
    sides but the drawer's own. */
@@ -161,7 +161,7 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-choose-says { margin: 0; overflow-wrap: anywhere; }
 .topic-choose-place { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16em), 1fr)); gap: 8px; min-width: 0; }
 .topic-choose-side { display: grid; gap: 4px; align-content: start; height: auto; min-width: 0; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: calc(6px * var(--round)); background: var(--bg0); color: var(--text); text-align: left; white-space: normal; }
-.topic-choose-side[aria-checked="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.topic-choose-side[aria-checked="true"] { border-color: var(--text); box-shadow: 0 0 0 1px var(--text); }
 .topic-choose-side > .faint { font-size: calc(11.5px * var(--size)); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
 .topic-choose-side > pre { margin: 0; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
 .topic-choose-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }

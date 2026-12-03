@@ -131,7 +131,7 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
 .grid-live-said { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); padding: 0 4px; background: var(--bg1); font-size: calc(11px * var(--size)); font-weight: 400; white-space: nowrap; pointer-events: none; }
 .grid tr:hover .grid-live-said { visibility: hidden; }
 /* The row gone to. */
-.grid tr.grid-gone-to td { background: var(--accent-soft); }
+.grid tr.grid-gone-to td { background: var(--bg3); }
 /* The row a page was asked to show (a pipeline a table's Fed by opened): the client's grey of a thing chosen. */
 .grid tr[aria-current="true"] td { background: var(--bg3); }
 /* What changed, counted at the top of the rows: it lies over them and moves nothing, as tall as nothing where it is. */
@@ -240,7 +240,8 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
 .cal-day.other .cal-date { color: var(--faint); }
 .cal-day.over { box-shadow: inset 0 0 0 2px var(--dim); }
 .cal-date { justify-self: end; min-width: 20px; height: calc(20px * var(--tall)); display: grid; place-items: center; font-size: calc(11.5px * var(--size)); color: var(--dim); border-radius: 50%; }
-.cal-day.today .cal-date { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
+/* Today is ringed in the words' colour, never filled with the accent (the owner, 2026-12-03). */
+.cal-day.today .cal-date { background: transparent; box-shadow: inset 0 0 0 1.5px var(--text); color: var(--text); font-weight: 700; }
 .cal-card { min-width: 0; height: calc(22px * var(--tall)); padding: 0 7px; justify-content: flex-start; font-size: calc(12px * var(--size)); border: 1px solid var(--line-strong); border-left: 3px solid var(--card); border-radius: calc(5px * var(--round)); background: var(--bg2); }
 /* The day's first entry a few pixels further from its number than the entries are from each other, the same in every
    density (the owner, card 838: it sat close under the circle of today). */

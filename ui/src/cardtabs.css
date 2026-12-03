@@ -30,8 +30,8 @@
 .about-card-words { margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .about-card-new { justify-self: start; }
 /* The row that asks what the card waits on, and what its question names under it: outlined in the accent, with a word. */
-.about-card-asks { box-shadow: inset 0 0 0 1px var(--accent); }
-.about-card-named-asked { padding: 2px 6px; border-left: 2px solid var(--accent); }
+.about-card-asks { box-shadow: inset 0 0 0 1px var(--line-strong); }
+.about-card-named-asked { padding: 2px 6px; border-left: 2px solid var(--line-strong); }
 .about-card-asking { justify-self: start; flex: none; color: var(--text); font-size: calc(11px * var(--size)); }
 .journey-tab { justify-self: start; height: auto; margin-top: 2px; padding: 0; font-size: calc(12px * var(--size)); }
 /* A card waiting on an answer: what was asked, and where to answer, before anything else in its form. Drawn as the
@@ -47,7 +47,7 @@
   height: auto;
   min-height: calc(30px * var(--tall));
   padding: calc(8px * var(--density)) 12px;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--line-strong);
   border-radius: calc(8px * var(--round));
   background: none;
   color: var(--text);

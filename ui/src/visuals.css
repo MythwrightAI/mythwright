@@ -4,7 +4,7 @@
 .visual-pane { display: grid; gap: calc(10px * var(--density)); min-width: 0; padding: calc(8px * var(--density)) 0; }
 .visual-list { display: flex; flex-wrap: wrap; gap: 4px; }
 .visual-pick { height: calc(26px * var(--tall)); padding: 0 8px; border: 1px solid var(--line); border-radius: calc(13px * var(--round)); color: var(--dim); font-size: calc(12px * var(--size)); }
-.visual-pick[aria-current='true'] { border-color: var(--accent); color: var(--text); }
+.visual-pick[aria-current='true'] { border-color: var(--text); color: var(--text); }
 .visual-standing { margin: 0; padding: 10px 12px; border: 1px dashed var(--line-strong); border-radius: calc(8px * var(--round)); color: var(--dim); font-size: calc(13px * var(--size)); }
 .visual-standing.failed { border-style: solid; color: var(--text); }
 .visual-stage { display: grid; gap: 6px; min-width: 0; background: var(--bg0); }

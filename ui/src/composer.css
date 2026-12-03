@@ -85,7 +85,7 @@ body > .floated { position: fixed; right: auto; bottom: auto; z-index: 30; box-s
    is laid out again for them, so nothing else moves. Whoever asked for less movement is shown them still. */
 .typing-line:has(.typing-dots) { color: var(--dim); }
 .typing-dots { position: relative; display: inline-block; width: 19px; height: calc(16px * var(--tall)); margin-right: 5px; vertical-align: top; }
-.typing-dots i { position: absolute; top: 6px; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); opacity: 0.35; animation: typing-dot 1.2s ease-in-out infinite; }
+.typing-dots i { position: absolute; top: 6px; width: 4px; height: 4px; border-radius: 50%; background: var(--dim); opacity: 0.35; animation: typing-dot 1.2s ease-in-out infinite; }
 .typing-dots i:nth-child(1) { left: 1px; }
 .typing-dots i:nth-child(2) { left: 7px; animation-delay: 0.16s; }
 .typing-dots i:nth-child(3) { left: 13px; animation-delay: 0.32s; }
