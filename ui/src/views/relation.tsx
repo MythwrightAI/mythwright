@@ -25,6 +25,8 @@ import { rowsApi } from '../rowsapi.ts';
 import type { Asked } from '../rowsapi.ts';
 import { rowWords } from '../sits.ts';
 import { PAGES, iconOfRow, namesPages, pageOffers } from '../pagerelation.ts';
+import { SOURCES, TABLES } from '../pipelinerows.ts';
+import type { Tab } from '../tab.ts';
 import { tabOfPage } from '../shelf.ts';
 import { collections, openTab, showCard } from '../store.ts';
 import { topics, wantTopics } from '../topicsread.ts';
@@ -41,6 +43,9 @@ import { offer } from './rowmenu.tsx';
  * of the table where it was (`rows`), and asked for where it was not.
  */
 export function openNamed(project: string, name: string, id: string, rows?: Named[string]['rows']): void {
+  // A table a list names (a pipeline's, `pipelinerows.ts`) opens as its line in the side panel does; a source is no page.
+  if (name === TABLES) return openTab(tableTab(project, id));
+  if (name === SOURCES) return;
   // A page opens as a page does from the Pages panel: a wiki's as a page, a library's document as its file.
   if (name === PAGES) {
     const line = topics.peek().find((one) => one.id === id);
@@ -60,6 +65,15 @@ export function openNamed(project: string, name: string, id: string, rows?: Name
   const row = rows?.find((one) => one.id === id);
   if (row) openTab({ kind: 'file', project, path: fileOf(table, row) });
   else void api.record(id).then((read) => openTab({ kind: 'file', project, path: fileOf(table, read) }), () => showRow(project, name, id));
+}
+
+/** A table of `project` by its name, as its tab: the board, a library, mockups, else a table. */
+export function tableTab(project: string, name: string): Tab {
+  const table = (collections.value[project] ?? []).find((one) => one.name === name);
+  if (name === 'board') return { kind: 'board', project };
+  if (table?.store === 'documents') return { kind: 'library', project, name };
+  if (table?.store === 'mockups') return { kind: 'mockups', project, name };
+  return { kind: 'table', project, name };
 }
 
 /** What one record of the table `name` is gone to as: a card on a board, and else what the table calls one of its rows. */

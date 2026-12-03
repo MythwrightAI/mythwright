@@ -27,6 +27,16 @@ test('a table can be laid out every way, offered in one order whatever its views
   assert.deepEqual(offered([{ kind: 'list' }]), offered([{ kind: 'table' }]));
 });
 
+test('a table whose rows name rows can be laid out as a graph, after a chart', () => {
+  const naming = [...card, field('waits', 'records', ['board'])];
+  assert.deepEqual(
+    layouts(naming).map((one) => one.kind),
+    ['table', 'board', 'list', 'gallery', 'calendar', 'chart', 'graph', 'study'],
+  );
+  // One laid out as a graph already keeps the layout offered, whatever its fields now are.
+  assert.ok(layouts(card, [{ kind: 'graph' }]).some((one) => one.kind === 'graph'));
+});
+
 test('a table with no choice among its fields cannot be a board', () => {
   assert.deepEqual(
     layouts([field('title', 'text'), field('count', 'number')]).map((one) => one.kind),

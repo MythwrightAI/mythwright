@@ -11,7 +11,7 @@
    name under it; only the buttons are pressed. */
 .nav-row, .nav-line, .inbox-line { position: relative; --row-ground: transparent; }
 .nav-row:hover, .nav-line:hover, .inbox-line:is(:hover, :focus-within) { --row-ground: var(--bg2); }
-.nav-row.current, .nav-line:has(> .nav-item[aria-current="true"]) { --row-ground: var(--accent-soft); }
+.nav-row.current, .nav-line:has(> .nav-item[aria-current="true"]) { --row-ground: var(--bg3); }
 /* Only the line pressed is lit: a line one of whose own lines is the one showing (Environments, where dev is) is not. */
 div:has(> .tree .nav-row.current) > .nav-row.current { background: transparent; --row-ground: transparent; }
 /* A line with buttons that is no row of its own (a folder's, a page's) is lit as one while pointed at, buttons and all. */

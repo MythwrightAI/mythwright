@@ -26,6 +26,7 @@ import { Badge, Empty, NotTrusted, useEvents } from '../ui.tsx';
 import { duration, parentOf, when } from '../util.ts';
 import { PagePreview } from './file.tsx';
 import { glyph, Titled } from './pagehead.tsx';
+import { signs } from './signs.tsx';
 import { README } from './repo.tsx';
 import { hashed } from '../kept.ts';
 import { marked, openHit } from './search.tsx';
@@ -122,7 +123,7 @@ export function ProjectHome({ id }: { id: string }) {
           more={() => [
             { label: headWord(id, 'environments', 'Environments'), hint: environmentsHint(id), mark: glyph('◇'), act: () => openTab({ kind: 'environments', project: id }) },
             // Its pipelines are a line of the side panel once one runs: here they are reached before then.
-            { label: headWord(id, 'pipelines', 'Pipelines'), hint: pipelinesHint(id), mark: glyph('▶'), act: () => openTab({ kind: 'pipelines', project: id }) },
+            { label: headWord(id, 'pipelines', 'Pipelines'), hint: pipelinesHint(id), mark: <span class="glyph">{signs.pipeline(14)}</span>, act: () => openTab({ kind: 'pipelines', project: id }) },
             // Called something else, for whoever may arrange it (`outline.tsx`): its id stays as it is.
             ...projectRename(project),
           ]}

@@ -443,7 +443,7 @@ environment holds.
 ### Pipelines that fill a table
 
 - A project's pipelines are of two kinds, listed together on its
-  Pipelines page and drawn the same way: those that run (above: its own
+  Pipelines page as rows of one table: those that run (above: its own
   blueprints, run as its triggers say) and those that fill a table (card
   805; `compare/target/connect/PIPELINES.md` is the design). One that
   fills is a **contract**: a row of the project's `fills` (model `fill`:
@@ -497,9 +497,16 @@ environment holds.
   what they came to since then), `/api/fills/{project}` (PUT a contract),
   `/api/fills/{project}/{name}` (GET, DELETE), `/{name}/on` (PUT);
   `mw pipeline list|show|set|on|pause|remove`, `mw pipeline round <run>`
-  (printed by `settings::printed`). The client's Pipelines page
-  (`views/pipelines.tsx`, `fills.ts`) and a table's Automations, which
-  says **Fed by** first (`views/rowsource.tsx`). API suite `filled.rs`
+  (printed by `settings::printed`). What each pipeline that runs came
+  to (when it last began, how often and how many failed since a moment,
+  its latest runs) is `/api/pipelines/ran?project=&since=&name=…`
+  (`settings::ran`, as far as 500 runs of each, as a fill's steps are
+  counted). The client's Pipelines page is one table of both kinds
+  (card 809; `pipelinerows.ts`, `views/pipelines.tsx`; *Lists that are
+  no table* in client-tables.md), each row opening the pipeline in the
+  drawer (`views/pipelinedrawer.tsx`: its steps, Pause or Resume, Edit,
+  Runs, Run); a table's Automations says **Fed by** first
+  (`views/rowsource.tsx`). API suite `filled.rs`
   and `outside.rs` (the insights example as four contracts), client check
   `filled.mjs`.
 

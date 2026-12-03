@@ -59,6 +59,8 @@ import { rowsSought } from '../viewtools.ts';
 import { tintClass, tintsSaid } from '../tinting.ts';
 import type { Colouring } from '../tinting.ts';
 import { useTint } from './colourpart.tsx';
+import type { ViewsDoor } from '../listviews.ts';
+import { RowGraph } from './rowgraph.tsx';
 
 /** A choice of the reader's that is kept in this browser. */
 function kept(key: string): string | null {
@@ -98,8 +100,8 @@ export interface Views {
   setColours: (next: Colouring[]) => void;
   /** Where what a reader folds in it is kept: the project, the table and the view. */
   at: string;
-  /** Which table it is a view of. */
-  of: { project: string; name: string };
+  /** Which table it is a view of; `list` where it is a list that is no table, whose views this browser keeps (`listviews.ts`). */
+  of: { project: string; name: string; list?: boolean };
   /** The fields the view leaves out, by name. */
   hides: string[];
   /**
@@ -130,8 +132,11 @@ export interface Views {
 /**
  * The views of `table`, where `first` is how its page looks when its
  * blueprint declared none. Saved with the table; chosen in this browser.
+ * A list that is no table is handed with the `door` its views are kept by
+ * (`listviews.ts`): every change is saved as it is made, it has nothing
+ * every row has and nobody writes, and nothing of it is shared.
  */
-export function useViews(project: string, given: Collection | undefined, name: string, first: Layout['kind']): Views {
+export function useViews(project: string, given: Collection | undefined, name: string, first: Layout['kind'], door?: ViewsDoor): Views {
   // A page asks before it knows there is such a table: then there is nothing to lay out.
   const table: Collection = given ?? { project, name, fields: [], views: [], store: 'local', owner: null };
   // Which view is looked at is said by the reader, and by an address opened at one (`viewshown.ts`).
@@ -168,7 +173,7 @@ export function useViews(project: string, given: Collection | undefined, name: s
   // What the view being looked at leaves out goes with it when it is laid out another way or called something else.
   const hides = leftOut(view, now.fields);
   // Its columns, with what every row has and nobody writes after the table's own (`stamps.ts`).
-  const stamped = [...columnsOf(now.fields), ...stampsOf(now.fields)];
+  const stamped = door ? columnsOf(now.fields) : [...columnsOf(now.fields), ...stampsOf(now.fields)];
   // Each change is made in its turn, from the views as the change before
   // it left them and not as they are drawn here: two columns switched in
   // the time one save takes were each sent without the other.
@@ -176,9 +181,9 @@ export function useViews(project: string, given: Collection | undefined, name: s
   // as it is saved is no draft (`drafts.ts`). Anything else is saved.
   const save = (change: Change, asSeen = false) =>
     turns.change(async (of) => {
-      const { next, done } = await sendChange(project, of, viewsOf(of), looking.current, change, asSeen);
+      const { next, done } = await sendChange(project, of, viewsOf(of), looking.current, change, asSeen, door);
       if (done) {
-        tablesChangedHere(project);
+        if (!door) tablesChangedHere(project);
         setSaved(done);
         look(next.name);
       }
@@ -194,13 +199,13 @@ export function useViews(project: string, given: Collection | undefined, name: s
       }
       return done;
     });
-  const writes = mayChoose(me.value?.principal.scopes ?? [], now);
+  const writes = !door && mayChoose(me.value?.principal.scopes ?? [], now);
   const remove = () =>
     void turns.change(async (of) => {
       const gone = viewsOf(of).find((one) => one.name === looking.current) ?? viewsOf(of)[0]!;
-      const left = await attempt(() => api.removeView(project, of.name, gone.name));
+      const left = await attempt(() => (door ? door.remove(of, gone.name) : api.removeView(project, of.name, gone.name)));
       if (left) {
-        tablesChangedHere(project);
+        if (!door) tablesChangedHere(project);
         setSaved(left);
         look(left.views[0]?.name ?? of.name);
       }
@@ -216,7 +221,7 @@ export function useViews(project: string, given: Collection | undefined, name: s
     at: `${project}.${now.name}.${view.name}`,
     find: mine.find ?? '',
     seek: (find) => keepMine((was) => ({ ...was, find })),
-    of: { project, name: now.name },
+    of: door ? { project, name: now.name, list: true } : { project, name: now.name },
     fields: now.fields,
     filter: goes(layout, now.fields, view, all).filter ?? [],
     sorts: goes(layout, now.fields, view, all).sorts ?? [],
@@ -226,7 +231,7 @@ export function useViews(project: string, given: Collection | undefined, name: s
     setColours: (colours) => save((view) => ({ name: view.name, kind: view.kind, colours: colours.length > 0 ? colours : null })),
     hides,
     kept: keptByName(now.views, now.drafts, view.name),
-    stamps: stampsShown(view, now.fields),
+    stamps: door ? [] : stampsShown(view, now.fields),
     lines,
     wrap,
     heads: { view, fields: stamped, groups: now.groups, name: now.name, owner: now.owner, at: `${project}.${now.name}.${view.name}`, change: save },
@@ -356,7 +361,7 @@ export function ViewsHead({ views, rows, counted, what = 'record', aside, onPane
           <LayoutPanel
             {...views.menu}
             // A list is drawn from every row in hand, so what two of them share is offered to gather it by: tags.
-            groups={rows && views.layout === 'list' ? groupable(views.fields, views.of.name, null, views.group, rows) : views.menu.groups}
+            groups={rows && (views.layout === 'list' || views.layout === 'graph') ? groupable(views.fields, views.of.name, null, views.group, rows) : views.menu.groups}
             onPanel={onPanel}
             onClose={() => setOpen(false)}
           />
@@ -401,10 +406,15 @@ interface LaidProps extends Rows {
   reads?: Reads;
   /** How many rows the table has, where the page counted them and holds none of them (too many to read whole): a chart reads its own. */
   unheld?: number | null;
+  /** The row marked as the one asked for, by its id: in a table and a graph. */
+  current?: string | null;
+  /** Laid out as a graph, what a thing of another table opens as, where it is no table the client opens, and what that table is called. */
+  onBeside?: (of: string, id: string) => void;
+  called?: (of: string) => string;
 }
 
 /** A table's records, laid out as the view being looked at says. */
-export function Laid({ views, own, adding, onChange, onAdd, byHand, reads, unheld, ...all }: LaidProps) {
+export function Laid({ views, own, adding, onChange, onAdd, byHand, reads, unheld, current, onBeside, called, ...all }: LaidProps) {
   const { layout, by } = views;
   // What colours each row, worked out once a row as rows are read (`colourpart.tsx`).
   const tint = useTint(views.colours, views.fields, sayIn(views.heads.fields)) ?? undefined;
@@ -421,6 +431,11 @@ export function Laid({ views, own, adding, onChange, onAdd, byHand, reads, unhel
   if (drawn) return <>{drawn(rows.rows)}</>;
   // A chart draws the rows the view shows, or reads its own where the page holds none of a table too large to.
   if (layout === 'chart') return <ChartLayout views={views} rows={unheld === undefined || unheld === null ? rows.rows : null} of={unheld} what={rows.what} onOpen={rows.onOpen} />;
+  // A graph draws the rows the view shows as things, and what each names as lines (`rowgraph.tsx`).
+  if (layout === 'graph') {
+    const group = views.group ? all.fields.find((field) => field.name === views.group) : undefined;
+    return <RowGraph of={views.of} at={views.at} rows={rows.rows} fields={all.fields} named={all.named} group={group} say={sayIn(views.heads.fields)} what={rows.what} onOpen={rows.onOpen} onBeside={onBeside} called={called} current={current} />;
+  }
   // A study asks what the view holds, one row at a time: what it is held to is what it asks.
   if (layout === 'study') return <StudyLayout {...rows} of={views.of} answer={answerOf(rows.fields, by)} onChange={byHand === false ? undefined : onChange} />;
   const unchanged = () => undefined;
@@ -429,7 +444,7 @@ export function Laid({ views, own, adding, onChange, onAdd, byHand, reads, unhel
   // A table draws what every row has that the view shows among its columns.
   if (layout === 'table') shown.fields = [...shown.fields, ...views.stamps];
   if (layout === 'table') {
-    return <TableLayout {...shown} of={views.of} heads={{ ...views.heads, rows: all.rows, named: all.named }} lines={views.lines} wrap={views.wrap} adding={adding ?? false} onChange={onChange ?? unchanged} onAdd={onAdd ?? unchanged} byHand={byHand} reads={reads} sought={views.find} />;
+    return <TableLayout {...shown} of={views.of} heads={{ ...views.heads, rows: all.rows, named: all.named }} lines={views.lines} wrap={views.wrap} adding={adding ?? false} onChange={onChange ?? unchanged} onAdd={onAdd ?? unchanged} byHand={byHand} reads={reads} sought={views.find} current={current} />;
   }
   // A list and a gallery say a record's fields side by side in the order the view's columns stand in.
   shown.fields = banded(shown.fields, all.groups, views.view.columns).flatMap((band) => band.fields);

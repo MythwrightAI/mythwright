@@ -141,7 +141,7 @@ test('an order is offered where a field names records, or a view of the table al
   const kinds = (fields: Field[], views?: { kind: string }[]) => layouts(fields, views, true).map((one) => one.kind);
   assert.ok(!kinds(card, []).includes('order'));
   assert.ok(kinds(card, [{ kind: 'board' }, { kind: 'order' }]).includes('order'));
-  assert.deepEqual(kinds(card, [{ kind: 'order' }]), ['table', 'board', 'list', 'gallery', 'calendar', 'chart', 'study', 'order'], 'offered last');
+  assert.deepEqual(kinds(card, [{ kind: 'order' }]), ['table', 'board', 'list', 'gallery', 'calendar', 'chart', 'graph', 'study', 'order'], 'offered last');
   assert.ok(kinds([field('title', 'text'), field('before', 'records', ['steps'])]).includes('order'));
 });
 

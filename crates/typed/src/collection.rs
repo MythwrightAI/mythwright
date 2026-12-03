@@ -19,7 +19,8 @@ pub const STAMPS: &[&str] = &["created", "updated"];
 /// asked by its title and answered by a text of it; a `chart` is the
 /// records drawn as bars, lines or points, as its `chart` says
 /// (`crate::charted`).
-pub const LAYOUTS: &[&str] = &["table", "board", "list", "gallery", "calendar", "order", "study", "chart"];
+pub const LAYOUTS: &[&str] =
+    &["table", "board", "list", "gallery", "calendar", "order", "study", "chart", "graph"];
 
 /// Where a collection's records are kept.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

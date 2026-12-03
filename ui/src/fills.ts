@@ -33,7 +33,7 @@ export interface Round {
 export interface Contract {
   name: string;
   fills: string;
-  source: { kind: string; topic?: string; path?: string };
+  source: { kind: string; topic?: string; path?: string; format?: string };
   sync: { when: string; key?: string; history?: boolean };
   fields: { from: string; to: string; kind: string; change?: string }[];
   shape?: { blueprint: string };

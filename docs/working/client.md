@@ -328,13 +328,13 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   make it easy to go back to where you were"). Its blueprint and that blueprint's runs (How its rows
   get here, Its blueprint), its Analytics (a board's head button too), the Activity and
   Measurements of its project, and the project's Pipelines page from the table's Fed by (card 805:
-  at that pipeline, marked, as `showPipeline` opens it), pressed in a table's, a library's or a
+  at that pipeline, its row marked, as `showPipeline` opens it), pressed in a table's, a library's or a
   board's page, are opened by `placeFrom`: shown in the same tab, under a path back (`Trail`,
   `Build-times › insights › Run`, `Build times › Pipelines › Run`, drawn by `workbench.tsx` over
   the view). What is pressed in one of them of the same kinds (a run of the blueprint, an instance
   or a run in Activity, a round's Run › in a pipeline's Runs) goes on along the path: a press in a
   drawer, which is outside every page, says the page it was opened over (`placeFrom(tab, within)`,
-  the Runs press's `.view`). Which pipeline the Pipelines page is at is its tab's `at`, no part of
+  the `.view` the pipeline's drawer was opened over). Which pipeline the Pipelines page is at is its tab's `at`, no part of
   its key, said after the `#` of its address (`/shop/pipelines?from=/shop/build-times#Build%20times`)
   and of a tab opened apart, and set as it opens (`onOpened` in `pipelinesheld.ts`, `show` in
   `address.ts`, the tab's `at` where the window put the tab back); pressed anywhere else
@@ -1164,6 +1164,11 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   take a workspace (Activity's History is the other) (*Activity, Measurements and Agents narrowed* in `client-panels.md` says pages ask by projects):
   a wiki that is a workspace's own is no project's. It is opened by the command `graph.open` (the palette) and by
   the mark at the Pages panel's head (`views/graphbutton.tsx`, which runs the command by its id).
+- **Its stage is every graph's** (`views/graphstage.tsx`, card 809): the worker's layout, the flat and 3D drawings,
+  the names, the pointer and the keys are one component, handed what is drawn (`Drawn`) and what opening a thing
+  does; the Graph tab gives it its kinds, filter and drawer, and a table's view laid out as a graph
+  (`views/rowgraph.tsx`, *A view laid out as a graph* in client-tables.md) its rows and their relations. Each name
+  not written for want of room is still said where its thing is seen (`data-cx`, `data-cy`, `hidden`).
 - **Read once, followed, read again only where its shape changed.** It is read as it is shown and again, once for
   several things said together, where what is said changes its shape (`touched`, `FOLLOWED`, with cases): a thing
   or a link made or taken away of a table it drew, a field its links are read from changed, a table declared, a page
@@ -1204,9 +1209,11 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   made from where each thing was last seen, and is held in a ref, no state: the pointer moving draws the canvases again
   and the component not at all.
 - **Names are written on a canvas** of their own over the drawing (`.graph-names`, `ui/src/graphnames.ts`), in the
-  page's letters (`.graph-name`'s size) and colours, one that would lie over another left out unless it is chosen or
-  pointed at: every name in a graph of up to `ALL_NAMED` things, else the most linked and what is chosen or pointed
-  at. The stage says where each was written by a hidden mark (`.graph-marks .graph-name`, `data-node`, `data-cx`,
+  page's letters (`.graph-name`'s size) and colours: under its thing, else over it, to its right or its left, where
+  it lies over no name written before it, else the same shorter (cut with an ellipsis); every name in a graph of up
+  to `ALL_NAMED` things, one with no clear place at last written shortest under its thing (card 809: no thing
+  unnamed); else the most linked and what is chosen or pointed at, one with no clear place left out. The whole name
+  of what the pointer is over is the stage's `title`. The stage says where each was written by a hidden mark (`.graph-marks .graph-name`, `data-node`, `data-cx`,
   `data-cy`), which is how a check presses a thing.
 - **The drawer**: a thing pressed, or Enter, opens the shared drawer (`views/graphinfo.tsx`): where it lives, its first
   lines (`summaryOf`, of the record read once by `GET /api/records/{id}`), when and by whom it was edited, Open

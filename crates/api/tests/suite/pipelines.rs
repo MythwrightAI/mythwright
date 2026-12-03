@@ -616,3 +616,33 @@ async fn forty_rows_of_every_each_have_what_waits_for_them_begun_and_each_runs_i
         assert!(next.is_ok(), "{n} of {ROWS} rows ran their pipeline");
     }
 }
+
+#[tokio::test]
+async fn what_a_pipeline_that_runs_came_to_is_counted_since_a_moment_with_its_latest_runs_the_newest_first() {
+    let rig = Rig::new().await;
+    shop(&rig, None).await;
+    for note in ["first", "second"] {
+        let mark = rig.mark();
+        let applied = json!({ "blueprint": "pipelines-gates", "project": "shop", "params": { "note": note }, "force": true, "wait": true });
+        rig.send("/api/apply", applied).await;
+        assert_eq!(ran(&rig, mark).await["note"], note);
+    }
+    let asked = "/api/pipelines/ran?project=shop&name=pipelines-gates&name=pipelines-never";
+    let (status, all) = rig.get(&format!("{asked}&since=0")).await;
+    assert_eq!(status, StatusCode::OK, "{all}");
+    let gates = &all["pipelines"]["pipelines-gates"];
+    assert_eq!((gates["today"].as_u64(), gates["failed"].as_u64()), (Some(2), Some(0)), "{all}");
+    let latest = gates["latest"].as_array().unwrap();
+    assert_eq!(latest.len(), 2, "{all}");
+    assert!(latest[0]["started"].as_i64() >= latest[1]["started"].as_i64(), "{all}");
+    assert_eq!(gates["last"], latest[0]["started"], "{all}");
+    // One that never ran says so; and since a moment after both, none is counted, and when it last ran is still said.
+    assert_eq!(
+        all["pipelines"]["pipelines-never"],
+        json!({ "last": null, "today": 0, "failed": 0, "latest": [] })
+    );
+    let after = latest[0]["started"].as_i64().unwrap() + 1;
+    let (_, later) = rig.get(&format!("{asked}&since={after}")).await;
+    assert_eq!(later["pipelines"]["pipelines-gates"]["today"], 0, "{later}");
+    assert_eq!(later["pipelines"]["pipelines-gates"]["last"], gates["last"], "{later}");
+}
