@@ -410,6 +410,25 @@ impl Play {
         self.passed.lock().unwrap().places.iter().filter(|place| such(place)).count()
     }
 
+    /// The same, for what a scenario asks at every thing the daemon says
+    /// (`Scenario::heard`): counted on from where it was counted to the
+    /// last time it was asked, since the places passed are only ever added
+    /// to. Counted from the first place each time, it grew with the square
+    /// of a play's length: a sixth of what a chain of trains did on its
+    /// test's thread, which makes every play of a scenario (2026-12-03).
+    /// `such` is a function, which keeps nothing of its own, so what it
+    /// counted once it would count again; it is known by where it is (two
+    /// that are one function are counted as one, rightly).
+    pub fn tally(&self, such: fn(&Place) -> bool) -> usize {
+        let mut passed = self.passed.lock().unwrap();
+        let known = such as usize;
+        let (from, counted) = passed.tallies.get(&known).copied().unwrap_or((0, 0));
+        let counted = counted + passed.places[from..].iter().filter(|place| such(place)).count();
+        let to = passed.places.len();
+        passed.tallies.insert(known, (to, counted));
+        counted
+    }
+
     /// Every place passed so far, in order.
     fn places(&self) -> Vec<Place> {
         self.passed.lock().unwrap().places.clone()
