@@ -119,6 +119,18 @@ test("what a blueprint's step did is said as the factory's bot is called where i
   assert.equal(fromWhat(line('board.item.created', 'conductor', { through: 'std/plan', wrote: 'user:ada' })), '', 'only an agent is said to have written what a step adds from');
 });
 
+test("a row a pipeline or a blueprint keeping its table wrote is said as the bot for what wrote it, by the bot's name now", () => {
+  const filled = line('record.created', 'Ada', { id: 'shop-builds-1', through: 'std/fill', credit: 'Build times' }, 'Ada added it');
+  assert.equal(whoNow(filled, 'conductor'), 'conductor (Build times)');
+  assert.equal(saidNow(filled, 'conductor'), 'conductor (Build times) added it');
+  // As the daemon hands it, already said as the bot: renamed since, the line says the bot by its new name.
+  const handed = line('record.created', 'conductor (Build times)', filled.data ?? {}, 'conductor (Build times) added it');
+  assert.equal(saidNow(handed, 'foreman'), 'foreman (Build times) added it');
+  assert.equal(saidNow(handed, 'conductor'), 'conductor (Build times) added it');
+  const unsaid = line('record.created', 'conductor', { through: 'std/plan' }, 'conductor added it');
+  assert.equal(whoNow(unsaid, 'conductor'), 'conductor', 'a line that says nothing it was done for is the bot alone');
+});
+
 test("what a blueprint's step did as an agent decided is that agent's, with the blueprint as detail", () => {
   const data = { id: 'shop-1', through: 'std/chain-wait', decided: 'agent:shop-lead-1', from: 'review', to: 'ready' };
   const back = line('board.item.moved', 'shop-lead-1', data, 'shop-lead-1 moved it from review to ready, saying: Not here.');

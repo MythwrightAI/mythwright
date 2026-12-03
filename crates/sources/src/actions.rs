@@ -26,6 +26,18 @@ pub(crate) fn project_of(cx: &ActionCx, args: &Fields) -> Result<String, ActionE
         .ok_or_else(|| ActionError::new("which project? give `project`"))
 }
 
+/// The step `cx` as what lays the rows of `contract`'s pipeline: each is
+/// the factory's own doing for that pipeline, and said so by its name
+/// (`typed::through`), never as whoever approved the pipeline.
+pub(crate) fn for_pipeline(cx: &ActionCx, contract: &Contract) -> typed::through::Through {
+    typed::through::Through {
+        behaviour: kernel::worded::bare(cx.behaviour()).to_string(),
+        source: cx.source(),
+        credit: Some(contract.name.clone()),
+        ..Default::default()
+    }
+}
+
 fn given<T: serde::de::DeserializeOwned>(args: &Fields, key: &str, what: &str) -> Result<T, ActionError> {
     serde_json::from_value(args.get(key).cloned().unwrap_or_default())
         .map_err(|error| ActionError::new(format!("`{key}` is no {what}: {error}")))
@@ -332,11 +344,7 @@ pub fn declared(contract: &Contract, private: Option<&str>) -> Value {
         "anew": true,
         // Its columns in the order the contract says them: the fields alone are kept in the order of their letters.
         "views": { "all": { "kind": "table", "columns": contract.fields.iter().map(|field| &field.to).collect::<Vec<_>>() } },
-        "history": {
-            "record.created": "{actor} added it",
-            "record.updated": "{actor} {changes}",
-            "record.removed": "{actor} removed it",
-        },
+        "history": typed::through::history(),
     });
     if let Some(scope) = private {
         declared["reads"] = json!(scope);
