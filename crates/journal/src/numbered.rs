@@ -142,7 +142,8 @@ pub(crate) fn keep_said(connection: &Connection, last: i64) -> rusqlite::Result<
 /// Under what a journal keeps that its events have holes all through
 /// them that the list of gaps does not say: a project's events were
 /// moved out of it, or into it, each keeping its number
-/// ([`crate::moved`]). The newest so many of such a journal are counted
+/// ([`crate::moved`]), or events were taken from its middle (letting go,
+/// [`crate::Journal::let_go_of`]; forgetting, [`crate::Journal::forget_events`]). The newest so many of such a journal are counted
 /// from its rows ([`holed`]).
 pub(crate) const HOLES: (&str, &str) = ("journal", "holes");
 

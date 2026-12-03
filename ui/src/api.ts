@@ -491,11 +491,12 @@ export interface Hit {
    */
   link: { path?: string; line?: number; heading?: string | null; channel?: string; id?: string; at?: string; table?: string; reply?: number; actor?: string; name?: string; instance?: string; run?: string };
 }
+/** How far the search's index is. Its counts take in what others may not read, so only whoever manages the factory is told them. */
 export interface Progress {
   phase: 'idle' | 'scanning' | 'indexing';
-  done: number;
-  total: number;
-  docs: number;
+  done?: number;
+  total?: number;
+  docs?: number;
 }
 export interface Stats {
   count: number;
