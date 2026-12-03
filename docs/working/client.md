@@ -23,9 +23,11 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   itself where it does not arrive, because a browser drops every request in flight when the
   system reports a network change (`net::ERR_NETWORK_CHANGED`), loopback included. Where the
   retry fails too, the page says so (`couldNotStart`, which `main.tsx` also calls where the
-  daemon could not be reached as the page opened). Requests made later are not retried; one
-  dropped is reported as any failure is. `update.mjs` checks it by dropping what the page opens
-  with.
+  daemon could not be reached as the page opened). `update.mjs` checks it by dropping what the
+  page opens with. A read made later (`GET` through `call`) that the browser dropped before any
+  answer came is sent once more (`sentOnce` in `sent.ts`): a dropped read nobody caught was a page
+  error, 1 in 100 runs of a check here (card 817). Nothing else is sent again, since the daemon
+  may have done it; that, and a read dropped twice, is reported as any failure is.
 
 ## Global names and editors
 
