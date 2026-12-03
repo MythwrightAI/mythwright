@@ -57,10 +57,12 @@ fn one(found: &Value) -> String {
         Some(id) => format!("its conductor is {id}, as {}\n", text(found, "actor")),
         None => "it has no conductor running\n".to_string(),
     };
-    for (said, at) in [("it looks after", "looks_after"), ("nothing live looks after", "unlooked")] {
+    for (said, at) in
+        [("it looks after", "looks_after"), ("of its place, nothing live looks after", "unlooked")]
+    {
         let all = list(&found[at]);
         match all.is_empty() {
-            true => out.push_str(&format!("\n{said} nothing\n")),
+            true => out.push_str(&format!("\n{said}: nothing\n")),
             false => {
                 let mut rows = vec![["process", "blueprint", "key", "status"].map(str::to_string).to_vec()];
                 rows.extend(all.iter().map(process));
