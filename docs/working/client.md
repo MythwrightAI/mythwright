@@ -864,12 +864,23 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   and pressed states that were drawn in the accent (Follow, Pin, a head's tool, a menu's tick, a chosen layout or
   icon, Vim's modes, a waiting count, a search's found words, a system's avatar) are the words' colour or a grey, a
   thing answered or done `--ok`, and a blueprint's or a route's words in their code `--info` (2026-12-03). Grounds,
-  tints and edges are grey too: a focused or dragged-over box's edge (`--dim`) and the lines a drop is shown by
-  (`--text`), a chosen picture's or block's outline, the Contents' current line, the code editor's caret and Vim's
-  cursor (the text's colour), a file's upload progress and a visual's scrub, and words said on (`.commented`,
-  `.cm-commented`, the highlights elsewhere: a `--bg3` ground with a `--line-strong` line under them, darker while
-  their card is open). Kept in the accent: the product's own mark (`.brand-mark`, `.about-mark`), and a published
-  page's own accent (`page.css`), which is the site's and not the client's.
+  tints, edges and marks are grey or the words' colour too: a focused or dragged-over box's edge (`--dim`) and the
+  lines a drop is shown by (`--text`); a chosen picture's, block's, swatch's, cover's, theme's, layout's, way's or
+  side's outline and the line beside a chosen series page or clock zone (`--text`); the Contents' current line; the
+  code editor's caret and Vim's cursor; what is chosen as words (`::selection`, the code editor's selection, a pressed
+  format, a checked option: a grey of the text's colour or `--bg3`); a file's upload progress, a visual's scrub and the
+  `.bar` meter; today's day of a calendar (a ring in the words' colour, not a filled circle); someone typing (`--dim`);
+  a card's path (the step it is at on `--bg3`, drawn in the words' colour); a column's set dot and the keys that choose
+  a column; what is asked or answered (`--line-strong` or `--dim` edges, an answered status `--ok`); the profile
+  a page is in (`.where-band`, `.where-chip`: `--bg3`); and words said on (`.commented`, `.cm-commented`, the
+  highlights elsewhere: a `--bg3` ground with a `--line-strong` line under them, darker while their card is open).
+  Charts keep their series' colours (`--series`, and `--info` for a spark line) and none is the accent; the first
+  tag's colour is `--faint` and `--info` in equal parts, where it was the accent. Kept in the accent: the primary button, a chosen tab's line (`.slide-mark`, a view's tab, the icon
+  picker's shelves), the product's own mark (`.brand-mark`, `.about-mark`), a published page's own accent
+  (`page.css`), a page's design library's own accent on its buttons (`layoutblocks.css`), a theme's sample of its
+  own accent in the theme panel, and the accent handed to a page drawn in a frame (`viewcolours.ts`), which is that
+  page's to use. The inbox's count, the rail's waiting dot, a phone's waiting dot on its side panel button and a
+  tab's edited dot are other work's (2026-12-03).
 - Whether a theme is readable is one rule in the daemon and the client (`unreadable`), checked
   sentence for sentence against `ui/src/themecases.json`, which also lists the shipped themes
   (`people::themes::SHIPPED`).

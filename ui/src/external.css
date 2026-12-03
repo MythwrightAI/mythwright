@@ -33,7 +33,7 @@ button.add-or-invite-agent { flex: none; }
 /* Beside a channel, which agent it is, chosen at the head of the dialog that adds one: side by side, and one over the other where there is no room. */
 .add-agent-ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 8px; }
 label.add-agent-way { display: flex; align-items: flex-start; gap: 8px; min-width: 0; padding: calc(9px * var(--density)) 10px; border: 1px solid var(--line-strong); border-radius: calc(8px * var(--round)); color: var(--text); cursor: pointer; }
-label.add-agent-way.chosen { border-color: var(--accent); background: var(--accent-soft); }
+label.add-agent-way.chosen { border-color: var(--text); background: var(--bg2); }
 label.add-agent-way:focus-within { box-shadow: 0 0 0 1px var(--dim); }
 .add-agent-way input { flex: none; width: auto; margin: 2px 0 0; padding: 0; }
 .add-agent-way-words { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
@@ -50,7 +50,7 @@ label.add-agent-way:focus-within { box-shadow: 0 0 0 1px var(--dim); }
 /* A person with an account, a line each: the name giving way and the button whole, and the daemon's refusal under them. */
 .add-people { display: grid; gap: 4px; max-height: calc(180px * var(--tall)); overflow-y: auto; }
 label.add-person-line { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: calc(30px * var(--tall)); padding: 0 10px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); color: var(--text); cursor: pointer; }
-label.add-person-line.chosen { border-color: var(--accent); background: var(--accent-soft); }
+label.add-person-line.chosen { border-color: var(--text); background: var(--bg2); }
 label.add-person-line:focus-within { box-shadow: 0 0 0 1px var(--dim); }
 .add-person-line input { flex: none; width: auto; margin: 0; padding: 0; }
 /* What may be set of whoever is added, a section each, under who they are. */

@@ -24,7 +24,8 @@ h2 { font-size: calc(15px * var(--size)); font-weight: 650; }
 h3 { font-size: calc(11px * var(--size)); font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
 code, pre, .mono { font-family: var(--mono); font-size: calc(12px * var(--size)); }
 pre { margin: 0; white-space: pre-wrap; word-break: break-word; }
-::selection { background: var(--accent-soft); }
+/* What is chosen is grey (the owner, 2026-12-03), never the accent. */
+::selection { background: color-mix(in srgb, var(--text) 22%, transparent); }
 /* What has the keyboard is marked by a ring in a strong neutral of the theme, never in its accent: the accent is for
    what is chosen or pressed, and a ring of it round whatever was last touched read as something being wrong. The same
    ring everywhere, and only where keys moved the keyboard (`:focus-visible`, `keys.css`). */
@@ -75,7 +76,7 @@ label { display: grid; gap: 4px; font-size: calc(12px * var(--size)); color: var
 .select-field { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: calc(34px * var(--tall)); padding: 5px 8px; cursor: text; }
 .select-field input { flex: 1; min-width: 60px; height: calc(22px * var(--tall)); padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; font-size: calc(13px * var(--size)); }
 .select-field input:focus { border: 0; box-shadow: none; }
-.select-menu { position: absolute; z-index: 6; top: 100%; left: -1px; right: -1px; padding: 6px 4px 4px; background: var(--bg0); border: 1px solid var(--accent); border-top-color: var(--line); border-radius: 0 0 calc(8px * var(--round)) calc(8px * var(--round)); box-shadow: var(--shadow); }
+.select-menu { position: absolute; z-index: 6; top: 100%; left: -1px; right: -1px; padding: 6px 4px 4px; background: var(--bg0); border: 1px solid var(--dim); border-top-color: var(--line); border-radius: 0 0 calc(8px * var(--round)) calc(8px * var(--round)); box-shadow: var(--shadow); }
 .select-hint { padding: 2px 8px 6px; font-size: calc(11.5px * var(--size)); font-weight: 600; color: var(--faint); }
 .select-menu [role="listbox"] { max-height: 232px; overflow: auto; }
 .select-option { display: flex; align-items: center; gap: 8px; height: calc(29px * var(--tall)); padding: 0 8px; border-radius: calc(6px * var(--round)); cursor: pointer; color: var(--text); }
@@ -94,7 +95,7 @@ label { display: grid; gap: 4px; font-size: calc(12px * var(--size)); color: var
 .tag-x { width: 14px; height: 14px; padding: 0; justify-content: center; border: 0; border-radius: calc(3px * var(--round)); background: transparent; color: inherit; opacity: 0.6; font-size: calc(13px * var(--size)); line-height: 1; }
 .tag-x:hover { opacity: 1; background: color-mix(in srgb, var(--text) 14%, transparent); }
 .tag-0 { --tag: var(--faint); }
-.tag-1 { --tag: var(--accent); }
+.tag-1 { --tag: color-mix(in srgb, var(--faint), var(--info)); }
 .tag-2 { --tag: var(--card); }
 .tag-3 { --tag: var(--ok); }
 .tag-4 { --tag: var(--info); }
@@ -155,8 +156,8 @@ label { display: grid; gap: 4px; font-size: calc(12px * var(--size)); color: var
 .shell:has(> .across-line) { grid-template-rows: auto minmax(0, 1fr); }
 .across-line {
   grid-column: 1 / -1; position: relative; z-index: 7; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px;
-  padding: calc(4px * var(--density)) 12px; background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--bg1); color: var(--text);
-  border-bottom: 1px solid var(--accent); font-size: calc(12.5px * var(--size)); text-align: center; min-width: 0;
+  padding: calc(4px * var(--density)) 12px; background: var(--bg2); color: var(--text);
+  border-bottom: 1px solid var(--line-strong); font-size: calc(12.5px * var(--size)); text-align: center; min-width: 0;
 }
 .across-said { min-width: 0; overflow-wrap: anywhere; }
 .across-said::before { content: "▲ "; color: var(--dim); }
@@ -308,7 +309,7 @@ code .path-link, .code-block-text .path-link, code .commit-link, .code-block-tex
 .journey ol { list-style: none; margin: 0; padding: 0 0 0 12px; border-left: 1px solid var(--line-strong); display: grid; gap: 7px; }
 .journey li { position: relative; display: grid; gap: 1px; }
 .journey li::before { content: ""; position: absolute; left: -16px; top: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--bg0); border: 1px solid var(--faint); }
-.journey li:last-child::before { border-color: var(--accent); background: var(--accent); }
+.journey li:last-child::before { border-color: var(--text); background: var(--text); }
 .journey-when { font-size: calc(11px * var(--size)); }
 .journey-said { overflow-wrap: anywhere; }
 /* Its words by their paragraphs (`paragraphsOf`): the first beside whoever did it, each after it a line of its own. */
@@ -316,7 +317,7 @@ code .path-link, .code-block-text .path-link, code .commit-link, .code-block-tex
 .journey-para + .journey-para { display: block; margin-top: 6px; }
 /* Something said on the card, among what happened to it: whose words, and the words, set apart as words. */
 .journey li.journey-spoken { padding: 6px 9px; border: 1px solid var(--line); border-radius: calc(7px * var(--round)); background: var(--bg2); }
-.journey li.journey-spoken.asks { border-color: var(--accent); }
+.journey li.journey-spoken.asks { border-color: var(--dim); }
 .journey li.journey-spoken::before { left: -16px; }
 .journey-who { color: var(--text); font-weight: 600; }
 .journey-words { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -454,7 +455,7 @@ code .path-link, .code-block-text .path-link, code .commit-link, .code-block-tex
 .toast .toast-undo { margin-left: auto; padding: 2px 8px; font-weight: 600; color: var(--text); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 2px; }
 /* Its line is already as thin as a line can be drawn, so it is made lighter
    instead: the accent, most of the way back to an ordinary line. */
-.toast.notice { display: grid; gap: 8px; border-color: color-mix(in srgb, var(--accent) 40%, var(--line-strong)); }
+.toast.notice { display: grid; gap: 8px; border-color: var(--line-strong); }
 .toast.notice button { border-radius: calc(4px * var(--round)); }
 .toast.notice p { margin: 0; }
 button.link { padding: 0; border: 0; background: none; justify-self: start; color: var(--text); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 2px; }
@@ -492,7 +493,7 @@ button.link:hover { background: none; text-decoration-color: var(--text); }
 .message .earlier-updates { display: block; height: auto; padding: 2px 0; font-size: calc(12px * var(--size)); }
 /* What stands for whoever said it is as tall as their picture and no taller: the rest of that column, beside a long message, is not them, and pointing at it shows nothing. */
 .message > .who-anchor { align-self: start; justify-self: start; }
-.message.in-thread { background: var(--accent-soft); }
+.message.in-thread { background: var(--bg2); }
 /* What can be done with a message, shown while it is pointed at: on the
    line that says who said it and when, after them. Its room is kept when
    it is not shown, so the line is no longer or taller for being pointed at. */
@@ -612,7 +613,7 @@ button.link:hover { background: none; text-decoration-color: var(--text); }
 .mentions button { display: flex; align-items: flex-start; gap: 8px; height: auto; min-height: calc(30px * var(--tall)); padding: 5px 8px; border: 0; background: transparent; text-align: left; justify-content: flex-start; white-space: normal; }
 .mentions button > .glyph { margin-top: 1px; }
 .mentions.commands button { align-items: center; }
-.mentions button.marked { background: var(--accent-soft); }
+.mentions button.marked { background: var(--bg3); }
 .mentions .glyph { width: 14px; text-align: center; color: var(--faint); flex: none; }
 /* What the factory's bot takes, offered while it is written to: as it is written, and what it does. */
 .mentions.commands code { flex: none; font-size: calc(12px * var(--size)); }
@@ -672,7 +673,7 @@ textarea.mono { font-family: var(--mono, ui-monospace, monospace); font-size: ca
 /* Sending is a mark, not a word, and always in the accent: it is what the
    box is for. With nothing to send it only does not answer the pointer. */
 .composer-box .send { align-self: flex-end; width: 32px; height: calc(30px * var(--tall)); color: var(--text); }
-.composer-box .send:hover:not(:disabled) { background: var(--accent-soft); }
+.composer-box .send:hover:not(:disabled) { background: var(--bg3); }
 .composer-box .send:disabled { color: var(--faint); opacity: 1; cursor: default; }
 /* The keys the client answers to: by where, each with what it does. */
 .shortcuts-head { padding: 14px 18px; font-weight: 700; border-bottom: 1px solid var(--line); }
@@ -750,7 +751,7 @@ textarea.mono { font-family: var(--mono, ui-monospace, monospace); font-size: ca
 .editor .cm-activeLine, .editor .cm-activeLineGutter { background: var(--bg1); }
 .editor .cm-content { caret-color: var(--text); }
 .editor .cm-cursor { border-left-color: var(--text); }
-.editor .cm-selectionBackground, .editor .cm-focused .cm-selectionBackground { background: var(--accent-soft) !important; }
+.editor .cm-selectionBackground, .editor .cm-focused .cm-selectionBackground { background: color-mix(in srgb, var(--text) 22%, transparent) !important; }
 .editor .cm-tooltip { background: var(--bg2); border: 1px solid var(--line-strong); border-radius: calc(6px * var(--round)); }
 
 /* A text in the editor's colours. The words of its syntax, the names somebody chose
@@ -775,7 +776,7 @@ textarea.mono { font-family: var(--mono, ui-monospace, monospace); font-size: ca
 .editor .cm-tooltip.cm-tooltip-autocomplete { box-shadow: var(--shadow); }
 .editor .cm-tooltip.cm-tooltip-autocomplete > ul { font-family: var(--mono); font-size: calc(12px * var(--size)); max-height: 272px; min-width: 260px; max-width: 460px; border-radius: calc(5px * var(--round)); }
 .editor .cm-tooltip.cm-tooltip-autocomplete > ul > li { display: flex; align-items: baseline; gap: 14px; padding: 3px 10px; line-height: 1.5; }
-.editor .cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] { background: var(--accent-soft); color: var(--text); }
+.editor .cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected] { background: var(--bg3); color: var(--text); }
 .editor .cm-completionLabel { flex: none; }
 .editor .cm-completionMatchedText { text-decoration: none; font-weight: 700; }
 .editor .cm-completionDetail { margin-left: auto; font: calc(11px * var(--size)) var(--sans); font-style: normal; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -864,13 +865,13 @@ button.tile:hover { border-color: var(--line-strong); background: var(--bg2); }
 .project-readme.whole { height: auto; display: block; }
 .page-frame.whole { display: block; height: auto; min-height: 120px; overflow: hidden; }
 .bar { height: 6px; border-radius: calc(3px * var(--round)); background: var(--bg3); overflow: hidden; }
-.bar > i { display: block; height: 100%; background: var(--accent); border-radius: calc(3px * var(--round)); transition: width 0.2s; }
+.bar > i { display: block; height: 100%; background: var(--text); border-radius: calc(3px * var(--round)); transition: width 0.2s; }
 .log { font: calc(12px * var(--size))/1.5 var(--mono); padding: 10px 12px; background: var(--bg0); border: 1px solid var(--line); border-radius: calc(8px * var(--round)); overflow: auto; max-height: 340px; }
 .log .e { color: var(--bad); }
 .log .s { color: var(--faint); }
 .spark { display: block; width: 100%; height: calc(36px * var(--tall)); }
-.spark path { fill: none; stroke: var(--accent); stroke-width: 1.5; }
-.spark .area { fill: var(--accent-soft); stroke: none; }
+.spark path { fill: none; stroke: var(--info); stroke-width: 1.5; }
+.spark .area { fill: color-mix(in srgb, var(--info) 18%, transparent); stroke: none; }
 
 /* ---- search palette ------------------------------------------------------ */
 

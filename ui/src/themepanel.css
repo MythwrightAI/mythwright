@@ -33,7 +33,7 @@
 .theme-lit > span { font-size: calc(13px * var(--size)); }
 .theme-light { gap: 8px; }
 .theme-trials { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
-.theme-sample[aria-checked="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.theme-sample[aria-checked="true"] { border-color: var(--text); box-shadow: 0 0 0 2px var(--bg3); }
 .theme-sample .sample-bar { display: flex; align-items: center; gap: 6px; height: calc(26px * var(--tall)); padding: 0 10px; background: var(--bg1); border-bottom: 1px solid var(--line); }
 .theme-sample .sample-bar i { width: 8px; height: 8px; border-radius: 50%; }
 .theme-sample .sample-body { display: grid; grid-template-rows: auto 1fr auto; align-content: start; gap: 5px; padding: 10px 12px 12px; white-space: normal; }

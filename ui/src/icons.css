@@ -39,7 +39,7 @@
 .iconpick-tints { display: flex; align-items: center; gap: 6px; height: 22px; min-width: 0; }
 .iconpick-tint { flex: none; width: 18px; height: 18px; min-width: 0; padding: 0; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--tag, var(--text)); }
 .iconpick-tint[data-colour="text"] { background: var(--text); }
-.iconpick-tint[aria-checked="true"] { box-shadow: 0 0 0 2px var(--bg2), 0 0 0 3.5px var(--accent); }
+.iconpick-tint[aria-checked="true"] { box-shadow: 0 0 0 2px var(--bg2), 0 0 0 3.5px var(--text); }
 .iconpick-grid.tinted .iconpick-one { color: var(--tag); }
 
 /* Under a finger an icon is a larger thing to press. */

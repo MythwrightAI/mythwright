@@ -51,7 +51,7 @@
 .appearance-menu button:hover, .appearance-menu button:focus-visible { background: var(--bg3); }
 /* A choice is marked by a dot in a ring, filled where it is the one chosen. */
 .appearance-tick { flex: none; box-sizing: border-box; width: calc(12px * var(--size)); height: calc(12px * var(--size)); border: 1px solid var(--line-strong); border-radius: 50%; }
-.appearance-menu button[aria-checked="true"] .appearance-tick { border: calc(4px * var(--size)) solid var(--accent); }
+.appearance-menu button[aria-checked="true"] .appearance-tick { border: calc(4px * var(--size)) solid var(--text); }
 .appearance-here { margin: 6px 8px 4px; font-size: calc(12px * var(--size)); overflow-wrap: anywhere; }
 /* In Settings: each setting's name over its choices where the panel is narrow, beside them where it is not. */
 .appearance-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-width: 0; }

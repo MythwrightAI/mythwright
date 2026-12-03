@@ -299,7 +299,7 @@ const BoardCard = memo(function BoardCard({ item, faces, parts, parent, holds, s
       data-slides={item.id}
       draggable
       tabIndex={0}
-      style={marked ? 'box-shadow:0 -2px 0 var(--accent)' : ''}
+      style={marked ? 'box-shadow:0 -2px 0 var(--text)' : ''}
       onDragStart={(event) => {
         event.dataTransfer?.setData('text/plain', item.id);
         if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
