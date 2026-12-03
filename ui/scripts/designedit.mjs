@@ -310,15 +310,15 @@ try {
   // A colour from a token; a value that does not fit refused in its sentence, and nothing written.
   const before = await fileNow();
   const inspector = page.getByRole('region', { name: 'Inspector' });
-  await inspector.getByLabel('color', { exact: true }).fill('{color.danger}');
-  await inspector.getByLabel('color', { exact: true }).press('Enter');
+  await inspector.getByLabel('Text colour', { exact: true }).fill('{color.danger}');
+  await inspector.getByLabel('Text colour', { exact: true }).press('Enter');
   const coloured = await saved((_, screen) => find(screen.root, 'forgot').style.color === '{color.danger}', 'with the colour of the token');
   await page.waitForFunction(() => {
     const doc = document.querySelector('iframe[title="Sign in frame"]')?.contentDocument;
     return doc && getComputedStyle(doc.querySelector('[data-node="forgot"]')).color === 'rgb(220, 38, 38)';
   });
-  await inspector.getByLabel('padding', { exact: true }).fill('{color.accent}');
-  await inspector.getByLabel('padding', { exact: true }).press('Enter');
+  await inspector.getByLabel('Padding', { exact: true }).fill('{color.accent}');
+  await inspector.getByLabel('Padding', { exact: true }).press('Enter');
   const refusal = inspector.locator('[data-property="padding"] .inspect-wrong');
   await refusal.waitFor({ timeout: 5000 }).catch(async (error) => {
     throw new Error(`${error.message}\n${await inspector.locator('[data-property="padding"]').innerHTML()}\nforgot: ${JSON.stringify(find(JSON.parse(await fileNow()).root, 'forgot'))}\ninspector says: ${await inspector.locator('.inspect-wrong').allTextContents()}`);
@@ -352,7 +352,7 @@ try {
   await phone.getByRole('navigation', { name: 'Layers' }).locator('[data-node-layer="forgot"]').click();
   await phone.locator('.edit-selected[data-selected-node="forgot"]').waitFor();
   for (const at of [0, 600, 1200]) {
-    await phone.locator('.design-page .view-body').evaluate((body, at) => body.scrollTo(0, at), at);
+    await phone.locator('.design-page .design-scroll').evaluate((body, at) => body.scrollTo(0, at), at);
     const wrong = await pageCrowded(phone, '.design-page');
     expect(`nothing crowded at 390 wide, scrolled ${at} (${wrong.join('; ')})`, wrong.length === 0);
   }

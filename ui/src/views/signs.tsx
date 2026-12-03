@@ -114,6 +114,16 @@ const BOLT = 'M9 1.8L3.6 9h4l-.8 5.2L12.4 7h-4z';
 const BARS = 'M2.6 13.2h10.8M4.2 13.2V8.4M7.2 13.2V4M10.2 13.2V6.6M13.2 13.2V9.8';
 const BACK = 'M10 3.6L5.6 8l4.4 4.4';
 const ON = 'M6 3.6L10.4 8 6 12.4';
+// Of the Design canvas's bar: a frame added (a frame's corners), the prototype (two frames and what links them),
+// the minimap (a small box in a large one), the theme drawn (a moon for dark, a sun for light), a comment (a bubble
+// with its tail at the foot), and more (three dots).
+const FRAME = 'M4.6 2.4v11.2M11.4 2.4v11.2M2.4 4.6h11.2M2.4 11.4h11.2';
+const PROTOTYPE = 'M2.4 3.4h4.2v4.2H2.4zM9.4 8.4h4.2v4.2H9.4zM6.6 5.5h2.2a1.8 1.8 0 0 1 1.8 1.8v1.1';
+const MINIMAP = 'M2.2 3.4h11.6v9.2H2.2zM8.6 8.2h3.6v2.8H8.6z';
+const MOON = 'M12.8 9.8A5.4 5.4 0 0 1 6.2 3.2a5.4 5.4 0 1 0 6.6 6.6z';
+const SUN = 'M8 5.4a2.6 2.6 0 1 0 0 5.2a2.6 2.6 0 1 0 0-5.2zM8 1.6v1.4M8 13v1.4M1.6 8h1.4M13 8h1.4M3.5 3.5l1 1M11.5 11.5l1 1M3.5 12.5l1-1M11.5 4.5l1-1';
+const COMMENT = 'M8 2.6c3.1 0 5.6 2.1 5.6 4.8S11.1 12.2 8 12.2c-.8 0-1.5-.1-2.2-.4L2.6 13.2l.9-2.6C2.8 9.7 2.4 8.6 2.4 7.4 2.4 4.7 4.9 2.6 8 2.6z';
+const DOTS = 'M3.4 8h.01M8 8h.01M12.6 8h.01';
 /** The small arrow beside what opens a menu. */
 const CHEVRON = 'M4.4 6.4L8 10l3.6-3.6';
 
@@ -155,6 +165,17 @@ export const signs = {
   stop: () => <Sign d={STOP} />,
   pause: () => <Sign d={PAUSE} />,
   play: () => <Sign d={PLAY} />,
+  frame: () => <Sign d={FRAME} />,
+  prototype: () => <Sign d={PROTOTYPE} />,
+  minimap: () => <Sign d={MINIMAP} />,
+  moon: () => <Sign d={MOON} />,
+  sun: () => <Sign d={SUN} />,
+  comment: () => <Sign d={COMMENT} />,
+  dots: () => (
+    <svg class="sign" viewBox="0 0 16 16" width={15} height={15} fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+      <path d={DOTS} />
+    </svg>
+  ),
   move: () => <Sign d={MOVE} />,
   chat: () => <Sign d={CHAT} />,
   person: () => <Sign d={PERSON} />,

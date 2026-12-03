@@ -32,18 +32,49 @@ import type { Editor } from './designedit.tsx';
 import { InstancePanel, Overridden, SlotField } from './designinstance.tsx';
 import { PrototypePanel } from './designprotopanel.tsx';
 import type { Flow, Page } from '../designscreen.ts';
-import { SlideMark } from './slidemark.tsx';
+import { signs } from './signs.tsx';
 
-/** The inspector's parts, each its title and the properties it sets, in order. */
-const PARTS: [string, string[]][] = [
-  ['Layout', ['display', 'flex-direction', 'flex-wrap', 'gap', 'align-items', 'justify-content', 'grid-template-columns']],
-  ['Spacing', ['padding', 'margin']],
-  ['Position', ['position', 'left', 'top']],
-  ['Type', ['typography', 'color', 'font-size', 'font-weight', 'text-align']],
+/** The inspector's parts, each its title and the properties it sets, in order: two in a list side by side, as Figma has them. */
+const PARTS: [string, (string | [string, string])[]][] = [
+  ['Layout', ['display', 'flex-direction', 'flex-wrap', ['gap', 'grid-template-columns'], 'align-items', 'justify-content']],
+  ['Spacing', [['padding', 'margin']]],
+  ['Position', ['position', ['left', 'top']]],
+  ['Type', ['typography', 'color', ['font-size', 'font-weight'], 'text-align']],
   ['Fill', ['background']],
-  ['Border', ['border-width', 'border-style', 'border-color', 'border-radius']],
+  ['Border', [['border-width', 'border-radius'], 'border-style', 'border-color']],
   ['Effects', ['box-shadow', 'opacity']],
 ];
+
+/** What a property's field is called beside it, in its part, and whole (what reads the page out says, and its Reset). */
+const WORDS: Record<string, [string, string]> = {
+  display: ['Layout', 'Layout'],
+  'flex-direction': ['Direction', 'Direction'],
+  'flex-wrap': ['Wrap', 'Wrap'],
+  gap: ['Gap', 'Gap'],
+  'grid-template-columns': ['Columns', 'Columns'],
+  'align-items': ['Align', 'Align items'],
+  'justify-content': ['Justify', 'Justify'],
+  padding: ['Padding', 'Padding'],
+  margin: ['Margin', 'Margin'],
+  position: ['Position', 'Position'],
+  left: ['X', 'Left'],
+  top: ['Y', 'Top'],
+  typography: ['Style', 'Type style'],
+  color: ['Colour', 'Text colour'],
+  'font-size': ['Size', 'Font size'],
+  'font-weight': ['Weight', 'Font weight'],
+  'text-align': ['Align', 'Text align'],
+  background: ['Colour', 'Fill'],
+  'border-width': ['Width', 'Border width'],
+  'border-radius': ['Radius', 'Corner radius'],
+  'border-style': ['Style', 'Border style'],
+  'border-color': ['Colour', 'Border colour'],
+  'box-shadow': ['Shadow', 'Shadow'],
+  opacity: ['Opacity', 'Opacity'],
+  width: ['Width', 'Width'],
+  height: ['Height', 'Height'],
+};
+const wordsOf = (property: string): [string, string] => WORDS[property] ?? [property, property];
 
 /**
  * Does `work` as a field's value is changed from outside it (another
@@ -83,7 +114,9 @@ const styled = (editor: Editor, screen: string, id: string, at: string | null | 
 /** One style property's field: words to choose from, or a value with the tokens of its type offered. */
 function StyleField({ editor, screen, id, property, value, tokens, writes, overridden, at }: FieldProps) {
   const takes = PROPERTIES[property];
-  const shown = value === undefined || value === null ? '' : String(value);
+  // An opacity is shown and typed as a percentage, and written as the number from 0 to 1 it is.
+  const percent = property === 'opacity';
+  const shown = value === undefined || value === null ? '' : percent && typeof value === 'number' ? String(Math.round(value * 1000) / 10) : String(value);
   const [text, setText] = useState(shown);
   const [wrong, setWrong] = useState<string | null>(null);
   useChanged(() => {
@@ -94,7 +127,8 @@ function StyleField({ editor, screen, id, property, value, tokens, writes, overr
     const trimmed = said.trim();
     // As it is: nothing to write, and what was said of what was tried stands.
     if (trimmed === shown.trim()) return;
-    const next: Json | null = trimmed === '' ? null : numeric(takes) && /^-?[0-9]+(\.[0-9]+)?$/.test(trimmed) ? Number(trimmed) : trimmed;
+    const number = /^-?[0-9]+(\.[0-9]+)?%?$/.test(trimmed) ? Number(trimmed.replace('%', '')) : null;
+    const next: Json | null = trimmed === '' ? null : percent && number !== null ? number / 100 : numeric(takes) && number !== null ? number : trimmed;
     if (next !== null) {
       const why = styleWrong(id, property, next, { props: [], tokens });
       if (why) return setWrong(why);
@@ -102,7 +136,7 @@ function StyleField({ editor, screen, id, property, value, tokens, writes, overr
     setWrong(null);
     styled(editor, screen, id, at, property, next);
   };
-  const label = `${property}`;
+  const [word, label] = wordsOf(property);
   const colour = takes && 'tokens' in takes && takes.tokens.includes('color');
   const literal = colour && shown !== '' && !shown.includes('{') && shown !== 'transparent';
   let input;
@@ -150,9 +184,11 @@ function StyleField({ editor, screen, id, property, value, tokens, writes, overr
   return (
     <div class="inspect-field" data-property={property} data-overridden={overridden ? 'true' : undefined}>
       <label>
-        <span class="inspect-label">{property}</span>
-        {colour && <span class="inspect-swatch" style={{ background: String((reference(shown) && tokens ? resolved(tokens, reference(shown)!, 'light') : shown) ?? '') }} />}
-        {input}
+        <span class="inspect-label">{word}</span>
+        <span class={`inspect-control${colour ? ' inspect-coloured' : ''}${percent ? ' inspect-percent' : ''}`}>
+          {colour && <span class="inspect-swatch" style={{ background: String((reference(shown) && tokens ? resolved(tokens, reference(shown)!, 'light') : shown) ?? '') }} />}
+          {input}
+        </span>
       </label>
       {wrong && (
         <p class="inspect-wrong" role="alert">
@@ -160,7 +196,7 @@ function StyleField({ editor, screen, id, property, value, tokens, writes, overr
         </p>
       )}
       {!wrong && literal && <p class="inspect-warn">A colour of its own, not a token: a token keeps it the same wherever it is used.</p>}
-      {overridden && <Overridden label={property} writes={writes} onReset={() => styled(editor, screen, id, at, property, null)} />}
+      {overridden && <Overridden label={label} writes={writes} onReset={() => styled(editor, screen, id, at, property, null)} />}
     </div>
   );
 }
@@ -175,15 +211,15 @@ function SizeField({ editor, screen, id, property, value, writes, overridden, at
   return (
     <div class="inspect-field inspect-size" data-property={property} data-overridden={overridden ? 'true' : undefined}>
       <label>
-        <span class="inspect-label">{property}</span>
-        <select aria-label={`${property}, how`} value={mode} disabled={!writes} onChange={(event) => set(event.currentTarget.value === 'hug' ? null : event.currentTarget.value === 'fill' ? '100%' : '120px')}>
+        <span class="inspect-label">{wordsOf(property)[0]}</span>
+        <select aria-label={`${wordsOf(property)[1]}, how`} value={mode} disabled={!writes} onChange={(event) => set(event.currentTarget.value === 'hug' ? null : event.currentTarget.value === 'fill' ? '100%' : '120px')}>
           <option value="hug">Hug</option>
           <option value="fill">Fill</option>
           <option value="fixed">Fixed</option>
         </select>
         {mode === 'fixed' && (
           <input
-            aria-label={property}
+            aria-label={wordsOf(property)[1]}
             value={text}
             readOnly={!writes}
             onInput={(event) => setText(event.currentTarget.value)}
@@ -192,7 +228,7 @@ function SizeField({ editor, screen, id, property, value, writes, overridden, at
           />
         )}
       </label>
-      {overridden && <Overridden label={property} writes={writes} onReset={() => set(null)} />}
+      {overridden && <Overridden label={wordsOf(property)[1]} writes={writes} onReset={() => set(null)} />}
     </div>
   );
 }
@@ -262,13 +298,12 @@ export function CanvasSide({ editor, texts, library, writes, mode, onMode, page,
           ))}
         </datalist>
       ))}
-      <div class="view-tabs-list canvas-side-tabs" role="tablist" aria-label="Inspect">
+      <div class="design-switch canvas-side-tabs" role="tablist" aria-label="Inspect">
         {(['design', 'prototype'] as const).map((one) => (
-          <button key={one} type="button" role="tab" class="view-tab" aria-selected={mode === one} title={one === 'prototype' ? 'Show the prototype (Alt+P)' : undefined} onClick={() => onMode(one)}>
+          <button key={one} type="button" role="tab" aria-selected={mode === one} title={one === 'prototype' ? 'Show the prototype (Alt+P)' : undefined} onClick={() => onMode(one)}>
             {one === 'design' ? 'Design' : 'Prototype'}
           </button>
         ))}
-        <SlideMark />
       </div>
       {mode === 'prototype' && <PrototypePanel editor={editor} texts={texts} library={library} writes={writes} page={page} onFlows={onFlows} onPlay={onPlay} />}
       {mode === 'design' && writes && (
@@ -276,17 +311,21 @@ export function CanvasSide({ editor, texts, library, writes, mode, onMode, page,
           <h3>Insert</h3>
           <div class="canvas-insert-list">
             <button type="button" title="Put in a frame (Alt+F)" onClick={() => editor.insert(BLANKS.frame)}>
-              Frame
+              <span class="canvas-insert-mark" aria-hidden="true">{signs.frame()}</span>
+              <span class="canvas-insert-name">Frame</span>
             </button>
             <button type="button" title="Put in a text (Alt+T)" onClick={() => editor.insert(BLANKS.text)}>
-              Text
+              <span class="canvas-insert-mark" aria-hidden="true">T</span>
+              <span class="canvas-insert-name">Text</span>
             </button>
             <button type="button" title="Put in an image (Alt+I)" onClick={() => editor.insert(BLANKS.image)}>
-              Image
+              <span class="canvas-insert-mark" aria-hidden="true">▨</span>
+              <span class="canvas-insert-name">Image</span>
             </button>
             {[...library.components.values()].map((component) => (
               <button key={component.name} type="button" data-insert-component={component.name} title={`Put in a ${component.title ?? component.name}`} onClick={() => editor.insert(instanceOf(component.name, component.title ?? component.name))}>
-                ◇ {component.title ?? component.name}
+                <span class="canvas-insert-mark" aria-hidden="true">◇</span>
+                <span class="canvas-insert-name">{component.title ?? component.name}</span>
               </button>
             ))}
           </div>
@@ -326,10 +365,19 @@ export function CanvasSide({ editor, texts, library, writes, mode, onMode, page,
               <div class="inspect-part" key={title}>
                 <h4>{title}</h4>
                 {list
-                  .filter((property) => title !== 'Position' || property === 'position' || style.position === 'absolute' || style.position === 'relative')
-                  .map((property) => (
-                    <StyleField key={property} editor={editor} screen={chosen.screen} id={id} property={property} value={style[property]} tokens={tokens} writes={writes} overridden={property in overStyle || property in atHere} at={there} />
-                  ))}
+                  .filter((one) => title !== 'Position' || one === 'position' || style.position === 'absolute' || style.position === 'relative')
+                  .map((one) => {
+                    const field = (property: string) => (
+                      <StyleField key={property} editor={editor} screen={chosen.screen} id={id} property={property} value={style[property]} tokens={tokens} writes={writes} overridden={property in overStyle || property in atHere} at={there} />
+                    );
+                    return typeof one === 'string' ? (
+                      field(one)
+                    ) : (
+                      <div key={one.join()} class="inspect-pair">
+                        {one.map(field)}
+                      </div>
+                    );
+                  })}
               </div>
             ))}
           </>

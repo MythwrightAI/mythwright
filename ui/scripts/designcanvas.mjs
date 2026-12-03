@@ -227,7 +227,7 @@ try {
   await page.waitForFunction(() => [...document.querySelectorAll('iframe.canvas-drawn')].every((one) => one.contentDocument?.querySelector('[data-node="heading"]')));
   await board.focus();
   await page.keyboard.press('Shift+Digit1');
-  await page.getByRole('tab', { name: 'Flows', exact: true }).waitFor();
+  await page.locator('.canvas-page-pick', { hasText: 'Screens' }).waitFor();
   const watch = () =>
     page.evaluate(() => {
       const seen = { gaps: [], last: performance.now(), going: true, longest: 0 };
@@ -268,21 +268,65 @@ try {
   expect(`the wheel to keep to the screen's pace, its middle frame ${wheeled.middle} ms and its slowest ${wheeled.slowest} ms`, wheeled.middle <= 25 && wheeled.slowest <= 150);
   await page.keyboard.press('Shift+Digit1');
   await page.screenshot({ path: join(out, `designcanvas-many-${scheme}.png`) });
-  // The pages are tabs: the other one is empty, and says how to add a screen.
-  await page.getByRole('tab', { name: 'Flows', exact: true }).click();
+  // The pages are chosen at the top of the layers (card 811): the other one is empty, and says how to add a screen.
+  const picker = page.locator('.canvas-page-pick');
+  const pages = page.getByRole('dialog', { name: 'Pages' });
+  /** Waits, by asking again as the page hears it changed, until `ok` says yes. */
+  const until = async (ok, what) => {
+    for (let tries = 0; tries < 100; tries += 1) {
+      if (await ok()) return;
+      await page.waitForTimeout(100);
+    }
+    throw new Error(`expected ${what}`);
+  };
+  const canvasPages = async () => JSON.parse((await cli('file', 'read', 'shop', 'design/canvas.json')).stdout).pages.map((one) => one.name);
+  await picker.click();
+  expect('the page shown marked in the list', (await pages.locator('[aria-current="page"]').innerText()).trim() === 'Screens');
+  await page.screenshot({ path: join(out, `designcanvas-pages-${scheme}.png`) });
+  await pages.getByRole('button', { name: 'Flows', exact: true }).click();
   await page.getByText('No frames on this page.').waitFor();
-  await page.getByRole('tab', { name: 'Screens', exact: true }).click();
+  await page.locator('.canvas-page-pick', { hasText: 'Flows' }).waitFor();
+  expect('the keyboard back on the picker', await picker.evaluate((one) => document.activeElement === one));
+  // A new page from the list's end, renamed in place, removed and put back.
+  await picker.click();
+  await pages.getByRole('button', { name: 'New page', exact: true }).click();
+  await page.locator('.canvas-page-pick', { hasText: 'Page 1' }).waitFor();
+  await until(async () => (await canvasPages()).join() === 'Screens,Flows,Page 1', 'the new page saved');
+  await picker.click();
+  await pages.getByRole('button', { name: 'Rename Page 1', exact: true }).click();
+  await pages.getByLabel("The page's name", { exact: true }).fill('Onboarding');
+  await page.keyboard.press('Enter');
+  await pages.getByRole('button', { name: 'Onboarding', exact: true }).waitFor();
+  await until(async () => (await canvasPages()).join() === 'Screens,Flows,Onboarding', 'the page renamed');
+  await pages.getByRole('button', { name: 'Rename Onboarding', exact: true }).click();
+  await pages.getByLabel("The page's name", { exact: true }).fill('Thrown away');
+  await page.keyboard.press('Escape');
+  await pages.getByRole('button', { name: 'Onboarding', exact: true }).waitFor();
+  expect('Escape to keep the name and the list', (await canvasPages()).join() === 'Screens,Flows,Onboarding');
+  await pages.getByRole('button', { name: 'Remove Onboarding', exact: true }).click();
+  await until(async () => (await canvasPages()).join() === 'Screens,Flows', 'the page removed');
+  await page.keyboard.press('Escape');
+  await page.locator('.toast', { hasText: 'Removed the page Onboarding' }).getByRole('button', { name: 'Undo', exact: true }).click();
+  await until(async () => (await canvasPages()).join() === 'Screens,Flows,Onboarding', 'the page put back');
+  // By the keys: the arrows go along the list, Enter chooses.
+  await picker.focus();
+  await page.keyboard.press('Enter');
+  await pages.waitFor();
+  expect('the keyboard on the page shown, Screens', (await page.evaluate(() => document.activeElement?.textContent)) === 'Screens');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await page.locator('.canvas-page-pick', { hasText: 'Flows' }).waitFor();
 
   // At a phone's width, nothing is over anything else or past the window.
   const phone = await signedIn({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await phone.getByRole('application', { name: 'Canvas' }).waitFor();
   await phone.locator('iframe.canvas-drawn').first().waitFor();
   for (const at of [0, 400]) {
-    await phone.locator('.design-page .view-body').evaluate((body, at) => body.scrollTo(0, at), at);
+    await phone.locator('.design-page .design-scroll').evaluate((body, at) => body.scrollTo(0, at), at);
     const wrong = await pageCrowded(phone, '.design-page');
     expect(`nothing crowded at 390 wide, scrolled ${at} (${wrong.join('; ')})`, wrong.length === 0);
   }
-  await phone.locator('.design-page .view-body').evaluate((body) => body.scrollTo(0, 0));
+  await phone.locator('.design-page .design-scroll').evaluate((body) => body.scrollTo(0, 0));
   await phone.screenshot({ path: join(out, `designcanvas-phone-${scheme}.png`) });
 
   expect(`no errors on the page (${problems.join('; ')})`, problems.length === 0);

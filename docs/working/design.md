@@ -174,29 +174,95 @@ there: the action `design.init` (`design::actions`), decided by the
 blueprint `std/design-library`. The agents' is `std/design` (*Agents*, below).
 
 The Design page (`ui/src/views/design.tsx`, a project's line `design` in
-the side panel where it has `design/tokens.json`; address `/<project>/design`):
+the side panel where it has `design/tokens.json`; address `/<project>/design`)
+has one bar across its top (`views/designbar.tsx`, card 811; Figma's top
+bar is the model): what the page is called at its left, the switch between
+**Canvas**, **Library** and **Site** in its middle (a row of tabs to the
+keys, `role=tablist`, the arrows moving along it and choosing; drawn as
+pills in one rounded holder, the chosen one filled grey), and the page's
+own buttons (its address, its pin, its menu) at its right. The switch is
+in the bar's middle while both its sides have the room; where one side
+needs more than its half it takes it and the switch gives way, so nothing
+is ever drawn over anything (`minmax(max-content, 1fr)`). The page is a
+CSS container: at its width (not the window's), under 1,100 pixels the
+canvas's tools used less go into the bar's "…", and under 600 the bar is
+three lines (what it is called and its buttons; the switch; the tools).
 
-- the Tokens panel (`views/designtokens.tsx`): each token under Colours,
-  Type, Spacing and radii, Shadows or Breakpoints, light and dark side by
-  side, each a field (and a picker for a colour), each drawn as what it is;
-- every component, drawn in every variant in light and in dark by
-  `variantsPage` in frames with `sandbox="allow-same-origin"` and no
-  scripts (the page measures them; nothing in them runs), with its props
-  and notes.
+**The Library** is the project's components and its tokens:
 
-A field changed is checked as it is typed and everything is drawn again at
-once; a sentence says what does not check, and the frames keep what last
-did. Save writes the file. Every page with the library open reads it again
-as it hears it changed (`project.file.changed`, the store's
-`fileVersions`), whoever changed it.
+- the components as a grid of small pictures (`views/designcomponentgrid.tsx`),
+  each a component drawn with its props' defaults in the client's look and
+  its name under it; one pressed opens it in place of the grid, with its
+  notes, its props and every variant drawn in light and in dark by
+  `variantsPage`, and a way back to them all. Every frame has
+  `sandbox="allow-same-origin"` and no scripts (the page measures them;
+  nothing in them runs).
+- the tokens (`views/designtokens.tsx`), **read first and changed on
+  demand**, as Figma's variables are: each group the file has at its top
+  (`color`, `space`, `font`, `type`, …, `groupsOf` in `designedits.ts`)
+  a section with a small heading (Colours, Spacing, Fonts, Type styles,
+  …), each token one line of its name within its group (`accent`; its
+  whole name in its tip and in what Copy reference copies), its value in
+  light and its value in dark, the modes headed once. A value is drawn as
+  what it is, not as a field: a swatch and its hex, a bar or a corner and
+  its length, a family in itself, a type style's sample in itself with its
+  few words (`typeSummary`: "Sans · 16 / 1.5 · Regular"), a shadow, a
+  curve; a reference is a chip naming the token it points at; dark is said
+  only where it differs from light (a faint dash otherwise). Sections are
+  chosen over Figma's list of collections at the left: they read as one
+  page at a desk's width and a phone's alike, with nothing hidden behind a
+  choice, and the Library has few enough groups for that.
+- A value pressed (each is a button: Tab reaches it, Enter opens it)
+  opens its editor over the page (`views/designtokenedit.tsx` in
+  `views/popover.tsx`): the value a token's, chosen by name, or one of
+  its own in the form its type takes (a colour by the browser's picker
+  beside its hex, its alpha kept; a length or a duration as a number and
+  its unit; a weight from its names; a family as names with commas; a
+  Bézier as four numbers); a type style or a shadow field by field, each
+  again a token or a value (an optional one may be None); in dark, Same
+  as light, which writes nothing for dark. Each change is drawn at once
+  everywhere and checked as the daemon checks it (`designtokens.ts`, and
+  `leaves` for what it would leave wrong in a component); what does not
+  check is said in its sentence in the editor and nothing is drawn with
+  it. **Enter** (or Save) writes the file, which the daemon checks again;
+  its refusal is said there too, and the editor stays. **Escape** (or
+  Cancel, or a press outside) puts back what is written.
+- A group ends in a quiet **+ Add**: a name in place (`new`, or within
+  the group the last token is in, `weight.new`), the token made as its
+  group's last one is to be changed. Each line's ⋯ offers **Rename** (in
+  place; every token that referred to it refers to it by its new name,
+  `renamed`), **Copy reference** and **Remove**. A rename or a removal a
+  component would be left wrong by is refused, its sentence by the name or
+  in a toast; a removal is put back by the toast's Undo (a token is part of
+  a file, not a thing the Trash keeps: the file's versions keep it too).
+  Every one of these is the whole file written, through the same checked
+  route.
+
+Every page with the library open reads it again as it hears it changed
+(`project.file.changed`, the store's `fileVersions`), whoever changed it.
+Nothing of the Library is in the accent: what is chosen is grey.
 
 ## The canvas
 
-The Design page has two parts as tabs, Canvas (first where the project has
-a canvas) and Library. The Canvas (`views/designcanvas.tsx`,
-`views/designlayers.tsx`, `canvasview.ts`, `canvascommands.ts`):
+The Canvas is shown first where the project has a canvas
+(`views/designcanvas.tsx`, `views/designlayers.tsx`, `canvasview.ts`,
+`canvascommands.ts`). It is the whole of the page under the bar, edge to
+edge, the layers at its left and the inspector at its right flush with its
+edges (card 811); at a phone's width the board, the layers and the
+inspector are one under another. Its tools are quiet drawings in the bar
+with no box, each saying its name and its keys when pointed at: at the
+left, add a frame (one menu: Phone, Tablet, Desktop, At every breakpoint,
+Page), Prototype, the minimap, and the theme drawn; at the right, Comment,
+Comments, Versions, the designer's pill and Ask designer (which, with
+nodes selected, asks whether for something new or a change to them), Play,
+and the zoom (− and +, the percentage a menu of Fit, Selection and 100%).
+What is chosen on the board is the editor's blue (`--pick`), a main
+component the component purple, and nothing is in the accent.
 
-- The pages are tabs; the board shows the page's frames, each its screen
+- The pages are chosen at the top of the layers (`views/designpages.tsx`):
+  a button saying the page shown, opening the list of them with New page
+  at its end, each renamed in place or removed (put back by the toast's
+  Undo; its screens are kept). The board shows the page's frames, each its screen
   drawn by `screenPage` in a frame of its own (`sandbox="allow-same-origin"`,
   no scripts, no pointer: the board takes every press), at its device's
   size, under a label of its title and size that stays one size whatever
@@ -271,10 +337,20 @@ What is selected on a frame and what is done to it (`views/designedit.tsx`,
   offers the tokens of its type (a `datalist` of `{path}`), and a value is
   checked by `styleWrong` before anything is written: refused, the field
   says the daemon's sentence. A colour of its own is let through with a
-  word that a token would keep it the same everywhere.
+  word that a token would keep it the same everywhere. Every field is one
+  height and one look, its label a plain word in a column of one width
+  (Width, Radius, Style and Colour under Border; Shadow and Opacity under
+  Effects; the CSS property's name only in `data-property`), its whole
+  name what is read out and what its Reset says (Border width, Text
+  colour, Fill); two side by side where Figma has them (Gap and Columns,
+  Padding and Margin, X and Y, Size and Weight, Width and Radius); a
+  colour's swatch inside its field; an opacity shown and typed as a
+  percentage and written as the number from 0 to 1 it is (card 811).
+  Design and Prototype are pills in a holder, as the page's switch is.
 - **Insert** puts a frame, a text, an image or any component of the
   library (as an instance) into what is selected where it holds others,
-  else after it.
+  else after it: a grid of small tiles, a mark and the name under it,
+  wrapping within the panel.
 - **Every edit is the screen's file changed** (`designedit.ts`: `withStyle`,
   `withProp`, `moved`, `inserted`, `removed`, each with its cases), checked
   as the daemon checks it (`checkedScreen`), drawn at once and saved at
@@ -621,7 +697,12 @@ card's buttons and `mw design accept|changes|reject` do:
 cases): the cards being made mark their frames (`.canvas-making`: who is
 making it and where it stands), and a request for new screens has a frame
 of its own after the last until it is answered; the latest cards are listed
-over the board's corner, a refusal in its sentence, each opening the card.
+in a pill in the canvas's bar beside Ask designer (`views/designasks.tsx`:
+"Designing… turn 2" with a spinner while one is made, "1 to review", "Not
+made"), which opens a small panel of them: each one's request whole, where
+it stands, a refusal it is being asked again over as a plain sentence (red
+only once it failed for good), and Open card. Nothing of it lies over the
+board or the inspector.
 A card of `designs` in the drawer (`DesignReview`, above its fields) draws
 each screen or component changed before and after by `screenPage`, the
 nodes changed outlined (`changedNodes`, `outlined`: a node new or saying
