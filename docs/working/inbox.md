@@ -544,7 +544,21 @@ member views. Channels themselves are in `docs/working/channels.md`.
   such document, what it says now (`there`) and its places
   (`kernel::merged::places`), and the page asks which each place says
   (`views/topicchoose.tsx`, Yours or Theirs), saving nothing till then, and
-  saves what was chosen from `there`. The editor writes back every block
+  saves what was chosen from `there`. What the same sitting saved itself
+  since its base is no change made elsewhere (card 847): the daemon keeps,
+  for the life of its rooms (`live::Rooms::own`), what each document reads
+  as after a sitting's save that was written as it was sent, and a later
+  save of that sitting finding it there writes what it sends as it is. A
+  page typed on while its save was on its way sends its next from what it
+  sent, so without this a library's document, which the daemon reads back
+  from its file in its own form, asked its one writer to choose between
+  what they typed and what they typed a moment before. A save put together
+  with a change made elsewhere is not taken so: the next is merged again,
+  and the change is kept. A library document's words keep the spaces of
+  their first and last lines (`pages::document::body_of`): a word and the
+  space after it, saved as they are typed, are read back as they were
+  saved. One save of a document is on its way at a time; `typedalone.mjs`
+  checks both with saves held both ways. The editor writes back every block
   nobody changed as the very text it was read from (`keptDoc` in
   `write/kept.ts`, `keepAs` once the room's steps come to what is kept),
   and a block written again marks a character only where it would read
