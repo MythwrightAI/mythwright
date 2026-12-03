@@ -189,6 +189,7 @@ pub const VIEWS: &[Row] = &[
         "its records by what comes first: what can be begun now, what waits only on those, and so on",
     ),
     ("*.kind.chart", "word", "its records drawn as bars, lines or points, as `chart` says"),
+    ("*.kind.graph", "word", "its records drawn as things, each linked to the records it names"),
     (
         "*.by",
         "string",

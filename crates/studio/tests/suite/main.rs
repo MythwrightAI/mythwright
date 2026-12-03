@@ -40,6 +40,7 @@ mod steered;
 mod stepped;
 mod stood;
 mod stores;
+mod synced;
 mod takes;
 mod trashed;
 mod whose;

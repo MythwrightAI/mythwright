@@ -146,5 +146,9 @@ blueprint of your own for what the list of changes cannot say
 (`[shape]`, which is handed what came as `data` and gives back `data`, or
 `none` with why nothing is to be written).
 
-A file you have already (a CSV or JSON export) is made a table once by
-smart connect: [connect.md](connect.md).
+A file you have already (a CSV or JSON export) is made a table by smart
+connect, once or kept in sync: read again by its key each time you press
+Sync now (`mw pipeline sync`), rows it has not got going to the Trash past
+a guard that asks first. [connect.md](connect.md) says how. A file that a
+script writes again and again is better said as events, a row each, where
+that can be done: a pipeline that hears them is filled as each comes.

@@ -13,6 +13,10 @@ pub const PROPOSED: &str = "project.connect.proposed";
 pub const DECIDED: &str = "project.connect.decided";
 /// A window of rows was laid down, in the write that laid it.
 pub const LOADED: &str = "project.connect.loaded";
+/// A window of a round's rows was added and changed, in the write that wrote them.
+pub const SYNCED: &str = "project.connect.synced";
+/// A window of a round's rows was taken away into the Trash, in the write that took them.
+pub const REMOVED: &str = "project.connect.removed";
 
 pub fn events() -> Vec<EventSpec> {
     let all = vec![
@@ -28,7 +32,8 @@ pub fn events() -> Vec<EventSpec> {
         .field("pipeline", String, "what the pipeline is to be called")
         .field("table", String, "the table it is to make")
         .field("by", String, "the agent that proposed it, by its name; empty where none did")
-        .field("floor", Bool, "whether it is the factory's own guess, no agent having proposed better"),
+        .field("floor", Bool, "whether it is the factory's own guess, no agent having proposed better")
+        .maybe("asks", String, "what waits: `contract` (a table's, or a round's next version, the file's shape having changed), `changes` (a round's, its pipeline approving every one) or `removals` (more of its rows than its guard lets go)"),
         EventSpec::new(
             DECIDED,
             "Whoever asked for a file to be connected approved its contract, as it was or as they changed it, or \
@@ -55,6 +60,34 @@ pub fn events() -> Vec<EventSpec> {
         .maybe("left", List, "what it left out, each `{ row, field, why }`, where the table is not kept private")
         .maybe("shown", List, "the first window's first rows as added, each `{ id, fields }`, where not private")
         .maybe("doing", String, "which of the things done under its step's name laid it"),
+        EventSpec::new(
+            SYNCED,
+            "A window of the rows a round of a file kept in sync adds and changes was written to its table, in the \
+             one write that says this (`sync.write`, `std/connect`): so a round stopped anywhere counts what it wrote.",
+        )
+        .field("project", String, "the project")
+        .field("instance", String, "the round")
+        .field("table", String, "the table")
+        .field("window", Int, "which window, from 1")
+        .field("added", Int, "how many rows it added")
+        .field("changed", Int, "how many rows it changed")
+        .field("refused", Int, "how many rows the table refused")
+        .field("overwritten", List, "the rows it changed that somebody wrote since the last round, by their ids")
+        .maybe("diff", Object, "the rows added with their fields, and changed with what each was and is now, where the table is not kept private")
+        .maybe("left", List, "the rows the table refused, each `{ row, field, why }`, where not private")
+        .maybe("doing", String, "which of the things done under its step's name wrote it"),
+        EventSpec::new(
+            REMOVED,
+            "A window of the rows a file kept in sync has not got was taken away from its table into the Trash, in \
+             the one write that says this (`sync.remove`, `std/connect`).",
+        )
+        .field("project", String, "the project")
+        .field("instance", String, "the round")
+        .field("table", String, "the table")
+        .field("window", Int, "which window, from 1")
+        .field("removed", Int, "how many rows it took away")
+        .field("rows", List, "each by its id, and its key where the table is not kept private")
+        .maybe("doing", String, "which of the things done under its step's name took them"),
     ];
     behaviour::events::heard(all, &[("project.connect", "records:read")])
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { diffOf, diffRound, fedBy, midnight, once, roundWords, saidBy, shown, stepsOf, syncs } from './fills.ts';
+import { diffOf, diffRound, fedBy, keptInSync, keyGuessed, midnight, once, roundWords, saidBy, shown, stepsOf, syncedWords, syncs } from './fills.ts';
 import type { Fill, Round } from './fills.ts';
 
 const round = (more: Partial<Round>): Round => ({ run: 'r', at: 0, status: 'ok', added: 0, changed: 0, removed: 0, refused: 0, ...more });
@@ -68,13 +68,40 @@ test('a step that failed today says so in a sentence, and a contract refused is 
 test('Sync now is offered only where the rows are pulled from somewhere, which an event never is, nor a file connected once', () => {
   assert.equal(syncs(builds()), false);
   assert.equal(syncs(builds({ contract: { ...builds().contract!, source: { kind: 'url' } } })), true);
-  assert.equal(syncs(builds({ contract: { ...builds().contract!, source: { kind: 'file', path: 'a.csv' } } })), false);
+  assert.equal(syncs(builds({ contract: { ...builds().contract!, source: { kind: 'file', path: 'a.csv' }, sync: { when: 'once' } } })), false);
+  assert.equal(syncs(builds({ contract: { ...builds().contract!, source: { kind: 'file', path: 'a.csv' }, sync: { when: 'asked', key: 'email' } } })), true);
+});
+
+test('a file kept in sync says its file and key, its rounds and what each wrote, and plainly what a change made in its table becomes', () => {
+  const file = builds({
+    origin: 'connect',
+    contract: { ...builds().contract!, source: { kind: 'file', path: 'data/c.csv' }, sync: { when: 'asked', key: 'email' } },
+    rounds: [round({ status: 'running' }), round({ added: 1, changed: 2, rows: 4, took: 31 })],
+    steps: { ...builds().steps, source: { last: 5, today: 2, from: null }, reads: { today: 2, refused: 1, none: 0 }, writes: { added: 1, changed: 2, removed: 1 } },
+  });
+  assert.equal(once(file), false);
+  assert.equal(keptInSync(file), true);
+  assert.deepEqual(
+    stepsOf(file, (at) => `at ${at}`).map((one) => [one.words, one.more]),
+    [
+      ['File data/c.csv, kept in sync by email', 'Synced at 5 · 2 today'],
+      ['4 rows', '1 value left out · took 31 ms'],
+      ['Contract v3 · 2 fields', ''],
+      ['+1 added  ~2 changed  −1 removed', '0 failed'],
+    ],
+  );
+  const said = syncedWords(file);
+  assert.ok(said.startsWith("Kept in sync with data/c.csv by email: its rows are the file's.") && said.includes('overwritten by the next sync'), said);
+  assert.equal(roundWords(round({ added: 1, overwritten: 2, kept: 3 })), '+1 added  ~0 changed  −0 removed · 2 rows written here overwritten · 3 rows kept, as asked');
+  assert.equal(roundWords(round({ came: 'declined' })), 'Declined: nothing written');
+  assert.equal(keyGuessed([{ to: 'name' }, { to: 'customer_id' }]), 'customer_id');
+  assert.equal(keyGuessed([{ to: 'name' }, { to: 'plan' }]), 'name');
 });
 
 test('a file connected once is drawn as where its table came from, its one round read once', () => {
   const file = builds({
     origin: 'connect',
-    contract: { ...builds().contract!, source: { kind: 'file', path: 'data/c.csv' } },
+    contract: { ...builds().contract!, source: { kind: 'file', path: 'data/c.csv' }, sync: { when: 'once' } },
     rounds: [round({ added: 3, rows: 4 })],
     steps: { ...builds().steps, source: { last: 5, today: 1, from: null }, reads: { today: 1, refused: 2, none: 0 }, writes: { added: 3, changed: 0, removed: 0 } },
   });

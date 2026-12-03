@@ -566,6 +566,70 @@ environment holds.
   simulation stopping the daemon at each place), studio suite
   `connects.rs` (`typed::guessed`), sources suite `read.rs`.
 
+### Smart connect: a file kept in sync (card 821)
+
+- **The contract**: a file's `[sync] when` is `once` or `asked` (read
+  again each time somebody asks: Sync now); `every`, `at` and `watch` are
+  refused as not yet (card 4 of the design). `asked` needs a `key`: a
+  contract with none only adds rows, and is read once (`contract::check`).
+  `approve` (`shape`, the default, or `every`) and `deletes` (`trash`, the
+  default, or `keep`) are read for a file kept in sync.
+- **Connecting kept in sync**: `std/connect` 2's `sync` (the door's
+  `sync`, `mw connect --sync`, the drawer's Keep in sync): the floor guesses
+  a key (`typed::reshaped::kept_in_sync`: a column every row says and none
+  shares, one named as a key is first), the agent is asked in
+  `connect/synced.md`'s words, its answer held to `when = "asked"`, and the
+  table is declared `by_hand: false`, described as kept in sync with the
+  file by its key (`sources::actions::declared`).
+- **A round** is an instance of `std/connect` 2 of its own, keyed
+  `sync-<row>-<n>`, its `pipeline` the row of `fills`, applied by the door
+  as whoever presses Sync now (`Connects::sync`, `POST
+  /api/fills/<project>/<name>/sync`, `mw pipeline sync`; a person, refused
+  where the pipeline is paused, connected once, or a round of it is under
+  way). Its steps (`sources::sync`): `sync.contract` (the contract in
+  force; from the rounds before, found by the file and the row: the
+  fingerprint of the last that left nothing undone, the columns as the
+  version in force was approved with them, when the last ended);
+  `source.read` with `empty` (a file of no rows read as none); the same
+  fingerprint ends `same`, writing nothing; `sync.shape`
+  (`typed::reshaped::reshaped` and `next`): a changed shape is proposed and
+  approved as a connect's contract is (`connect-next.md`, `connect.check`
+  with `was`, `reshaped::for_next`), then `sync.reshape` declares the
+  table again with the fields it adds (every field it has kept) and sets
+  the row's contract, its next version; `sync.plan` (adds, changes and
+  removes by the key, the rows written since the last round, the guard);
+  a `wait` (`allowed`) where the contract approves every round; `sync.write`
+  (changes, then adds, in windows each one `Records::lay` saying
+  `project.connect.synced`); a `wait` (`guarded`) where more than a fifth of
+  the table, or every row, would go; `sync.remove` (windows into the Trash,
+  `project.connect.removed`, each row's Trash entry found after); `sync.done`
+  (measures `pipeline.synced`, says `took`); the asker told. What is written
+  is worked out again from the file and the table each time a step is
+  done, so a round taken up after a stop writes only what is still to be
+  written; what it says is counted from the windows' events.
+- **Where a round waits** (`decided`, `allowed`, `guarded`), the door says it
+  waits from the step that said so (`shown`, `shown-changes`,
+  `shown-removals`) until the wait has ended: an answer given before the
+  wait begins, or while it is taken up after a stop, is heard, since a
+  wait hears what is said after where its question was. The Pipelines
+  page reads its connects again as one of those steps begins.
+- **What a hand edit becomes**: a row written since the last round that
+  the file says otherwise is made what the file says and named
+  (`overwritten`); a row the file has not got goes to the Trash with the
+  rest. The client writes no row of a table kept in sync.
+- **Keeping one connected once in sync**: `Connects::keep` (`POST
+  .../keep`, `mw pipeline keep`, the drawer's Keep in sync…): the key a
+  field of the contract, said by every row of the table once; the
+  contract's next version, the table declared again.
+- `Fills::set` takes a file's contract where a pipeline of its name came
+  from the same file and fills the same table (so `approve = "every"` is
+  set by Edit); a new one is still refused. `/api/fills` lists a file's
+  rounds (`settings::connected::rounds_of`), each with `came`, `written`,
+  `kept`, `took` and `overwritten`.
+- No table step. API suite `synced.rs` (with the simulation stopping the
+  daemon at each place of a round), studio suite `synced.rs`
+  (`typed::reshaped`).
+
 ### Triggers and environments
 
 - A row says the environment its runs are under (`environment`, passed

@@ -23,7 +23,7 @@ Ada again,ada@example.com,03/12/2026,free,37
 ";
 
 /// What the stand-in agent answers: a line of why, and the contract in a block marked `toml`.
-const PROPOSES: &[&str] = &[
+pub(crate) const PROPOSES: &[&str] = &[
     "swallow",
     "say",
     "The plan is one of a few, and a customer is known by their email.",
@@ -110,7 +110,7 @@ async fn shop(label: &str, agent: bool) -> Rig {
 }
 
 /// The connect `id` once it waits for a decision, as the door shows it.
-async fn waiting(rig: &Rig, id: &str) -> Value {
+pub(crate) async fn waiting(rig: &Rig, id: &str) -> Value {
     let own = id.to_string();
     rig.event("step.started", move |event: &Event| {
         event.source.instance.as_deref() == Some(own.as_str())
@@ -122,7 +122,7 @@ async fn waiting(rig: &Rig, id: &str) -> Value {
     shown
 }
 
-async fn ended(rig: &Rig, id: &str) -> Arc<Event> {
+pub(crate) async fn ended(rig: &Rig, id: &str) -> Arc<Event> {
     let own = id.to_string();
     rig.event("run.finished", move |event: &Event| event.source.instance.as_deref() == Some(own.as_str()))
         .await

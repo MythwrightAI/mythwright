@@ -278,6 +278,32 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
         1,
         "the same: that run, with its steps",
     ),
+    (
+        "crates/sources/src/sync.rs",
+        ") -> kernel::Result<Vec<(conductor::InstanceInfo, conductor::RunInfo)>> {",
+        1,
+        "the rounds of a file kept in sync, read by the round that begins (`sync.contract`, as whoever began \
+         it, who may read the file and the table) for the fingerprint, the columns and the time the last left: \
+         handed to nobody, and what a round says is handed as `/api/connect` hands any connect",
+    ),
+    (
+        "crates/sources/src/sync.rs",
+        "let Some(main) = engine.runs(&one.id, 5).await?.into_iter().find(|run| run.flow == \"main\") else {",
+        1,
+        "the same: each round's runs, read to find its own steps' run",
+    ),
+    (
+        "crates/sources/src/sync.rs",
+        "let run = engine.run(&main.id).await?;",
+        1,
+        "the same: that run, with its steps",
+    ),
+    (
+        "crates/sources/src/sync.rs",
+        "fn ended<'a>(run: &'a conductor::RunInfo, key: &str) -> Option<&'a Value> {",
+        1,
+        "the same: what a step of that run gave, read by the round",
+    ),
 ];
 
 /// The runner's own crates, which keep runs and run them: `conductor`,

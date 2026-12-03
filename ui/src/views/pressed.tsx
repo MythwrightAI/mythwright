@@ -76,8 +76,16 @@ function Pressed({ path }: { path: string }) {
   );
 }
 
+/**
+ * What a press of a button of a list the client draws itself (no table of the daemon's: the Pipelines page) does, by
+ * the list's name in its project: set by the page that draws it, while it does.
+ */
+export const listPressed = new Map<string, (field: Field, row: Row) => Promise<void>>();
+
 /** Does what a press of `field` for `row` does. */
 export async function pressed(field: Field, row: Row, at: Pressing): Promise<void> {
+  const listed = listPressed.get(`${at.project}/${at.name}`);
+  if (listed) return listed(field, row);
   const button = pressOf(field);
   const called = buttonCalled(field);
   if (button.do) {

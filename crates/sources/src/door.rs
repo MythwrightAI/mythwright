@@ -11,7 +11,7 @@ use studio::Studio;
 use typed::contract;
 use typed::guessed::Read;
 
-use crate::actions::{checked, reading, taken};
+use crate::actions::{Against, checked, reading, taken};
 use crate::events::DECIDED;
 
 /// The blueprint that connects a file.
@@ -24,13 +24,25 @@ const MOST_LISTED: usize = 200;
 /// What each step of `std/connect` is a part of, as a person is told it.
 fn stage_of(step: &str) -> &'static str {
     match step {
-        "read" | "floor" => "reading",
+        "read" | "floor" | "contract" | "shape" => "reading",
         "asks" | "turn" | "checked" | "asks-2" | "turn-2" | "checked-2" | "shown" | "waits" => "proposing",
-        "decided" => "waiting",
-        "approved" | "table" => "making",
+        "decided" | "allowed" | "guarded" => "waiting",
+        "approved" | "table" | "reshaped" => "making",
+        "plan" | "wrote" | "removed" | "done" | "shown-changes" | "waits-changes" | "shown-removals"
+        | "waits-removals" => "syncing",
         _ => "loading",
     }
 }
+
+/// The steps a run waits at for whoever asked, and what each asks of them:
+/// a contract (a table's, or a round's next version), a round's changes (its
+/// pipeline approving every one), or a round's removals (past its guard);
+/// each with the step that says it waits, after which an answer is heard.
+const WAITS: [(&str, &str, &str); 3] = [
+    ("decided", "shown", "contract"),
+    ("allowed", "shown-changes", "changes"),
+    ("guarded", "shown-removals", "removals"),
+];
 
 /// Whether `who` may read what connecting a file gave (a run of
 /// `std/connect`): what it read of the file, what an agent proposed, the
@@ -94,8 +106,8 @@ pub struct Decision {
 
 #[derive(Clone)]
 pub struct Connects {
-    studio: Studio,
-    engine: Engine,
+    pub(crate) studio: Studio,
+    pub(crate) engine: Engine,
 }
 
 impl Connects {
@@ -111,7 +123,7 @@ impl Connects {
         &self,
         project: &str,
         path: &str,
-        names_only: bool,
+        (names_only, sync): (bool, bool),
         agent: &str,
         by: &Principal,
     ) -> Result<Value> {
@@ -125,7 +137,7 @@ impl Connects {
         }
         self.studio.projects.get(project).await?;
         let path = path.trim().trim_start_matches("./").to_string();
-        let read = reading(&self.studio, project, &path, names_only, by).await?;
+        let read = reading(&self.studio, project, &path, (names_only, false), by).await?;
         if let Some(name) = self.came_from(project, &path, by).await? {
             return Err(Error::conflict(format!(
                 "`{path}` is where the pipeline {name} of `{project}` came from already: its table is there; take that \
@@ -146,15 +158,17 @@ impl Connects {
         asked.params.insert("path".into(), json!(path));
         asked.params.insert("names_only".into(), json!(names_only || read.private));
         asked.params.insert("agent".into(), json!(agent.trim()));
+        asked.params.insert("sync".into(), json!(sync));
         let applied = self.engine.apply(asked).await?;
         Ok(json!({ "instance": applied.instance, "run": applied.run, "path": path, "rows": read.read.rows }))
     }
 
-    /// [`Connects::ask`] of what a request says: `{ "project", "path", "names_only", "agent" }`.
+    /// [`Connects::ask`] of what a request says: `{ "project", "path", "names_only", "agent", "sync" }`.
     pub async fn asked(&self, body: &Value, by: &Principal) -> Result<Value> {
         let said = |key: &str| body.get(key).and_then(Value::as_str).unwrap_or_default().to_string();
-        let names_only = body.get("names_only").and_then(Value::as_bool).unwrap_or(false);
-        self.ask(&said("project"), &said("path"), names_only, &said("agent"), by).await
+        let flag = |key: &str| body.get(key).and_then(Value::as_bool).unwrap_or(false);
+        self.ask(&said("project"), &said("path"), (flag("names_only"), flag("sync")), &said("agent"), by)
+            .await
     }
 
     /// [`Connects::decide`] of what a request says: `{ "approve": true, "contract": "<TOML, as changed>" }`, or
@@ -185,7 +199,7 @@ impl Connects {
         Ok(None)
     }
 
-    async fn going(&self, project: &str) -> Result<Vec<conductor::InstanceInfo>> {
+    pub(crate) async fn going(&self, project: &str) -> Result<Vec<conductor::InstanceInfo>> {
         let filter = InstanceFilter {
             project: Some(project.to_string()),
             behaviour: Some(BLUEPRINT.into()),
@@ -244,13 +258,17 @@ impl Connects {
                 .map(|step| step.output.clone())
         };
         let last = run.as_ref().and_then(|run| run.steps.last());
-        let waits = run.as_ref().is_some_and(|run| {
-            run.status == RunStatus::Running
-                && run
-                    .steps
-                    .iter()
-                    .any(|step| step.step == "decided" && step.status == conductor::StepStatus::Running)
+        let asks = run.as_ref().filter(|run| run.status == RunStatus::Running).and_then(|run| {
+            // Said to wait, and not answered: from the place it said so, the wait hears an answer (what is said
+            // after it), so one given before the wait begins, or while it is taken up after a stop, is heard.
+            let ended = |key: &str| {
+                run.steps.iter().any(|step| step.step == key && step.status == conductor::StepStatus::Ok)
+            };
+            let begun = |key: &str| run.steps.iter().any(|step| step.step == key);
+            let waiting = |key: &str, said: &str| (begun(key) || ended(said)) && !ended(key);
+            WAITS.iter().find(|(key, said, _)| waiting(key, said)).map(|(_, _, asks)| *asks)
         });
+        let waits = asks.is_some();
         let stage = match run.as_ref().map(|run| run.status) {
             Some(RunStatus::Ok) => run
                 .as_ref()
@@ -264,14 +282,21 @@ impl Connects {
         let proposal = output("checked-2")
             .filter(|out| out["wrong"].as_array().is_some_and(Vec::is_empty))
             .or_else(|| output("checked").filter(|out| out["wrong"].as_array().is_some_and(Vec::is_empty)));
-        let floor = output("floor");
+        // A round's floor is the next version its file's shape changing came to.
+        let floor = output("floor").or_else(|| output("shape").filter(|shape| !shape["contract"].is_null()));
+        let round = param("pipeline").as_str().is_some_and(|pipeline| !pipeline.is_empty());
         let turn = output("turn-2").or_else(|| output("turn"));
         let agent = turn
             .as_ref()
             .filter(|turn| turn["available"] == json!(true))
             .and_then(|turn| turn["slot"].as_str().map(str::to_string));
-        let contract =
-            proposal.as_ref().or(floor.as_ref()).map(|one| one["contract"].clone()).unwrap_or(Value::Null);
+        // A round's pipeline and table are its contract in force's, until it proposes another version.
+        let contract = proposal
+            .as_ref()
+            .or(floor.as_ref())
+            .or(output("contract").as_ref())
+            .map(|one| one["contract"].clone())
+            .unwrap_or(Value::Null);
         let mut shown = json!({
             "instance": one.id,
             "project": project,
@@ -287,6 +312,10 @@ impl Connects {
             "agent": agent,
             "floor": proposal.is_none(),
             "came": run.as_ref().filter(|run| run.status == RunStatus::Ok).map(|run| run.outputs.clone()),
+            "asks": asks,
+            "round": round,
+            "pipeline_id": param("pipeline"),
+            "sync": param("sync").as_bool().unwrap_or(round),
         });
         if whole {
             let mut read = output("read").unwrap_or(Value::Null);
@@ -312,6 +341,18 @@ impl Connects {
                 json!(format!("the agent could not answer: {}", step.error.as_deref().unwrap_or("it failed")))
             }));
             shown["wrong"] = json!(wrong);
+            // A round: what changed of the file's shape, the version in force, and what it is to write.
+            if round {
+                shown["reshaped"] =
+                    output("shape").map(|shape| shape["changed"].clone()).unwrap_or(json!([]));
+                let was = output("contract").map(|got| got["contract"].clone()).unwrap_or(Value::Null);
+                shown["was_text"] = output("contract").map(|got| got["text"].clone()).unwrap_or(Value::Null);
+                if let (Some(proposal), Ok(was)) = (proposal.as_ref(), serde_json::from_value(was)) {
+                    let now = serde_json::from_value(proposal["contract"].clone()).unwrap_or_default();
+                    shown["changed"] = json!(typed::guessed::changed(&was, &now));
+                }
+                shown["plan"] = output("plan").unwrap_or(Value::Null);
+            }
         }
         Ok(shown)
     }
@@ -352,7 +393,8 @@ impl Connects {
             )));
         }
         let mut contract = String::new();
-        if approve {
+        // A round's changes and removals are approved or declined as they are: there is no contract to them.
+        if approve && shown["asks"] == json!("contract") {
             contract = match text.trim() {
                 "" => shown["text"].as_str().unwrap_or_default().to_string(),
                 said => said.to_string(),
@@ -361,9 +403,22 @@ impl Connects {
                 .map_err(|error| Error::internal(error.to_string()))?;
             let floor = serde_json::from_value(self.floor_of(&one.id).await?)
                 .map_err(|error| Error::internal(error.to_string()))?;
-            let (tables, pipelines) = taken(&self.studio, &project, Some(&one.id), by).await?;
             let args = kernel::Fields::from_iter([("text".to_string(), json!(contract))]);
-            let came = checked(&args, &read, &floor, &tables, &pipelines);
+            let was: Option<contract::Contract> = self
+                .step_of(&one.id, "contract")
+                .await?
+                .and_then(|got| serde_json::from_value(got["contract"].clone()).ok());
+            let came = match &was {
+                Some(was) => {
+                    let table =
+                        self.studio.collections.get(&project, &kernel::text::slug(&was.fills)).await?;
+                    checked(&args, &read, &floor, Against::Next(was, &table.fields))
+                }
+                None => {
+                    let (tables, pipelines) = taken(&self.studio, &project, Some(&one.id), by).await?;
+                    checked(&args, &read, &floor, Against::New(&tables, &pipelines))
+                }
+            };
             if let Some(wrong) = came["wrong"].as_array().filter(|wrong| !wrong.is_empty()) {
                 let said: Vec<String> = wrong.iter().filter_map(Value::as_str).map(str::to_string).collect();
                 return Err(Error::invalid(format!("it is not approved: {}", said.join("; "))));
@@ -392,12 +447,26 @@ impl Connects {
         )
     }
 
-    async fn floor_of(&self, instance: &str) -> Result<Value> {
+    /// What the step `key` of the main run of `instance` gave, where it ended.
+    async fn step_of(&self, instance: &str, key: &str) -> Result<Option<Value>> {
         let run = self.main_run(instance).await?;
-        let floor = run
-            .and_then(|run| run.steps.into_iter().find(|step| step.step == "floor").map(|step| step.output));
+        Ok(run.and_then(|run| {
+            run.steps
+                .into_iter()
+                .find(|step| step.step == key && step.status == conductor::StepStatus::Ok)
+                .map(|step| step.output)
+        }))
+    }
+
+    /// The floor a proposal was made beside: a table's, or a round's next version.
+    async fn floor_of(&self, instance: &str) -> Result<Value> {
+        let floor = match self.step_of(instance, "floor").await? {
+            Some(floor) => Some(floor),
+            None => self.step_of(instance, "shape").await?,
+        };
         floor
             .map(|floor| floor["contract"].clone())
+            .filter(|floor| !floor.is_null())
             .ok_or_else(|| Error::internal("it has no floor contract yet"))
     }
 }

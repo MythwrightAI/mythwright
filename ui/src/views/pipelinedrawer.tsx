@@ -31,12 +31,12 @@ import type { Fields } from '../api.ts';
 import { paramsOf } from '../behaving.ts';
 import { metaOf } from '../blueprintread.ts';
 import { namesOf } from '../envsheld.ts';
-import { diffRound, stepsOf, syncs } from '../fills.ts';
+import { diffRound, keepInSync, keptInSync, keyGuessed, stepsOf, switchFill, syncedWords, syncNow, syncs } from '../fills.ts';
 import type { Fill } from '../fills.ts';
 import { askedOf, asksFirst, asksTriggers, refusedOf, shortName } from '../pipelines.ts';
 import type { Mark } from '../pipelines.ts';
 import { connectedOnce, rowIdOf } from '../pipelinerows.ts';
-import type { Running, Tally } from '../pipelinerows.ts';
+import type { Connecting, Running, Tally } from '../pipelinerows.ts';
 import { asked as environmentsAsked } from '../projectenvs.ts';
 import { attempt, drawer, learnUsed, openTab, toast, used } from '../store.ts';
 import type { Drawer } from '../store.ts';
@@ -44,12 +44,13 @@ import { Badge, useEvents } from '../ui.tsx';
 import { ago, classes } from '../util.ts';
 import { Applying } from './applying.tsx';
 import { pressedIn } from './backline.tsx';
+import { showConnect } from './connect.tsx';
 import { editContract, Rounds, showDiff } from './fills.tsx';
 import { tableTab } from './relation.tsx';
 import { signs } from './signs.tsx';
 
 /** What the Pipelines page last read of a project's pipelines: what the drawer draws one of. */
-export const pipelinesNow = signal<{ project: string; fills: Fill[]; running: Running[]; tallies: Record<string, Tally>; called: (table: string) => string; applies: boolean } | null>(null);
+export const pipelinesNow = signal<{ project: string; fills: Fill[]; running: Running[]; tallies: Record<string, Tally>; called: (table: string) => string; applies: boolean; connects?: Connecting[] } | null>(null);
 
 /** The drawers this opened: put away by it, and nobody else's. */
 const ours = new WeakSet<Drawer>();
@@ -70,20 +71,27 @@ function PipelineAbout({ project, id, within }: { project: string; id: string; w
   const now = pipelinesNow.value;
   if (!now || now.project !== project) return <p class="faint">Reading the pipeline</p>;
   const fill = now.fills.find((one) => rowIdOf('fill', one.name) === id);
-  if (fill) return <FillAbout project={project} fill={fill} called={now.called} within={within} />;
+  if (fill) return <FillAbout project={project} fill={fill} called={now.called} within={within} waiting={(now.connects ?? []).find((one) => one.round && one.pipeline === fill.name && (one.waits || one.stage === 'waiting')) ?? null} />;
   const running = now.running.find((one) => rowIdOf('runs', one.name) === id);
   if (running) return <RunsAbout project={project} one={running} tally={now.tallies[running.name]} applies={now.applies} />;
   return <p class="faint">This pipeline is no longer here.</p>;
 }
 
 /** One that fills a table: what it fills, whether it is on, what can be done with it, and its four steps. */
-function FillAbout({ project, fill, called, within }: { project: string; fill: Fill; called: (table: string) => string; within: string | null | undefined }) {
+function FillAbout({ project, fill, called, within, waiting }: { project: string; fill: Fill; called: (table: string) => string; within: string | null | undefined; waiting: Connecting | null }) {
   const [busy, setBusy] = useState(false);
   const steps = stepsOf(fill, (at) => ago(at));
   const switched = async () => {
     setBusy(true);
-    await attempt(() => call('PUT', `/fills/${encodeURIComponent(project)}/${encodeURIComponent(fill.name)}/on`, { on: !fill.on }));
+    await attempt(() => switchFill(project, fill.name, !fill.on));
     setBusy(false);
+  };
+  const synced = keptInSync(fill);
+  const sync = async () => {
+    setBusy(true);
+    const begun = await attempt(() => syncNow(project, fill.name));
+    setBusy(false);
+    if (begun) toast(`A round of ${fill.name} began: what it wrote is under Runs once it ends.`);
   };
   const round = diffRound(fill);
   const table = fill.contract?.fills ?? null;
@@ -123,8 +131,14 @@ function FillAbout({ project, fill, called, within }: { project: string; fill: F
           </button>
         )}
         {!once && syncs(fill) && (
-          <button type="button" class="ghost" disabled title="Its source is pulled from as its contract says, not by hand yet">
+          <button type="button" class="ghost pipeline-sync" disabled={busy || !synced || !fill.on || waiting !== null} title={!fill.on ? 'Resume it to sync it' : `Read ${fill.contract?.source.path ?? 'its file'} again now`} onClick={() => void sync()}>
+            {signs.play()}
             Sync now
+          </button>
+        )}
+        {once && fill.contract?.source.kind === 'file' && (
+          <button type="button" class="ghost pipeline-keep" onClick={() => keepForm(project, fill)}>
+            Keep in sync…
           </button>
         )}
         {!once && (
@@ -137,6 +151,12 @@ function FillAbout({ project, fill, called, within }: { project: string; fill: F
           Runs
         </button>
       </div>
+      {waiting && (
+        <button type="button" class="link pipeline-waits" onClick={() => showConnect(waiting.instance)}>
+          A round waits for you ›
+        </button>
+      )}
+      {synced && <p class="faint pipeline-synced">{syncedWords(fill)}</p>}
       <ol class="pipeline-steps">
         {steps.map((step) => (
           <li key={step.n} class={classes('pipeline-step', step.failed && 'failed')} data-step={step.name}>
@@ -154,6 +174,61 @@ function FillAbout({ project, fill, called, within }: { project: string; fill: F
           </li>
         ))}
       </ol>
+    </div>
+  );
+}
+
+/** Asks which field a table connected once is to be known by, and keeps it in sync from then on. */
+function keepForm(project: string, fill: Fill): void {
+  const mine: Drawer = { title: `Keep ${fill.name} in sync`, body: () => <KeepForm project={project} fill={fill} onDone={() => drawer.value === mine && (drawer.value = null)} /> };
+  drawer.value = mine;
+}
+
+function KeepForm({ project, fill, onDone }: { project: string; fill: Fill; onDone: () => void }) {
+  const fields = fill.contract?.fields ?? [];
+  const [key, setKey] = useState(keyGuessed(fields));
+  const [wrong, setWrong] = useState('');
+  const [busy, setBusy] = useState(false);
+  const keep = async () => {
+    setBusy(true);
+    setWrong('');
+    try {
+      await keepInSync(project, fill.name, key);
+      toast(`${fill.name} is kept in sync: Sync now reads ${fill.contract?.source.path ?? 'its file'} again.`);
+      onDone();
+    } catch (err) {
+      setWrong((err instanceof Error ? err.message : String(err)).replaceAll('`', ''));
+    }
+    setBusy(false);
+  };
+  return (
+    <div class="keep-form stack">
+      <p class="faint">
+        From now on Sync now reads {fill.contract?.source.path ?? 'its file'} again and makes the table's rows what it says, each row found by the field chosen here, which no two rows may share. The table is then the file's: a change made to a row here is overwritten by the next sync, and a row the file has not got goes to the Trash.
+      </p>
+      <label>
+        Each row is known by
+        <select value={key} aria-label="Each row is known by" onChange={(event) => setKey(event.currentTarget.value)}>
+          {fields.map((one) => (
+            <option key={one.to} value={one.to}>
+              {one.to}
+            </option>
+          ))}
+        </select>
+      </label>
+      {wrong && (
+        <p class="pipeline-step-why" role="alert">
+          {wrong}
+        </p>
+      )}
+      <div class="row">
+        <button type="button" class="primary" disabled={busy || key === ''} onClick={() => void keep()}>
+          {busy ? 'Keeping it' : 'Keep in sync'}
+        </button>
+        <button type="button" class="ghost" onClick={onDone}>
+          Cancel
+        </button>
+      </div>
     </div>
   );
 }

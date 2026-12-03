@@ -326,7 +326,8 @@ ceilings, one test binary per crate) are at the end.
   of CSV written here, not brought in), and smart connect's actions
   (`source.read`, `connect.floor`, `connect.check`, `connect.shown`,
   `connect.make`, `source.load`) and door (`Connects`), which `std/connect`
-  decides with (card 808). What a column's kind is guessed to be, and what
+  decides with (card 808); a round of a file kept in sync (`sync.*`,
+  `sync.rs`) and its door (Sync now, keep in sync: `synced.rs`, card 821). What a column's kind is guessed to be, and what
   a contract for a file must be, are pure functions of `typed::guessed`.
   Something new that brings rows from elsewhere (SQLite, an address, a
   package's database) goes here.

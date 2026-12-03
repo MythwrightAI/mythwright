@@ -128,6 +128,10 @@ fn what_cannot_be_read_is_refused_in_a_sentence() {
         let refused = read::read(path, bytes).unwrap_err();
         assert!(refused.starts_with(begins), "{path}: {refused}");
     }
+    // A round of a file kept in sync reads one of no rows, or of nothing, as none: its guard asks of it.
+    for bytes in [&b""[..], b"name,age\n", b"[]"] {
+        assert_eq!(read::read_any("p.csv", bytes).map(|rows| rows.rows.len()), Ok(0));
+    }
 }
 
 #[test]
@@ -144,7 +148,7 @@ fn a_file_of_more_rows_than_a_connect_takes_is_refused() {
 fn reading_says_each_columns_kind_and_a_sample_cut_short_and_no_sample_where_only_names_go() {
     let long = "x".repeat(250);
     let text = format!("name,joined,score,notes\nAda,30/11/2026,3.5,{long}\nGrace,01/12/2026,4,short\n");
-    let read = said("people.csv", text.as_bytes(), false, false).unwrap();
+    let read = said("people.csv", text.as_bytes(), (false, false), false).unwrap();
     let kinds: Vec<(&str, &str, &str)> = read
         .read
         .columns
@@ -167,9 +171,9 @@ fn reading_says_each_columns_kind_and_a_sample_cut_short_and_no_sample_where_onl
     let cut = read.sample[0]["notes"].as_str().unwrap();
     assert_eq!(cut.chars().count(), 201, "200 letters and a mark that says it was cut");
     assert_eq!(read.fingerprint.len(), 64);
-    let names = said("people.csv", text.as_bytes(), true, false).unwrap();
+    let names = said("people.csv", text.as_bytes(), (true, false), false).unwrap();
     assert!(names.sample.is_empty() && names.names_only);
-    let private = said("people.csv", text.as_bytes(), false, true).unwrap();
+    let private = said("people.csv", text.as_bytes(), (false, false), true).unwrap();
     assert!(
         private.sample.is_empty() && private.names_only,
         "a file a table keeps private sends its names alone"

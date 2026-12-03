@@ -1,5 +1,5 @@
 // A project's pipelines that fill a table (`fills.ts`), read once and
-// again as a round of one ends or a row of the project's `fills` changes,
+// again as a round of one begins or ends (a file's Sync now among them) or a row of the project's `fills` changes,
 // never on a timer (`useFills`); and what their drawer opens
 // (`pipelinedrawer.tsx`): Edit (its contract, as TOML, checked as it is
 // saved), Runs (its rounds) and Diff › (what a round wrote: rows added,
@@ -17,6 +17,7 @@ import { attempt, drawer, toast } from '../store.ts';
 import type { Drawer } from '../store.ts';
 import { useEvents } from '../ui.tsx';
 import { ago, classes } from '../util.ts';
+import { whatIs } from './running.tsx';
 import { placeFrom, placing } from './sametab.tsx';
 
 /** A project's pipelines that fill, read as the page is drawn and again as one of their rounds ends or their rows change. */
@@ -24,8 +25,14 @@ export function useFills(project: string): Fill[] | null {
   const [fills, setFills] = useState<Fill[] | null>(null);
   const read = useMemo(() => coalesce(() => void readFills(project).then(setFills, () => setFills([])), 120), [project]);
   useEffect(read, [read]);
-  const ours = (instance: string | null | undefined) => !!instance && (fills ?? []).some((one) => one.instance === instance);
-  useEvents('run.finished', (event) => ours(event.source?.instance) && read(), [read, fills], read);
+  // A round of one ends, or begins: where it is a file's round (Sync now), as another instance than any read yet.
+  const ours = (instance: string | null | undefined) => {
+    if (!instance) return false;
+    if ((fills ?? []).some((one) => one.instance === instance)) return true;
+    const what = whatIs(instance);
+    return what === undefined || (what !== 'gone' && what.project === project);
+  };
+  useEvents(['run.started', 'run.finished'], (event) => ours(event.source?.instance) && read(), [read, fills, project], read);
   useEvents(['record.created', 'record.updated', 'record.removed'], (event) => event.data?.project === project && event.data?.collection === FILLS_TABLE && read(), [read, project]);
   return fills;
 }

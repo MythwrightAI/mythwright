@@ -64,12 +64,26 @@ impl Laid {
     }
 }
 
-/// The windows this doing of the step laid before a stop: found among
-/// what was said since its try began, by its run, its step and its doing.
+/// The windows this doing of the step laid before a stop.
 async fn laid_before(cx: &ActionCx, project: &str) -> Result<Laid, ActionError> {
     let mut laid = Laid::default();
+    for data in said_before(cx, project, LOADED).await? {
+        laid.take(&data);
+    }
+    Ok(laid)
+}
+
+/// What this doing of the step said of `topic` before a stop, in order:
+/// found among what was said since its try began, by its run, its step
+/// and its doing; nothing where it is not done again.
+pub(crate) async fn said_before(
+    cx: &ActionCx,
+    project: &str,
+    topic: &str,
+) -> Result<Vec<Value>, ActionError> {
+    let mut found = Vec::new();
     if !cx.again() {
-        return Ok(laid);
+        return Ok(found);
     }
     let journal = cx.engine().journal().said_of(Some(project));
     let mut after = match cx.began_at().await {
@@ -79,7 +93,7 @@ async fn laid_before(cx: &ActionCx, project: &str) -> Result<Laid, ActionError> 
     loop {
         let page = EventQuery {
             after,
-            topics: LOADED.into(),
+            topics: topic.into(),
             run: Some(cx.run().to_string()),
             limit: 500,
             ..Default::default()
@@ -90,12 +104,12 @@ async fn laid_before(cx: &ActionCx, project: &str) -> Result<Laid, ActionError> 
                 && event.data["doing"].as_str() == Some(cx.doing())
                 && event.data["instance"].as_str() == Some(cx.instance());
             if ours {
-                laid.take(&event.data);
+                found.push(event.data.clone());
             }
         }
         match said.last() {
             Some(last) if said.len() == 500 => after = last.seq,
-            _ => return Ok(laid),
+            _ => return Ok(found),
         }
     }
 }

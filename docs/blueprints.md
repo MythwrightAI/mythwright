@@ -664,6 +664,7 @@ How to read the table:
 | `collection.ensure` | `views.*.kind.calendar` | word | each record on its day: the date field `by` names, or `created` or `updated`, and when it was made where none is said |
 | `collection.ensure` | `views.*.kind.order` | word | its records by what comes first: what can be begun now, what waits only on those, and so on |
 | `collection.ensure` | `views.*.kind.chart` | word | its records drawn as bars, lines or points, as `chart` says |
+| `collection.ensure` | `views.*.kind.graph` | word | its records drawn as things, each linked to the records it names |
 | `collection.ensure` | `views.*.by` | string | what it goes by: for a board the choice field its columns come from, for a calendar the date its records are put on the days of, for an order the field in which a record says which others come before it, for a study the text that answers |
 | `collection.ensure` | `views.*.hides` | list | the fields it leaves out |
 | `collection.ensure` | `views.*.done` | string | for an order, the choice whose last value says a record is done: the collection's first choice where none is said |

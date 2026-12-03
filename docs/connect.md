@@ -1,11 +1,17 @@
 # Connecting a file: a CSV or JSON file made a table
 
-Smart connect makes a file of a project a table, once. An agent of the
-project proposes how (what the table and its fields are called, what kind
-each column is, how a date is written), you look at what it proposes and
-approve it, change it or decline it, and the factory makes the table and
-loads the rows. Afterwards the table is yours: you change its rows by hand
-like any other.
+Smart connect makes a file of a project a table, once or kept in sync. An
+agent of the project proposes how (what the table and its fields are
+called, what kind each column is, how a date is written, which field a row
+is known by), you look at what it proposes and approve it, change it or
+decline it, and the factory makes the table and loads the rows.
+
+- **Once**: afterwards the table is yours, and you change its rows by hand
+  like any other.
+- **Keep in sync**: the table is the file's. Each time somebody presses
+  **Sync now** (or `mw pipeline sync`) the file is read again and the
+  table's rows are made what it says, each row found by its key (a field no
+  two rows share, an id or an email). See *Kept in sync* below.
 
 ## What can be connected
 
@@ -24,7 +30,8 @@ like any other.
 1. **Smart connect…** in a project's Pipelines page, or in a table's
    Automations, under *How its rows get here*.
 2. Choose the file: one of the project's, or one from your computer.
-   Choose what the agent is sent: the column names and the first 20 rows
+   Choose how the table is kept: **Once**, or **Keep in sync**. Choose
+   what the agent is sent: the column names and the first 20 rows
    (each value cut to 200 letters), or the names alone. A file a private
    table keeps is sent as its names alone, whatever you choose.
 3. The factory reads the file and asks one of the project's agents (the
@@ -46,18 +53,87 @@ like any other.
    whose key a row before it said is left out whole. A line in your inbox
    says what came of it.
 6. The table's Automations say **Came from: customers.csv**, connected once:
-   it does not sync. The contract stays as the pipeline the table came from,
-   listed with the project's pipelines.
+   it does not sync (or, kept in sync, **Fed by** its pipeline, and what a
+   change made there becomes). The contract stays as the pipeline the table
+   came from, listed with the project's pipelines.
+
+## Kept in sync
+
+A table kept in sync is filled by its pipeline: its contract says
+`[sync] when = "asked"` and the `key` a row is known by. A contract with no
+key only ever adds rows, so it is read once (`when = "once"`); one kept in
+sync without a key is refused, in a sentence.
+
+**Sync now** (on the pipeline's row of the Pipelines page, in its drawer,
+or `mw pipeline sync shop Customers`) begins a *round*, as you:
+
+1. The file is read again. Where it is the file the last round read (its
+   fingerprint the same), nothing is written, and the round says so.
+2. Where its shape changed (a column new, gone, or holding another kind of
+   thing), nothing is written: the agent is asked for the contract's next
+   version (the factory's own guess where none answers), and a line in your
+   inbox says it waits for you, as a new connect's proposal does, with
+   what changed of the file and what the version changes of the one in
+   force. A column gone keeps its field in the table, with what its rows
+   say; a column of another kind is written to a new field. Approved, the
+   table is given the fields it adds and the round goes on with it;
+   declined, nothing is written. A new table or a new field is never made
+   without your approval.
+3. The file's rows are found among the table's by the key: a row the
+   table has not got is added, one that says something else is changed.
+   A row somebody changed in the table since the last round is made what
+   the file says, and named in what the round wrote.
+4. Rows the file has not got go to the Trash. Where that is more than a
+   fifth of the table, or the file has no rows at all, the round waits for
+   you first: **Take them away**, or **Keep them** (they stay, and the next
+   Sync now asks again). `deletes = "keep"` keeps them always.
+5. A line in your inbox says what it came to: rows added, changed and
+   removed, values left out, rows overwritten.
+
+Each round keeps what it did (`history = true`, the default): its run says
+the rows it added with their fields, each changed with what each field was
+and is now, and each removed, with where it is in the Trash. In the
+pipeline's drawer, **Runs** lists the rounds and **Diff ›** shows one;
+**Restore** puts a removed row back. A round says how many rows it read,
+how many it wrote and how long it took.
+
+`approve = "every"` in the contract (Edit, in the drawer) asks you before
+every round that would write anything, removals and all; `"shape"`, the
+default, asks only when the file's shape changes, and past the guard.
+
+**Pause** stops Sync now until **Resume**; a round already going on goes on.
+
+A table connected once is kept in sync from then on with **Keep in sync…**
+in its pipeline's drawer (or `mw pipeline keep shop Customers email`),
+choosing the field a row is known by, which no two of its rows may share.
+Its next Sync now reads the file as it is then.
+
+### What a hand edit becomes
+
+A table kept in sync is the file's: the client writes none of its rows by
+hand, and says so in the table's Automations. A row changed some other way
+(through the API, by a script or an agent) is made what the file says by
+the next round that writes, and named in that round's report; a row added
+that the file has not got goes to the Trash with the rest. To change what
+the table says, change the file and press Sync now. A round of a file
+that has not changed writes nothing, so a change made in the table stays
+until the file changes.
 
 ## From a terminal
 
 ```sh
-mw connect shop data/customers.csv              # or --names-only, --agent scout
+mw connect shop data/customers.csv              # or --sync, --names-only, --agent scout
 mw connect list shop
 mw connect show in_…                             # the proposal and what changed
 mw connect accept in_…                           # or: accept in_… my-contract.toml
 mw connect refuse in_… "the wrong export"
+mw pipeline sync shop Customers                  # Sync now: a round, as you
+mw pipeline keep shop Customers email            # one connected once, kept in sync by email
+mw pipeline pause shop Customers                 # and: mw pipeline on shop Customers
 ```
+
+A round that waits for you is shown and decided as a proposal is (`mw
+connect show`, `accept`, `refuse`), by the id its inbox line names.
 
 `mw help connect` says every part, and `mw help pipeline` what a contract
 says.
@@ -65,12 +141,15 @@ says.
 ## Who may
 
 Asking takes running blueprints and writing the project's records and
-files, and reading the file. Only whoever asked decides (or an owner), and
-never an agent. Where a private table keeps the file, the table made of it
+files, and reading the file; so does Sync now, which only a person
+presses. Only whoever asked decides (or an owner), and never an agent. A
+round, like the connect, is read whole only by whoever may read the file
+and the table. Where a private table keeps the file, the table made of it
 is kept as private.
 
 ## What comes later
 
-Syncing again as the file changes, on a timer or by Sync now; deletions to
-the Trash; a SQLite file with several tables; a web address. Each is a
-later card of the pipelines' design.
+Syncing on a timer, at a time of day, or as the file changes on disk; a
+SQLite file with several tables; a web address. Each is a later card of
+the pipelines' design (a `when` of `every`, `at` or `watch` is refused as
+not yet).

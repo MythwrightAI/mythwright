@@ -789,7 +789,7 @@ impl Collections {
     }
 
     /// The highest number a record of the collection has; 0 for none.
-    pub(crate) async fn last_number_of(&self, collection: &Collection) -> Result<i64> {
+    pub async fn last_number_of(&self, collection: &Collection) -> Result<i64> {
         if collection.store != Store::Local {
             return Ok(self
                 .kept(collection, i64::MIN)

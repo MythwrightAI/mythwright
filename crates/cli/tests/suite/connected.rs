@@ -43,3 +43,52 @@ async fn a_file_is_connected_from_the_terminal_shown_while_it_waits_and_accepted
     }
     assert!(rig.run(&["connect", "list", "shop"]).await.ok().contains("made people: 2 rows"));
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_file_connected_once_is_kept_in_sync_from_the_terminal_synced_and_paused() {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
+    let dir = rig.node.as_ref().unwrap().app.studio.projects.dir_of("shop").unwrap();
+    std::fs::write(dir.join("people.csv"), "name,joined\nAda,30/11/2026\nGrace,01/12/2026\n").unwrap();
+    let journal = &rig.node.as_ref().unwrap().app.journal;
+    let (mut waits, mut ended) = (
+        journal.follow_every(Default::default(), "step.started"),
+        journal.follow_every(Default::default(), "run.finished"),
+    );
+    let asked = rig.run(&["connect", "shop", "people.csv"]).await.ok();
+    let id = asked.split(" as ").nth(1).unwrap().split('.').next().unwrap().to_string();
+    crate::soon("the proposal to wait", async {
+        while waits.next().await.unwrap().source.step.as_deref() != Some("decided") {}
+    })
+    .await;
+    rig.run(&["connect", "accept", &id]).await.ok();
+    crate::soon("it to be made", async {
+        while ended.next().await.unwrap().source.instance.as_deref() != Some(id.as_str()) {}
+    })
+    .await;
+
+    let refused = rig.run(&["pipeline", "sync", "shop", "People"]).await;
+    assert!(refused.code != 0 && refused.err.contains("was connected once"), "{}", refused.err);
+    let kept = rig.run(&["pipeline", "keep", "shop", "People", "name"]).await.ok();
+    assert!(kept.starts_with("People is kept in sync from now on"), "{kept}");
+    let listed = rig.run(&["pipeline", "list", "shop"]).await.ok();
+    assert!(listed.contains("1 Source  file people.csv, kept in sync by `name`"), "{listed}");
+
+    std::fs::write(dir.join("people.csv"), "name,joined\nAda,30/11/2026\nGrace,02/12/2026\n").unwrap();
+    let begun = rig.run(&["pipeline", "sync", "shop", "People"]).await.ok();
+    assert!(begun.starts_with("A round of People began"), "{begun}");
+    crate::soon("the round to end", async {
+        loop {
+            let event = ended.next().await.unwrap();
+            if event.data["ended"] == "synced" {
+                break;
+            }
+        }
+    })
+    .await;
+    let shown = rig.run(&["pipeline", "show", "shop", "People"]).await.ok();
+    assert!(shown.contains("+0 ~1 -0"), "{shown}");
+    rig.run(&["pipeline", "pause", "shop", "People"]).await.ok();
+    let paused = rig.run(&["pipeline", "sync", "shop", "People"]).await;
+    assert!(paused.code != 0 && paused.err.contains("is paused"), "{}", paused.err);
+}

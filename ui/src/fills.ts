@@ -28,13 +28,19 @@ export interface Round {
   none?: string;
   /** A file's round: how many rows the file had. */
   rows?: number | null;
+  /** A file's round: what it came to (`loaded`, `synced`, `same`, `declined`, `expired`), rows written and kept, how long it took, rows written here it overwrote. */
+  came?: string | null;
+  written?: number | null;
+  kept?: number | null;
+  took?: number | null;
+  overwritten?: number;
 }
 
 export interface Contract {
   name: string;
   fills: string;
   source: { kind: string; topic?: string; path?: string; format?: string };
-  sync: { when: string; key?: string; history?: boolean };
+  sync: { when: string; key?: string; history?: boolean; approve?: string; deletes?: string };
   fields: { from: string; to: string; kind: string; change?: string }[];
   shape?: { blueprint: string };
 }
@@ -106,6 +112,15 @@ export function stepsOf(fill: Fill, ago: (at: number) => string): Step[] {
   };
   const by = saidBy(source.from);
   const topic = contract?.source.topic ?? '';
+  if (keptInSync(fill)) {
+    const round = fill.rounds.find((one) => one.status !== 'running');
+    return [
+      { n: 1, name: 'Source', words: `File ${contract?.source.path ?? ''}, kept in sync by ${contract?.sync.key ?? ''}`, more: source.last === null ? 'Not synced yet' : `Synced ${ago(source.last)} · ${source.today} today`, failed: '' },
+      { n: 2, name: 'Reads', words: plural(round?.rows ?? 0, 'row'), more: `${plural(reads.refused, 'value')} left out${round?.took != null ? ` · took ${round.took} ms` : ''}`, failed: '' },
+      { n: 3, name: 'Shapes', words: contract ? `Contract v${fill.version} · ${plural(contract.fields.length, 'field')}` : `Contract v${fill.version}`, more: '', failed: fill.says || failed('shapes') },
+      { n: 4, name: 'Writes', words: `+${writes.added} added  ~${writes.changed} changed  −${writes.removed} removed`, more: `${fill.failed.writes?.count ?? 0} failed`, failed: failed('writes') },
+    ];
+  }
   if (once(fill)) {
     const round = fill.rounds[0];
     return [
@@ -149,7 +164,19 @@ export function stepsOf(fill: Fill, ago: (at: number) => string): Step[] {
 
 /** Whether a pipeline is a file made a table once (smart connect): where its table came from, which nothing runs again. */
 export function once(fill: Fill): boolean {
-  return fill.origin === 'connect' || fill.contract?.source.kind === 'file';
+  return (fill.origin === 'connect' || fill.contract?.source.kind === 'file') && (fill.contract?.sync.when ?? 'once') === 'once';
+}
+
+/** Whether a pipeline is a file kept in sync (smart connect): read again by its key each time somebody asks, Sync now. */
+export function keptInSync(fill: Fill): boolean {
+  return fill.contract?.source.kind === 'file' && fill.contract.sync.when !== 'once';
+}
+
+/** What a table kept in sync says of a hand edit, plainly: whose its rows are, and what becomes of a change made here. */
+export function syncedWords(fill: Fill): string {
+  const path = fill.contract?.source.path ?? 'its file';
+  const key = fill.contract?.sync.key ?? '';
+  return `Kept in sync with ${path} by ${key}: its rows are the file's. Sync now makes each row what the file says, so a change made to a row here is overwritten by the next sync, and named in what that sync wrote; a row the file has not got goes to the Trash.`;
 }
 
 /** Whether Sync now is offered: where the source is pulled from, which an event never is, nor a file connected once. */
@@ -178,7 +205,7 @@ export function shown(value: unknown): string {
 export interface Diff {
   added: { id: string; fields: { name: string; value: string }[] }[];
   changed: { id: string; fields: { name: string; was: string; now: string }[] }[];
-  removed: { id: string; trash: string | null }[];
+  removed: { id: string; trash: string | null; key?: string }[];
   refused: { field: string; why: string }[];
   none: string;
   /** Whether the pipeline keeps no history, so its counts are all there is. */
@@ -195,7 +222,7 @@ export interface Said {
   diff?: {
     added?: { id?: string; fields?: Record<string, unknown> }[];
     changed?: { id?: string; fields?: Record<string, { was?: unknown; now?: unknown }> }[];
-    removed?: { id?: string; trash?: string }[];
+    removed?: { id?: string; trash?: string; key?: unknown }[];
   };
 }
 
@@ -209,7 +236,7 @@ export function diffOf(outputs: Said | null | undefined): Diff {
       id: String(one.id ?? ''),
       fields: Object.entries(one.fields ?? {}).map(([name, was]) => ({ name, was: shown(was?.was), now: shown(was?.now) })),
     })),
-    removed: (diff.removed ?? []).map((one) => ({ id: String(one.id ?? ''), trash: typeof one.trash === 'string' ? one.trash : null })),
+    removed: (diff.removed ?? []).map((one) => ({ id: String(one.id ?? ''), trash: typeof one.trash === 'string' ? one.trash : null, ...(one.key === undefined || one.key === null ? {} : { key: shown(one.key) }) })),
     refused: (said.refused ?? []).map((one) => ({ field: String(one.field ?? ''), why: String(one.why ?? '') })),
     none: typeof said.none === 'string' ? said.none : '',
     unkept: said.diff === undefined && !said.none && (said.added ?? 0) + (said.changed ?? 0) + (said.removed ?? 0) > 0,
@@ -221,8 +248,14 @@ export function roundWords(round: Round): string {
   if (round.status === 'failed') return `Failed: ${round.error ?? 'it did not end well'}`;
   if (round.status === 'running') return 'Running now';
   if (round.none) return `Nothing written: ${round.none}`;
+  if (round.came === 'declined' || round.came === 'expired') return round.came === 'declined' ? 'Declined: nothing written' : 'Nobody answered in time: nothing written';
   const wrote = `+${round.added} added  ~${round.changed} changed  −${round.removed} removed`;
-  return round.refused ? `${wrote} · ${plural(round.refused, 'value')} refused` : wrote;
+  const more = [
+    round.refused ? `${plural(round.refused, 'value')} refused` : '',
+    round.overwritten ? `${plural(round.overwritten, 'row')} written here overwritten` : '',
+    round.kept ? `${plural(round.kept, 'row')} kept, as asked` : '',
+  ].filter((one) => one !== '');
+  return [wrote, ...more].join(' · ');
 }
 
 /** A contract to begin a new pipeline from. */
@@ -246,3 +279,26 @@ from = "seconds"
 to = "seconds"
 kind = "number"
 `;
+
+const at = (project: string, name: string) => `/fills/${encodeURIComponent(project)}/${encodeURIComponent(name)}`;
+
+/** Sync now: a round of a pipeline kept in sync with a file, begun as whoever presses. */
+export function syncNow(project: string, name: string): Promise<{ instance: string; run: string | null }> {
+  return call('POST', `${at(project, name)}/sync`);
+}
+
+/** A pipeline connected once kept in sync from now on, each row known by the field `key`. */
+export function keepInSync(project: string, name: string, key: string): Promise<unknown> {
+  return call('POST', `${at(project, name)}/keep`, { key });
+}
+
+/** A pipeline switched on, or paused. */
+export function switchFill(project: string, name: string, on: boolean): Promise<unknown> {
+  return call('PUT', `${at(project, name)}/on`, { on });
+}
+
+/** The field a table kept in sync is likely known by, of a contract's fields: one named as a key is, else the first. */
+export function keyGuessed(fields: readonly { to: string }[]): string {
+  const named = fields.find((one) => /(^|_)(id|key|email|code|number)$/.test(one.to));
+  return (named ?? fields[0])?.to ?? '';
+}

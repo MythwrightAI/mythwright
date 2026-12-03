@@ -14,7 +14,7 @@
 // (`rowgraph.ts`). These are functions of plain values, with their cases
 // in `pipelinerows.test.ts`.
 
-import { once, saidBy } from './fills.ts';
+import { keptInSync, once, saidBy } from './fills.ts';
 import type { Fill } from './fills.ts';
 import type { Mark } from './pipelines.ts';
 import { shortName } from './pipelines.ts';
@@ -31,6 +31,10 @@ export const RUNS = 'Runs';
 export const FILLS = 'Fills';
 /** A table filled once from a file (`origin: connect`): never on or paused, nor synced again. */
 export const CONNECTED = 'File, connected once';
+/** A table kept in sync with a file: read again by its key each time somebody asks (Sync now). */
+export const SYNCED = 'File, kept in sync';
+/** A round of one kept in sync under way. */
+export const SYNCING = 'Syncing';
 export const ON = 'On';
 export const PAUSED = 'Paused';
 export const ONCE = 'Once';
@@ -39,7 +43,7 @@ export const WAITS = 'Waits for you';
 export const CONNECTING = 'Connecting';
 
 /** The stages of a file being connected before it is a pipeline that filled its table (`connect.ts`'s `stageWords`). */
-const UNDER_WAY = ['reading', 'proposing', 'waiting', 'making', 'loading'];
+const UNDER_WAY = ['reading', 'proposing', 'waiting', 'making', 'loading', 'syncing'];
 
 /** A file being connected, as `/api/connect` lists it: what of it a row says. */
 export interface Connecting {
@@ -50,6 +54,8 @@ export interface Connecting {
   asked: number;
   pipeline: string | null;
   table: string | null;
+  /** Whether it is a round of a pipeline kept in sync, rather than a file being connected. */
+  round?: boolean;
 }
 
 /** Whether a pipeline that fills was connected once from a file, which its row and drawer say apart (`once` of `fills.ts`). */
@@ -60,15 +66,18 @@ const field = (name: string, kind: string, more: Partial<Field> = {}): Field => 
 /** The list's columns, in the order they stand. */
 export const PIPELINE_FIELDS: Field[] = [
   field('title', 'text', { label_chosen: 'Name', required: true }),
-  field('kind', 'choice', { of: [RUNS, FILLS, CONNECTED] }),
+  field('kind', 'choice', { of: [RUNS, FILLS, CONNECTED, SYNCED] }),
   field('source', 'records', { of: [SOURCES] }),
   field('fills', 'record', { of: [TABLES] }),
-  field('state', 'choice', { of: [ON, PAUSED, ONCE, WAITS, CONNECTING] }),
+  field('state', 'choice', { of: [ON, PAUSED, ONCE, WAITS, CONNECTING, SYNCING] }),
   field('last', 'time'),
   field('today', 'number'),
   field('refused', 'number'),
   field('failed', 'number'),
   field('contract', 'number'),
+  // Pressed from a row: a file kept in sync read again now, and one paused or resumed (`views/pipelines.tsx`).
+  { ...field('sync', 'button', { label_chosen: 'Sync now' }), button: { label: 'Sync now', open: 'row', in: 'drawer' } },
+  { ...field('switch', 'button', { label_chosen: 'Pause or resume' }), button: { label: 'Pause or resume', open: 'row', in: 'drawer' } },
 ];
 
 /** What a pipeline that runs came to today, as `/api/pipelines/ran` says (`settings::ran`). */
@@ -95,8 +104,8 @@ export function rowIdOf(kind: 'fill' | 'runs' | 'connect', name: string): string
 
 /** The source of a pipeline that fills, as a thing of `@sources`: its event, and who said it last where anybody has. */
 export function fillSource(fill: Fill): { id: string; title: string } | null {
-  // A file connected once is its file, and its format where its contract says one.
-  if (connectedOnce(fill)) {
+  // A file is its file, and its format where its contract says one.
+  if (connectedOnce(fill) || keptInSync(fill)) {
     const path = fill.contract?.source.path ?? '';
     if (!path) return null;
     const format = fill.contract?.source.format;
@@ -133,13 +142,16 @@ export function pipelineRows(
     const table = fill.contract?.fills ?? null;
     if (table && !tables.has(table)) tables.set(table, thing(table, called(table)));
     const failed = Object.values(fill.failed).reduce((all, one) => all + one.count, 0);
+    // A round of it under way: waiting for whoever began it, or syncing.
+    const round = connects.find((one) => one.round && one.pipeline === fill.name && UNDER_WAY.includes(one.stage));
+    const state = connectedOnce(fill) ? ONCE : round ? (round.waits || round.stage === 'waiting' ? WAITS : SYNCING) : fill.on ? ON : PAUSED;
     rows.push(
       row(rowIdOf('fill', fill.name), {
         title: fill.name,
-        kind: connectedOnce(fill) ? CONNECTED : FILLS,
+        kind: connectedOnce(fill) ? CONNECTED : keptInSync(fill) ? SYNCED : FILLS,
         source: source ? [source.id] : [],
         fills: table,
-        state: connectedOnce(fill) ? ONCE : fill.on ? ON : PAUSED,
+        state,
         last: fill.steps.source.last,
         // Connected once, what today came to is the rows its file was read as, whenever that was.
         today: connectedOnce(fill) ? (fill.rounds[0]?.rows ?? fill.steps.writes.added) : fill.steps.source.today,
@@ -171,7 +183,7 @@ export function pipelineRows(
   // A file still being connected is a row of its own until it is a pipeline that filled its table: so what waits for
   // whoever asked is on the page and not in their inbox alone.
   for (const one of connects) {
-    if (!UNDER_WAY.includes(one.stage) || fills.some((fill) => fill.name === one.pipeline)) continue;
+    if (one.round || !UNDER_WAY.includes(one.stage) || fills.some((fill) => fill.name === one.pipeline)) continue;
     const source = { id: `file:${one.path}`, title: one.path };
     if (!sources.has(source.id)) sources.set(source.id, thing(source.id, source.title));
     if (one.table && !tables.has(one.table)) tables.set(one.table, thing(one.table, called(one.table)));

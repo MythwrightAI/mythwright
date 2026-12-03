@@ -175,16 +175,18 @@ fn a_source_or_a_time_that_comes_later_is_read_and_refused_as_not_yet() {
         wrong,
         ["not yet: a pipeline fills a table from an event (`kind = \"event\"`); one from a url comes later"]
     );
-    // A file is read once (smart connect, `connects.rs`), and as each comes is no time for one.
+    // A file is read once or when asked (smart connect, `connects.rs`, `synced.rs`), and as each comes is no time for one.
     let file = BUILDS.replace(
         "kind = \"event\"\ntopic = \"build.ran\"",
         "kind = \"file\"\npath = \"exports/sales.csv\"\nformat = \"csv\"\nseparator = \",\"",
     );
-    assert_eq!(
-        read(&file).unwrap_err(),
-        ["a file is read once (`when = \"once\"`): read again as it changes comes later"]
-    );
-    for when in ["once", "every 1h", "at 02:00", "watch", "called"] {
+    for when in ["each", "every 1h", "at 02:00", "watch"] {
+        let later = file.replace("when = \"each\"", &format!("when = \"{when}\""));
+        let wrong = read(&later).unwrap_err();
+        assert_eq!(wrong.len(), 1, "{when}: {wrong:?}");
+        assert!(wrong[0].starts_with("not yet: a file is read once"), "{when}: {wrong:?}");
+    }
+    for when in ["once", "asked", "every 1h", "at 02:00", "watch", "called"] {
         let later = BUILDS.replace("when = \"each\"", &format!("when = \"{when}\""));
         let wrong = read(&later).unwrap_err();
         assert_eq!(wrong.len(), 1, "{when}: {wrong:?}");
