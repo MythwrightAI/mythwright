@@ -523,10 +523,20 @@ reviews, segments and its tables) is in `fleet.md`.
   column it is in counted so far by the page.
 - Every card's are a view anybody who reads the board opens: Card times
   on the board's Analytics, a window of cards at a time in the order of
-  their numbers (`GET /api/board/{project}/times`, `mw board activity
-  <project> --times`), read again as a line of the board's history is
-  written. Reading a window reads each of its cards' history and turns by
-  their indexes, and nothing of the rest of the board.
+  their numbers (`GET /api/board/{project}/times`, each card with its
+  title, column and labels; `mw board activity <project> --times`), read
+  again as a line of the board's history is written. Reading a window
+  reads each of its cards' history and turns by their indexes, and nothing
+  of the rest of the board.
+- Card times is one table laid out by the one table view (card 774,
+  `ui/src/cardrows.ts`, `views/cardtimes.tsx`; *Lists that are no table*
+  in `client-tables.md`): every window read in turn (5,000 cards at most,
+  said where there are more), a row a card with its column (a choice, in
+  the board's order), Added and Done (days), In all and a column a column
+  of the board but the last (lengths, `duration`: sorted as lengths,
+  filtered as `2h 30m` or `1d` is written), Sent back, Rounds, Worked by,
+  Labels and Columns reached (lists); filtered, sorted, gathered and saved
+  under names in this browser. Who did what beside it is the same.
 - There is no Card times switch: it was a row of what a project starts
   with, which put a table beside the board (`std/timed`). A project that
   was given it keeps that table and what keeps it; nothing new is given it.

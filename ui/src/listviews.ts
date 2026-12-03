@@ -57,9 +57,10 @@ function keep(project: string, name: string, views: View[]): void {
 
 /**
  * A list of `project` called `name`, with these fields, as a table its views are laid out by: the views this browser
- * keeps, else its `first`, which stands as a view everybody sees would, and is kept as any once it is changed.
+ * keeps, else its `first` (how wide its columns begin too, where it says), which stands as a view everybody sees would,
+ * and is kept as any once it is changed.
  */
-export function listTable(project: string, name: string, fields: Field[], first: Pick<View, 'name' | 'kind'>): Collection {
+export function listTable(project: string, name: string, fields: Field[], first: Pick<View, 'name' | 'kind'> & Partial<View>): Collection {
   const kept = viewsKept(project, name);
   return { project, name, fields, views: kept.length > 0 ? kept : [{ ...first, by: null }], store: 'local', owner: null };
 }

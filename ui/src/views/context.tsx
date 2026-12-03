@@ -539,7 +539,7 @@ function Members({ channel, messages, onSay }: { channel: Channel; messages: Mes
         {kind === 'agent' && <RemoveAgent channel={channel} slot={member.actor.slice('agent:'.length)} />}
         {kind === 'agent' && <AgentSeen slot={member.actor.slice('agent:'.length)} />}
         {kind === 'bot' && <BotSeen member={member} messages={messages} onSay={onSay} project={channel.project ?? null} />}
-        {kind === 'council' && <CouncilSeen member={member} />}
+        {kind === 'council' && <CouncilSeen member={member} channel={channel.id} />}
         {kind === 'user' && <PersonSeen channel={channel} member={member} messages={messages} />}
       </div>
     );

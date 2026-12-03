@@ -22,6 +22,17 @@ export function duration(ms: number): string {
   return `${Math.floor(ms / 3_600_000)}h ${String(Math.floor((ms % 3_600_000) / 60_000)).padStart(2, '0')}m`;
 }
 
+/** A length of time as a card's times and a column of lengths say it: days and hours, hours and minutes, minutes, or under a minute. */
+export function took(ms: number): string {
+  if (!Number.isFinite(ms) || ms < 0) return '-';
+  const minutes = Math.floor(ms / 60_000);
+  if (minutes < 1) return '<1m';
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ${String(minutes % 60).padStart(2, '0')}m`;
+  return `${Math.floor(hours / 24)}d ${hours % 24}h`;
+}
+
 /** An amount of something that is not a length of time, as the daemon says what it is of: money with its sign, anything else its number; whole once it is large, and never fewer than two places below one. */
 export function amount(value: number, unit: string): string {
   if (!Number.isFinite(value)) return '-';

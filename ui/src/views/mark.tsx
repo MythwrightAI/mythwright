@@ -69,6 +69,14 @@ export function KindMark({ kind }: { kind: string }) {
       </Mark>
     );
   }
+  // A length of time a list's column holds (how long a card was in a column): an hourglass.
+  if (kind === 'duration') {
+    return (
+      <Mark>
+        <path d="M4.5 2.5h7M4.5 13.5h7M5.5 2.5c0 3 5 3 5 5.5s-5 2.5-5 5.5M10.5 2.5c0 3-5 3-5 5.5s5 2.5 5 5.5" />
+      </Mark>
+    );
+  }
   // A moment every row has (`stamps.ts`): a clock.
   if (kind === 'time') {
     return (

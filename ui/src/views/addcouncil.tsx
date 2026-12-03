@@ -9,11 +9,12 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { api, call } from '../api.ts';
 import type { Channel, Member } from '../api.ts';
 import type { Bots } from '../bots.ts';
-import { appliedOf, lacks, settingsSaid } from '../council.ts';
-import type { CouncilForm, CouncilSettings } from '../council.ts';
+import { appliedOf, lacks, settingsSaid, tablesOf } from '../council.ts';
+import type { CouncilForm, CouncilSettings, CouncilTables } from '../council.ts';
 import { hashed } from '../kept.ts';
 import { handleOf } from '../mentions.ts';
-import { agents, toast } from '../store.ts';
+import { agents, openTab, toast } from '../store.ts';
+import { tableTab } from './relation.tsx';
 import { runsOn } from './who.tsx';
 
 /** The agents a council of `channel` may seat: those in it, then the rest of its project's. */
@@ -116,17 +117,19 @@ export function AddCouncil({ channel, onClose, focus }: { channel: Channel; onCl
  * opened (`GET /bots`, which says its settings to whoever reads what is
  * applied). Its settings are changed as any blueprint's, under Running here.
  */
-export function CouncilSeen({ member }: { member: Member }) {
+export function CouncilSeen({ member, channel }: { member: Member; channel?: string }) {
   const handle = member.actor.slice('council:'.length);
   const [settings, setSettings] = useState<CouncilSettings | null>(null);
+  const [tables, setTables] = useState<CouncilTables | null>(null);
   useEffect(() => {
     void call<Bots>('GET', '/bots')
       .then((all) => {
-        const found = all.bots.find((one) => one.actor === member.actor);
+        const found = all.bots.find((one) => one.actor === member.actor && (!channel || one.channel === channel)) ?? all.bots.find((one) => one.actor === member.actor);
         setSettings(found?.settings ?? null);
+        setTables(tablesOf(found));
       })
       .catch(() => setSettings(null));
-  }, [member.actor]);
+  }, [member.actor, channel]);
   return (
     <div class="context-about council-seen">
       <div class="row">
@@ -146,6 +149,22 @@ export function CouncilSeen({ member }: { member: Member }) {
           ))}
         </ul>
       )}
+      {tables && <CouncilTablesOpen tables={tables} />}
     </div>
+  );
+}
+
+/** A council's sessions and its seats' answers, each a table opened as its tab: a row a session, a row a seat. */
+export function CouncilTablesOpen({ tables }: { tables: CouncilTables }) {
+  return (
+    <p class="row council-tables">
+      <span class="faint council-tables-said">Kept as tables</span>
+      <button type="button" class="ghost council-sessions" title="A row each time it was asked: what, by whom, about what, which round, what it came to" onClick={() => openTab(tableTab(tables.project, tables.sessions))}>
+        Sessions
+      </button>
+      <button type="button" class="ghost council-seats" title="A row each seat answered: its word, its reason, its word the round before" onClick={() => openTab(tableTab(tables.project, tables.seats))}>
+        Seats
+      </button>
+    </p>
   );
 }

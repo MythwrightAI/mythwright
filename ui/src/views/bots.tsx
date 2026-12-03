@@ -23,6 +23,8 @@ import { type Bot, type Bots, HEARD, pressOf, runsSaid, whereSaid } from '../bot
 import { coalesce, stream } from '../events.ts';
 import { attempt, channels, me, openTab, projectName, refreshSpeaker, toast } from '../store.ts';
 import { Empty, useFocus } from '../ui.tsx';
+import { tablesOf } from '../council.ts';
+import { CouncilTablesOpen } from './addcouncil.tsx';
 import { BotAutomations } from './botautomations.tsx';
 import { BotDone } from './botdone.tsx';
 import { BotHolds } from './botholds.tsx';
@@ -166,6 +168,8 @@ function Renaming({ was, done }: { was: string; done: () => void }) {
 /** One bot of a channel: who, where, what it answers to, whether it runs and its blueprint, pressed to open it. */
 function BotRow({ bot }: { bot: Bot }) {
   const runs = runsSaid(bot);
+  // A council's sessions and seats, each a table of its channel's project, beside it.
+  const tables = bot.kind === 'council' ? tablesOf(bot) : null;
   return (
     <li class="bot-line" data-actor={bot.actor} data-channel={bot.channel}>
       <button type="button" class="bot-open" title={`Open ${bot.name}`} onClick={() => openBot(bot, bot.actor, bot.name)}>
@@ -176,6 +180,7 @@ function BotRow({ bot }: { bot: Bot }) {
         {runs && <span class={`bot-runs ${bot.running ? 'running' : 'still'}`}>{runs}</span>}
         {bot.blueprint && <span class="faint bot-blueprint truncate">{bot.blueprint}</span>}
       </button>
+      {tables && <CouncilTablesOpen tables={tables} />}
     </li>
   );
 }
