@@ -23,7 +23,7 @@ function viewNow(tab: Tab): string | null {
 /** The lines that pin `tab` to a channel: none where it is nothing a tab of the panel shows, or the reader is in no channel. */
 export function pinLines(tab: Tab): Offered[] {
   const pin = pinOf(tab, viewNow(tab));
-  const offered = channelsToPinTo();
+  const offered = channelsToPinTo(6, 'project' in tab ? tab.project : undefined);
   if (!pin || offered.length === 0) return [];
   const [first, ...rest] = offered as [Channel, ...Channel[]];
   const forMe = (channel: Channel, label: string): Offered => ({ label, hint: 'for me', act: () => void pinTo(channel, pin, false, hashed(channel)) });
