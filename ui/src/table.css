@@ -205,6 +205,14 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
 .view-tab:hover { background: var(--bg2); color: var(--text); }
 /* The tab chosen is its line under it and its words, and nothing behind it: not the pointer's grey left on it once pressed (the owner, card 811). */
 .view-tab[aria-selected="true"], .view-tab[aria-selected="true"]:hover { background: transparent; color: var(--text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
+/* A view renamed in its tab (card 839): the tab as it was, its box, its words where they were and its line under it, the
+   name a field with no edge of its own on the pointer's grey, as wide as what is written in it (the field and its words,
+   unseen, in one cell). A span is no button: what a button is given by the page (`style.css`) is given it here. */
+.view-tab-naming { display: inline-flex; align-items: center; flex: none; white-space: nowrap; background: var(--bg2); }
+.view-tab-naming[aria-selected="true"] { background: var(--bg2); }
+.view-tab-sized { display: inline-grid; min-width: 0; }
+.view-tab-sized::after { content: attr(data-words); grid-area: 1 / 1; height: 0; overflow: hidden; visibility: hidden; white-space: pre; padding-right: 1px; }
+.view-tab-name, .view-tab-name:focus { grid-area: 1 / 1; width: 100%; min-width: 2ch; height: auto; padding: 0; border: 0; border-radius: 0; background: transparent; font: inherit; line-height: inherit; letter-spacing: inherit; color: inherit; outline: none; box-shadow: none; }
 /* A row of tabs with a thin line under the whole of it, as a code-hosting site draws a repository's: its tabs reach down to the line,
    and the accent's line under the one showing is drawn over it, being the tab's own and the tab drawn after the row. */
 .tabs-ruled { box-shadow: inset 0 -1px 0 var(--line); }
