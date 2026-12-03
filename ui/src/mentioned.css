@@ -4,7 +4,7 @@
    marked on it as everywhere, never in the accent. Pointed at or reached by
    the keyboard, it shows the card of who it is (`Who`). */
 .who-anchor.mention {
-  color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 75%, transparent);
+  color: inherit; text-decoration: underline; text-decoration-color: var(--line-strong);
   text-decoration-thickness: 1px; text-underline-offset: 0.2em; border-radius: calc(3px * var(--round));
 }
 .who-anchor.mention:hover { text-decoration-color: var(--text); background: var(--bg2); }

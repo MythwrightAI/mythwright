@@ -42,7 +42,7 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-reply-head time { font-size: calc(12px * var(--size)); }
 .topic-answered-mark { color: var(--ok); font-size: calc(12px * var(--size)); }
 /* A chain begun on a few words of the article quotes them; pressed, the page is brought to them (`topicwords.tsx`). */
-.topic-reply .topic-reply-on { display: block; max-width: 100%; margin: 4px 0 2px; padding: 0 0 0 8px; border: 0; border-left: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); border-radius: 0; color: var(--dim); font-size: calc(13px * var(--size)); text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.topic-reply .topic-reply-on { display: block; max-width: 100%; margin: 4px 0 2px; padding: 0 0 0 8px; border: 0; border-left: 3px solid var(--line-strong); border-radius: 0; color: var(--dim); font-size: calc(13px * var(--size)); text-align: left; white-space: normal; overflow-wrap: anywhere; }
 .topic-reply-on q { quotes: '“' '”'; }
 .topic-reply button.topic-reply-on:hover { color: var(--text); background: transparent; }
 .topic-reply .topic-reply-on.gone { border-left-color: var(--line-strong); }
@@ -103,7 +103,7 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-margin-card { position: absolute; top: 0; z-index: 3; visibility: hidden; }
 .topic-margin-card:not(.active) { cursor: pointer; }
 .topic-margin-card:not(.active) .words-thread { box-shadow: none; }
-.topic-margin-card.active .words-thread { border-color: color-mix(in srgb, var(--accent) 55%, var(--line-strong)); }
+.topic-margin-card.active .words-thread { border-color: var(--dim); }
 .topic-article-main { flex: 1 1 0; min-width: min(100%, 20em); max-width: calc(var(--column) + 40px); }
 .topic-article-contents, .topic-article-boxes { flex: none; min-width: 0; max-width: 100%; box-sizing: border-box; padding: 0 20px; }
 .topic-doc-remove { height: calc(26px * var(--tall)); padding: 0 8px; color: var(--dim); }

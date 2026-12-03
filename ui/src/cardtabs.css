@@ -39,7 +39,7 @@
    in the theme's accent, focused or not. */
 .card-asks { display: grid; gap: 6px; }
 .card-asks p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.card-answering textarea { border-color: var(--accent); }
+.card-answering textarea { border-color: var(--dim); }
 /* A card that waits on an answer says so in a line that leads to Comments, where the question is: no box of its own. */
 .card-waits {
   justify-self: start;

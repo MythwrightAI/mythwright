@@ -863,11 +863,13 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   `topic:` links, a written box's links, `.where-go`, `.inbox-page-opens`, `.toast-undo`, the threads' More). Marks
   and pressed states that were drawn in the accent (Follow, Pin, a head's tool, a menu's tick, a chosen layout or
   icon, Vim's modes, a waiting count, a search's found words, a system's avatar) are the words' colour or a grey, a
-  thing answered or done `--ok`, and a blueprint's or a route's words in their code `--info` (2026-12-03). Left in the
-  accent, each a ground, an edge or a caret and not words: a focused box's or a dragged-over column's edge, a
-  chosen picture's outline, the code editor's caret, the progress of a file brought in and a visual's scrub, a
-  comment's words' tint, the Contents' current line, and the product's own mark (`.brand-mark`, `.about-mark`). A
-  published page keeps its own accent (`page.css`), which is the site's and not the client's.
+  thing answered or done `--ok`, and a blueprint's or a route's words in their code `--info` (2026-12-03). Grounds,
+  tints and edges are grey too: a focused or dragged-over box's edge (`--dim`) and the lines a drop is shown by
+  (`--text`), a chosen picture's or block's outline, the Contents' current line, the code editor's caret and Vim's
+  cursor (the text's colour), a file's upload progress and a visual's scrub, and words said on (`.commented`,
+  `.cm-commented`, the highlights elsewhere: a `--bg3` ground with a `--line-strong` line under them, darker while
+  their card is open). Kept in the accent: the product's own mark (`.brand-mark`, `.about-mark`), and a published
+  page's own accent (`page.css`), which is the site's and not the client's.
 - Whether a theme is readable is one rule in the daemon and the client (`unreadable`), checked
   sentence for sentence against `ui/src/themecases.json`, which also lists the shipped themes
   (`people::themes::SHIPPED`).

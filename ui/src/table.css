@@ -238,7 +238,7 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
 .cal-day { display: grid; align-content: start; gap: 3px; min-width: 0; padding: 4px 5px 6px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .cal-day.other { background: var(--bg1); }
 .cal-day.other .cal-date { color: var(--faint); }
-.cal-day.over { box-shadow: inset 0 0 0 2px var(--accent); }
+.cal-day.over { box-shadow: inset 0 0 0 2px var(--dim); }
 .cal-date { justify-self: end; min-width: 20px; height: calc(20px * var(--tall)); display: grid; place-items: center; font-size: calc(11.5px * var(--size)); color: var(--dim); border-radius: 50%; }
 .cal-day.today .cal-date { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
 .cal-card { min-width: 0; height: calc(22px * var(--tall)); padding: 0 7px; justify-content: flex-start; font-size: calc(12px * var(--size)); border: 1px solid var(--line-strong); border-left: 3px solid var(--card); border-radius: calc(5px * var(--round)); background: var(--bg2); }
