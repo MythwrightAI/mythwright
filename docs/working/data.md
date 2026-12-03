@@ -596,11 +596,13 @@ record, or anything that deletes.
   lines of one deleted, prompts and logs of the conversation's later turns
   (whole, by `topic:<id>:<top>`, or a card's conversations) with the answer of
   the turn that said it, and what runs kept. A run under way, or a turn not
-  over, is left until it ends. A run is found by the comment's number in its
-  event or in what a `wait` gave it; what it said on that carries the words,
-  and the runs those set off, are cleared before it, as it is what knows the
-  words. It is settled at the next start, since a handler that is behind may
-  begin a run with the event it holds.
+  over, is left until it ends. A run is found by the number of what it heard
+  (the comment, or what a run that heard it said, kept as owed by number
+  before it is cleared) in its event or in what a `wait` gave it, and the
+  words by what its copy holds that the event, cleared, no longer does: so
+  each run is cleared by itself, in any order. It is settled at the next
+  start, since a handler that is behind may begin a run with the event it
+  holds.
 - Left, and said to whoever removes (`topics::comments::STAYS`): copies made
   before, an agent program's own memory, a page already open, a turn already
   asked, files attached, and what was passed on outside those runs: a
