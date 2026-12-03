@@ -35,7 +35,10 @@ fn agents() -> Collection {
         json!([
             { "name": "title", "kind": "text", "required": true },
             { "name": "role", "kind": "text" },
-            { "name": "count", "kind": "number" },
+            {
+                "name": "count", "kind": "number",
+                "within": { "least": 0, "most": 1000, "beyond": "for more, add another row of the same role" },
+            },
             { "name": "permission", "kind": "choice", "of": ["read", "edit", "full"] },
             { "name": "holds", "kind": "list" },
             { "name": "listens", "kind": "flag" },
@@ -149,6 +152,15 @@ fn what_is_wrong_with_a_file_is_said_a_sentence_a_line_and_nothing_of_it_is_take
         ("\n\n[[agentz]]\ntitle = \"x\"\n", "line 3: a team file has no `agentz` (did you mean `agents`?)"),
         ("[[agents]]\ntitle = \"x\"\nmodle = \"m\"\n", "line 3: `agents` has no column `modle`"),
         ("[[agents]]\ntitle = \"x\"\ncount = \"two\"\n", "line 3, in `agents`: `count` must be a number"),
+        (
+            "[[agents]]\ntitle = \"x\"\ncount = 1202\n",
+            "line 3, in `agents`: `count` is from 0 to 1000, and 1202 was given: for more, add another row of the \
+             same role",
+        ),
+        (
+            "[[agents]]\ntitle = \"x\"\ncount = -1\n",
+            "line 3, in `agents`: `count` is from 0 to 1000, and -1 was given",
+        ),
         (
             "[[agents]]\ntitle = \"x\"\npermission = \"all\"\n",
             "line 3, in `agents`: `all` is not a `permission` of `agents`",

@@ -546,7 +546,17 @@ impl Engine {
         if let Some(met) = self.meets(&existing, loaded) {
             return Err(met);
         }
-        let fallback = self.fallback(&live, &existing, settled_ok, stood);
+        // What it stands on works where its steps ended well, and where
+        // an update of it failed and it went back to the version before,
+        // which it is running still: its last run of steps is then that
+        // update's, failed, and it is active. Taken for one with nothing
+        // to go back to, a second update that failed took it down, and
+        // everything it had started with it, where the first had left it
+        // running as it was.
+        let stands = settled_ok
+            || (existing.status == InstanceStatus::Active
+                && last.as_ref().is_some_and(|run| run.status != RunStatus::Running));
+        let fallback = self.fallback(&live, &existing, stands, stood);
         let falls_back = fallback.is_some();
         // The text is written as taken and said to be, as one write.
         let said = json!({ "blueprint": existing.behaviour, "revision": definition.revision, "from": existing.revision });
@@ -602,18 +612,18 @@ impl Engine {
 
     /// What to return to if the update now starting fails: what the
     /// instance is running, as whoever applied that, holding what it
-    /// holds. Unless an earlier update is already waiting to be undone:
-    /// then the one before that is still the last that worked, and stays
-    /// what is returned to.
+    /// holds, where what it is running works (`stands`). Unless an earlier
+    /// update is already waiting to be undone: then the one before that is
+    /// still the last that worked, and stays what is returned to.
     fn fallback(
         &self,
         live: &Live,
         existing: &InstanceInfo,
-        settled_ok: bool,
+        stands: bool,
         stood: Started,
     ) -> Option<Definition> {
         let mut previous = live.previous.lock().expect("live lock");
-        if previous.is_some() || !settled_ok {
+        if previous.is_some() || !stands {
             return None;
         }
         *previous = Some(Definition {
