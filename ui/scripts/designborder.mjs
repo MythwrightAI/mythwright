@@ -5,10 +5,15 @@
 // the bottom's own longhands, and refused in its sentence where a colour
 // is not one; the node drawn on the canvas with a border at its bottom
 // and at no other side (its computed style); the bottom marked as saying
-// something and the top not; a side said in CSS's shorthand by another
+// something and the top not; independent corners (card 818) beside the
+// Radius at the end of its row, pressed to four corners two by two, each
+// as tall as every field, nothing crowded; one corner set and the toggle
+// pressed again taking every corner's own radius away in one edit; the
+// top left set alone, written as its own longhand and drawn at that corner
+// alone (computed style); a side said in CSS's shorthand by another
 // program shown in its fields; and the site published with the bottom's
-// border in its page's style, drawn there too. Pictures of the Border part
-// in the scheme it runs in.
+// border and the top left corner in its page's style, drawn there too.
+// Pictures of the Border part in the scheme it runs in.
 //
 //   DAEMON=../target/debug/factory node scripts/designborder.mjs [out-dir]
 //
@@ -200,9 +205,60 @@ try {
   expect(`the refusal's sentence (${sentence})`, sentence === "`form`'s `border-bottom-color` refers to `space.2`, which is a `dimension`, where a `color` is wanted.");
   await colour.fill('{color.danger}');
   await colour.press('Enter');
-  const text = await saved((screen) => find(screen.root, 'form').style['border-bottom-color'] === '{color.danger}', 'with the bottom border the danger colour');
+  let text = await saved((screen) => find(screen.root, 'form').style['border-bottom-color'] === '{color.danger}', 'with the bottom border the danger colour');
   const style = find(JSON.parse(text).root, 'form').style;
   expect(`only the bottom's own longhands written (${JSON.stringify(style)})`, Object.keys(style).filter((one) => one.startsWith('border')).sort().join() === 'border-bottom-color,border-bottom-style,border-bottom-width');
+
+  // Independent corners, as Figma's: beside the Radius, at the end of its row; pressed, the four corners two by two.
+  /** The form's computed radius at each corner, as the canvas draws it. */
+  const drawnCorners = () =>
+    page.evaluate(() => {
+      const doc = document.querySelector('iframe[title="Sign in frame"]')?.contentDocument;
+      const form = doc ? [...doc.querySelectorAll('[data-node="form"]')].find((one) => !one.closest('[data-instance]')) : null;
+      const style = form && getComputedStyle(form);
+      return style && { 'top-left': style.borderTopLeftRadius, 'top-right': style.borderTopRightRadius, 'bottom-right': style.borderBottomRightRadius, 'bottom-left': style.borderBottomLeftRadius };
+    });
+  const cornersOf = (screen) => Object.keys(find(screen.root, 'form').style).filter((one) => /^border-(top|bottom)-(left|right)-radius$/.test(one));
+  const roundedBefore = await drawnCorners();
+  const toggle = inspector.getByRole('button', { name: 'Independent corners', exact: true });
+  expect('independent corners not pressed where no corner says anything', (await toggle.getAttribute('aria-pressed')) === 'false');
+  const radiusBox = await inspector.locator('[data-property="border-radius"]').boundingBox();
+  const toggleBox = await toggle.boundingBox();
+  expect(`the toggle at the end of the Radius's row (${JSON.stringify([radiusBox, toggleBox])})`, toggleBox.x >= radiusBox.x + radiusBox.width - 1 && toggleBox.y >= radiusBox.y - 1 && toggleBox.y + toggleBox.height <= radiusBox.y + radiusBox.height + 1 && toggleBox.x + toggleBox.width <= panel.x + panel.width);
+  await toggle.click();
+  const group = inspector.getByRole('group', { name: 'Corner radii' });
+  await group.waitFor();
+  const NAMES = ['Top left corner radius', 'Top right corner radius', 'Bottom left corner radius', 'Bottom right corner radius'];
+  const boxes = [];
+  for (const name of NAMES) boxes.push(await inspector.getByLabel(name, { exact: true }).boundingBox());
+  const widthBox = await inspector.getByLabel('Corner radius', { exact: true }).boundingBox();
+  expect(`the four corners two by two, each as tall as every field (${JSON.stringify([boxes, widthBox])})`, Math.abs(boxes[0].y - boxes[1].y) < 1 && Math.abs(boxes[2].y - boxes[3].y) < 1 && boxes[2].y > boxes[0].y + boxes[0].height - 1 && Math.abs(boxes[0].x - boxes[2].x) < 1 && boxes[1].x > boxes[0].x + boxes[0].width && boxes.every((one) => Math.abs(one.height - widthBox.height) < 1 && one.width >= 40));
+  const crowdedCorners = await pageCrowded(page, '.canvas-side');
+  expect(`nothing in the inspector over anything else with the corners shown (${crowdedCorners.join('; ')})`, crowdedCorners.length === 0);
+  await inspector.locator('.inspect-border').screenshot({ path: join(out, `designborder-corners-${scheme}.png`) });
+  // A corner set and the toggle pressed again: every corner is the Radius's again, in one edit.
+  const topRight = inspector.getByLabel('Top right corner radius', { exact: true });
+  await topRight.fill('6');
+  await topRight.press('Enter');
+  await saved((screen) => find(screen.root, 'form').style['border-top-right-radius'] === 6, 'with the top right corner six pixels round');
+  await toggle.click();
+  await saved((screen) => cornersOf(screen).length === 0, 'with no corner of its own');
+  await group.waitFor({ state: 'detached' });
+  // The top left alone, drawn there and nowhere else.
+  await toggle.click();
+  const topLeft = inspector.getByLabel('Top left corner radius', { exact: true });
+  await topLeft.fill('12');
+  await topLeft.press('Enter');
+  text = await saved((screen) => find(screen.root, 'form').style['border-top-left-radius'] === 12, 'with the top left corner twelve pixels round');
+  expect(`the top left's own longhand alone written (${text})`, cornersOf(JSON.parse(text)).join() === 'border-top-left-radius');
+  await page.waitForFunction(() => {
+    const doc = document.querySelector('iframe[title="Sign in frame"]')?.contentDocument;
+    const form = doc && [...doc.querySelectorAll('[data-node="form"]')].find((one) => !one.closest('[data-instance]'));
+    return form && getComputedStyle(form).borderTopLeftRadius === '12px';
+  });
+  const rounded = await drawnCorners();
+  expect(`the top left drawn twelve pixels round and the rest as before (${JSON.stringify([roundedBefore, rounded])})`, rounded['top-left'] === '12px' && ['top-right', 'bottom-right', 'bottom-left'].every((corner) => rounded[corner] === roundedBefore[corner]));
+  expect('the toggle pressed where a corner says something', (await toggle.getAttribute('aria-pressed')) === 'true');
 
   // Drawn on the canvas at the bottom alone.
   await page.waitForFunction((danger) => {
@@ -255,14 +311,16 @@ try {
   await cli('design', 'publish', 'shop');
   const index = (await cli('file', 'read', 'shop', 'site/index.html')).stdout;
   expect(`the published page's style says the bottom's border (${index.match(/<style>[\s\S]*?<\/style>/)?.[0]})`, /border-bottom-color: var\(--color-danger\); border-bottom-style: solid; border-bottom-width: 2px;/.test(index));
+  expect(`the published page's style says the top left corner (${index.match(/<style>[\s\S]*?<\/style>/)?.[0]})`, /border-top-left-radius: 12px;/.test(index));
   const published = (await under(data, join('shop', 'site', 'index.html'))) ?? (await under(home, join('shop', 'site', 'index.html')));
   expect('the published index.html is in the project', published !== null);
   const opened = await browser.newPage({ colorScheme: scheme });
   await opened.goto(pathToFileURL(published).href);
   const there = await opened.evaluate(() => {
     const style = getComputedStyle(document.querySelector('[data-node="form"]'));
-    return { bottom: `${style.borderBottomWidth} ${style.borderBottomStyle} ${style.borderBottomColor}`, top: style.borderTopWidth };
+    return { bottom: `${style.borderBottomWidth} ${style.borderBottomStyle} ${style.borderBottomColor}`, top: style.borderTopWidth, corner: style.borderTopLeftRadius };
   });
+  expect(`the published form drawn with the top left corner twelve pixels round (${JSON.stringify(there)})`, there.corner === '12px');
   expect(`the published form drawn with the bottom's border alone (${JSON.stringify(there)})`, there.bottom.startsWith('2px solid') && DANGER.some((one) => there.bottom.endsWith(one)) && there.top === '0px');
 
   expect(`no errors on the page (${problems.join('; ')})`, problems.length === 0);

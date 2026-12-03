@@ -657,9 +657,12 @@ part of itself; that one is not run alone.
   crowded; Bottom chosen by the arrows, its width, style and colour set (a dimension token refused as
   its colour in its sentence) and written as the bottom's own longhands alone; the node drawn on the
   canvas with a border at its bottom and none at its other sides, the bottom mark marked and the top's
-  not; a side another program says in CSS's shorthand shown in its fields; and the site published
-  with the bottom's border in its page's style and drawn there. A picture of the Border part in the
-  scheme it runs in.
+  not; independent corners beside the Radius at the end of its row, pressed to the four corners two
+  by two, each as tall as every field, nothing crowded, a corner set and the toggle pressed again
+  taking every corner's own radius away in one edit, the top left set alone, written as its own
+  longhand and drawn at that corner alone; a side another program says in CSS's shorthand shown in
+  its fields; and the site published with the bottom's border and the top left corner in its page's
+  style and drawn there. Pictures of the Border part in the scheme it runs in.
 - `designcomponents.mjs`: components and their instances on the design canvas (`docs/working/design.md`,
   *Components and instances*), by the boxes and by the files: an instance of the library's card put
   in a screen, the text and colour of a node inside it overridden by going inside it and marked so;

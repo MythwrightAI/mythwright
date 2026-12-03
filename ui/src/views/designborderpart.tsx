@@ -8,16 +8,23 @@
 // (`border-bottom: 1px solid {color.border}`, as an agent writes it) is
 // shown in its fields, and the first edit of one says the side as its
 // three longhands (`sideWrites`).
+//
+// Beside the Radius, Figma's independent corners: pressed, four small
+// fields, a corner's mark each, for `border-top-left-radius` and the three
+// others, each showing the Radius where its corner says nothing. Shown at
+// once where a corner says something; pressed again, every corner goes
+// back to the Radius (their longhands taken away, in one edit), as a
+// Radius typed in says every corner's.
 
 import { useState } from 'preact/hooks';
 import type { Role, Side } from '../designborder.ts';
-import { longhandOf, shorthandOf, SIDES, sideSays, sideSaysAny, sideWrites } from '../designborder.ts';
+import { CORNERS, longhandOf, shorthandOf, SIDES, sideSays, sideSaysAny, sideWrites } from '../designborder.ts';
 import { withStyleThere } from '../designedit.ts';
 import { withStyleAt } from '../designinstance.ts';
 import type { Tokens } from '../designtokens.ts';
 import type { Json } from '../designvalues.ts';
 import type { Editor } from './designedit.tsx';
-import { StyleField } from './designfields.tsx';
+import { StyleField, useChanged } from './designfields.tsx';
 
 interface BorderProps {
   editor: Editor;
@@ -42,6 +49,32 @@ function SideMark({ side }: { side: Side | 'all' }) {
     <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
       <rect x="3" y="3" width="10" height="10" rx="1" fill="none" stroke="currentColor" stroke-width={side === 'all' ? 1.6 : 1} opacity={side === 'all' ? 1 : 0.35} stroke-dasharray={side === 'all' ? undefined : '2 1.5'} />
       {side !== 'all' && <line x1={ends[side][0]} y1={ends[side][1]} x2={ends[side][2]} y2={ends[side][3]} stroke="currentColor" stroke-width="2" stroke-linecap="round" />}
+    </svg>
+  );
+}
+
+type Corner = (typeof CORNERS)[number];
+/** The corners as their fields are laid out, two by two as the box's corners are. */
+const LAID: Corner[] = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
+const cornerOf = (corner: Corner): string => `border-${corner}-radius`;
+
+/** A rounded corner, turned to stand for `corner`. */
+function CornerMark({ corner }: { corner: Corner }) {
+  const turned = { 'top-left': 0, 'top-right': 90, 'bottom-right': 180, 'bottom-left': 270 }[corner];
+  return (
+    <svg class="inspect-corner-mark" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+      <path d="M4 13 V8 a4 4 0 0 1 4 -4 H13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" transform={`rotate(${turned} 8 8)`} />
+    </svg>
+  );
+}
+
+/** Four rounded corners apart: the mark of independent corners. */
+function CornersMark() {
+  return (
+    <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+      {LAID.map((corner) => (
+        <path key={corner} d="M2.5 6.5 V5 a2.5 2.5 0 0 1 2.5 -2.5 H6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" transform={`rotate(${{ 'top-left': 0, 'top-right': 90, 'bottom-right': 180, 'bottom-left': 270 }[corner]} 8 8)`} />
+      ))}
     </svg>
   );
 }
@@ -72,6 +105,15 @@ export function BorderPart({ editor, screen, id, style, tokens, writes, said, at
       />
     );
   };
+  // Independent corners: shown where a corner says something of its own, or where they were asked for on this node.
+  const cornersSaid = LAID.some((corner) => style[cornerOf(corner)] !== undefined && style[cornerOf(corner)] !== null);
+  const [cornersAsked, askCorners] = useState(false);
+  useChanged(() => askCorners(false), id);
+  const corners = cornersSaid || cornersAsked;
+  const radius = style['border-radius'];
+  const radiusShown = radius === undefined || radius === null ? undefined : String(radius);
+  /** Every corner's own radius taken away: what is said of them is the Radius again. */
+  const cornersAway = (): [string, Json | null][] => LAID.filter((corner) => cornerOf(corner) in style).map((corner) => [cornerOf(corner), null]);
   const move = (by: number, from: HTMLElement) => {
     const next = CHOICES[(CHOICES.indexOf(chosen) + by + CHOICES.length) % CHOICES.length]!;
     choose(next);
@@ -107,10 +149,59 @@ export function BorderPart({ editor, screen, id, style, tokens, writes, said, at
           ))}
         </div>
       </div>
-      <div class="inspect-pair">
+      <div class="inspect-pair inspect-radius">
         {field('width')}
-        <StyleField key="border-radius" editor={editor} screen={screen} id={id} property="border-radius" value={style['border-radius']} tokens={tokens} writes={writes} overridden={'border-radius' in said} at={at} />
+        <StyleField
+          key="border-radius"
+          editor={editor}
+          screen={screen}
+          id={id}
+          property="border-radius"
+          value={radius}
+          tokens={tokens}
+          writes={writes}
+          overridden={'border-radius' in said}
+          at={at}
+          // A Radius said is every corner's, as Figma's is: what a corner said of its own goes.
+          put={(value) => put([['border-radius', value], ...cornersAway()])}
+          fallback={cornersSaid && radiusShown === undefined ? 'Mixed' : undefined}
+        />
+        <button
+          type="button"
+          class="inspect-corners-toggle"
+          aria-label="Independent corners"
+          aria-pressed={corners}
+          title={corners ? 'One radius for every corner' : 'A radius for each corner'}
+          disabled={!writes && !corners}
+          onClick={() => {
+            if (corners && cornersSaid && writes) put(cornersAway());
+            askCorners(!corners);
+          }}
+        >
+          <CornersMark />
+        </button>
       </div>
+      {corners && (
+        <div class="inspect-corners" role="group" aria-label="Corner radii">
+          {LAID.map((corner) => (
+            <StyleField
+              key={cornerOf(corner)}
+              editor={editor}
+              screen={screen}
+              id={id}
+              property={cornerOf(corner)}
+              value={style[cornerOf(corner)]}
+              tokens={tokens}
+              writes={writes}
+              overridden={cornerOf(corner) in said}
+              at={at}
+              put={(value) => put([[cornerOf(corner), value]])}
+              fallback={radiusShown}
+              mark={<CornerMark corner={corner} />}
+            />
+          ))}
+        </div>
+      )}
       {field('style')}
       {field('color')}
     </div>
