@@ -46,7 +46,7 @@ export function useViewsKept(): (at: string) => KeptView {
 /** The row under a view's tabs, on its left, that holds the view's search, Filter and Sort. */
 export function ViewTools({ children }: { children: ComponentChildren }) {
   return (
-    <div class="view-tools" role="toolbar" aria-label="Search, filter and sort this view">
+    <div class="view-tools" role="toolbar" aria-label="Filter, sort and search this view">
       {children}
     </div>
   );
