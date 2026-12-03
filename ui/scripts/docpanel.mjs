@@ -12,7 +12,7 @@
 // account). Alt, Shift and R shows it again, which a reload keeps too. At a
 // phone's width the page opens with no panel, whatever is kept; the toggle
 // opens it over the text, whole on the screen, with the keyboard in it;
-// Public switched on there is kept; Escape puts it away, the keyboard back
+// Public switched on there is kept, the switch drawn in the text's colour and not the accent; Escape puts it away, the keyboard back
 // on the toggle; and a reload opens it closed again. The environment
 // variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
@@ -189,6 +189,22 @@ try {
   const switched = prop(phone, 'public').getByRole('switch', { name: 'Public' });
   await written(phone, () => switched.tap());
   expect('Public switched on in the panel', await switched.isChecked());
+  // On is drawn in the words' own colour, a grey's, never the accent (the owner: orange is the bell's dot, the rail's mark
+  // and a chosen tab's line alone).
+  // Read once its colour has come to it: the track's colour goes over a moment as it is switched.
+  const colours = (one) => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--accent)';
+    document.body.append(probe);
+    const accent = getComputedStyle(probe).color;
+    probe.style.color = 'var(--text)';
+    const text = getComputedStyle(probe).color;
+    probe.remove();
+    return { track: getComputedStyle(one).backgroundColor, accent, text };
+  };
+  await switched.evaluate((one) => one.getAnimations().forEach((going) => going.finish()));
+  const drawn = await switched.evaluate(colours);
+  expect(`the switch on in the text's colour, not the accent, ${JSON.stringify(drawn)}`, drawn.track === drawn.text && drawn.track !== drawn.accent);
   expect('Public kept', (await record()).data?.public === true);
   await phone.screenshot({ path: `${out}/docpanel-4-phone-${scheme}.png` });
   await phone.keyboard.press('Escape');
