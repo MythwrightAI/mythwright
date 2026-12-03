@@ -51,7 +51,6 @@ mod noticed;
 mod offered;
 mod opened;
 mod outlined;
-mod owned;
 mod parted;
 mod pathed;
 mod pinned;
