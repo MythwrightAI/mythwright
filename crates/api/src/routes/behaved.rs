@@ -506,7 +506,7 @@ async fn ran(State(app): State<App>, Auth(who): Auth, Path(project): Path<String
         let ids: Vec<&str> = instances.iter().map(|one| one.id.as_str()).collect();
         let mine =
             recent.iter().filter(|run| ids.contains(&run.instance.as_str())).take(RUNS).cloned().collect();
-        let runs = crate::handed::runs(&app, &who, mine);
+        let runs = crate::handed::runs(&app, &who, mine).await;
         let (written_in, from) = written(&app, &shipped, &project, &name, version.as_deref());
         let live = instances.iter().filter(|one| one.status.is_live()).count();
         let each: Vec<Value> = instances

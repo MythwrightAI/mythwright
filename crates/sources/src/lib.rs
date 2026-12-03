@@ -18,7 +18,7 @@ pub mod events;
 pub mod load;
 pub mod read;
 
-pub use door::{BLUEPRINT, Connects, Decision};
+pub use door::{BLUEPRINT, Connects, Decision, reads_whole};
 
 /// Says what this crate emits, and the actions smart connect decides.
 pub fn register(registry: &mut conductor::Registry, studio: &studio::Studio) {

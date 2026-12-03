@@ -32,6 +32,54 @@ fn stage_of(step: &str) -> &'static str {
     }
 }
 
+/// Whether `who` may read what connecting a file gave (a run of
+/// `std/connect`): what it read of the file, what an agent proposed, the
+/// rows it loaded and why it failed. Whoever may read the file, and of
+/// them the person who asked, and whoever may read records and the table
+/// it made, which is kept as private as the file; nobody else, whoever may
+/// read runs: a key of whoever asked that may not read the file neither.
+/// Any other run is not a file's connecting.
+pub async fn reads_whole(studio: &Studio, one: &conductor::InstanceInfo, who: &Principal) -> bool {
+    if one.behaviour.split('@').next() != Some(BLUEPRINT) {
+        return true;
+    }
+    let project = one.project.as_deref().unwrap_or_default();
+    let path = one.params.get("path").and_then(Value::as_str).unwrap_or_default();
+    if studio.projects.may_read_path(project, path, who).await.is_err() {
+        return false;
+    }
+    if one.principal.actor() == who.actor() {
+        return true;
+    }
+    if !who.can("records:read") {
+        return false;
+    }
+    match made(studio, project, path).await {
+        Ok(Some(table)) => table.may_read(who).is_ok(),
+        Ok(None) => true,
+        Err(_) => false,
+    }
+}
+
+/// The table the file at `path` of `project` was made, where it was: the
+/// one the pipeline kept of it fills, read by the daemon.
+async fn made(studio: &Studio, project: &str, path: &str) -> Result<Option<typed::Collection>> {
+    let Some(table) = studio.collections.find(project, contract::TABLE).await? else { return Ok(None) };
+    if table.model.as_deref() != Some(contract::MODEL) {
+        return Ok(None);
+    }
+    for row in studio.records.list(project, contract::TABLE, &Principal::system()).await? {
+        let text = row.data.get(contract::CONTRACT).and_then(Value::as_str).unwrap_or_default();
+        if let Ok(one) = contract::read(text)
+            && one.source.kind == "file"
+            && one.source.path == path
+        {
+            return studio.collections.find(project, &kernel::text::slug(&one.fills)).await;
+        }
+    }
+    Ok(None)
+}
+
 /// What a person decided of a proposal, checked and not yet said.
 #[derive(Clone, Debug)]
 pub struct Decision {
@@ -157,7 +205,7 @@ impl Connects {
     }
 
     /// Each file of `project` being connected, and each that ended in the
-    /// last day, the latest first, as `by` may read them.
+    /// last day, the latest first, as `by` may read them: those [`reads_whole`] lets.
     pub async fn list(&self, project: &str, by: &Principal) -> Result<Vec<Value>> {
         by.require("projects:read")?;
         let now = self.engine.journal().now_ms();
@@ -165,16 +213,19 @@ impl Connects {
         let mut going = self.going(project).await?;
         going.sort_by_key(|one| std::cmp::Reverse(one.created));
         for one in going.iter().filter(|one| one.status.is_live() || now - one.updated < LISTED_FOR) {
-            listed.push(self.shown(one, false, by).await?);
+            if reads_whole(&self.studio, one, by).await {
+                listed.push(self.shown(one, false, by).await?);
+            }
         }
         Ok(listed)
     }
 
-    /// One, with what it read, what was proposed and what it came to.
+    /// One, with what it read, what was proposed and what it came to: to
+    /// whoever [`reads_whole`] lets, and as not there to anybody else.
     pub async fn show(&self, instance: &str, by: &Principal) -> Result<Value> {
         by.require("projects:read")?;
         let one = self.engine.instance(instance).await?;
-        if one.behaviour.split('@').next() != Some(BLUEPRINT) {
+        if one.behaviour.split('@').next() != Some(BLUEPRINT) || !reads_whole(&self.studio, &one, by).await {
             return Err(Error::not_found(format!("`{instance}` connects no file")));
         }
         self.shown(&one, true, by).await

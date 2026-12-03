@@ -2,7 +2,8 @@
 //! every request is held to before a route is looked at.
 //!
 //! Something attached to a message or a record, as it is handed to
-//! whoever may read it ([`attachments`]); the client's files and the
+//! whoever may read it ([`attachments`]); what a request carries of who it
+//! is ([`carried`]); the client's files and the
 //! notice that they were replaced ([`client`]);
 //! whether a request was addressed to this daemon and comes from where it
 //! may ([`guard`], with the names it answers to); what is sent past what a
@@ -35,6 +36,7 @@
 //! ([`register`]).
 
 pub mod attachments;
+pub mod carried;
 pub mod client;
 pub mod documented;
 pub mod drain;
