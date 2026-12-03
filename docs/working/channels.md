@@ -62,6 +62,10 @@ the bot, or the client's channel views. How agents behave in channels is in
   through `Channels::make`. Saying a channel belongs to nothing is refused
   (`Belongs::Nothing`, `mw channel belongs --nothing`,
   `workspaces::to_nothing`).
+- A channel may also be shown under any project by a link in that project's
+  outline (`link:channel:<id>`, *A project's outline* in client-panels.md):
+  it belongs where it did and nothing of it changes; whoever may not read it
+  is handed no link to it.
 - A forgotten project leaves its channels to its workspace, in the forgetting
   write (`forget_project`).
 - The rule is enforced in one place, `Workspaces::settle` (via

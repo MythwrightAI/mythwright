@@ -25,6 +25,7 @@ import { knownNow, lately } from '../latelykept.ts';
 import { namesOf } from '../envsheld.ts';
 import { gitListed } from '../gitpage.ts';
 import { outlineOf } from '../outlined.ts';
+import { linksNow } from '../linksheld.ts';
 import { placed, placedItems } from '../foldered.ts';
 import { anyShown, everywhere, keptItems, memberItems, MOST_FILES, narrowed, nothingFound, projectItem, seekHint } from '../panelsought.ts';
 import { botsListed, everybody } from './direct.tsx';
@@ -179,6 +180,8 @@ export function resourcesFound(text: string): { found: Found | null; any: boolea
         git: gitListed(project),
         pipelines: hasPipelines(used.value[project.id]),
         outline: outlineOf(project.id),
+        // A link is found by what it links to is called (`linksheld.ts`).
+        links: linksNow(project.id).map((link) => ({ key: link.key, label: link.label })),
       }),
     ),
     { id: FACTORY.activity, says: ['Activity'] },

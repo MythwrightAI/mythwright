@@ -174,8 +174,8 @@ try {
   /** The dialog Table… opens, from the line whose menu is called `label`. */
   const tableOn = async (page, label, shot) => {
     const offered = await newOn(page, label, shot && `${shot}-menu`);
-    // A table made from a file (smart connect, card 808) is offered beside it.
-    expect(`New… to offer a folder, a table and a table from a file, got ${offered.join(', ')}`, JSON.stringify(offered) === JSON.stringify(['Folder…', 'Table…', 'Table from a file…']));
+    // A table made from a file (smart connect, card 808) is offered beside it, and after them a channel or a page linked (card 810).
+    expect(`New… to offer a folder, a table, a table from a file and links, got ${offered.join(', ')}`, JSON.stringify(offered) === JSON.stringify(['Folder…', 'Table…', 'Table from a file…', 'Link a channel…', 'Link a page…']));
     await press(page, beside(page).getByRole('menuitem', { name: 'Table…', exact: true }));
     await dialog(page).waitFor();
     // The caret is in its name.
@@ -241,10 +241,10 @@ try {
   await hers_.screenshot({ path: `${out}/tablemade-c-refused.png` });
   await dialog(hers_).getByRole('button', { name: 'Cancel', exact: true }).click();
 
-  // ── Somebody who may not apply: Folder… alone ──────────────────────────
+  // ── Somebody who may not apply: no table ───────────────────────────────
   const lacking = await signedIn({ lacking: true });
   const theirs = await newOn(lacking, 'More for Shop');
-  expect(`New… to offer only a folder to somebody who may not apply, got ${theirs.join(', ')}`, JSON.stringify(theirs) === JSON.stringify(['Folder…']));
+  expect(`New… to offer no table to somebody who may not apply, a folder and links still, got ${theirs.join(', ')}`, JSON.stringify(theirs) === JSON.stringify(['Folder…', 'Link a channel…', 'Link a page…']));
 
   // ── By the boxes: three widths and a phone's ─────────────────────────────
   for (const width of [1280, 1000, 800]) {

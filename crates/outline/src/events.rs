@@ -13,8 +13,8 @@ pub fn events() -> Vec<EventSpec> {
         EventSpec::new(
             "project.arranged",
             "How a project's things are arranged in the side panel was changed: a folder made, renamed or \
-             removed, something put in one or out of it, a thing shown as something else, or the arrangement \
-             forgotten. Kept with the outline, in \
+             removed, something put in one or out of it, a thing shown as something else, a link to a channel or \
+             page taken out, or the arrangement forgotten. Kept with the outline, in \
              the factory's own journal, and heard as the project's.",
         )
         .field("project", String, "the project")

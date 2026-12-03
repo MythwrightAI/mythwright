@@ -1,6 +1,7 @@
 //! One test binary for the crate; add modules here.
 
 mod kept;
+mod placed;
 
 use std::path::PathBuf;
 use std::sync::Arc;
