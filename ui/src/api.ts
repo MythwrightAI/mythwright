@@ -36,6 +36,8 @@ export interface Meta {
   most_file_bytes?: number;
   id: string;
   cli: string;
+  /** What a script says a key in before the command line's name (`MW_TOKEN`), as the daemon names it (card 864). */
+  token_var?: string;
   version: string;
   /** The build of the client the daemon is serving now; it changes without the daemon restarting. */
   client_build: string | null;

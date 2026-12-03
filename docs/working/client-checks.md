@@ -988,6 +988,13 @@ part of itself; that one is not run alone.
   End and Home to the last and the first, whole, the line still `/`; the pointer moved over a line choosing it, alone
   lit, the keys going on from it; no line wider than the menu; Enter turning the line into what is chosen
   (`slashmenu-*-<scheme>.png`).
+- `insights.mjs` (card 864): Shop made with Insights and Mill without; the New project dialog offering Insights, not
+  on; nothing of it filled as Shop was made; one Insights line, Shop's, opening its guide on one screen at a desk's
+  width (what an insight table is in plain words, the full guide a link away, four starting points); Build times used,
+  its key made and shown once, the line to copy saying that key, `emit build.ran` and what a build says; that line run
+  from the terminal bringing the first row in and the table opened with it; the key refused another topic; Mill's
+  New… offering Insights, its line put and its guide opened, and offering it no more after; at a phone's width
+  nothing over anything else nor sideways (`insights-*-<scheme>.png`).
 - `namedhere.mjs` (card 851): Show on Docs and Show on Months switched on from the Week and Month columns' menus of
   Days; a week's Details with Days after its properties and before Discussion, at the list's columns, a chip for each
   day naming it, a day moved to it from the terminal coming in, a chip opening its row; a month's form with Days;

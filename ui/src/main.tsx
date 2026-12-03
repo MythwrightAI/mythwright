@@ -36,6 +36,7 @@ import './graph.css';
 import './talked.css';
 import './external.css';
 import './projectenvs.css';
+import './insights.css';
 import './branchpick.css';
 import './flags.css';
 import './gitpage.css';

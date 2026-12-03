@@ -118,6 +118,7 @@ export function MarkOf({ mark }: { mark: Mark }) {
   if (mark.sign === 'person') return signs.person();
   if (mark.sign === 'bin') return signs.bin();
   if (mark.sign === 'pipeline') return signs.pipeline(14);
+  if (mark.sign === 'bars') return signs.bars();
   return signs.folder(14);
 }
 

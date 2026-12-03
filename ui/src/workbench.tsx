@@ -94,6 +94,7 @@ import { GIT_GLYPH } from './gitpage.ts';
 import { GitView } from './views/gitpage.tsx';
 import { RepoView } from './views/repo.tsx';
 import { ProjectEnvironments } from './views/projectenvs.tsx';
+import { InsightsView } from './views/insights.tsx';
 import { Profile, Settings } from './views/settings.tsx';
 import { MembersView } from './views/members.tsx';
 import { Secrets } from './views/secrets.tsx';
@@ -771,6 +772,8 @@ function View({ tab }: { tab: Tab }) {
       return <GitView project={tab.project} />;
     case 'environments':
       return <ProjectEnvironments project={tab.project} />;
+    case 'insights':
+      return <InsightsView project={tab.project} />;
     case 'instance':
       return <InstanceView id={tab.id} />;
     case 'run':
@@ -866,6 +869,8 @@ export function tabTitle(tab: Tab): { glyph: ComponentChildren; title: string } 
       return { glyph: GIT_GLYPH, title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${headWord(tab.project, 'git', 'git')}` };
     case 'environments':
       return { glyph: '◇', title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${headWord(tab.project, 'environments', 'environments')}` };
+    case 'insights':
+      return { glyph: '◫', title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} insights` };
     case 'instance':
       // What it runs, and under which key: the id alone says nothing, and is what the tab is known by underneath.
       return { glyph: '◈', title: titled(tab.id, whatIs(tab.id)) };
