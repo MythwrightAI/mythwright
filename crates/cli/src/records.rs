@@ -377,6 +377,14 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
                 ),
             });
         }
+        Some("press") => {
+            // A button of a row pressed: what it does, done as whoever presses it.
+            let (record, button) =
+                (args.need(2, "the record")?, args.need(3, "the button, by its column's name")?);
+            let path = format!("/api/records/{}/press/{}", encode(record), encode(button));
+            let done = client.post(&path, json!({})).await?;
+            show(client, &done, || format!("`{button}` of `{record}` was pressed: {}", done["did"]));
+        }
         Some("views") => {
             // The views of a table whoever asks sees, each with who sees it, and whether they changed it unsaved.
             let (project, collection) = (args.need(2, "the project")?, args.need(3, "the table")?);
@@ -400,11 +408,11 @@ pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some(other) => {
             return Err(format!(
-                "`record {other}` is not a command; try list, add, show, set, comment, attach, attachments, detach, title, kept, views, share or remove"
+                "`record {other}` is not a command; try list, add, show, set, comment, attach, attachments, detach, title, kept, press, views, share or remove"
             ));
         }
         None => {
-            return Err("missing what to do: `record list <project> <collection>`, `record add <project> <collection> <field=value>...`, `record show <record>`, `record set <record> <field=value>...`, `record comment <record> <words...>`, `record title <project> <collection> <words...>`, `record kept <project> <collection> by-hand|kept`, `record views <project> <collection>` or `record remove <record>`".into());
+            return Err("missing what to do: `record list <project> <collection>`, `record add <project> <collection> <field=value>...`, `record show <record>`, `record set <record> <field=value>...`, `record comment <record> <words...>`, `record title <project> <collection> <words...>`, `record kept <project> <collection> by-hand|kept`, `record press <record> <button>`, `record views <project> <collection>` or `record remove <record>`".into());
         }
     }
     Ok(())

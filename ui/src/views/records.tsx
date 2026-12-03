@@ -28,7 +28,7 @@ import { coalesce } from '../events.ts';
 import { banded } from '../groups.ts';
 import { rowWords } from '../sits.ts';
 import { agents, attempt, collections, draftOf, drawer, keepDraft, openTab, projectName } from '../store.ts';
-import { columns as columnsOf, filled, flagColumn, keptIn, knownBy, titleField } from '../table.ts';
+import { columns as columnsOf, filled, flagColumn, heading, keptIn, knownBy, titleField } from '../table.ts';
 import type { Field, Group, Named, Row } from '../table.ts';
 import { Empty, useEvents } from '../ui.tsx';
 import { saidDeleted } from './trash.tsx';
@@ -51,6 +51,7 @@ import { useRowsRead, WHOLE } from '../rowsread.ts';
 import { SMALL } from '../window.ts';
 import { goneBy } from '../drawerkept.ts';
 import { RowsFind } from './rowsfind.tsx';
+import { ButtonCell } from './pressed.tsx';
 import { RowsChart } from './rowschart.tsx';
 import { sayViewed } from '../analytics.ts';
 import { DESIGNS } from '../designagent.ts';
@@ -142,7 +143,7 @@ export function One({ project, name, row, back, closed, closedFor, at }: { proje
         {/* A document and a mockup have addresses of their own, as files; a card is its board's. */}
         {table.store !== 'documents' && table.store !== 'mockups' && name !== 'board' && <RowLink project={project} name={name} id={row.id} />}
       </div>
-      <Whole project={project} row={row} fields={columnsOf(table.fields)} groups={table.groups} people={people} named={named} what={rowWords(table).one} onDone={back ?? (() => (drawer.value = null))} closed={closed} closedFor={closedFor} kept={closedWhy(table)} at={at} review={name === DESIGNS ? <DesignReview project={project} id={row.id} /> : name === releasing ? <ReleaseCards project={project} row={row} /> : undefined} />
+      <Whole project={project} name={name} row={row} fields={columnsOf(table.fields)} groups={table.groups} people={people} named={named} what={rowWords(table).one} onDone={back ?? (() => (drawer.value = null))} closed={closed} closedFor={closedFor} kept={closedWhy(table)} at={at} review={name === DESIGNS ? <DesignReview project={project} id={row.id} /> : name === releasing ? <ReleaseCards project={project} row={row} /> : undefined} />
     </>
   );
 }
@@ -276,6 +277,7 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
           <Whole
             key={row.id}
             project={project}
+            name={name}
             row={row}
             fields={fields}
             groups={table.groups}
@@ -423,7 +425,7 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
  * table, and would follow every letter. What is shown once it is saved
  * or taken away is whoever opened it to say (`onDone`).
  */
-function Whole(props: { project: string; row: Row; fields: Field[]; groups?: Group[] | null; people: Person[]; named: Named; what: string; onDone: () => void; closed?: string | null; closedFor?: (field: Field) => string | null; kept?: string | null; at?: number; review?: ComponentChildren }) {
+function Whole(props: { project: string; name: string; row: Row; fields: Field[]; groups?: Group[] | null; people: Person[]; named: Named; what: string; onDone: () => void; closed?: string | null; closedFor?: (field: Field) => string | null; kept?: string | null; at?: number; review?: ComponentChildren }) {
   const { project, row, fields, groups, people, named, what, onDone, closed, closedFor } = props;
   // Where its table's rows are written only by what keeps it (`byhand.ts`), every field is read and none is changed
   // here, and it is still taken away by whoever may: that is tidying, not writing.
@@ -475,6 +477,15 @@ function Whole(props: { project: string; row: Row; fields: Field[]; groups?: Gro
           <Fragment key={band.name ?? ''}>
             {band.name && <h3 class="form-band">{band.name}</h3>}
             {band.fields.map((field) => {
+              // A button is pressed from the form as from its cell: opening reads, and what one does is asked as it is pressed.
+              if (field.kind === 'button') {
+                return (
+                  <div key={field.name} class="field-button">
+                    <span>{heading(field)}</span>
+                    <ButtonCell field={field} row={row} at={{ project, name: props.name, fields }} />
+                  </div>
+                );
+              }
               const why = closed ?? kept ?? closedFor?.(field) ?? null;
               const input = (
                 <FieldInput

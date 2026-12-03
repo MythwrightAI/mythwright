@@ -29,9 +29,10 @@ use crate::{Collection, Store};
 pub const EACH: &str = "each";
 
 /// What a field can hold. A `document` is Markdown kept in the row, as a
-/// topic's body is, written as a library's document is written.
+/// topic's body is, written as a library's document is written. A
+/// `button` holds nothing, and is pressed ([`crate::button`]).
 pub const KINDS: &[&str] =
-    &["text", "choice", "actor", "list", "number", "flag", "date", "record", "records", "document"];
+    &["text", "choice", "actor", "list", "number", "flag", "date", "record", "records", "document", "button"];
 
 /// What a `record` or `records` field says it names (`of: ['@pages']`) to
 /// name pages, not rows of a table of its project: a page of a wiki
@@ -229,6 +230,11 @@ pub struct Field {
     /// declaration writes it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub blocked_start: Option<String>,
+    /// Of a button, what a press of it does ([`crate::button`]). A
+    /// program from before buttons reads the field without it, and says
+    /// it holds nothing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub button: Option<crate::button::Button>,
 }
 
 impl Field {
@@ -265,6 +271,7 @@ impl Field {
             reverse: None,
             depends: false,
             blocked_start: None,
+            button: None,
         }
     }
 
@@ -310,6 +317,7 @@ pub fn read(written: Vec<(String, Map<String, Value>)>) -> Result<Vec<Field>> {
         other => kernel::text::slug(other),
     };
     let mut read = Vec::new();
+    let mut pressed = Vec::new();
     for (name, about) in written {
         let kind = about.get("type").and_then(Value::as_str).unwrap_or("text").to_string();
         if !KINDS.contains(&kind.as_str()) {
@@ -441,10 +449,14 @@ pub fn read(written: Vec<(String, Map<String, Value>)>) -> Result<Vec<Field>> {
             )));
         }
         let (reverse, depends) = crate::depends::declared(&name, &kind, &about)?;
+        if let Some(button) = about.get("button") {
+            pressed.push((name.clone(), button.clone()));
+        }
         read.push(Field {
             reverse,
             depends,
             blocked_start: None,
+            button: None,
             required: flag("required"),
             quiet: flag("quiet"),
             hidden: flag("hidden"),
@@ -476,6 +488,7 @@ pub fn read(written: Vec<(String, Map<String, Value>)>) -> Result<Vec<Field>> {
     if read.is_empty() {
         return Err(Error::invalid("a collection needs at least one field"));
     }
+    crate::button::declared(&mut read, &pressed)?;
     for field in &read {
         let Some(of) = &field.writer_of else { continue };
         if *of == field.name || !read.iter().any(|other| other.name == *of) {
@@ -810,6 +823,7 @@ fn fit(project: &str, name: &str, field: &Field, value: Value) -> Result<Value> 
         // whatever its field then holds: a column that was words and is
         // now a number has rows that were emptied while it was words.
         (_, Value::String(text)) if text.trim().is_empty() => Value::Null,
+        ("button", _) => return Err(wrong("nothing: a button keeps no value, and is pressed")),
         ("text" | "actor", _) => return Err(wrong("text")),
         ("document", _) => return Err(wrong("a document, its Markdown as text")),
         ("choice", Value::String(chosen)) if field.of.contains(&chosen) => Value::String(chosen),

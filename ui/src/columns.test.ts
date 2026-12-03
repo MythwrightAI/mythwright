@@ -160,4 +160,7 @@ test('everybody sorts, and only whoever may save a view is offered what changes 
   assert.deepEqual(lines({ ...all, holds: 'unshared', gathers: false, right: false }), ['unshared', 'up', 'down', 'figure', 'freeze', 'hide', 'left']);
   // A view is never held by a number or a day: there is no line to say so.
   assert.deepEqual(lines({ ...all, holds: 'never', gathers: false }), ['up', 'down', 'figure', 'freeze', 'hide', 'left', 'right']);
+  // A button holds nothing to sort, hold or count, and stands at the right edge: it is only left out.
+  assert.deepEqual(lines({ ...all, button: true }), ['hide']);
+  assert.deepEqual(lines({ ...all, may: false, button: true }), []);
 });

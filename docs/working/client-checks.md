@@ -459,6 +459,11 @@ part of itself; that one is not run alone.
   Columns shown as columns, read and not written; sorted by Last edited, held to edited by me and in
   the last day; the board offered nothing of them, Last edited turned on and off on its card's face;
   a card's form saying them under Details.
+- `buttons.mjs`: Process logs made by hand on a wide table (`+`, Button, the file the Log column says, in the drawer),
+  held at the right edge however the table is scrolled; a log in a folder not allowed refused in the daemon's sentence;
+  the folder added; the log raw in the drawer, at its end, found in, wrapped, copied, followed as it is written; a gone
+  log and one taken away while read said plainly; a button that sets State for a row; somebody who may not change the
+  columns given nothing that changes them, and the button all the same; a phone (`buttons-*.png`).
 - `byhand.mjs`: a table whose rows are not written by hand offers no editing; a table said so from
   its Details (Rows written by) is read-only at once and editable again when said back.
 - `bigtable.mjs`: a table of many rows read a window at a time, sorted, held to one thing of a

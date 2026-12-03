@@ -205,7 +205,8 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("was", Object, WAS)
             .maybe("now", Object, NOW)
             .maybe(typed::earlier::KEY, List, earlier)
-            .maybe(typed::automations::CHAIN, List, chain),
+            .maybe(typed::automations::CHAIN, List, chain)
+            .maybe(typed::button::PRESSED, String, "the column whose button was pressed, where a press made the change"),
         record("record.removed", "A record was taken away.")
             .maybe("with", String, "the record it was taken away with, in the same write: the page it is under, at any depth, of a page deleted with the pages under it")
             .maybe("trash", String, "what the record it went with is in the Trash, which gives it back with it; left out where it went at once")
@@ -323,7 +324,7 @@ pub fn events() -> Vec<EventSpec> {
         .field("project", String, "the project")
         .field("name", String, "the collection")
         .field("field", String, "the field, by the name records keep it under")
-        .field("did", String, "what was done: `added`, `called`, `retyped`, `options`, `filed` (whether its words name a file) or `removed`"),
+        .field("did", String, "what was done: `added`, `called`, `retyped`, `options`, `filed` (whether its words name a file), `button` (what a press of it does) or `removed`"),
         EventSpec::new(
             "collection.indexed",
             "A column of a table was kept in order by an index from here on, so that a table of many rows is read a \

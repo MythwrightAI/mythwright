@@ -629,6 +629,7 @@ How to read the table:
 | `collection.ensure` | `fields.*.type.record` | word | a record of the collection `of` names, by its id |
 | `collection.ensure` | `fields.*.type.records` | word | several records of the one collection `of` names, by their ids |
 | `collection.ensure` | `fields.*.type.document` | word | a document: its Markdown, kept in the row, as a topic's body is |
+| `collection.ensure` | `fields.*.type.button` | word | nothing: a button pressed from each row, which opens something or does something as whoever presses it |
 | `collection.ensure` | `fields.*.required` | bool | a record cannot be without it |
 | `collection.ensure` | `fields.*.of` | any | for a choice what can be chosen, in order; for a record or records the collection whose records it names, or `@pages` for pages: a wiki's or a library's documents, any its writer may read |
 | `collection.ensure` | `fields.*.quiet` | bool | its changes are not news: no line of a record's history is written for a change to it alone |
@@ -644,7 +645,14 @@ How to read the table:
 | `collection.ensure` | `fields.*.takes` | any | what giving it a value takes beside what changing the record does: a scope, or a list of scopes every one of which is asked, or for a choice or a flag the scopes of each value that takes any, or `each` for a list of scopes that the record gives somebody, where adding the record or changing anything of it takes holding each scope it then says |
 | `collection.ensure` | `fields.*.unsaid` | any | with `takes: each`, the scopes such a list stands for where a record leaves it empty; of a choice, the one word of `of` nothing chosen stands for, which is where nothing ranks and what a number written before the field was a choice is counted from |
 | `collection.ensure` | `fields.*.stands` | bool | with `takes`, what giving it its value took is asked again of whoever adds the record or changes any cell of it, for as long as it says that value: for a cell that lets something with more authority do more, beside cells that say what that does |
+| `collection.ensure` | `fields.*.button` | object | of a button, what a press does: it opens (`open`) or it does (`do`), nothing said being the row opened in the drawer |
 | `collection.ensure` | `fields.*.takes.*` | each | a value of the field as it is written, with the scope, or the list of scopes, giving the field that value takes |
+| `collection.ensure` | `fields.*.button.label` | string | the words on it: its column's heading where none |
+| `collection.ensure` | `fields.*.button.open` | string | what it opens: `file` (the file the column `field` says), `record` (the row or page the column `field` names), `link` (the web address `link` makes) or `row` (the row itself) |
+| `collection.ensure` | `fields.*.button.field` | string | for `file` and `record`, the column of the row that says what it opens |
+| `collection.ensure` | `fields.*.button.link` | string | for `link`, a web address beginning `https://` or `http://`, the row's columns put in it by their headings in braces: `https://ci.example/runs/{Run}` |
+| `collection.ensure` | `fields.*.button.in` | string | where it opens: `drawer` (the usual), `same` (in place of the page, in the same tab) or `new` (a new tab); a web address opens in a tab, `new` where nothing is said |
+| `collection.ensure` | `fields.*.button.do` | object | in place of `open`, one of the things an automation does (`{do: set, field: state, to: done}`, `tell`, `ring`, `say`, `ask`), done for the row as whoever presses it and with what they may do |
 | `collection.ensure` | `views.*` | each | a way of looking at the collection, by its name |
 | `collection.ensure` | `views.*.kind` | string | how its records are laid out: `table` where it is not said |
 | `collection.ensure` | `views.*.kind.table` | word | rows and columns |
@@ -700,6 +708,7 @@ How to read the table:
 | `record.add` | `declaring.*.type.record` | word | a record of the collection `of` names, by its id |
 | `record.add` | `declaring.*.type.records` | word | several records of the one collection `of` names, by their ids |
 | `record.add` | `declaring.*.type.document` | word | a document: its Markdown, kept in the row, as a topic's body is |
+| `record.add` | `declaring.*.type.button` | word | nothing: a button pressed from each row, which opens something or does something as whoever presses it |
 | `record.add` | `declaring.*.required` | bool | a record cannot be without it |
 | `record.add` | `declaring.*.of` | any | for a choice what can be chosen, in order; for a record or records the collection whose records it names, or `@pages` for pages: a wiki's or a library's documents, any its writer may read |
 | `record.add` | `declaring.*.quiet` | bool | its changes are not news: no line of a record's history is written for a change to it alone |
@@ -715,7 +724,14 @@ How to read the table:
 | `record.add` | `declaring.*.takes` | any | what giving it a value takes beside what changing the record does: a scope, or a list of scopes every one of which is asked, or for a choice or a flag the scopes of each value that takes any, or `each` for a list of scopes that the record gives somebody, where adding the record or changing anything of it takes holding each scope it then says |
 | `record.add` | `declaring.*.unsaid` | any | with `takes: each`, the scopes such a list stands for where a record leaves it empty; of a choice, the one word of `of` nothing chosen stands for, which is where nothing ranks and what a number written before the field was a choice is counted from |
 | `record.add` | `declaring.*.stands` | bool | with `takes`, what giving it its value took is asked again of whoever adds the record or changes any cell of it, for as long as it says that value: for a cell that lets something with more authority do more, beside cells that say what that does |
+| `record.add` | `declaring.*.button` | object | of a button, what a press does: it opens (`open`) or it does (`do`), nothing said being the row opened in the drawer |
 | `record.add` | `declaring.*.takes.*` | each | a value of the field as it is written, with the scope, or the list of scopes, giving the field that value takes |
+| `record.add` | `declaring.*.button.label` | string | the words on it: its column's heading where none |
+| `record.add` | `declaring.*.button.open` | string | what it opens: `file` (the file the column `field` says), `record` (the row or page the column `field` names), `link` (the web address `link` makes) or `row` (the row itself) |
+| `record.add` | `declaring.*.button.field` | string | for `file` and `record`, the column of the row that says what it opens |
+| `record.add` | `declaring.*.button.link` | string | for `link`, a web address beginning `https://` or `http://`, the row's columns put in it by their headings in braces: `https://ci.example/runs/{Run}` |
+| `record.add` | `declaring.*.button.in` | string | where it opens: `drawer` (the usual), `same` (in place of the page, in the same tab) or `new` (a new tab); a web address opens in a tab, `new` where nothing is said |
+| `record.add` | `declaring.*.button.do` | object | in place of `open`, one of the things an automation does (`{do: set, field: state, to: done}`, `tell`, `ring`, `say`, `ask`), done for the row as whoever presses it and with what they may do |
 | `compare.start` | `ways.name` | string | what the way is called: a word, such as `otter`, which a start names as its `way` |
 | `compare.start` | `ways.share` | int | its part of the things where they are shared out; a start that names its way is given it whatever the shares (default 1) |
 | `compare.start` | `ways.blueprint` | string | a blueprint started in place of the one compared |
