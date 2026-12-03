@@ -18,7 +18,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
-import { openAdding } from './adding.mjs';
+import { openAdding, pickLine } from './adding.mjs';
 import { openMenu } from './agentmenu.mjs';
 import { agentsPage } from './apart.mjs';
 import { drawerAtRest } from './drawer.mjs';
@@ -166,7 +166,7 @@ try {
   await page.locator('.nav').getByText('studio', { exact: true }).first().click();
   await page.getByRole('heading', { name: '# studio' }).waitFor();
   const dialog = await openAdding(page);
-  await dialog.getByRole('radio', { name: /^An agent/ }).check();
+  await pickLine(dialog, 'An agent run here');
   await dialog.getByLabel('Runs on').waitFor();
   const adding = await alike('.modal select', 'in the dialog that adds to a channel');
   await page.screenshot({ path: `${out}/selectlook-3-adding-${scheme}.png` });
