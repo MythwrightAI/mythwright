@@ -115,6 +115,7 @@ export function FilterEditor({ fields, rows, say, condition, onChange, onRemove,
       </div>
       {takes === 'words' && <Typed key={`${condition.field}.${condition.is}`} label={`What ${name} ${conditionCalled(kind, condition.is)?.says}`} kind="text" value={condition.value} onValue={(value) => onChange({ ...condition, value })} />}
       {takes === 'number' && <Typed key={`${condition.field}.${condition.is}`} label={`The number ${name} is compared to`} kind="number" value={condition.value} onValue={(value) => onChange({ ...condition, value: value === '' ? undefined : Number(value) })} />}
+      {takes === 'length' && <Typed key={`${condition.field}.${condition.is}`} label={`The length ${name} is compared to`} kind="length" value={condition.value} onValue={(value) => onChange({ ...condition, value: value.trim() === '' ? undefined : value })} />}
       {takes === 'day' && <DayPick name={name} value={condition.value} onValue={(value) => onChange({ ...condition, value })} />}
       {takes === 'reach' && (
         <select class="tune-value" aria-label={`How far back ${name} reaches`} value={typeof condition.value === 'string' ? condition.value : ''} onChange={(event) => onChange({ ...condition, value: event.currentTarget.value || undefined })}>
@@ -131,8 +132,8 @@ export function FilterEditor({ fields, rows, say, condition, onChange, onRemove,
   );
 }
 
-/** Words or a number typed: kept here as they are typed, and given to the filter a moment after the last key, and at once on Enter or leaving. */
-function Typed({ label, kind, value, onValue }: { label: string; kind: 'text' | 'number'; value: unknown; onValue: (value: string) => void }) {
+/** Words, a number or a length of time typed: kept here as they are typed, and given to the filter a moment after the last key, and at once on Enter or leaving. */
+function Typed({ label, kind, value, onValue }: { label: string; kind: 'text' | 'number' | 'length'; value: unknown; onValue: (value: string) => void }) {
   const [typed, setTyped] = useState(value === undefined || value === null ? '' : String(value));
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const sent = useRef(typed);
@@ -151,7 +152,7 @@ function Typed({ label, kind, value, onValue }: { label: string; kind: 'text' | 
   const typing = {
     class: 'tune-value',
     'aria-label': label,
-    placeholder: kind === 'number' ? 'A number…' : 'Type a value…',
+    placeholder: kind === 'number' ? 'A number…' : kind === 'length' ? 'A length, as 2h or 1d 4h…' : 'Type a value…',
     value: typed,
     onInput: (event: { currentTarget: HTMLInputElement }) => {
       const now = event.currentTarget.value;

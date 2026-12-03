@@ -753,6 +753,17 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   `openNamed` opens a `@tables` thing as that table's tab (`tableTab`) and nothing for a source.
 - A row a page was asked to show is marked (`current` of `Laid` and `TableLayout`: `aria-current`,
   the client's grey of a thing chosen, brought into view once).
+- A board's Card times and a table's Who did what, on its Analytics, are such lists too (card 774,
+  `cardrows.ts`, with its cases): `@card-times` and `@who-did.<table>`, named with `@` so that no table
+  of the project is called the same. Who did what's who is an `actor`, drawn with its face (the
+  factory's bot by its own, `faceOf`). A row of Card times opens its card.
+- **A length of time** (`duration`, a kind a list's columns have and no table's) holds milliseconds:
+  drawn as a card's times say one (`took` of `util.ts`, `.cell-length`), sorted as a number, marked by
+  an hourglass, summed, averaged and its least and greatest at the foot of its column as lengths
+  (`figures.ts`, `kernel::columns::fits`), and filtered by the family `length` of `filtering.json`
+  (longer than, shorter than, at least, at most, empty, not empty), given as people write a length
+  (`2h`, `90m`, `1d 4h`: `lengthOf` of `filtering.ts`, `kernel::duration` in the daemon's
+  `windowed::window::filter`), with its cases in `filtercases.json`.
 - Views of a list kept by the daemon, for everybody, wait for card 784 (a small crate of list views).
 
 ## A table studied as flashcards

@@ -5,6 +5,10 @@
 // board on the board's Analytics (`GET /api/board/{project}/times`, a window at a time). Counted, never scored.
 // Functions of plain values, with their cases (`cardtimes.test.ts`).
 
+import { took } from './util.ts';
+
+export { took };
+
 /** What the daemon says of a card's times. */
 export interface Times {
   /** `done` where it is in the last column, `on` where it is anywhere else, `unread` where its history says nothing. */
@@ -29,17 +33,8 @@ export interface CardTimes extends Times {
   number: number;
   title: string;
   status: string;
-}
-
-/** A length of time as a card's times say it: days and hours, hours and minutes, minutes, or under a minute. */
-export function took(ms: number): string {
-  if (!Number.isFinite(ms) || ms < 0) return '-';
-  const minutes = Math.floor(ms / 60_000);
-  if (minutes < 1) return '<1m';
-  if (minutes < 60) return `${minutes}m`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ${String(minutes % 60).padStart(2, '0')}m`;
-  return `${Math.floor(hours / 24)}d ${hours % 24}h`;
+  /** Its labels, as its row says them. */
+  labels?: unknown;
 }
 
 /** How long it was in each of the board's `columns` (and any other it was in after them), the one it is in counted so far to `now` where it is not done. */

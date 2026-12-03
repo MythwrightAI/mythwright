@@ -8,19 +8,22 @@
 // Read once, and again as the daemon says a line of the table's history
 // was written or somebody looked (`collection.history`,
 // `collection.viewed`), never on a timer. What is worked out of what was
-// read is `analytics.ts`, with its cases. Counted and never scored: the
-// counts are in the order answered (who did anything last first) until a
-// column's head is pressed.
+// read is `analytics.ts`, with its cases. Counted and never scored: who did
+// what is one table laid out by the one table view, as card times are, in
+// the order answered (who did anything last first) until it is sorted.
 
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
-import { everyDay, faceOf, isOurs, joined, nextSort, offsetHere, readFeed, readSummary, sinceOf, sortCounts, SPANS, whoOf } from '../analytics.ts';
-import type { Counted, Day, Feed, FeedLine, Held, Sorted, Summary } from '../analytics.ts';
+import { everyDay, faceOf, isOurs, joined, offsetHere, readFeed, readSummary, sinceOf, SPANS, whoOf } from '../analytics.ts';
+import type { Counted, Day, Feed, FeedLine, Held, Summary } from '../analytics.ts';
+import { WHO_DID_LIST, didFields, didRows } from '../cardrows.ts';
+import { KEPT_HERE, listTable } from '../listviews.ts';
 import { coalesce } from '../events.ts';
 import { collections, projects } from '../store.ts';
 import { Empty, Pills, useEvents } from '../ui.tsx';
 import { ago, classes, when } from '../util.ts';
 import { BoardTimes } from './cardtimes.tsx';
+import { Laid, ViewsHead, useViews } from './laid.tsx';
 import { Face } from './participants.tsx';
 import { openRow } from './records.tsx';
 import { headWord } from './thingwas.tsx';
@@ -126,7 +129,7 @@ export function AnalyticsView({ project, name }: { project: string; name: string
         )}
         <div role="tabpanel" id={`analytics-panel-${showing}`} aria-label={tabs.find(([one]) => one === showing)?.[1]} class="stack analytics-panel" data-analytics-tab={showing}>
           {showing === 'views' && <Views summary={summary} board={board} />}
-          {showing === 'members' && <Counts summary={summary} board={board} />}
+          {showing === 'members' && <Counts project={project} name={name} summary={summary} board={board} />}
           {showing === 'times' && <BoardTimes project={project} open={(id) => openRecord(project, name, id)} />}
           {showing === 'history' && (
             <Happened
@@ -289,61 +292,31 @@ function Who({ actor, who }: { actor: string; who: string }) {
   );
 }
 
-function Counts({ summary, board }: { summary: Summary | null; board: boolean }) {
-  const [sorted, setSorted] = useState<Sorted | null>(null);
-  const columns: [keyof Counted, string][] = [
-    ['who', 'Who'],
-    ['made', 'Made'],
-    ['moved', 'Moved'],
-    ...(board ? ([['finished', 'Finished']] as [keyof Counted, string][]) : []),
-    ['changed', 'Changed'],
-    ['commented', 'Commented'],
-    ['lines', 'All'],
-  ];
-  const rows = sortCounts(summary?.counts ?? [], sorted);
+/** Who did what to the table in the span, as one table laid out by the one table view (`cardrows.ts`), its views kept in this browser. */
+function Counts({ project, name, summary, board }: { project: string; name: string; summary: Summary | null; board: boolean }) {
+  // Each somebody as the cells of who draw them, by the name the count says them by: the factory's bot by its face.
+  const counts = useMemo(() => (summary?.counts ?? []).map((one) => ({ ...one, actor: faceOf(one.actor, one.who).actor })), [summary]);
+  const fields = useMemo(() => didFields(board), [board]);
+  const rows = useMemo(() => didRows(counts, board), [counts, board]);
+  const people = useMemo(() => counts.map((one) => ({ value: one.actor, name: one.who })), [counts]);
+  const list = WHO_DID_LIST(name);
+  const table = useMemo(() => listTable(project, list, fields, { name: 'Everybody', kind: 'table' }), [project, list, fields]);
+  const views = useViews(project, table, list, 'table', KEPT_HERE);
   return (
     <section class="panel analytics-counts" aria-label="Who did what">
-      <div class="panel-head">
-        <h2 class="grow">Who did what</h2>
-        <span class="muted">counted, never scored</span>
+      <div class="view-head analytics-list-head">
+        <h2 class="grow">
+          Who did what <span class="muted analytics-head-said">counted, never scored</span>
+        </h2>
+        {summary && rows.length > 0 && <ViewsHead views={views} rows={rows} what="person" />}
       </div>
       {!summary ? (
         <p class="muted analytics-pad">Counting…</p>
       ) : rows.length === 0 ? (
         <Empty title="Nobody did anything in this span" />
       ) : (
-        <div class="analytics-wide">
-        <table class="analytics-who">
-          <thead>
-            <tr>
-              {columns.map(([by, said]) => (
-                <th key={by} class={by === 'who' ? undefined : 'num'} aria-sort={sorted?.by === by ? (sorted.down ? 'descending' : 'ascending') : 'none'}>
-                  <button type="button" class="ghost analytics-sort" data-sort={by} onClick={() => setSorted(nextSort(sorted, by))}>
-                    {said}
-                    {sorted?.by === by && <span aria-hidden="true">{sorted.down ? ' ↓' : ' ↑'}</span>}
-                  </button>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.actor} data-actor={row.actor}>
-                {columns.map(([by]) =>
-                  by === 'who' ? (
-                    <td key={by}>
-                      <Who actor={row.actor} who={row.who} />
-                    </td>
-                  ) : (
-                    <td key={by} class="num">
-                      {row[by] as number}
-                    </td>
-                  ),
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div class="table-body analytics-list">
+          <Laid views={views} fields={fields} rows={rows} people={people} what="person" byHand={false} onOpen={() => undefined} />
         </div>
       )}
     </section>

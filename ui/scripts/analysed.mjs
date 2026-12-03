@@ -11,7 +11,7 @@
 // Follow and opens a tab of its own. Who looked lists Ada, Nell and scout
 // (marked an agent), each with their views and face; the chart has today's views and
 // viewers; Who did what counts Ada's three cards made and one finished, the
-// factory's bot drawn by its face and called the bot, and a column's head sorts it. Everything that happened is every card's
+// factory's bot drawn by its face, as one table sorted by a column as any table is. Everything that happened is every card's
 // history newest first; held to Nell, it is her line alone, and held to
 // nobody again it is all of it. A card moved from the terminal while the
 // page is open comes in at the top without the page being read again by
@@ -151,19 +151,31 @@ try {
   expect(`today's views and viewers, got ${views} and ${viewersToday}`, Number(views) >= 4 && Number(viewersToday) === 3);
   expect('a bar of today s views', (await today.locator('rect.views-bar').count()) === 1);
 
-  // Who did what, counted, and sorted by a column.
+  // Who did what, counted, as one table, and sorted by a column as any table is.
   await tabTo(page, 'Members');
-  const ada = analytics.locator('.analytics-who tr', { hasText: 'Ada' });
+  const counts = analytics.locator('.analytics-counts');
+  const ada = counts.locator('tbody tr[data-row]', { hasText: 'Ada' });
   await shown(ada, 'Ada in Who did what');
-  const adaCells = await ada.locator('td').allInnerTexts();
-  expect(`Ada made three and finished one, got ${adaCells.join(' | ')}`, adaCells[1] === '3' && adaCells[3] === '1');
-  // The factory's bot, which said the card reached Done, by its own face and called the bot.
-  const bot = analytics.locator('.analytics-who tr[data-actor="system"] .analytics-whom[data-kind="bot"]');
+  const cellsOf = () =>
+    counts.evaluate((at) => {
+      const heads = [...at.querySelectorAll('table.grid thead tr:last-child th')].map((th) => th.dataset.column ?? '');
+      return [...at.querySelectorAll('tbody tr[data-row]')].map((tr) => ({ row: tr.dataset.row, ...Object.fromEntries(heads.map((column, nth) => [column, tr.children[nth]?.textContent?.trim() ?? '']).filter(([column]) => column)) }));
+    });
+  const adaCells = (await cellsOf()).find((one) => one.who === 'Ada');
+  expect(`Ada made three and finished one, got ${JSON.stringify(adaCells)}`, adaCells?.made === '3' && adaCells?.finished === '1');
+  // The factory's bot, which said the card reached Done, by its own face.
+  const bot = counts.locator('tbody tr[data-row^="bot:"] .cell-who');
   await shown(bot, 'the factory s bot in Who did what');
-  expect('the bot drawn by its face and called the bot', (await bot.locator('.avatar.face.bot').count()) === 1 && (await bot.locator('.analytics-agent').innerText()) === 'bot');
-  await analytics.locator('button.analytics-sort[data-sort="commented"]').click();
-  await shown(analytics.locator('th[aria-sort="descending"] [data-sort="commented"]'), 'Commented sorted most first');
-  const first = await analytics.locator('.analytics-who tbody tr').first().locator('.analytics-name').innerText();
+  expect('the bot drawn by its face', (await bot.locator('.avatar.face.bot').count()) === 1);
+  const dropdown = page.locator('.dropdown[role="dialog"]');
+  await counts.locator('.view-sort-open').click();
+  await dropdown.locator('.tune-pick-box').fill('Commented');
+  await page.keyboard.press('Enter');
+  await dropdown.locator('.tune-sort').first().waitFor();
+  await dropdown.locator('.tune-sort').first().locator('select').nth(1).selectOption('down');
+  await page.keyboard.press('Escape');
+  await shown(counts.locator('th[data-column="commented"][aria-sort="descending"]'), 'Commented sorted most first');
+  const first = (await cellsOf())[0]?.who;
   expect(`one who commented first, got ${first}`, first === 'Nell' || first === 'scout');
 
   // Everything that happened, newest first, and held to Nell.

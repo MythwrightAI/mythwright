@@ -352,9 +352,12 @@ part of itself; that one is not run alone.
 - `cardtimes.mjs`: how long each card took with nothing turned on, on a board with no fleet: no Card times switch in
   the board's Details; a card moved to Doing, Review, back and to Done says under its path when it was added and done,
   how long in all, sent back once, worked by Ada and a line for each column it was in; one in Doing says how long so
-  far with Doing marked as where it is; the board's Analytics has Card times, a row a card with each column, sent
-  back, rounds and who worked it, a card's name opening it in the drawer; `mw board activity --times` says the same;
-  nothing over anything else nor sideways at a phone's width, in the drawer and on Analytics, and in the light theme
+  far with Doing marked as where it is; the board's Analytics has Card times as one table (card 774), a row a card
+  with a column of lengths each column of the board but the last, sent back, rounds, who worked it and labels;
+  filtered by In all as a length is written (none longer than `1d`, every card at most `2h 30m`, the chip saying it)
+  and by Done not empty, the filter there after the page is read again; sorted by its column in the board's order
+  both ways; a card's name opening it in the drawer; `mw board activity --times` says the same; nothing over
+  anything else nor sideways at a phone's width, in the drawer and on Analytics, and in the light theme
   (`cardtimes-*.png`).
 - `kinds.mjs`: a card given a kind in its form and drawn with it, opened while every reading of the
   kinds is held, so that its form offers them though the board had not read them when it was opened; a card two others are part of, saying
@@ -462,8 +465,8 @@ part of itself; that one is not run alone.
   edited.
 - `analysed.mjs`: a board's Analytics from Analytics beside Follow in its head, a tab of its own:
   who looked (people and an agent marked so, each with their views), today's views and viewers
-  in the chart, who did what counted, the factory's bot by its face and called the bot, sorted by a
-  column's head, everything that happened
+  in the chart, who did what counted as one table (card 774), the factory's bot by its face, sorted
+  by Commented from the view's Sort, everything that happened
   newest first, held to a person and to a kind and back, a move made from the terminal coming in
   at the top as it happens, a line opening its card in the drawer; nothing over anything else on a
   desk and at a phone's width; Settings' Views with one's own switch and the factory's.

@@ -36,7 +36,7 @@ async fn every_cards_times_are_on_it_and_on_a_view_of_its_board_read_from_its_hi
     let add = |title: &'static str| {
         let rig = &rig;
         async move {
-            rig.send("/api/board/shop/items", json!({ "title": title })).await["id"]
+            rig.send("/api/board/shop/items", json!({ "title": title, "labels": ["bakery"] })).await["id"]
                 .as_str()
                 .unwrap()
                 .to_string()
@@ -86,6 +86,8 @@ async fn every_cards_times_are_on_it_and_on_a_view_of_its_board_read_from_its_hi
         (&all["cards"][0]["title"], &all["cards"][1]["status"]),
         (&json!("Bake the bread"), &json!("doing"))
     );
+    // And its labels, which a view of the times is filtered and gathered by.
+    assert_eq!(all["cards"][0]["labels"], json!(["bakery"]), "{all}");
     assert_eq!(spent(&all["cards"][0]), spent(&done));
     assert!(all["after"].is_null(), "{all}");
     let first = rig.read("/api/board/shop/times?limit=1").await;

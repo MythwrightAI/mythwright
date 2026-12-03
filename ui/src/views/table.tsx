@@ -15,7 +15,7 @@ import { isScopes } from '../scopes.ts';
 import { Select } from '../select.tsx';
 import { dayOf, dayString, heading, named, namedAll, nothingSaid, offeredBy, said, sorted, titleField, weeksOf } from '../table.ts';
 import type { Field, Group, Named, Row } from '../table.ts';
-import { actorKind, classes, initials } from '../util.ts';
+import { actorKind, classes, initials, took } from '../util.ts';
 import { worn } from '../clock.ts';
 import { zoned } from '../zoned.ts';
 import { Scopes } from './scopes.tsx';
@@ -130,6 +130,8 @@ export function Shown({ field, value, people, others }: { field: Field; value: u
     );
   }
   if (field.kind === 'date') return <>{dayWritten(String(value))}</>;
+  // A length of time a list's column holds in milliseconds (how long a card was in a column), as a card's times say one.
+  if (field.kind === 'duration') return <span class="cell-length">{took(Number(value))}</span>;
   return <>{said(value)}</>;
 }
 
