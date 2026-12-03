@@ -5,7 +5,8 @@
 // itself, which its head's gear held before the panel had a place for it:
 // what the page has of its own (a board's A/B testing), the table's
 // settings (what declares it, its properties, what acts on it by itself,
-// its rows in the Trash: `tableparts.tsx`), what is done to a board, how
+// its rows in the Trash: `tableparts.tsx`; it removed into the Trash:
+// `tableremoved.tsx`), what is done to a board, how
 // its records are written out and read in, the tables that sit beside it,
 // pinning it to a channel, what is known of it and its project elsewhere,
 // and when it was last changed.
@@ -43,6 +44,7 @@ import { offer, offeredBy, putAway } from './rowmenu.tsx';
 import type { Offered, Said } from './rowmenu.tsx';
 import { whatIs } from './running.tsx';
 import { signs } from './signs.tsx';
+import { removeDetail } from './tableremoved.tsx';
 import type { Sat } from '../sits.ts';
 import { useBeside } from './sits.tsx';
 import { placeFrom, placing } from './sametab.tsx';
@@ -179,6 +181,8 @@ export function TableDetails({ tab, table, rows, what = 'record', every, lead, d
       { label: 'Edit properties', mark: signs.pencil(), hint: `${changeable} ${changeable === 1 ? 'property' : 'properties'}`, opens: 'edit', act: () => open('edit') },
       { label: 'Automations', mark: signs.bolt(), opens: 'automations', act: () => open('automations') },
       { label: `View archived ${what}s`, mark: signs.archive(), opens: 'archived', act: () => open('archived') },
+      // Removed into the Trash, whole, behind a question: never the board.
+      ...(tab.kind === 'board' ? [] : removeDetail(table)),
     ],
   });
   if (tabular && (rows || every)) {

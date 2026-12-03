@@ -780,8 +780,8 @@ stream.on(
 );
 
 // A blueprint has declared something for a project, or declared it again:
-// a board that was not there may be now.
-stream.on('collection.ensured', (event) => void refreshCollections(event.data.project));
+// a board that was not there may be now; or a table was removed into the Trash, or given back (`tableremoved.ts`).
+stream.on(['collection.ensured', 'collection.removed', 'collection.restored'], (event) => void refreshCollections(event.data.project));
 // Somebody chose the icon of a table's column or saved a view of a table, or the reader changed one for themselves, here or on another page.
 stream.on(['collection.icon', 'collection.views', 'collection.fields', 'drafted.kept'], (event) => void refreshCollections(event.data.project));
 

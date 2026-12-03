@@ -318,6 +318,7 @@ part of itself; that one is not run alone.
   on the project's page as A channel deleted for good, never by its name, and taken out of the outline
   by its Remove link. `SCHEME=light` for the light pictures.
 - `tablemade.mjs`: a table made from the side panel's New… menu, in a project or a folder.
+- `tableremoved.mjs`: a table and a library removed into the Trash from the side panel, a table's settings and the Pages panel, behind a question; Undo, a refusal in the daemon's words, and nothing offered without `columns`.
 - `study.mjs`: a table of cards made as a person makes one, studied in a Study view (its answer
   read under the Tools panel's Layout line) held to one page by its Filter's dropdown (Page is tests):
   the schedule applied from the view, each card shown (Space) and graded (keys), the count,

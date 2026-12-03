@@ -562,8 +562,32 @@ record, or anything that deletes.
   row, a case of who sees it and who could have deleted it, and its events
   emitted in the write that moves it. The client says "Moved to Trash" with
   Undo where it deletes, never "Delete forever".
-- A channel is trashed through `trash::Trash::delete_channel`. A table cannot
-  be deleted this way: only a blueprint declares one.
+- A channel is trashed through `trash::Trash::delete_channel`.
+- **A table, a library or mockups** is removed whole (`Kind::Table`, card 825;
+  `trash::tabled`, `DELETE /api/collections/{project}/{name}`, `mw table remove`,
+  Remove… in the client). Its own row of `collections` goes into the Trash
+  whole, every column as it was, in the one write that takes it out and says
+  `collection.removed` (`trash/src/events.rs`); its rows, their histories,
+  what was said, asked and attached on each and its views stay where they are,
+  and nothing reads them, since every door to a row asks its table first. So
+  it is given back whole by its row put back (`collection.restored`), however
+  many rows it has. A library's documents, or the folder of mockups or of a
+  table kept as files, go into `trash/<id>/` after the write (left where they
+  are when they are the whole project's folder), and come back before it.
+  While it is there no table is made under its name
+  (`projects::trashed::not_trashed`, asked by `Collections::ensure`): its rows
+  keep their ids, which a new one's would be. Deleted for good, its rows and
+  all kept of each go in one write with its Trash row
+  (`tabled::forget_rows`), with its rows that were in the Trash by themselves,
+  and its count is let go of (`Collections::let_go`). Refused where something
+  keeps it: the board; a table the project's settings are in
+  (`settings::file::KINDS`, handed in by the route); a model's; one a pipeline
+  that is on fills; one declared `by_hand: false` whose blueprint is still
+  live; one another table names, steers or sits beside. It takes
+  `projects:write` (as making one does), `records:write` and `columns`. The
+  side panel makes a table with `force`, so that one made again under the key
+  of one deleted for good runs its steps (API suite `tableremoved.rs`, client
+  check `tableremoved.mjs`).
 
 ## Comments and replies
 

@@ -31,7 +31,7 @@ import { hiddenNow } from '../arrangedkept.ts';
 import { drawMore, filesMost, Sought, typedIn } from './panelseek.tsx';
 import { makeLines, mayMake } from './repomade.tsx';
 import { projectMenu } from './spaces.tsx';
-import { folderLines, hideLine, listingOf, mayArrange, thingLines } from './outline.tsx';
+import { folderLines, hideLine, listingOf, mayArrange, removalLines, thingLines } from './outline.tsx';
 import { useCarried } from './outlinedrag.tsx';
 import { linkCalled, LinkLine } from './outlinelinks.tsx';
 import { asOpened } from '../tab.ts';
@@ -148,7 +148,7 @@ function Thing({ project, thing }: { project: Project; thing: string }) {
   // The line of a tree of tables has its menu in its own row, over what it unfolds.
   const tree = treeAt(project, thing);
   // Hiding it from the tree is anybody's own, and so its menu is anybody's.
-  const more = <More label={`${thingCalled(project, thing)}: more`} items={() => [...thingLines(project, thing), hideLine(project, thing, mayArrange())]} />;
+  const more = <More label={`${thingCalled(project, thing)}: more`} items={() => [...thingLines(project, thing), hideLine(project, thing, mayArrange()), ...removalLines(project, thing)]} />;
   if (tree) return <Tree project={project} thing={thing} tree={tree} more={more} />;
   // The Repo's menu is its own, with what can be made in it.
   if (thing === 'repo') return <Repo project={project} />;

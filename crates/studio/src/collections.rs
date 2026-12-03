@@ -278,6 +278,9 @@ impl Collections {
         }
         // What somebody added to the table stands beside what is declared (`added`).
         let existing = self.find(project, &name).await?;
+        if existing.is_none() {
+            ::projects::trashed::not_trashed(&self.rows(project), project, &name, by).await?;
+        }
         spec.fields = crate::added::beside(spec.fields, existing.as_ref());
         typed::depends::check(&name, &spec.fields)?;
         spec.shown.fits(&name, &spec.fields, spec.store)?;
