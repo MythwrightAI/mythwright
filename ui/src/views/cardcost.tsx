@@ -4,14 +4,18 @@
 // worked and the work looked over) with what was decided at its end and
 // a bar as long as the round's tokens against the largest round, drawn
 // as an agent's history draws a turn's; and under each line its turns,
-// one a line, and the words the decision was said with.
+// one a line, and the words the decision was said with. Agents that
+// answered what was said on the card, outside its rounds, are counted in
+// the whole, which is then said in its two parts, and listed after the
+// rounds, a turn a line.
 //
 // It is the daemon's laying out (`GET /api/board/items/{id}/cost`) and
 // nothing is worked out here but how it is drawn (`cardcost.ts`). It is
 // read when the drawer opens and again when a line of the card's history
 // is written or something is said of a turn of its, the last reading
 // asked for being the one that is kept. Nothing is drawn where no agent
-// has taken a turn on the card: a person's card costs nothing to say so.
+// has taken a turn on the card, in a round or answering on it: a person's
+// card costs nothing to say so.
 // It stands in the card's Stages tab, under its path, whose nodes ask for
 // a round (`at`): that round is brought into view and marked, each time it
 // is asked; which rounds there are is told back (`onRounds`).
@@ -19,7 +23,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { call } from '../api.ts';
 import { short } from '../agenthistory.ts';
-import { cameSaid, orderSaid, roundBars, saidParts, spentSaid, touches, turnSaid } from '../cardcost.ts';
+import { cameSaid, orderSaid, partsSaid, roundBars, saidParts, spentSaid, touches, turnSaid } from '../cardcost.ts';
 import type { CardCost as Laid } from '../cardcost.ts';
 import { coalesce } from '../events.ts';
 import { Prose, useEvents } from '../ui.tsx';
@@ -52,10 +56,13 @@ export function CardCost({ id, at = null, onRounds }: { id: string; at?: { round
     return { now, soon: coalesce(now, 200) };
   }, [id]);
   useEffect(() => read.now(), [read]);
-  const known = useMemo(() => new Set((laid?.rounds ?? []).flatMap((round) => round.turns.map((turn) => turn.id))), [laid]);
+  const known = useMemo(
+    () => new Set([...(laid?.rounds ?? []).flatMap((round) => round.turns), ...(laid?.answering.turns ?? [])].map((turn) => turn.id)),
+    [laid],
+  );
   useEvents(['collection.history', 'agent.turn.*'], (event) => touches(id, event.topic, event.data, known) && read.soon(), [id, read, known]);
 
-  if (!laid || laid.rounds.length === 0) return null;
+  if (!laid || (laid.rounds.length === 0 && laid.answering.turns.length === 0)) return null;
   const all = laid.spent;
   const bars = roundBars(laid.rounds, TRACK);
   const figures: [string, string, string][] = [
@@ -87,6 +94,11 @@ export function CardCost({ id, at = null, onRounds }: { id: string; at?: { round
           'No turn of this card says how many tokens it took.'
         )}
       </p>
+      {partsSaid(laid).map(({ part, called, said }) => (
+        <p key={part} class="faint card-cost-key card-cost-part" data-part={part}>
+          <span class="card-cost-part-name">{called}</span> {said}
+        </p>
+      ))}
       {orderSaid(laid.by_order) && <p class="faint card-cost-key">{orderSaid(laid.by_order)}</p>}
       {laid.rounds.map((round, at) => {
         const bar = bars[at];
@@ -121,6 +133,19 @@ export function CardCost({ id, at = null, onRounds }: { id: string; at?: { round
           </div>
         );
       })}
+      {laid.answering.turns.length > 0 && (
+        <div class="cost-answering" role="group" aria-label="Answering on the card">
+          <span class="cost-round-n">Answering on the card</span>
+          <ul class="cost-turns">
+            {laid.answering.turns.map((turn) => (
+              <li key={turn.id} data-does={turn.does}>
+                {turnSaid(turn)}
+              </li>
+            ))}
+          </ul>
+          <p class="faint cost-round-spent">{spentSaid(laid.answering.spent)}</p>
+        </div>
+      )}
     </section>
   );
 }

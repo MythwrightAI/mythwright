@@ -89,11 +89,11 @@ impl Agents {
         }))
     }
 
-    /// The turns agents took on the card `id`, by the conversations an
-    /// agent holds about it, as `by` may be told them: what its cost and
-    /// its path are laid out from.
+    /// The turns agents took on the card `id`, by the conversations an agent
+    /// holds about it and what is said on it, as `by` may be told them: its cost's.
     pub async fn card_turns(&self, id: &str, by: &Principal) -> Result<Vec<Turn>> {
-        Ok(Self::of_card(id, self.turns_in(&spent::conversations(id), by).await?))
+        let asked = [spent::conversations(id), vec![format!("{}{id}", spent::ANSWERING)]].concat();
+        Ok(Self::of_card(id, self.turns_in(&asked, by).await?))
     }
 
     /// The turns of the card `id`, as its cost and its path lay them out.

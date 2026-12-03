@@ -1419,6 +1419,9 @@ environment deployment)". Nothing is in both.
   queued again (`has_turn_for`), so a comment heard again after a stop is
   answered once (the simulation in the API suite's `talkedon.rs`, stopped
   at every comment, history line and turn event).
+- What such a turn took is counted in the card's cost, apart from its
+  rounds, as *answering* (`deciding::spent::ANSWERING`, which is
+  `carded::THREAD`; *What a card cost* in `board.md`).
 - **Who is asked** is `kernel::talked::talk`, a function of the card's
   comments in order (its history, and what the keeper has not come to yet,
   read from the journal: `Agents::comments`), with cases in the kernel

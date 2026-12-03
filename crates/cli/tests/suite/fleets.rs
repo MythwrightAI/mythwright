@@ -569,6 +569,19 @@ async fn what_a_card_cost_is_written_by_round_with_what_review_decided_and_says_
     );
     let missing = rig.run(&["board", "cost", "shop-9"]).await;
     assert!(missing.code != 0 && missing.err.contains("there is no card `shop-9`"), "{}", missing.err);
+    // An agent named on a card answers there: its turn is the card's, outside any round, and told apart.
+    rig.run(&["record", "comment", "shop-2", "@shop-reviewer-1", "what", "is", "left?"]).await.ok();
+    let answered = |event: &Event| event.data["slot"] == "shop-reviewer-1" && event.data["kind"] == "message";
+    event(&rig, "agent.turn.finished", answered).await;
+    let cost = rig.run(&["board", "cost", "shop-2"]).await.ok();
+    let lines: Vec<&str> = cost.lines().collect();
+    assert!(lines[0].starts_with("shop-2: 0 rounds, 1 turn, "), "{cost}");
+    assert!(
+        lines[1].starts_with("  rounds: 0 turns") && lines[2].starts_with("  answering on the card: 1 turn"),
+        "{cost}"
+    );
+    assert_eq!(lines[4], "answering what was said on the card, outside its rounds:", "{cost}");
+    assert!(lines[5].trim_start().starts_with("shop-reviewer-1") && lines[5].contains("answers"), "{cost}");
     // And what it is, a command away.
     let help = rig.run(&["help", "cost"]).await.ok();
     assert!(help.contains("board cost <card>") && help.contains("never scored"), "{help}");
