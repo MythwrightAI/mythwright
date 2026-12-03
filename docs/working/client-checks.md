@@ -526,6 +526,12 @@ part of itself; that one is not run alone.
 - `widths.mjs`: dragging a column's width edge; saved once, per view, at the usual text size.
 - `columned.mjs`: columns added, renamed, retyped, copied and removed by people; choice options
   edited.
+- `sittings.mjs` (card 853): a card's body saved four times by Ada, its title changed between the third and the
+  fourth: its own History, Activity's History and the board's Analytics each draw the saves as one line where the
+  newest stood (`Ada wrote in its body · 4 saves in under a minute`), the title's change and the making of the card
+  lines of their own; Each save opens the four under it, the newest first, each with its time and words, and says Fold
+  the saves; What it changed shows the body from before the first save to after the last, the title not among it; at a
+  phone's width nothing over anything else nor sideways (`sittings-*.png`).
 - `analysed.mjs`: a board's Analytics from Analytics beside Follow in its head, a tab of its own:
   who looked (people and an agent marked so, each with their views), today's views and viewers
   in the chart, who did what counted as one table (card 774), the factory's bot by its face, sorted

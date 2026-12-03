@@ -157,6 +157,20 @@ record, or anything that deletes.
   mockups, whose writes are not the journal's. A row goes with its project
   (`forget_project`) and into a copy, as the record's history does. API
   suite `earlier.rs`, client check `earlier.mjs`.
+- One person's saves of one thing in one sitting are one line of every
+  history the client draws (card 853): a record's own History, Activity's
+  History of a workspace or the factory, and a table's Analytics. A line
+  that says a field of words changed with no from and to (`changed its
+  body`) folds with the others of the same record, somebody and field, each
+  no further than ten minutes from the next (as a page's revisions fold a
+  sitting), lines of other things between them or not. The folded line
+  stands where the newest stood, says `Ada wrote in its body · 8 saves over
+  13 min`, and offers Each save, which opens every save under it with its
+  time, and What it changed, which shows the field from before the first
+  save to after the last (the two earlier texts put together,
+  `earlier.ts` `across`). Nothing kept is changed: it is the client that
+  folds (`sittings.ts`, with its cases; `views/sitting.tsx`); `mw` and the
+  API say each line. Client check `sittings.mjs`.
 
 ## A table's whole history, and who looked at it
 

@@ -20,3 +20,13 @@
   .history-said, .history-where { grid-column: 1 / -1; }
   .history-search, .history-search input { flex: 1 1 100%; width: 100%; min-width: 0; }
 }
+/* A sitting's saves folded into one line (card 853, `views/sitting.tsx`): what it offers after what it says, and its
+   saves under it, across the line's whole width, a little in. */
+.sitting-acts { display: inline-flex; flex-wrap: wrap; gap: 2px 10px; margin-left: 8px; font-size: calc(12.5px * var(--size)); }
+.sitting-acts > button { height: auto; padding: 0; }
+.sitting-saves { grid-column: 1 / -1; display: grid; gap: 2px; margin: 4px 0 2px 16px; padding: 0 0 0 10px; list-style: none; border-left: 1px solid var(--line-strong); font-size: calc(12.5px * var(--size)); }
+.sitting-save { display: flex; flex-wrap: wrap; gap: 2px 10px; color: var(--dim); }
+/* In a record's own History the saves are not points of its line of time: no dot of their own, one under another. */
+.journey .sitting-save::before { display: none; }
+.journey .sitting-saves { margin: 4px 0 2px; gap: 2px; }
+.journey .sitting-save { display: flex; }
