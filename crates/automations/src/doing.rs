@@ -156,11 +156,8 @@ impl Automations {
         let through = Through {
             behaviour: kernel::worded::bare(cx.behaviour()).to_string(),
             source: cx.source(),
-            wrote: None,
-            decided: None,
-            had: None,
             doing: Some(cx.doing().to_string()),
-            uncounted: false,
+            ..Default::default()
         };
         // Said with the change, so that this never sets itself off.
         let chain: Value = serde_json::from_str(&due.act.chain).unwrap_or_default();

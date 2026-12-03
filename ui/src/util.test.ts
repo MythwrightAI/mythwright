@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { agentState, amount, copyOf, found, reorder } from './util.ts';
+import { actorKind, agentState, amount, copyOf, found, initials, reorder } from './util.ts';
 
 const tabs = ['home', 'channel', 'board', 'activity'];
 
@@ -54,4 +54,15 @@ test('a copy where there is one already is numbered, and a name with nothing aft
   assert.equal(copyOf('docs/welcome.md', ['docs/welcome-copy.md', 'docs/welcome-copy-2.md']), 'docs/welcome-copy-3.md');
   assert.equal(copyOf('Makefile', []), 'Makefile-copy');
   assert.equal(copyOf('.env', []), '.env-copy');
+});
+
+test("a face shows the letters of somebody's name before what is said after it, and what the factory wrote for something is its bot's", () => {
+  assert.equal(initials('Ada Lovelace'), 'AL');
+  assert.equal(initials('conductor'), 'CO');
+  assert.equal(initials('conductor · Build times'), 'CO');
+  assert.equal(initials('conductor (Build times)'), 'CO');
+  assert.equal(initials('Ada (with the key builder)'), 'AD');
+  assert.equal(actorKind('system:Build times'), 'bot');
+  assert.equal(actorKind('system'), 'system');
+  assert.equal(actorKind('bot:conductor'), 'bot');
 });

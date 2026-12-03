@@ -509,7 +509,8 @@ async fn write(studio: &Studio, cx: &ActionCx, args: &Fields) -> ActionResult {
                 writing.say(SYNCED, source, said).map(|_| ())
             });
             let wanted: Vec<Wanted> = window.iter().map(|one| one.0.clone()).collect();
-            match studio.records.lay(&project, wanted, cx.principal(), Some(also)).await {
+            let through = crate::actions::for_pipeline(cx, &contract);
+            match studio.records.lay(&project, wanted, (cx.principal(), Some(&through)), Some(also)).await {
                 Ok(_) => break data,
                 Err(studio::laid::Refused { at: Some(index), error })
                     if refusals.len() < MOST_REFUSED && index < window.len() =>
@@ -561,7 +562,9 @@ async fn remove(studio: &Studio, cx: &ActionCx, args: &Fields) -> ActionResult {
             writing.say(REMOVED, source, said).map(|_| ())
         });
         let wanted = window.iter().map(|(id, _)| Wanted::Remove { id: id.clone() }).collect();
-        studio.records.lay(&project, wanted, cx.principal(), Some(also)).await.map_err(|refused| {
+        let through = crate::actions::for_pipeline(cx, &contract);
+        let laid = studio.records.lay(&project, wanted, (cx.principal(), Some(&through)), Some(also));
+        laid.await.map_err(|refused| {
             ActionError::new(format!(
                 "the rows of `{}` were not taken away: {}",
                 table.name, refused.error.message

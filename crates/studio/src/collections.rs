@@ -771,7 +771,7 @@ impl Collections {
             Some(number) => number,
             None => self.last_number_of(collection).await? + 1,
         };
-        let record = Record {
+        let mut record = Record {
             id: record_id(&collection.project, &collection.name, number),
             project: collection.project.clone(),
             collection: collection.name.clone(),
@@ -784,7 +784,9 @@ impl Collections {
             edited: now,
             edited_by: Some(by.actor()),
         };
-        self.save(collection, &record, say(&record)).await?;
+        let said = say(&record);
+        crate::whole::made(&mut record, &said);
+        self.save(collection, &record, said).await?;
         Ok(record)
     }
 

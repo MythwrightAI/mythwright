@@ -98,6 +98,7 @@ mod copies;
 mod costed;
 mod councilled;
 mod councils;
+mod credited;
 mod cut;
 mod dependencies;
 mod deploys;

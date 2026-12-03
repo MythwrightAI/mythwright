@@ -5,7 +5,7 @@
 // It is the table and nothing more: a row a record, a cell changed where
 // it is, a row added by what it is called, and one opened to be read
 // whole or taken away (where its rows are written only by what keeps it,
-// `byhand.ts`, a row is read and taken away and nothing else); and the same records as a list, a gallery, on a
+// `byhand.ts`, a row is read, as words, and nothing else); and the same records as a list, a gallery, on a
 // calendar or in columns by a choice, where somebody saved such a view. What changing a row does is whoever hears of it
 // to say (`record.updated`): this page writes the field and draws what is
 // then there.
@@ -41,6 +41,7 @@ import { Titled, copy } from './pagehead.tsx';
 import { signs } from './signs.tsx';
 import { rowLink } from '../address.ts';
 import { FieldInput } from './table.tsx';
+import { ReadField } from './readfield.tsx';
 import type { Person } from './table.tsx';
 import { opensInto, rowsOf, Within } from './within.tsx';
 import { useNamed } from './others.ts';
@@ -423,12 +424,14 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
  * record taken away. What is changed is written when it is saved, as one
  * change and not a letter at a time: something may be following this
  * table, and would follow every letter. What is shown once it is saved
- * or taken away is whoever opened it to say (`onDone`).
+ * or taken away is whoever opened it to say (`onDone`). A row of a table
+ * what keeps it writes is read, each field as words, and neither.
  */
 function Whole(props: { project: string; name: string; row: Row; fields: Field[]; groups?: Group[] | null; people: Person[]; named: Named; what: string; onDone: () => void; closed?: string | null; closedFor?: (field: Field) => string | null; kept?: string | null; at?: number; review?: ComponentChildren }) {
   const { project, row, fields, groups, people, named, what, onDone, closed, closedFor } = props;
-  // Where its table's rows are written only by what keeps it (`byhand.ts`), every field is read and none is changed
-  // here, and it is still taken away by whoever may: that is tidying, not writing.
+  // Where its table's rows are written only by what keeps it (`byhand.ts`), every field is read as words and none is
+  // changed here, nor is the row taken away: it is what happened. What was said on it, its history and what is
+  // attached to it are as any row's.
   const kept = props.kept ?? null;
   // What is changed in the form is kept by the tab it was opened beside, with the drawer: given back, it is as it was left.
   const [changed, setChanged] = useKept<Record<string, unknown>>(`row.changed:${row.id}`, {});
@@ -486,7 +489,9 @@ function Whole(props: { project: string; name: string; row: Row; fields: Field[]
                   </div>
                 );
               }
-              const why = closed ?? kept ?? closedFor?.(field) ?? null;
+              // A row of a table what keeps it writes is what happened: read as words, never in a box (`readfield.tsx`).
+              if (kept && !closed) return <ReadField key={field.name} project={project} field={field} value={row.data[field.name]} people={people} others={named} />;
+              const why = closed ?? closedFor?.(field) ?? null;
               const input = (
                 <FieldInput
                   key={field.name}
@@ -515,7 +520,7 @@ function Whole(props: { project: string; name: string; row: Row; fields: Field[]
         {kept && !closed && <p class="faint row-closed">{kept}</p>}
         {closed ? (
           <p class="faint row-closed">{closed}</p>
-        ) : (
+        ) : kept ? null : (
           <div class="row">
             <button
               type="button"
@@ -531,11 +536,9 @@ function Whole(props: { project: string; name: string; row: Row; fields: Field[]
               Remove this {what}
             </button>
             <span class="grow" />
-            {!kept && (
-              <button type="button" class="primary" disabled={!dirty} onClick={() => void save()}>
-                Save
-              </button>
-            )}
+            <button type="button" class="primary" disabled={!dirty} onClick={() => void save()}>
+              Save
+            </button>
           </div>
         )}
       </div>

@@ -262,7 +262,27 @@ record, or anything that deletes.
   history tells, a move, a press, and something said on it, which writes
   both in the comment's own write (`Records::say_on`) and nothing else of
   the row. A change of only what is `quiet`, or of where it sits, leaves
-  them. `edited_by` is the actor the event says (`key:<id>` for a key).
+  them. `edited_by` is the actor the event says (`key:<id>` for a key),
+  but for the factory's own doing, below.
+- A row a pipeline writes (a fill, smart connect's load or a round of a
+  file kept in sync), or a blueprint's step writes into a table people do
+  not write (`by_hand: false`), is the factory's own doing, never that of
+  whoever applied the pipeline or the blueprint (card 824,
+  `typed::through`): its event says what it was done for (`credit`: the
+  pipeline's name, which `std/fill` says with `record.add` and
+  `record.update`, `source.load` and the sync's rounds from their
+  contract; else the blueprint's), and the row is stamped as made and last
+  edited by `system:<credit>` (`whole::made`, `whole::edited`,
+  `kernel::worded::credited`), which the client says as the factory's bot
+  with it after (`conductor · Build times`, `stamps.ts`). Its history says
+  the same, `conductor (Build times) added it` (`as_called`). An agent that
+  decided a step's change is credited with it as before, a row a blueprint
+  writes into a table people write is whoever's authority it was written
+  with, and who set a pipeline up stays in the pipeline's own row and
+  history. Decided as each row is written, and kept in its columns, since
+  a window is sorted and held to them in the database: rows written before
+  say what they said (nothing is rewritten), and their history lines keep
+  the bot with no credit after it. API suite `credited.rs`.
   `updated` stays when the row was last written whatever was, which an ask
   to change it is held to (`approvals::stands`): a comment must not make
   an ask stale, so the two are apart.

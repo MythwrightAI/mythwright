@@ -13,10 +13,10 @@ test('a table that says nothing, or says its rows are written by hand, is offere
   }
 });
 
-test('a table whose rows are not written by hand is offered no new row, no change of a row or of its columns and no CSV read in, and is still offered taking a row away', () => {
+test('a table whose rows are not written by hand is offered no new row, no change of a row or of its columns, no CSV read in and no row taken away: its rows are what happened', () => {
   const table = { by_hand: false };
   assert.equal(byHand(table), false);
-  assert.deepEqual(offered(table), { adds: false, changes: false, columns: false, readsIn: false, removes: true });
+  assert.deepEqual(offered(table), { adds: false, changes: false, columns: false, readsIn: false, removes: false });
 });
 
 test('a table whose rows are not written by hand says so at its head in a few words, and why where they are pointed at and where a field is closed', () => {
@@ -32,7 +32,7 @@ test('a table whose rows are not written by hand says so at its head in a few wo
 test('a table somebody said is written by what keeps it is offered what one its blueprint declares so is', () => {
   const table = { by_hand_chosen: false };
   assert.equal(byHand(table), false);
-  assert.deepEqual(offered(table), { adds: false, changes: false, columns: false, readsIn: false, removes: true });
+  assert.deepEqual(offered(table), { adds: false, changes: false, columns: false, readsIn: false, removes: false });
   assert.deepEqual(keptSaid(table), { words: KEPT_WORDS, more: CHOSEN_SAID });
   assert.equal(closedWhy(table), CHOSEN_SAID);
   assert.match(CHOSEN_SAID, /Rows written by/);

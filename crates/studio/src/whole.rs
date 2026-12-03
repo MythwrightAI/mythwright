@@ -270,12 +270,23 @@ impl Collections {
 /// Says `record` was edited as it is written, where what is said of the
 /// write is news of it (`typed::changed::not_news`): a change of what it
 /// holds that its history tells, a move, a press; by whoever the first
-/// such thing says did it. A write that changes only what is kept on it
+/// such thing says did it, or the factory for what it says it was done for. A write that changes only what is kept on it
 /// for whatever looks after it, or only where it sits, leaves when it was
 /// last edited as it was.
 pub(crate) fn edited(collection: &Collection, record: &mut Record, said: &[Say]) {
     if let Some(news) = said.iter().find(|one| !typed::changed::not_news(collection, &one.data)) {
         record.edited = record.updated;
-        record.edited_by = news.source.actor.clone();
+        // The factory's, where it was its own doing (`typed::through`).
+        record.edited_by = kernel::worded::credited(&news.data).or_else(|| news.source.actor.clone());
+    }
+}
+
+/// Says `record` was made, and last edited, by the factory, where what is
+/// said of its making says it was the factory's own doing for something
+/// (`typed::through`); by whoever made it otherwise, as it was given.
+pub(crate) fn made(record: &mut Record, said: &[Say]) {
+    if let Some(credited) = said.first().and_then(|one| kernel::worded::credited(&one.data)) {
+        record.edited_by = Some(credited.clone());
+        record.created_by = credited;
     }
 }

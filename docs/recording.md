@@ -31,8 +31,10 @@ Never write the rows from a script. A script that writes rows:
 - needs a credential that can write records, where saying an event needs
   one that can say that topic and nothing more;
 - credits each row to whoever's credential it holds, where a pipeline's
-  rows are the factory's own doing: their history says the conductor
-  added them, through `std/fill`;
+  rows are the factory's own doing: each says it was made by the
+  conductor for the pipeline (`conductor · Build times`), and its history
+  that the conductor added it (`conductor (Build times) added it`), never
+  whoever set the pipeline up, which the pipeline's own history keeps;
 - keeps how a row is worded (its title, a time as a person says it) in a
   file on one machine, where nobody using the factory can see or change
   it. In a contract those rules are a setting of the project, each

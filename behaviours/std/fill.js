@@ -16,8 +16,9 @@
 // where the contract keeps history, its diff (the row added with its
 // fields, or each field changed with what it was and is now). The table
 // is made as the contract says where the project has none, kept by the
-// pipeline alone (`by_hand: false`); a row's history says the factory
-// wrote it, through this. No agent is asked.
+// pipeline alone (`by_hand: false`); a row is credited to the factory for
+// the pipeline (`credit`): its history and who made it say the factory's
+// bot did it, for the pipeline by its name. No agent is asked.
 
 var meta = {
   name: "std/fill",
@@ -71,7 +72,7 @@ var meta = {
         read(),
         { key: "shaped", must: true, do: "fill.shape", with: { contract: keyed("release"), data: { release: "abcdef01", on_main: "yes" } } },
         { key: "had", must: true, do: "rows.read", with: { project: "shop", collection: "build-times", saying: { release: "abcdef01" } } },
-        { key: "row", must: true, do: "record.update", with: { id: "shop-trains-2", fields: { on_main: "yes" } } },
+        { key: "row", must: true, do: "record.update", with: { id: "shop-trains-2", fields: { on_main: "yes" }, credit: "Build times" } },
       ] },
     },
     {
@@ -232,13 +233,13 @@ function next(view) {
         any = true;
       }
       if (any) {
-        s.need("row", "record.update", { id: had.id, fields: now });
+        s.need("row", "record.update", { id: had.id, fields: now, credit: about.pipeline });
         wrote.changed.push({ id: had.id, fields: changes });
       }
     } else if ((contract.sync || {}).makes === false) {
       return round(contract, null, shaped.refused, "no row of " + key + " " + shaped.key + " is kept, and this pipeline makes none");
     } else {
-      var added = s.need("row", "record.add", { project: about.project, collection: contract.fills, fields: shaped.fields });
+      var added = s.need("row", "record.add", { project: about.project, collection: contract.fills, fields: shaped.fields, credit: about.pipeline });
       wrote.added.push({ id: added.id, fields: shaped.fields });
     }
     return round(contract, wrote, shaped.refused);

@@ -124,11 +124,8 @@ async fn carry(engine: &Engine, studio: &Studio, project: &str, table: &Collecti
                         let through = Through {
                             behaviour: FEATURES.into(),
                             source: Source::instance(owner),
-                            wrote: None,
-                            decided: None,
-                            had: None,
                             doing: Some(mark(&feature.id)),
-                            uncounted: false,
+                            ..Default::default()
                         };
                         match studio.board.add_through(project, new, &system, &through).await {
                             Ok(item) => item.id,
