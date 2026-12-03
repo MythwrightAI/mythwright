@@ -219,7 +219,8 @@ async fn views_kept_from_before_a_view_could_be_private_are_shared() {
              UPDATE schema_versions SET version = version - 3 WHERE namespace = 'collections';
              -- The steps after it, which keep earlier text and what automations did, are to come too.
              DROP TABLE record_earlier;
-             DROP TABLE automation_acts;",
+             DROP TABLE automation_acts;
+             DROP INDEX collections_automated;",
         )
         .unwrap();
     let before: String = database
