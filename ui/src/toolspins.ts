@@ -24,7 +24,9 @@ import { stream } from './events.ts';
 import { manages } from './managed.ts';
 import type { Pinned, PublicPin } from './pinned.ts';
 import { pinKey, withMine, withUnseen } from './pinned.ts';
-import { active, attempt, channels, contextTabs, keepContext, keptContext, me, tellsTools, toast } from './store.ts';
+import { workspaces } from './spaces.ts';
+import { spaceOf, spaceOfChannel } from './workspaces.ts';
+import { active, attempt, channels, contextTabs, keepContext, keptContext, me, projects, tellsTools, toast } from './store.ts';
 
 /** The pins of each channel whose panel was shown, for everybody in it, as whoever is signed in may read them. */
 export const everyonePins = signal<Record<string, PublicPin[]>>({});
@@ -118,9 +120,13 @@ effect(() => {
 });
 
 /** The channels a page's Pin to a channel offers: the one the reader was last in, then the rest they are in, by name, a few. */
-export function channelsToPinTo(most = 6): Channel[] {
+export function channelsToPinTo(most = 6, project?: string): Channel[] {
   const who = me.value?.actor;
-  const mine = channels.value.filter((channel) => !channel.conversation && !channel.archived && channel.members.some((member) => member.actor === who));
+  // What is pinned is pinned among its own: a project's thing only to a channel of the project's workspace (the owner,
+  // 2026-12-03: a Mythwright table offered #bigleagues).
+  const space = project ? spaceOf(project, workspaces.value)?.id : undefined;
+  const ours = (channel: Channel) => !space || spaceOfChannel(channel, workspaces.value, projects.value)?.id === space;
+  const mine = channels.value.filter((channel) => !channel.conversation && !channel.archived && channel.members.some((member) => member.actor === who) && ours(channel));
   const last = mine.find((channel) => channel.id === lastChannel.value);
   const rest = mine.filter((channel) => channel !== last).sort((a, b) => a.name.localeCompare(b.name));
   return (last ? [last, ...rest] : rest).slice(0, most);
