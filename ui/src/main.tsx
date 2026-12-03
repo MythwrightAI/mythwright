@@ -133,6 +133,7 @@ import './code.css';
 import './finder.css';
 import './tabletools.css';
 import './automations.css';
+import './connect.css';
 import './buttons.css';
 import './tints.css';
 import './palette.css';

@@ -13,7 +13,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { ApiError, call } from '../api.ts';
 import { coalesce } from '../events.ts';
-import { FILLS_TABLE, NEW_CONTRACT, diffOf, diffRound, readFills, roundWords, stepsOf, syncs } from '../fills.ts';
+import { FILLS_TABLE, NEW_CONTRACT, diffOf, diffRound, once, readFills, roundWords, stepsOf, syncs } from '../fills.ts';
 import type { Diff, Fill, Round, Said } from '../fills.ts';
 import { restore } from '../trash.ts';
 import { attempt, drawer, toast } from '../store.ts';
@@ -56,21 +56,31 @@ export function FillCard({ project, fill, current }: { project: string; fill: Fi
       <div class="pipeline-card-head">
         <span class="pipeline-name">{fill.name}</span>
         <span class="faint pipeline-fills">fills {fill.contract?.fills ?? '?'}</span>
-        <span class={classes('pipeline-state', !fill.on && 'paused')} data-state={fill.on ? 'on' : 'paused'}>
-          {fill.on ? 'On' : 'Paused'}
-        </span>
+        {once(fill) ? (
+          <span class="pipeline-state" data-state="once">
+            Once
+          </span>
+        ) : (
+          <span class={classes('pipeline-state', !fill.on && 'paused')} data-state={fill.on ? 'on' : 'paused'}>
+            {fill.on ? 'On' : 'Paused'}
+          </span>
+        )}
         <span class="pipeline-acts">
-          <button type="button" class="ghost" disabled={busy} onClick={() => void switched()}>
-            {fill.on ? 'Pause' : 'Resume'}
-          </button>
+          {!once(fill) && (
+            <button type="button" class="ghost" disabled={busy} onClick={() => void switched()}>
+              {fill.on ? 'Pause' : 'Resume'}
+            </button>
+          )}
           {syncs(fill) && (
             <button type="button" class="ghost" disabled>
               Sync now
             </button>
           )}
-          <button type="button" class="ghost" onClick={() => editContract(project, fill.name)}>
-            Edit
-          </button>
+          {!once(fill) && (
+            <button type="button" class="ghost" onClick={() => editContract(project, fill.name)}>
+              Edit
+            </button>
+          )}
           <button
             type="button"
             class="ghost"

@@ -69,6 +69,7 @@ folders = { path = "crates/folders" }
 precompiled = { path = "crates/precompiled" }
 setup = { path = "crates/setup" }
 settings = { path = "crates/settings" }
+sources = { path = "crates/sources" }
 served = { path = "crates/served" }
 modules = { path = "crates/modules" }
 shaped = { path = "crates/shaped" }

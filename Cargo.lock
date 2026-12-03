@@ -120,6 +120,7 @@ dependencies = [
  "setup",
  "sha2 0.11.1",
  "shaped",
+ "sources",
  "studio",
  "talk",
  "tokio",
@@ -3723,6 +3724,24 @@ dependencies = [
  "gobject-sys",
  "libc",
  "system-deps",
+]
+
+[[package]]
+name = "sources"
+version = "0.3.0"
+dependencies = [
+ "behaviour",
+ "brand",
+ "conductor",
+ "journal",
+ "kernel",
+ "serde",
+ "serde_json",
+ "sha2 0.11.1",
+ "studio",
+ "tokio",
+ "typed",
+ "windowed",
 ]
 
 [[package]]

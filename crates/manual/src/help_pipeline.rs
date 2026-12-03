@@ -81,3 +81,50 @@ The Pipelines page of the project shows the same, beside the pipelines that
 run, and a table a pipeline fills says first in its Automations: Fed by."
     )
 }
+
+/// `help connect`: smart connect, a file of a project made a table once.
+pub fn connect() -> String {
+    let cli = brand::CLI;
+    format!(
+        "{cli} connect <project> <file> [--names-only] [--agent <name>]
+{cli} connect list <project>
+{cli} connect show <id>
+{cli} connect accept <id> [<contract file | ->]
+{cli} connect refuse <id> [<why>]
+
+Makes a file of a project a table, once: CSV or TSV, JSON (a list of objects,
+or an object holding one) or JSON Lines, of 50,000 rows and 16 MB at most,
+from the top of the project's folder. Its letters (UTF-8, UTF-16, Latin-1),
+what parts a line and whether its first line names the columns are guessed.
+
+1 Read      the file, its columns, and the kind of each guessed from its values
+            (a number, a flag, a date and how it is written, a choice of a few
+            values, or text)
+2 Propose   one of the project's agents (the one --agent names, else whichever
+            is free) is asked for a contract, as a pipeline that fills a table
+            is written ({cli} help pipeline): shown the column names, their
+            kinds and counts and the first 20 rows cut to 200 letters a value;
+            with --names-only, or where a table keeps the file private, the
+            names alone. Never the file, nor where it is: its program is not
+            shown the file where its wall holds. An answer that does not check
+            is asked about once more with what was wrong; with no agent, or no
+            answer that checks, the factory's own guess is offered, and said so.
+3 Approve   you are told in your inbox. `show` prints the contract and what the
+            agent changed of the guess; `accept` approves it and makes it (a
+            contract file of your own instead, checked as the agent's was,
+            refused in a sentence where it is wrong); `refuse` declines it and
+            makes nothing. It waits seven days.
+4 Make      the table is made, and its rows are yours to change afterwards.
+            Where a table keeps the file private, the new table is kept so too.
+5 Load      its rows are laid down 1,000 at a time; a value that does not fit
+            its field is left out and said, with its row; a row whose key is
+            said by one before it is left out whole. A daemon stopped anywhere
+            goes on where it was, and lays no row twice.
+6 Report    a line in your inbox; the contract is kept as the pipeline the table
+            came from (`{cli} pipeline show <project> <name>`), which runs nothing
+            again: the table says it came from the file, connected once.
+
+Asking takes blueprints:run, records:write and projects:write, and reading the
+file; only whoever asked decides (or an owner), never an agent."
+    )
+}
