@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { agentLine, agentsFound, beginsAs, invitedSaid, inviting, kindsOffered, lastLine, lineCalled, listPlaced, marking, nobodySaid } from './memberadded.ts';
+import { agentLine, agentsFound, beginsAs, lineOfKey, linesOffered, opensOn, invitedSaid, inviting, kindsOffered, lastLine, lineCalled, listPlaced, marking, nobodySaid } from './memberadded.ts';
 
 const open = { id: 'general', name: 'general', members: [{ actor: 'user:ada', name: 'Ada' }] };
 const kept = { id: 'ch_porch', name: 'ch_porch', kept: true, title: 'porch', members: [{ actor: 'user:ada', name: 'Ada' }] };
@@ -133,4 +133,28 @@ test('the line that adds somebody names only what may be added, and is none wher
     [[], null],
   ];
   for (const [offered, said] of cases) assert.equal(lineCalled(offered), said, offered.join() || 'nothing');
+});
+
+test('the first step lists an agent run here and one from outside as the ways offered say, then a person, a bot and a council as offered', () => {
+  assert.deepEqual(linesOffered(['agent', 'person', 'bot', 'council'], ['runs', 'outside']), ['runs', 'outside', 'person', 'bot', 'council']);
+  assert.deepEqual(linesOffered(['agent', 'person'], ['outside']), ['outside', 'person']);
+  assert.deepEqual(linesOffered(['person', 'bot'], ['runs', 'outside']), ['person', 'bot']);
+  assert.deepEqual(linesOffered([], ['runs']), []);
+});
+
+test("the dialog opens on a line's form where there is one line, or the kind asked for is offered, and else lists them", () => {
+  assert.equal(opensOn(['person']), 'person');
+  assert.equal(opensOn(['runs', 'outside', 'person']), null);
+  assert.equal(opensOn(['runs', 'outside', 'person'], 'agent'), 'runs');
+  assert.equal(opensOn(['outside', 'person'], 'agent'), 'outside');
+  assert.equal(opensOn(['person', 'bot'], 'agent'), null);
+  assert.equal(opensOn(['runs', 'bot'], 'bot'), 'bot');
+});
+
+test('the figure keys pick the lines listed, 1 the first, and nothing past the last or for another key', () => {
+  const lines = ['runs', 'outside', 'person', 'bot', 'council'] as const;
+  assert.equal(lineOfKey([...lines], '1'), 'runs');
+  assert.equal(lineOfKey([...lines], '5'), 'council');
+  assert.equal(lineOfKey(['person', 'bot'], '3'), null);
+  for (const key of ['0', 'a', 'Enter', '10']) assert.equal(lineOfKey([...lines], key), null);
 });

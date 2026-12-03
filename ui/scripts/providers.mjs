@@ -14,7 +14,7 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { endsWithThis } from './ends.mjs';
-import { openAdding } from './adding.mjs';
+import { openAdding, pickLine } from './adding.mjs';
 import { saysWhere } from './where.ts';
 
 /** Turns the side panel to a view on the rail, unless it is showing already. */
@@ -62,8 +62,7 @@ try {
   await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
   await side(page, 'Channels');
   await page.locator('.nav').getByText('general', { exact: true }).click();
-  await openAdding(page);
-  await page.getByRole('radio', { name: /^An agent/ }).check();
+  await pickLine(await openAdding(page), 'An agent run here');
   const dialog = page.locator('.modal');
   // Out of the box there is only the built-in assistant, and a way to more.
   await page.screenshot({ path: `${out}/providers-0-out-of-the-box.png` });
@@ -89,8 +88,7 @@ try {
   // Back to the workspace by the rail.
   await side(page, 'Channels');
   await page.locator('.nav').getByText('general', { exact: true }).click();
-  await openAdding(page);
-  await page.getByRole('radio', { name: /^An agent/ }).check();
+  await pickLine(await openAdding(page), 'An agent run here');
   await dialog.getByLabel('Name').fill('builder');
   const runsOn = dialog.getByLabel('Runs on');
   const offered = await runsOn.locator('option').evaluateAll((options) => options.map((option) => [option.value, option.textContent]));
