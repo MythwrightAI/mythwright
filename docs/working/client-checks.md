@@ -288,6 +288,14 @@ part of itself; that one is not run alone.
 - `toolsruled.mjs` (card 837): the Tools panel beside a channel, at its Board, in each theme that ships, dark and light:
   nothing in its row of tabs draws a line across under it, and the chosen tab has its line (the sliding mark) under it,
   as wide as it, in the accent (`toolsruled-*.png`).
+- `pickfill.mjs` (card 829): Add or invite channel member picked then filled: five lines in order in a dialog no wider
+  than 430 px (an agent run here, one from outside, then under a rule a person, a bot, a council), each its mark, title,
+  line under it and chevron, whole and inside the dialog, the keyboard on the first; 3 picking a person, the way back to
+  the lines with the keyboard on it again, 1 picking an agent run here under its title in a wider dialog, its name first,
+  Runs on and Model side by side and May do, unasked under Runs on (an agent program the page is told of beside the
+  built-in one), its standing instructions and what it may do in the channel folded; a name typed kept over going back
+  and picking another; nothing in the accent but a primary button at either step; the Agents tab's Add or invite an
+  agent listing the two ways the same; dark and light (`pickfill-*.png`).
 - `newtab.mjs`: a new tab (card 746), framed as `corner.mjs` frames the window: the + after the last tab quiet grey
   (not the accent), called New tab with Ctrl T, right against the last tab while the row has room, drawn under the tab shown so that its right foot is whole; pressed, a tab New tab at
   the end of the row showing the start page with its search taking the keyboard; what is found there and opened by Enter

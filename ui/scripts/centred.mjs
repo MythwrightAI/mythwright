@@ -159,9 +159,12 @@ try {
       await page.locator('.channel .view-head h1', { hasText: 'shop' }).waitFor();
       const dialog = await openAdding(page, { tap: phone });
       // Where it begins on a list of who it is, an agent this factory runs is chosen from it (card 829).
-      const line = dialog.locator('.add-member-line[data-line="runs"]');
+      const line = dialog.locator('.pick-line[data-line="runs"]');
       if (await line.count()) await line.click();
       await dialog.locator('form.add-agent').waitFor();
+      // What is folded opened, so that it is as tall as it comes.
+      const folded = dialog.locator('.fill-form:not([hidden]) details.add-folded:not([open]) > summary');
+      while (await folded.count()) await folded.first().click();
       const tall = await held(page, `Add or invite channel member at ${where}`, phone);
       if (!phone && height === 600) expect(`Add or invite channel member to be as tall as the window allows at ${where} and scroll inside, got ${JSON.stringify(tall)}`, tall.scrolls && tall.height >= height - 2 * MARGIN - 1);
       await shot('addmember');

@@ -22,7 +22,7 @@ import { side, sideFolds } from './sidefolds.mjs';
 import { failedRun } from './failedrun.mjs';
 import { topic } from './topic.mjs';
 import { updates } from './updates.mjs';
-import { addLine, addingDialog, openAdding } from './adding.mjs';
+import { addLine, addingDialog, linesListed, openAdding, pickLine } from './adding.mjs';
 import { endsWithThis } from './ends.mjs';
 import { sized } from './looked.ts';
 import { saysWhere } from './where.ts';
@@ -92,12 +92,12 @@ try {
     await message.fill('');
     return names;
   };
-  // One line at the foot of who is in the channel, one dialog, and who it is chosen at its head: an agent, a person or a
-  // bot. The head has no button of its own for it (`adding.mjs`).
+  // One line at the foot of who is in the channel, one dialog, and what is added picked as its first step: an agent run
+  // here or from outside, a person, a bot or a council (card 829). The head has no button of its own for it (`adding.mjs`).
   const adding = addingDialog(page);
   const add = async (who) => {
     await openAdding(page);
-    await adding.getByRole('radio', { name: new RegExp(`^${who}`) }).check();
+    await pickLine(adding, who);
   };
 
   expect('no button in the head that adds to the channel', (await page.locator('.channel > .split > .view-head').getByRole('button', { name: /^Add/ }).count()) === 0);
@@ -106,15 +106,15 @@ try {
   await addLine(page).click();
   await adding.waitFor();
   expect('no menu left between the line and the dialog', (await page.getByRole('menu').count()) === 0);
-  const offered = await adding.getByRole('radiogroup', { name: 'Who it is' }).locator('strong').allTextContents();
-  expect(`an agent, a person, a bot and a council to be offered, got ${offered}`, offered.join() === 'An agent,A person,A bot,A council');
-  expect('it to begin on an agent', await adding.getByRole('radio', { name: /^An agent/ }).isChecked());
+  const offered = await linesListed(adding);
+  expect(`an agent run here or from outside, a person, a bot and a council to be offered, got ${offered}`, offered.join() === 'An agent run here,An agent from outside,A person,A bot,A council');
+  expect('it to begin on what to add, no form yet', (await adding.locator('.fill-form').count()) === 0);
   await page.screenshot({ path: `${out}/channel-1-menu.png` });
   await page.keyboard.press('Escape');
   await adding.waitFor({ state: 'detached' });
 
   // An agent.
-  await add('An agent');
+  await add('An agent run here');
   await page.getByRole('button', { name: 'Add agent', exact: true }).click();
   await page.getByText('builder is listening').waitFor();
 

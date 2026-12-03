@@ -687,8 +687,9 @@ external agent is in a kept channel as a person is.
   (found by `held_by`, never a table name); an external agent its scopes and
   project in one `PATCH`. Closed parts follow what the daemon would refuse
   (`closedOf`). Checked by `ui/scripts/agentedit.mjs`.
-- **Add or invite an agent** is one dialog (`AddOrInviteAgent`): run here or
-  from outside (`waysOffered` in `ui/src/agentadded.ts`: applying `std/agent`
+- **Add or invite an agent** is one dialog (`AddOrInviteAgent`), picked then
+  filled as the channel's is (card 829): run here or from outside, a line each
+  where both are offered, else the one form at once (`waysOffered` in `ui/src/agentadded.ts`: applying `std/agent`
   takes `agents:write` and `blueprints:run`; inviting `agents:write`). Run here
   uses the channel dialog's `AddAgent`, asks a project of the workspace and an
   environment where needed, and goes to `POST /api/agents` (new agents only).
