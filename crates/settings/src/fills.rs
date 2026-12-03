@@ -97,15 +97,16 @@ fn contract_of(row: &Record) -> std::result::Result<Contract, String> {
 }
 
 /// Why a contract cannot be run as its table is now; nothing where it can.
-/// `offered`, as it is set: and why a choice of it may be what the table
-/// does not offer.
-async fn unfit(studio: &Studio, project: &str, contract: &Contract, offered: bool) -> Result<Option<String>> {
+/// `set`, as it is set: and why a choice of it may be what the table does
+/// not offer, and a column the table needs that it writes nothing to.
+async fn unfit(studio: &Studio, project: &str, contract: &Contract, set: bool) -> Result<Option<String>> {
     let Some(table) = studio.collections.find(project, &kernel::text::slug(&contract.fills)).await? else {
         return Ok(None);
     };
     let mut wrong = contract::fits_table(contract, &table.fields);
-    if offered {
+    if set {
         wrong.extend(contract::unoffered(contract, &table.fields));
+        wrong.extend(contract::unwritten(contract, &table.fields));
     }
     Ok((!wrong.is_empty()).then(|| wrong.join("; ")))
 }

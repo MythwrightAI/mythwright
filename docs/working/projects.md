@@ -473,8 +473,10 @@ environment holds.
   (the contract, checked against the table it fills: each field there
   and of its kind, `contract::fits_table`; as it is set, `Fills::set`,
   also each value a choice may be offered by the table's column,
-  `contract::unoffered`, refused naming them, the table never changed for
-  it, while a column changed after is held to value by value as below;
+  `contract::unoffered`, and each column the table needs written by a
+  field, `contract::unwritten` (a shape blueprint is not asked: what it
+  gives back is read only through the fields), refused naming them, the
+  table never changed for it, while a column changed after is held to value by value as below;
   and the table declared with `by_hand: false` where the project has none), the
   contract's shape blueprint where it names one (`call`, handed `data`
   and `with`, giving back `data` or `none`), `fill.shape` (what came made

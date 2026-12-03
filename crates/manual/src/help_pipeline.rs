@@ -54,8 +54,10 @@ later.
 `set` adds a pipeline, or makes its next version where one of its name is
 there; it is refused, a sentence for each thing wrong, where the contract is
 wrong or does not fit the table it fills: a field the table lacks or holds
-as another kind, or a choice that may be what the table's column does not
-offer (take those out of the contract, or add them to the column first).
+as another kind, a choice that may be what the table's column does not offer
+(take those out of the contract, or add them to the column first), or a
+column the table needs that no field writes (add a field for it, or make the
+column not required).
 Each version is a line of the row's
 history, with who made it, its text before kept (Earlier text). Contracts are
 rows of the project's `fills`, written in its pipelines settings file beside

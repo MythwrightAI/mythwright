@@ -363,3 +363,25 @@ async fn a_contract_whose_choice_is_some_of_what_the_table_offers_is_set() {
     assert_eq!(status, StatusCode::OK, "{made}");
     assert_eq!(listed(&rig).await.len(), 1);
 }
+
+#[tokio::test]
+async fn a_contract_that_writes_nothing_to_a_column_the_table_needs_is_refused_naming_it() {
+    let rig = shop().await;
+    builds_offering(&rig, &["passed", "failed"]).await;
+    rig.send("/api/collections/shop/builds/fields", json!({ "label": "Name", "kind": "text" })).await;
+    // A table made by hand needs its `title`, and `BUILDS` writes its name to `name`.
+    let (status, refused) = set(&rig, BUILDS).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    let said = refused["error"]["message"].as_str().unwrap();
+    assert!(
+        said.contains(
+            "`builds` needs `title`, and the contract writes nothing to it, so no row of it could be written: add a \
+             field to the contract for it (its `to` the column's name), or make it not required in the table"
+        ),
+        "{said}"
+    );
+    assert_eq!(listed(&rig).await, Vec::<Value>::new());
+    // Written to, it is set.
+    let (status, made) = set(&rig, &titled()).await;
+    assert_eq!(status, StatusCode::OK, "{made}");
+}
