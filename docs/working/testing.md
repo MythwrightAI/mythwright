@@ -425,6 +425,12 @@ the test program in `crates/hosting/standin`.
   (`journal::Following`). Both were found taking the thread of the
   longest scenario whole (*The simulation's own thread and its turns* in
   `docs/build-times.md`).
+- What a play came to (`Scenario::came_to`) is read whenever a stopped
+  play is quiet, which may be before anything it reads exists: a table
+  not yet made reads as no rows, never as a failed request
+  (`connected.rs`).
+- `SIMULATE_TURNS=<n>` sets how many plays go on at once in the process,
+  for measuring; unsaid it is `at_once` in `simulation.rs`.
 
 ## Flaky tests
 

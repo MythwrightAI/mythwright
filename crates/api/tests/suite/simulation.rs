@@ -102,16 +102,25 @@ const PATIENCE: Duration = Duration::from_secs(40);
 /// all scenarios, and with four at a time they held every thread while
 /// half the processors stood idle (on eight processors the suite took
 /// 91 to 97 s with four, 83 to 85 s with eight, 65 to 74 s with sixteen
-/// and no less with more). Eight where it runs more, where sixteen was
-/// slower; and four where it runs four or fewer, which is what the
-/// hosted machines have, where nothing was measured
-/// (docs/build-times.md, *The plays of one test are made several at a
-/// time*).
+/// and no less with more; on 2026-12-03, 410 s with sixteen and 403 s
+/// with twenty-four, run side by side). Eight where it runs more, where
+/// sixteen was slower. And eight where it runs four or fewer, which is
+/// what the hosted machines have: two plays to a processor, as sixteen
+/// is on eight. Four there held the four threads with a play each and
+/// left a quarter of the processors idle: 849 s with four and 683 s
+/// with eight, side by side on four processors each (and 763 s with
+/// eight and 676 s with twelve, side by side, which is within what two
+/// runs differ by; twelve leaves a play less of its patience on a slow
+/// machine). docs/build-times.md, *The simulation's own thread and its
+/// turns*. `SIMULATE_TURNS=<n>` says another, for measuring.
 fn at_once() -> usize {
+    if let Some(turns) = std::env::var("SIMULATE_TURNS").ok().and_then(|said| said.parse::<usize>().ok()) {
+        return turns.max(1);
+    }
     let said = std::env::var("RUST_TEST_THREADS").ok().and_then(|said| said.parse::<usize>().ok());
     let tests = said.or_else(|| std::thread::available_parallelism().ok().map(usize::from));
     match tests.unwrap_or(4) {
-        0..=4 => 4,
+        0..=4 => 8,
         5..=16 => 16,
         _ => 8,
     }
