@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { diffOf, diffRound, fedBy, midnight, roundWords, saidBy, shown, stepsOf, syncs } from './fills.ts';
+import { diffOf, diffRound, fedBy, midnight, once, roundWords, saidBy, shown, stepsOf, syncs } from './fills.ts';
 import type { Fill, Round } from './fills.ts';
 
 const round = (more: Partial<Round>): Round => ({ run: 'r', at: 0, status: 'ok', added: 0, changed: 0, removed: 0, refused: 0, ...more });
@@ -65,9 +65,30 @@ test('a step that failed today says so in a sentence, and a contract refused is 
   assert.equal(steps[0]!.words, 'Event build.ran');
 });
 
-test('Sync now is offered only where the rows are pulled from somewhere, which an event never is', () => {
+test('Sync now is offered only where the rows are pulled from somewhere, which an event never is, nor a file connected once', () => {
   assert.equal(syncs(builds()), false);
-  assert.equal(syncs(builds({ contract: { ...builds().contract!, source: { kind: 'file', path: 'a.csv' } } })), true);
+  assert.equal(syncs(builds({ contract: { ...builds().contract!, source: { kind: 'url' } } })), true);
+  assert.equal(syncs(builds({ contract: { ...builds().contract!, source: { kind: 'file', path: 'a.csv' } } })), false);
+});
+
+test('a file connected once is drawn as where its table came from, its one round read once', () => {
+  const file = builds({
+    origin: 'connect',
+    contract: { ...builds().contract!, source: { kind: 'file', path: 'data/c.csv' } },
+    rounds: [round({ added: 3, rows: 4 })],
+    steps: { ...builds().steps, source: { last: 5, today: 1, from: null }, reads: { today: 1, refused: 2, none: 0 }, writes: { added: 3, changed: 0, removed: 0 } },
+  });
+  assert.equal(once(file), true);
+  const steps = stepsOf(file, (at) => `at ${at}`);
+  assert.deepEqual(
+    steps.map((one) => [one.words, one.more]),
+    [
+      ['File data/c.csv, connected once', 'Read at 5'],
+      ['4 rows', '2 values left out'],
+      ['Contract v3 · 2 fields', ''],
+      ['+3 added', ''],
+    ],
+  );
 });
 
 test('Diff › opens the latest round that wrote something, else the latest', () => {
