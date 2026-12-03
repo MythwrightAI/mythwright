@@ -145,3 +145,17 @@ async fn a_channel_and_a_page_are_linked_under_a_project_by_their_names_and_unli
     let channels = rig.run(&["channel", "list"]).await.ok();
     assert!(channels.contains("design"), "the channel is where it was: {channels}");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn design_recover_takes_its_retries_as_its_help_says() {
+    // `--retries` was read only after the card was asked for, so the first request found it unread and the
+    // command refused it (2026-12-03, recovering the storefront's answer): it reaches the card's question now.
+    let rig = Rig::signed_in().await;
+    let ran =
+        rig.run(&["design", "recover", "nowhere-designs-1", "--turn", "turn_x", "--retries", "0"]).await;
+    assert_ne!(ran.code, 0, "{}", ran.out);
+    assert!(!ran.err.contains("takes no"), "{}", ran.err);
+    let wrong =
+        rig.run(&["design", "recover", "nowhere-designs-1", "--turn", "turn_x", "--retries", "two"]).await;
+    assert!(wrong.err.contains("`--retries` is a number of turns, not `two`"), "{}", wrong.err);
+}
