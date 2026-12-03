@@ -858,7 +858,8 @@ part of itself; that one is not run alone.
   a name pressed there, back by the line and by Alt+Left to the same tab and scroll; the card it
   waits on gone to from its Waits on menu (Go to card) and back; in the panel two steps gone back one at a time (a thread,
   a card named in it, a name in its Comments); a press outside starts afresh.
-- `docsed.mjs`: the documents a channel keeps to hand, in the Docs tab.
+- `docsed.mjs`: the documents a channel keeps to hand, in the Docs tab; added from the menu under Add a document,
+  found by the search (a library document by its record, never again as its file), the second by the keys.
 - `pinned.mjs`: tabs pinned to a channel's Tools panel: the + always there, reached by keys and
   narrowed by typing; Activity pinned by Ada for herself (drawn in the panel, kept with her account
   on a second page), the shop's board for everyone (marked as the channel's, who pinned it); Nell,
@@ -917,6 +918,11 @@ part of itself; that one is not run alone.
 - `automations.mjs` (card 158): an automation made by hand from an empty Automations panel, as the owner's example: a table the insights example's Build times pipeline fills from a script's `build.ran` said with a key (its panel saying Fed by: Build times, what it hears and who said it, and what its last round wrote), New automation (When comes to match, an inbox message to me), a condition Seconds > 1200 by the filter's editor with the sentence and the words following it, nothing to set on a table a blueprint keeps, Try it on a row (the newest does not match, another chosen does, nobody told), saved and on; a build over it told once in the inbox, from the bot, opening the row; one under it none; a second one more; when it last acted opening that row; switched off none; Edit as made, Escape losing nothing, Duplicate, Delete; another made by keys alone; the page never read again; its boxes at three widths; the bot's page listing them and opening the table's panel; a member who may not change records reading them with no switch, Edit or New automation (`automations-*.png`).
 - `told.mjs`: what a fleet tells whoever applied it, a told line's page, links in its words.
 - `toldreport.mjs`: a card left blocked with an agent's report in Markdown, on its line's page: the box saying the words short with no marks, the page headed by the card's id and title with its state as a badge and its tab called by title and state, the bot telling what the agent said, the report's headings, bold, list, inline code and block of code drawn, what it needs in a box of its own with its heading, the card moved, given to nobody and back, answered on (a comment in its history and drawer) and opened from the page, the words a document's reading width and wider when read Wide, nothing over anything else at three widths and a phone's.
+- `docadd.mjs`: Add a document as a menu (card 835): after eight documents opened, the menu whole in the window with
+  the search box having the keyboard, nothing else opened, and the six opened last, the latest first; one line lit,
+  the third by the keys and the fifth by the pointer, alone; one pressed kept and offered no more, the one before the
+  six taking its place; Escape adding nothing, the keyboard back on the button; words naming no document offering New
+  document, which makes it in the project's library, keeps it and opens it (`docadd-1-recent-<scheme>.png`).
 - `docsgroups.mjs`: a channel's Docs tab in groups (card 850): no Media tab, Docs first; a message with a picture, a
   text file and a page bringing one to Media, Files and Artifacts, in that order after Documents, each head saying how
   many; Files folded and still folded after a reload; the page looked at in place and back to the groups; the picture

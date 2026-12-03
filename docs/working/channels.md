@@ -735,6 +735,17 @@ value said as `null` (`usual`) is said no more.
   page; videos and sounds, played in place), Files (anything else, saved as a copy) and
   Artifacts (pages attached, looked at in place: the visuals, mockups and pages its
   agents made, and any page somebody attached). Checked by `docsgroups.mjs`.
+- Add a document, at the head of Documents for whoever may change the list, is a menu
+  under it and nothing else (card 835: `views/docadd.tsx` over `ui/src/docadding.ts`, a
+  `Popover`): a search box first with the keyboard in it; before anything is typed the six
+  documents the person opened last (what Recent in the side panel reads, `lately`, files of
+  projects, as a library's document by its record where it is one), less what the channel
+  keeps; as words are typed, the documents and files of projects the search finds for them
+  (`/api/search`, as Search everything does), then always New document "<words>", which makes
+  a document of that title in the channel's project's library (in each library of the
+  workspace's projects, said which, where the channel has none), keeps it and opens it. One
+  line is lit, by the arrows and the pointer alike, and shown whole; Enter or a press acts on
+  it and the menu closes; Escape closes it. Checked by `docadd.mjs` and `docsed.mjs`.
 
 ## Removing a channel into the Trash
 
