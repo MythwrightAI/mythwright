@@ -54,6 +54,7 @@ import { sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
+import { unpaged } from './unpaged.mjs';
 
 const run = promisify(execFile);
 const out = resolve(process.argv[2] ?? 'shots');
@@ -103,6 +104,7 @@ let failure = null;
 let lastPage = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
+  await unpaged(url, cli);
   await cli('project', 'create', '--bare', 'Shop');
   await loaded(cli, home, TABLES);
   await cli('apply', 'runs', '--project', 'shop');

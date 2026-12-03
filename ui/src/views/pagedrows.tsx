@@ -17,6 +17,8 @@ import type { Pages } from '../paging.ts';
 import type { Span } from '../rowsread.ts';
 import type { Row } from '../table.ts';
 import { useEffect, useRef } from 'preact/hooks';
+import { PageSize } from './pagesize.tsx';
+import type { Sizes } from './pagesize.tsx';
 import { useKept } from './returned.tsx';
 import { signs } from './signs.tsx';
 
@@ -73,7 +75,7 @@ export function usePages(shows: string): PagesAt {
  * its count that page's, its rows from where the page begins, and a band's
  * head with its pager beside it. `whole` is whether every row was counted.
  */
-export function pagedDrawing(drawing: PagedDrawing, size: number, pages: PagesAt, whole: boolean): PagedDrawing {
+export function pagedDrawing(drawing: PagedDrawing, size: number, pages: PagesAt, whole: boolean, sizes?: Sizes): PagedDrawing {
   const count = (key: string) => drawing.bands.find((band) => band.key === key)?.count ?? 0;
   const span = (key: string): Span => spanOf(pages.at(key), count(key), size);
   return {
@@ -81,7 +83,7 @@ export function pagedDrawing(drawing: PagedDrawing, size: number, pages: PagesAt
     head: (key) => (
       <span class="band-paged">
         {drawing.head(key)}
-        {pagesOf(count(key), size) > 1 && <Pager of={key} page={pages.at(key)} count={count(key)} size={size} whole={whole} go={(page) => pages.go(key, page)} />}
+        {pagesOf(count(key), size) > 1 && <Pager of={key} page={pages.at(key)} count={count(key)} size={size} whole={whole} sizes={sizes} go={(page) => pages.go(key, page)} />}
       </span>
     ),
     rowAt: (key, rank) => drawing.rowAt(key, rank + span(key).from),
@@ -91,12 +93,12 @@ export function pagedDrawing(drawing: PagedDrawing, size: number, pages: PagesAt
 }
 
 /**
- * Previous, which page of how many, and Next: under a table, beside a
+ * Previous, which page of how many, Next, and how many a page shows: under a table, beside a
  * band's head, at the foot of a board's column. Its buttons are found by
  * the keys that turn a page (`view.page-next`, `view.page-prev` in
  * `commandlist.ts`), by `data-pager`.
  */
-export function Pager({ of, page, count, size, whole = true, go, what }: { of: string; page: number; count: number; size: number; whole?: boolean; go: (page: number) => void; what?: string }) {
+export function Pager({ of, page, count, size, whole = true, go, what, sizes }: { of: string; page: number; count: number; size: number; whole?: boolean; go: (page: number) => void; what?: string; sizes?: Sizes }) {
   const at = pageIn(page, count, size);
   const last = pagesOf(count, size) - 1;
   const said = pageSaid(at, count, size, whole);
@@ -111,6 +113,7 @@ export function Pager({ of, page, count, size, whole = true, go, what }: { of: s
       <button type="button" class="ghost icon pager-next" aria-label="Next page" title="Next page: Alt and Page Down" disabled={at >= last} onClick={() => go(at + 1)}>
         {signs.on(14)}
       </button>
+      {sizes && <PageSize size={size} sizes={sizes} />}
     </span>
   );
 }

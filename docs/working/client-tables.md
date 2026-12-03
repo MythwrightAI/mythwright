@@ -768,17 +768,32 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 
 ## A view read a page at a time
 
-- **A view says how many rows a page shows, or none** (`pages`, Notion's load limit; card 727). It is
-  the Load limit line of the Tools panel's list, for a table and a board, opening a part of None, 25,
-  50 and 100 per page and Another number from 1 to 200 (`views/loadpart.tsx`, over `ui/src/paging.ts`
-  with cases). 200 is what one reading answers (`typed::views::PAGES_MOST`, `windowed::window::MOST`);
+- **A view says how many rows a page shows, or Off, or nothing** (`pages`, Notion's load limit; cards
+  727 and 798): a number, nought (`OFF`), or no `pages` at all. What each comes to is `pageSize` in
+  `ui/src/paging.ts`, with cases: a size is a page of that many; Off is no pages; **nothing said, a
+  table is paged as its reader's own setting has it, 50 rows as it usually is, and a board's columns
+  are not paged**. A board or a library laid out as a table is a table. Where there is one page no
+  pager shows.
+- **The default is the reader's**, kept with their account as how the client looks for them is (`rows`
+  of their appearance, `people::appearance`: `25`, `50`, `75`, `100`, `off`; `client.md`, *Appearance*),
+  chosen in Settings under Appearance, *Rows per page*. A view that says its own is not changed by it.
+- **Off is told from unsaid by being nought.** A program from before Off was said reads nought as it
+  reads nothing: scrolled, never paged. A view saved as None before is one that says nothing: None was
+  kept as no `pages`, as a view that never chose is, so the two cannot be told apart and both now
+  follow the reader's setting. A view laid out another way keeps what it says (`goes`).
+- It is the Load limit line of the Tools panel's list, for a table and a board, opening a part of
+  Default (a table's: the view says nothing again), Off, 25, 50, 75 and 100 per page and Another number
+  from 1 to 200 (`views/loadpart.tsx`), and **the control beside every pager** (`views/pagesize.tsx`:
+  `50 per page`), which drops the same part down (`Dropdown`): it takes the keyboard at what is chosen,
+  Tab goes round it, Escape and a choice give the keyboard back. For a board's columns Off is saying
+  nothing. 200 is what one reading answers (`typed::views::PAGES_MOST`, `windowed::window::MOST`);
   the daemon refuses anything else in a sentence. Chosen, it is a change to the view as any is: the
-  reader's draft of a shared view until Save for everyone, saved at once for one's own. It goes with
-  the view however it is laid out (`goes`); a blueprint may declare it (`views.*.pages`).
-- **None is the usual, and is still lazy**: a table is read a window at a time as it is scrolled
+  reader's draft of a shared view until Save for everyone, saved at once for one's own; a
+  blueprint may declare it (`views.*.pages`).
+- **Off is still lazy**: a table is read a window at a time as it is scrolled
   (*Reading a table a window at a time*), a board's columns their first window and Show more. Nothing
   reads the whole table because there are no pages.
-- **With a size, only the page is drawn and read.** A table's bands are each held to the page they are
+- **Paged, only the page is drawn and read.** A table's bands are each held to the page they are
   on (`pagedDrawing` in `views/pagedrows.tsx`): a band is as many rows as its page has, its rows those
   from where the page begins, and every window asked is held inside the page's ends (`bounded`, the
   `span` handed to `want` in `rowsread.ts`), so a page of 50 is one reading of 50 at its rank. A row
@@ -786,6 +801,13 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   read past it. The pager (`Pager`: Previous, `Page 2 of 120`, Next; `of at least` while the rows are
   still being counted) stands at the table's foot where the view gathers by no column, and beside
   each band's head where it does. A page turned is seen from its top.
+- **A row added on another page is brought into view.** Added by the table's own New row, its page is
+  turned to and it is scrolled to, where it is on a page not shown (`added` in `windowed.tsx`: read
+  about by `goTo`, or found among the rows in hand; `placed` is held to its page's rows). A row opened
+  by a link, the inbox or a search is opened into its form over the table, as ever, whichever page shows.
+- **Nothing else is paged by it**: a CSV, the counts and figures at the columns' feet, search, charts, a
+  board's Analytics, the other layouts, `mw` and the API read every row as they did. Only the table's
+  drawing and the windows it asks go by the page.
 - **A board's columns are paged alike** (`views/boardpages.tsx`): each column shows a page and has the
   pager at its foot in place of Show more. Read a column's window at a time, the board comes with each
   column's first page (`first=` the size), and another page of a column is read by itself by the rank

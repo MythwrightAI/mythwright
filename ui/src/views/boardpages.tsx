@@ -22,6 +22,7 @@ import { pageIn, pagesOf, spanOf } from '../paging.ts';
 import { attempt } from '../store.ts';
 import { Pager, useKeptPages } from './pagedrows.tsx';
 import type { PagesAt } from './pagedrows.tsx';
+import type { Sizes } from './pagesize.tsx';
 
 /** What a column is drawn with once it is paged: the cards of its page, and its pager where it has more than one. */
 export interface ColumnPage {
@@ -36,6 +37,8 @@ interface Paging {
   size: number | null;
   windowed: boolean;
   shows: string;
+  /** What the view says of it, and what changes that: the control beside each pager. */
+  sizes?: Sizes;
 }
 
 /**
@@ -82,7 +85,7 @@ export function useColumnPages(project: string, board: Board | null, setBoard: (
       // came since: a card that came is shown where its rank falls inside the page, and waits for its page otherwise.
       const span = spanOf(at, cards.length, size);
       const shown = paging.windowed ? pageCards(cards, board?.held?.[column], board?.pages?.[column] ?? 0, size, board?.windows?.[column]?.after) : cards.slice(span.from, span.to);
-      const pager = pagesOf(total, size) > 1 ? <Pager of={column} page={at} count={total} size={size} what={column} go={(page) => pages.go(column, page)} /> : null;
+      const pager = pagesOf(total, size) > 1 ? <Pager of={column} page={at} count={total} size={size} what={column} sizes={paging.sizes} go={(page) => pages.go(column, page)} /> : null;
       return { cards: shown, pager, at };
     };
   };

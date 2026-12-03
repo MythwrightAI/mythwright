@@ -667,7 +667,7 @@ How to read the table:
 | `collection.ensure` | `views.*.figures` | object | for a table, a map from a column to the figure at its foot |
 | `collection.ensure` | `views.*.widths` | object | for a table, a map from a column to how wide it is |
 | `collection.ensure` | `views.*.stamps` | list | which of what every row has it shows (`created`, `created_by`, `edited`, `edited_by`): a table as columns, a board on its cards; one that says nothing is offered them, one that says none was |
-| `collection.ensure` | `views.*.pages` | number | how many of its rows a page shows, read a page at a time with the way to the next (1 to 200); nothing said, they are read as they are scrolled |
+| `collection.ensure` | `views.*.pages` | number | how many of its rows a page shows, read a page at a time with the way to the next (1 to 200), or 0 for no pages, read as they are scrolled; nothing said, a table shows as many as each reader's own setting says (50 as it usually is) and a board's columns are read as they are scrolled |
 | `collection.ensure` | `views.*.chart` | object | what it draws laid out as a chart, kept however it is laid out |
 | `collection.ensure` | `views.*.colours` | list | what colours its rows and cells, in order, the first a row meets colouring it: each a condition as a filter has (`field`, `is`, `value`), a `colour` (grey, amber, green, blue, red, purple, rose or olive) and, to colour one cell and not the row, the column of that cell (`cell`), as in `colours: [{ field: result, is: any, value: [failed], colour: red }]` |
 | `collection.ensure` | `views.*.only.*` | each | a field, with the things a record has to hold one of there: a list, or one alone |

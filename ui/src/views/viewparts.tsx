@@ -33,7 +33,8 @@ import { signs } from './signs.tsx';
 import { SortEditor } from './sortmenu.tsx';
 import { LoadPart } from './loadpart.tsx';
 import { ColoursPart } from './colourpart.tsx';
-import { loadSaid } from '../paging.ts';
+import { appearance } from '../appearancekept.ts';
+import { loadSaid, pageSize } from '../paging.ts';
 import type { Detail, ToolLine } from './tabledetails.tsx';
 import { sortsSaid } from './viewtune.tsx';
 import type { Tuned } from './viewtune.tsx';
@@ -63,8 +64,8 @@ function shownOf(layout: LayoutMenuProps): string | null {
 /** Whether the view can be gathered in groups as it is laid out, by something its rows name. */
 const groups = (layout: LayoutMenuProps) => GROUPED.includes(layout.layout) && !!layout.groups && layout.groups.length > 0 && !!layout.onGroup;
 
-/** Whether the view can be read a page at a time as it is laid out: a table's rows and a board's columns (`paging.ts`). */
-const loads = (layout: LayoutMenuProps) => (layout.layout === 'table' || layout.layout === 'board') && !!layout.onPages;
+/** How the view is laid out where it can be read a page at a time so: a table's rows and a board's columns (`paging.ts`). */
+const loads = (layout: LayoutMenuProps) => ((layout.layout === 'table' || layout.layout === 'board') && layout.onPages ? layout.layout : null);
 
 /** Whether the view's rows can be coloured by rules as it is laid out: a table, a list, a gallery and a board draw them (`tinting.ts`). */
 const colours = (view: ViewOf) => !!view.tune.onColours && ['table', 'list', 'gallery', 'board'].includes(view.layout.layout);
@@ -73,7 +74,7 @@ const colours = (view: ViewOf) => !!view.tune.onColours && ['table', 'list', 'ga
 export function viewHas(view: ViewOf, part: string): boolean {
   if (part === 'properties') return shownOf(view.layout) !== null;
   if (part === 'group') return groups(view.layout);
-  if (part === 'load') return loads(view.layout);
+  if (part === 'load') return loads(view.layout) !== null;
   if (part === 'chart') return view.chart && view.layout.layout !== 'chart';
   if (part === 'colours') return colours(view);
   return part === 'layout' || part === 'filter' || part === 'sort' || part === 'dependencies';
@@ -119,7 +120,8 @@ export function viewLines(view: ViewOf, open: (at: string) => void): { top: Comp
   if (groups(layout)) lines.push({ label: 'Group', mark: signs.bands(), hint: layout.group ? namedIn(layout.groups ?? [], layout.group) : 'None', ...opens('group') });
   // Whether a row can wait on others, as Notion's Dependencies: turned on here for any table (`DependenciesPart`).
   lines.push({ label: 'Dependencies', mark: signs.lock(), hint: dependsOf(tune.fields) ? 'On' : 'Off', ...opens('dependencies') });
-  if (loads(layout)) lines.push({ label: 'Load limit', mark: signs.sheets(), hint: loadSaid(layout.pages), ...opens('load') });
+  const paged = loads(layout);
+  if (paged) lines.push({ label: 'Load limit', mark: signs.sheets(), hint: loadSaid(pageSize(layout.pages, paged, appearance.value.rows)), ...opens('load') });
   const rules = tune.colours?.length ?? 0;
   if (colours(view)) lines.push({ label: 'Conditional colour', mark: signs.drop(), hint: rules === 0 ? 'None' : `${rules} ${rules === 1 ? 'rule' : 'rules'}`, ...opens('colours') });
   // A glance at the rows as a chart, the reader's own in this browser; a view laid out as one is set up under Layout.
@@ -303,7 +305,7 @@ export function ViewPart({ at, view, open }: { at: string; view: ViewOf; open: (
   if (first === 'layout') return <LayoutPanel {...view.layout} onPanel={undefined} onClose={never} inPanel part="layout" />;
   if (first === 'properties') return <LayoutPanel {...view.layout} onPanel={undefined} onClose={never} inPanel part="properties" />;
   if (first === 'group') return <GroupPart layout={view.layout} />;
-  if (first === 'load') return <LoadPart layout={view.layout} />;
+  if (first === 'load') return <LoadPart said={view.layout.pages ?? null} as={loads(view.layout) ?? 'table'} onPages={(said) => view.layout.onPages?.(said)} />;
   if (first === 'filter') return <FilterPart at={at} tune={view.tune} open={open} />;
   if (first === 'sort') return <SortPart tune={view.tune} />;
   if (first === 'colours') return <ColoursPart at={at} tune={view.tune} open={open} />;

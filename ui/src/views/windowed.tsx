@@ -26,7 +26,7 @@ import { called as figureCalled, figure, fits, meaning, written } from '../figur
 import { banded, headed, headings } from '../groups.ts';
 import { bandCalled } from '../ordered.ts';
 import type { Band } from '../ordered.ts';
-import type { Reading } from '../rowsread.ts';
+import type { Placed, Reading } from '../rowsread.ts';
 import { isScopes } from '../scopes.ts';
 import { heading, knownBy, named, said, sorted, titleField } from '../table.ts';
 import type { Field, Named, Row, Sort } from '../table.ts';
@@ -57,6 +57,8 @@ import { opensFile } from '../machinefile.ts';
 import { valueOf } from '../stamps.ts';
 import { Twist } from '../ui.tsx';
 import { pagedDrawing, Pager, usePages } from './pagedrows.tsx';
+import { appearance } from '../appearancekept.ts';
+import { pageSize, pagesOf } from '../paging.ts';
 import { PLAIN, tintClass } from '../tinting.ts';
 import type { PagedDrawing } from './pagedrows.tsx';
 
@@ -75,8 +77,8 @@ interface TableProps extends Rows {
   /** A new row is being written, asked for from outside the table. */
   adding: boolean;
   onChange: (row: Row, field: Field, value: unknown) => void;
-  /** A new record with this title, or none when the writing was given up. */
-  onAdd: (title: string | null) => void;
+  /** A new record with this title, or none when the writing was given up. What was added, by its id, is brought into view where it is on another page. */
+  onAdd: (title: string | null) => unknown;
   /** Which table this is, so that whoever may can choose a column's icon here and change the view from a column's head. Not said, the icons are drawn and none is chosen. */
   of?: Choosing;
   /** What the heads of its columns go by: the view being looked at and what changes it. Not said, a head sorts and does nothing else. */
@@ -191,13 +193,14 @@ export function TableLayout(props: TableProps) {
   // The rows under a line for each thing the field they are gathered by says, where the view says one.
   const by = view?.group ? heads?.fields.find((field) => field.name === view.group) : undefined;
   const all = useDrawing(reads, by, props, fields, sort);
-  // Where the view says how many rows a page shows, each band is held to the page it is on (`pagedrows.tsx`): only
-  // that page is drawn and read. The page goes back to the first once the view shows other rows: another filter, sort,
-  // size, group or words searched for.
-  const size = view?.pages ?? null;
+  // Read a page at a time, as its view says or, where it says nothing, as its reader has it (`paging.ts`), each band is
+  // held to the page it is on (`pagedrows.tsx`): only that page is drawn and read. The page goes back to the first once
+  // the view shows other rows: another filter, sort, size, group or words searched for.
+  const size = heads ? pageSize(view?.pages, 'table', appearance.value.rows) : null;
+  const sizes = heads && { said: view?.pages ?? null, as: 'table' as const, onPages: (pages: number | null) => void heads.change((was) => ({ name: was.name, kind: was.kind, pages })) };
   const pages = usePages(JSON.stringify([heads?.at ?? '', size, sort, view?.filter ?? view?.only ?? null, view?.group ?? null, props.sought?.trim() ?? '']));
   const counted = reads?.reading.counted ?? null;
-  const drawing = size ? pagedDrawing(all, size, pages, counted?.whole ?? true) : all;
+  const drawing = size ? pagedDrawing(all, size, pages, counted?.whole ?? true, sizes) : all;
   // The figures at the feet of the columns, where the view says any of a column that is drawn.
   const figures = fields.map((field) => ({ field, which: view?.figures?.[field.name] })).filter((one) => one.which && fits(one.field.kind, one.which));
 
@@ -302,15 +305,30 @@ export function TableLayout(props: TableProps) {
       </Fragment>
     );
   };
-  const windowed = useWindowed(drawing, reads?.reading, props, wide, line, (most) => setLeast((was) => (Object.entries(most).every(([name, width]) => (was[name] ?? 0) >= width) ? was : { ...was, ...Object.fromEntries(Object.entries(most).map(([name, width]) => [name, Math.max(width, was[name] ?? 0)])) })));
+  // A row added here on another page, or one gone to, has its page turned to, and is brought into view there.
+  const [came, setCame] = useState<string | null>(null);
+  const placedHere = !reads && came !== null ? placedIn(all, came) : null;
+  const placing = (): Placed | null => (reads ? reads.reading.placed : placedHere);
+  useLayoutEffect(() => {
+    const placed = size ? placing() : null;
+    if (!size || !placed) return;
+    const page = Math.floor(placed.to / size);
+    if (pages.at(placed.key) !== page) pages.go(placed.key, page);
+  });
+  const added = async (title: string | null) => {
+    const id = await props.onAdd(title);
+    // Fewer rows than a page, they were all drawn.
+    if (typeof id !== 'string' || !size || count < size) return;
+    if (reads) void reads.reading.goTo(id, false);
+    else setCame(id);
+  };
+  // A page turned has its rows from the top, as a page of a book does.
+  const page = size && !by ? pages.at(keyOf(null)) : 0;
+  const place = { page, placed: placing, took: () => (reads ? reads.reading.took() : setCame(null)) };
+  const windowed = useWindowed(drawing, reads?.reading, place, props, wide, line, (most) => setLeast((was) => (Object.entries(most).every(([name, width]) => (was[name] ?? 0) >= width) ? was : { ...was, ...Object.fromEntries(Object.entries(most).map(([name, width]) => [name, Math.max(width, was[name] ?? 0)])) })));
   // A cell left by Enter or Escape has the keyboard back once it is drawn again (`gridkeys.ts`).
   useEffect(() => (windowed.scroller.current ? keepGrid(windowed.scroller.current) : undefined), []);
   const count = counted ? counted.count : props.rows.length;
-  // A page turned has its rows from the top, as a page of a book does.
-  const page = size && !by ? pages.at(keyOf(null)) : 0;
-  useLayoutEffect(() => {
-    if (windowed.scroller.current) windowed.scroller.current.scrollTop = 0;
-  }, [page]);
   return (
     <div
       class={classes('grid-scroll', windowed.paging && 'grid-paged')}
@@ -371,7 +389,7 @@ export function TableLayout(props: TableProps) {
                   onDone={(next) => {
                     setWriting(false);
                     const words = typeof next === 'string' ? next.trim() : '';
-                    props.onAdd(words === '' ? null : words);
+                    void added(words === '' ? null : words);
                   }}
                 />
               </td>
@@ -391,9 +409,9 @@ export function TableLayout(props: TableProps) {
                 {count.toLocaleString()} {count === 1 ? what : `${what}s`}
               </span>
               {reads?.reading.error && <span class="grid-count faint grid-unread">{reads.reading.error}</span>}
-              {/* Read a page at a time and gathered by no column, the pager stands at the table's foot; a band's beside its head. */}
-              {size && !drawing.bands.some((band) => band.headed) && (
-                <Pager of={keyOf(null)} page={pages.at(keyOf(null))} count={count} size={size} whole={counted?.whole ?? true} go={(next) => pages.go(keyOf(null), next)} />
+              {/* Read a page at a time and gathered by no column, the pager stands at the table's foot, where it has more than one page; a band's beside its head. */}
+              {size && pagesOf(count, size) > 1 && !drawing.bands.some((band) => band.headed) && (
+                <Pager of={keyOf(null)} page={pages.at(keyOf(null))} count={count} size={size} whole={counted?.whole ?? true} sizes={sizes} go={(next) => pages.go(keyOf(null), next)} />
               )}
             </td>
           </tr>
@@ -490,6 +508,14 @@ function useDrawing(reads: Reads | undefined, by: Field | undefined, props: Tabl
 }
 const NO_ROWS: Row[] = [];
 
+/** Where a row in hand stands among those drawn, where it is there: to be brought into view. */
+function placedIn(drawing: Drawing, id: string): Placed | null {
+  for (const band of drawing.bands) {
+    for (let to = 0; to < band.count; to++) if (drawing.rowAt(band.key, to)?.id === id) return { key: band.key, id, from: null, to };
+  }
+  return null;
+}
+
 /** Where the reader is: what scrolls, where the room's top stands among the rows, and how much is on the screen below the heads. */
 interface Place {
   top: number;
@@ -509,6 +535,7 @@ interface Place {
 function useWindowed(
   drawing: Drawing,
   reading: Reading | undefined,
+  going: { page: number; placed: () => Placed | null; took: () => void },
   props: TableProps,
   wide: number,
   line: (row: Row, band: string, rank?: number, kept?: string, mark?: Mark, marked?: boolean) => ComponentChildren,
@@ -614,19 +641,29 @@ function useWindowed(
     setPlace({ ...place, top });
   });
 
+  const turnedTo = useRef(going.page);
+  useLayoutEffect(() => {
+    if (turnedTo.current === going.page) return;
+    turnedTo.current = going.page;
+    if (scroller.current) scroller.current.scrollTop = 0;
+  }, [going.page]);
+
   // A row read about once the view was read again is kept where it was, and one gone to is brought into view.
   useLayoutEffect(() => {
-    const placed = reading?.placed;
+    const placed = going.placed();
     const box = scroller.current;
-    if (!reading || !placed || !box) return;
+    if (!placed || !box) return;
     const segment = segments.find((one) => one.key === placed.key);
     // Gone to in a band that is folded: the band is opened first, and the row placed once it is drawn.
     if (segment && !segment.open && placed.from === null) return drawing.unfold(placed.key);
-    const to = yOf(segments, sizes.each, placed.key, placed.to);
-    const from = placed.from === null ? null : yOf(segments, sizes.each, placed.key, placed.from);
+    // Read a page at a time, it is placed among its page's rows, once that is the page drawn.
+    const span = drawing.span?.(placed.key) ?? null;
+    if (span && (placed.to < span.from || placed.to >= span.to)) return;
+    const to = yOf(segments, sizes.each, placed.key, placed.to - (span?.from ?? 0));
+    const from = placed.from === null || span ? null : yOf(segments, sizes.each, placed.key, placed.from);
     // Not yet counted as far as it stands: placed once it is.
-    if (to === null || (placed.from !== null && from === null)) return;
-    reading.took();
+    if (to === null || (placed.from !== null && !span && from === null)) return;
+    going.took();
     if (from !== null) {
       const top = Math.max(0, place.top + (to - from));
       putting.current = top;
