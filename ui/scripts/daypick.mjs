@@ -13,7 +13,8 @@
 // changed; a day typed in its box and Enter is chosen; Clear leaves it
 // empty. In a table, a date cell pressed opens the same calendar, and a day
 // pressed is kept; a filter's exact date is chosen from it too, the rows
-// held to that day. On a phone the calendar is whole on the screen and a day
+// held to that day; and an automation's day, what it sets a date to, said
+// in its sentence and saved. On a phone the calendar is whole on the screen and a day
 // tapped is kept. The environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
@@ -24,6 +25,7 @@ import { chromium } from 'playwright-core';
 import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { resourcesOf, unfold } from './folded.mjs';
+import { openPart } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -218,6 +220,26 @@ try {
     .catch(async () => {
       throw new Error(`expected the rows held to the day chosen, got ${JSON.stringify(await desk.locator('.grid tbody tr').allInnerTexts())}`);
     });
+
+  // ── An automation's day: what a property is set to, chosen from the same calendar ──
+  await desk.keyboard.press('Escape');
+  await dropdown.waitFor({ state: 'detached' });
+  const part = await openPart(desk, 'Automations');
+  await part.getByRole('button', { name: 'New automation' }).click();
+  const editor = desk.locator('.automation-editor');
+  await editor.waitFor();
+  await editor.getByLabel('What to do').first().selectOption('set');
+  await editor.getByLabel('Property').selectOption('day');
+  const setTo = editor.getByRole('button', { name: /^What Day is set to/ });
+  await setTo.click();
+  await pop(desk).getByLabel('Type a date').fill('2026-12-31');
+  await pop(desk).getByLabel('Type a date').press('Enter');
+  await setTo.filter({ hasText: 'Dec 31, 2026' }).waitFor();
+  const sentence = (await editor.locator('.automation-sentence').innerText()).trim();
+  expect(`the automation to say the day it sets, got "${sentence}"`, /set Day to (2026-12-31|Dec 31, 2026)/.test(sentence));
+  await editor.getByRole('button', { name: 'Save', exact: true }).click();
+  await editor.waitFor({ state: 'detached' });
+  await part.locator('[data-automations="1"]').waitFor();
 
   // ── On a phone ──────────────────────────────────────────────────────────
   const phone = await opened({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, `${url}/shop/repo/days/thursday.md`);
