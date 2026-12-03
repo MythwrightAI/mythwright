@@ -193,7 +193,7 @@ part of itself; that one is not run alone.
   is part of the way between, at rest its left and width the tab's within a pixel, with no tab
   moving as it goes; a count from the terminal widening Attachments, and one widening Comments
   before History, it follows; with reduced motion it is never between; the tab chosen draws no
-  line of its own and the mark is the accent's colour; one mark to every row of tabs and to the
+  line of its own and the mark is the words' colour, never the accent (card 811); one mark to every row of tabs and to the
   rail; on the rail it slides from Channels to Packages and rests beside it, goes with the panel
   and is beside Topics from its first frame after; the drawer and the rail again at a phone's width.
 - `spaces.mjs`: workspaces in the side panel foot, moving projects and channels, renaming and
@@ -597,21 +597,28 @@ part of itself; that one is not run alone.
   page.
 - `mockups.mjs`: a project's mockups gallery and what a mockup's script can reach; a mockup's
   address opened bare is sent through the client to a way in.
-- `designlib.mjs`: a project's Design page (`docs/working/design.md`): the Design line only under
-  the project with a library, every component drawn in every variant in light and in dark (which
-  differ), the accent token changed in the Tokens panel changing the button's computed background
-  in every variant drawn with it at once and nothing else, a token that does not check refused in
-  its sentence with the frames kept, Save, the tokens written by another program followed, the
-  daemon refusing a file that does not check, and nothing crowded at 390 wide; pictures in the
-  scheme it runs in (`SCHEME=light` for light).
+- `designlib.mjs`: a project's Design page (`docs/working/design.md`, card 811): the Design line only
+  under the project with a library; the page's one bar, its switch in the bar's middle (by the boxes)
+  and moved along by the arrows, and the canvas's box the page's; the Library's five components as small
+  pictures, the button opened and drawn in every variant in light and in dark (which differ); no field
+  among the tokens until one is opened, the accent said as its hex, a reference as its chip, a dark like
+  light as a dash, a type style in its few words; the accent's editor changing the button's computed
+  background in every variant drawn with it at once and nothing else, put back by Escape (the keyboard
+  back on the value) and saved by Enter, in light and in dark; `nope` refused in its sentence in the
+  editor, Save and Enter writing nothing; a colour made `color.danger`'s, a dark made as light, a type
+  style's size made `font.size.lg`'s and a spacing typed as 20 and `rem`, each saved and said; a colour
+  added, renamed, refused a rename a component would be left wrong by, removed and put back by Undo,
+  and the accent's removal refused; an editor opened by the keys; the tokens written by another program
+  followed; the daemon refusing a dimension that is not one; at a phone's width nothing crowded or past
+  the window and an editor wholly in it (`designlib-*.png`).
 - `designcanvas.mjs`: a project's design canvas (`docs/working/design.md`, *The canvas*), by the
   boxes: Ctrl and the wheel zoom about the point under the pointer, the middle button and Space
   with a drag pan by as much, the minimap's frame and seen rectangle stand as the board's do, a
   frame dragged moves by as much and is saved where left (and Shift with an arrow ten more), a
   node chosen in the layers is the one outlined in its frame, Alt+1 adds a phone screen and
   Shift+1 fits all in sight, twenty frames dragged and wheeled across keep to the screen's pace
-  (the middle frame at most 25 ms, the slowest 150), the pages are tabs, and nothing crowded at
-  390 wide; pictures in the scheme it runs in.
+  (the middle frame at most 25 ms, the slowest 150), and nothing crowded at
+  390 wide; pictures in the scheme it runs in. The pages chosen at the top of the layers (card 811): the page shown marked in the list, another chosen and the keyboard back on the picker, a new page from the list's end, renamed in place (Escape keeping the name), removed and put back by Undo, each saved; by the keys, the arrows down the list and Enter choosing.
 - `designedit.mjs`: the design canvas's visual editor (`docs/working/design.md`, *The visual
   editor*), by the boxes and by the screen's file: a press selects and a double press goes inside, a
   hover says the name, a node dragged among its flex siblings is put where it was dropped, undo and
@@ -654,7 +661,7 @@ part of itself; that one is not run alone.
   frame with the heading still selected. An answer naming a token there is not refused, the
   sentence on the canvas while the designer is asked again, and on the card once it has failed
   after three turns, nothing written. Dark at 1440 wide, then light at 390, nothing wider than the
-  phone and nothing crowded. Needs `STANDIN` (`cargo test -p cli --no-run` builds it).
+  phone and nothing crowded. Needs `STANDIN` (`cargo test -p cli --no-run` builds it). The designer's cards are a pill in the canvas's bar (card 811): Designing while one is made, to review, Not made, its panel opening each card by Open card, a refusal it failed over alone in red, and the panel wholly in a phone.
 - `designsite.mjs`: a website made of the screens (`docs/working/design.md`, *Websites*), by the
   files and by the boxes: the home screen framed at each breakpoint by Alt+B, the tablet frame 768
   wide; a padding set on the hero in the tablet frame written at `tablet` and drawn there (and on

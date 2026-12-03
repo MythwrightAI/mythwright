@@ -178,8 +178,8 @@ try {
   await inspector.getByLabel('Text', { exact: true }).fill('Pro plan');
   await inspector.getByLabel('Text', { exact: true }).press('Tab');
   await screenSaved((root) => find(root, 'card').props.overrides?.title?.text === 'Pro plan', 'with the title overridden');
-  await inspector.getByLabel('color', { exact: true }).fill('{color.danger}');
-  await inspector.getByLabel('color', { exact: true }).press('Enter');
+  await inspector.getByLabel('Text colour', { exact: true }).fill('{color.danger}');
+  await inspector.getByLabel('Text colour', { exact: true }).press('Enter');
   await screenSaved((root) => find(root, 'card').props.overrides?.title?.style?.color === '{color.danger}', 'with the colour overridden');
   await drawn('[data-of="card"][data-path="title"]', { text: 'Pro plan', color: 'rgb(220, 38, 38)' });
   await inspector.locator('[data-prop="text"][data-overridden="true"] .inspect-over').waitFor();
@@ -254,8 +254,8 @@ try {
   await page.locator('[data-frame="component:panel"][aria-selected="true"]').waitFor();
   await page.locator('iframe[title="Panel frame"]').waitFor();
   await pick('root', 'component:panel');
-  await inspector.getByLabel('background', { exact: true }).fill('{color.accent}');
-  await inspector.getByLabel('background', { exact: true }).press('Enter');
+  await inspector.getByLabel('Fill', { exact: true }).fill('{color.accent}');
+  await inspector.getByLabel('Fill', { exact: true }).press('Enter');
   await saved('design/components/panel.json', (value) => value.root.style.background === '{color.accent}', 'with its background changed on the canvas');
   await drawn('[data-instance="panel"]', { background: 'rgb(79, 70, 229)' });
 
@@ -289,7 +289,7 @@ try {
   await phone.getByRole('navigation', { name: 'Layers' }).locator('li:has(> [data-frame-layer="sign-in"]) [data-node-layer="card"]').click();
   await phone.locator('.edit-selected[data-selected-node="card"]').waitFor();
   for (const at of [0, 600, 1200, 1800]) {
-    await phone.locator('.design-page .view-body').evaluate((body, at) => body.scrollTo(0, at), at);
+    await phone.locator('.design-page .design-scroll').evaluate((body, at) => body.scrollTo(0, at), at);
     const wrong = await pageCrowded(phone, '.design-page');
     expect(`nothing crowded at 390 wide, scrolled ${at} (${wrong.join('; ')})`, wrong.length === 0);
   }

@@ -148,8 +148,8 @@ try {
   // Ada in the dark, Nell in the light: each sees the other's face at the canvas's head.
   const ada = await signedIn('ada@example.com', { colorScheme: 'dark' });
   const nell = await signedIn('nell@example.com', { colorScheme: 'light' });
-  await shown(ada.locator('.canvas-pages .live-face[aria-label^="Nell"]'), "Nell's face at the head of Ada's canvas");
-  await shown(nell.locator('.canvas-pages .live-face[aria-label^="Ada"]'), "Ada's face at the head of Nell's canvas");
+  await shown(ada.locator('.design-bar .live-face[aria-label^="Nell"]'), "Nell's face at the head of Ada's canvas");
+  await shown(nell.locator('.design-bar .live-face[aria-label^="Ada"]'), "Ada's face at the head of Nell's canvas");
   // Each frame as large as the board shows it, so that each is at a zoom of its own.
   for (const page of [ada, nell]) {
     await page.locator('[data-frame="sign-in"] [data-frame-label]').click();
@@ -259,7 +259,7 @@ try {
   }
 
   // A version named, the design changed, the version opened, compared with now, and restored.
-  await ada.locator('.canvas-tools').getByRole('button', { name: "Show the design's history and versions", exact: true }).click();
+  await ada.locator('.design-bar').getByRole('button', { name: "Show the design's history and versions", exact: true }).click();
   const versions = ada.getByRole('complementary', { name: 'Versions' });
   await shown(versions, 'the Versions panel');
   await shown(versions.locator('.canvas-change', { hasText: 'screens/sign-in.json' }), 'the changes of the screen in its history');
@@ -294,7 +294,7 @@ try {
   await textIn(nell, 'heading', 'Welcome back');
 
   // Pressing Ada's face, Nell follows her view; moving her own board stops it.
-  await nell.locator('.canvas-pages .live-face[aria-label^="Ada"]').click();
+  await nell.locator('.design-bar .live-face[aria-label^="Ada"]').click();
   await shown(nell.locator('.canvas-following', { hasText: 'Following Ada' }), 'Nell following Ada');
   await boardOf(ada).focus();
   await ada.keyboard.press('Shift+Digit0');
@@ -318,12 +318,12 @@ try {
   // At a phone's width, Ada's canvas with Nell on it: nothing over anything else or past the window.
   for (const scheme of ['dark', 'light']) {
     const phone = await signedIn('ada@example.com', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: scheme });
-    await shown(phone.locator('.canvas-pages .live-face[aria-label^="Nell"]'), "Nell's face at 390 wide");
+    await shown(phone.locator('.design-bar .live-face[aria-label^="Nell"]'), "Nell's face at 390 wide");
     await boardOf(phone).focus();
     await phone.keyboard.press('Shift+KeyC');
     await shown(phone.getByRole('complementary', { name: 'Comments' }), 'the Comments panel at 390 wide');
     for (const at of [0, 600]) {
-      await phone.locator('.design-page .view-body').evaluate((body, at) => body.scrollTo(0, at), at);
+      await phone.locator('.design-page .design-scroll').evaluate((body, at) => body.scrollTo(0, at), at);
       const wrong = await pageCrowded(phone, '.design-page');
       expect(`nothing crowded at 390 wide in the ${scheme}, scrolled ${at} (${wrong.join('; ')})`, wrong.length === 0);
     }

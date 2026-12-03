@@ -1,0 +1,70 @@
+/* The bar across the top of a project's Design page (`views/designbar.tsx`, card 811): what the page is called at its
+   left, the switch between Canvas, Library and Site in its middle, the page's buttons at its right; on the Canvas, its
+   tools beside them as quiet drawings with no box. One line at a desk's width; at a phone's, two, and the tools used
+   less are in the "…" (the page is a container, so it is the page's width that is asked, whatever the side panel takes).
+   The switch is in the middle while both sides have the room; where one side has more than its half, it takes what it
+   needs and the switch gives way, and nothing is drawn over anything. */
+.design-page { container: design / inline-size; display: flex; flex-direction: column; min-height: 100%; }
+.design-on-canvas { position: absolute; inset: 0; min-height: 0; overflow: hidden; }
+.design-on-canvas > .canvas { flex: 1; min-height: 0; }
+.design-bar { position: sticky; top: 0; z-index: 6; box-sizing: border-box; display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); align-items: center; gap: 8px; min-height: calc(44px * var(--tall)); padding: 0 10px; background: var(--bg1); border-bottom: 1px solid var(--line); }
+.design-bar-start { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.design-bar-title { min-width: 0; max-width: 16rem; display: flex; }
+.design-title { margin: 0; min-width: 0; font-size: calc(13px * var(--size)); font-weight: 600; color: var(--text); }
+.design-bar-middle { justify-self: center; }
+.design-bar-end { display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; }
+.design-bar-tools { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.design-bar-acts { display: flex; align-items: center; }
+.design-bar-acts .head-acts { gap: 2px; }
+.design-bar-tools .live-faces { margin-right: 4px; }
+.design-roomy, .design-zoom { display: contents; }
+.design-tool { height: calc(28px * var(--tall)); color: var(--dim); }
+.design-tool .sign { flex: none; }
+.design-tool[aria-pressed="true"] { background: var(--bg3); color: var(--text); }
+.design-add { gap: 1px; padding: 0 5px 0 7px; }
+.design-add .sign:last-child { color: var(--faint); }
+.design-zoom-at { min-width: 3.4em; padding: 0 4px; justify-content: center; }
+.design-zoom-at .canvas-zoom { min-width: 0; color: var(--dim); }
+.design-pill { height: calc(26px * var(--tall)); padding: 0 11px; border: 1px solid var(--line-strong); border-radius: calc(999px * var(--round)); color: var(--text); font-size: calc(12px * var(--size)); }
+.design-more { display: none; }
+/* The switch: pills in one rounded holder, the chosen one filled grey. */
+.design-switch { display: inline-flex; gap: 2px; padding: 2px; border-radius: calc(999px * var(--round)); background: var(--bg2); border: 1px solid var(--line); }
+.design-switch button { height: calc(26px * var(--tall)); padding: 0 14px; border: 0; border-radius: calc(999px * var(--round)); background: transparent; color: var(--dim); font-size: calc(13px * var(--size)); }
+.design-switch button:hover { background: transparent; color: var(--text); }
+.design-switch button[aria-selected="true"] { background: var(--bg3); color: var(--text); font-weight: 500; }
+.design-switch button:focus-visible { outline: 2px solid var(--line-strong); outline-offset: 1px; }
+@container design (max-width: 1100px) {
+  .design-roomy { display: none; }
+  .design-more { display: inline-flex; }
+  .design-bar-acts .head-edited { display: none; }
+}
+@container design (max-width: 600px) {
+  /* Three lines: what it is called and its buttons; the switch; the tools (on the Canvas), the designer's and who else is there among them. */
+  .design-bar { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas: "title title acts" "middle middle middle" "start end end"; row-gap: 4px; padding: 4px 8px 6px; }
+  .design-bar-start, .design-bar-end { display: contents; }
+  .design-bar-title { grid-area: title; }
+  .design-bar-acts { grid-area: acts; justify-self: end; }
+  .design-bar-start > .design-bar-tools { grid-area: start; }
+  .design-bar-end > .design-bar-tools { grid-area: end; justify-self: end; }
+  .design-bar-middle { grid-area: middle; }
+}
+/* A small panel over the page (`views/popover.tsx`): a token's editor, the canvas's pages. */
+.popover { position: fixed; z-index: 60; box-sizing: border-box; max-height: calc(100vh - 16px); overflow-y: auto; overscroll-behavior: contain; padding: 8px; background: var(--bg2); border: 1px solid var(--line-strong); border-radius: calc(10px * var(--round)); box-shadow: var(--shadow); color: var(--text); font-size: calc(12px * var(--size)); }
+
+/* Which page of the canvas is shown, at the top of its layers (`views/designpages.tsx`). */
+.canvas-page-pick { width: 100%; justify-content: space-between; gap: 6px; height: calc(30px * var(--tall)); margin: 0 0 6px; padding: 0 6px 0 8px; color: var(--text); font-weight: 600; }
+.canvas-page-pick .sign { flex: none; color: var(--faint); }
+.canvas-page-list ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 1px; }
+.canvas-page-row { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.canvas-page-line { flex: 1; min-width: 0; justify-content: flex-start; height: calc(28px * var(--tall)); padding: 0 8px; color: var(--text); }
+.canvas-page-line[aria-current="page"] { background: var(--bg3); font-weight: 600; }
+.canvas-page-acts { display: flex; opacity: 0; }
+.canvas-page-row:hover .canvas-page-acts, .canvas-page-row:focus-within .canvas-page-acts { opacity: 1; }
+.canvas-page-acts .icon { height: calc(26px * var(--tall)); width: calc(26px * var(--tall)); }
+.canvas-page-name { height: calc(28px * var(--tall)); padding: 2px 8px; }
+.canvas-page-new { width: 100%; justify-content: flex-start; margin-top: 4px; padding: 0 8px; border-top: 1px solid var(--line); border-radius: 0; color: var(--dim); }
+@media (hover: none) { .canvas-page-acts { opacity: 1; } }
+.design-asks-pill { gap: 6px; color: var(--dim); }
+.design-spinner { flex: none; width: 9px; height: 9px; border: 2px solid var(--line-strong); border-top-color: var(--text); border-radius: 50%; animation: design-spin 0.9s linear infinite; }
+@keyframes design-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .design-spinner { animation: none; } }

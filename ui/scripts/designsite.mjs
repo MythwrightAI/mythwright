@@ -183,7 +183,7 @@ try {
   await page.locator('.edit-selected[data-selected-node="hero"]').waitFor();
   const inspector = page.getByRole('region', { name: 'Inspector' });
   await inspector.locator('.inspect-breakpoint[data-breakpoint="tablet"]').waitFor();
-  const padding = inspector.locator('.inspect-field[data-property="padding"]').getByLabel('padding', { exact: true });
+  const padding = inspector.locator('.inspect-field[data-property="padding"]').getByLabel('Padding', { exact: true });
   await padding.fill('8');
   await padding.press('Enter');
   const written = await saved(HOME_SCREEN, (value) => find(value.root, 'hero')?.at?.tablet?.padding === 8, 'with the hero padded 8 at tablet');
