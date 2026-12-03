@@ -28,11 +28,15 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { ApiError, api, bringFile } from '../api.ts';
 import { IMPORTS, ask, connectable, decide, kindWords, planWords, proposedBy, readConnect, readWords, stageWords, syncedWords } from '../connect.ts';
 import type { Connect } from '../connect.ts';
+import { worn } from '../clock.ts';
 import { coalesce } from '../events.ts';
+import { whenGoesOn, whenOf, whenText } from '../fills.ts';
+import type { When } from '../fills.ts';
 import { drawer, me, openTab } from '../store.ts';
 import type { Drawer } from '../store.ts';
 import { useEvents } from '../ui.tsx';
 import { classes } from '../util.ts';
+import { WhenPicker, whenChosen, whenWrong } from './syncwhen.tsx';
 
 const sentence = (wrong: unknown) => (wrong instanceof ApiError || wrong instanceof Error ? wrong.message : String(wrong)).replaceAll('`', '');
 
@@ -55,6 +59,7 @@ function Choose({ project }: { project: string }) {
   const [path, setPath] = useState('');
   const [namesOnly, setNamesOnly] = useState(false);
   const [sync, setSync] = useState(false);
+  const [when, setWhenChosen] = useState<When>(whenChosen('asked', whenOf('asked')));
   const [wrong, setWrong] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -64,10 +69,12 @@ function Choose({ project }: { project: string }) {
     );
   }, [project]);
   const go = async (chosen: string) => {
+    const unsaid = sync ? whenWrong(when) : '';
+    if (unsaid) return setWrong(unsaid);
     setBusy(true);
     setWrong('');
     try {
-      const asked = await ask(project, chosen, namesOnly, '', sync);
+      const asked = await ask(project, chosen, namesOnly, '', sync, whenText(when));
       showConnect(asked.instance);
     } catch (refused) {
       setWrong(sentence(refused));
@@ -119,6 +126,7 @@ function Choose({ project }: { project: string }) {
           <input type="radio" name="connect-kept" checked={sync} onChange={() => setSync(true)} />
           Keep in sync: Sync now reads it again, each row known by a key, and its rows are what it says
         </label>
+        {sync && <WhenPicker value={when} onChange={setWhenChosen} />}
       </fieldset>
       <fieldset class="connect-sent">
         <legend>What the agent is sent</legend>
@@ -317,6 +325,13 @@ function PlanReview({ one, again }: { one: Connect; again: () => void }) {
   );
 }
 
+/** How a file kept in sync is read again, as a sentence goes on: Sync now, and by itself where it says so. */
+function keptWords(when: string | null | undefined): string {
+  const kind = whenOf(when ?? 'asked').kind;
+  if (kind === 'asked' || kind === 'once') return 'Sync now reads it again';
+  return `it is read again ${whenGoesOn(when ?? '', worn.value.zone)}, and each Sync now`;
+}
+
 function Report({ one }: { one: Connect }) {
   const left = one.came?.refused ?? [];
   return (
@@ -325,7 +340,7 @@ function Report({ one }: { one: Connect }) {
         {one.round
           ? `${one.pipeline} is synced from ${one.path}: ${syncedWords(one.came)}.`
           : one.sync
-            ? `${one.pipeline} is kept in sync with ${one.path}: Sync now reads it again, and its rows are the file's.`
+            ? `${one.pipeline} is kept in sync with ${one.path}: ${keptWords(one.when)}, and its rows are the file's.`
             : `${one.pipeline} came from ${one.path}, connected once: it does not sync, and the table is yours to change.`}
       </p>
       {(one.came?.overwritten ?? []).length > 0 && <p class="faint">Written here since the last sync, and made what the file says: {(one.came?.overwritten ?? []).join(', ')}.</p>}

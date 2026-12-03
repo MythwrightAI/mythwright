@@ -116,7 +116,13 @@ fn file(one: &Value, ago: &dyn Fn(i64) -> String) -> String {
                 text(contract, "fills"),
                 if one["on"] == false { "paused" } else { "on" }
             ),
-            format!("kept in sync by `{}`, synced when asked", text(&contract["sync"], "key")),
+            format!(
+                "kept in sync by `{}`, synced {}",
+                text(&contract["sync"], "key"),
+                typed::when::of_file(text(&contract["sync"], "when"))
+                    .map(|when| when.said())
+                    .unwrap_or_default()
+            ),
             format!(
                 "+{} added  ~{} changed  -{} removed",
                 count(writes, "added"),

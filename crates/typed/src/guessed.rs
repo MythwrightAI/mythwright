@@ -335,10 +335,8 @@ pub fn for_file(contract: &Contract, read: &Read, tables: &[String], pipelines: 
             read.path, read.format
         ));
     }
-    if !["once", "asked"].contains(&contract.sync.when.as_str()) {
-        wrong.push(
-            "a file is connected once (`[sync] when = \"once\"`) or kept in sync (`when = \"asked\"`)".into(),
-        );
+    if let Err(why) = crate::when::of_file(&contract.sync.when) {
+        wrong.push(why);
     }
     let columns: Vec<&str> = read.columns.iter().map(|column| column.name.as_str()).collect();
     for field in &contract.fields {

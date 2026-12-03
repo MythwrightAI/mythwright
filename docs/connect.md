@@ -11,7 +11,9 @@ decline it, and the factory makes the table and loads the rows.
 - **Keep in sync**: the table is the file's. Each time somebody presses
   **Sync now** (or `mw pipeline sync`) the file is read again and the
   table's rows are made what it says, each row found by its key (a field no
-  two rows share, an id or an email). See *Kept in sync* below.
+  two rows share, an id or an email); and by itself where you say so:
+  every so long, every day at a time, or as the file changes. See *Kept
+  in sync* and *Synced by itself* below.
 
 ## What can be connected
 
@@ -30,7 +32,10 @@ decline it, and the factory makes the table and loads the rows.
 1. **Smart connect…** in a project's Pipelines page, or in a table's
    Automations, under *How its rows get here*.
 2. Choose the file: one of the project's, or one from your computer.
-   Choose how the table is kept: **Once**, or **Keep in sync**. Choose
+   Choose how the table is kept: **Once**, or **Keep in sync**, and when
+   it syncs: when you press Sync now, every so long (`1h`), every day at a
+   time (in your clock's zone unless you write another), or when the file
+   changes. Choose
    what the agent is sent: the column names and the first 20 rows
    (each value cut to 200 letters), or the names alone. A file a private
    table keeps is sent as its names alone, whatever you choose.
@@ -61,7 +66,8 @@ decline it, and the factory makes the table and loads the rows.
 ## Kept in sync
 
 A table kept in sync is filled by its pipeline: its contract says
-`[sync] when = "asked"` and the `key` a row is known by. A contract with no
+`[sync] when` (`"asked"`, or when it syncs by itself, below) and the `key`
+a row is known by. A contract with no
 key only ever adds rows, so it is read once (`when = "once"`); one kept in
 sync without a key is refused, in a sentence.
 
@@ -104,6 +110,40 @@ default, asks only when the file's shape changes, and past the guard.
 
 **Pause** stops Sync now until **Resume**; a round already going on goes on.
 
+### Synced by itself
+
+A pipeline kept in sync may also be synced by itself, as its contract's
+`[sync] when` says:
+
+- `"every 1h"`: so long after the round its timer last began (a minute at
+  the least): **Every hour**.
+- `"at 02:00 Europe/Zagreb"`: every day at that time in that zone (the days
+  before it where not every day: `"at mon,thu 09:30 UTC"`): **At 02:00**.
+- `"watch"`: as the file changes, once it has been quiet two seconds, so a
+  file written in bursts is read once, whole: **When the file changes**.
+
+Each is a round as Sync now begins one, as whoever last set the pipeline
+(connected it, changed when it syncs, or resumed it), who is asked where
+the round waits for somebody, and told what it wrote in one line of the
+pipeline's, raised each round. A round never begins while another of the
+pipeline is under way: one due then is not begun (the round under way
+reads the file as it is), and a file that changes then has one more round
+after it, however often it changed. Sync now still works whenever you
+press it.
+
+A time that came while the factory was stopped is one round as it starts
+again, however many came; a file followed that changed while it was
+stopped is noticed as it starts (the file is other than the last round
+read it), one round. Each says so: *It was due while the factory was
+stopped, and began as it started again.*
+
+The pipeline's drawer and the Pipelines table say when it syncs and, on a
+timer or at a time of day, when it next does; **Change…** in the drawer
+(or Edit, `when = "..."`) changes it, the contract's next version.
+**Pause** stops all of it until **Resume**; a timer then counts from the
+Resume. A file connected once is kept in sync first (below), and a file
+kept in sync stays so: Edit refuses `when = "once"`.
+
 A table connected once is kept in sync from then on with **Keep in sync…**
 in its pipeline's drawer (or `mw pipeline keep shop Customers email`),
 choosing the field a row is known by, which no two of its rows may share.
@@ -124,6 +164,7 @@ until the file changes.
 
 ```sh
 mw connect shop data/customers.csv              # or --sync, --names-only, --agent scout
+mw connect shop data/orders.csv --when "every 1h"   # kept in sync, and synced each hour by itself
 mw connect list shop
 mw connect show in_…                             # the proposal and what changed
 mw connect accept in_…                           # or: accept in_… my-contract.toml
@@ -150,7 +191,6 @@ is kept as private.
 
 ## What comes later
 
-Syncing on a timer, at a time of day, or as the file changes on disk; a
-SQLite file with several tables; a web address. Each is a later card of
-the pipelines' design (a `when` of `every`, `at` or `watch` is refused as
-not yet).
+A SQLite file with several tables; a web address; rows a caller pushes.
+Each is a later card of the pipelines' design (a `when` of `called` is
+refused as not yet).

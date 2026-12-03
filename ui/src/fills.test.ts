@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { diffOf, diffRound, fedBy, keptInSync, keyGuessed, midnight, once, roundWords, saidBy, shown, stepsOf, syncedWords, syncs } from './fills.ts';
+import { diffOf, diffRound, fedBy, keptInSync, keyGuessed, midnight, once, roundWords, saidBy, shown, stepsOf, syncedWords, syncs, syncsByItself, whenOf, whenText, whenWords } from './fills.ts';
 import type { Fill, Round } from './fills.ts';
 
 const round = (more: Partial<Round>): Round => ({ run: 'r', at: 0, status: 'ok', added: 0, changed: 0, removed: 0, refused: 0, ...more });
@@ -161,4 +161,36 @@ test('a round in a line says what it wrote, why it wrote nothing, or why it fail
 test('today begins at midnight where whoever looks is', () => {
   const now = new Date(2026, 11, 2, 15, 30).getTime();
   assert.equal(midnight(now), new Date(2026, 11, 2).getTime());
+});
+
+test('when a file kept in sync syncs is taken apart, put together again the same, and said in words', () => {
+  const cases: [string, string, string][] = [
+    ['asked', 'When you press Sync now', 'asked'],
+    ['once', 'Once', 'once'],
+    ['every 1h', 'Every hour', 'every'],
+    ['every 30m', 'Every 30 minutes', 'every'],
+    ['every 1h30m', 'Every 90 minutes', 'every'],
+    ['every 2d', 'Every 2 days', 'every'],
+    ['at 02:00 Europe/Zagreb', 'At 02:00', 'at'],
+    ['at 02:00 UTC', 'At 02:00 (UTC)', 'at'],
+    ['at mon,thu 09:30 Europe/Zagreb', 'Mondays and Thursdays at 09:30', 'at'],
+    ['watch', 'When the file changes', 'watch'],
+  ];
+  for (const [said, words, kind] of cases) {
+    const when = whenOf(said);
+    assert.equal(when.kind, kind, said);
+    assert.equal(whenText(when), said, said);
+    assert.equal(whenWords(said, 'Europe/Zagreb'), words, said);
+  }
+  assert.deepEqual(whenOf('at 02:00 UTC'), { kind: 'at', every: '', at: '02:00', zone: 'UTC', days: '' });
+});
+
+test('a file synced by itself says so in plain words, and a round it began says what began it and that it was late', () => {
+  const file = (when: string) => builds({ origin: 'connect', contract: { name: 'Clients', fills: 'clients', source: { kind: 'file', path: 'data/c.csv' }, sync: { when, key: 'email' }, fields: [] } });
+  assert.deepEqual(['asked', 'every 1h', 'at 02:00 UTC', 'watch', 'once'].map((when) => syncsByItself(file(when))), [false, true, true, true, false]);
+  assert.ok(syncedWords(file('every 1h')).endsWith('It is synced every hour, as well as each Sync now.'));
+  assert.ok(!syncedWords(file('asked')).includes('as well as'));
+  assert.equal(roundWords(round({ came: 'synced', added: 1, began: 'every', late: 'It was due while the factory was stopped.' })), 'On its timer, late · +1 added  ~0 changed  −0 removed');
+  assert.equal(roundWords(round({ came: 'same', none: 'the file is as it was', began: 'watch' })), 'As the file changed · Nothing written: the file is as it was');
+  assert.equal(roundWords(round({ came: 'synced', added: 1, began: 'asked' })), '+1 added  ~0 changed  −0 removed');
 });

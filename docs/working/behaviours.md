@@ -3507,6 +3507,26 @@ answered by the program's own, so an instance begun under 1 is taken up by
 
 **Not raced**: what it changes of a connect is a part it did not have.
 
+## As built: a file synced by itself (`std/synced`, card 822)
+
+A file kept in sync may sync by itself, on a timer, at a time of day, or
+as it changes (`docs/working/projects.md`, *a file synced by itself*).
+`std/synced` 1, JavaScript, one a pipeline (`synced-<row>`), kept going by
+`std/fills` 2: its main run starts what waits for its rounds (`std/later`,
+`std/pipeline-at`, or `source.follow`), and each of its handlers asks for a
+round (`sync.begin`, crate `sources`), which `std/connect` 3 runs as Sync
+now's. `std/connect` 3 takes `when`, `began` and `late`: a connect kept in
+sync is held to the `when` asked for where 2 held it to `asked`, and a
+round begun by itself says what began it and tells its line about the
+pipeline. With none of the three said, 3 decides what 2 decided, step for
+step, so 2 is answered by what ships now (`behaviours::WAS`), and so is
+`std/fills` 1, which 2 decides as it did but for a file synced by itself,
+which 1 never had, and for a row taken away, where it also stops what
+syncs it (missing, a step that changes nothing). Nothing of the runner
+changed.
+
+**Not raced**: what each changes is a part none had.
+
 ## Questions the design left open, answered
 
 Each may be answered otherwise later:

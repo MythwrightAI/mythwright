@@ -6,7 +6,8 @@
 // last: the key, the script, the device; for one that runs, what starts
 // it, as its triggers' rows say), the table it fills, whether it is on,
 // when it last ran or filled, how often today, how many values were
-// refused and rounds failed today, and its contract's version.
+// refused and rounds failed today, its contract's version, and, for a file
+// kept in sync, when it syncs and when its next round begins.
 //
 // Its source and the table it fills are relations to things of the list's
 // own (`@sources`, `@tables`), so that a cell says each by name and the
@@ -14,7 +15,7 @@
 // (`rowgraph.ts`). These are functions of plain values, with their cases
 // in `pipelinerows.test.ts`.
 
-import { keptInSync, once, saidBy } from './fills.ts';
+import { keptInSync, once, saidBy, whenWords } from './fills.ts';
 import type { Fill } from './fills.ts';
 import type { Mark } from './pipelines.ts';
 import { shortName } from './pipelines.ts';
@@ -75,6 +76,9 @@ export const PIPELINE_FIELDS: Field[] = [
   field('refused', 'number'),
   field('failed', 'number'),
   field('contract', 'number'),
+  // A file kept in sync: when it syncs (`Every hour`, `At 02:00`, `When the file changes`), and when next by itself.
+  field('syncs', 'text'),
+  field('next', 'time'),
   // Pressed from a row: a file kept in sync read again now, and one paused or resumed (`views/pipelines.tsx`).
   { ...field('sync', 'button', { label_chosen: 'Sync now' }), button: { label: 'Sync now', open: 'row', in: 'drawer' } },
   { ...field('switch', 'button', { label_chosen: 'Pause or resume' }), button: { label: 'Pause or resume', open: 'row', in: 'drawer' } },
@@ -130,6 +134,7 @@ export function pipelineRows(
   tallies: Readonly<Record<string, Tally>>,
   called: (table: string) => string,
   connects: readonly Connecting[] = [],
+  zone = '',
 ): { rows: Row[]; named: Named } {
   const sources = new Map<string, Row>();
   const tables = new Map<string, Row>();
@@ -158,6 +163,8 @@ export function pipelineRows(
         refused: fill.steps.reads.refused,
         failed,
         contract: fill.version,
+        syncs: keptInSync(fill) ? whenWords(fill.contract?.sync.when ?? '', zone) : null,
+        next: keptInSync(fill) && fill.on ? (fill.next ?? null) : null,
       }),
     );
   }

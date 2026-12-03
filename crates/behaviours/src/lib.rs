@@ -104,6 +104,7 @@ pub const SCRIPTS: &[(&str, &str)] = &[
     ("std/fills", include_str!("../../../behaviours/std/fills.js")),
     ("std/fill", include_str!("../../../behaviours/std/fill.js")),
     ("std/connect", include_str!("../../../behaviours/std/connect.js")),
+    ("std/synced", include_str!("../../../behaviours/std/synced.js")),
     ("std/requests", include_str!("../../../behaviours/std/requests.js")),
     ("std/ab", include_str!("../../../behaviours/std/ab.js")),
     ("std/contest", include_str!("../../../behaviours/std/contest.js")),
@@ -140,6 +141,8 @@ pub const WAS: &[(&str, &str)] = &[
     ("std/design", "1"),
     ("std/council", "1"),
     ("std/council-session", "1"),
+    ("std/fills", "1"),
+    ("std/connect", "2"),
 ];
 
 /// Adds every behaviour that ships in Rust to `into`.

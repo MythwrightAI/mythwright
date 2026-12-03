@@ -286,6 +286,7 @@ mod scripted;
 mod searched;
 mod secrets;
 mod segments;
+mod selfsynced;
 mod sent;
 mod sentback;
 mod settled;

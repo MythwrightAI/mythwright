@@ -482,7 +482,7 @@ impl Node {
         served::documented::register(&mut registry, studio.clone());
         setup::register(&mut registry, studio.clone());
         settings::register(&mut registry, &studio);
-        sources::register(&mut registry, &studio);
+        sources::register(&mut registry, &studio, (hosting.watch(), journal.now_ms()));
         design::actions::register(&mut registry, studio.projects.clone());
         // A page's blocks of code, run while a package that says runners is installed.
         let installed = agents.clone();
