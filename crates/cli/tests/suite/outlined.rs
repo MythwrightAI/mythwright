@@ -119,17 +119,17 @@ async fn a_channel_and_a_page_are_linked_under_a_project_by_their_names_and_unli
     rig.run(&["project", "outline", "shop", "--folder", "Elsewhere"]).await.ok();
 
     let linked =
-        rig.run(&["project", "outline", "shop", "--link", "channel:design", "--in", "elsewhere"]).await.ok();
+        rig.run(&["project", "outline", "shop", "--link-to", "channel:design", "--in", "elsewhere"]).await.ok();
     assert!(linked.contains("linked #design in `elsewhere`, where it still belongs"), "{linked}");
     assert!(linked.contains("  Elsewhere/  (f1)\n    link:channel:"), "{linked}");
     assert!(linked.contains("  (a link to #design)"), "{linked}");
-    let page = rig.run(&["project", "outline", "shop", "--link", "page:Style guide"]).await.ok();
+    let page = rig.run(&["project", "outline", "shop", "--link-to", "page:Style guide"]).await.ok();
     assert!(page.contains("(a link to Style guide)"), "{page}");
 
     // What is not there, or not read, is refused as the channel's own words say, and nothing is written.
-    let none = rig.run(&["project", "outline", "shop", "--link", "channel:nowhere"]).await;
+    let none = rig.run(&["project", "outline", "shop", "--link-to", "channel:nowhere"]).await;
     assert_ne!(none.code, 0);
-    let wrong = rig.run(&["project", "outline", "shop", "--link", "card:shop-1"]).await;
+    let wrong = rig.run(&["project", "outline", "shop", "--link-to", "card:shop-1"]).await;
     assert!(wrong.err.contains("`channel:<name>` or `page:<title>`"), "{}", wrong.err);
     // A link is called what it links to is called.
     let key =

@@ -760,7 +760,7 @@ link to the same on the project's Git page."
 {cli} project outline <project> [--folder <path>] [--put <thing>... [--in <path> | --top]] [--before <thing>]
 {cli} project outline <project> --rename <path> --to <name> | --remove <path> | --forget
 {cli} project outline <project> --name <thing> --to <name>
-{cli} project outline <project> --link channel:<name> | page:<title> [--in <path>] [--before <thing>] | --unlink <the same>
+{cli} project outline <project> --link-to channel:<name> | page:<title> [--in <path>] [--before <thing>] | --unlink <the same>
 
 `project create <name>` makes a project in the factory's own place.
 `--path DIR` takes up a directory that is already there, as it is; that is
