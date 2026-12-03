@@ -65,6 +65,21 @@ the simulation, stopped at each point and restarted.
   itself). The suite's `taken.rs` plays it, a stage's cell and a segment
   each, and a restart after. Tests may still wait for `fleet.arranged`
   after a write (`taken::by_fleet`); it has been said by then.
+- **What the fleet could never take is refused where it is written; what
+  it cannot take anyway leaves it as it was** (card 511). A row of
+  `agents` says its `count` is from 0 to `deciding::counted::MOST` (1,000,
+  the most of one name `agent.counted` brings up) with `least`, `most` and
+  `beyond` of its field (`data.md`), so more is refused from every door in
+  a sentence saying the most and that another row of the same role adds
+  to it. A row the fleet takes and then cannot arrange (a cell an agent's
+  slot refuses) fails the arrangement, which as an update goes back to
+  what it was running, as does each role and agent it was bringing there:
+  `std/fleet` says the row was not taken. A second change before it is
+  put right fails the same way and goes back the same way (the runner's
+  `stands`, `architecture.md`); before, the second failure took the
+  arrangement down with every role, stage and pool under it. A row the
+  arrangement fails at holds back the rows after it until it is put
+  right. `outnumbered.rs` in the API suite plays both.
 - `rows.read` returns only what the table's blueprint declares and what
   `fill` names, never a column somebody added (`added` of a field). Such a
   column says no `takes`, and a row is passed whole to what runs as

@@ -596,6 +596,11 @@ impl Taken {
             found("runs_by_behaviour"),
         );
         let why = stopped_why.lock().map(|why| why.clone()).unwrap_or_default();
+        let (disk_s, most_s, most_at) = rate::disk_waited(&samples, step.steady_from(), ended_s);
+        println!(
+            "rate: the machine waited on its disk {disk_s:.1} s of the steady window, every program at once; \
+             {most_s:.1} s of the ten from {most_at:.0} s"
+        );
         let mut timeline = String::from("[");
         for sample in samples.iter().filter(|sample| (sample.at as u64).is_multiple_of(10)) {
             let in_flight = cards
@@ -612,11 +617,12 @@ impl Taken {
             }
             let _ = write!(
                 timeline,
-                "[{:.0}, {in_flight}, {waiting}, {merged}, {:.2}, {:.1}, {:.1}]",
+                "[{:.0}, {in_flight}, {waiting}, {merged}, {:.2}, {:.1}, {:.1}, {}]",
                 sample.at,
                 sample.cpu_s,
                 sample.rss_kb as f64 / 1024.0,
-                sample.data_bytes as f64 / 1e6
+                sample.data_bytes as f64 / 1e6,
+                sample.io_full_ms
             );
         }
         timeline.push(']');
@@ -641,7 +647,7 @@ impl Taken {
             );
         }
         let said = format!(
-            "{{\"measured\": {measured_json}, \"checkout_mb\": {:.1}, \"laid_out_s\": {laid_s:.1}, \"set_up_s\": {set_up_s:.1}, \"cards_asked\": {n}, \"most_late_s\": {late_s:.2}, \"stopped\": {}, \"laid\": {}, \"laid_merged\": {}, \"laid_last_merged_s\": {:.1}, \"timeline_at_in_flight_waiting_merged_cpu_s_rss_mb_data_mb\": {timeline}}}",
+            "{{\"measured\": {measured_json}, \"checkout_mb\": {:.1}, \"laid_out_s\": {laid_s:.1}, \"set_up_s\": {set_up_s:.1}, \"cards_asked\": {n}, \"most_late_s\": {late_s:.2}, \"stopped\": {}, \"laid\": {}, \"laid_merged\": {}, \"laid_last_merged_s\": {:.1}, \"timeline_at_in_flight_waiting_merged_cpu_s_rss_mb_data_mb_io_full_ms\": {timeline}}}",
             checkout as f64 / 1e6,
             quoted(&why),
             laid.len(),
@@ -938,6 +944,14 @@ fn sampled(pid: u32, at: f64, data: &Path, threads: &mut HashMap<String, (u64, u
         peak_kb: status.get("VmHWM").copied().unwrap_or(0),
         threads: status.get("Threads").copied().unwrap_or(0),
         data_bytes: folder_bytes(data),
+        // Nothing where the system keeps no such count.
+        io_full_ms: std::fs::read_to_string("/proc/pressure/io")
+            .ok()
+            .and_then(|said| {
+                let full = said.lines().find(|line| line.starts_with("full"))?;
+                Some(full.split("total=").nth(1)?.trim().parse::<u64>().ok()? / 1000)
+            })
+            .unwrap_or(0),
     })
 }
 

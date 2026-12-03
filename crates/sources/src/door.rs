@@ -163,16 +163,23 @@ impl Connects {
 
     /// Asks for the file at `path` of `project` to be made a table, as
     /// `by`: read first, so that a file that cannot be is refused now, in
-    /// a sentence. `names_only` sends the agent no sample; `agent` names
+    /// a sentence. `names_only` sends the agent no sample; `when` is when
+    /// it is read again to keep it in sync (`asked`, `every 1h`, `at 02:00
+    /// Europe/Zagreb`, `watch`), nothing to connect it once; `agent` names
     /// the agent asked, whichever is free where it names none.
     pub async fn ask(
         &self,
         project: &str,
         path: &str,
-        (names_only, sync): (bool, bool),
+        (names_only, when): (bool, &str),
         agent: &str,
         by: &Principal,
     ) -> Result<Value> {
+        let when = when.trim();
+        let sync = !when.is_empty() && when != "once";
+        if sync {
+            typed::when::of_file(when).map_err(Error::invalid)?;
+        }
         if by.kind != PrincipalKind::User {
             return Err(Error::denied(
                 "a file is connected for a person, who approves what it makes: ask as one",
@@ -205,16 +212,24 @@ impl Connects {
         asked.params.insert("names_only".into(), json!(names_only || read.private));
         asked.params.insert("agent".into(), json!(agent.trim()));
         asked.params.insert("sync".into(), json!(sync));
+        if sync {
+            asked.params.insert("when".into(), json!(when));
+        }
         let applied = self.engine.apply(asked).await?;
         Ok(json!({ "instance": applied.instance, "run": applied.run, "path": path, "rows": read.read.rows }))
     }
 
-    /// [`Connects::ask`] of what a request says: `{ "project", "path", "names_only", "agent", "sync" }`.
+    /// [`Connects::ask`] of what a request says: `{ "project", "path", "names_only", "agent", "sync", "when" }`
+    /// (`sync` with no `when` is synced each time somebody asks).
     pub async fn asked(&self, body: &Value, by: &Principal) -> Result<Value> {
         let said = |key: &str| body.get(key).and_then(Value::as_str).unwrap_or_default().to_string();
         let flag = |key: &str| body.get(key).and_then(Value::as_bool).unwrap_or(false);
-        self.ask(&said("project"), &said("path"), (flag("names_only"), flag("sync")), &said("agent"), by)
-            .await
+        let when = match (flag("sync"), said("when").trim()) {
+            (false, _) => String::new(),
+            (true, "") => "asked".into(),
+            (true, when) => when.to_string(),
+        };
+        self.ask(&said("project"), &said("path"), (flag("names_only"), &when), &said("agent"), by).await
     }
 
     /// [`Connects::decide`] of what a request says: `{ "approve": true, "contract": "<TOML, as changed>" }`, or
@@ -386,6 +401,10 @@ impl Connects {
             "round": round,
             "pipeline_id": param("pipeline"),
             "sync": param("sync").as_bool().unwrap_or(round),
+            // Kept in sync, when it is read again; a round, what began it and why late where it was.
+            "when": param("when"),
+            "began": param("began"),
+            "late": param("late"),
         });
         if whole {
             let mut read = output("read").unwrap_or(Value::Null);

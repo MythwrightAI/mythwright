@@ -198,10 +198,12 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
 .view-bar .view-tab, .view-bar .view-tabs > .menu-anchor { flex: none; }
 .board-acts { flex: none; display: flex; align-items: center; gap: 6px; margin-left: auto; }
 .board-act { flex: none; gap: 6px; height: calc(30px * var(--tall)); padding: 0 10px; white-space: nowrap; }
+/* A view's Filter and Sort as their marks alone, square, named by their tip and to a screen reader (the owner, 2026-12-03). */
+.view-tune-icon { width: calc(30px * var(--tall)); padding: 0; justify-content: center; }
 .view-tab { gap: 6px; height: calc(30px * var(--tall)); padding: 0 10px; border: 0; border-radius: calc(6px * var(--round)) calc(6px * var(--round)) 0 0; background: transparent; color: var(--dim); box-shadow: inset 0 -2px 0 transparent; }
 .view-tab:hover { background: var(--bg2); color: var(--text); }
 /* The tab chosen is its line under it and its words, and nothing behind it: not the pointer's grey left on it once pressed (the owner, card 811). */
-.view-tab[aria-selected="true"], .view-tab[aria-selected="true"]:hover { background: transparent; color: var(--text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--text); }
+.view-tab[aria-selected="true"], .view-tab[aria-selected="true"]:hover { background: transparent; color: var(--text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
 /* A row of tabs with a thin line under the whole of it, as a code-hosting site draws a repository's: its tabs reach down to the line,
    and the accent's line under the one showing is drawn over it, being the tab's own and the tab drawn after the row. */
 .tabs-ruled { box-shadow: inset 0 -1px 0 var(--line); }

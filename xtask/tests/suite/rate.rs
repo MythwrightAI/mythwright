@@ -126,6 +126,22 @@ fn a_step_whose_cards_pile_up_did_not_hold_its_rate_and_says_why() {
 }
 
 #[test]
+fn how_long_the_machine_waited_on_its_disk_is_counted_in_the_window_with_its_worst_ten_seconds() {
+    // A second of the disk's waiting each ten seconds, and eight in a row
+    // from 200 s, as a machine whose disk stalled did (card 512).
+    let samples: Vec<Sample> = (0..=300u64)
+        .map(|second| {
+            let stalled = second.clamp(200, 208) - 200;
+            Sample { at: second as f64, io_full_ms: second * 100 + stalled * 900, ..Sample::default() }
+        })
+        .collect();
+    let (waited, most, at) = rate::disk_waited(&samples, 100.0, 300.0);
+    assert!((waited - (20.0 + 7.2)).abs() < 1e-9, "{waited}");
+    assert!((most - 8.2).abs() < 1e-9 && (198.0..=200.0).contains(&at), "{most} at {at}");
+    assert_eq!(rate::disk_waited(&[], 0.0, 10.0), (0.0, 0.0, 0.0));
+}
+
+#[test]
 fn a_step_with_no_steady_time_left_is_not_read_as_held() {
     let step = Step { rate: 1.0, in_flight: 100 };
     let made = cards(1.0, 140.0, 100.0, 0.5);

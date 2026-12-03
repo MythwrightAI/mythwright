@@ -630,7 +630,14 @@ execution of a flow: the main steps, or one firing of a handler.
   text no longer declared is there again, and what its steps set is as it
   was: the state is kept with the definition to go back to, so this is so
   after a restart too. A failed first apply tears down. (Rolling back a
-  canary by stopping the stable version would be the wrong lesson.)
+  canary by stopping the stable version would be the wrong lesson.) So
+  does an update that fails after one that failed: what the instance went
+  back to the first time is what it is running, and it goes back there
+  again, though its last run of steps is the first update's, failed
+  (`Engine::reapply`, `stands`). Taken as an instance with nothing to go
+  back to, the second failure tore it down with everything it had
+  started, as a project's fleet twice given a row it could not take was
+  (card 511).
 - **A failed update hands back what it started.** Kept with the
   definition to go back to is where the instance stood as the update
   began: what it held, and the newest instance there was. Going back,
@@ -4709,10 +4716,13 @@ What still runs on a timer, in full:
 | A rung of a project's `chain` that says how long a card may wait at it (`std/later`, a `wait` on the conductor's clock, kept across a restart) | what the row says | cards waiting at such a rung |
 | What a fleet's worker asks or reports for a person, said on the card first, waiting there for an answer before it goes where the fleet reports (`std/asks`: a `wait` for what is said on the card, with a `timeout` from the stage's row or the card, `asks_wait`, on the conductor's clock, kept across a restart; it ends as soon as anybody answers there or the card moves on) | what the row or the card says (an hour unless they say), once | sayings of a worker nobody has answered yet |
 | A row of a project's `triggers` that says `every` (`std/later` under `std/pipeline-timed`, a wait on the conductor's clock, kept across a restart and begun again each time it is over) | what the row says, a minute at the least | rows of `triggers` that say `every` |
+| A file kept in sync on a timer (a contract's `[sync] when = "every 1h"`: `std/later` under the pipeline's `std/synced`, a wait on the conductor's clock, kept across a restart, a while the daemon was stopped in waited out from where it was and one round begun as it is back, begun again each time it is over) | what the contract says, a minute at the least | pipelines that fill a table from a file and say `every` |
+| A file kept in sync at a time of day (`[sync] when = "at 02:00 Europe/Zagreb"`: `std/pipeline-at` under the pipeline's `std/synced`, the `at:` handler above, a time that came while the daemon was away a round once as it is back) | once a day, or on the days it says | pipelines that fill a table from a file and say `at` |
+| A file kept in sync as it changes waiting to be quiet before a round reads it (`[sync] when = "watch"`: `sources::timed`, `SETTLE` on the conductor's clock, begun again by each change the system says of it, so a file written in bursts is read once; the file itself is followed, not looked at, and one changed while the daemon was away is found by its fingerprint as it starts) | 2 s after a change, once | pipelines that fill a table from a file and say `watch`, only while their file is being written |
 | A session's elevated access running out (`Identity::expire_elevations`: one task the node keeps, asleep on the journal's clock until the first elevation ends or another begins; elevation is in memory, and a start begins with none) | once for each, at its end (ten minutes unless the factory says) | sessions elevated now |
 | Looking for an inherited process that said nothing | 5 s | services inherited at the last restart |
 | On Windows, looking at what a program at work has printed (`hosting::watch`, `Changes::or_looking`), and at a file of this machine a tab follows (`hosting::machine::Followed`), which is looked at so too where the system cannot notify | 250 ms | steps, services and kept programs at work; files of this machine open in a tab |
-| Where the system gives no file notifications, looking at the folders of what people save and the daemon acts on: a followed repository's branches, the application project's parts, projects' settings files and blueprints (`hosting::watch`, `Changes::or_looking_slowly`: a stat of each file there, compared) | 1 s | repositories and projects followed, only while the system says nothing |
+| Where the system gives no file notifications, looking at the folders of what people save and the daemon acts on: a followed repository's branches, the application project's parts, projects' settings files and blueprints, and a file kept in sync as it changes (`hosting::watch`, `Changes::or_looking_slowly`: a stat of each file there, compared) | 1 s | repositories, projects and files kept in sync followed, only while the system says nothing |
 | On Windows, a wrapper looking for the word that it is to end (`hosting::group::hears`; in the wrapper, not the daemon) | 100 ms | programs at work |
 | A page's block of code run behind the wall (`ran::limited`, a timeout on its step: the step and everything it started stopped at its end), and the system asked once which GPU it has (`ran`, five seconds at most) | what its runner's line says (ten seconds to run and sixty to build, as the package that ships says), once | blocks being run |
 | A heartbeat from a member to its hub | 15 s | devices |

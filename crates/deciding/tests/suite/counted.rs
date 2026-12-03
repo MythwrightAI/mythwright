@@ -70,8 +70,14 @@ fn a_count_that_makes_no_sense_and_a_name_that_says_nothing_are_refused_in_a_sen
             ("", "worker", 1, -2, "worker"),
             "`had` is how many there were, and is not less than none; it is -2",
         ),
-        (("", "worker", 1001, 0, ""), "there are 1000 of one name at most, and 1001 were asked for"),
-        (("", "worker", 1, 5000, "worker"), "there are 1000 of one name at most, and 5000 were asked for"),
+        (
+            ("", "worker", 1001, 0, ""),
+            "there are 1000 agents of one name at most, and 1001 were asked for: ask for 1000 or fewer, and bring up more under another name",
+        ),
+        (
+            ("", "worker", 1, 5000, "worker"),
+            "there are 1000 agents of one name at most, and 5000 were asked for: ask for 1000 or fewer, and bring up more under another name",
+        ),
         // The most there may be is taken.
         (("", "worker", 1000, 1000, "worker"), ""),
     ];

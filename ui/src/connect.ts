@@ -79,6 +79,10 @@ export interface Connect {
   /** Whether it is a round of a file kept in sync, and whether it keeps one in sync. */
   round?: boolean;
   sync?: boolean;
+  /** Kept in sync, when it is read again; a round's, what began it (`asked`, `every`, `at`, `watch`) and why late where it was. */
+  when?: string | null;
+  began?: string | null;
+  late?: string | null;
   /** A round's: what changed of the file's shape, the version in force, and what it is to write. */
   reshaped?: string[];
   was_text?: string | null;
@@ -98,9 +102,9 @@ export interface Plan {
   overwritten: string[];
 }
 
-/** The file of `project` at `path` asked to be made a table. */
-export function ask(project: string, path: string, namesOnly: boolean, agent = '', sync = false): Promise<{ instance: string }> {
-  return call('POST', '/connect', { project, path, names_only: namesOnly, agent, sync });
+/** The file of `project` at `path` asked to be made a table: once, or kept in sync and read again `when` its contract is to say (`asked`, `every 1h`, `at 02:00 Europe/Zagreb`, `watch`). */
+export function ask(project: string, path: string, namesOnly: boolean, agent = '', sync = false, when = 'asked'): Promise<{ instance: string }> {
+  return call('POST', '/connect', { project, path, names_only: namesOnly, agent, sync, ...(sync ? { when } : {}) });
 }
 
 export function readConnect(instance: string): Promise<Connect> {

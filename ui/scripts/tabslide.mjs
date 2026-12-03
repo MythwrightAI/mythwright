@@ -228,16 +228,16 @@ try {
   const page = await signedIn({ viewport: { width: 1280, height: 860 } });
   const drawer = await opened(page);
   await oneEach(page, 'with the drawer open');
-  // The mark is the colour the tab's own line is drawn in: the words' own, never the accent (card 811).
+  // The mark is the colour the tab's own line is drawn in: the accent (the owner, 2026-12-03, bringing it back after card 811).
   const colours = await page.evaluate((row) => {
     const probe = document.createElement('span');
-    probe.style.background = 'var(--text)';
+    probe.style.background = 'var(--accent)';
     document.body.append(probe);
     const accent = getComputedStyle(probe).backgroundColor;
     probe.remove();
     return { accent, mark: getComputedStyle(document.querySelector(`${row} > .slide-mark`)).backgroundColor };
   }, TABS);
-  expect(`the mark in the words' colour, got ${colours.mark} for ${colours.accent}`, colours.mark === colours.accent);
+  expect(`the mark in the accent, got ${colours.mark} for ${colours.accent}`, colours.mark === colours.accent);
   sliding(await slid(page, TABS, '[data-tab="@history"]', 'x', () => tab(page, '@history').click()), 'from Details to History');
   await page.screenshot({ path: `${out}/tabslide-1-history${looked}.png` });
   await tab(page, '@history').focus();
@@ -274,6 +274,17 @@ try {
   sliding(down, 'from Channels to Packages on the rail', 'y');
   const [mark, packages] = [down.samples.at(-1).mark, down.samples.at(-1).tab];
   expect(`the rail's mark beside Packages and clear of it, got ${JSON.stringify(mark)} for ${JSON.stringify(packages)}`, mark.left + mark.width <= packages.left + 0.5 && mark.top >= packages.top && mark.top + mark.height <= packages.top + packages.height);
+  // The rail's mark is the accent, as a row of tabs' is (the owner,
+  // 2026-12-03: "this accent bar on the side rail was changed to white, it was orange before?").
+  const railColours = await page.evaluate((rail) => {
+    const probe = document.createElement('div');
+    probe.style.background = 'var(--accent)';
+    document.body.append(probe);
+    const accent = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return { accent, mark: getComputedStyle(document.querySelector(`${rail} .slide-mark`)).backgroundColor };
+  }, RAIL);
+  expect(`the rail's mark in the accent, got ${railColours.mark} for ${railColours.accent}`, railColours.mark === railColours.accent);
   await page.screenshot({ path: `${out}/tabslide-2-rail${looked}.png` });
   await place(page, 'Packages').click();
   await sideSettled(page);

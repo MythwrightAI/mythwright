@@ -5,6 +5,7 @@ mod apart;
 mod arranging;
 mod attaching;
 mod automated;
+mod bounded;
 mod cards;
 mod change;
 mod collab;

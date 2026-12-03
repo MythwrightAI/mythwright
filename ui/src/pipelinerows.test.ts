@@ -34,7 +34,7 @@ test('a pipeline that fills is a row with its source said by who said it, the ta
   const row = rows[0]!;
   assert.equal(row.id, rowIdOf('fill', 'Build times'));
   const source = 'event:build.ran|the key ci, from gate.sh on box';
-  assert.deepEqual(row.data, { title: 'Build times', kind: FILLS, source: [source], fills: 'build-times', state: ON, last: 1000, today: 3, refused: 1, failed: 1, contract: 2 });
+  assert.deepEqual(row.data, { title: 'Build times', kind: FILLS, source: [source], fills: 'build-times', state: ON, last: 1000, today: 3, refused: 1, failed: 1, contract: 2, syncs: null, next: null });
   assert.deepEqual(
     named[SOURCES]!.rows.map((one) => [one.id, one.data.title]),
     [[source, 'build.ran, said by the key ci, from gate.sh on box']],
@@ -137,4 +137,18 @@ test('a file kept in sync is its file, a row of its own kind, and says where a r
   // A round that ended is the pipeline's state again; and a round is never a row of its own.
   assert.deepEqual(drawn([round('synced', false)]).map((one) => one.data.state), [ON]);
   assert.ok(PIPELINE_FIELDS.some((one) => one.name === 'sync' && one.kind === 'button'));
+});
+
+test('a file kept in sync says when it syncs and, where it syncs by itself on a timer, when next', () => {
+  const kept = (when: string, more: Partial<Fill> = {}) =>
+    builds({ name: 'Clients', origin: 'connect', contract: { name: 'Clients', fills: 'clients', source: { kind: 'file', path: 'data/c.csv' }, sync: { when, key: 'email' }, fields: [] }, ...more });
+  const drawn = (fill: Fill) => pipelineRows([fill], [], {}, called, [], 'Europe/Zagreb').rows[0]!.data;
+  assert.deepEqual([drawn(kept('every 1h', { next: 5000 })).syncs, drawn(kept('every 1h', { next: 5000 })).next], ['Every hour', 5000]);
+  assert.deepEqual([drawn(kept('at 02:00 UTC', { next: 7000 })).syncs, drawn(kept('at 02:00 UTC', { next: 7000 })).next], ['At 02:00 (UTC)', 7000]);
+  assert.deepEqual([drawn(kept('watch')).syncs, drawn(kept('watch')).next], ['When the file changes', null]);
+  assert.equal(drawn(kept('asked')).syncs, 'When you press Sync now');
+  // Paused, nothing begins next; and a pipeline of events says nothing of either.
+  assert.equal(drawn(kept('every 1h', { next: 5000, on: false })).next, null);
+  assert.deepEqual([drawn(builds()).syncs, drawn(builds()).next], [null, null]);
+  assert.ok(PIPELINE_FIELDS.some((one) => one.name === 'syncs') && PIPELINE_FIELDS.some((one) => one.name === 'next' && one.kind === 'time'));
 });

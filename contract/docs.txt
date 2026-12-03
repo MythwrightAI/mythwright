@@ -174,9 +174,12 @@ page actions/set.md
 page actions/shell.md
 page actions/sides.cross.md
 page actions/sides.owed.md
+page actions/source.follow.md
 page actions/source.load.md
 page actions/source.read.md
+page actions/source.unfollow.md
 page actions/stop.md
+page actions/sync.begin.md
 page actions/sync.contract.md
 page actions/sync.done.md
 page actions/sync.plan.md
@@ -472,6 +475,8 @@ page events/project.approval.asked.md
 page events/project.approval.decided.md
 page events/project.arranged.md
 page events/project.branch.moved.md
+page events/project.connect.changed.md
+page events/project.connect.changing.md
 page events/project.connect.decided.md
 page events/project.connect.loaded.md
 page events/project.connect.proposed.md

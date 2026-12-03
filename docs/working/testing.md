@@ -413,6 +413,24 @@ the test program in `crates/hosting/standin`.
   (`play` and `simulate` in `simulation.rs`) to keep the test thread's
   stack small; something new awaited there that sets a factory up is
   boxed too.
+- Every play of a scenario is driven from its test's one thread (a
+  `LocalSet`), while the daemons it plays in run on the test's runtime.
+  What a play does for itself at every thing the daemon says (its
+  listening, `Scenario::heard`) is therefore paid once per event on that
+  one thread for every play at once: it is done in time that does not
+  grow with how much has been said. Counting places passed in `heard` is
+  `Play::tally` (counted on from where it was last asked), not
+  `Play::times` (from the first place each time); a follower of the
+  journals hands on only what it has not looked at
+  (`journal::Following`). Both were found taking the thread of the
+  longest scenario whole (*The simulation's own thread and its turns* in
+  `docs/build-times.md`).
+- What a play came to (`Scenario::came_to`) is read whenever a stopped
+  play is quiet, which may be before anything it reads exists: a table
+  not yet made reads as no rows, never as a failed request
+  (`connected.rs`).
+- `SIMULATE_TURNS=<n>` sets how many plays go on at once in the process,
+  for measuring; unsaid it is `at_once` in `simulation.rs`.
 
 ## Flaky tests
 

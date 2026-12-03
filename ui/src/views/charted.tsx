@@ -18,7 +18,7 @@
 // opens the row (`onPick`), where the page says what opening one is.
 
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { extentOf, MOST_COLOURS, scaleOf, shareOf, tickSaid } from '../charts.ts';
 import type { Kind, Panel, Plotted, Scale, Series } from '../charts.ts';
 import { timeScale } from '../charttime.ts';
@@ -79,10 +79,13 @@ function barPath(left: number, base: number, end: number, width: number, round =
   return `M${left},${base}V${end - r}Q${left},${end} ${left + r},${end}H${right - r}Q${right},${end} ${right},${end - r}V${base}Z`;
 }
 
-/** The size its box is laid out at, as it changes. */
+/**
+ * The size its box is laid out at, as it changes. Measured before the page is painted, so that a chart is drawn whole
+ * in its first frame and never as a legend over an empty box until a moment after (card 826).
+ */
 function useBox(host: { current: HTMLElement | null }): { width: number; height: number } {
   const [size, setSize] = useState({ width: 0, height: 0 });
-  useEffect(() => {
+  useLayoutEffect(() => {
     const box = host.current;
     if (!box) return;
     const measure = () => setSize({ width: box.clientWidth, height: box.clientHeight });

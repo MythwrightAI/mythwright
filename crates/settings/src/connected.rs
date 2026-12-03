@@ -2,7 +2,9 @@
 //! `std/connect`, crate `sources`): kept as a row of `fills` like any, it
 //! is where its table came from. Connected once, nothing runs it again,
 //! and its one round is the run that connected it; kept in sync, each
-//! Sync now is a round of its own (`sync-<row>-<n>`). Found by the file it names.
+//! Sync now is a round of its own (`sync-<row>-<n>`), and so is each round
+//! it begins by itself (`std/synced`): on a timer, at a time of day, or as
+//! the file changes. Found by the file it names.
 
 use conductor::{Engine, InstanceFilter, InstanceInfo};
 use kernel::Result;
@@ -56,4 +58,29 @@ pub fn file_of(row: &Record) -> Option<String> {
     let text = row.data.get(typed::contract::CONTRACT).and_then(Value::as_str).unwrap_or_default();
     let contract = typed::contract::read(text).ok()?;
     (contract.source.kind == "file").then_some(contract.source.path)
+}
+
+/// When the next round of the pipeline of row `id` begins by itself, in
+/// ms, where its contract says when (`when`) and it is on: its timer's end
+/// (`std/later`, begun by its `std/synced`) or the next time of day. None
+/// for a file synced as it changes, which nobody can say.
+pub async fn next_round(engine: &Engine, project: &str, id: &str, when: &str, on: bool) -> Option<i64> {
+    match typed::when::of_file(when).ok()? {
+        _ if !on => None,
+        typed::when::When::At(at) => behaviour::at::read(&at).ok()?.next_after(engine.journal().now_ms()),
+        typed::when::When::Every(ms) => {
+            let filter = InstanceFilter {
+                project: Some(project.to_string()),
+                behaviour: Some("std/later".into()),
+                live_only: true,
+                limit: 500,
+                ..Default::default()
+            };
+            let timers = engine.instances(filter).await.ok()?;
+            let timer =
+                timers.iter().find(|one| one.params.get("about").and_then(Value::as_str) == Some(id))?;
+            Some(timer.created + ms as i64)
+        }
+        _ => None,
+    }
 }

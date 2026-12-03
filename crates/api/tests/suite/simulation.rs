@@ -102,16 +102,25 @@ const PATIENCE: Duration = Duration::from_secs(40);
 /// all scenarios, and with four at a time they held every thread while
 /// half the processors stood idle (on eight processors the suite took
 /// 91 to 97 s with four, 83 to 85 s with eight, 65 to 74 s with sixteen
-/// and no less with more). Eight where it runs more, where sixteen was
-/// slower; and four where it runs four or fewer, which is what the
-/// hosted machines have, where nothing was measured
-/// (docs/build-times.md, *The plays of one test are made several at a
-/// time*).
+/// and no less with more; on 2026-12-03, 410 s with sixteen and 403 s
+/// with twenty-four, run side by side). Eight where it runs more, where
+/// sixteen was slower. And eight where it runs four or fewer, which is
+/// what the hosted machines have: two plays to a processor, as sixteen
+/// is on eight. Four there held the four threads with a play each and
+/// left a quarter of the processors idle: 849 s with four and 683 s
+/// with eight, side by side on four processors each (and 763 s with
+/// eight and 676 s with twelve, side by side, which is within what two
+/// runs differ by; twelve leaves a play less of its patience on a slow
+/// machine). docs/build-times.md, *The simulation's own thread and its
+/// turns*. `SIMULATE_TURNS=<n>` says another, for measuring.
 fn at_once() -> usize {
+    if let Some(turns) = std::env::var("SIMULATE_TURNS").ok().and_then(|said| said.parse::<usize>().ok()) {
+        return turns.max(1);
+    }
     let said = std::env::var("RUST_TEST_THREADS").ok().and_then(|said| said.parse::<usize>().ok());
     let tests = said.or_else(|| std::thread::available_parallelism().ok().map(usize::from));
     match tests.unwrap_or(4) {
-        0..=4 => 4,
+        0..=4 => 8,
         5..=16 => 16,
         _ => 8,
     }
@@ -408,6 +417,25 @@ impl Play {
     /// How many of the places passed so far are such a one.
     pub fn times(&self, such: impl Fn(&Place) -> bool) -> usize {
         self.passed.lock().unwrap().places.iter().filter(|place| such(place)).count()
+    }
+
+    /// The same, for what a scenario asks at every thing the daemon says
+    /// (`Scenario::heard`): counted on from where it was counted to the
+    /// last time it was asked, since the places passed are only ever added
+    /// to. Counted from the first place each time, it grew with the square
+    /// of a play's length: a sixth of what a chain of trains did on its
+    /// test's thread, which makes every play of a scenario (2026-12-03).
+    /// `such` is a function, which keeps nothing of its own, so what it
+    /// counted once it would count again; it is known by where it is (two
+    /// that are one function are counted as one, rightly).
+    pub fn tally(&self, such: fn(&Place) -> bool) -> usize {
+        let mut passed = self.passed.lock().unwrap();
+        let known = such as usize;
+        let (from, counted) = passed.tallies.get(&known).copied().unwrap_or((0, 0));
+        let counted = counted + passed.places[from..].iter().filter(|place| such(place)).count();
+        let to = passed.places.len();
+        passed.tallies.insert(known, (to, counted));
+        counted
     }
 
     /// Every place passed so far, in order.

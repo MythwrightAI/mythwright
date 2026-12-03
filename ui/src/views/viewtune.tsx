@@ -225,26 +225,26 @@ function useTune(given: TuneProps): { buttons: ComponentChildren; chips: Compone
       <button
         ref={filterButton}
         type="button"
-        class={classes('ghost board-act view-whole view-filter-open', filtered && 'on')}
+        aria-label="Filter"
+        class={classes('ghost board-act view-whole view-tune-icon view-filter-open', filtered && 'on')}
         aria-haspopup="dialog"
         aria-expanded={open?.what === 'pick'}
-        title={`Show only the ${props.what}s that meet some conditions`}
+        title={`Filter: show only the ${props.what}s that meet some conditions`}
         onClick={(event) => toggle({ what: 'pick', opener: event.currentTarget })}
       >
         {signs.filter()}
-        Filter
       </button>
       <button
         ref={sortButton}
         type="button"
-        class={classes('ghost board-act view-whole view-sort-open', sorted && 'on')}
+        aria-label="Sort"
+        class={classes('ghost board-act view-whole view-tune-icon view-sort-open', sorted && 'on')}
         aria-haspopup="dialog"
         aria-expanded={open?.what === 'sort' || open?.what === 'sortpick'}
-        title={`The order this view shows its ${props.what}s in`}
+        title={`Sort: the order this view shows its ${props.what}s in`}
         onClick={(event) => toggle({ what: sorted ? 'sort' : 'sortpick', opener: event.currentTarget })}
       >
         {signs.sort()}
-        Sort
       </button>
       {panel}
     </>

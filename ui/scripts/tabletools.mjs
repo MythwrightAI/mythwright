@@ -100,6 +100,10 @@ try {
   await loaded(cli, home, TABLES);
   await cli('apply', 'stock', '--project', 'shop');
   for (const [title, status, points] of STOCK) await cli('record', 'add', 'shop', 'stock', `title=${title}`, `status=${status}`, `points=${points}`, `aisle=A${points}`, `maker=Maker ${points}`);
+  // A channel of the shop's workspace and one of another, Ada in both: a shop table is pinned only among its own.
+  await cli('channel', 'create', 'aisles', '--project', 'shop');
+  await cli('workspace', 'create', 'Elsewhere');
+  await cli('channel', 'create', 'far', '--workspace', 'elsewhere');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -314,6 +318,7 @@ try {
   await shownTab(page, 'Details');
   // What declared it and who edited it last are read as the list is drawn, and said once they are.
   const stock = await groupsWhen(page, (now) => now.some((one) => one.startsWith('Last edited')));
+  expect(`a shop table pinned to a channel of the shop's workspace and none of another's, got ${JSON.stringify(stock.filter((one) => one.startsWith('Pin')))}`, stock.some((one) => one.startsWith('Pin: Pin to #aisles')) && !stock.some((one) => one.includes('#far')));
   expect(
     `the table's Details in their order, with no Copy link but the view's, got ${stock.join(' || ')}`,
     /^View settings: Layout Table/.test(stock[0]) && stock[1] === 'Table settings: Rename… | Rows written by People | Edit properties 5 properties | Automations | View archived rows' && stock[2] === 'Data: Export as CSV 5 rows | Import or merge a CSV…' && /^Activity: Analytics who looked, who did what \| Activity of Shop \| Measurements of Shop$/.test(stock.at(-2)) && /^Last edited: (Ada · )?\d/.test(stock.at(-1)) && !stock.some((one) => /Copy link(?! to view)/.test(one)),

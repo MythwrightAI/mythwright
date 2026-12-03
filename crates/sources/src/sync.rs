@@ -98,6 +98,30 @@ fn ended<'a>(run: &'a conductor::RunInfo, key: &str) -> Option<&'a Value> {
     run.steps.iter().find(|step| step.step == key && step.status == StepStatus::Ok).map(|step| &step.output)
 }
 
+/// Whether a round that went well left nothing undone (rows it was to take
+/// away kept, a person having declined), and the file's fingerprint as it read it.
+fn complete(run: &conductor::RunInfo) -> Option<Value> {
+    let came = run.outputs["came"].as_str().unwrap_or_default();
+    let complete =
+        came == "loaded" || (["synced", "same"].contains(&came) && run.outputs["complete"] != json!(false));
+    if run.status != RunStatus::Ok || !complete {
+        return None;
+    }
+    let read = ended(run, "read").map(|read| read["fingerprint"].clone());
+    run.outputs.get("fingerprint").cloned().or(read)
+}
+
+/// The file's fingerprint as the last round of the pipeline of row `id`
+/// that left nothing undone read it (or what connected it), where one did.
+pub(crate) async fn fingerprint_left(
+    engine: &Engine,
+    project: &str,
+    id: &str,
+    path: &str,
+) -> kernel::Result<Option<Value>> {
+    Ok(rounds_of(engine, project, id, path).await?.iter().find_map(|(_, run)| complete(run)))
+}
+
 /// The pipeline of row `id`, kept in sync with a file, as a round begins:
 /// its contract, the fingerprint of the file as the last round that left
 /// nothing undone read it, its columns as the contract in force was
@@ -131,11 +155,8 @@ async fn in_force(studio: &Studio, cx: &ActionCx, args: &Fields) -> ActionResult
         if since.is_none() && ok {
             since = run.finished;
         }
-        let complete = came == "loaded"
-            || (["synced", "same"].contains(&came) && run.outputs["complete"] != json!(false));
-        if fingerprint.is_none() && ok && complete {
-            let read = ended(&run, "read").map(|read| read["fingerprint"].clone());
-            fingerprint = run.outputs.get("fingerprint").cloned().or(read);
+        if fingerprint.is_none() {
+            fingerprint = complete(&run);
         }
         let unchanged =
             ended(&run, "shape").is_some_and(|out| out["changed"].as_array().is_some_and(Vec::is_empty));
