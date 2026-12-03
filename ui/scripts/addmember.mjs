@@ -15,7 +15,7 @@
 // in, and added; a bot, with nothing to set; an agent made with what it
 // may ask changed in the dialog and held so by the daemon; and somebody
 // who holds less offered less, with a model's usual one and its name one
-// line (`choices` in `models.ts`); and somebody who may change agents and
+// line, chosen and saving that model's id (`choices` in `models.ts`); and somebody who may change agents and
 // not apply, offered no choice of which agent and inviting alone, an
 // agent this factory runs that is there brought in as a member is, and
 // the route that would bring it in by applying its text refusing them.
@@ -273,8 +273,10 @@ export async function addMember({ browser, page, url, out, cli, expect, until, s
   const model = dialog.locator('label', { hasText: /^Model/ }).locator('select');
   await theirs.waitForFunction(() => [...document.querySelectorAll('.modal select')].some((one) => [...one.options].some((option) => option.textContent === 'Quick')));
   const models = await model.locator('option').allTextContents();
-  expect(`the usual model and its name to be one line, got ${models}`, models.join('|') === 'Model 5.5 (recommended)|Quick|Another model');
-  expect('choosing it to name no model', (await model.inputValue()) === '');
+  expect(`the usual model and its name to be one line, got ${models}`, models.join('|') === 'Model 5.5 (recommended)|Quick|Default|Another model');
+  // The line shows a model by its name, so it saves that model: what is shown is what runs (card 832).
+  await theirs.waitForFunction(() => [...document.querySelectorAll('.modal select')].some((one) => one.value === 'm55'));
+  expect('choosing it to name that model by its id', (await model.inputValue()) === 'm55');
   await sound(theirs, 'the dialog for a member, with a model chosen');
   await theirs.screenshot({ path: `${out}/external-12-member-models.png` });
   // Invited from outside, it begins on what such an agent usually holds as far as they hold that, and nothing more is offered.

@@ -1,0 +1,199 @@
+// Choosing an agent's model (`ModelPicker` in `views/addagent.tsx`, over
+// `choices` in `src/models.ts`).
+//
+//   DAEMON=../target/debug/factory node scripts/modelpick.mjs [out-dir]
+//
+// A stand-in package lists its models as a program's own picker does: its
+// usual one by a word of its own ("Default (recommended)") that names one
+// of the list (Otter 5.5), then the rest. Held here:
+//
+// - an agent added with the dialog's model left as it opened is given the
+//   model its first line names, by that model's id (`otter-5-5`): what is
+//   shown is what runs;
+// - its setup in the drawer shows that line chosen again, and an agent
+//   given no model shows Default, the line that names none, last;
+//
+// The environment variables are those of walkthrough.mjs; the stand-in is
+// a few lines of shell, and no agent's real program is started.
+import { execFile, spawn } from 'node:child_process';
+import { chmod, mkdir, readdir, rm, writeFile } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { promisify } from 'node:util';
+import { chromium } from 'playwright-core';
+import { openAdding } from './adding.mjs';
+import { openMenu } from './agentmenu.mjs';
+import { agentsPage } from './apart.mjs';
+import { DRAWER_AT_REST } from './drawer.mjs';
+import { endsWithThis } from './ends.mjs';
+import { unfoldChannels } from './folded.mjs';
+import { saysWhere } from './where.ts';
+
+const run = promisify(execFile);
+const out = resolve(process.argv[2] ?? 'shots');
+const binary = resolve(process.env.DAEMON ?? '../target/debug/factory');
+const repo = resolve('..');
+const data = join(out, 'modelpick-data');
+const home = join(out, 'modelpick-home');
+const scheme = process.env.SCHEME ?? 'dark';
+
+/** What the stand-in lists, as its program would: its usual one first, by a word of its own naming Otter 5.5. */
+const MODELS = [
+  { id: 'default', label: 'Default (recommended)', note: 'Otter 5.5 · for most things', default: true },
+  { id: 'otter-5-5', label: 'Otter 5.5', note: 'For most things' },
+  { id: 'quick', label: 'Quick', note: 'For quick answers' },
+  { id: 'heron-3', label: 'Heron 3', note: 'For long work' },
+  { id: 'heron-2', label: 'Heron 2', note: 'The one before' },
+  { id: 'otter-5', label: 'Otter 5', note: 'The one before' },
+  { id: 'otter-4-5', label: 'Otter 4.5', note: 'Older' },
+  { id: 'otter-4', label: 'Otter 4', note: 'Older' },
+  { id: 'old', label: 'Old', note: 'The oldest' },
+];
+
+await mkdir(out, { recursive: true });
+for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
+await mkdir(join(home, 'stand'), { recursive: true });
+const program = join(home, 'stand', 'stand');
+await writeFile(
+  program,
+  `#!/bin/sh
+if [ "$1" = models ]; then printf '%s\\n' '${JSON.stringify({ models: MODELS })}'; exit 0; fi
+cat > /dev/null
+printf '{"kind":"end","text":"Done."}\\n'
+`,
+);
+await chmod(program, 0o755);
+await writeFile(
+  join(home, 'stand', 'extension.yaml'),
+  `extension: stand
+title: Stand
+description: A stand-in that lists models as a program's own picker does.
+agent:
+  program: ${program}
+  args:
+    - ["turn"]
+  input: \${ turn.prompt }
+  output:
+    - when: \${ event.kind == "end" }
+      reply: \${ event.text }
+  models:
+    ask:
+      args: ["models"]
+      answer: \${ line.models != null }
+      list: \${ line.models }
+      id: \${ model.id }
+      label: \${ model.label }
+      note: \${ model.note }
+      default: \${ model.default == true }
+`,
+);
+const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin', '--walls', 'off'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
+endsWithThis(daemon);
+const url = await saysWhere(daemon);
+const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
+
+let failed = null;
+let page = null;
+try {
+  await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
+  await cli('package', 'add', join(home, 'stand'));
+  await cli('channel', 'create', 'studio');
+  // One given no model, as agents made before were.
+  await cli('agent', 'add', 'plain', '--adapter', 'stand', '--channel', 'studio');
+  const cache = `${homedir()}/.cache/ms-playwright`;
+  const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
+  const browser = await chromium.launch({
+    executablePath: process.env.BROWSER ?? `${cache}/${shells.at(-1)}/chrome-headless-shell-linux64/chrome-headless-shell`,
+    args: (process.env.BROWSER_FLAGS ?? '').split(' ').filter(Boolean),
+    env: process.env.BROWSER_LIBS ? { ...process.env, LD_LIBRARY_PATH: process.env.BROWSER_LIBS } : process.env,
+  });
+  const problems = [];
+  const expect = (what, ok) => {
+    if (!ok) throw new Error(`expected ${what}`);
+  };
+  const until = async (what, ask) => {
+    let last;
+    for (let tries = 0; tries < 300; tries += 1) {
+      last = await ask();
+      if (last === true) return;
+      await new Promise((later) => setTimeout(later, 100));
+    }
+    throw new Error(`expected ${what}, and it is ${JSON.stringify(last)}`);
+  };
+  page = await (await browser.newContext({ viewport: { width: 1280, height: 860 }, colorScheme: scheme })).newPage();
+  page.setDefaultTimeout(20_000);
+  page.on('pageerror', (err) => problems.push(err.message));
+  await page.goto(url);
+  await page.getByLabel('Email').fill('ada@example.com');
+  await page.getByLabel('Password').fill('correct horse');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
+  await page.locator('.rail').waitFor();
+  const rail = page.locator('.rail').getByRole('button', { name: 'Channels', exact: true });
+  if ((await rail.getAttribute('aria-pressed')) !== 'true') await rail.click();
+  await unfoldChannels(page);
+  await page.locator('.nav').getByText('studio', { exact: true }).click();
+  await page.getByRole('heading', { name: '# studio' }).waitFor();
+
+  const slotOf = async (name) =>
+    (await page.evaluate(async () => (await fetch('/api/agents', { headers: { 'x-page-key': localStorage.getItem('page-key') ?? '' } })).json())).agents.find((one) => one.name === name);
+  /** The model select of a form, once its list is read, and the words of each of its lines. */
+  const modelSelect = async (within) => {
+    const select = within.locator('label', { hasText: /^Model/ }).locator('select');
+    await page.waitForFunction((root) => [...root.querySelectorAll('select')].some((one) => [...one.options].some((option) => option.textContent === 'Quick')), await within.elementHandle());
+    return select;
+  };
+  const chosenLine = (select) => select.evaluate((one) => one.selectedOptions[0]?.textContent ?? null);
+
+  // ---- added with the model as the dialog opened: the model its first line names ----------------
+  const dialog = await openAdding(page);
+  await dialog.getByRole('radio', { name: /^An agent/ }).check();
+  await dialog.getByLabel('Name', { exact: true }).fill('Maker');
+  await dialog.getByLabel('Name', { exact: true }).press('Escape');
+  await dialog.getByLabel('Runs on').selectOption('stand');
+  let select = await modelSelect(dialog);
+  const lines = await select.locator('option').allTextContents();
+  expect(`the usual one and the model it names to be one line, first, and Default naming none last before Another model, got ${lines}`, lines[0] === 'Otter 5.5 (recommended)' && lines.at(-2) === 'Default' && lines.at(-1) === 'Another model' && !lines.includes('Otter 5.5'));
+  await until('the first line to be chosen as the list is read', async () => (await chosenLine(select)) === 'Otter 5.5 (recommended)' || (await chosenLine(select)));
+  expect('its note to be said under it', (await dialog.locator('label', { hasText: /^Model/ }).locator('.muted').innerText()) === 'For most things');
+  await page.screenshot({ path: `${out}/modelpick-1-first-line-${scheme}.png` });
+  await dialog.getByRole('button', { name: 'Add agent', exact: true }).click();
+  await dialog.waitFor({ state: 'detached' });
+  await until('maker to be given the model its line named, by its id', async () => (await slotOf('maker'))?.model === 'otter-5-5' || (await slotOf('maker'))?.model);
+
+  // ---- its setup shows that line chosen again; one given no model, Default --------------------------
+  await agentsPage(page, out);
+  const setup = async (name) => {
+    await openMenu(page, name);
+    await page.getByRole('menuitem', { name: 'Edit…', exact: true }).click();
+    const drawer = page.locator(DRAWER_AT_REST);
+    await drawer.locator('.agent-setup[data-setup="hand"]').waitFor();
+    return drawer;
+  };
+  let drawer = await setup('maker');
+  select = await modelSelect(drawer);
+  expect(`maker's setup to show the line it was given chosen, got ${await chosenLine(select)}`, (await chosenLine(select)) === 'Otter 5.5 (recommended)');
+  expect('nothing to be changed by showing it', await drawer.getByRole('button', { name: 'Save', exact: true }).isDisabled());
+  await page.keyboard.press('Escape');
+  await drawer.waitFor({ state: 'detached' });
+  drawer = await setup('plain');
+  select = await modelSelect(drawer);
+  expect(`plain, given no model, to show Default chosen, got ${await chosenLine(select)}`, (await chosenLine(select)) === 'Default');
+  expect('nothing to be changed by showing it', await drawer.getByRole('button', { name: 'Save', exact: true }).isDisabled());
+  await page.screenshot({ path: `${out}/modelpick-2-given-none-${scheme}.png` });
+  console.log('modelpick: the first line names the model it shows and saves it; one given none shows Default');
+  await browser.close();
+  if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
+} catch (err) {
+  failed = err;
+  await page?.screenshot({ path: `${out}/modelpick-0-failed.png` }).catch(() => {});
+} finally {
+  daemon.kill('SIGTERM');
+  await new Promise((gone) => daemon.on('exit', gone));
+  for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
+}
+if (failed) {
+  console.error(failed);
+  process.exit(1);
+}
+console.log(`pictures are in ${out}`);
