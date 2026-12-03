@@ -275,7 +275,7 @@ pub fn behaviours() -> Shipped {
     said(meta("test/calls-nothing", &[], &["done"]), calls_nothing);
     said(meta("test/instant", &["test.echo"], &["done"]), instant);
     let mut standing = meta("test/stands", &[], &["done"]);
-    standing.takes = vec![setting("to", "text", json!("me"))];
+    standing.takes = vec![setting("to", "text", json!("me")), setting("throws", "flag", json!(false))];
     standing.hears = vec![Hears {
         on: "ping.said".into(),
         matches: json!({ "to": "${params.to}" }).as_object().cloned().unwrap_or_default(),
@@ -539,4 +539,32 @@ async fn a_run_in_hand_of_one_that_takes_turns_ends_after_a_restart_and_then_it_
     let heard =
         ended.iter().find(|event| event.data["flow"] == "on.heard-1").expect("the run it heard ended");
     assert_eq!(heard.data["status"], "ok", "{:?}", heard.data);
+}
+
+#[tokio::test]
+async fn an_update_that_fails_after_one_that_failed_goes_back_to_what_is_running_as_the_first_did() {
+    let rig = Rig::new().await;
+    let first = rig.run(&source("test/stands"), json!({ "to": "me" })).await;
+    assert_eq!(first.status, RunStatus::Ok, "{:?}", first.error);
+    let applied = rig.apply(&source("test/stands"), json!({ "to": "me" })).await;
+    let id = applied.instance.clone();
+    // Twice running, as a second change comes before the first is put right.
+    for to in ["you", "them"] {
+        let failed = rig.apply(&source("test/stands"), json!({ "to": to, "throws": true })).await;
+        let ended = rig.finished(&failed).await;
+        assert_eq!(ended.status, RunStatus::Failed, "{to}");
+        let now = rig.engine.instance(&id).await.unwrap();
+        assert_eq!(now.status, conductor::InstanceStatus::Active, "{to}: {:?}", now.error);
+        assert_eq!(
+            (now.params["to"].as_str(), now.params["throws"].as_bool()),
+            (Some("me"), Some(false)),
+            "{to}"
+        );
+    }
+    assert_eq!(rig.events("instance.update_failed").await.len(), 2);
+    assert!(rig.events("instance.failed").await.is_empty());
+    // And it still does what it did: it answers what is said to it.
+    let worked = rig.run(&source("test/stands"), json!({ "to": "you" })).await;
+    assert_eq!(worked.status, RunStatus::Ok, "{:?}", worked.error);
+    assert_eq!(rig.engine.instance(&id).await.unwrap().params["to"], "you");
 }

@@ -1739,7 +1739,11 @@ than were worked in the window, and read high. The p99 at 0.1 a second is
 the slowest of 46 cards. A thousand workers and twelve reviewers were up
 9 s after they were asked for; 1,202 were refused (`there are 1000 of one
 name at most`), and the refusal stopped the whole fleet, its architect and
-pools with it, where it might have kept what it had.
+pools with it, where it might have kept what it had. (Card 511: such a
+row is refused where it is written now, and a change the fleet cannot
+take leaves it as it was however often it comes; what stopped it was the
+second of two failed updates in a row, the reviewers' change arranged
+after the workers' had failed, taken for a failed first apply.)
 
 **The first limit was the repository's one turn for git** (until card
 508, item 1 below). Every write the

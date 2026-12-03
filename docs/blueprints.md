@@ -637,6 +637,9 @@ How to read the table:
 | `collection.ensure` | `fields.*.said` | bool | every event about a record of the collection carries what it holds, under `fields` of the event's data, so that a handler is chosen by it with nothing run: a text longer than a kilobyte cut there, and anything else that long left out. Not of a field that is quiet or says what giving it a value takes |
 | `collection.ensure` | `fields.*.indexed` | bool | its column is kept in order by an index from the first row, so that a table of many rows is sorted and held by it at once: any column of a large table is indexed when it is first sorted by, and this says it of one before anybody asks. Not of a field that holds several things |
 | `collection.ensure` | `fields.*.suggests` | list | for a text that takes any word, the usual ones, which are offered to whoever fills it |
+| `collection.ensure` | `fields.*.least` | number | for a number, the least it may be: a write of less is refused, saying so |
+| `collection.ensure` | `fields.*.most` | number | for a number, the most it may be: a write of more is refused, saying so |
+| `collection.ensure` | `fields.*.beyond` | string | with `most`, what to do for more, in words said after the refusal of more: `add another row of the same role` |
 | `collection.ensure` | `fields.*.zoned` | bool | for words that are a time of day with the zone it is in after it (`02:00 Europe/Zagreb`): whoever writes one with no zone is given their own |
 | `collection.ensure` | `fields.*.file` | bool | for words that say where a file is: each cell has Open beside it, which opens the file in a tab of its own, until somebody who looks at the table says otherwise |
 | `collection.ensure` | `fields.*.calls` | number | where it is among the fields a record is called by, from 1, wherever the record is named: an attempt called by its card and its contender, where its title is what something else knows it by |
@@ -718,6 +721,9 @@ How to read the table:
 | `record.add` | `declaring.*.said` | bool | every event about a record of the collection carries what it holds, under `fields` of the event's data, so that a handler is chosen by it with nothing run: a text longer than a kilobyte cut there, and anything else that long left out. Not of a field that is quiet or says what giving it a value takes |
 | `record.add` | `declaring.*.indexed` | bool | its column is kept in order by an index from the first row, so that a table of many rows is sorted and held by it at once: any column of a large table is indexed when it is first sorted by, and this says it of one before anybody asks. Not of a field that holds several things |
 | `record.add` | `declaring.*.suggests` | list | for a text that takes any word, the usual ones, which are offered to whoever fills it |
+| `record.add` | `declaring.*.least` | number | for a number, the least it may be: a write of less is refused, saying so |
+| `record.add` | `declaring.*.most` | number | for a number, the most it may be: a write of more is refused, saying so |
+| `record.add` | `declaring.*.beyond` | string | with `most`, what to do for more, in words said after the refusal of more: `add another row of the same role` |
 | `record.add` | `declaring.*.zoned` | bool | for words that are a time of day with the zone it is in after it (`02:00 Europe/Zagreb`): whoever writes one with no zone is given their own |
 | `record.add` | `declaring.*.file` | bool | for words that say where a file is: each cell has Open beside it, which opens the file in a tab of its own, until somebody who looks at the table says otherwise |
 | `record.add` | `declaring.*.calls` | number | where it is among the fields a record is called by, from 1, wherever the record is named: an attempt called by its card and its contender, where its title is what something else knows it by |

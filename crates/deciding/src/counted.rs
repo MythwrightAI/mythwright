@@ -18,8 +18,10 @@ use serde_json::{Value, json};
 use crate::add;
 
 /// The most of one name: something to go through one by one, and what a
-/// loop of a behaviour goes to. More is a mistake in what was asked.
-const MOST: i64 = 1000;
+/// loop of a behaviour goes to. More is a mistake in what was asked, and
+/// a table that says how many (the fleet's team) says it is the most a
+/// row may say, so that more is refused where it is written.
+pub const MOST: i64 = 1000;
 
 /// Those that are counted, and those that no longer are.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -56,7 +58,10 @@ pub fn counted(name: &str, otherwise: &str, count: i64, had: i64, called: &str) 
         return Err(format!("`had` is how many there were, and is not less than none; it is {had}"));
     }
     if let Some(many) = [count, had].into_iter().find(|many| *many > MOST) {
-        return Err(format!("there are {MOST} of one name at most, and {many} were asked for"));
+        return Err(format!(
+            "there are {MOST} agents of one name at most, and {many} were asked for: ask for {MOST} or fewer, and \
+             bring up more under another name"
+        ));
     }
     let called_as = |base: &str, number: i64| format!("{base}-{number}");
     let names = (1..=count).map(|number| called_as(named, number)).collect();
