@@ -23,6 +23,7 @@
 
 import { effect, signal } from '@preact/signals';
 import { ApiError } from './api.ts';
+import { shifting } from './drawerleaves.ts';
 import { drawerKeeper, drawerScope, keepAgain, keepsDrawer } from './returned.ts';
 import { active, drawer } from './store.ts';
 import type { Drawer } from './store.ts';
@@ -81,7 +82,14 @@ drawerKeeper.away = (showing: string) => {
   const open = drawer.peek();
   // The tab showing pressed again puts its drawer away and keeps nothing, as it always did.
   if (open && keepsDrawer(owner, showing)) away.set(owner!, open);
-  drawer.value = null;
+  // Put away because another tab is shown, it goes with its tab and does not glide out over the one that comes;
+  // put away by its own tab pressed again, it goes out as any drawer somebody puts away.
+  shifting.now = showing !== active.peek();
+  try {
+    drawer.value = null;
+  } finally {
+    shifting.now = false;
+  }
 };
 
 drawerKeeper.back = () => {

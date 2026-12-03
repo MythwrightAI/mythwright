@@ -1076,8 +1076,11 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - **The drawer belongs to the tab it was opened beside** (`ui/src/drawerkept.ts`, through
   `drawerKeeper`). Showing another tab puts it away and keeps it; showing the tab again brings
   it back as it was (contents, its tab's drawer scope `drawerScope`, scroll), with no slide
-  (`back`, `.drawer-back`). Pressing the showing tab again, putting it away directly, or Open as
-  a tab, keeps nothing (`keepsDrawer`).
+  (`back`, `.drawer-back`). Put away because another tab is shown, it is simply gone with its tab:
+  no copy of it glides out over the tab that comes (`shifting` in `drawerleaves.ts`). So switching
+  tabs moves no drawer at all; one slides only as somebody opens or puts it away
+  (`ui/scripts/drawertabs.mjs`, card 856). Pressing the showing tab again, putting it away
+  directly, or Open as a tab, keeps nothing (`keepsDrawer`), and that one goes out as it came.
 - **The drawer keeps the same short way back** (`views/drawerback.tsx`, on the trail of
   `toolsback.ts`), its line under the drawer's head. A place is what the drawer was handed, by
   itself. `drawerkept.ts` tells `drawerSteps` as the drawer comes to hold something else, before what
