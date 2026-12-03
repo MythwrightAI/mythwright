@@ -32,7 +32,9 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   and other layouts. A new page of a table uses it, never a second switcher.
 - **A view's tab has a menu** (`ViewsHead` in `views/laid.tsx`, over `ui/src/viewmenu.ts` with
   cases), opened by the right button, by Shift+F10 or the menu key on a tab that has the keyboard,
-  and by a finger resting on it (`LONG_PRESS`): Rename (the name written in the tab itself, Enter or
+  and by a finger resting on it (`LONG_PRESS`): Rename (the name written in the tab itself, the tab
+  keeping its box, its words where they were and the row's one line under it, the field no edge of its own on the
+  pointer's grey and as wide as what is written in it, `.view-tab-naming`, card 839; Enter or
   leaving the field keeps it, Escape leaves it; refused, unchanged, where another view is called
   that), Duplicate (a copy, `copyName`, laid out and held as the view is, and looked at, the
   reader's own), Share with everyone (of one's own private view), Copy link (`viewLink`: the table's

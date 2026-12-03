@@ -915,7 +915,9 @@ part of itself; that one is not run alone.
 - `told.mjs`: what a fleet tells whoever applied it, a told line's page, links in its words.
 - `toldreport.mjs`: a card left blocked with an agent's report in Markdown, on its line's page: the box saying the words short with no marks, the page headed by the card's id and title with its state as a badge and its tab called by title and state, the bot telling what the agent said, the report's headings, bold, list, inline code and block of code drawn, what it needs in a box of its own with its heading, the card moved, given to nobody and back, answered on (a comment in its history and drawer) and opened from the page, the words a document's reading width and wider when read Wide, nothing over anything else at three widths and a phone's.
 - `viewmenu.mjs`: a view's tab's menu by the right button, Shift+F10 and a finger resting on it:
-  Rename in the tab (Escape leaves it, Enter keeps it, kept after a reload), Duplicate (the copy the
+  Rename in the tab (the tab's box as it was before, the field inside it about its middle with no edge of its own, the
+  row no taller, the row's line as wide as the tab at its foot, the tab growing with a longer name; Escape leaves it,
+  Enter keeps it, kept after a reload; `viewmenu-renaming-<scheme>.png`), Duplicate (the copy the
   reader's own, its menu offering Share with everyone), Copy link, Settings (the Tools panel at
   Layout), Remove, and no Remove for a table's last view.
 - `privateviews.mjs`: two people, Ada and Grace, each in a browser of their own at a shop's board:
