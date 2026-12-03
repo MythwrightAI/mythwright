@@ -19,6 +19,17 @@ test('a record with no title is known by its first text', () => {
   assert.equal(titleField([field('count', 'number'), field('name', 'text')])?.name, 'name');
 });
 
+test('a record is known by the text its table says calls a row first, as a table made from a file says of its first column', () => {
+  const calls = (one: Field, at: number): Field => ({ ...one, calls: at });
+  // A file's first column, Name, and not the first text by name, Email.
+  assert.equal(titleField([field('age', 'number'), field('email', 'text'), calls(field('name', 'text'), 1)])?.name, 'name');
+  assert.equal(columns([field('email', 'text'), calls(field('name', 'text'), 1)])[0]?.name, 'name');
+  // Over a title too; but a field that calls a row and is no text (a card an attempt is of) leaves the title as it was.
+  assert.equal(titleField([field('title', 'text'), calls(field('name', 'text'), 1)])?.name, 'name');
+  assert.equal(titleField([calls(field('card', 'record'), 1), field('title', 'text')])?.name, 'title');
+  assert.equal(titleField([field('note', 'text'), calls(field('name', 'text'), 2), field('title', 'text')])?.name, 'title');
+});
+
 test('a table can be laid out every way, offered in one order whatever its views are laid out as', () => {
   const offered = (views: { kind: string }[]) => layouts(card, views).map((one) => one.kind);
   assert.deepEqual(offered([]), ['table', 'board', 'list', 'gallery', 'calendar', 'chart', 'study']);

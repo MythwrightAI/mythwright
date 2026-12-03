@@ -175,9 +175,13 @@ export const LAYOUTS: Layout[] = [
   { kind: 'order', name: 'Order', says: 'What can be begun now, and what waits on what.' },
 ];
 
-/** The field a record is known by: the one called `title`, else its first text. */
+/**
+ * The field a record is known by: a text its table says calls a row first
+ * (`calls: 1`, as a table made from a file says of its first column), else
+ * the one called `title`, else its first text.
+ */
 export function titleField(fields: Field[]): Field | undefined {
-  return fields.find((field) => field.name === 'title') ?? fields.find((field) => field.kind === 'text');
+  return fields.find((field) => field.calls === 1 && field.kind === 'text') ?? fields.find((field) => field.name === 'title') ?? fields.find((field) => field.kind === 'text');
 }
 
 // What is glanced at comes before what is read: a choice, who, what it
