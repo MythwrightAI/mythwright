@@ -195,23 +195,18 @@ async fn a_new_agent_is_not_given_the_bots_name_and_one_that_had_it_before_goes_
     );
     assert_eq!(rig.read("/api/agents").await["agents"], json!([]));
 
-    // A factory from before: an agent that had the name when the bot was
-    // called something else, which it then came to be called.
+    // Called something else, the bot's name is free, and an agent still
+    // cannot take it: it is the key each project's conductor is kept
+    // under. One that had it before conductors goes on as it is, and holds
+    // the key from its project's conductor (`conductors.rs`).
     let (_, called) = rig
         .call(Method::POST, "/api/system/speaker", Some(&rig.token), Some(json!({ "name": "foreman" })))
         .await;
     assert_eq!(called["name"], "foreman", "{called}");
-    rig.send("/api/agents", json!({ "name": "conductor", "project": "shop" })).await;
-    let owner = kernel::Principal::system();
-    rig.node().app.studio.channels.call_speaker("conductor", &owner).await.unwrap();
-    // It is still there, and is changed like any other.
-    let changed =
-        rig.send("/api/agents", json!({ "name": "conductor", "project": "shop", "role": "worker" })).await;
-    assert_eq!(
-        (changed["name"].as_str(), changed["role"].as_str()),
-        (Some("conductor"), Some("worker")),
-        "{changed}"
-    );
+    crate::conductors::conducted(&rig, "shop").await;
+    let (status, refused) = rig.post("/api/agents", json!({ "name": "conductor", "project": "shop" })).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
+    assert!(refused["error"]["message"].as_str().unwrap().contains("kept for the conductor"), "{refused}");
 }
 
 /// What a fleet said when it was first there: the one message of it.

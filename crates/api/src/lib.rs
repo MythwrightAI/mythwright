@@ -292,6 +292,8 @@ impl Node {
         let requests_later = requests::actions::Later::default();
         requests::register(&mut registry, requests_later.clone());
         automations::register(&mut registry, &studio);
+        let conducting = conducting::Conducting::new(studio.projects.clone());
+        conducting::register(&mut registry, &conducting);
         analytics::register(&mut registry);
         registry
             .emits(modules::events::events())
@@ -464,6 +466,8 @@ impl Node {
             app.resuming.tells(held.clone());
             held.here(addr).await;
         }
+        // Read before anything is taken up: what fails from here on is the conductors' to read.
+        let since = journal.now_ms();
         let taken = take_up(&app).await;
         let resumed = match taken {
             Ok(resumed) => resumed,
@@ -476,6 +480,9 @@ impl Node {
         commands::listen(&app);
         // A new factory given its workspace, one from before offered it, and its parts brought to what ships.
         shaped::offered::take_up(&app.shaped, made.as_ref().map(|made| made.account.id.as_str())).await;
+        // Last before the door opens: the conductors, who look after what is applied at the top from here.
+        let conducted =
+            conducting::take_up::take_up(&conducting, &app.engine, &journal, made.is_some(), since).await?;
         // Each project's settings files and its rows brought together, for
         // whatever changed while the daemon was away, before it says it is
         // up; and what changes from here, heard from before that look.
@@ -485,6 +492,7 @@ impl Node {
         served::indexed::install(&studio);
         let mut tasks =
             vec![studio.search.start().abort_handle(), studio.watch_runs(&app.engine).abort_handle()];
+        tasks.push(conducted);
         tasks.push(tokio::spawn(journal::housekept::keep(journal.clone())).abort_handle());
         tasks.push(tokio::spawn(app.studio.identity.clone().expire_elevations()).abort_handle());
         tasks.push(tokio::spawn(hosting::sampled::sample(journal.clone(), data.clone())).abort_handle());

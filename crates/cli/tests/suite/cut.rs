@@ -38,7 +38,8 @@ async fn what_ran_listed_up_to_so_many_says_that_there_are_more() {
         "{json}"
     );
 
-    let whole = rig.run(&["instances", "--all", "--project", "shop", "--limit", "3"]).await;
+    // The three, and the project's conductor.
+    let whole = rig.run(&["instances", "--all", "--project", "shop", "--limit", "4"]).await;
     assert_eq!(whole.out.lines().filter(|line| line.contains("rest")).count(), 3, "{}", whole.out);
     assert!(whole.err.is_empty(), "nothing is said of a list that is whole: {}", whole.err);
 }

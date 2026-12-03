@@ -89,6 +89,7 @@ dependencies = [
  "blocks",
  "brand",
  "comparisons",
+ "conducting",
  "conductor",
  "deciding",
  "design",
@@ -555,6 +556,21 @@ dependencies = [
  "runs",
  "rusqlite",
  "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "conducting"
+version = "0.3.0"
+dependencies = [
+ "behaviour",
+ "behaviours",
+ "conductor",
+ "journal",
+ "kernel",
+ "projects",
+ "runs",
  "serde_json",
  "tokio",
 ]

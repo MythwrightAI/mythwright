@@ -1,0 +1,58 @@
+//! What a start takes up for the conductors, last before the door opens:
+//! when conductors first ran here, kept once ever; the answer installed;
+//! and the factory's conductor applied, not waited for. What it then does
+//! (each project's conductor, the sweeps) is its runs', as the factory runs.
+
+use behaviours::conducts::{KEY, NAME};
+use conductor::{Apply, Engine};
+use journal::Journal;
+use kernel::{Principal, Result};
+use serde_json::json;
+
+use crate::Conducting;
+
+/// Where what is kept once ever is kept, in the factory's own journal.
+pub const KEPT: &str = "conductor";
+/// Whether the factory was new when conductors first ran: `new`, where
+/// that start made its owner, else `before`.
+pub const BORN: &str = "born";
+/// When conductors first ran here: what failed with nothing looking after
+/// it from then is read and decided, and what failed before never is.
+pub const SINCE: &str = "since";
+
+/// Takes up the conductors, as the start that read the time `since` before
+/// anything was taken up, and that made the factory's owner where `made`:
+/// gives what keeps the answer by what is said from now, for as long as
+/// the daemon runs.
+pub async fn take_up(
+    conducting: &Conducting,
+    engine: &Engine,
+    journal: &Journal,
+    made: bool,
+    since: i64,
+) -> Result<tokio::task::AbortHandle> {
+    if journal.kv_get(KEPT, BORN).await?.is_none() {
+        journal.kv_set(KEPT, BORN, &json!(if made { "new" } else { "before" })).await?;
+    }
+    if journal.kv_get(KEPT, SINCE).await?.is_none() {
+        journal.kv_set(KEPT, SINCE, &json!(since)).await?;
+    }
+    // What is said from here is followed, and what the rows say now is read after: nothing falls between.
+    let after = journal.now();
+    for one in crate::answer::live(engine).await? {
+        conducting.answer.set(one.project.as_deref(), &one.id);
+    }
+    let kept = tokio::spawn(crate::answer::follow(conducting.answer.clone(), journal.clone(), after));
+    engine.set_supervisors(conducting.answer.clone());
+    let mut apply = Apply::new(NAME, Principal::conductor(None));
+    apply.key = Some(KEY.to_string());
+    apply.params.insert("project".into(), json!(""));
+    let applied = engine.apply(apply).await?;
+    conducting.answer.set(None, &applied.instance);
+    Ok(kept.abort_handle())
+}
+
+/// When conductors first ran here, as it was kept; none before they have.
+pub async fn since(journal: &Journal) -> Option<i64> {
+    journal.kv_get(KEPT, SINCE).await.ok().flatten().and_then(|value| value.as_i64())
+}

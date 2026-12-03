@@ -16,7 +16,8 @@ ceilings, one test binary per crate) are at the end.
   `comparisons`, `hosting`, `studio` → `deciding`, `trash`, `places`,
   `told`, `outline`, `topics`, `extensions`, `settings`, `analytics`, `sources` →
   `agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled` →
-  `setup`, `served`, `modules`, `requests`, `automations` → `shaped` → `api` → `cli`.
+  `setup`, `served`, `modules`, `requests`, `automations`, `conducting` → `shaped` → `api` →
+  `cli`.
 - The `layers` gate checks this, dev-dependencies included: a crate may
   not take a crate above it even for its tests.
 - `desktop` is a workspace member but not a default one; plain
@@ -480,6 +481,20 @@ ceilings, one test binary per crate) are at the end.
   by (`table_by`, `when_by`, `if_by`, `then_by`, written by the factory)
   may do it now (`Automations::wrong`); a table kept private or outside
   the database has none. The routes are `api::routes::automated`, thin.
+- **`conducting`** (card 859): the conductors, each a `std/conductor`
+  (`behaviours::conducts`) under the key `conductor`, one for each project
+  and the factory's (`@`), running as a `Bot` of its own
+  (`kernel::Principal::conductor`). `answer` is what the runner asks who
+  looks after what it makes at the top (`conductor::Supervisors`), kept by
+  place from the rows and from what is said as a conductor starts and
+  ends, and what refuses anybody else the conductors' key and blueprint.
+  `actions` are what a conductor does (`process.owed`, `process.adopt`,
+  `conductor.ensure`, `conductor.stop`), each refused all but the
+  installed conductor of the step's project, read from the rows.
+  `take_up` is last before the door opens: `conductor/born` and
+  `conductor/since` kept once in the factory's `kv`, the answer
+  installed, the factory's conductor applied. The routes
+  (`api::routes::conductors`) and `mw conductor` ask `routes`.
 - **`shaped`**: a factory's own parts (`shaped::Shaped`): what it runs
   that a person may change (the blueprints that ship as JavaScript, the
   words agents are told, the packages' manifests, the client's themes and

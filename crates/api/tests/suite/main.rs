@@ -9,6 +9,18 @@
 /// and in no module, since tests of every system list what is running.
 pub(crate) const PASSING: [&str; 3] = ["std/looked", "std/due", "std/resumed"];
 
+/// What is listed as running, but each place's conductor (`std/conductor`):
+/// every factory has one, and one for each project, beside what is applied
+/// in it, and a test of what else runs holds that and not them.
+pub(crate) fn but_conductors(listed: &serde_json::Value) -> serde_json::Value {
+    let all = listed.as_array().cloned().unwrap_or_default();
+    let conductor = |one: &serde_json::Value| {
+        one["key"] == "conductor"
+            || one["blueprint"].as_str().is_some_and(|name| name.starts_with("std/conductor"))
+    };
+    serde_json::Value::Array(all.into_iter().filter(|one| !conductor(one)).collect())
+}
+
 /// The scenarios played with the daemon stopped at each place. They are
 /// the longest thing the program does, a few plays at a time for all of
 /// it, and a test program begins its tests in the order of their names:
@@ -91,6 +103,7 @@ mod commented;
 mod commits;
 mod compared;
 mod concluded;
+mod conductors;
 mod conflicted;
 mod contested;
 mod conversed;
