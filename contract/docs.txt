@@ -368,6 +368,7 @@ page events/collection.views.md
 page events/comment.deleted.md
 page events/comment.edited.md
 page events/comment.redacted.md
+page events/comment.settled.md
 page events/design.live.here.md
 page events/design.restored.md
 page events/design.versioned.md

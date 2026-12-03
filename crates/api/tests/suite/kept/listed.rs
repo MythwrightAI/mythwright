@@ -115,6 +115,14 @@ pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
          comment was changed, a run ended or a turn ended, to look again at what it owes, and hands nothing on",
     ),
     (
+        "crates/served/src/removed.rs",
+        "let said = journal.read(query).await?.into_iter().find(|event| event.seq == seq);",
+        1,
+        "what does what is owed of a comment whose words were removed (`served::removed`): it reads the events \
+         that carried them, already cleared, to wait until the handlers that hear them are past them, and hands \
+         nothing on",
+    ),
+    (
         "crates/api/src/filed.rs",
         "app.journal.follow_every(app.journal.now(), \"project.file.changed,settings.followed,project.moved\");",
         1,

@@ -31,6 +31,9 @@ use studio::{Record, Studio};
 pub const EDITED: &str = "comment.edited";
 pub const REDACTED: &str = "comment.redacted";
 pub const DELETED: &str = "comment.deleted";
+/// What is said once nothing more is owed of a comment whose words were
+/// removed (`served::removed`).
+pub const SETTLED: &str = "comment.settled";
 
 /// What is owed of a comment changed, in the small durable state of the
 /// journal that keeps its line: `removed/<number>`, whose words are still
@@ -39,9 +42,10 @@ pub const DELETED: &str = "comment.deleted";
 pub const OWED: &str = "comments.owed";
 
 /// What is said to whoever removes words, as they do it.
-pub const STAYS: &str = "Removed from this factory. Copies already made, what an agent's own program remembers and \
-     pages already open may still show it. So may anything a blueprint, a channel or a question on a card passed it on \
-     to, an agent already asked, and a file attached with it.";
+pub const STAYS: &str = "Removed from this factory. Anything still at work with it, a blueprint's run or an \
+     agent's turn, is cleared as soon as that work ends. Copies already made, what an agent's own program remembers \
+     and pages already open may still show it. So may anything a blueprint, a channel or a question on a card passed \
+     it on to, an agent already asked, and a file attached with it.";
 
 // What a line keeps of each change made to it, that its words are gone with
 // it, and whom it asked as it was first said: an edit asks no agent, and
