@@ -248,6 +248,8 @@ export function Select(props: SelectProps) {
                 key={String(item)}
                 class={classes('select-option', index === at && 'marked', index === dragged && 'dragged')}
                 role="option"
+                // Called by its word alone: the tick and the button of its colour beside it are no part of its name.
+                aria-label={String(item)}
                 aria-selected={isChosen(item)}
                 // Not to take the caret out of the field.
                 onMouseDown={(event) => event.preventDefault()}

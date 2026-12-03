@@ -1137,7 +1137,8 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   marks the chosen option's colour at its select's edge (`hue-said`). The colours are chosen from
   the column's Options (the menu's, and Edit properties in the Tools panel; offered for a choice of
   a kept table too, with nothing else of what changes its columns) and from beside each option of
-  a cell's dropdown (`Select`'s `onHue`): the button with its swatch (`HueOpen`) shows the colours
+  a cell's dropdown (`Select`'s `onHue`; each option is named by its word alone, `aria-label`, its tick
+  and its colour's button no part of its name): the button with its swatch (`HueOpen`) shows the colours
   in the list's place (`HuePick`, in `views/huepick.tsx`), so nothing more floats over what
   already floats. A chart coloured by a choice draws each option's points and legend in its colour
   (`hues` of a choice's `Column`, a `Series`' `hue`, `toneOf`), the palette's in order where none
