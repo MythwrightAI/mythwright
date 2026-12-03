@@ -17,7 +17,7 @@ use serde_json::{Value, json};
 use talk::following::{Follow, Setting};
 use topics::Topics;
 
-use crate::followers::{table_kind, title_of};
+use crate::followers::told;
 use crate::http::ApiResult;
 use crate::state::{App, Auth};
 
@@ -32,7 +32,7 @@ fn keeper(app: &App) -> Topics {
 /// A follow as it is handed out, with what it is called.
 async fn shown(app: &App, follow: &Follow) -> Value {
     let mut shown = json!(follow);
-    shown["title"] = json!(title_of(app, &follow.kind, &follow.thing).await);
+    shown["title"] = json!(told(app).title_of(&follow.kind, &follow.thing).await);
     shown["follows"] = json!(true);
     shown
 }
@@ -65,7 +65,7 @@ async fn resolve(
             };
             let table = app.studio.collections.get(project, name).await?;
             table.may_read(who)?;
-            let kind = table_kind(app, &table.project, &table.name).await.unwrap_or(kind);
+            let kind = told(app).table_kind(&table.project, &table.name).await.unwrap_or(kind);
             Ok((kind, format!("{}/{}", table.project, table.name)))
         }
     }
@@ -99,7 +99,7 @@ pub(crate) async fn followed(
             keeper(app).follow(&thing, false, who).await?;
         }
         channels.unfollow(who, kind, &thing).await?;
-        let title = title_of(app, kind, &thing).await;
+        let title = told(app).title_of(kind, &thing).await;
         return Ok(json!({ "kind": kind, "thing": thing, "title": title, "follows": false }));
     }
     let was = channels.follow_of(who, kind, &thing).await?;
@@ -183,7 +183,7 @@ async fn changes(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>
     for change in app.studio.channels.changes_of(&who, &id).await? {
         let mut shown = json!(change);
         // What it is called now, as the thing it is of may be read now: the line is passed over where it may not.
-        shown["label"] = json!(crate::followers::label_of(&app, &change.record).await);
+        shown["label"] = json!(told(&app).label_of(&change.record).await);
         changes.push(shown);
     }
     Ok(Json(json!({ "changes": changes })))

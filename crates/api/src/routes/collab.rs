@@ -23,6 +23,7 @@ pub fn routes() -> Router<App> {
         .route("/records/{id}", get(record).patch(record_change).delete(record_remove))
         .route("/records/{id}/history", get(record_history))
         .route("/records/{id}/earlier/{seq}", get(record_earlier))
+        .route("/records/{id}/named", get(record_named))
         .route("/records/{id}/comments", post(record_comment))
         .route("/records/{id}/comments/{seq}", patch(comment_change).delete(comment_change))
         .route("/collections/{project}/{name}/fields/{field}/icon", put(icon_choose).delete(icon_remove))
@@ -256,6 +257,16 @@ async fn record_earlier(
     Ok(Json(json!({ "record": id, "seq": seq, "fields": app.studio.collections.earlier(&id, seq).await? })))
 }
 
+/// What names a record (`topics::named`, card 851): `?table=&field=` for one relation, else those shown on its table.
+async fn record_named(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(id): Path<String>,
+    Query(asked): Query<std::collections::BTreeMap<String, String>>,
+) -> ApiResult<Json<Value>> {
+    Ok(Json(topics::named::of(&app.studio, &id, asked.get("table"), asked.get("field"), &who).await?))
+}
+
 /// Whether `who` may read the history of the record `id`.
 async fn reads_history(app: &App, who: &kernel::Principal, id: &str) -> kernel::Result<()> {
     // A record's history is the record's: a card's is read by whoever may
@@ -391,7 +402,8 @@ async fn column_add(
 /// whether its words name a file (`file`, or `null` for as declared), what
 /// a press of a button does (`button`), the colour of each option of a
 /// choice (`colours`: `{"failed": "red"}`, `null` for as declared), or of
-/// a board's dependency what moving a blocked card does (`blocked_start`).
+/// a board's dependency what moving a blocked card does (`blocked_start`), or of a relation whether the
+/// rows it names show the rows that name them (`shown_on`, card 851).
 async fn column_change(
     State(app): State<App>,
     Auth(who): Auth,
@@ -404,6 +416,7 @@ async fn column_change(
         _ if body.get("file").is_some() => Change::File(body["file"].as_bool()),
         _ if body.get("button").is_some() => Change::Button(body["button"].clone()),
         _ if body.get("colours").is_some() => Change::Colours(body["colours"].clone()),
+        _ if body.get("shown_on").is_some() => Change::ShownOn(body["shown_on"].as_bool().unwrap_or(false)),
         _ if body.get("blocked_start").is_some() => {
             Change::BlockedStart(text(&body, "blocked_start").unwrap_or("").into())
         }
@@ -420,7 +433,8 @@ async fn column_change(
                 "say one thing of the column: `label` (what it is called, or null for its name again), `kind` (what it \
                  holds, with `of` where that kind needs it), `of` (what a choice offers, in order) or `rename` (one \
                  thing it offers called something else: `from` and `to`), `file` (whether its words name a file), `button` (what \
-                 a press of a button does) or `colours` (the colour of each option of a choice)",
+                 a press of a button does), `colours` (the colour of each option of a choice) or `shown_on` (whether \
+                 the rows a relation names show the rows that name them)",
             )
             .into());
         }

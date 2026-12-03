@@ -669,6 +669,24 @@ impl Records {
         Ok(record)
     }
 
+    /// The rows of a project's table whose relation `field` names the record
+    /// `id`, for whoever may read that table (card 851).
+    pub async fn naming(
+        &self,
+        project: &str,
+        table: &str,
+        field: &str,
+        id: &str,
+        by: &Principal,
+    ) -> Result<Vec<Record>> {
+        if !by.can("board:read") {
+            by.require("records:read")?;
+        }
+        let collection = self.collections.get(project, table).await?;
+        collection.may_read(by)?;
+        self.collections.naming(&collection, field, id).await
+    }
+
     /// The records of a project's collection, in the order they were made.
     pub async fn list(&self, project: &str, collection: &str, by: &Principal) -> Result<Vec<Record>> {
         if !by.can("board:read") {
