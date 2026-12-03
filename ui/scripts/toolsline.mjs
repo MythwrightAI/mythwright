@@ -4,8 +4,8 @@
 //   DAEMON=../target/debug/factory node scripts/toolsline.mjs [out-dir]
 //
 // Ada writes in a long article, with its Contents beside it. The line of
-// tools is on the title's line (the owner, 2026-12-01), after the title and
-// ending where the column's text ends, by their boxes, in every way a page may stand (nothing chosen,
+// tools is a row of its own under the page's top row (card 848; on the title's
+// line before), beginning where the column's text begins and over the column alone, by their boxes, in every way a page may stand (nothing chosen,
 // Left, Centred, Full width), with the Contents shown and hidden, with the
 // drawer open, and held under the page's top row (which stays at the top of
 // the page as it scrolls) while she writes. At a phone's width it stays at the head's left, as it always was.
@@ -92,21 +92,25 @@ try {
           requestAnimationFrame(() =>
             requestAnimationFrame(() => {
               const tools = document.querySelector('.topic-editing-tools').getBoundingClientRect();
-              const title = document.querySelector('.topic-page-head > :first-child').getBoundingClientRect();
+              const row = document.querySelector('.topic-page .topic-top:not([hidden])')?.getBoundingClientRect();
               const main = document.querySelector('.topic-article-main');
               const box = main.getBoundingClientRect();
               const style = getComputedStyle(main);
               const left = box.left + parseFloat(style.paddingLeft);
               const right = box.right - parseFloat(style.paddingRight);
-              done({ tools: { left: tools.left, right: tools.right, top: tools.top, bottom: tools.bottom }, title: { right: title.right, top: title.top, bottom: title.bottom }, column: { left, right } });
+              done({ tools: { left: tools.left, right: tools.right, top: tools.top, bottom: tools.bottom }, row: row ? { top: row.top, bottom: row.bottom } : null, column: { left, right } });
             }),
           ),
         ),
     );
-  const over = async (on, what) => {
-    const { tools, title, column } = await boxes(on);
-    const sameLine = tools.top < title.bottom && tools.bottom > title.top;
-    expect(`the tools on the title's line, after it, ending where the column ends ${what}: tools ${JSON.stringify(tools)}, title ${JSON.stringify(title)}, column ${JSON.stringify(column)}`, sameLine && tools.left >= title.right && Math.abs(tools.right - column.right) <= 1.5);
+  // A row of their own under the top row since the title is the end of the page's path (card 848): beginning where the
+  // column's text begins and over it alone, never over the Contents.
+  // Held under the top row while the document has the keyboard; with the drawer open it has not, and the row is where the
+  // page put it, over the column all the same (`held` false).
+  const over = async (on, what, held = true) => {
+    const { tools, row, column } = await boxes(on);
+    const under = !held || (row !== null && tools.top >= row.bottom - 0.5);
+    expect(`the tools a row of their own${held ? ' under the top row' : ''}, over the column, beginning where its text begins ${what}: tools ${JSON.stringify(tools)}, top row ${JSON.stringify(row)}, column ${JSON.stringify(column)}`, under && Math.abs(tools.left - column.left) <= 24 && tools.right <= column.right + 1.5);
   };
 
   const page = await signedIn({ viewport: { width: 1600, height: 900 } });
@@ -163,7 +167,7 @@ try {
   // With the drawer open over the page.
   await page.locator('.topic-top .topic-drawer-open').click();
   await page.locator('.drawer[data-rest]').waitFor();
-  await over(page, 'with the drawer open');
+  await over(page, 'with the drawer open', false);
   await page.keyboard.press('Escape');
   await page.locator('.drawer').waitFor({ state: 'detached' });
 

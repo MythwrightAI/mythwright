@@ -25,7 +25,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
-import { openAdding } from './adding.mjs';
+import { openAdding, pickLine } from './adding.mjs';
 import { openMenu } from './agentmenu.mjs';
 import { agentsPage } from './apart.mjs';
 import { DRAWER_AT_REST } from './drawer.mjs';
@@ -151,7 +151,8 @@ try {
 
   // ---- added with the model as the dialog opened: the model its first line names ----------------
   const dialog = await openAdding(page);
-  await dialog.getByRole('radio', { name: /^An agent/ }).check();
+  // What is added is picked first, then filled (card 829).
+  await pickLine(dialog, 'An agent run here');
   await dialog.getByLabel('Name', { exact: true }).fill('Maker');
   await dialog.getByLabel('Name', { exact: true }).press('Escape');
   await dialog.getByLabel('Runs on').selectOption('stand');

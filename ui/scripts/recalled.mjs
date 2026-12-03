@@ -23,7 +23,7 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { endsWithThis } from './ends.mjs';
-import { openAdding } from './adding.mjs';
+import { openAdding, pickLine } from './adding.mjs';
 import { sized } from './looked.ts';
 import { saysWhere } from './where.ts';
 
@@ -77,7 +77,8 @@ try {
 
   // A bot of the channel, which answers only where it is named: somebody else who says something there.
   const adding = await openAdding(page);
-  await adding.getByRole('radio', { name: /^A bot/ }).check();
+  // What is added is picked first, then filled (card 829).
+  await pickLine(adding, 'A bot');
   await adding.getByLabel('Name').fill('Parrot');
   await adding.getByLabel('Answers with what this command prints').fill('echo "heard: $MESSAGE"');
   await adding.getByRole('button', { name: 'Add bot', exact: true }).click();

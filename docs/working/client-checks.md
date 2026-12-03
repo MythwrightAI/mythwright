@@ -174,8 +174,8 @@ part of itself; that one is not run alone.
 - `keptbytes.mjs`: a page open in the editor, nothing typed, changed from a terminal: the change comes in,
   no save is sent there or as the tab is left and shown again, and the daemon keeps exactly what was set;
   a word typed, and another in a line with `~`: only those change, nothing marked that was not.
-- `toolsline.mjs`: the tools on a topic's title line, after the title and ending where its reading
-  column's text ends, by their boxes, at the left, centred, full width and with nothing chosen, its Contents
+- `toolsline.mjs`: the tools of what is written in a topic a row of their own under the top row (card 848),
+  beginning where its reading column's text begins and over the column alone, by their boxes, at the left, centred, full width and with nothing chosen, its Contents
   shown and hidden, held at the top while she writes, with the drawer open; at a phone's width at the
   head's left as before.
 - `pagecrumb.mjs`: a page's title the end of its path, always (card 848): on a page of a wiki, its path ending
@@ -1071,7 +1071,8 @@ part of itself; that one is not run alone.
 - `logs.mjs`: how long step detail is kept and where it is written, in Settings.
 - `clocked.mjs`: a person's time zone and 12/24-hour clock, kept with the account.
 - `appearance.mjs`: Appearance at a topic's and a document's head, by the keyboard: Wide widens the
-  column by its box, Larger and Dark applied at once and kept with the account and in another
+  column by its box (a document's to the room less its properties beside it, card 840, and the whole room
+  with them hidden), Larger and Dark applied at once and kept with the account and in another
   browser; untouched, the topic is drawn pixel for pixel as without the reading column; Settings;
   no overlap or sideways scroll at three widths and a phone's.
 - `pagewidth.mjs`: Page in Appearance: Left as it was; Centred puts the column's middle at the page's with
