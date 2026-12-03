@@ -1,7 +1,7 @@
 // What a topic's page keeps of its documents as they are written in place
 // (`DocField` in `topicdoc.tsx`), for whoever may change it: there is no
-// editing to begin or end. The head says how saving stands (`Saving…`,
-// `Saved`, `Not saved`: `savedSaid` in `topicsaving.ts`); while a document
+// editing to begin or end. The head says a save that failed (`Not saved`;
+// how saving stands is `savedSaid` in `topicsaving.ts`); while a document
 // has the keyboard the head's line of the composer's tools, used on that
 // document, stays in sight as the page scrolls (`.topic-page-head.is-writing`,
 // what is held of it said as `--held-head` to what else stays in sight: the
@@ -25,7 +25,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Tool } from '../format.ts';
 import { pressOf } from '../topicediting.ts';
 import type { DocName } from '../topicediting.ts';
-import { savedSaid, sittingName } from '../topicsaving.ts';
+import { NOT_SAVED, savedSaid, sittingName } from '../topicsaving.ts';
 import type { SaveState } from '../topicsaving.ts';
 import type { Choosing, Version } from '../topicsread.ts';
 import { Formatting } from './formatting.tsx';
@@ -204,11 +204,15 @@ export function useHolding(head: RefObject<HTMLElement | null>, saver: Saver, wr
   return { holding, said, writing, use };
 }
 
-/** How saving stands, at the head: nothing until something is typed. A topic's page says it, and a document's (`docpage.tsx`). */
+/**
+ * How saving stands, at the head of a topic's page and a document's (`docpage.tsx`): said in words only where a save
+ * failed, which is not to be missed; saving and saved are said by nothing on the page (the owner, card 844: the words
+ * were a distraction), and kept as what the mark stands for (`data-said`), which a check reads.
+ */
 export function SavedMark({ said }: { said: string | null }) {
   return (
     <span class="topic-saved" role="status" data-said={said ?? ''}>
-      {said}
+      {said === NOT_SAVED ? said : null}
     </span>
   );
 }

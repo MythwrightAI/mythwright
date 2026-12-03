@@ -140,7 +140,7 @@ try {
   expect('the source in the card', (await editorCard.innerText()).includes('Ada Lovelace'));
   await page.screenshot({ path: shot('1-writing') });
   await page.keyboard.press('Control+s');
-  await page.waitForFunction(() => document.querySelector('.topic-page-head .topic-saved')?.textContent === 'Saved', null, { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelector('.topic-page-head .topic-saved')?.dataset.said === 'Saved', null, { timeout: 15000 });
   const body = await bodyOf(frogs);
   expect(`the post kept as text with its link and its footnote, got ${JSON.stringify(body)}`, body.includes(`Many frogs died. Of [Chytrid fungus](topic:${fungus}).[^1]`) && body.includes(`[^1]: ${SOURCE}`));
   // Its article ends with References, the source numbered and its address a link.

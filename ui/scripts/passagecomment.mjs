@@ -222,7 +222,7 @@ try {
   await page.keyboard.press('Enter');
   await page.keyboard.type('A line written above it.');
   await shown(page.locator('.topic-post .ProseMirror p', { hasText: 'A line written above it.' }), 'the line written above it');
-  await page.waitForFunction(() => document.querySelector('.topic-page-head .topic-saved')?.textContent === 'Saved', null, { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelector('.topic-page-head .topic-saved')?.dataset.said === 'Saved', null, { timeout: 15000 });
   await page.waitForFunction((top) => {
     const marks = [...document.querySelectorAll('.topic-post .ProseMirror .commented')];
     return marks.length > 0 && Math.min(...marks.map((one) => one.getBoundingClientRect().top)) > top;

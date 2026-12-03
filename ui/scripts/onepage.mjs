@@ -191,7 +191,7 @@ try {
     document.getSelection().addRange(range);
   });
   await page.keyboard.type(' Twice.');
-  await page.waitForFunction(() => document.querySelector('.topic-page[data-file] .topic-page-head .topic-saved')?.textContent === 'Saved', null, { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelector('.topic-page[data-file] .topic-page-head .topic-saved')?.dataset.said === 'Saved', null, { timeout: 15000 });
   const written = await kept();
   expect(`its file to say what was typed and nothing else new, got ${JSON.stringify(written)}`, written === GUIDE.replace('goes out.', 'goes out. Twice.'));
   // Its title written in place is its file's heading.
