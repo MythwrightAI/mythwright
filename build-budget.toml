@@ -142,7 +142,26 @@ clean_dev_s = 300
 # Cards 708 and 709 (an environment's builders, members of environments,
 # `site serve`) came in under the same figure.
 # What is still owed is as above: the simulation's wall time, and card 627.
-test_run_s = 450
+#
+# Lowered on 2026-12-03, from 450 to 400, over the last line kept (364.6 s
+# on 2026-12-02; the API's suite 274.2 s). Card 627 had brought the
+# command line's suite down to 25.5 s by then, and card 555 took from the
+# simulation what its tests' own threads wasted (a follower that copied
+# everything it had read at every event, a count made from the first
+# place at every event), took the connected file's scenario off failing
+# on a busy machine, and gave the hosted machines' four processors eight
+# plays at a time where they had four: side by side, the API's suite
+# 2 to 4% shorter on eight processors and 11 to 20% on four, with no test
+# taken out and nothing played or judged otherwise (docs/build-times.md,
+# *The simulation's own thread and its turns*). A line measured that day
+# said 589.2 s (the API's suite 461.0 s, a bottom rebuild 15.5 s where
+# it takes 9.4 s) with four lanes of work on the machine and their
+# slice throttled, and is not kept: it said more of the machine than of
+# the tests. 400 is room over 365 s for a busy machine and for what is
+# added. What is owed for 200: a scenario's factory set up once and
+# copied for every play (half of a play's processor; the doc says what
+# it takes), and a line measured on a quiet machine.
+test_run_s = 400
 
 # Packages in Cargo.lock. Every one is compiled by everyone on every clean
 # build, so the count is watched: the gate says it on every run. It is a
