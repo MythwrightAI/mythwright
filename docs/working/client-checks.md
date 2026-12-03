@@ -988,6 +988,10 @@ part of itself; that one is not run alone.
   End and Home to the last and the first, whole, the line still `/`; the pointer moved over a line choosing it, alone
   lit, the keys going on from it; no line wider than the menu; Enter turning the line into what is chosen
   (`slashmenu-*-<scheme>.png`).
+- `tabpill.mjs` (card 868): a tab of the window's row not shown, pointed at, with no ground of its own and a pill
+  inside it (its `::before`), inset from each edge and rounded at each corner, its words where they stood; the tab
+  shown as it was, pointed at or not; a table's view tab not chosen, pointed at, the same, and the chosen one with
+  nothing behind it (`tabpill-*-<scheme>.png`).
 - `insights.mjs` (card 864): Shop made with Insights and Mill without; the New project dialog offering Insights, not
   on; nothing of it filled as Shop was made; one Insights line, Shop's, opening its guide on one screen at a desk's
   width (what an insight table is in plain words, the full guide a link away, four starting points); Build times used,
