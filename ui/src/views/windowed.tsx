@@ -304,7 +304,11 @@ export function TableLayout(props: TableProps) {
                 {!here && typeof value === 'string' && opensFile(field) && <OpenFile class="grid-open-file" path={value} project={props.of?.project} label={heading(field)} />}
                 {field === title && !here && (
                   <button class="grid-open" aria-label={`Open ${said(value) || row.id}`} title={`Open this ${what}`} onClick={() => props.onOpen(row)}>
-                    Open
+                    {/* The word at a desk; on a phone, where the title's room is short, the arrow alone (`phone.css`). */}
+                    <span class="grid-open-words">Open</span>
+                    <span class="grid-open-mark" aria-hidden="true">
+                      {signs.openOut(16)}
+                    </span>
                   </button>
                 )}
               </td>

@@ -76,3 +76,13 @@ button.dt-value:hover, .dt-value[aria-expanded="true"] { background: var(--bg2);
 .token-edit-foot { display: flex; align-items: center; gap: 6px; margin-top: 10px; }
 .token-edit-foot .faint { font-size: calc(11px * var(--size)); }
 .token-edit-save { font-weight: 600; }
+/* Touched: a token's values, its "…" and Add, and the fields and buttons of its editor, a finger's size. */
+@media (pointer: coarse) {
+  .dt-row { min-height: 44px; }
+  .dt-head { min-height: 0; }
+  .dt-value { min-height: 44px; }
+  .dt-row .dt-more button { width: 44px; height: 44px; }
+  .dt-add, .dt-name-field { height: 44px; }
+  .token-edit input, .token-edit select, .token-edit-foot button { height: 44px; }
+  .token-edit .token-pick-colour { width: 44px; }
+}

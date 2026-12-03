@@ -67,7 +67,7 @@ button.headmenu-whose .grow { flex: 1 1 0; min-width: 0; white-space: normal; ov
 @media (max-width: 760px), (pointer: coarse) {
   .headmenu input.headmenu-name { height: calc(36px * var(--tall)); }
   .options-edit .select-option { min-height: calc(40px * var(--tall)); }
-  .options-grip { width: 30px; height: calc(36px * var(--tall)); }
+  .options-grip { width: 34px; height: calc(36px * var(--tall)); }
   .options-act { width: calc(36px * var(--tall)); height: calc(36px * var(--tall)); }
   .headmenu input.options-word, .headmenu input.options-add { height: calc(36px * var(--tall)); }
   .grid-add { height: calc(39px * var(--tall)); }

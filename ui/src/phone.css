@@ -18,6 +18,11 @@
 @media (pointer: coarse), (max-width: 760px) {
   html:root { --tall: max(1, calc(var(--size) * var(--density))); }
 }
+/* A touch screen wider than a phone (a tablet) is laid out as a desk is, and touched: what is pressed there is never less
+   tall than Roomy makes it (`looks.ts`), whatever look is chosen, as a desk's 28 px buttons were too small for a finger. */
+@media (pointer: coarse) and (min-width: 761px) and (min-height: 521px) {
+  html:root { --tall: max(1.25, calc(var(--size) * var(--density))); }
+}
 
 @media (pointer: coarse) {
   /* A phone's browser moves in on a field whose letters are smaller than this
@@ -38,14 +43,30 @@
   .message-actions svg { width: calc(18px * var(--tall)); height: calc(18px * var(--tall)); }
 
   /* What opens a row of a table is there without the row being pointed at. */
-  .grid-open, .grid-open-named { visibility: visible; height: calc(26px * var(--tall)); }
-  .grid-open-named { width: calc(26px * var(--tall)); }
+  .grid-open, .grid-open-named { visibility: visible; height: max(34px, calc(26px * var(--tall))); }
+  .grid-open-named { width: max(34px, calc(26px * var(--tall))); }
 
   .select-option { height: calc(40px * var(--tall)); }
   .tag-x { width: calc(22px * var(--tall)); height: calc(22px * var(--tall)); font-size: calc(16px * var(--size)); }
   .mentions button { height: auto; min-height: calc(42px * var(--tall)); }
   /* The keys something answers to are not on a phone to be pressed. */
   .kbd { display: none; }
+
+  /* The way back at the top of the drawer or the panel, and a view's Filter, Sort and search: a finger's size. */
+  .tools-back { min-height: 44px; }
+  .view-tools .view-tune-icon, .view-tools .view-find-button { width: 44px; height: 44px; }
+  /* A menu's lines are as tall on a tablet as on a phone. */
+  [role="menu"] > button { min-height: 40px; }
+  .rows-find-box { height: 44px; }
+  .format button.icon { width: 40px; height: 40px; }
+  /* What a row is called stops short of what opens it, which is there without the row being pointed at. */
+  .grid td.grid-title .cell { width: calc(100% - 36px - 26px * var(--tall)); }
+}
+/* The rail of a tablet: each place a finger's size, in a rail as wide as it is. */
+@media (pointer: coarse) and (min-width: 761px) and (min-height: 521px) {
+  .rail-button { width: 44px; height: 44px; }
+  /* The mark of the place shown, at the rail's edge: drawn back from a button now as wide as the rail, it was off it. */
+  .rail .slide-mark-y { height: 30px; margin: 7px 0 0 0; }
 }
 
 /* ---- on a narrow screen --------------------------------------------------- */
@@ -311,12 +332,21 @@
   .view-tabs .menu-anchor > button.icon { width: calc(40px * var(--tall)); height: calc(40px * var(--tall)); font-size: calc(18px * var(--size)); }
 
   .grid-scroll, .rows-page { --side: 12px; --foot: 16px; padding: 0 12px 16px; overscroll-behavior: contain; }
-  .grid th, .grid td { min-width: 112px; height: calc(40px * var(--tall)); }
+  /* A cell's dropdown is as wide as the screen and on it, under the cell, wherever the cell is: from a cell near the
+     right edge it ran off the screen by its own width. */
+  .cell-edit .select, .cell-edit .select.open { position: fixed; top: auto; left: calc(8px + env(safe-area-inset-left, 0px)); right: calc(8px + env(safe-area-inset-right, 0px)); min-width: 0; }
+  .grid th, .grid td { min-width: 112px; height: max(44px, calc(40px * var(--tall))); }
   /* What a row is called is cut short enough that what opens it is on the screen beside it. */
   .grid .grid-title { min-width: 210px; max-width: 250px; }
   /* Room for what opens it, which is as much wider as its words are larger: the cell stops short of it, so that the
      two are side by side and not one over the other (a cell's box under it was pressed for it, by a finger's width). */
-  .grid td.grid-title .cell { width: calc(100% - 62px * var(--size)); }
+  .grid td.grid-title .cell { width: calc(100% - 46px); }
+  /* A row's Open is its arrow alone, a finger's size and in no box, at the end of the title: the word in a pill took a
+     third of the title's room. It is named "Open <title>" to a finger and a screen reader as at a desk. */
+  .grid-open { top: 50%; right: 0; transform: translateY(-50%); width: 44px; height: 44px; padding: 0; align-items: center; justify-content: center; border: 0; background: transparent; }
+  .grid-open-words { display: none; }
+  .grid-open:hover { background: transparent; }
+  .grid-open-mark { display: inline-grid; place-items: center; }
   .cell { min-height: calc(39px * var(--tall)); }
   .grid-head { height: calc(39px * var(--tall)); }
   .grid-new { height: calc(40px * var(--tall)); }

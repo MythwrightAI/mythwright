@@ -45,5 +45,14 @@
 
 @media (pointer: coarse), (max-width: 760px) {
   .grid { --button-w: 6.5rem; }
-  .row-button { height: calc(30px * var(--tall)); }
+  .row-button { height: calc(36px * var(--tall)); }
+}
+/* On a phone none is held: each is a column as any other, scrolled with the rest at its full words. Held there, they
+   took the screen from the table's own columns and were cut to a word. Holding them is a desk's. */
+@media (max-width: 760px) {
+  .grid td.grid-button { position: static; }
+  .grid th.grid-button { right: auto; }
+  .grid th.grid-button, .grid td.grid-button { width: auto; min-width: 0; max-width: none; }
+  .grid td.grid-button .row-button { width: auto; }
+  .grid td.grid-button .row-button-words { overflow: visible; }
 }
