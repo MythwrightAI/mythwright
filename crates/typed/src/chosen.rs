@@ -61,7 +61,9 @@ pub fn added_to(was: &Field, chosen: &[String]) -> Option<Vec<String>> {
     }
 }
 
-/// A declared field given back what somebody chose of what it offers,
+/// A declared field given back what somebody chose of it (its icon,
+/// label, colours, whether its words name a file, what moving a blocked
+/// card does) and of what it offers,
 /// from `was`, the field as its table keeps it. Where the declaration
 /// says an order itself (a board's columns arranged, which the board
 /// declares), that stands and is held to what it offers. Otherwise what
@@ -70,6 +72,12 @@ pub fn added_to(was: &Field, chosen: &[String]) -> Option<Vec<String>> {
 /// has given it back already), and what they added is kept with it, so
 /// that the next declaration tells the two apart.
 pub fn given_back(field: &mut Field, was: Option<&Field>) {
+    // How somebody chose it be drawn and called is theirs, whatever the declaration says.
+    field.icon_chosen = was.and_then(|was| was.icon_chosen.clone());
+    field.label_chosen = was.and_then(|was| was.label_chosen.clone());
+    field.file_chosen = was.and_then(|was| was.file_chosen);
+    field.blocked_start = was.and_then(|was| was.blocked_start.clone()).filter(|_| field.depends);
+    field.colours_chosen = was.map(|was| was.colours_chosen.clone()).unwrap_or_default();
     if field.kind != "choice" {
         field.of_chosen.clear();
         field.of_added = None;

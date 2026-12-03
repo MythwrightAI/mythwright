@@ -26,7 +26,10 @@ import type { Place } from '../added.ts';
 import { offered } from '../byhand.ts';
 import { placed } from '../icons.ts';
 import { colour } from '../pills.ts';
-import { addColumn, callColumn, markFile, offerOptions, removeColumn, renameOption, retypeColumn } from '../shaped.ts';
+import { addColumn, callColumn, colourOptions, markFile, offerOptions, removeColumn, renameOption, retypeColumn } from '../shaped.ts';
+import { hueOf } from '../hues.ts';
+import type { Hue } from '../hues.ts';
+import { HueOpen, HuePick } from './huepick.tsx';
 import { opensFile } from '../machinefile.ts';
 import { attempt, collections, me, refreshCollections, tablesChangedHere } from '../store.ts';
 import { heading } from '../table.ts';
@@ -61,6 +64,15 @@ export function useButtonsAdded(of: Choosing | undefined): boolean {
 /** Whether the table's columns are changed here at all, by anybody: called something else, what a choice offers, added and taken away. Not of a table whose rows are not written by hand. */
 export function useColumnsChanged(of: Choosing | undefined): boolean {
   return !of || offered(tableOf(of)).columns;
+}
+
+/**
+ * How whoever is signed in gives an option of one of the table's choices a colour (`hues.ts`): where they may change the
+ * table's columns, of a table whose rows are not written by hand too, since a colour gives nothing; nothing where not.
+ */
+export function huesBy(of: Choosing | undefined): ((field: string, option: string, hue: Hue) => void) | undefined {
+  if (!of || !mayShape(me.value?.principal.scopes ?? [], tableOf(of) ?? { name: of.name })) return undefined;
+  return (field, option, hue) => void asked(of, () => colourOptions(of.project, of.name, field, { [option]: hue }));
 }
 
 /** Asks the daemon something of a table's columns, and has every page that shows the table draw it as it then is. */
@@ -185,11 +197,15 @@ export function FileLine({ of, field }: { of: Choosing; field: Field }) {
  * What a choice offers, as a list that is carried: each thing is a tag
  * on a row, taken by its grip to another place or moved with Alt and an
  * arrow. Where `edits`, one is called something else in place, taken
- * away, and added at the foot. It keeps nothing: each change is handed
- * over whole, and it draws what it is handed.
+ * away, and added at the foot. Each is drawn in its colour as `hued`
+ * says, and where `onHue`, its colour is chosen from the button beside it
+ * (`huepick.tsx`). It keeps nothing: each change is handed over whole,
+ * and it draws what it is handed.
  */
-export function OptionsList({ label, options, edits, onOffer, onRename }: { label: string; options: string[]; edits: boolean; onOffer: (next: string[]) => void; onRename: (from: string, to: string) => void }) {
+export function OptionsList({ label, options, edits, hued, onOffer, onRename, onHue }: { label: string; options: string[]; edits: boolean; hued?: Field; onOffer: (next: string[]) => void; onRename: (from: string, to: string) => void; onHue?: (option: string, hue: Hue) => void }) {
   const list = useRef<HTMLDivElement>(null);
+  // The option whose colours are shown in the list's place, while they are.
+  const [huing, setHuing] = useState<string | null>(null);
   const [typed, setTyped] = useState('');
   const [renaming, setRenaming] = useState<{ from: string; to: string } | null>(null);
   // While one is carried: the order as it would be, drawn here and told to nobody until it is let go.
@@ -244,6 +260,23 @@ export function OptionsList({ label, options, edits, onOffer, onRename }: { labe
     setRenaming(null);
     if (to !== '' && to !== renaming.from && !options.includes(to)) onRename(renaming.from, to);
   };
+  if (huing !== null && onHue) {
+    return (
+      <div class="options-edit">
+        <button type="button" class="ghost options-back" onClick={() => setHuing(null)}>
+          ‹ All options
+        </button>
+        <HuePick
+          option={huing}
+          hue={hueOf(hued, huing)}
+          onPick={(hue) => {
+            onHue(huing, hue);
+            setHuing(null);
+          }}
+        />
+      </div>
+    );
+  }
   return (
     <div class="options-edit">
       <div ref={list} role="list" aria-label={`What ${label} offers`}>
@@ -282,11 +315,12 @@ export function OptionsList({ label, options, edits, onOffer, onRename }: { labe
               />
             ) : (
               <span class="grow options-tag">
-                <span class={`tag tag-${colour(one)}`}>
+                <span class={hueOf(hued, one) ? `tag hue-${hueOf(hued, one)}` : `tag tag-${colour(one)}`}>
                   <span class="truncate">{one}</span>
                 </span>
               </span>
             )}
+            {onHue && renaming?.from !== one && <HueOpen option={one} hue={hueOf(hued, one)} onOpen={() => setHuing(one)} />}
             {edits && renaming?.from !== one && (
               <>
                 <button type="button" class="options-act" aria-label={`Rename ${one}`} title="Call it something else; rows that chose it say the new word" onClick={() => ((answered.current = false), setRenaming({ from: one, to: one }))}>
@@ -326,6 +360,7 @@ export function Options({ of, field, shapes, onBack, bare }: { of: Choosing; fie
   // The table as it is now, which is a moment ahead of the menu's own once something was asked.
   const now = tableOf(of)?.fields.find((one) => one.name === field.name) ?? field;
   const edits = shapes && now.added === true;
+  const hues = huesBy(of);
   return (
     <>
       {!bare && <Back words={`What ${heading(field)} offers`} onBack={onBack} />}
@@ -333,6 +368,8 @@ export function Options({ of, field, shapes, onBack, bare }: { of: Choosing; fie
         label={heading(field)}
         options={now.of}
         edits={edits}
+        hued={now}
+        onHue={hues && ((option, hue) => hues(field.name, option, hue))}
         onOffer={(next) => void asked(of, () => offerOptions(of.project, of.name, field.name, next))}
         onRename={(from, to) => void asked(of, () => renameOption(of.project, of.name, field.name, from, to))}
       />

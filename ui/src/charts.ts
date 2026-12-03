@@ -54,6 +54,8 @@ export interface Column {
   kind?: 'choice' | 'date' | 'text' | 'number';
   /** A choice's values, in the order its table declares them, so that each is a bar even where nothing has chosen it. */
   order?: string[];
+  /** Of a choice, the colour each of its values is drawn in, by the value, where one is said (`hues.ts`): a chart coloured by it draws each in its own. */
+  hues?: Record<string, string>;
   /** Of a column of days, or days with the time of day: each cell's time (`charttime.ts`), which places it along a time axis. */
   times?: (number | null)[];
   /** Its times say the time of day, not the day alone. */
@@ -306,6 +308,8 @@ export interface Series {
   tone?: number;
   /** Of a chart coloured by a column: the column whose values it is the part of. */
   of?: string;
+  /** Of a chart coloured by a choice: the colour its value is drawn in, where the choice says one (`hues.ts`); else its tone's. */
+  hue?: string;
 }
 
 /** One chart of several side by side: the series of one unit. */
@@ -380,7 +384,8 @@ export function plotted(columns: Column[], choice: Choice): Plotted {
           // Other has no colour of its own: it is the page's quiet one (`toneOf` in `charted.tsx`).
           const tone = tones.other && nth === tones.names.length - 1 ? MOST_COLOURS : nth;
           const mine = rows.map((row) => tones.of(row) === nth);
-          return { name: chosen.length > 1 ? `${column.name} · ${name}` : name, of: column.name, slot: slotOf(column), tone, values: whole.values.map((value, at) => (mine[at] ? value : null)), texts: whole.texts.map((text, at) => (mine[at] ? text : '')) };
+          const hue = tone === MOST_COLOURS ? undefined : colour?.hues?.[name];
+          return { name: chosen.length > 1 ? `${column.name} · ${name}` : name, of: column.name, slot: slotOf(column), tone, ...(hue ? { hue } : {}), values: whole.values.map((value, at) => (mine[at] ? value : null)), texts: whole.texts.map((text, at) => (mine[at] ? text : '')) };
         })
       : [whole];
     const key = unitKey(column.unit);

@@ -14,6 +14,7 @@ mod depends;
 mod documents;
 mod earlier;
 mod first;
+mod hues;
 mod inside;
 mod laid;
 mod looked;

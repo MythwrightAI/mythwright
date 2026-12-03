@@ -102,6 +102,12 @@ pub const FIELDS: &[Row] = &[
         "the name of the icon its column is drawn with, until somebody who looks at the table chooses another",
     ),
     (
+        "*.colours",
+        "object",
+        "for a choice the colour each option is drawn in, by the option (`failed: red`): default, grey, brown, \
+         orange, yellow, green, blue, purple, pink or red, until somebody who may change its columns chooses another",
+    ),
+    (
         "*.takes",
         "any",
         "what giving it a value takes beside what changing the record does: a scope, or a list of scopes every one \

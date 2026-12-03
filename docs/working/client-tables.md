@@ -301,7 +301,8 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   disabled, fields closed with a reason, no Save, no carrying a row to another column or day);
   no column changes (`useColumnsChanged` in `views/shaping.tsx`: no rename, no Change type,
   Options, Insert, Duplicate or Delete; the `+` after the last head adds a button and nothing
-  else, `useButtonsAdded`, since a button changes no row); no CSV import. Everything about
+  else, `useButtonsAdded`, since a button changes no row, and a choice's Options are offered for
+  its options' colours and order, `huesBy`, since a colour gives nothing); no CSV import. Everything about
   how somebody looks at it stays, and a row can be opened and moved to the Trash. Its head says
   so (`keptSaid`).
 - Whoever may change a table's columns (`columns` beside writing records, the check of adding a
@@ -1066,6 +1067,37 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   (drawn inside the column menu, frameless). Every open page follows `collection.fields` and
   re-reads rows, since renaming an option or removing a column emits no per-row event.
   `columned.mjs` checks it.
+
+## The colours of a choice's options
+
+- Each option of a choice is drawn in a colour, as Notion's option colours: one of ten named
+  colours (`typed::hues::HUES`, `ui/src/hues.ts`: default, grey, brown, orange, yellow, green,
+  blue, purple, pink, red), each a token of the theme's stepped for dark and light
+  (`--hue-<name>` in `hues.css`, from the chart palette's `--chart-<n>` with grey and default the
+  page's quiet ones and a brown of its own). One may be orange: it is the person's choice.
+- Kept on the field: `colours` as the declaration says them (`colours: { failed: red }`,
+  `typed::hues::declared`, of a choice and options it offers only), and `colours_chosen` as
+  somebody chose them, which stands over `colours` and is carried when the table is declared
+  again (`chosen::given_back`, with a chosen icon and label). Both are left out of the field
+  where empty, so a field kept before colours reads unchanged and needed no table step. An option
+  neither says a colour of is drawn in the one its word comes to (`pills.ts`), as before.
+- Chosen through the column route (`PATCH …/fields/<field>` with `{"colours": {"failed": "red"}}`,
+  `null` letting one go back to as declared; `Change::Colours`, `collection.fields` with `did:
+  coloured`), by whoever holds `columns`, **of a table not written by hand too**: a colour gives
+  nothing. A renamed option keeps its colour (`hues::renamed`).
+- A pipeline's contract says them of a choice (`colours = { passed = "green", failed = "red" }`),
+  checked as it is set and declared with its table (`settings::fills::declared`);
+  `examples/insights` gives `failed` red and `passed` and `up` green.
+- Client: a chip is drawn by its field (`Tag` with `field`, `chipClass`) in the table, a list, a
+  gallery, a board's column heads and its cards, a band's head and a filter's chips; a row's form
+  marks the chosen option's colour at its select's edge (`hue-said`). The colours are chosen from
+  the column's Options (the menu's, and Edit properties in the Tools panel; offered for a choice of
+  a kept table too, with nothing else of what changes its columns) and from beside each option of
+  a cell's dropdown (`Select`'s `onHue`): the button with its swatch (`HueOpen`) shows the colours
+  in the list's place (`HuePick`, in `views/huepick.tsx`), so nothing more floats over what
+  already floats. A chart coloured by a choice draws each option's points and legend in its colour
+  (`hues` of a choice's `Column`, a `Series`' `hue`, `toneOf`), the palette's in order where none
+  is said. `hued.mjs` checks it.
 
 ## Comments on records and documents
 
