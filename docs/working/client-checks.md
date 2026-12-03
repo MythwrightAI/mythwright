@@ -282,7 +282,7 @@ part of itself; that one is not run alone.
   from it and closed again, Recent's Shop opened; the file saved on disk changing the open screen at once (a header of its own,
   a button of a command the client has not saying so, the Setup Guide gone); a file that cannot be read shown as it ships with
   a line saying why; read again, still no tab and the factory's own screen; the palette's Open the Start page bringing Start
-  back, and closed again staying closed over a reload; `mw part start` saying how it stands (`startscreen-*.png`).
+  back, nothing of the Start page (its Setup Guide, what its search finds) in the accent, dark and light, and closed again staying closed over a reload; `mw part start` saying how it stands (`startscreen-*.png`).
 - `newtab.mjs`: a new tab (card 746), framed as `corner.mjs` frames the window: the + after the last tab quiet grey
   (not the accent), called New tab with Ctrl T, right after the last tab while the row has room, a tab's foot apart so that the shown tab's right foot is drawn whole; pressed, a tab New tab at
   the end of the row showing the start page with its search taking the keyboard; what is found there and opened by Enter

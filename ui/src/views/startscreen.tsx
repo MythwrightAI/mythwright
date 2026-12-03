@@ -83,7 +83,7 @@ function Part({ section }: { section: Section }) {
     return (
       <section class="start-section start-setup" data-section="setup">
         {head}
-        <SetupGuide title={null} quiet />
+        <SetupGuide title={null} />
       </section>
     );
   }

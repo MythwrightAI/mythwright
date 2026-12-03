@@ -10,7 +10,8 @@
 // (as an editor saves it, on disk) changes every open window's screen at once: a header of its own, a button of a
 // command the client has not drawn saying so, the Setup Guide gone with its section. A file that cannot be read is
 // shown as it ships, with a line saying why, and the Setup Guide back. Read again, the window still has no tab and
-// shows the factory's own screen; the palette's Open the Start page brings Start back, and closed again it stays closed.
+// shows the factory's own screen; the palette's Open the Start page brings Start back, nothing of it (its Setup Guide, what
+// its search finds) in the accent, and closed again it stays closed.
 // Pictures are `startscreen-*.png`. The environment variables are those of walkthrough.mjs; several may run at once.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
@@ -124,8 +125,9 @@ try {
     const at = document.querySelector('.view-bare .start-screen');
     return at && at.querySelector('[data-command="search.everything"]') && at.querySelector('[data-section="recent"] [data-thing="project:shop"]') && at.querySelector('[data-section="setup"] [data-step]');
   });
-  const looks = () =>
-    screen.evaluate((root) => {
+  /** What of `on` (the start screen where none is said) is in the accent, and what the screen shows. */
+  const looks = (on = screen) =>
+    on.evaluate((root) => {
       const probe = document.createElement('span');
       probe.style.color = 'var(--accent)';
       document.body.append(probe);
@@ -218,6 +220,20 @@ try {
   await palette.locator('.command-line[data-command="start.open"]').waitFor();
   await page.keyboard.press('Enter');
   await page.locator('.tabs .tab[data-key="home"][aria-selected="true"]').waitFor();
+  // ---- the Start page quiet too: its Setup Guide, and what its search finds, in no accent
+  const start = page.locator('.view[data-tab="home"]');
+  await start.locator('[data-guide="setup"] [data-step="next"]').waitFor();
+  await start.locator('.start-search-box').fill('Shop');
+  await start.locator('.start-search-hits .hit mark').first().waitFor();
+  for (const scheme of ['dark', 'light']) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await until(`the page in ${scheme}`, (dark) => matchMedia('(prefers-color-scheme: dark)').matches === dark, scheme === 'dark');
+    const seen = await looks(start);
+    expect(`nothing of the Start page in the accent (${scheme}), got ${seen.orange.join('; ')}`, seen.orange.length === 0);
+    await page.screenshot({ path: `${out}/startscreen-4-start-page-${scheme}.png` });
+  }
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await start.locator('.start-search-box').fill('');
   expect('the start screen gone with Start open', (await screen.count()) === 0);
   await close('home');
   await screen.waitFor();
