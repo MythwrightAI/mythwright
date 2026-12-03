@@ -23,6 +23,7 @@ mod pages;
 mod parts;
 #[path = "../../../runs/tests/suite/plan.rs"]
 pub mod plan;
+mod pressed;
 mod projects;
 mod records;
 mod redeclared;

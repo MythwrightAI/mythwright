@@ -226,7 +226,7 @@ impl Automations {
 }
 
 /// A field of a card set to `to`, as the board takes it.
-fn card_changes(field: &str, to: &Value, said: Map<String, Value>) -> Changes {
+pub(crate) fn card_changes(field: &str, to: &Value, said: Map<String, Value>) -> Changes {
     let words = || to.as_str().map(str::to_string).filter(|words| !words.is_empty());
     let mut changes = Changes { said, ..Changes::default() };
     match field {

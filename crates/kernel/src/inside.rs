@@ -35,6 +35,11 @@ pub const FIELDS: &[Row] = &[
     ("*.type.record", "word", "a record of the collection `of` names, by its id"),
     ("*.type.records", "word", "several records of the one collection `of` names, by their ids"),
     ("*.type.document", "word", "a document: its Markdown, kept in the row, as a topic's body is"),
+    (
+        "*.type.button",
+        "word",
+        "nothing: a button pressed from each row, which opens something or does something as whoever presses it",
+    ),
     ("*.required", "bool", "a record cannot be without it"),
     (
         "*.of",
@@ -119,10 +124,42 @@ pub const FIELDS: &[Row] = &[
          more, beside cells that say what that does",
     ),
     (
+        "*.button",
+        "object",
+        "of a button, what a press does: it opens (`open`) or it does (`do`), nothing said being the row opened in \
+         the drawer",
+    ),
+    (
         "*.takes.*",
         "each",
         "a value of the field as it is written, with the scope, or the list of scopes, giving the field that value \
          takes",
+    ),
+    ("*.button.label", "string", "the words on it: its column's heading where none"),
+    (
+        "*.button.open",
+        "string",
+        "what it opens: `file` (the file the column `field` says), `record` (the row or page the column `field` \
+         names), `link` (the web address `link` makes) or `row` (the row itself)",
+    ),
+    ("*.button.field", "string", "for `file` and `record`, the column of the row that says what it opens"),
+    (
+        "*.button.link",
+        "string",
+        "for `link`, a web address beginning `https://` or `http://`, the row's columns put in it by their headings \
+         in braces: `https://ci.example/runs/{Run}`",
+    ),
+    (
+        "*.button.in",
+        "string",
+        "where it opens: `drawer` (the usual), `same` (in place of the page, in the same tab) or `new` (a new tab); a \
+         web address opens in a tab, `new` where nothing is said",
+    ),
+    (
+        "*.button.do",
+        "object",
+        "in place of `open`, one of the things an automation does (`{do: set, field: state, to: done}`, `tell`, \
+         `ring`, `say`, `ask`), done for the row as whoever presses it and with what they may do",
     ),
 ];
 

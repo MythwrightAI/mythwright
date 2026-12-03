@@ -259,6 +259,36 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   factory's owner said in Settings (*Files of this machine*, `views/machinefolders.tsx`); see
   `client.md`, *A file of this machine in a tab*. `logtab.mjs` checks it.
 
+## Buttons
+
+- **A column may be a button** (`kind: button`, card 801; `typed::button`, `ui/src/buttons.ts` with cases,
+  `views/pressed.tsx`, `views/buttonform.tsx`): it holds nothing (a write that says something there is refused,
+  `fields::fit`; CSV has no column for it) and is pressed from each row. What a press does is the field's `button`: it
+  **opens** the file a text column says (`opensFile`'s `opened`: a file of this machine read raw, one of a project as its
+  file), the row or page a relation names, a web address made from the row's cells (`linkOf`, each cell made safe in it;
+  only `http(s)://`, never the drawer, which shows only what is the factory's), or the row (nothing said is that, in
+  the drawer); each in the drawer, the same tab (`openTab`: in place in a browser) or a new tab (`window.open`; the
+  desktop window opens it in place). Or it **does** one thing of an automation's Then (`StepEditor`), done by
+  `POST /api/records/{id}/press/{field}` (`automations::pressed`) as whoever pressed it and with what they may do, the
+  row's turn held, a set saying `pressed` in its `record.updated`; an agent is asked as a person asks one, named in the
+  project's channel. Pressed, the button is disabled until the press is answered, and what came of it is a toast.
+- **Held at the right edge** (`pinned`; `.grid-button` in `ui/src/buttons.css`): a button's cells and head are drawn
+  after every other column (and after the `+`), `position: sticky` at the scroller's right, the last at the edge and each
+  before it a button's width in (`--after`, `--button-w`), on every table and at a phone's width. The view's order
+  says which button is first among them; nothing is inserted beside one. The table's body is a stacking of its own
+  (`z-index: 0` in `table.css`), so nothing held in it is drawn over the drawer a press opens.
+- **Made and changed** where a column is: Add a property's kind Button with *What a press does* under it, and the
+  column's menu's *What a press does*, for whoever may change the table's columns; on a table whose rows are not
+  written by hand (`useButtonsAdded`) the `+` offers a button and nothing else, and a button's menu duplicates and
+  deletes it, since a button changes no row by being there. Its menu has Hide and nothing else of the view
+  (`lines` with `button`): it holds nothing to sort, hold, group or count. A blueprint declares one in a field's
+  `button`. The row's form has the button where the field is.
+- **Process logs** is the first: in the drawer, a row of views (Log, today; `Pressed`) over the file read raw
+  (`MachineFile` with `drawn`): at its end, found in, Wrap, Copy (what is read of it), followed as it is written, the
+  drawer's open-out opening it in a tab of its own. A folder the factory does not read is refused in the daemon's
+  sentence, which says where to add it; a file gone is said plainly (`refusal`), as is one taken away while it is read.
+  `buttons.mjs` checks it.
+
 ## Tables whose rows are not written by hand
 
 - `by_hand: false` of `collection.ensure` (kept like `beside`; `studio::shown`; `true` is stored

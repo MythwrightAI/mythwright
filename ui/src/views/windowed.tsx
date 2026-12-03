@@ -48,11 +48,13 @@ import type { Choosing } from './iconpicker.tsx';
 import { BandHead, useBands, useCalled } from './ordered.tsx';
 import { useKept } from './returned.tsx';
 import { ScopesEdit, ScopesSaid } from './scopes.tsx';
-import { AddHead, useShaping } from './shaping.tsx';
+import { AddHead, useButtonsAdded, useShaping } from './shaping.tsx';
 import { Editing, Shown } from './table.tsx';
 import type { Rows } from './table.tsx';
 import { WidthEdge } from './widths.tsx';
 import { OpenFile } from './machinefile.tsx';
+import { ButtonCell } from './pressed.tsx';
+import { pinned } from '../buttons.ts';
 import { opensFile } from '../machinefile.ts';
 import { valueOf } from '../stamps.ts';
 import { Twist } from '../ui.tsx';
@@ -145,7 +147,11 @@ export function TableLayout(props: TableProps) {
   const { people, what, heads, reads } = props;
   const view = heads?.view;
   // The columns under their headings, where the table says groups: those in none first, and in each the order the view says.
-  const bands = banded(props.fields, props.groups, view?.columns);
+  // A button stands at the right edge, whatever the view's order says, so that it is in reach however wide the table is (`buttons.ts`).
+  const { rest: unpinned, buttons: pinnedButtons } = pinned(props.fields);
+  const buttons = props.of ? pinnedButtons : [];
+  const pressing = props.of ? { project: props.of.project, name: props.of.name, fields: heads?.fields ?? props.fields } : null;
+  const bands = banded(unpinned, props.groups, view?.columns);
   const fields = bands.flatMap((band) => band.fields);
   const drawnColumns = fields.map((field) => field.name);
   // Where a group begins, which is marked down the table.
@@ -169,8 +175,12 @@ export function TableLayout(props: TableProps) {
   const adding = hand && (props.adding || writing);
   const choosing = useChoosing(props.of);
   // Whoever may add a column has a place for it after the last head, and every row a cell under that.
-  const adds = useShaping(props.of) && heads !== undefined && props.of !== undefined;
-  const wide = fields.length + (adds ? 1 : 0);
+  // A table whose rows are not written by hand is given buttons only: a button changes no row by being there.
+  const buttonsOnly = useButtonsAdded(props.of);
+  const adds = (useShaping(props.of) || buttonsOnly) && heads !== undefined && props.of !== undefined;
+  const wide = fields.length + (adds ? 1 : 0) + buttons.length;
+  // Each button's cells, held to the right edge: the last at it, each before it a button's width in.
+  const pins = (cell: (field: Field, after: number) => ComponentChildren) => buttons.map((field, nth) => cell(field, buttons.length - 1 - nth));
   // The columns that stay while the rest are scrolled sideways, each told where it begins.
   const { table, stay, left } = useStaying(frozen(drawnColumns, view?.freezes), drawnColumns.join(' '));
   // How wide each column is where the view says (`widths.ts`): its cells say so, by the size of the reader's text.
@@ -212,7 +222,7 @@ export function TableLayout(props: TableProps) {
   // What every row is drawn from beside its own record: a row is drawn again only where this or the row changed, so that a
   // table scrolled draws the rows coming into the window and none of those already in it.
   // What colours a row is one function while the view's rules are the same (`useTint`): rules changed draw every row again.
-  const shape = [...fields, props.groups, ...widths, stay, ...left, title, calledBy, calls, people, props.named, props.within, props.onChange, props.onOpen, props.of, what, hand, adds, editing, opened, props.tint];
+  const shape = [...fields, ...buttons, pressing?.fields, props.groups, ...widths, stay, ...left, title, calledBy, calls, people, props.named, props.within, props.onChange, props.onOpen, props.of, what, hand, adds, editing, opened, props.tint];
   const shaped = useRef<{ was: unknown[]; turn: number }>({ was: [], turn: 0 });
   if (shape.length !== shaped.current.was.length || shape.some((one, at) => one !== shaped.current.was[at])) shaped.current = { was: shape, turn: shaped.current.turn + 1 };
   const turn = shaped.current.turn;
@@ -293,6 +303,12 @@ export function TableLayout(props: TableProps) {
             );
           })}
           {adds && <td class="grid-adds" aria-hidden="true" />}
+          {pressing &&
+            pins((field, after) => (
+              <td key={field.name} class="grid-button" style={`--after:${after}`}>
+                <ButtonCell field={field} row={row} at={pressing} />
+              </td>
+            ))}
         </tr>
         {isOpen && (
           <tr class="grid-within">
@@ -334,6 +350,7 @@ export function TableLayout(props: TableProps) {
               ))}
               {/* Over the place a column is added from: no heading, and no head. */}
               {adds && <td class="grid-adds" aria-hidden="true" />}
+              {pins((field, after) => <td key={field.name} class="grid-button" style={`--after:${after}`} aria-hidden="true" />)}
             </tr>
           )}
           <tr>
@@ -354,9 +371,14 @@ export function TableLayout(props: TableProps) {
             ))}
             {adds && heads && props.of && (
               <th class="grid-adds">
-                <AddHead of={props.of} fields={heads.fields} groups={heads.groups} view={heads.view} />
+                <AddHead of={props.of} fields={heads.fields} groups={heads.groups} view={heads.view} only={buttonsOnly ? ['button'] : undefined} />
               </th>
             )}
+            {pins((field, after) => (
+              <th key={field.name} data-column={field.name} class="grid-button" style={`--after:${after}`}>
+                <ColumnHead field={field} known={false} sort={sort} onSort={setSort} choosing={choosing} where={props.of} heads={heads} among={[]} />
+              </th>
+            ))}
           </tr>
         </thead>
         <tbody ref={windowed.body}>
@@ -416,6 +438,7 @@ export function TableLayout(props: TableProps) {
                 );
               })}
               {adds && <td class="grid-adds" aria-hidden="true" />}
+              {pins((field, after) => <td key={field.name} class="grid-button" style={`--after:${after}`} />)}
             </tr>
           )}
         </tfoot>
