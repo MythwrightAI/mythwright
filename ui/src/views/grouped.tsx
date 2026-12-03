@@ -48,6 +48,7 @@ import { doorItems } from './keptdoor.tsx';
 import { archiveItems, ArchivedPart, AskArchive } from './archivedpart.tsx';
 import { AskRename, renameItems } from './renaming.tsx';
 import { belongsItem, GatheredChannels, HeadLock } from './spaces.tsx';
+import { showInProject } from './outlinelinks.tsx';
 import { channelItems, holds, ofChannels, shows } from '../panelsought.ts';
 import type { Found, Item } from '../panelsought.ts';
 import { amongChannels } from '../conversed.ts';
@@ -388,6 +389,8 @@ function forChannel(channel: Channel): Offered[] {
   // What it belongs to is the factory's and not this person's: said by whoever may change a channel.
   const belongs = belongsItem(channel);
   if (belongs) items.push(belongs);
+  // Shown under a project too, staying where it belongs, by whoever may arrange projects (`outlinelinks.tsx`).
+  items.push(...showInProject({ kind: 'channel', id: channel.id }, hashed(channel)));
   // Its door: made private by somebody in it, opened again by the owner, left by whoever is in it.
   items.push(...doorItems(channel));
   // Archived by whoever may write in it, and given back the same.

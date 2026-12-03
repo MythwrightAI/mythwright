@@ -246,10 +246,13 @@ try {
   await page.mouse.move(900, 700);
   await page.screenshot({ path: `${out}/wikis-02-three-deep.png` });
 
-  // ── The menu: New page, Rename…, Move to…, Move to Trash ───────────────────
+  // ── The menu: New page, Rename…, Move to…, Show in a project…, Move to Trash ─
   const menu = await menuOf(panel, 'Getting started');
-  const lines = await menu.getByRole('menuitem').evaluateAll((all) => all.map((one) => one.textContent.trim()));
-  expect(`a page's menu to be New page, New discussion, Rename…, Move to… and Move to Trash, got ${lines.join(', ')}`, lines.join() === 'New page,New discussion,Rename…,Move to…,Move to Trash');
+  const lines = await menu.getByRole('menuitem').evaluateAll((all) => all.map((one) => one.textContent.replace('›', '').trim()));
+  expect(
+    `a page's menu to be New page, New discussion, Rename…, Move to…, Show in a project… and Move to Trash, got ${lines.join(', ')}`,
+    lines.join() === 'New page,New discussion,Rename…,Move to…,Show in a project…,Move to Trash',
+  );
   const wrongMenu = await pageCrowded(page, '[role="menu"]');
   expect(`nothing of the menu over anything else: ${wrongMenu.join('; ')}`, wrongMenu.length === 0);
   await page.screenshot({ path: `${out}/wikis-03-menu.png` });

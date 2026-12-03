@@ -140,6 +140,8 @@ export function MarkOf({ mark }: { mark: Mark }) {
 export function Line(props: {
   at?: string;
   mark: Mark;
+  /** What is drawn where its mark is, where it is more than a mark: a page's own icon, a private channel's lock. */
+  icon?: ComponentChildren;
   label: string;
   tab?: Tab;
   press?: () => void;
@@ -217,7 +219,7 @@ export function Line(props: {
           {...drop}
         >
           <span class="glyph" aria-hidden="true">
-            <MarkOf mark={props.mark} />
+            {props.icon ?? <MarkOf mark={props.mark} />}
           </span>
           <span class={classes('truncate', props.strong && 'project-name')}>{props.label}</span>
           {props.after}
