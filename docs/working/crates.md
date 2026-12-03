@@ -315,7 +315,7 @@ ceilings, one test binary per crate) are at the end.
   `identity.views`). Something new read from what history keeps of a
   whole table goes here.
 - **`topics`**: the keeper of the factory's pages (the code's topics: revisions, a page's discussion and its replies, the forum's views, the
-  context an agent is given), a project's library as a wiki of pages (`shelf`: its folders and documents, read
+  context an agent is given), a project's library as a wiki of pages, titled by its project and its name (`shelf`: its folders and documents, read
   from the files as they are, `inbox.md`; a document's revisions from its file's git history, `filed`; a document
   moved with its file, `carried`), and a workspace's graph: its pages,
   documents, cards and records and what links them, as the reader may read

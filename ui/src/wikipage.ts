@@ -40,7 +40,9 @@ const called = (line: TopicLine, key: string) => titleKey(line.title) === key;
  * its wiki's where it is under one, each only where it says which it is;
  * nothing where it is said by its id.
  */
-export function addressNames(lines: readonly TopicLine[], id: string): { title?: string; wiki?: string } {
+export function addressNames(every: readonly TopicLine[], id: string): { title?: string; wiki?: string } {
+  // A library's page is said by its id, and takes no title from a wiki called the same (`namedIn`).
+  const lines = every.filter((one) => one.kind === undefined);
   const line = lines.find((one) => one.id === id);
   if (!line) return {};
   const tree = treeOfLines(lines);
