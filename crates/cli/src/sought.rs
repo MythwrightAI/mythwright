@@ -64,8 +64,13 @@ pub async fn search(client: &Client, args: &Args) -> Result<(), String> {
             lines.push(format!("    {}", snippet.replace('\n', " ")));
         }
         let index = &found["index"];
-        if index["phase"] != "idle" {
-            lines.push(format!("(still indexing: {} of {})", index["done"], index["total"]));
+        // How far it has come is counted only to whoever manages the factory: to anybody else, that it is still going.
+        match (&index["done"], &index["total"]) {
+            _ if index["phase"] == "idle" => {}
+            (Value::Number(done), Value::Number(total)) => {
+                lines.push(format!("(still indexing: {done} of {total})"))
+            }
+            _ => lines.push("(still indexing)".to_string()),
         }
         if list(&found["hits"]).is_empty() {
             lines.push("nothing found".to_string());
