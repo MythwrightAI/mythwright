@@ -32,6 +32,7 @@ pub mod channels;
 pub mod commanded;
 pub mod commented;
 pub mod conversed;
+pub mod councilled;
 pub mod discussed;
 pub mod docs;
 pub mod door;

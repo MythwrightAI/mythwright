@@ -5,6 +5,7 @@ mod archived;
 mod channels;
 mod commented;
 mod conversed;
+mod councilled;
 mod door;
 mod inbox;
 mod kept;

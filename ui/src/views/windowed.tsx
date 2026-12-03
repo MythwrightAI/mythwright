@@ -457,7 +457,7 @@ export function TableLayout(props: TableProps) {
                   <td key={field.name} style={put(nth)} class={cell(nth, begins.has(field.name) && 'band-first')} data-figure={which ? field.name : undefined} title={which ? meaning(which) : undefined}>
                     {which && (
                       <span class="grid-figure">
-                        <span class="faint">{figureCalled(which)}</span> {reads && !counted ? '…' : written(value)}
+                        <span class="faint">{figureCalled(which)}</span> {reads && !counted ? '…' : written(value, field.kind, which)}
                         {counted && !counted.whole ? '…' : ''}
                       </span>
                     )}

@@ -55,6 +55,7 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
             .capability("channels:write")
             .output("id", "the channel's id")
             .output("name", "its name: for one kept to its members, its own id")
+            .output("project", "the project it belongs to; nothing for a channel that is no project's")
             .output("speaker", "what the factory's bot is called now: the name what a blueprint says there is said under, and by which it is written to")
             .output(
                 "archived",
@@ -78,7 +79,9 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
             let channel = channels.ensure_as(asked, cx.principal()).await?;
             let speaker = channels.speaker.name();
             let archived = channel.archived.is_some();
-            Ok(json!({ "id": channel.id, "name": channel.name, "speaker": speaker, "archived": archived }))
+            Ok(json!({
+                "id": channel.id, "name": channel.name, "project": channel.project, "speaker": speaker, "archived": archived,
+            }))
         },
     );
 
@@ -317,4 +320,5 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
         },
     );
     crate::discussed::register(registry, channels);
+    crate::councilled::register(registry);
 }
