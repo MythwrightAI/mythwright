@@ -17,8 +17,8 @@
 import type { ComponentChildren } from 'preact';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
-import type { Attachment, Board, Channel, Member, Message } from '../api.ts';
-import { boardsShown, DEFAULT_WIDTH, firstOf, mediaKind, MEMBERS, PANELS, shown } from '../context.ts';
+import type { Board, Channel, Member, Message } from '../api.ts';
+import { boardsShown, DEFAULT_WIDTH, firstOf, MEMBERS, PANELS, shown } from '../context.ts';
 import { arrangement } from '../arrangedkept.ts';
 import { hiddenPins, panelTabs } from '../pinned.ts';
 import { pinsOf } from '../toolspins.ts';
@@ -32,14 +32,12 @@ import { kindOf, lacking, listed } from '../members.ts';
 import { phone } from '../phone.ts';
 import { Assignee } from './assignee.tsx';
 import { agents, collections, contextAt, contextCard, contextFront, contextMember, contextTab, contextTabs, hasBoard, me, openTab, projectName, projects, setContextTabs, setContextWidth, showContextTab, showMember, speaker, working } from '../store.ts';
-import { Modal, useEvents } from '../ui.tsx';
-import { actorKind, classes, fileSize, initials, when } from '../util.ts';
+import { useEvents } from '../ui.tsx';
+import { actorKind, classes, initials } from '../util.ts';
 import { Docs } from './channeldocs.tsx';
 import { Edge } from './edge.tsx';
 import { drawn } from '../drawer.ts';
 import { TOOLS_COMING } from './toolsslide.ts';
-import { ViewFrame } from './viewframe.tsx';
-import { FullBox, FullButton, useFullScreen } from './fullscreen.tsx';
 import { reveal, sideways } from './sideways.ts';
 import { MembersDoor, RemoveAgent } from './keptdoor.tsx';
 import { ChannelDetails } from './channeldetails.tsx';
@@ -215,100 +213,14 @@ export function Context({ channel, messages, thread, onCloseThread, writing, onC
         </div>
       )}
       <div class={entry && entry.kind !== 'own' && entry.kind !== 'messages' ? 'context-body context-holds-pin' : 'context-body'} role="tabpanel" aria-label={tab ? named(tab) : 'Nothing'} hidden={reading || drafting}>
-        {tab === 'media' && <Media messages={messages} />}
         {tab === 'board' && <Plan channel={channel} />}
-        {tab === 'docs' && <Docs channel={channel} />}
+        {tab === 'docs' && <Docs channel={channel} messages={messages} />}
         {tab === MEMBERS && <Members channel={channel} messages={messages} onSay={onSay} />}
         {entry?.kind === 'messages' && <PinnedList channel={channel} pins={entry.pins} />}
         {entry && entry.kind !== 'own' && entry.kind !== 'messages' && <PinnedBody key={entry.id} channel={channel} entry={entry} board={(project) => <Plan channel={channel} fixed={project} />} />}
         {tab === null && !reading && !drafting && <p class="faint">This panel has no tabs. Add the ones you want to hand with the +.</p>}
       </div>
     </aside>
-  );
-}
-
-/** What was attached in the channel, newest first: pictures to look at, pages and files to save. */
-function Media({ messages }: { messages: Message[] }) {
-  const [opened, setOpened] = useState<Attachment | null>(null);
-  // The page being looked at here, in place of the list it was chosen from.
-  const [page, setPage] = useState<Attachment | null>(null);
-  const full = useFullScreen();
-  const all = [...messages].reverse().flatMap((message) => (message.attachments ?? []).map((one) => ({ one, message })));
-  const of = (kind: string) => all.filter(({ one }) => mediaKind(one.media) === kind);
-  const about = (one: Attachment, message: Message) => (
-    <>
-      <span class="truncate grow">{one.name}</span>
-      <span class="faint">{fileSize(one.size)}</span>
-      <span class="faint">{when(message.created)}</span>
-    </>
-  );
-  // A page is looked at here; a file can only be saved.
-  const rows = (kind: 'page' | 'file', heading: string) =>
-    of(kind).length > 0 && (
-      <>
-        <h3>{heading}</h3>
-        {of(kind).map(({ one, message }) =>
-          kind === 'page' ? (
-            <button key={one.id} class="context-row" title="Look at it here" onClick={() => setPage(one)}>
-              {about(one, message)}
-            </button>
-          ) : (
-            <a key={one.id} class="context-row" href={api.attachmentUrl(one.id)} download={one.name} title="Save a copy of it">
-              {about(one, message)}
-            </a>
-          ),
-        )}
-      </>
-    );
-  if (page) {
-    return (
-      <div class="context-page">
-        <div class="row">
-          <button class="ghost icon context-back" aria-label="Back to the media" title="Back to the media" onClick={() => setPage(null)}>
-            ‹
-          </button>
-          <strong class="truncate grow">{page.name}</strong>
-          <FullButton full={full} class="ghost link" />
-          <a href={api.attachmentUrl(page.id)} download={page.name}>
-            Save a copy
-          </a>
-        </div>
-        {/* As tall as it asks to be, up to what the panel has; in full screen, the screen. */}
-        <FullBox key={page.id} full={full} class="view-box">
-          <ViewFrame attachment={page} tallest={Math.max(240, window.innerHeight - 170)} fill={full.on} />
-        </FullBox>
-      </div>
-    );
-  }
-  if (all.length === 0) return <p class="faint">Nothing has been attached here yet. A picture, a page or a file attached to a message is listed here.</p>;
-  return (
-    <>
-      {of('picture').length > 0 && (
-        <>
-          <h3>Pictures</h3>
-          <div class="context-pictures">
-            {of('picture').map(({ one }) => (
-              <button key={one.id} title={`${one.name} · ${fileSize(one.size)}`} onClick={() => setOpened(one)}>
-                <img src={api.attachmentUrl(one.id)} alt={one.name} loading="lazy" />
-              </button>
-            ))}
-          </div>
-        </>
-      )}
-      {rows('page', 'Pages')}
-      {rows('file', 'Files')}
-      {opened && (
-        <Modal wide onClose={() => setOpened(null)}>
-          <div class="picture-opened">
-            <img src={api.attachmentUrl(opened.id)} alt={opened.name} />
-            <div class="row">
-              <strong class="truncate">{opened.name}</strong>
-              <span class="faint">{fileSize(opened.size)}</span>
-            </div>
-          </div>
-        </Modal>
-      )}
-    </>
   );
 }
 

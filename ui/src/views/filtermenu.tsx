@@ -17,6 +17,7 @@ import { classes } from '../util.ts';
 import { FieldMark } from './mark.tsx';
 import { signs } from './signs.tsx';
 import { Tag, worded } from './tag.tsx';
+import { DayPick as Calendar } from './daypick.tsx';
 
 /** The columns a view can be filtered or sorted by, to choose one from: what is typed narrows them, the arrows go through them, Enter chooses. */
 export function ColumnPick({ fields, label, onPick }: { fields: Field[]; label: string; onPick: (field: Field) => void }) {
@@ -191,7 +192,7 @@ function DayPick({ name, value, onValue }: { name: string; value: unknown; onVal
         ))}
         <option value="exact">Exact date</option>
       </select>
-      {exact && <input type="date" class="tune-value" aria-label={`The date ${name} is compared to`} value={word ? '' : said} onChange={(event) => onValue(event.currentTarget.value || undefined)} />}
+      {exact && <Calendar class="tune-value" value={word ? '' : said} label={`The date ${name} is compared to`} empty="Choose a day" onChange={(day) => onValue(day ?? undefined)} />}
     </div>
   );
 }

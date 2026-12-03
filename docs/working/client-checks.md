@@ -180,7 +180,8 @@ part of itself; that one is not run alone.
   head's left as before.
 - `pagecrumb.mjs`: a page's title the end of its path, always (card 848): on a page of a wiki, its path ending
   in its title, the page's one heading, none in its head; pressed, a field in the title's own box with all of it
-  chosen, Escape leaving it and Enter keeping it in the path, the tab and the daemon; scrolled, the title where it
+  chosen, Escape leaving it, the keyboard taken from it by the editor keeping nothing (the field open with its
+  words and the keyboard back), a press elsewhere keeping it, and Enter keeping it in the path, the tab and the daemon; scrolled, the title where it
   was and pressed renaming, the page not taken to its top; while she writes, the tools a row of their own under
   the top row beginning where the text begins, no title among them; a long title cut on one line, its whole name
   its tip; a library's document the same; renamed on a phone; for somebody who may only read, the title and
@@ -442,7 +443,10 @@ part of itself; that one is not run alone.
 ### Blueprints and runs
 
 - `behaving.mjs`: an instance of a behaviour, shown by what it says of itself, what its newest
-  run decided (each decision with its action) and its runs.
+  run decided (each decision with its action) and its runs; as a page (card 857): the lead saying what
+  it is written in and its version, what it takes as a table (a name in code, a default as a value, Must
+  be given), its actions as chips with their summaries as tips, and of a fleet's role the first few, More
+  settings for the rest and a box finding one.
 - `blueprints.mjs`: a project's Blueprints page, opened from its line in the side panel: a row a
   behaviour with its version, its settings as the project has them and its latest run (what it is
   written in is said in its details, not a column); one applied from a terminal listed as it begins, by what the page is told; one in
@@ -523,6 +527,12 @@ part of itself; that one is not run alone.
 - `widths.mjs`: dragging a column's width edge; saved once, per view, at the usual text size.
 - `columned.mjs`: columns added, renamed, retyped, copied and removed by people; choice options
   edited.
+- `sittings.mjs` (card 853): a card's body saved four times by Ada, its title changed between the third and the
+  fourth: its own History, Activity's History and the board's Analytics each draw the saves as one line where the
+  newest stood (`Ada wrote in its body · 4 saves in under a minute`), the title's change and the making of the card
+  lines of their own; Each save opens the four under it, the newest first, each with its time and words, and says Fold
+  the saves; What it changed shows the body from before the first save to after the last, the title not among it; at a
+  phone's width nothing over anything else nor sideways (`sittings-*.png`).
 - `analysed.mjs`: a board's Analytics from Analytics beside Follow in its head, a tab of its own:
   who looked (people and an agent marked so, each with their views), today's views and viewers
   in the chart, who did what counted as one table (card 774), the factory's bot by its face, sorted
@@ -896,7 +906,8 @@ part of itself; that one is not run alone.
   a name pressed there, back by the line and by Alt+Left to the same tab and scroll; the card it
   waits on gone to from its Waits on menu (Go to card) and back; in the panel two steps gone back one at a time (a thread,
   a card named in it, a name in its Comments); a press outside starts afresh.
-- `docsed.mjs`: the documents a channel keeps to hand, in the Docs tab.
+- `docsed.mjs`: the documents a channel keeps to hand, in the Docs tab; added from the menu under Add a document,
+  found by the search (a library document by its record, never again as its file), the second by the keys.
 - `pinned.mjs`: tabs pinned to a channel's Tools panel: the + always there, reached by keys and
   narrowed by typing; Activity pinned by Ada for herself (drawn in the panel, kept with her account
   on a second page), the shop's board for everyone (marked as the channel's, who pinned it); Nell,
@@ -955,6 +966,28 @@ part of itself; that one is not run alone.
 - `automations.mjs` (card 158): an automation made by hand from an empty Automations panel, as the owner's example: a table the insights example's Build times pipeline fills from a script's `build.ran` said with a key (its panel saying Fed by: Build times, what it hears and who said it, and what its last round wrote), New automation (When comes to match, an inbox message to me), a condition Seconds > 1200 by the filter's editor with the sentence and the words following it, nothing to set on a table a blueprint keeps, Try it on a row (the newest does not match, another chosen does, nobody told), saved and on; a build over it told once in the inbox, from the bot, opening the row; one under it none; a second one more; when it last acted opening that row; switched off none; Edit as made, Escape losing nothing, Duplicate, Delete; another made by keys alone; the page never read again; its boxes at three widths; the bot's page listing them and opening the table's panel; a member who may not change records reading them with no switch, Edit or New automation (`automations-*.png`).
 - `told.mjs`: what a fleet tells whoever applied it, a told line's page, links in its words.
 - `toldreport.mjs`: a card left blocked with an agent's report in Markdown, on its line's page: the box saying the words short with no marks, the page headed by the card's id and title with its state as a badge and its tab called by title and state, the bot telling what the agent said, the report's headings, bold, list, inline code and block of code drawn, what it needs in a box of its own with its heading, the card moved, given to nobody and back, answered on (a comment in its history and drawer) and opened from the page, the words a document's reading width and wider when read Wide, nothing over anything else at three widths and a phone's.
+- `docadd.mjs`: Add a document as a menu (card 835): after a document of another workspace and eight of Shop opened,
+  the last then removed, the menu whole in the window with the search box having the keyboard, nothing else opened,
+  and the six opened last that are there and of the channel's workspace, the latest first; the search finding nothing
+  of the other workspace, though the factory's search finds it; one line lit,
+  the third by the keys and the fifth by the pointer, alone; one pressed kept and offered no more, the one before the
+  six taking its place; Escape adding nothing, the keyboard back on the button; words naming no document offering New
+  document, which makes it in the project's library, keeps it and opens it (`docadd-1-recent-<scheme>.png`).
+- `docsgroups.mjs`: a channel's Docs tab in groups (card 850): no Media tab, Docs first; a message with a picture, a
+  text file and a page bringing one to Media, Files and Artifacts, in that order after Documents, each head saying how
+  many; Files folded and still folded after a reload; the page looked at in place and back to the groups; the picture
+  opened over the page (`docsgroups-<scheme>.png`).
+- `daypick.mjs`: the client's own date picker (card 849): a document's Day reading as its Note does (size, weight,
+  colour) with a calendar's mark; pressed, the calendar whole in the window with six weeks of the month, the day
+  chosen lit grey with the keyboard on it; arrows, Page Down, Home and End moving the keyboard a day, a week, a
+  month and to the week's ends, Enter choosing and the daemon keeping it, the keyboard back on the day; Escape
+  changing nothing; a day typed and Enter; Clear; a table's date cell opening the same calendar, a day pressed
+  kept; a filter's exact date chosen from it, the rows held to that day; an automation's Set a property of a date
+  chosen from it, its sentence saying the day and saved; on a phone the calendar whole on the screen and a day tapped kept (`daypick-*-<scheme>.png`).
+- `docdetails.mjs`: a library document's drawer at Details as one list (card 842): the page's lines and its file's
+  each label at one left and one size, every value at one point, Made and Path as far apart as other lines, every
+  label cut where long with its whole name its tip, the page it is under and Its history in the text's colour,
+  underlined, never the accent (`docdetails-<scheme>.png`).
 - `slashmenu.mjs`: a page's `/` menu by its boxes (card 841): opened with its first line chosen and more lines than
   it shows; down to the last line and up again a press at a time, each chosen line whole in the menu and alone lit;
   End and Home to the last and the first, whole, the line still `/`; the pointer moved over a line choosing it, alone

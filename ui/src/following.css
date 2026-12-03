@@ -4,7 +4,7 @@
 /* The bell and the word on one line, their middles level. */
 .head-follow > svg { display: block; flex: none; }
 .head-follow:hover, .head-follow[aria-expanded="true"] { color: var(--text); }
-.head-follow[aria-pressed="true"] { color: var(--accent); }
+.head-follow[aria-pressed="true"] { color: var(--text); }
 @media (max-width: 480px) { .head-follow-says { display: none; } .head-follow { padding: 0 6px; } }
 /* Settings → Following (views/followingpanel.tsx): one line a thing, its kind, what it is called, and how often with Unfollow
    at the end; on a narrow page how often goes under what it is called. */

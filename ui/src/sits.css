@@ -31,7 +31,7 @@
 .rule-words { display: flex; flex-direction: column; gap: 2px; white-space: normal; line-height: 1.35; }
 .rule-under { font-size: calc(12px * var(--size)); }
 /* Something there holds the column's cards until it is pressed. */
-.column-set-dot { position: absolute; top: 2px; right: 2px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 1.5px var(--bg1); }
+.column-set-dot { position: absolute; top: 2px; right: 2px; width: 6px; height: 6px; border-radius: 50%; background: var(--text); box-shadow: 0 0 0 1.5px var(--bg1); }
 
 /* A table in the drawer has all of it: its head under the drawer's own,
    and its rows in a place of their own that scrolls both ways, so that

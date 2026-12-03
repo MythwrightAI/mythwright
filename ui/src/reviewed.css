@@ -83,7 +83,7 @@ button.told-card-open { display: grid; grid-template-columns: minmax(0, 1fr); ma
 .told-said { font-size: calc(13px * var(--size)); overflow-wrap: anywhere; }
 .told-said p { margin: 2px 0 0; white-space: pre-wrap; }
 .told-say { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
-.told-refused { margin: 6px 0 0; color: var(--bad, var(--accent)); font-size: calc(12.5px * var(--size)); overflow-wrap: anywhere; }
+.told-refused { margin: 6px 0 0; color: var(--bad); font-size: calc(12.5px * var(--size)); overflow-wrap: anywhere; }
 .told-done { margin: 6px 0 0; font-size: calc(12.5px * var(--size)); color: var(--dim); }
 .told-parts-failed { margin: 12px 0 0; color: var(--dim); }
 @media (max-width: 760px), (hover: none) {

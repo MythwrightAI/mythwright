@@ -19,7 +19,7 @@
 button.inbox-open { cursor: pointer; }
 .inbox-open:hover { background: transparent; }
 /* One that waits says so at its left edge and in its weight. */
-.inbox-line.unread .inbox-open::before { content: ""; position: absolute; left: 6px; top: 13px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.inbox-line.unread .inbox-open::before { content: ""; position: absolute; left: 6px; top: 13px; width: 6px; height: 6px; border-radius: 50%; background: var(--text); }
 .inbox-from { min-width: 0; color: var(--text); font-weight: 500; }
 .inbox-line.unread .inbox-from { font-weight: 700; }
 .inbox-when { color: var(--faint); font-size: calc(11.5px * var(--size)); white-space: nowrap; }
@@ -53,7 +53,7 @@ button.inbox-open { cursor: pointer; }
 .inbox-page-title { min-width: 0; overflow-wrap: anywhere; }
 /* As wide as a document is read (`--column`, which Wide in how what is read looks widens), its words at that width. */
 .inbox-page-message { box-sizing: border-box; max-width: calc(var(--column) + 38px); margin: 0 20px 24px; padding: calc(16px * var(--density)) 18px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); background: var(--bg1); }
-.inbox-page-message.unread { border-color: var(--accent); }
+.inbox-page-message.unread { border-color: var(--text); }
 /* One that lists cards fills its tab, with the room at its sides at either side (as a page of tables fills its tab),
    its words still a reader's width: at a reader's width the table's title had a few letters' room and whom a card is
    assigned to was cut to its first letter, and on a wide window it stood in a column of the page's left. */
@@ -68,8 +68,8 @@ button.inbox-open { cursor: pointer; }
 .inbox-page-words .prose-heading { margin-top: 10px; }
 .inbox-page-words > :first-child .prose-heading:first-child, .inbox-page-words > .prose-heading:first-child { margin-top: 0; }
 .inbox-words-part + .inbox-asks, .inbox-asks + .inbox-words-part { margin-top: 12px; }
-/* What it asks of a person, apart: a box in the accent, its heading kept, and the way to answer under it. */
-.inbox-asks { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: calc(10px * var(--density)) 14px; border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--line)); border-radius: calc(8px * var(--round)); background: var(--accent-soft); min-width: 0; }
+/* What it asks of a person, apart: a box on a grey ground, its heading kept, and the way to answer under it. */
+.inbox-asks { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: calc(10px * var(--density)) 14px; border: 1px solid var(--line-strong); border-radius: calc(8px * var(--round)); background: var(--bg2); min-width: 0; }
 .inbox-asks-words { align-self: stretch; min-width: 0; }
 .inbox-asks-words > .prose-heading:first-child, .inbox-asks-words > .prose-text:first-child { margin-top: 0; }
 /* The head of a line about a card: the card (its id faint, its title), which opens it, and its state beside. */
@@ -91,7 +91,7 @@ button.inbox-open { cursor: pointer; }
 .inbox-card-say textarea { width: 100%; box-sizing: border-box; }
 .inbox-page-about { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); min-width: 0; }
 .inbox-page-label { margin: 0; font-size: calc(11.5px * var(--size)); font-weight: 600; color: var(--faint); text-transform: uppercase; letter-spacing: 0.04em; }
-.inbox-page-opens { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; max-width: 100%; height: auto; min-height: calc(28px * var(--tall)); padding: 4px 8px; margin-left: -8px; text-align: left; overflow-wrap: anywhere; color: var(--accent); }
+.inbox-page-opens { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; max-width: 100%; height: auto; min-height: calc(28px * var(--tall)); padding: 4px 8px; margin-left: -8px; text-align: left; overflow-wrap: anywhere; color: var(--text); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 2px; }
 .inbox-page-opens-says { font-weight: 600; }
 .inbox-page-gone { overflow-wrap: anywhere; }
 .inbox-page-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }

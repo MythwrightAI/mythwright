@@ -29,3 +29,16 @@ export function fieldCalled(field: string): string {
   const words = field.replaceAll('_', ' ');
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
+
+/**
+ * What a sitting of saves changed (card 853): of each field, what it said before the first (`first`, as the line of its
+ * oldest save was read) and after the last (`last`, its newest's), a field either says, in the order they say them.
+ */
+export function across(first: Earlier[], last: Earlier[]): Earlier[] {
+  const fields = [...new Set([...first.map((one) => one.field), ...last.map((one) => one.field)])];
+  return fields.map((field) => ({
+    field,
+    was: (first.find((one) => one.field === field) ?? last.find((one) => one.field === field))!.was,
+    now: (last.find((one) => one.field === field) ?? first.find((one) => one.field === field))!.now,
+  }));
+}

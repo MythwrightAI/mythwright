@@ -1,9 +1,8 @@
 // The documents a channel keeps to hand, in the Docs tab of the Tools
 // panel beside it: one of the panel's usual tabs, its row of tabs held by
 // its boxes at the panel's default width, dragged narrow and on a phone;
-// a library's document and a project's file added from the list of
-// the channel's workspace's projects, which offers nothing of another
-// workspace's; one read there in place and opened as a tab; one taken
+// a library's document and a project's file added from the menu under Add
+// a document, found by the search, the second by the keys; one read there in place and opened as a tab; one taken
 // away; one whose file went said to be gone; a second page of somebody
 // else's, never read again, following each change; somebody who may not
 // write in the channel offered nothing to change; and nothing of the tab
@@ -122,7 +121,7 @@ try {
     await panel.waitFor();
     // Docs is one of the usual tabs: a browser that kept nothing has it with no adding.
     const usual = (await panel.getByRole('tab').allInnerTexts()).map((one) => one.replace('×', '').trim());
-    expect(`the usual tabs to be Media, Channel, Board and Docs, got ${usual}`, usual.join() === 'Media,Channel,Board,Docs');
+    expect(`the usual tabs to be Docs, Channel and Board, got ${usual}`, usual.join() === 'Docs,Channel,Board');
     await panel.getByRole('tab', { name: 'Docs' }).click();
     await panel.locator('.channel-docs').waitFor();
     return panel;
@@ -319,28 +318,43 @@ try {
   reread = 0;
   await page.screenshot({ path: `${out}/docsed-0-empty${looked}.png` });
 
-  // A document of the library and a file of the project, added from the list of the workspace's projects alone.
+  // A document of the library and a file of the project, added from the menu under Add a document (card 835): the
+  // search box first with the keyboard in it, then what the search finds, and a new document always last.
   await panel.getByRole('button', { name: 'Add a document', exact: true }).click();
-  const adding = panel.getByRole('group', { name: 'Add a document' });
-  await adding.locator('[data-offer="shop-docs:overview"]').waitFor();
-  const projectsOffered = await adding.locator('.channel-docs-of').evaluateAll((all) => all.map((one) => one.dataset.project));
-  expect(`the projects of the channel's workspace alone to be offered, got ${projectsOffered}`, projectsOffered.join() === 'shop');
-  expect('the find box to have the keyboard', await adding.getByLabel('Find a document to add').evaluate((field) => field === document.activeElement));
-  const offeredHeads = await adding.locator('h4').allInnerTexts();
-  expect(`the library's documents and the project's files each under its heading, got ${offeredHeads}`, offeredHeads.join() === 'Library,Files');
-  expect('a document of the library not offered again as a file', (await adding.locator('[data-offer="shop/docs/overview.md"]').count()) === 0);
+  const adding = page.locator('.popover.doc-add');
+  const find = adding.getByLabel('Find a document to add');
+  await find.waitFor();
+  expect('the find box to have the keyboard', await find.evaluate((field) => field === document.activeElement));
+  await adding.getByText(/^Nothing opened lately to add/).waitFor();
+  /** Types `words` until the search, which reads the files as the daemon starts, finds `wanted` among the lines. */
+  const found = async (words, wanted) => {
+    for (let asked = 0; asked < 50; asked += 1) {
+      await find.fill(asked % 2 ? `${words} ` : words);
+      const offers = await adding.locator('[data-offer]').evaluateAll((all) => all.map((one) => one.dataset.offer)).catch(() => []);
+      if (offers.includes(wanted)) return offers;
+      await new Promise((then) => setTimeout(then, 300));
+    }
+    throw new Error(`expected ${wanted} to be found for "${words}", got ${await adding.innerText()}`);
+  };
+  const overview = await found('overview', 'shop-docs:overview');
+  expect(`a document of the library not offered again as a file, got ${overview}`, !overview.includes('shop/docs/overview.md'));
+  expect('a new document offered last', (await adding.locator('.doc-add-line').last().innerText()).startsWith('New document “overview'));
   await page.screenshot({ path: `${out}/docsed-1-adding${looked}.png` });
   await adding.locator('[data-offer="shop-docs:overview"]').click();
-  await until('the document to be listed', () => lines(panel), ['Shop: overview | shop-docs:overview']);
-  expect('what is listed not to be offered again', (await adding.locator('[data-offer="shop-docs:overview"]').count()) === 0);
-  await adding.getByLabel('Find a document to add').fill('quince notes');
-  await adding.getByText('Nothing found says that.').waitFor();
-  await adding.getByLabel('Find a document to add').fill('notes');
-  await until('one file found for what was typed', () => adding.locator('[data-offer]').evaluateAll((all) => all.map((one) => one.dataset.offer)), ['shop/notes.md']);
-  await adding.locator('[data-offer="shop/notes.md"]').click();
-  await until('both to be listed', () => lines(panel), ['Shop: overview | shop-docs:overview', 'notes.md | shop/notes.md']);
-  await adding.getByRole('button', { name: 'Done', exact: true }).click();
   await adding.waitFor({ state: 'detached' });
+  await until('the document to be listed', () => lines(panel), ['Shop: overview | shop-docs:overview']);
+  await panel.getByRole('button', { name: 'Add a document', exact: true }).click();
+  await find.fill('zebra crossings');
+  await adding.getByText('No document says that.').waitFor();
+  const notesFound = await found('notes', 'shop/notes.md');
+  expect(`what is listed not offered again, got ${notesFound}`, !notesFound.includes('shop-docs:overview'));
+  // By the keys: down to the file's line, lit alone, and Enter.
+  const at = notesFound.indexOf('shop/notes.md');
+  for (let n = 0; n < at; n += 1) await find.press('ArrowDown');
+  expect('the line the keys came to lit, and it alone', (await adding.locator('.doc-add-line[data-lit]').count()) === 1 && (await adding.locator('.doc-add-line[data-lit]').getAttribute('data-offer')) === 'shop/notes.md');
+  await find.press('Enter');
+  await adding.waitFor({ state: 'detached' });
+  await until('both to be listed', () => lines(panel), ['Shop: overview | shop-docs:overview', 'notes.md | shop/notes.md']);
   // The other page follows, never read again.
   await until('the second page to follow', () => lines(theirPanel), ['Shop: overview | shop-docs:overview', 'notes.md | shop/notes.md']);
   expect('the second page never read again', reread === 0);
@@ -391,8 +405,13 @@ try {
     if ((await panel.count()) === 0) await page.getByRole('button', { name: 'Expand the tools panel' }).click();
     await toolsAtRest(page).waitFor();
     await panel.locator('.channel-docs').waitFor();
-    if ((await panel.getByRole('group', { name: 'Add a document' }).count()) === 0) await panel.getByRole('button', { name: 'Add a document', exact: true }).click();
-    await panel.getByRole('group', { name: 'Add a document' }).locator('[data-offer]').first().waitFor();
+    if ((await page.locator('.popover.doc-add').count()) === 0) await panel.getByRole('button', { name: 'Add a document', exact: true }).click();
+    await page.locator('.popover.doc-add .doc-add-find').waitFor();
+    const menuIn = await page.locator('.popover.doc-add').evaluate((one) => {
+      const box = one.getBoundingClientRect();
+      return box.left >= 0 && box.top >= 0 && box.right <= window.innerWidth && box.bottom <= window.innerHeight;
+    });
+    expect(`the menu whole in the window at ${width}`, menuIn);
     const wrong = await pageCrowded(page, 'aside.context');
     expect(`nothing of the Docs tab over anything else or outside the window at ${width}: ${wrong.join('; ')}`, wrong.length === 0);
     const past = await panel.evaluate((aside) => {

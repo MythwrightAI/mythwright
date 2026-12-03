@@ -3,7 +3,7 @@
    added it and when, and what is opened in place under it. Everything wraps where the drawer is narrow, a
    picture or a video is no wider than the tab, and nothing leaves it. */
 .record-files { display: grid; gap: 8px; min-width: 0; padding: 2px; border-radius: calc(8px * var(--round)); }
-.record-files.over { outline: 2px dashed var(--accent); outline-offset: 2px; }
+.record-files.over { outline: 2px dashed var(--dim); outline-offset: 2px; }
 .record-files-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; padding: calc(10px * var(--density)) 12px; border: 1px dashed var(--line-strong); border-radius: calc(8px * var(--round)); }
 .record-files-add > span { min-width: 0; overflow-wrap: anywhere; }
 .record-file { display: grid; gap: 4px; min-width: 0; padding: 8px; border-radius: calc(6px * var(--round)); background: var(--bg0); }

@@ -27,6 +27,7 @@ import { RENAMING, heading, names, renames } from '../table.ts';
 import type { Field, Row } from '../table.ts';
 import { useEvents } from '../ui.tsx';
 import { RelationLinks, RelationPick } from './relation.tsx';
+import { DayPick } from './daypick.tsx';
 import { Editing, Shown } from './table.tsx';
 import { useNamed } from './others.ts';
 import { useKept } from './returned.tsx';
@@ -93,6 +94,10 @@ function Value({ field, value, offered, closed, onChange }: { field: Field; valu
         <input type="checkbox" role="switch" class="switch" aria-label={name} checked={on} disabled={closed !== null} onChange={(event) => onChange(event.currentTarget.checked)} />
       </label>
     );
+  }
+  // A day reads as any other value, a calendar's mark before it, and is chosen from the client's calendar (card 849).
+  if (field.kind === 'date') {
+    return <DayPick class="doc-prop-value doc-prop-day" value={typeof value === 'string' ? value : null} label={name} closed={closed} onChange={(next) => onChange(next)} />;
   }
   if (editing && !closed) {
     return (

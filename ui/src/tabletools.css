@@ -14,7 +14,7 @@
 .table-tools-part > p { margin: 0; }
 .table-tools-clear { justify-self: start; }
 .table-tools-order { width: 100%; justify-content: flex-start; font-weight: 400; }
-.table-tools-order[aria-checked="true"] { color: var(--accent); }
+.table-tools-order[aria-checked="true"] { color: var(--text); }
 .table-tools-draft { display: flex; align-items: center; gap: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
 .layout-to-panel { justify-content: flex-start; gap: 6px; margin: -2px 0 4px; padding: 0 2px; color: var(--dim); }
 /* Its head: the way back where a part shows, what shows (Details, or the part's name), and the way it is put away. */

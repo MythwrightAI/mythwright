@@ -11,7 +11,7 @@
 .study-grades { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .study-grade { display: inline-flex; justify-content: center; align-items: center; gap: 8px; min-height: 40px; }
 .study-grade-1 { border-color: var(--bad); }
-.study-grade-4 { border-color: var(--accent); }
+.study-grade-4 { border-color: var(--text); }
 .study-open { justify-self: start; color: var(--faint); }
 @media (max-width: 760px) {
   .study { padding: 12px 16px 24px; }

@@ -34,6 +34,8 @@ import { tintClass, tintsSaid } from '../tinting.ts';
 import type { Tinted } from '../tinting.ts';
 import { declaredUnder, hueClass, hueOf } from '../hues.ts';
 import type { Hue } from '../hues.ts';
+import { dayWritten } from '../days.ts';
+import { DayPick } from './daypick.tsx';
 
 /** A moment as it is read on a page: how long ago it was, and exactly when where it is pointed at. */
 export function When({ at }: { at: number }) {
@@ -140,12 +142,6 @@ function ownZone(field: Field, written: string): string {
   return field.zoned ? zoned(written, worn.value.zone) : written;
 }
 
-/** A day as it is read: `30 Nov 2026`. */
-function dayWritten(day: string): string {
-  const [year, month, date] = day.split('-').map(Number);
-  if (!year || !month || !date) return day;
-  return new Date(year, month - 1, date).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
-}
 
 /** A cell being changed: by what its field is. It says what it was changed to, or that it was left. */
 export function Editing({ project, field, value, people, others, self, onHue, onDone }: { project?: string; field: Field; value: unknown; people: Person[]; others?: Named; self?: string; onHue?: (option: string, hue: Hue | null) => void; onDone: (next?: unknown) => void }) {
@@ -258,18 +254,11 @@ export function Editing({ project, field, value, people, others, self, onHue, on
     );
   }
   if (field.kind === 'date') {
+    // The client's own calendar, open as the cell is changed (`daypick.tsx`): a day chosen is the answer, and closing it
+    // with none chosen leaves the cell as it was.
     return (
       <div class="cell-edit" ref={box}>
-        <input
-          type="date"
-          aria-label={heading(field)}
-          defaultValue={said(value)}
-          onBlur={(event) => done(event.currentTarget.value || null)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') done(event.currentTarget.value || null);
-            else if (event.key === 'Escape') done();
-          }}
-        />
+        <DayPick value={said(value)} label={heading(field)} opened onChange={(day) => done(day)} onClose={() => done()} />
       </div>
     );
   }
@@ -366,7 +355,7 @@ export function FieldInput({ project, field, value, people, others, self, placeh
     return (
       <label>
         {name}
-        <input type="date" value={said(value)} onInput={(event) => onChange(event.currentTarget.value || null)} />
+        <DayPick value={said(value)} label={name} onChange={onChange} />
       </label>
     );
   }

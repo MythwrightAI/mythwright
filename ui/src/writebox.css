@@ -29,10 +29,10 @@ fieldset:disabled .write-box { background: var(--bg1); color: var(--dim); }
 .write-box-text code { font: 0.92em var(--mono, ui-monospace, monospace); background: var(--bg2); padding: 0.05em 0.3em; border-radius: calc(4px * var(--round)); }
 .write-box-text pre { margin: 0.5em 0; padding: 8px 10px; background: var(--bg2); border-radius: calc(6px * var(--round)); white-space: pre-wrap; }
 .write-box-text pre code { background: none; padding: 0; }
-.write-box-text a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+.write-box-text a { color: var(--text); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 2px; }
 .write-box-text hr { border: 0; border-top: 1px solid var(--line-strong); margin: 1em 0; }
 .write-box-text img { max-width: 100%; }
-.write-box-text .ProseMirror-selectednode { outline: 2px solid var(--accent); outline-offset: 2px; }
+.write-box-text .ProseMirror-selectednode { outline: 2px solid var(--dim); outline-offset: 2px; }
 /* On a phone the composer's tools are one line scrolled sideways; over a field of a form they all show, on two lines where they need them. */
 @media (max-width: 760px), (pointer: coarse) and (max-height: 520px) {
   .write-box-tools > .format { flex: 1 1 auto; flex-wrap: wrap; overflow-x: visible; }

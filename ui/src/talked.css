@@ -3,7 +3,7 @@
    said in with who can be named offered under it (`views/tagbox.tsx`). */
 .talked-panel { display: grid; gap: 8px; min-width: 0; }
 /* The comment a line of somebody's inbox opened, marked as the one asked for. */
-.journey li.journey-spoken.journey-at { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.journey li.journey-spoken.journey-at { border-color: var(--text); box-shadow: 0 0 0 1px var(--text); }
 .tagbox { position: relative; display: grid; min-width: 0; }
 .tagbox > textarea { resize: vertical; }
 
