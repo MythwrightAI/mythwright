@@ -92,8 +92,9 @@ each time is kept, a step a decision (`mw runs`, `mw run <id>`).
   or blueprints you write, will carry over from one version to the next
   ([Which build](#which-build)).
 - **Agents run on your own accounts with their providers**, and what they
-  use is billed to you. Each card shows what it cost, round by round, to
-  the extent the agent's program reports it (`mw board cost <card>`).
+  use is billed to you. Each card shows what it cost, round by round and
+  answering what was said on it, to the extent the agent's program reports
+  it (`mw board cost <card>`).
 - **Mythwright sends nothing anywhere on its own**: no telemetry, no update
   checks.
 

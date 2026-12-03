@@ -401,10 +401,35 @@ reviews, segments and its tables) is in `fleet.md`.
   pure functions with cases; `api::spent`,
   `GET /api/board/items/{id}/cost`). `mw board cost` and the drawer
   (`views/cardcost.tsx`, over `ui/src/cardcost.ts`) only render it.
+- Beside its rounds is what agents spent **answering** on the card: every
+  turn of what is said on it (`card:<card>`, `spent::ANSWERING`, the
+  conversation `agents::carded` asks in), an agent named in a comment or
+  following them. Those turns are of no round (`rounds` leaves them out,
+  and none opens a round under way); they are laid out apart
+  (`answering`: their turns, in the order written, and what they came
+  to), with what the rounds came to (`rounds_spent`) and the whole of
+  both (`spent`). `mw board cost` says the two parts under its first line
+  and lists the answering turns after the rounds; the drawer says them
+  under its figures, which are the whole, and lists them after the rounds
+  (*Answering on the card*). Where nobody answered, nothing is said of
+  parts and the whole is the rounds'. A council on a card is its review's
+  seats (`review:<card>:<seat>`), counted in its rounds. A council or a
+  discussion in a channel names no card in its conversation, and is not
+  counted with one: nothing reads its words to guess which card it was
+  about. A turn is counted once by its id: one taken up after a restart is
+  the same row, and a comment heard again after one is never asked twice
+  (`has_turn_for`; the restart play in `talkedon.rs` reads what the card
+  cost at every place). No table of a board's cards sums what they cost:
+  Card times count rounds, which answering does not change, and a
+  board's money is the factory's metrics (`agent.cost_usd`), which count
+  every turn already. The card-cost budget (`costed.rs`) is of what the
+  factory does for a card and of the steps reading its cost takes; the
+  answering conversation is one more lookup by the same index, the same
+  beside four cards and 254.
 - Nothing is stored for it: it reads the card, its board's columns, its
   history and its turns, each by key or index (`Agents::turns_in`, by the
   turns-by-conversation index; checked beside 253 cards in `costed.rs`).
-- A card's turns are those whose conversation is the card's
+- A card's turns of its rounds are those whose conversation is the card's
   (`spent::CONVERSATIONS`: `lane:<card>`, `plan:<card>`, `review:<card>`,
   each optionally with a seat; `contend:<card>:<way>`; `judge:<card>`),
   the same words the client reads (`heldIn` in `ui/src/heldin.ts`). A new

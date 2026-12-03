@@ -4,7 +4,8 @@
 //! another agent is named; agents that name each other are each asked
 //! once between two comments by people; what it changes is its own in the
 //! card's history; it is asked only where it may read the card and by
-//! whoever holds what it holds; and stopped anywhere, it answers once.
+//! whoever holds what it holds; and stopped anywhere, it answers once,
+//! counted once in what the card cost.
 
 use kernel::Event;
 use reqwest::{Method, StatusCode};
@@ -365,9 +366,19 @@ impl Scenario for Named {
         event.topic == "record.commented" && event.data["by"] == "agent:helper"
     }
 
+    /// What it said, and what answering cost the card: one turn, counted once however the daemon was stopped.
     async fn came_to(&self, play: &Play) -> Came {
         let id = play.note("card").to_string();
-        Came::default().with("said", json!(comments(play, &id).await))
+        let cost = play.rig.read(&format!("/api/board/items/{id}/cost")).await;
+        let answering: Vec<Value> = cost["answering"]["turns"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .map(|one| json!([one["agent"], one["does"]]))
+            .collect();
+        let counted =
+            json!([answering, cost["answering"]["spent"]["turns"], cost["spent"]["turns"], cost["rounds"]]);
+        Came::default().with("said", json!(comments(play, &id).await)).with("answering", counted)
     }
 }
 

@@ -12,9 +12,11 @@
 // for each round with what was decided at its end and a bar as long as
 // that round's tokens against the larger round, drawn in the theme's
 // dimmer text colour and never its accent, the words the decision was
-// said with, and each round's turns under it. Every figure is what the
-// daemon lays out when it is asked the same, and what the stand-ins
-// said. Nothing of it lies over anything else, past the drawer's sides
+// said with, and each round's turns under it. Then an agent is named in
+// a comment on the card and answers there: its turn comes into the open
+// drawer, apart from the rounds, which stay two, the whole counting it
+// and said in its two parts. Every figure is what the daemon lays out
+// when it is asked the same, and what the stand-ins said. Nothing of it lies over anything else, past the drawer's sides
 // or scrolls sideways, at three widths and a phone's, where the drawer
 // has the screen. The environment variables are those of
 // walkthrough.mjs.
@@ -43,7 +45,7 @@ await mkdir(home, { recursive: true });
 const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
 
 /** What each stand-in's turns say they took: tokens sent to it, tokens it wrote, and what it cost; the approving turn says nothing of what it cost, as a program that reports only tokens does. */
-const TOOK = { work: [1000, 200, 0.25], again: [600, 100, 0.12], back: [400, 40, 0.02], approve: [300, 30, undefined] };
+const TOOK = { work: [1000, 200, 0.25], again: [600, 100, 0.12], back: [400, 40, 0.02], approve: [300, 30, undefined], answer: [500, 50, 0.05] };
 const said = (text, [read, wrote, cost]) => `printf '%s\\n' '${JSON.stringify({ text, cost, in: read, out: wrote })}'`;
 // The worker changes a file and says so, the second time for less.
 const worked = join(home, 'worked');
@@ -70,7 +72,10 @@ touch '${looked}'
 ${said('The total is wrong when the cart is empty.\nDECISION: send_back', TOOK.back)}
 `,
 );
-for (const file of [maker, looker]) await chmod(file, 0o755);
+// An agent named on the card, outside its rounds, answers there.
+const answerer = join(home, 'answerer.sh');
+await writeFile(answerer, `#!/bin/sh\ncat >/dev/null\n${said('Nothing is left but the docs.', TOOK.answer)}\n`);
+for (const file of [maker, looker, answerer]) await chmod(file, 0o755);
 const PACKAGE = (name, program) => `extension: ${name}
 title: ${name}
 description: A stand-in that says what its turn took.
@@ -96,6 +101,7 @@ try {
   for (const [name, program] of [
     ['maker', maker],
     ['looker', looker],
+    ['answerer', answerer],
   ]) {
     await mkdir(join(home, name), { recursive: true });
     await writeFile(join(home, name, 'extension.yaml'), PACKAGE(name, program));
@@ -214,6 +220,28 @@ try {
     return { written: written ? getComputedStyle(written).backgroundColor : null, dim: probe('var(--dim)'), accent: probe('var(--accent)') };
   });
   expect(`the bar in the dimmer text colour, got ${JSON.stringify(colours)}`, colours.written === colours.dim && colours.written !== colours.accent);
+  expect('no parts said while nobody answered on the card', (await cost.locator('.card-cost-part').count()) === 0);
+
+  // ── An agent named on the card answers there, counted apart from its rounds ──
+  await cli('agent', 'add', 'shop-helper', '--adapter', 'answerer', '--project', 'shop');
+  await cli('record', 'comment', 'shop-1', '@shop-helper', 'anything', 'left?');
+  // Into the drawer as it is open, as its turn is said.
+  const answering = cost.getByRole('group', { name: 'Answering on the card' });
+  await answering.locator('.cost-turns > li', { hasText: 'shop-helper answered' }).waitFor({ timeout: 30000 });
+  await answering.locator('.cost-round-spent', { hasText: '$0.05' }).waitFor();
+  const answered = await answering.locator('.cost-turns > li').allInnerTexts();
+  expect(`one turn answering, with what it took, got ${JSON.stringify(answered)}`, answered.length === 1 && answered[0].includes(`${tokens(TOOK.answer)} tokens`) && answered[0].includes('$0.05'));
+  expect(`the rounds to stay two, got ${await cost.locator('.cost-round').count()}`, (await cost.locator('.cost-round').count()) === 2);
+  const whole = all + TOOK.answer[2];
+  expect(`the whole to count it, got ${await figure('turns')} turns and ${await figure('cost')}`, (await figure('turns')) === '5' && (await figure('cost')) === `$${whole.toFixed(2)}`);
+  const part = (name) => cost.locator(`.card-cost-part[data-part="${name}"]`).innerText();
+  expect(`the whole said in its parts, got "${await part('rounds')}" and "${await part('answering')}"`, (await part('rounds')).startsWith('Rounds 4 turns') && (await part('answering')).startsWith('Answering on the card 1 turn'));
+  const apart = JSON.parse((await cli('board', 'cost', 'shop-1', '--json')).stdout);
+  expect(`the daemon to lay it out apart, got ${JSON.stringify(apart.answering.spent)}`, apart.answering.turns.length === 1 && apart.rounds_spent.turns === 4 && apart.spent.turns === 5);
+  const told = (await cli('board', 'cost', 'shop-1')).stdout;
+  expect(`the terminal to say the same, got ${told}`, told.includes('answering on the card: 1 turn') && told.includes('answering what was said on the card, outside its rounds:'));
+  await cost.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `${out}/cardcost-4-answering.png` });
 
   // ── Nothing over anything else, at three widths and a phone's ──
   const laidOut = async (on, what) => {
@@ -234,8 +262,8 @@ try {
       };
       apart(parts('.turns-figures > div'), 'a figure');
       for (const line of section.querySelectorAll('.cost-round-line')) apart([...line.children].map((one) => ({ one, box: one.getBoundingClientRect() })), 'a round');
-      apart(parts('.cost-round'), 'a round');
-      for (const round of section.querySelectorAll('.cost-round')) apart([...round.children].map((one) => ({ one, box: one.getBoundingClientRect() })).filter((one) => one.box.width > 0), 'in a round');
+      apart(parts('.cost-round, .cost-answering'), 'a round');
+      for (const round of section.querySelectorAll('.cost-round, .cost-answering')) apart([...round.children].map((one) => ({ one, box: one.getBoundingClientRect() })).filter((one) => one.box.width > 0), 'in a round');
       const scroller = section.closest('.drawer-body') ?? section.closest('.drawer');
       if (scroller && scroller.scrollWidth > scroller.clientWidth) said.push(`the drawer scrolls ${scroller.scrollWidth - scroller.clientWidth}px sideways`);
       if (document.documentElement.scrollWidth > window.innerWidth) said.push('the page scrolls sideways');
@@ -258,6 +286,7 @@ try {
   await drawerAtRest(phone).locator('[role="tab"][data-tab="@process"]').tap();
   const there = drawerAtRest(phone).getByRole('region', { name: 'What it cost' });
   await there.locator('.cost-round[data-round="2"]').waitFor();
+  await there.locator('.cost-answering').waitFor();
   await there.scrollIntoViewIfNeeded();
   await laidOut(phone, "at a phone's width");
   await phone.screenshot({ path: `${out}/cardcost-3-phone.png` });
