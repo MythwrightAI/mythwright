@@ -14,7 +14,8 @@ import { startsUnfolded } from '../folds.ts';
 import { names } from '../inplace.ts';
 import { NOTHING_INSIDE } from '../linemarks.ts';
 import type { Mark } from '../linemarks.ts';
-import { active, openTab, tabKey, turn, turned } from '../store.ts';
+import { isCurrent } from '../panelcurrent.ts';
+import { openTab, tabKey, turn, turned } from '../store.ts';
 import type { Tab } from '../store.ts';
 import { Twist } from '../ui.tsx';
 import { classes } from '../util.ts';
@@ -66,7 +67,7 @@ export function Fold(props: {
   const hint = props.hint ? <span class="nav-hint">{props.hint}</span> : null;
   if (props.tab) {
     const tab = props.tab;
-    const current = active.value === tabKey(tab);
+    const current = isCurrent(tabKey(tab));
     const called = props.called ?? props.label;
     return (
       <div data-place={props.place}>
@@ -182,7 +183,7 @@ export function Line(props: {
     if (folds && !props.held) turn(props.at!);
   };
   const tab = props.tab;
-  const current = props.current ?? (tab !== undefined && active.value === tabKey(tab));
+  const current = props.current ?? (tab !== undefined && isCurrent(tabKey(tab)));
   const called = props.called ?? props.label;
   const pressed = () => {
     if (tab) {

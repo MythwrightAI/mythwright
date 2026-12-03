@@ -323,6 +323,41 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   nothing. A bar over what shows (`PlaceBar`) is always drawn, holding Help and the bell at its
   right (`barShown`, handed that it holds them), and what brings the side panel back while it is
   folded away.
+- **What a table's lines open is shown in the table's place** (card 799, `ui/src/views/sametab.tsx`;
+  the owner, 2026-12-02: "created on the same tab you're already on but show a breadcrumb ... just
+  make it easy to go back to where you were"). Its blueprint and that blueprint's runs (How its rows
+  get here, Its blueprint), its Analytics (a board's head button too), and the Activity and
+  Measurements of its project, pressed in a table's, a library's or a board's page, are opened by
+  `placeFrom`: shown in the same tab, under a path back (`Trail`, `Build-times › insights › Run`,
+  drawn by `workbench.tsx` over the view). What is pressed in one of them of the same kinds (a run
+  of the blueprint, an instance or a run in Activity) goes on along the path; pressed anywhere else
+  (the side panel, search, the palette, a page of its own) each opens as it always did, and so does
+  anything else a table opens (another table, a card, a page, a channel). What an automation last
+  acted on is a row of the same table, opened in the drawer over it, which leaves the table as it
+  is. The thing says what it was shown in the place of (`from`, `ShownFrom` in `tab.ts`), which
+  is part of its key (`instance:in_4 ‹ table:shop:build-times`), so that it is a tab apart from
+  the same thing opened as itself and the table is kept by its own key as it was left (view,
+  filter, search, page, scroll, the Tools panel and its part: `Returned`, `toolsKept`), and part of
+  its address (`/instance/in_4?from=/shop/build-times`, each place in turn, `fromsOf` and `fromIn`):
+  a reload, or a tab the window puts back, shows it under the same path. A part of the path, Alt
+  and the left arrow (where the drawer is closed and the keyboard is in no panel with a way back of
+  its own), or the palette's `tools.back` (`.sametab-back`) goes back. **In the window** the thing
+  takes the table's tab (`openTab(tab, hint, instead)`, which keeps what `instead` kept); going back
+  puts the table in its place again and lets go of what was between (`letGoOf`); closing the tab
+  lets go of the whole path (`closeTab`). **In a browser** it is shown in place as anything is, with
+  an entry of the history that says what showed before it (`{ came }`, `placeKeeper.opening`);
+  going back to that is `history.back()`, so the browser's Back and the path agree, and to anything
+  else is opening it in place. Ctrl, Cmd or the middle button opens the thing as itself in a tab
+  of its own: the window's (`placeFrom`, and an `auxclick` on `[data-placed]`) or the browser's
+  (`data-names`). Activity and Measurements opened so are of the table's project in a browser's tab
+  too: the line says the project (`data-narrowed`) and the address carries it
+  (`/measurements?project=shop`, *Activity, Measurements and Agents narrowed* in `client-panels.md`).
+  The side panel keeps the table's line marked while anything shows in its place (`panelcurrent.ts`).
+  Alt and the left arrow are heard from the moment the path is drawn (`useLayoutEffect` in
+  `WithinKeys`): an effect after the paint missed keys pressed as the path came, which crowding
+  `sametab.mjs` found in the window now and then. A table's Analytics has an address now: `/<project>/analytics/<table>`
+  (`analytics` is one of the words under a project, so a table called so is `tables/analytics`).
+  `ui/scripts/sametab.mjs` checks both ways and a phone.
 - **Split is a command, not a button** (card 706): `tab.split` (Alt, Shift and S, in the desktop
   window: `splitTab` in `commandlist.ts`) shows the tab of the group with the keyboard beside the
   others, as dragging a tab to a group's edge does. The end of the row of tabs at the top right

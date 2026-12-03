@@ -30,7 +30,7 @@ import { toCsv } from '../csv.ts';
 import { saidOf } from '../edited.ts';
 import { besideLines } from '../gear.ts';
 import { mayChoose } from '../icons.ts';
-import { attempt, collections, me, narrowTo, openTab, projectName, toast } from '../store.ts';
+import { attempt, collections, me, narrowTo, projectName, toast } from '../store.ts';
 import type { Tab } from '../tab.ts';
 import { columns as columnsOf } from '../table.ts';
 import type { Row } from '../table.ts';
@@ -45,9 +45,10 @@ import { whatIs } from './running.tsx';
 import { signs } from './signs.tsx';
 import type { Sat } from '../sits.ts';
 import { useBeside } from './sits.tsx';
+import { placeFrom, placing } from './sametab.tsx';
 
-/** A line of the Details that opens a part of the panel in the list's place (`tabletools.ts`), by its path. */
-export type ToolLine = Offered & { opens?: string };
+/** A line of the Details that opens a part of the panel in the list's place (`tabletools.ts`), by its path; or a thing in the table's place (`places`, `views/sametab.tsx`). */
+export type ToolLine = Offered & { opens?: string; places?: Tab; narrows?: string };
 
 /** A group of the Details: its heading, and the lines under it. */
 export interface Detail {
@@ -59,11 +60,11 @@ export interface Detail {
 export const BLIND = 'The newest change among its records and its views; a record that was taken away is not counted.';
 
 /** The line that opens the instance whose blueprint declared `table`, by that blueprint's name where it is known; none where nothing declared it. */
-export function blueprintLine(table: Collection): Offered | null {
+export function blueprintLine(table: Collection): ToolLine | null {
   const declared = table.owner ? whatIs(table.owner) : 'gone';
   if (!table.owner || declared === 'gone') return null;
-  const owner = table.owner;
-  return { label: 'Its blueprint', mark: glyph('◈'), hint: declared ? nameOf(declared.blueprint) : undefined, act: () => openTab({ kind: 'instance', id: owner }) };
+  const places: Tab = { kind: 'instance', id: table.owner };
+  return { label: 'Its blueprint', mark: glyph('◈'), hint: declared ? nameOf(declared.blueprint) : undefined, places, act: () => placeFrom(places) };
 }
 
 /**
@@ -198,17 +199,25 @@ export function TableDetails({ tab, table, rows, what = 'record', every, lead, d
   // What is known of it elsewhere: its Analytics where its head has no button for them (a board's has), and what runs
   // and what was measured in its project, held to that project as the project's own page holds them.
   const analysed = analysedOf(tab);
-  const narrowed = (to: Tab) => () => {
-    narrowTo(table.project);
-    openTab(to);
-  };
+  // Each is shown in the table's place, with the way back to it over it (`views/sametab.tsx`).
   const called = projectName(table.project);
+  const narrowed = (places: Tab): ToolLine => ({
+    label: `${places.kind === 'activity' ? 'Activity' : 'Measurements'} of ${called}`,
+    mark: glyph(places.kind === 'activity' ? '↻' : '◔'),
+    places,
+    narrows: table.project,
+    act: () => {
+      narrowTo(table.project);
+      placeFrom(places);
+    },
+  });
+  const analytics: Tab | null = analysed && !analysed.button ? { kind: 'analytics', project: analysed.project, name: analysed.name } : null;
   groups.push({
     heading: 'Activity',
     lines: [
-      ...(analysed && !analysed.button ? [{ label: 'Analytics', mark: glyph('◑'), hint: 'who looked, who did what', act: () => openTab({ kind: 'analytics', project: analysed.project, name: analysed.name }) }] : []),
-      { label: `Activity of ${called}`, mark: glyph('↻'), act: narrowed({ kind: 'activity' }) },
-      { label: `Measurements of ${called}`, mark: glyph('◔'), act: narrowed({ kind: 'metrics' }) },
+      ...(analytics ? [{ label: 'Analytics', mark: glyph('◑'), hint: 'who looked, who did what', places: analytics, act: () => placeFrom(analytics) }] : []),
+      narrowed({ kind: 'activity' }),
+      narrowed({ kind: 'metrics' }),
     ],
   });
   const said = edited ? saidOf(edited) : null;
@@ -317,6 +326,7 @@ export function DetailLine({ line, heading, open, onSwitched }: { line: ToolLine
       aria-haspopup={sub ? 'menu' : undefined}
       aria-disabled={line.closed ? true : undefined}
       data-line={opens}
+      {...(line.places ? placing(line.places, line.narrows) : {})}
       title={line.closed}
       onClick={line.closed ? undefined : press}
     >

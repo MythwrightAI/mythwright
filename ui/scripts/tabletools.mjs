@@ -322,10 +322,12 @@ try {
   await page.screenshot({ path: `${out}/tabletools-6b-details.png` });
   await openPart(page, 'Automations');
   await panel(page).getByText('People write its rows', { exact: true }).waitFor();
+  // What declared it is shown in the table's place, under a path back to it (card 799), which brings the panel back as it was.
   await panel(page).locator('[data-source]').click();
-  await page.locator('.tab', { hasText: 'stock' }).first().waitFor();
-  await page.locator('.tab', { hasText: 'Shop stock' }).click();
+  await page.locator('.view .blueprint-page[data-blueprint^="stock"]').waitFor();
+  await page.locator('.view .sametab-trail .sametab-back').click();
   await atRest(page).waitFor();
+  await shownTab(page, 'Automations');
   await panel(page).getByRole('button', { name: 'Back to Details' }).click();
   await shownTab(page, 'Details');
   // Put away, the command opens it again at Details, from the palette.

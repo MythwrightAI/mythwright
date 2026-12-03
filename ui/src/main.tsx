@@ -81,6 +81,7 @@ import './topic.css';
 import './topicpage.css';
 import './pagetop.css';
 import './pagewhere.css';
+import './sametab.css';
 import './contents.css';
 import './inks.css';
 import './topiclive.css';
