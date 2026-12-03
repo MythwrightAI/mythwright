@@ -232,23 +232,30 @@ try {
   expect('the question not to be among the labels a person types', (await drawer.locator('.field-many', { has: page.getByRole('combobox', { name: 'Labels' }) }).locator('.tag').count()) === 0);
   expect('the question not to be shown a second time as a field of the card', (await drawer.getByLabel('Question', { exact: true }).count()) === 0);
   const answer = drawer.getByLabel('Your answer');
-  // The line drawn in the accent with no ground of its own, and, pressed, Comments with the box having the keyboard
-  // and outlined in the accent, in the dark and in the light.
+  // The line outlined in a grey of the theme with no ground of its own, and, pressed, Comments with the box having the
+  // keyboard and outlined, never in the accent (the owner: orange is the bell's dot, the rail's
+  // mark, a chosen tab's line and the primary button alone), in the dark and in the light.
   const accents = {};
   const asksDrawn = async (scheme) => {
     await litAs(page, scheme);
     await drawer.getByRole('tab', { name: /^Details/ }).click();
     const seen = await waiting.evaluate((line) => {
-      const accent = document.createElement('span');
-      accent.style.color = 'var(--accent)';
-      document.body.append(accent);
-      const wanted = getComputedStyle(accent).color;
-      accent.remove();
+      const probe = document.createElement('span');
+      document.body.append(probe);
+      const colour = (said) => {
+        probe.style.color = said;
+        return getComputedStyle(probe).color;
+      };
+      const accent = colour('var(--accent)');
+      probe.remove();
       const drawn = getComputedStyle(line);
-      return { wanted, ground: drawn.backgroundColor, outline: [drawn.borderTopColor, drawn.borderRightColor, drawn.borderBottomColor, drawn.borderLeftColor] };
+      const outline = [drawn.borderTopColor, drawn.borderRightColor, drawn.borderBottomColor, drawn.borderLeftColor];
+      // A grey: its red, green and blue alike.
+      const [r, g, b] = (outline[0].match(/\d+/g) ?? []).map(Number);
+      return { wanted: outline[0], accent, ground: drawn.backgroundColor, outline, grey: r === g && g === b };
     });
     accents[scheme] = seen.wanted;
-    expect(`no ground about the line that says what it waits on, and its outline in the accent, in the ${scheme}, got ${JSON.stringify(seen)}`, seen.ground === 'rgba(0, 0, 0, 0)' && seen.outline.every((one) => one === seen.wanted));
+    expect(`no ground about the line that says what it waits on, and its outline a grey and not the accent, in the ${scheme}, got ${JSON.stringify(seen)}`, seen.ground === 'rgba(0, 0, 0, 0)' && seen.grey && seen.outline.every((one) => one === seen.wanted) && seen.wanted !== seen.accent);
     await page.screenshot({ path: `${out}/review-3b-asks-${scheme}.png` });
     await waiting.click();
     await answer.waitFor();
@@ -257,14 +264,14 @@ try {
       const drawn = getComputedStyle(area);
       return [drawn.borderTopColor, drawn.borderRightColor, drawn.borderBottomColor, drawn.borderLeftColor];
     });
-    expect(`the answer's box outlined in the accent in the ${scheme}, got ${JSON.stringify(box)}`, box.every((one) => one === seen.wanted));
+    expect(`the answer's box outlined, all round alike and never in the accent, in the ${scheme}, got ${JSON.stringify(box)}`, box.every((one) => one === box[0] && one !== seen.accent && one !== 'rgba(0, 0, 0, 0)'));
     await page.screenshot({ path: `${out}/review-3c-answering-${scheme}.png` });
   };
   // The other of the two first, and then the one the page was opened in, which the rest of the check goes on in.
   const opened = process.env.SCHEME ?? 'dark';
   await asksDrawn(opened === 'dark' ? 'light' : 'dark');
   await asksDrawn(opened);
-  expect(`the dark and the light read apart, each in its own accent, got ${JSON.stringify(accents)}`, accents.dark !== accents.light);
+  expect(`the dark and the light read apart, each in its own grey, got ${JSON.stringify(accents)}`, accents.dark !== accents.light);
   // What is typed is kept when the drawer is closed, like what is wrong with a card in review.
   await answer.fill('Without tax.');
   await close();

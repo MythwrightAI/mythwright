@@ -64,8 +64,10 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: var(--d
    size of text, and no box of the browser's own, which was taller and filled; what says it opens is a small caret in
    the muted text's grey, drawn by two halves of a square so that it takes the theme's colour. The menu it opens is
    still the browser's, where the client has none of its own. The caret is drawn by the background's image alone:
-   anything that gives a select another background says only its colour (`background-color`), or the caret goes. */
-select:not([multiple]) {
+   anything that gives a select another background says only its colour (`background-color`), or the caret goes. As
+   much as an element's name says and no more (`:where`), so that a phone's (`phone.css`) and any part's own (a token's
+   editor's, a finger's size) stand over it. */
+select:where(:not([multiple])) {
   appearance: none; -webkit-appearance: none;
   /* As tall as a field: a line of its text, its padding and its border. The browser draws a select's line by the
      letters' own measure and not the line's height, which left it a pixel or two short of the field beside it. */

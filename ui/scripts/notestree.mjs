@@ -17,6 +17,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
+import { propsOf } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { resourcesOf, unfold, unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
@@ -138,9 +139,11 @@ try {
   expect(`the new week to name its month, got ${JSON.stringify(made)}`, made?.data.month === 'life-months:2026-11');
   await panel.screenshot({ path: `${out}/notestree-1-written.png` });
 
-  // A line's name opens what it is: a document as its file, its properties at its top saying the week it names.
+  // A line's name opens what it is: a document as its file, its properties at the top of its drawer's Details (card 840)
+  // saying the week it names.
   await sunday.locator('.nav-item').first().click();
   await page.locator('.tab', { hasText: '2026-11-29.md' }).first().waitFor();
+  await propsOf(page);
   const props = page.getByRole('definition').filter({ has: page.getByRole('button', { name: 'Open Week 48', exact: true }) });
   await props.waitFor();
   await page.screenshot({ path: `${out}/notestree-2-day.png` });

@@ -99,7 +99,8 @@
   button { height: calc(34px * var(--tall)); }
   button.icon { width: 34px; }
   input, select { padding: 8px 10px; }
-  select:not([multiple]) { height: calc(1lh + 18px); padding-right: calc(10px + 14px); }
+  /* As much as an element's name says (`:where`), as style.css's: a part's own height (a finger's, 44 px) stands over it. */
+  select:where(:not([multiple])) { height: calc(1lh + 18px); padding-right: calc(10px + 14px); }
 
   /* The frame: the page has the whole screen, clear of the notch and of the
      bar at the foot of the phone. */

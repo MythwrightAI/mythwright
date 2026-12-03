@@ -726,9 +726,11 @@ try {
   await grid.locator('tr[data-row="shop-agents-1"]').hover();
   const ground = await byArea.locator('.holds-table').evaluate((table) => {
     const cells = [...table.querySelectorAll('th, td')];
-    return { grounds: [...new Set(cells.map((cell) => getComputedStyle(cell).backgroundColor))], stays: [...new Set(cells.map((cell) => getComputedStyle(cell).position))], tallest: Math.round(Math.max(...[...table.rows].map((row) => row.getBoundingClientRect().height))) };
+    // What a line says is at most a select, as tall as a field is (card 854): a line is that and its padding, and no more.
+    const field = Math.max(...[...table.querySelectorAll('select')].map((one) => one.getBoundingClientRect().height));
+    return { grounds: [...new Set(cells.map((cell) => getComputedStyle(cell).backgroundColor))], stays: [...new Set(cells.map((cell) => getComputedStyle(cell).position))], tallest: Math.round(Math.max(...[...table.rows].map((row) => row.getBoundingClientRect().height))), field: Math.round(field) };
   });
-  expect(`the panel's lines to have no ground of their own, pointed at or not, and to stay nowhere, got ${JSON.stringify(ground)}`, ground.grounds.join() === 'rgba(0, 0, 0, 0)' && ground.stays.join() === 'static' && ground.tallest <= 33);
+  expect(`the panel's lines to have no ground of their own, pointed at or not, to stay nowhere, and to be as tall as what they say, got ${JSON.stringify(ground)}`, ground.grounds.join() === 'rgba(0, 0, 0, 0)' && ground.stays.join() === 'static' && ground.tallest <= ground.field + 8);
   await page.screenshot({ path: `${out}/beside-14-holds.png` });
 
   // A line is changed where it is: the row says the whole list, the fleet follows, and the panel stays.
