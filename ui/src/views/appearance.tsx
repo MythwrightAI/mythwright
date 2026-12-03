@@ -100,7 +100,7 @@ export function Appearance() {
         >
           <div onKeyDown={step}>
             {/* How the side panel's trees fold and how tables are paged are the whole client's, chosen in Settings, and nothing of what is read. */}
-            {APPEARANCE.filter((one) => !one.settingsOnly && one.offered !== false).map(({ setting, label, words }) => (
+            {APPEARANCE.filter((one) => !one.settingsOnly).map(({ setting, label, words }) => (
               <div key={setting} class="appearance-group" role="group" aria-label={label}>
                 <div class="appearance-label" aria-hidden="true">
                   {label}
@@ -131,7 +131,7 @@ export function AppearancePanel() {
         <span class="muted grow">how what you read looks, and light or dark, in every browser</span>
       </div>
       <div class="stack" style="gap:10px;padding:12px 16px">
-        {APPEARANCE.filter((one) => one.offered !== false).map(({ setting, label, words }) => (
+        {APPEARANCE.map(({ setting, label, words }) => (
           <div key={setting} class="appearance-line">
             <span class="appearance-label" id={`appearance-${setting}`}>
               {label}

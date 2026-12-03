@@ -99,14 +99,12 @@ fn a_setting_kept_before_a_tables_pages_were_a_word_of_it_shows_fifty_rows_and_o
 }
 
 #[test]
-fn a_setting_kept_before_a_documents_properties_were_a_word_of_it_shows_them_and_hidden_is_kept_as_said() {
-    let before = json!({ "text": "larger", "width": "wide", "colour": "dark", "contents": "hidden", "typeface": "serif", "folds": "chevrons", "rows": "75" });
+fn a_setting_kept_while_a_documents_properties_had_a_panel_is_read_without_it_and_the_word_is_said_no_more() {
+    let before = json!({ "text": "larger", "width": "wide", "colour": "dark", "contents": "hidden", "typeface": "serif", "folds": "chevrons", "rows": "75", "properties": "hidden" });
     let kept: people::appearance::Setting = serde_json::from_value(before).unwrap();
-    assert_eq!((kept.rows.as_str(), kept.properties.as_str()), ("75", "shown"));
-    assert_eq!(checked(&json!({})).unwrap().properties, "shown");
-    assert_eq!(checked(&json!({ "properties": "hidden" })).unwrap().properties, "hidden");
-    let refused = checked(&json!({ "properties": "folded" })).unwrap_err();
-    assert!(refused.contains("`properties` is one of shown, hidden"), "{refused}");
+    assert_eq!((kept.rows.as_str(), kept.typeface.as_str()), ("75", "serif"));
+    let refused = checked(&json!({ "properties": "hidden" })).unwrap_err();
+    assert!(refused.contains("`properties` is nothing said of how what one reads looks"), "{refused}");
 }
 
 #[tokio::test]
@@ -143,8 +141,7 @@ async fn a_setting_is_its_owners_said_to_them_alone_and_kept_whole() {
             "contents": "shown",
             "typeface": "sans",
             "folds": "boxes",
-            "rows": "50",
-            "properties": "shown"
+            "rows": "50"
         })
     );
     let told = |who: &Principal| said.iter().filter(|event| rig.journal.may_tell(who, event)).count();

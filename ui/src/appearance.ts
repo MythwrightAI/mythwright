@@ -8,10 +8,7 @@
 // reading column stands in the room the page has: at its left, in its
 // middle, or across all of it, as Notion offers a page full width (`page`),
 // and how many rows a page of a table shows where its view says nothing of
-// its pages (`rows`, `paging.ts`). Whether a document's properties stood in
-// a panel at its right (`properties`) went with the panel (card 840: they are
-// at the top of its Details): the daemon still keeps the word, so it is read
-// and kept as the rest are, and offered nowhere.
+// its pages (`rows`, `paging.ts`).
 // Reading sites offer these from the page itself; here they are offered
 // from the head of a page that is read (`views/appearance.tsx`) and in
 // Settings, and both change the one setting.
@@ -37,7 +34,6 @@ export interface Appearance {
   folds: string;
   page: string;
   rows: string;
-  properties: string;
 }
 
 export type AppearanceSetting = keyof Appearance;
@@ -52,7 +48,7 @@ export interface AppearanceWord {
 export const UNCHOSEN = '';
 
 /** Each thing a setting says, what it is called and its words in the order they are offered: the first said is the usual. */
-export const APPEARANCE: { setting: AppearanceSetting; label: string; usual: string; words: AppearanceWord[]; settingsOnly?: boolean; offered?: false }[] = [
+export const APPEARANCE: { setting: AppearanceSetting; label: string; usual: string; words: AppearanceWord[]; settingsOnly?: boolean }[] = [
   {
     setting: 'text',
     label: 'Text',
@@ -134,22 +130,10 @@ export const APPEARANCE: { setting: AppearanceSetting; label: string; usual: str
       { word: 'off', label: 'Off' },
     ],
   },
-  {
-    // What a document's properties' panel was kept as, which went with it (card 840): kept, and offered nowhere.
-    setting: 'properties',
-    offered: false,
-    label: 'Properties',
-    usual: 'shown',
-    settingsOnly: true,
-    words: [
-      { word: 'shown', label: 'Shown' },
-      { word: 'hidden', label: 'Hidden' },
-    ],
-  },
 ];
 
 /** As it is where nothing is said. */
-export const USUAL_APPEARANCE: Appearance = { text: USUAL, width: 'standard', colour: 'automatic', contents: 'shown', typeface: 'sans', folds: 'boxes', page: UNCHOSEN, rows: '50', properties: 'shown' };
+export const USUAL_APPEARANCE: Appearance = { text: USUAL, width: 'standard', colour: 'automatic', contents: 'shown', typeface: 'sans', folds: 'boxes', page: UNCHOSEN, rows: '50' };
 
 /** The class of the element a page is read in: its text and width are what the setting says. */
 export const READING = 'reading-column';

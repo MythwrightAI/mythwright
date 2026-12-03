@@ -206,9 +206,8 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   the breadcrumb with nothing between. The command `page.properties` (Alt, Shift and R) opens the tool
   window at Details, or closes it where it is open there already (`propsasked.ts`: the page in front
   says it has properties, `data-props`, and hears the asking as an event of its element). The word that
-  kept the panel shown or hidden (`properties` of `people::appearance`) is still kept by the daemon,
-  and the client, held to the daemon's words (`appearance.test.ts`), reads it as the rest and offers it
-  nowhere (`offered: false`). Drawn for
+  kept the panel shown or hidden (`properties` of `people::appearance`) went with it: a setting kept
+  with it is read without it, and it is refused as anything else not said of how one reads. Drawn for
   any record opened as a document (a library's document, whatever its library). The properties are
   the fields its library declares beyond `title`, `body` and
   `path`, each a row of its name and its value as Notion shows a page's, an empty one saying
