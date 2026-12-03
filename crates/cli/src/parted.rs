@@ -9,6 +9,7 @@
 //! part set-up [--internal <project>]     the workspace offered to a factory from before, or
 //! part decline                           turned down
 //! part css [on|off]                      the factory's own stylesheet, and its switch
+//! part start                             the start screen, and whether its file is used
 //! ```
 
 use serde_json::{Value, json};
@@ -73,9 +74,13 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
             };
             show(client, &stands, || styled(&stands));
         }
+        Some("start") => {
+            let stands = client.get("/api/parts/start").await?;
+            show(client, &stands, || started(&stands));
+        }
         Some(other) => {
             return Err(format!(
-                "`{other}` is not something `{} part` does: show, take, keep, leave, hand, set-up, decline or css",
+                "`{other}` is not something `{} part` does: show, take, keep, leave, hand, set-up, decline, css or start",
                 brand::CLI
             ));
         }
@@ -140,4 +145,35 @@ fn styled(stands: &Value) -> String {
         (_, Some(project)) => format!("{path} of {project} is not there; {switched}"),
         _ => format!("this factory has no application project to hold {path}; {switched}"),
     }
+}
+
+/// How the start screen stands, in a line, and its sections, a line each.
+fn started(stands: &Value) -> String {
+    let path = text(stands, "path");
+    let head = match (stands["standing"].as_str(), stands["project"].as_str()) {
+        (Some("refused"), Some(project)) => format!(
+            "{path} of {project} is not shown: {}",
+            stands["why"].as_str().unwrap_or("it cannot be read")
+        ),
+        (Some("own"), Some(project)) => {
+            format!("{path} of {project}: this factory's own, shown in every window")
+        }
+        (_, Some(project)) => format!("{path} of {project}: as it ships"),
+        _ => format!("this factory has no application project to hold {path}: it is as it ships"),
+    };
+    let mut lines = vec![head];
+    for section in list(&stands["screen"]["sections"]) {
+        let title = section["title"].as_str().map(|title| format!(" {title}")).unwrap_or_default();
+        let more = match section["kind"].as_str() {
+            Some("buttons") => {
+                let commands: Vec<&str> =
+                    list(&section["buttons"]).iter().filter_map(|one| one["command"].as_str()).collect();
+                format!(": {}", commands.join(", "))
+            }
+            Some("recent" | "pinned") => format!(", {}", section["count"]),
+            _ => String::new(),
+        };
+        lines.push(format!("  {}{title}{more}", text(section, "kind")));
+    }
+    lines.join("\n")
 }

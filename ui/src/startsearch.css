@@ -8,3 +8,6 @@
 }
 .start-search-found { padding: 2px 8px 4px; font-size: calc(11.5px * var(--size)); }
 .start-search-hits .hits-none { padding: 16px 10px; }
+/* What a hit says that was searched for is marked in greys here, as nothing on the start page is in the accent (the
+   owner's rule: the bell's dot, the rail's mark and a chosen tab's underline alone). */
+.start-search-hits .hit mark { background: var(--bg2); color: var(--text); font-weight: 600; }

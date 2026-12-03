@@ -190,6 +190,15 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   composer, a document's editor (`write/formatbar.ts`, whose bar's buttons run the same commands)
   and a box written as a document (`write/boxed.ts`). A command finds the box by walking up from the
   element that had the keyboard.
+- **Workspaces by the keyboard** (card 783; the owner, 2026-12-02: "do we have a hotkey for switching workspaces?").
+  `workspace.choose` (Choose a workspace, Alt, Shift and W) opens the menu of workspaces at the side panel's foot as pressing
+  it does, the keyboard in it (`askSpace` in `views/chosen.tsx`): with the panel folded away it is brought back first, and
+  with a panel that has no foot showing (the inbox, the search) the menu lies over the page. Each workspace is a command of
+  its own, Switch to workspace <name> (`workspace.to-<id>`), made of the workspaces read (`spacecommands.ts`, `madeCommands`
+  in `commandlist.ts`), listed in the palette and in Settings › Keys where it can be given keys; it does what choosing in
+  that menu does (`switchTo`, `hold`), and the one showing is not offered. `start.open` is Alt, Shift and H. Both keys
+  are beside the client's other Alt and Shift keys, bound in no other context (a canvas's and the player's included), not
+  heard by Vim mode (which passes Alt by), and taken by no browser or the desktop window. `spacekeys.mjs` checks it.
 - **The palette** (`views/commands.tsx`): Ctrl, Shift and P, or F1. It lists the commands whose context
   applied where the keyboard was as it opened, found by name and id (`filtered`), those run from it
   lately first (kept in the browser), each with its keys; Enter gives the keyboard back to what had
@@ -385,6 +394,21 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   was (`home`) opens things beside it, as before. Asked while a new tab shows in that group, it opens no other and gives
   that one's search the keyboard. In a browser there is no row and no +: the command opens the start page in a tab of the
   browser's own (`openApart`).
+- **Start closes, and a window with no tab shows the start screen** (card 776; the owner, 2026-12-02: "we should be able
+  to close this page, and then show something similar to vscode / make it customizable like neovim"). The start page
+  (`home`) closes as any tab does: closing the last tab leaves the window with no tab (`closeTab`, a set of no tab kept so
+  by `tabskept.ts` and read back so, `setOf`), not the start page again; a set whose tabs all went with what they were of is
+  one too (`less`). A workspace with nothing kept still begins at the start page alone. Where no tab is open the one group
+  there is shows the start screen (`views/startscreen.tsx`, drawn by `workbench.tsx` as a `.view-bare` in the group's box), as
+  an editor's empty window does. What it holds is the factory's own: `start/screen.toml` of the application project, a part
+  as the themes are (`shaped::started`), served by `GET /api/parts/start` and followed by `part.start` as it is saved
+  (`startscreenkept.ts`): a header (the product's mark in grey, a title that is the product's name from `/api/meta` where the
+  file says none, a line under it) and sections, each `buttons` (each runs a command by its id, `runCommand`, with the keys it
+  is bound to, `keysOf`; one naming a command the client has not is drawn saying so), `recent` or `pinned` (what the side
+  panel's lists hold, `lately.ts`) or `setup` (the Setup Guide, `views/setupguide.tsx`, drawn quietly: no accent). A file
+  that cannot be read is shown as it ships, with a line saying why. The command `start.open` (Open the Start page, in the
+  palette and on the screen as it ships) brings the start page back. In a browser something always shows (`/` is the start
+  page), so there is no window of no tab there. `startscreen.mjs` checks it.
 - The + is sticky at the row's end, against Help and the bell where the row has them (`right: var(--tail)`, the row
   telling the stylesheet their width as they are drawn), on the row's ground, so it is in sight however the row is
   scrolled; `.tabs-end` has no width of its own, so it does not move across as the row reaches its end, and the tab

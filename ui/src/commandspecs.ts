@@ -35,6 +35,11 @@ export const COMMANDS: CommandSpec[] = [
   { id: 'blueprints.open', name: 'Open the blueprints of this project', context: 'anywhere' },
   // A tab at the end of the row at the start page, its search taking the keyboard, as the + after the last tab opens (`blanktab.ts`).
   { id: 'tab.new', name: 'New tab', context: 'anywhere' },
+  // The start page, which closes as any tab does (a window with none open shows the start screen, `views/startscreen.tsx`).
+  { id: 'start.open', name: 'Open the Start page', context: 'anywhere' },
+  // The menu of workspaces at the side panel's foot (`views/chosen.tsx`); each workspace's own command is made of the
+  // workspaces there are (`spacecommands.ts`, Switch to workspace <name>).
+  { id: 'workspace.choose', name: 'Choose a workspace', context: 'anywhere' },
   { id: 'tab.next', name: 'Next tab', context: 'anywhere' },
   { id: 'tab.prev', name: 'Tab before', context: 'anywhere' },
   { id: 'tab.close', name: 'Close tab', context: 'anywhere' },
@@ -239,6 +244,10 @@ export const CLIENT_KEYS: Binding[] = [
   bind('anywhere', 'alt+shift+p', 'pane.page'),
   bind('anywhere', 'alt+shift+n', 'notifications.show'),
   bind('anywhere', 'alt+shift+s', 'tab.split', { desktop: true }),
+  // Beside Alt, Shift and the drawer's, the page's and the notifications' keys; taken by no browser, no system the client
+  // runs on, and no other context here (card 783). W for workspace, H for home: the Start page.
+  bind('anywhere', 'alt+shift+w', 'workspace.choose'),
+  bind('anywhere', 'alt+shift+h', 'start.open'),
   bind('drawer', 'ctrl+pagedown', 'drawer.tab-next'),
   bind('drawer', 'ctrl+pageup', 'drawer.tab-prev'),
   // Where typing is not expected (a tree, a board, a table's cells) the letters are bound beside the arrows, as Vim's; never

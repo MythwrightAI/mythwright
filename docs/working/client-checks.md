@@ -297,6 +297,18 @@ part of itself; that one is not run alone.
   by more than a pixel; at rest the page within the window. Beside Start, and beside a board of several columns in a
   window 1100 wide. `MEASURE=1` only says what it read, frame by frame.
 - `sametab.mjs` (cards 799 and 805, a browser's check by `IN_PLACE` in `windowed.ts`, its window told so itself): in a browser and in the desktop window, a table of builds the insights example's Build times pipeline fills from a script (`--from gate.sh`), left searched, scrolled and with its Tools panel at Automations; its Fed by showing the Pipelines page in its place under `Build times › Pipelines` with the pipeline marked (no tab more; one history entry more and the address `/shop/pipelines?from=/shop/build-times#Build%20times`), a round's run from its Runs going on along the path (`… › Run`, `?from=…&from=/shop/pipelines`), and the path's first part bringing the table back exactly as left; Analytics from the list, back by Alt and the left arrow; Activity back by the path (its address `?from=` and `?project=shop`, narrowed to Shop), an instance there going on along the path under its blueprint's name, Measurements by the keys; the side panel's line of the table marked as the line showing while each shows in its place and after going back; Ctrl and the middle button opening each as itself in a tab of its own (the window's, not marking the table's line; the browser's, at `/measurements?project=shop` and `/activity?project=shop`, narrowed to Shop with nothing the browser kept saying so, and again once read again); Fed by with Ctrl in the window and by the middle button in a browser opening the Pipelines page at its pipeline as itself (`/shop/pipelines#Build%20times`, marked, no path); what an automation last acted on in the drawer over the same table, as left once closed; a round's run under its path read again, the same path, its middle part bringing back the Pipelines page with the pipeline marked and its first the table; and on a phone Fed by's path fitting and going back to the table with its panel (`sametab-*.png`).
+- `spacekeys.mjs` (card 783): Alt, Shift and W opening the menu of workspaces over the side panel's foot with the keyboard
+  on the workspace showing, Down and Enter choosing Yard (the foot saying Yard, the panel listing Depot and not Shop); the
+  palette offering Switch to workspace for Ada's and not for Yard, the one showing, Enter on it switching back; with the side
+  panel folded away, Alt, Shift and W bringing it back with the menu; Alt, Shift and H opening Start once closed; Settings ›
+  Keys listing both keys with no clash (`spacekeys-*.png`).
+- `startscreen.mjs` (card 776): Start closes as any tab does and stays closed; with no tab open the pane shows the start
+  screen the factory's own `start/screen.toml` says (`views/startscreen.tsx`): the product's mark in grey and its name, buttons
+  that run commands with their keys, Recent with Shop, the Setup Guide, nothing in the accent, dark and light; Open Settings run
+  from it and closed again, Recent's Shop opened; the file saved on disk changing the open screen at once (a header of its own,
+  a button of a command the client has not saying so, the Setup Guide gone); a file that cannot be read shown as it ships with
+  a line saying why; read again, still no tab and the factory's own screen; the palette's Open the Start page bringing Start
+  back, nothing of the Start page (its Setup Guide, what its search finds) in the accent, dark and light, and closed again staying closed over a reload; `mw part start` saying how it stands (`startscreen-*.png`).
 - `newtab.mjs`: a new tab (card 746), framed as `corner.mjs` frames the window: the + after the last tab quiet grey
   (not the accent), called New tab with Ctrl T, right after the last tab while the row has room, a tab's foot apart so that the shown tab's right foot is drawn whole; pressed, a tab New tab at
   the end of the row showing the start page with its search taking the keyboard; what is found there and opened by Enter
@@ -890,8 +902,8 @@ part of itself; that one is not run alone.
   open the table of its sessions (card 780), the one asked a row about the branch, round 1, with
   what it came to and no new row offered, and its seats' table has ann and bo each naming that
   session; the sessions among the project's tables in the side panel; at a desk and a phone.
-- `inbox.mjs`: the inbox place on the rail, its lines (conversations written to her, one raised in
-  a thread), counts and reading; what names her in a channel counted on the bell and never in the
+- `inbox.mjs`: the inbox place on the rail, its grey dot while anything waits (no number, never the
+  accent), its lines (conversations written to her, one raised in a thread), counts and reading; what names her in a channel counted on the bell and never in the
   box; Mark all as read reading nothing of the bell.
 - `bell.mjs`: the bell at the top right, after Help, with no Split and nothing of either at the
   side panel's foot: its orange dot (the theme's `--unread`, no number) and its name as two

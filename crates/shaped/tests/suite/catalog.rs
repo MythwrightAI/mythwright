@@ -10,6 +10,8 @@ fn a_part_is_known_by_its_folder_and_how_its_file_is_written() {
         ("themes/grid-iron.json", Some(Kind::Theme)),
         ("themes/some/grid-iron.json", None),
         ("settings/std/board.toml", Some(Kind::Setting)),
+        ("start/screen.toml", Some(Kind::Start)),
+        ("start/other.toml", None),
         ("README.md", None),
         ("prompts/../x.md", None),
         ("blueprints/", None),

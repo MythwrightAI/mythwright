@@ -8,7 +8,8 @@
 //! whose folder holds each part as a file ([`catalog`]: the blueprints
 //! that ship as JavaScript, the words agents are told, the packages'
 //! manifests, the client's themes, and what the behaviours that ship in
-//! Rust are applied with), and an internal project, a library and a board
+//! Rust are applied with, and the start screen a window shows with no tab
+//! open), and an internal project, a library and a board
 //! for the person's own notes ([`given`]). A factory from before is offered
 //! the same once, and given it only where somebody says yes ([`offered`]).
 //!
@@ -41,6 +42,7 @@ pub mod merged;
 pub mod offered;
 pub mod packaged;
 pub mod settled;
+pub mod started;
 pub mod styled;
 pub mod themes;
 pub mod upgraded;
@@ -138,6 +140,10 @@ pub struct State {
     /// Whether that stylesheet is switched off for everybody.
     #[serde(default)]
     pub style_off: bool,
+    /// The hash of the start screen's file last said (`started`), nothing
+    /// where there was none.
+    #[serde(default)]
+    pub start: Option<String>,
 }
 
 /// The factory's keeper of its own parts.
