@@ -8,11 +8,7 @@ use api::repack::Looked;
 use serde_json::json;
 
 use crate::args::Args;
-
-fn fail(message: &str, code: u8) -> ExitCode {
-    eprintln!("error: {message}");
-    ExitCode::from(code)
-}
+use crate::site::fail;
 
 fn mb(bytes: u64) -> u64 {
     bytes.div_ceil(1024 * 1024)

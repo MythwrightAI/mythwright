@@ -12,7 +12,8 @@ use api::plain::FolderServer;
 use crate::args::Args;
 use crate::serve::Asked;
 
-fn fail(message: &str, code: u8) -> ExitCode {
+/// Says `message` as an error and gives the exit code (also `moved`, `store` and `repack`).
+pub(crate) fn fail(message: &str, code: u8) -> ExitCode {
     eprintln!("error: {message}");
     ExitCode::from(code)
 }
