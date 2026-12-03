@@ -98,7 +98,11 @@ try {
       return route.continue();
     });
     await one.goto(url);
-    if (await one.getByLabel('Email').isVisible().catch(() => false)) {
+    // The form to sign in, or the client signed in already: whichever is drawn, once it is. Asked at once, before the
+    // client had drawn either, the form was taken for not there, nobody signed in, and the rail never came (seven of
+    // twenty five at once on two processors; `waysrenewed.mjs` waits the same way).
+    await one.getByLabel('Email').or(one.locator('.rail')).first().waitFor();
+    if (await one.getByLabel('Email').isVisible()) {
       await one.getByLabel('Email').fill('ada@example.com');
       await one.getByLabel('Password').fill('correct horse');
       await one.getByRole('button', { name: 'Sign in', exact: true }).last().click();
