@@ -159,7 +159,10 @@ try {
   await page.screenshot({ path: `${out}/cardreleases-5-page.png`, animations: 'disabled' });
   await release.getByRole('button', { name: 'Mark released', exact: true }).click();
   const marking = release.getByRole('group', { name: 'Mark released' });
-  await marking.getByLabel('Released on').fill('2026-12-19');
+  // The client's own calendar (card 849): pressed, a day typed in its box, and Enter.
+  await marking.getByLabel('Released on').click();
+  await page.locator('.day-pop').getByLabel('Type a date').fill('2026-12-19');
+  await page.locator('.day-pop').getByLabel('Type a date').press('Enter');
   await marking.getByLabel('Git tag').fill('v0.3.0');
   await marking.getByRole('button', { name: 'Mark released', exact: true }).click();
   await marking.waitFor({ state: 'detached' });

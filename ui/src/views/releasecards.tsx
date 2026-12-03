@@ -15,6 +15,7 @@ import { attempt } from '../store.ts';
 import type { Row } from '../table.ts';
 import { useEvents } from '../ui.tsx';
 import { openNamed } from './relation.tsx';
+import { DayPick } from './daypick.tsx';
 
 export function ReleaseCards({ project, row: opened }: { project: string; row: Row }) {
   // The form is of the release as it was opened; where it stands is followed, so that marked released it says so.
@@ -64,7 +65,7 @@ export function ReleaseCards({ project, row: opened }: { project: string; row: R
         <div class="release-marking row" role="group" aria-label="Mark released">
           <label>
             Released on
-            <input type="date" value={day} onInput={(event) => setDay(event.currentTarget.value)} />
+            <DayPick value={day} label="Released on" onChange={(next) => setDay(next ?? '')} />
           </label>
           <label>
             Git tag

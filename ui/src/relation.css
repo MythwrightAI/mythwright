@@ -36,7 +36,7 @@
 .doc-prop-change:hover:not(:disabled) { color: var(--text); }
 .doc-prop-pick { position: relative; flex: 1; min-width: 0; max-width: 420px; }
 /* A property's value is pressed to change it there, as a page's property is in Notion. */
-.doc-prop-value { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; min-height: calc(26px * var(--tall)); padding: 0 6px; margin-left: -6px; text-align: left; font-weight: normal; }
+.doc-prop-value { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; min-height: calc(26px * var(--tall)); padding: 0 6px; margin-left: -6px; text-align: left; font-weight: normal; color: var(--text); }
 .doc-prop-value.closed:hover { background: none; }
 .doc-prop-value.closed { cursor: default; }
 .doc-prop-empty { color: var(--faint); }
