@@ -117,7 +117,7 @@ fn shown(one: &Value) -> String {
     }
     let wrong = list(&one["wrong"]);
     if !wrong.is_empty() {
-        out.push("Refused of what an agent answered:".into());
+        out.push("The agent's answer was not used:".into());
         out.extend(wrong.iter().map(|one| format!("  {}", one.as_str().unwrap_or_default())));
     }
     out.push(String::new());

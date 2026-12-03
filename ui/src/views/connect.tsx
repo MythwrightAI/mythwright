@@ -194,7 +194,7 @@ function Review({ one, again }: { one: Connect; again: () => void }) {
             </ul>
           </>
         )}
-        {one.floor && (one.wrong ?? []).length > 0 && <p class="faint">What an agent answered did not check: {(one.wrong ?? []).join('; ').replaceAll('`', '')}</p>}
+        {one.floor && (one.wrong ?? []).length > 0 && <p class="faint connect-unused">The agent's answer was not used: {(one.wrong ?? []).join('; ').replaceAll('`', '')}</p>}
       </section>
       <label>
         Contract

@@ -80,6 +80,14 @@ var meta = {
       ] },
     },
     {
+      name: "an agent that cannot answer (the built-in assistant, a program signed out) leaves the floor offered, and nothing fails",
+      view: view({}, [
+        done("read", "source.read", READ), done("floor", "connect.floor", FLOOR), done("asks", "text.put", { text: "Propose." }),
+        { key: "turn", do: "agent.task", status: "failed", why: "shop-architect-1 could not do it: the built-in assistant cannot do this work" },
+      ]),
+      answer: { do: [readStep(), floorStep(), asksStep(1, []), turnStep(1), shownStep("", true)] },
+    },
+    {
       name: "an answer that is wrong is asked about again once, with what was wrong",
       view: view({}, [
         done("read", "source.read", READ), done("floor", "connect.floor", FLOOR), done("asks", "text.put", { text: "Propose." }),
@@ -158,7 +166,7 @@ function asksStep(n, wrong) {
   } }] } };
 }
 function turnStep(n) {
-  return { key: n === 1 ? "turn" : "turn-2", must: true, do: "agent.task", with: {
+  return { key: n === 1 ? "turn" : "turn-2", do: "agent.task", with: {
     slot: "", prompt: n === 1 ? "Propose." : "Again.", if_available: true, asking: n === 1 ? "connect" : "connect-2",
     within: "30m", hidden: ["data/customers.csv"],
   } };
@@ -229,6 +237,14 @@ Steps.prototype.answer = function () {
   if (this.failing) this.decided.push({ key: this.failing.key + "-failed", do: "fail", with: { message: this.failing.why } });
   return { do: this.decided };
 };
+// What it goes on without: what it gave once it has ended, or why it failed.
+Steps.prototype.tried = function (key, does, given) {
+  this.decided.push({ key: key, do: does, with: given || {} });
+  var done = this.done[key];
+  if (!done || done.status === "in hand") return null;
+  if (done.status === "ended") return done.output || {};
+  return { failed: done.why || "it failed" };
+};
 Steps.prototype.fail = function (key, why) {
   this.decided.push({ key: key, do: "fail", with: { message: why } });
   return { do: this.decided };
@@ -268,12 +284,13 @@ function proposed(s, about, read, floor, n, wrong) {
     again: wrong.length ? [{ from: "connect/again.md", with: { wrong: "- " + wrong.join("\n- ") } }] : [],
   } }] });
   if (!asks) return null;
-  var turn = s.need(n === 1 ? "turn" : "turn-2", "agent.task", {
+  // An agent that cannot answer (the built-in assistant, a program signed out) leaves the floor offered, never a failure.
+  var turn = s.tried(n === 1 ? "turn" : "turn-2", "agent.task", {
     slot: about.agent || "", prompt: asks.text, if_available: true, asking: n === 1 ? "connect" : "connect-2",
     within: about.within || "30m", hidden: [about.path],
   });
   if (!turn) return null;
-  if (!turn.available) return { none: true };
+  if (turn.failed || !turn.available) return { none: true };
   var checked = s.need(n === 1 ? "checked" : "checked-2", "connect.check", {
     project: about.project, read: read, floor: floor.contract, reply: turn.reply || "",
   });

@@ -248,11 +248,18 @@ impl Connects {
             shown["text"] =
                 proposal.as_ref().or(floor.as_ref()).map(|one| one["text"].clone()).unwrap_or(Value::Null);
             shown["changed"] = proposal.as_ref().map(|one| one["changed"].clone()).unwrap_or(json!([]));
-            let wrong: Vec<Value> = ["checked", "checked-2"]
+            let mut wrong: Vec<Value> = ["checked", "checked-2"]
                 .iter()
                 .filter_map(|key| output(key))
                 .flat_map(|out| out["wrong"].as_array().cloned().unwrap_or_default())
                 .collect();
+            // An agent that could not answer, which leaves the floor offered, said with why.
+            let failed = run.iter().flat_map(|run| &run.steps).filter(|step| {
+                (step.step == "turn" || step.step == "turn-2") && step.status == conductor::StepStatus::Failed
+            });
+            wrong.extend(failed.map(|step| {
+                json!(format!("the agent could not answer: {}", step.error.as_deref().unwrap_or("it failed")))
+            }));
             shown["wrong"] = json!(wrong);
         }
         Ok(shown)
