@@ -292,3 +292,49 @@ fn a_contract_that_does_not_fit_the_table_it_fills_is_said_to_and_why() {
         ]
     );
 }
+
+#[test]
+fn a_choice_the_contract_may_be_and_the_table_does_not_offer_is_said_naming_the_field_and_values() {
+    let cases: [(&[&str], &[&str]); 4] = [
+        (&["passed", "failed"], &[]),
+        (&["passed", "failed", "cancelled"], &[]),
+        (
+            &["passed"],
+            &[
+                "the contract's `result` may be `failed`, which `result` of `build-times` does not offer (it offers passed): take it out of the contract, or add it to the table's column first",
+            ],
+        ),
+        (
+            &["up"],
+            &[
+                "the contract's `result` may be `passed`, `failed`, which `result` of `build-times` does not offer (it offers up): take them out of the contract, or add them to the table's column first",
+            ],
+        ),
+    ];
+    for (offers, said) in cases {
+        let fields: Vec<typed::Field> = serde_json::from_value(json!([
+            { "name": "title", "kind": "text" },
+            { "name": "result", "kind": "choice", "of": offers },
+        ]))
+        .unwrap();
+        assert_eq!(contract::unoffered(&builds(), &fields), said, "{offers:?}");
+    }
+}
+
+#[test]
+fn a_value_the_table_refuses_is_left_out_with_why_and_of_the_key_nothing_is_written() {
+    let mut contract = builds();
+    let mut shaped = shape(&contract, &data(json!({ "title": "x", "secs": 3, "result": "failed" })));
+    shaped.refuse(
+        &contract,
+        "result",
+        "`failed` is not a `result` of `build-times`; there are: passed".into(),
+    );
+    assert_eq!(Value::Object(shaped.fields.clone()), json!({ "title": "x", "seconds": 3, "took": "3 s" }));
+    assert_eq!((shaped.refused.len(), shaped.none.as_str()), (1, ""));
+    contract.sync.key = "title".into();
+    let mut shaped = shape(&contract, &data(json!({ "title": "x" })));
+    shaped.refuse(&contract, "title", "it is too long".into());
+    assert_eq!(shaped.key, None);
+    assert_eq!(shaped.none, "its `title`, which is what a row is known by, is refused: it is too long");
+}

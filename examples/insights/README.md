@@ -61,8 +61,12 @@ kind = "number"
 ```
 
 The tables may be tables the project has already: a contract is refused,
-with a sentence for each field, where the table has no field it writes or
-holds one of another kind. A table there already is not declared again:
+with a sentence for each field, where the table has no field it writes,
+holds one of another kind, or has a choice that does not offer every value
+the contract's may be (take those out of the contract, or add them to the
+table's column first). A value the table still refuses as an event comes
+(its column changed since) is left out of the row and said, and the rest of
+the row is written. A table there already is not declared again:
 its other columns stay as they are.
 
 ## Make the key

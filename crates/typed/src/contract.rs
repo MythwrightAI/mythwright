@@ -140,6 +140,20 @@ pub struct Refused {
     pub why: String,
 }
 
+impl Shaped {
+    /// Leaves `field` out, said as refused with why, as a value the
+    /// contract does not take is: the rest of the row is written. Where it
+    /// is what the row is known by, nothing is written of it.
+    pub fn refuse(&mut self, contract: &Contract, field: &str, why: String) {
+        self.fields.remove(field);
+        if field == contract.sync.key && self.none.is_empty() {
+            self.key = None;
+            self.none = format!("its `{field}`, which is what a row is known by, is refused: {why}");
+        }
+        self.refused.push(Refused { field: field.to_string(), why });
+    }
+}
+
 /// Reads a contract and checks every part of it: what is wrong, a
 /// sentence each, where anything is.
 pub fn read(text: &str) -> Result<Contract, Vec<String>> {
@@ -782,4 +796,34 @@ pub fn fits_table(contract: &Contract, fields: &[crate::Field]) -> Vec<String> {
             Some(_) => None,
         })
         .collect()
+}
+
+/// Why each choice of `contract` may be what the table it fills does not
+/// offer (its fields as they are now), a sentence each; nothing where
+/// every one is offered. Asked as a contract is set: as a round runs,
+/// a value the table refuses is left out of its row and said.
+pub fn unoffered(contract: &Contract, fields: &[crate::Field]) -> Vec<String> {
+    let mut wrong = Vec::new();
+    for field in contract.fields.iter().filter(|field| field.kind == "choice") {
+        let Some(one) = fields.iter().find(|one| one.name == field.to && one.kind == "choice") else {
+            continue;
+        };
+        let lacking: Vec<String> =
+            field.of.iter().filter(|word| !one.of.contains(word)).map(|word| format!("`{word}`")).collect();
+        let them = match lacking.len() {
+            0 => continue,
+            1 => "it",
+            _ => "them",
+        };
+        wrong.push(format!(
+            "the contract's `{}` may be {}, which `{}` of `{}` does not offer (it offers {}): take {them} out of \
+             the contract, or add {them} to the table's column first",
+            field.to,
+            lacking.join(", "),
+            field.to,
+            contract.fills,
+            one.of.join(", ")
+        ));
+    }
+    wrong
 }
