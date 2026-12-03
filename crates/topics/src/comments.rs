@@ -398,7 +398,7 @@ impl Comments {
             if let Some((key, mut owed)) = owed {
                 // Removed a second time, what the first found is owed still.
                 if let Some(before) = writing.kept(OWED, &key)? {
-                    owed["led"] = before["led"].clone();
+                    owed["said"] = before["said"].clone();
                 }
                 writing.keep(OWED, &key, &owed)?;
             }

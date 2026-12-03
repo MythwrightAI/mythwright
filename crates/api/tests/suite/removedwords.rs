@@ -204,15 +204,35 @@ async fn answers(it: &Said, token: &str, words: &str) -> Vec<String> {
     found
 }
 
-/// Waits for what is owed to be done: `words` is nowhere the owner is answered.
+/// Waits for what is owed to be done, by looking at it as the daemon does,
+/// and again as each run and turn it waits for ends: then `words` is nowhere
+/// the owner is answered, once the search has heard of it.
 async fn gone(it: &Said, words: &str) {
-    let mut left = Vec::new();
-    for _ in 0..2000 {
-        left = answers(it, &it.rig.token, words).await;
-        if left.is_empty() {
-            return;
+    let app = &it.rig.node().app;
+    let removed = Removed::of(&app.journal, &app.studio, &app.agents, app.engine.logs());
+    loop {
+        let mark = it.rig.mark();
+        let look = removed.look(false, &mut Stop::default()).await.unwrap();
+        if !look.waiting {
+            break;
+        }
+        let ended = |event: &kernel::Event| event.seq > mark;
+        tokio::select! {
+            _ = it.rig.event("run.finished", ended) => {}
+            _ = it.rig.event("agent.turn.finished", ended) => {}
+        }
+    }
+    // What the search is told comes as it hears it.
+    let search = format!("/api/search?q={words}");
+    for _ in 0..5000 {
+        if it.rig.read(&search).await["hits"].as_array().is_none_or(Vec::is_empty) {
+            break;
         }
         tokio::task::yield_now().await;
+    }
+    let left = answers(it, &it.rig.token, words).await;
+    if left.is_empty() {
+        return;
     }
     panic!("{words} is still answered: {left:?}");
 }
