@@ -113,7 +113,8 @@ import { TopicMargin } from './topicmargin.tsx';
 import { usePageWords } from './pagewords.tsx';
 import { useVisuals, VisualsOf } from './topicvisual.tsx';
 import { replyBegun } from './replies.tsx';
-import { PropsPanelOf, PropsToggle, usePropsPanel } from './docpanel.tsx';
+import { PROPERTIES_ASKED } from '../propsasked.ts';
+import { propsOf } from '../docprops.ts';
 import { DocumentPlace, DocumentSource, DocumentTools, documentLive, FileOfPage, followed, libraryOf, useDocumentFile } from './pagefile.tsx';
 import type { FileOf, Shown } from './pagefile.tsx';
 
@@ -307,8 +308,6 @@ export function TopicPage({ id, wiki, document: filed }: { id: string; wiki?: st
     }
   };
   const held = useHolding(head, saver, mayChange);
-  // A document's properties, in a panel at the page's right shown or hidden from its head (`docpanel.tsx`).
-  const props = usePropsPanel(sections.page, filed?.of && parts?.article ? filed.of.library : null);
   // Written by several at once: who is here, and the room each document writes through (`topiclive.tsx`).
   // A document seen as its source (or as published) is written as its file there, and leaves the room its page writes
   // through: let go of where nobody else is in it, the page joins it afresh from what its file says as it is written in
@@ -321,6 +320,10 @@ export function TopicPage({ id, wiki, document: filed }: { id: string; wiki?: st
     setPane(at);
     if (topic && !open) openTopicDrawer(topic);
   };
+  // A document's properties are at the top of Details in its drawer (`topicdrawer.tsx`): asked for by the keyboard
+  // (`page.properties`, `propsasked.ts`), the drawer opens there, or closes where it is open there already.
+  const hasProps = filed?.of !== null && filed?.of !== undefined && propsOf(filed.of.library.fields).length > 0;
+  const propsAsked = () => (open && pane === 'details' ? (drawer.value = null) : openAt('details'));
   // What was said on a few words of its article (`topicwords.tsx`): a card with no room beside them opens in Comments.
   const onWords = useTopicWords(topic?.id ?? null, topic?.body ?? '', parts?.article ?? false, () => openAt('comments'));
   // And on words of the page that are not written in an editor: its References, a table drawn, its info box (`pagewords.tsx`).
@@ -437,6 +440,8 @@ export function TopicPage({ id, wiki, document: filed }: { id: string; wiki?: st
         data-topic={topic.id}
         data-file={filed?.file.path}
         data-shows={parts.article ? 'article' : 'thread'}
+        data-props={hasProps ? '' : undefined}
+        {...{ [`on${PROPERTIES_ASKED}`]: hasProps ? propsAsked : undefined }}
         onClickCapture={filed ? (event) => followed(event, filed.file.project, filed.file.path) : undefined}
       >
         {/* The top of the page: where it is at the left, and what the page offers at the right, above the cover and the
@@ -483,7 +488,6 @@ export function TopicPage({ id, wiki, document: filed }: { id: string; wiki?: st
               </button>
             ))}
           {filed && <DocumentTools file={filed.file} of={filed.of} doc={filed.doc} onShow={filed.show} />}
-          {!asFile && <PropsToggle panel={props} />}
           <Appearance />
           {filed && <DocumentPlace file={filed.file} />}
           <DrawerGear open={open} label={parts.article ? 'Details, comments and history' : 'Details and history'} onPress={() => (open ? (drawer.value = null) : openAt(pane))} />
@@ -515,7 +519,6 @@ export function TopicPage({ id, wiki, document: filed }: { id: string; wiki?: st
             )
           }
         />
-        {filed?.of && <PropsPanelOf panel={props} project={filed.file.project} library={filed.of.library} record={filed.of.record} />}
         <div ref={head} class={classes('view-head topic-page-head', held.writing && 'is-writing')} data-holds-top={held.writing ? '' : undefined}>
           {mayChange && <EditingTools held={held} onComment={parts.article ? commentOnPage : undefined} />}
         </div>

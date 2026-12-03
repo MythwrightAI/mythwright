@@ -1,8 +1,10 @@
-// A library document's Details in its drawer, as one list (card 842): the
+// A library document's Details in its drawer, as one list (card 842): its
+// properties first (card 840: Public and Tags), the
 // page's lines (Discussion, In, Under, Made) and its file's (Path, Library,
 // Size, Changed) at one label column, each label the same size and its
 // value starting at the same point, the two groups as far apart as any two
-// lines; a label cut where it is long, its whole name its tip; and the links
+// lines; a label cut where it is long, its whole name its tip (a property's
+// saying after it where it is kept); Public said once; and the links
 // there (the page it is under, Its history) text links in the theme's
 // colours, never the accent.
 //
@@ -106,7 +108,8 @@ try {
   const now = await read();
   const said = JSON.stringify(now.lines.map((one) => [one.label, Math.round(one.dt.left), Math.round(one.dd.left), one.size]));
   const labels = now.lines.map((one) => one.label);
-  expect(`both groups listed, got ${labels}`, ['Discussion', 'Under', 'Made', 'Path', 'Library', 'Size'].every((one) => labels.includes(one)));
+  expect(`the properties first, then both groups, got ${labels}`, labels[0] === 'Public' && labels[1] === 'Tags' && labels[2] === 'Discussion' && ['Under', 'Made', 'Path', 'Library', 'Size'].every((one) => labels.includes(one)));
+  expect(`Public said once, got ${labels}`, labels.filter((one) => one === 'Public').length === 1);
   const first = now.lines[0];
   expect(`every label at one left, each the same size, ${said}`, now.lines.every((one) => Math.abs(one.dt.left - first.dt.left) <= 0.5 && one.size === first.size));
   expect(`every value starting at one point, ${said}`, now.lines.every((one) => Math.abs(one.dd.left - first.dd.left) <= 0.5));
@@ -116,7 +119,7 @@ try {
   const between = at('Path').dt.top - at('Made').dt.bottom;
   const usual = Math.min(...gaps);
   expect(`Made and Path as far apart as other lines, ${between} against ${usual}`, between <= usual + 4 && between >= usual - 0.5);
-  expect(`each label cut where it is long, its whole name its tip, ${JSON.stringify(now.lines.map((one) => [one.label, one.tip, one.cut]))}`, now.lines.every((one) => one.cut && one.tip === one.label));
+  expect(`each label cut where it is long, its whole name its tip, ${JSON.stringify(now.lines.map((one) => [one.label, one.tip, one.cut]))}`, now.lines.every((one) => one.cut && (one.tip === one.label || one.tip.startsWith(`${one.label}. `))));
   const linked = now.links.map((one) => one.words);
   expect(`the page it is under and Its history among the links, got ${linked}`, linked.includes('Days') && linked.includes('Its history'));
   expect(`the links in the text's colour, underlined, never the accent, ${JSON.stringify(now)}`, now.links.every((one) => one.colour === now.text && one.colour !== now.accent && one.line.includes('underline')));

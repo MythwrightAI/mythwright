@@ -1,27 +1,28 @@
-// A document's properties in a panel at its page's right, shown or hidden
-// (card 840: `views/docpanel.tsx`).
+// A document's properties at the top of Details in its page's tool window
+// (card 840: `views/topicdrawer.tsx`, `propsasked.ts`).
 //
-//   DAEMON=../target/debug/factory node scripts/docpanel.mjs [out-dir]
+//   DAEMON=../target/debug/factory node scripts/propsdetails.mjs [out-dir]
 //
 // Shop's library has Opening hours, whose library declares Public and Tags.
-// At a desk's width it opens with its properties in a panel at the page's
-// right, by the boxes beside the text and under nothing, from the title's
-// line, the head's toggle pressed; none are under the title. A tag written
-// in the panel is kept. The toggle hides it: the text then starts right
-// under the title, and a reload keeps it hidden (it is kept with Ada's
-// account). Alt, Shift and R shows it again, which a reload keeps too. At a
-// phone's width the page opens with no panel, whatever is kept; the toggle
-// opens it over the text, whole on the screen, with the keyboard in it;
-// Public switched on there is kept, the switch drawn in the text's colour and not the accent; Escape puts it away, the keyboard back
-// on the toggle; and a reload opens it closed again. The environment
-// variables are those of walkthrough.mjs.
+// At a desk's width it opens with its text right under its breadcrumb and
+// nothing between, nothing of its properties on the page, and no toggle for
+// them in its top row. Alt, Shift and R (the keyboard in its text, nothing
+// typed) opens its drawer at Details: Public and Tags its first lines, above
+// Discussion, Under and Made, at the one label column and value column of the
+// rest. A tag written there is kept. The keys again close the drawer, the
+// text where it was; opened at Comments by its gear, the keys bring Details,
+// and close it from there. At a phone's width the gear opens the drawer, and
+// Public switched on in Details is kept, the switch drawn in the text's colour
+// and not the accent; nothing over anything else and nothing sideways. The
+// environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
-import { sideSettled } from './drawer.mjs';
+import { pageCrowded } from './crowded.mjs';
+import { drawerAtRest, sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { saysWhere } from './where.ts';
@@ -30,7 +31,7 @@ const run = promisify(execFile);
 const out = resolve(process.argv[2] ?? 'shots');
 const binary = resolve(process.env.DAEMON ?? '../target/debug/factory');
 const repo = resolve('..');
-const own = `docpanel-${process.pid}`;
+const own = `propsdetails-${process.pid}`;
 const data = join(out, `${own}-data`);
 const home = join(out, `${own}-home`);
 const HOURS = '# Opening hours\n\nNine to five, most days.\n\nClosed on the first of the month.\n';
@@ -74,7 +75,6 @@ try {
       const { left, top, right, bottom, width, height } = el.getBoundingClientRect();
       return { left, top, right, bottom, width, height };
     });
-  const apart = (a, b) => a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
   /** Waits for the change of a record `act` asks for to be answered. */
   const written = async (page, act) => {
     const answered = page.waitForResponse((response) => response.url().includes('/api/records/') && response.request().method() === 'PATCH');
@@ -111,30 +111,47 @@ try {
   /** The document drawn, its head and its text there. */
   const shown = async (page) => {
     await page.locator('.topic-post .ProseMirror p', { hasText: 'Closed on the first' }).waitFor();
-    await page.locator(`.topic-top .doc-props-toggle`).waitFor();
   };
-  const toggle = (page) => page.locator('.topic-top .doc-props-toggle');
-  const panel = (page) => page.locator('.doc-props-panel');
-  const prop = (page, name) => panel(page).locator(`[data-prop="${name}"]`);
+  const details = (page) => drawerAtRest(page).locator('.topic-drawer[data-pane="details"]');
+  const prop = (page, name) => details(page).locator(`.topic-details-list > [data-prop="${name}"]`);
+  /** The text's first line, by its box, and how far it is under the page's head. */
+  const under = async (page) => {
+    const head = await boxOf(page.locator('.topic-page-head'));
+    const text = await boxOf(page.locator('.topic-post .ProseMirror p').first());
+    return { head, text, gap: text.top - head.bottom };
+  };
 
-  // ── At a desk's width: shown beside the text ───────────────────────────
+  // ── At a desk's width: nothing of the properties on the page ───────────
   const desk = await opened({ viewport: { width: 1280, height: 860 } });
-  await prop(desk, 'tags').waitFor();
-  expect('the toggle pressed while the panel shows', (await toggle(desk).getAttribute('aria-pressed')) === 'true');
-  expect('no properties under the title', (await desk.locator('.topic-article .doc-props, .doc-props-band').count()) === 0);
-  const deskBoxes = async () => ({
-    panel: await boxOf(panel(desk)),
-    text: await boxOf(desk.locator('.topic-post .ProseMirror')),
-    head: await boxOf(desk.locator('.topic-page-head')),
-    page: await boxOf(desk.locator('.topic-page')),
-  });
-  let at = await deskBoxes();
-  expect(`the panel beside the text and the title's line, under neither, at the page's right, ${JSON.stringify(at)}`, apart(at.panel, at.text) && apart(at.panel, at.head) && at.panel.left > at.text.right && at.panel.right <= at.page.right && at.page.right - at.panel.right <= 24);
-  expect(`the panel from the title's line, ${JSON.stringify(at)}`, Math.abs(at.panel.top - at.head.top) <= 12);
-  expect('each property a label and its value', (await prop(desk, 'tags').locator('dt').innerText()).trim() === 'Tags' && (await prop(desk, 'public').getByRole('switch', { name: 'Public' }).count()) === 1);
-  await desk.screenshot({ path: `${out}/docpanel-1-shown-${scheme}.png` });
+  expect('no toggle for the properties in the top row', (await desk.locator('.topic-top .doc-props-toggle, .topic-top button[aria-label="Properties"]').count()) === 0);
+  expect('nothing of the properties on the page', (await desk.locator('.topic-page .doc-prop, .doc-props-panel, .doc-props-dock').count()) === 0);
+  const closed = await under(desk);
+  expect(`the text right under the title's line, nothing between, ${JSON.stringify(closed)}`, closed.gap >= 0 && closed.gap <= 40);
+  await desk.screenshot({ path: `${out}/propsdetails-1-closed-${scheme}.png` });
 
-  // A tag written in the panel, kept.
+  // ── Alt, Shift and R: the drawer at Details, the properties first ──────
+  await desk.locator('.topic-post .ProseMirror p', { hasText: 'Nine to five' }).click();
+  await desk.keyboard.press('End');
+  await desk.keyboard.press('Alt+Shift+R');
+  await prop(desk, 'tags').waitFor();
+  expect('nothing typed by the keys', (await desk.locator('.topic-post .ProseMirror p').first().innerText()).trim() === 'Nine to five, most days.');
+  const lines = await details(desk).locator('.topic-details-list dt').evaluateAll((all) =>
+    all.map((dt) => {
+      const dd = dt.nextElementSibling;
+      const [a, b] = [dt.getBoundingClientRect(), dd.getBoundingClientRect()];
+      return { label: dt.textContent.trim(), tip: dt.getAttribute('title'), left: a.left, valueLeft: b.left, size: getComputedStyle(dt).fontSize, colour: getComputedStyle(dt).color };
+    }),
+  );
+  const labels = lines.map((one) => one.label);
+  expect(`Public said once, as a property, got ${labels}`, labels.filter((one) => one === 'Public').length === 1);
+  expect(`Public and Tags the first lines, before Discussion, got ${labels}`, labels.indexOf('Public') === 0 && labels.indexOf('Tags') === 1 && labels.indexOf('Discussion') === 2 && labels.includes('Made'));
+  const first = lines[0];
+  expect(`one label column and one value column, each label alike, ${JSON.stringify(lines)}`, lines.every((one) => Math.abs(one.left - first.left) <= 0.5 && Math.abs(one.valueLeft - first.valueLeft) <= 0.5 && one.size === first.size && one.colour === first.colour));
+  expect(`each label's tip its whole name first, ${JSON.stringify(lines.map((one) => one.tip))}`, lines.every((one) => (one.tip ?? '').startsWith(one.label)));
+  expect('each property a label and its value', (await prop(desk, 'public').getByRole('switch', { name: 'Public' }).count()) === 1 && (await prop(desk, 'tags').locator('.doc-prop-empty').innerText()) === 'Empty');
+  await desk.screenshot({ path: `${out}/propsdetails-2-details-${scheme}.png` });
+
+  // A tag written there, kept.
   await prop(desk, 'tags').getByRole('button', { name: 'Tags: Empty' }).click();
   const typing = prop(desk, 'tags').locator('.doc-prop-pick input');
   await typing.waitFor();
@@ -143,55 +160,35 @@ try {
   const tagged = await written(desk, () => prop(desk, 'tags').locator('dt').click());
   expect(`the tag kept, got ${JSON.stringify(tagged.data?.tags)}`, JSON.stringify(tagged.data?.tags) === '["visiting"]');
   await prop(desk, 'tags').locator('.tag', { hasText: 'visiting' }).waitFor();
-  await desk.screenshot({ path: `${out}/docpanel-2-tagged-${scheme}.png` });
+  await desk.screenshot({ path: `${out}/propsdetails-3-tagged-${scheme}.png` });
 
-  // ── Hidden by the toggle: the text right under the title, kept ─────────
-  await toggle(desk).click();
-  await panel(desk).waitFor({ state: 'detached' });
-  expect('the toggle not pressed', (await toggle(desk).getAttribute('aria-pressed')) === 'false');
-  const under = async () => {
-    const head = await boxOf(desk.locator('.topic-page-head'));
-    const text = await boxOf(desk.locator('.topic-post .ProseMirror p').first());
-    return { head, text, gap: text.top - head.bottom };
-  };
-  const hidden = await under();
-  expect(`the text right under the title, ${JSON.stringify(hidden)}`, hidden.gap >= 0 && hidden.gap <= 40 && (await desk.locator('.doc-props').count()) === 0);
-  await desk.screenshot({ path: `${out}/docpanel-3-hidden-${scheme}.png` });
-  await desk.reload();
-  await shown(desk);
-  expect('still hidden after a reload', (await panel(desk).count()) === 0 && (await toggle(desk).getAttribute('aria-pressed')) === 'false');
+  // ── The keys again: the drawer closed, the text where it was ───────────
+  await desk.keyboard.press('Alt+Shift+R');
+  await desk.locator('.drawer').waitFor({ state: 'detached' });
+  const again = await under(desk);
+  expect(`the text where it was, ${JSON.stringify([closed.text, again.text])}`, Math.abs(again.text.top - closed.text.top) <= 0.5 && Math.abs(again.text.left - closed.text.left) <= 0.5);
 
-  // ── Shown again by the command's keys, kept ────────────────────────────
-  await desk.locator('.topic-post .ProseMirror p', { hasText: 'Nine to five' }).click();
+  // ── Opened at Comments by its gear: the keys bring Details, then close ─
+  await desk.locator('.topic-top .topic-drawer-open').click();
+  await drawerAtRest(desk).getByRole('tab', { name: /^Comments/ }).click();
+  await drawerAtRest(desk).locator('.topic-drawer[data-pane="comments"]').waitFor();
   await desk.keyboard.press('Alt+Shift+R');
   await prop(desk, 'tags').locator('.tag', { hasText: 'visiting' }).waitFor();
-  expect('nothing typed by the keys', !(await desk.locator('.topic-post .ProseMirror').innerText()).match(/[®‰R]\s*$/m));
-  await desk.reload();
-  await shown(desk);
-  await prop(desk, 'tags').waitFor();
-  at = await deskBoxes();
-  expect(`shown after a reload, beside the text, ${JSON.stringify(at)}`, apart(at.panel, at.text));
+  await desk.keyboard.press('Alt+Shift+R');
+  await desk.locator('.drawer').waitFor({ state: 'detached' });
 
-  // ── At a phone's width: over the text, when asked ──────────────────────
+  // ── At a phone's width: Details by the gear ────────────────────────────
   const phone = await opened({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
-  expect('no panel as the page opens on a phone, though it is kept shown', (await panel(phone).count()) === 0 && (await toggle(phone).getAttribute('aria-pressed')) === 'false');
-  await toggle(phone).tap();
-  await prop(phone, 'public').waitFor();
-  const over = { panel: await boxOf(panel(phone)), text: await boxOf(phone.locator('.topic-post .ProseMirror')) };
-  expect(`the panel over the text, whole on the screen, ${JSON.stringify(over)}`, !apart(over.panel, over.text) && over.panel.left >= 0 && over.panel.right <= 390 && over.panel.bottom <= 844);
-  expect(`the panel over the text has the keyboard, it is on ${await phone.evaluate(() => document.activeElement?.outerHTML.slice(0, 120))}`, await panel(phone).evaluate((one) => one.contains(document.activeElement)));
-  const stacked = await phone.evaluate(() => {
-    const box = document.querySelector('.doc-props-panel').getBoundingClientRect();
-    const top = document.elementFromPoint(box.left + box.width / 2, box.top + 12);
-    return top?.closest('.doc-props-panel') !== null;
-  });
-  expect('the panel drawn over what is under it', stacked);
+  expect('nothing of the properties on the page on a phone', (await phone.locator('.topic-page .doc-prop').count()) === 0);
+  await phone.locator('.topic-top .topic-drawer-open').tap();
+  const tab = drawerAtRest(phone).getByRole('tab', { name: 'Details', exact: true });
+  if ((await tab.getAttribute('aria-selected')) !== 'true') await tab.tap();
   const switched = prop(phone, 'public').getByRole('switch', { name: 'Public' });
+  await switched.waitFor();
   await written(phone, () => switched.tap());
-  expect('Public switched on in the panel', await switched.isChecked());
+  expect('Public switched on in Details', await switched.isChecked());
   // On is drawn in the words' own colour, a grey's, never the accent (the owner: orange is the bell's dot, the rail's mark
-  // and a chosen tab's line alone).
-  // Read once its colour has come to it: the track's colour goes over a moment as it is switched.
+  // and a chosen tab's line alone). Read once its colour has come to it: the track's colour goes over a moment as it is switched.
   const colours = (one) => {
     const probe = document.createElement('span');
     probe.style.color = 'var(--accent)';
@@ -206,22 +203,16 @@ try {
   const drawn = await switched.evaluate(colours);
   expect(`the switch on in the text's colour, not the accent, ${JSON.stringify(drawn)}`, drawn.track === drawn.text && drawn.track !== drawn.accent);
   expect('Public kept', (await record()).data?.public === true);
-  await phone.screenshot({ path: `${out}/docpanel-4-phone-${scheme}.png` });
-  await phone.keyboard.press('Escape');
-  await panel(phone).waitFor({ state: 'detached' });
-  expect(`the keyboard back on the toggle, it is on ${await phone.evaluate(() => document.activeElement?.outerHTML.slice(0, 100))}`, await toggle(phone).evaluate((one) => one === document.activeElement));
-  await phone.reload();
-  await shown(phone);
-  expect('opened closed again after a reload', (await panel(phone).count()) === 0);
-  // Put away on the phone, it is still shown at the desk: nothing kept was changed.
-  await desk.reload();
-  await shown(desk);
-  await prop(desk, 'public').waitFor();
+  const wrong = await pageCrowded(phone, '.drawer');
+  expect(`nothing over anything else in the drawer on a phone: ${wrong.join('; ')}`, wrong.length === 0);
+  const sideways = await phone.evaluate(() => [document.documentElement, document.querySelector('.drawer')].map((one) => one.scrollWidth - one.clientWidth));
+  expect(`nothing to scroll sideways on a phone, got ${sideways}`, sideways.every((one) => one <= 0));
+  await phone.screenshot({ path: `${out}/propsdetails-4-phone-${scheme}.png` });
 
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
 } catch (err) {
   failed = err;
-  for (const [nth, page] of pages.entries()) await page.screenshot({ path: `${out}/docpanel-failed-${nth}.png` }).catch(() => undefined);
+  for (const [nth, page] of pages.entries()) await page.screenshot({ path: `${out}/propsdetails-failed-${nth}.png` }).catch(() => undefined);
 } finally {
   await browser?.close();
   daemon.kill('SIGTERM');

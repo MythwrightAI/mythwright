@@ -664,7 +664,7 @@ part of itself; that one is not run alone.
   the screen's edge and the drawer the screen's width.
 - `handled.mjs`: the handle beside a document block (a Markdown file of no library, whose heading is a block): `+`,
   grip, menu, carry, keyboard; a block's Comment on a page is `onepage.mjs`'s.
-- `docprops.mjs`: a document's properties in Write: Public and Tags each a row, Tags Empty and
+- `docprops.mjs`: a document's properties in its drawer's Details (card 840): Public and Tags each a row, Tags Empty and
   set by typing a new one, kept beside the file with the file unchanged; Public turned on and off
   putting the first line `<!-- public -->` on and taking it off and nothing else; a guide called
   by the heading after its mark; the library grouped by tags under its Tools panel's Group line (a
@@ -977,29 +977,29 @@ part of itself; that one is not run alone.
   text file and a page bringing one to Media, Files and Artifacts, in that order after Documents, each head saying how
   many; Files folded and still folded after a reload; the page looked at in place and back to the groups; the picture
   opened over the page (`docsgroups-<scheme>.png`).
-- `daypick.mjs`: the client's own date picker (card 849): a document's Day reading as its Note does (size, weight,
+- `daypick.mjs`: the client's own date picker (card 849): a document's Day, in its drawer's Details, reading as its Note does (size, weight,
   colour) with a calendar's mark; pressed, the calendar whole in the window with six weeks of the month, the day
   chosen lit grey with the keyboard on it; arrows, Page Down, Home and End moving the keyboard a day, a week, a
   month and to the week's ends, Enter choosing and the daemon keeping it, the keyboard back on the day; Escape
   changing nothing; a day typed and Enter; Clear; a table's date cell opening the same calendar, a day pressed
   kept; a filter's exact date chosen from it, the rows held to that day; an automation's Set a property of a date
   chosen from it, its sentence saying the day and saved; on a phone the calendar whole on the screen and a day tapped kept (`daypick-*-<scheme>.png`).
-- `docdetails.mjs`: a library document's drawer at Details as one list (card 842): the page's lines and its file's
-  each label at one left and one size, every value at one point, Made and Path as far apart as other lines, every
-  label cut where long with its whole name its tip, the page it is under and Its history in the text's colour,
+- `docdetails.mjs`: a library document's drawer at Details as one list (card 842): its properties first (Public
+  said once), the page's lines and its file's, each label at one left and one size, every value at one point, Made and Path as far apart as other lines, every
+  label cut where long with its whole name its tip (a property's saying after it where it is kept), the page it is under and Its history in the text's colour,
   underlined, never the accent (`docdetails-<scheme>.png`).
 - `slashmenu.mjs`: a page's `/` menu by its boxes (card 841): opened with its first line chosen and more lines than
   it shows; down to the last line and up again a press at a time, each chosen line whole in the menu and alone lit;
   End and Home to the last and the first, whole, the line still `/`; the pointer moved over a line choosing it, alone
   lit, the keys going on from it; no line wider than the menu; Enter turning the line into what is chosen
   (`slashmenu-*-<scheme>.png`).
-- `docpanel.mjs`: a document's properties in a panel at its page's right (card 840): at a desk's width shown as it
-  opens, by the boxes beside the text and the title's line and under neither, at the page's right from the title's
-  line, the toggle pressed and nothing under the title; a tag written in it kept; hidden by the toggle, the text right
-  under the title, kept across a reload; Alt, Shift and R shows it again, kept across a reload; at a phone's width
-  not shown as it opens, the toggle opening it over the text, whole on the screen, on top, with the keyboard; Public
-  switched on there kept; Escape puts it away with the keyboard back on the toggle, a reload opens it closed, and the
-  desk still shows it (`docpanel-*-<scheme>.png`).
+- `propsdetails.mjs`: a document's properties at the top of Details in its drawer (card 840): at a desk's width
+  nothing of them on the page and no toggle in its top row, the text right under the title's line; Alt, Shift and R
+  (nothing typed) opening the drawer at Details, Public and Tags its first lines above Discussion, Public said once,
+  every label at one column and every value at another, alike, each tip its whole name first; a tag written there
+  kept; the keys again closing it, the text where it was; opened at Comments by the gear, the keys bringing Details
+  and then closing it; at a phone's width Details by the gear, Public switched on there kept, the switch in the
+  text's colour and not the accent, nothing over anything else nor sideways (`propsdetails-*-<scheme>.png`).
 - `typedalone.mjs`: a library's document typed in without pause for several save delays, a pause ending on a space,
   every save held on its way to the daemon and back (card 847): no chooser ever, one save on its way at a time,
   several sent, everything typed kept in the file; then two people typing at once at the end of the same line: both
@@ -1109,8 +1109,7 @@ part of itself; that one is not run alone.
 - `logs.mjs`: how long step detail is kept and where it is written, in Settings.
 - `clocked.mjs`: a person's time zone and 12/24-hour clock, kept with the account.
 - `appearance.mjs`: Appearance at a topic's and a document's head, by the keyboard: Wide widens the
-  column by its box (a document's to the room less its properties beside it, card 840, and the whole room
-  with them hidden), Larger and Dark applied at once and kept with the account and in another
+  column by its box (a document's to the whole room, nothing of its properties beside it, card 840), Larger and Dark applied at once and kept with the account and in another
   browser; untouched, the topic is drawn pixel for pixel as without the reading column; Settings;
   no overlap or sideways scroll at three widths and a phone's.
 - `pagewidth.mjs`: Page in Appearance: Left as it was; Centred puts the column's middle at the page's with

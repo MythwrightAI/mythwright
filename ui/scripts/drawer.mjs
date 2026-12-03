@@ -220,3 +220,17 @@ export const watchSideLeaving = (page) =>
     });
     seen.observe(document.querySelector('.shell'), { childList: true });
   });
+
+/**
+ * A document's properties, at the top of Details in its drawer (card 840): the drawer opened there by the keys that
+ * ask for them (Alt, Shift and R) unless it shows them already, once at rest; what is found is the list they are rows of.
+ */
+export const propsOf = async (page) => {
+  // The page the keys ask, as the client finds it (`propsasked.ts`): in the view in front.
+  await page.locator('.topic-page[data-props]').first().waitFor();
+  const topic = await page.evaluate(() => (document.querySelector('.view[data-focused="true"]') ?? document).querySelector('.topic-page[data-props]')?.getAttribute('data-topic'));
+  const there = page.locator(`${DRAWER_AT_REST} .topic-drawer[data-topic="${topic}"][data-pane="details"]`);
+  if ((await there.count()) === 0) await page.keyboard.press('Alt+Shift+R');
+  await there.locator('.topic-details-list > .doc-prop').first().waitFor();
+  return there.locator('.topic-details-list');
+};

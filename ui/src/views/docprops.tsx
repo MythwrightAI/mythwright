@@ -1,6 +1,7 @@
-// A document's properties, in the panel at its page's right
-// (`docpanel.tsx`, card 840): the fields its library declares beyond its
-// title, its text and where it is, each a row of its name and its value
+// A document's properties, at the top of Details in its page's tool window
+// (`topicdrawer.tsx`, card 840), rows of the list the rest of Details is: the
+// fields its library declares beyond its title, its text and where it is, each a
+// row of its name and its value
 // (`docprops.ts` decides which, and what each offers). One that says nothing says Empty. The block of
 // settings at the head of the file is set aside from what is written in
 // blocks (`write/blocks.ts`), so this is where it is read and changed in
@@ -33,6 +34,7 @@ import { useNamed } from './others.ts';
 import { useKept } from './returned.tsx';
 import { rowsOf } from './within.tsx';
 
+/** The rows, each a name and its value, of the list (`dl`) they are put in. */
 export function DocProps({ project, library, record, dirty }: { project: string; library: Collection; record: string; dirty: boolean }) {
   // Kept by the tab, so that a document shown again has its properties from its first frame, and so the room its text
   // has under them, as the text is scrolled back where it was (`returned.tsx`).
@@ -53,22 +55,18 @@ export function DocProps({ project, library, record, dirty }: { project: string;
       all.read();
     }
   };
-  return (
-    <dl class="doc-props" aria-label="Properties">
-      {fields.map((field) => (
-        <div key={field.name} class="doc-prop" data-prop={field.name}>
-          <dt class="faint" title={keptWhere(field, library)}>{heading(field)}</dt>
-          <dd>
-            {names(field) ? (
-              <Relation project={project} field={field} row={row} closed={closed} onChanged={setRow} />
-            ) : (
-              <Value field={field} value={row.data[field.name]} offered={offeredFor(field, all.rows.value ?? [])} closed={closed} onChange={(next) => void change(field, next)} />
-            )}
-          </dd>
-        </div>
-      ))}
-    </dl>
-  );
+  return fields.map((field) => (
+    <div key={field.name} class="doc-prop" data-prop={field.name}>
+      <dt class="faint" title={`${heading(field)}. ${keptWhere(field, library)}`}>{heading(field)}</dt>
+      <dd>
+        {names(field) ? (
+          <Relation project={project} field={field} row={row} closed={closed} onChanged={setRow} />
+        ) : (
+          <Value field={field} value={row.data[field.name]} offered={offeredFor(field, all.rows.value ?? [])} closed={closed} onChange={(next) => void change(field, next)} />
+        )}
+      </dd>
+    </div>
+  ));
 }
 
 /** One property's value, and what it is changed with, there: a switch for a yes or no, and the cell's editor for anything else. */
