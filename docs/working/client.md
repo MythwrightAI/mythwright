@@ -914,6 +914,15 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - Under a finger and in the phone layout, nothing is shorter than usual whatever the look
   (`--tall` in `phone.css`). Something sized so its content fits on one line (the Tools panel's
   default width) grows with text size.
+- A touch screen wider than a phone (a tablet, 761 px and up) keeps the desk's layout and is at
+  least as roomy as Roomy (`--tall` at least 1.25), its rail's places 44 px. What a finger presses
+  most on a page (its own tools, a drawer's ways on and back, a view's Filter, Sort and search, a
+  token's value, the inspector's fields) is 44 px each way under `(pointer: coarse)`, in the
+  component's own sheet, as a plain `44px`: a finger is as big whatever the look. Elsewhere the
+  phone's floor holds: a button 34 px tall, a line of a menu or a list 40. On a phone only the
+  first button column of a table is held at its right edge (`buttons.css`), and a cell's dropdown
+  is as wide as the screen under its cell (`phone.css`). `phonedesign.mjs`, `phonepipes.mjs` and
+  `phonetables.mjs` hold these by the boxes (`touched.mjs`).
 - Every font stack ends with the systems' emoji fonts (`EMOJI` in `ui/src/looks.ts`, `--sans`
   and `--mono` in `themes.css`, checked by `looks.test.ts`); a stack an older client stored is
   worn with them (`withEmoji`, `wearLook`).

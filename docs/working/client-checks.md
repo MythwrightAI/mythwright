@@ -74,7 +74,8 @@ are in `client.md`.
   `filled.mjs` (a page of tables fills its tab evenly), `apart.mjs` (the Members page's
   Agents tab and Settings by their boxes), `heads.mjs` (table heads keep their words whole), `joined.mjs` (each
   side panel is one tree), `offered.mjs` (what floats beside a composer), `fleettook.mjs`
-  (waits for a fleet to take a table change).
+  (waits for a fleet to take a table change), `touched.mjs` (what is pressed large enough for a finger,
+  what floats over the page wholly on the screen).
 - `publishing.ts`, `generations.ts`, `notices.ts` and `iconset.ts` are parts of the build, not
   checks.
 
@@ -134,6 +135,24 @@ part of itself; that one is not run alone.
   data folder put aside, dated, beside where it was; prod goes on.
 - `across.mjs`: a factory started from a copy says so across the top of every page.
 - `phone.mjs`: every screen by touch at 390 wide, the most used again at 412.
+- `phonedesign.mjs` (card 823, `STANDIN`): the Design page by touch at 390 by 844 and 820 by 1180:
+  the bar, its "…" menu, the layers' page picker, the Insert tiles, the inspector with the Border's
+  sides and the independent corners, the designer's pill and its card in the drawer, the Library's
+  tokens and a value's editor, the Site tab; by the boxes nothing over anything else or past the
+  window, what floats over the page wholly on the screen, its tools 44 px each way (`touched.mjs`)
+  (`phonedesign-<width>-<n>-<what>-<scheme>.png`).
+- `phonepipes.mjs` (card 823, `STANDIN`): the Pipelines page by touch at the same two sizes: the
+  table and its held Sync now, smart connect's drawer (a file, the proposal, Approve and Decline), a
+  file kept in sync synced from its row, the pipeline's drawer and a round's Diff, the guarded round
+  and Take them away, the Diff with Restore, Pause, a Graph view; the drawer the screen on a phone,
+  its head on it, its ways on and back 44 px (`phonepipes-*.png`).
+- `phonetables.mjs` (card 823): the rest that came since the last phone pass, at the same two sizes:
+  the rail's mark (on the screen, in the accent), Link a channel… and Link a page… and their picker,
+  Show in a project…, Linked here; a table's Filter and Sort (44 px) and the Filter dialog; a choice's
+  dropdown inside the screen with its swatches, an option's colours, the column's Options; a board by
+  result; the button column held in the window, the title's Open beside it, the log it opens; a row's
+  drawer and its tabs; Card times and Who did what; a council read about in the Tools panel, its
+  Sessions and Seats (`phonetables-*.png`).
 - `readme.mjs`: makes the README's pictures in `docs/readme/` from its examples.
 
 ### Tabs, panes and the side panel

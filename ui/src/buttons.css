@@ -45,5 +45,15 @@
 
 @media (pointer: coarse), (max-width: 760px) {
   .grid { --button-w: 6.5rem; }
-  .row-button { height: calc(30px * var(--tall)); }
+  .row-button { height: calc(36px * var(--tall)); }
+}
+/* On a phone every one stays held, narrower, and where two or more are, what a row is called is narrower too, so that its
+   Open is beside them and not under them: two at a desk's width left the table's own columns a sliver beside them. */
+@media (max-width: 760px) {
+  .grid { --button-w: 5.5rem; }
+  /* At the screen's very edge, over the room the table keeps at its side, so that nothing scrolled shows past them. */
+  .grid th.grid-button, .grid td.grid-button { right: calc(var(--button-w) * var(--after, 0) - var(--side, 0px)); }
+  /* Its words, not its mark, in the room a phone leaves it. */
+  .grid td.grid-button .row-button > svg { display: none; }
+  .grid:has(th.grid-button ~ th.grid-button) .grid-title { width: 150px; min-width: 150px; max-width: 150px; }
 }
