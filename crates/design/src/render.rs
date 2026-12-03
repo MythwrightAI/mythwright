@@ -200,9 +200,13 @@ pub fn declarations(style: &Map<String, Value>) -> Vec<String> {
     said
 }
 
-/// A mapping's entries in the order they are written, as the client keeps them.
+/// A style's entries in the order of their names, but that a side's border
+/// comes after the whole box's ([`crate::border::order`]), as the client
+/// draws them: what is short for another comes before it.
 fn ordered(map: &Map<String, Value>) -> Vec<(&String, &Value)> {
-    map.iter().collect()
+    let mut entries: Vec<(&String, &Value)> = map.iter().collect();
+    entries.sort_by_cached_key(|(property, _)| crate::border::order(property));
+    entries
 }
 
 // ---- The tokens as CSS ------------------------------------------------------------

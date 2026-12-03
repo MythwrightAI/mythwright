@@ -97,12 +97,20 @@
 .inspect-size label > select:last-child { grid-column: 2 / -1; }
 .inspect-label { grid-column: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .inspect-swatch { position: absolute; left: 6px; top: 50%; width: 14px; height: 14px; margin-top: -7px; border-radius: calc(3px * var(--round)); box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.4); pointer-events: none; }
-.canvas-side .inspect-coloured input { padding-left: 26px; }
+/* As specific as the fields' own rule (`.canvas-side .inspect-field :is(input…)`), or its padding wins and the text runs under the swatch. */
+.canvas-side .inspect-field .inspect-coloured input { padding-left: 26px; }
 .inspect-percent::after { content: '%'; position: absolute; right: 7px; top: 50%; transform: translateY(-50%); color: var(--faint); pointer-events: none; }
-.canvas-side .inspect-percent input { padding-right: 20px; }
+.canvas-side .inspect-field .inspect-percent input { padding-right: 20px; }
 .inspect-wrong { margin: 2px 0 6px; color: var(--bad); overflow-wrap: anywhere; }
 .inspect-warn { margin: 2px 0 6px; color: var(--dim); font-style: italic; }
 .inspect-kind { margin: 0 0 4px; }
+/* The Border's sides, as Figma's per-side stroke: a row of small marks beside the title, the one edited filled, each side that says something of its own marked with a dot under it. */
+.inspect-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.inspect-sides { display: inline-flex; gap: 1px; margin: 4px 0 2px; padding: 1px; border-radius: calc(5px * var(--round)); background: var(--bg2); }
+.inspect-sides button { position: relative; display: grid; place-items: center; width: calc(22px * var(--tall)); height: calc(20px * var(--tall)); padding: 0; border: 0; border-radius: calc(4px * var(--round)); background: transparent; color: var(--dim); cursor: pointer; }
+.inspect-sides button:hover { color: var(--text); }
+.inspect-sides button[aria-checked='true'] { background: var(--bg0); color: var(--text); box-shadow: 0 0 0 1px var(--line); }
+.inspect-sides button[data-said='true']::after { content: ''; position: absolute; bottom: 1px; left: 50%; width: 3px; height: 3px; margin-left: -1.5px; border-radius: 50%; background: currentColor; }
 .canvas-ask { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); max-width: calc(100% - 32px); padding: 12px; background: var(--bg1); border: 1px solid var(--line-strong); border-radius: calc(10px * var(--round)); box-shadow: var(--shadow, 0 4px 16px #0004); }
 .canvas-ask p { margin: 0 0 8px; }
 .canvas-ask-acts { display: flex; flex-wrap: wrap; gap: 6px; }

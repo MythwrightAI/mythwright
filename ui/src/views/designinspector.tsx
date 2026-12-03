@@ -12,24 +12,21 @@
 // each field marked where it is one and given its Reset
 // (`designinstance.tsx`).
 
-import { useRef, useState } from 'preact/hooks';
 import { nodeAt } from '../designcomponents.ts';
 import type { Written } from '../designedit.ts';
-import { BLANKS, instanceOf, pathTo, placeOf, withName, withStyleThere } from '../designedit.ts';
+import { BLANKS, instanceOf, pathTo, placeOf } from '../designedit.ts';
 import type { Breakpoint } from '../designbreakpoints.ts';
 import { below, breakpointsOf, isBase, styleAt } from '../designbreakpoints.ts';
 import { breakpointOfKey, fileKeyOf } from '../designscreen.ts';
 import type { Style } from '../designtree.ts';
-import { innerNode, innerOf, isInner, withPropAt, withStyleAt } from '../designinstance.ts';
-import { resolved } from '../designlib.ts';
+import { innerNode, innerOf, isInner } from '../designinstance.ts';
 import type { Library } from '../designrender.ts';
-import type { Tokens } from '../designtokens.ts';
-import type { Takes } from '../designtree.ts';
-import { PROPERTIES, styleWrong } from '../designtree.ts';
 import type { Json, TokenType } from '../designvalues.ts';
-import { isMapping, reference } from '../designvalues.ts';
+import { isMapping } from '../designvalues.ts';
+import { BorderPart } from './designborderpart.tsx';
 import type { Editor } from './designedit.tsx';
-import { InstancePanel, Overridden, SlotField } from './designinstance.tsx';
+import { listOf, PropField, SizeField, StyleField } from './designfields.tsx';
+import { InstancePanel, SlotField } from './designinstance.tsx';
 import { PrototypePanel } from './designprotopanel.tsx';
 import type { Flow, Page } from '../designscreen.ts';
 import { signs } from './signs.tsx';
@@ -41,212 +38,11 @@ const PARTS: [string, (string | [string, string])[]][] = [
   ['Position', ['position', ['left', 'top']]],
   ['Type', ['typography', 'color', ['font-size', 'font-weight'], 'text-align']],
   ['Fill', ['background']],
-  ['Border', [['border-width', 'border-radius'], 'border-style', 'border-color']],
+  // Drawn by `BorderPart`, which edits every side or one (`designborderpart.tsx`).
+  ['Border', []],
   ['Effects', ['box-shadow', 'opacity']],
 ];
 
-/** What a property's field is called beside it, in its part, and whole (what reads the page out says, and its Reset). */
-const WORDS: Record<string, [string, string]> = {
-  display: ['Layout', 'Layout'],
-  'flex-direction': ['Direction', 'Direction'],
-  'flex-wrap': ['Wrap', 'Wrap'],
-  gap: ['Gap', 'Gap'],
-  'grid-template-columns': ['Columns', 'Columns'],
-  'align-items': ['Align', 'Align items'],
-  'justify-content': ['Justify', 'Justify'],
-  padding: ['Padding', 'Padding'],
-  margin: ['Margin', 'Margin'],
-  position: ['Position', 'Position'],
-  left: ['X', 'Left'],
-  top: ['Y', 'Top'],
-  typography: ['Style', 'Type style'],
-  color: ['Colour', 'Text colour'],
-  'font-size': ['Size', 'Font size'],
-  'font-weight': ['Weight', 'Font weight'],
-  'text-align': ['Align', 'Text align'],
-  background: ['Colour', 'Fill'],
-  'border-width': ['Width', 'Border width'],
-  'border-radius': ['Radius', 'Corner radius'],
-  'border-style': ['Style', 'Border style'],
-  'border-color': ['Colour', 'Border colour'],
-  'box-shadow': ['Shadow', 'Shadow'],
-  opacity: ['Opacity', 'Opacity'],
-  width: ['Width', 'Width'],
-  height: ['Height', 'Height'],
-};
-const wordsOf = (property: string): [string, string] => WORDS[property] ?? [property, property];
-
-/**
- * Does `work` as a field's value is changed from outside it (another
- * node selected, an undo, an agent's edit), and never as it is first
- * drawn: what is typed into a field just drawn is not put back.
- */
-function useChanged(work: () => void, key: string): void {
-  const was = useRef(key);
-  if (was.current !== key) {
-    was.current = key;
-    work();
-  }
-}
-
-const numeric = (takes: Takes | undefined): boolean => !!takes && 'tokens' in takes && takes.tokens.some((type) => type === 'number' || type === 'dimension' || type === 'fontWeight');
-const typesOf = (takes: Takes | undefined): TokenType[] => (takes && 'tokens' in takes ? takes.tokens : takes && 'typography' in takes ? ['typography'] : []);
-const listOf = (types: TokenType[]): string => `design-tokens-${types.join('-')}`;
-
-interface FieldProps {
-  editor: Editor;
-  screen: string;
-  id: string;
-  property: string;
-  value: Json | undefined;
-  tokens: Tokens | null;
-  writes: boolean;
-  /** Whether it is an override of the instance the node is inside, or said at the breakpoint edited. */
-  overridden?: boolean;
-  /** The breakpoint edited, where it is not the base: what is changed is said there. */
-  at?: string | null;
-}
-
-/** `property` of the node `id` set (null: taken away) where it is edited: at a breakpoint, or as its own style or an override. */
-const styled = (editor: Editor, screen: string, id: string, at: string | null | undefined, property: string, value: Json | null) =>
-  editor.apply(screen, (was) => (at ? withStyleThere(was, id, at, property, value) : withStyleAt(was, id, property, value)), [id]);
-
-/** One style property's field: words to choose from, or a value with the tokens of its type offered. */
-function StyleField({ editor, screen, id, property, value, tokens, writes, overridden, at }: FieldProps) {
-  const takes = PROPERTIES[property];
-  // An opacity is shown and typed as a percentage, and written as the number from 0 to 1 it is.
-  const percent = property === 'opacity';
-  const shown = value === undefined || value === null ? '' : percent && typeof value === 'number' ? String(Math.round(value * 1000) / 10) : String(value);
-  const [text, setText] = useState(shown);
-  const [wrong, setWrong] = useState<string | null>(null);
-  useChanged(() => {
-    setText(shown);
-    setWrong(null);
-  }, `${id}\u0000${shown}`);
-  const commit = (said: string) => {
-    const trimmed = said.trim();
-    // As it is: nothing to write, and what was said of what was tried stands.
-    if (trimmed === shown.trim()) return;
-    const number = /^-?[0-9]+(\.[0-9]+)?%?$/.test(trimmed) ? Number(trimmed.replace('%', '')) : null;
-    const next: Json | null = trimmed === '' ? null : percent && number !== null ? number / 100 : numeric(takes) && number !== null ? number : trimmed;
-    if (next !== null) {
-      const why = styleWrong(id, property, next, { props: [], tokens });
-      if (why) return setWrong(why);
-    }
-    setWrong(null);
-    styled(editor, screen, id, at, property, next);
-  };
-  const [word, label] = wordsOf(property);
-  const colour = takes && 'tokens' in takes && takes.tokens.includes('color');
-  const literal = colour && shown !== '' && !shown.includes('{') && shown !== 'transparent';
-  let input;
-  if (takes && 'words' in takes) {
-    input = (
-      <select aria-label={label} value={shown} disabled={!writes} onChange={(event) => commit(event.currentTarget.value)}>
-        <option value="">—</option>
-        {takes.words.map((word) => (
-          <option key={word} value={word}>
-            {word}
-          </option>
-        ))}
-      </select>
-    );
-  } else if (takes && 'typography' in takes) {
-    const names = [...(tokens?.tokens.values() ?? [])].filter((token) => token.type === 'typography').map((token) => `{${token.path}}`);
-    input = (
-      <select aria-label={label} value={shown} disabled={!writes} onChange={(event) => commit(event.currentTarget.value)}>
-        <option value="">—</option>
-        {names.map((name) => (
-          <option key={name} value={name}>
-            {name.slice(1, -1)}
-          </option>
-        ))}
-      </select>
-    );
-  } else {
-    input = (
-      <input
-        aria-label={label}
-        value={text}
-        list={typesOf(takes).length ? listOf(typesOf(takes)) : undefined}
-        readOnly={!writes}
-        spellcheck={false}
-        onInput={(event) => setText(event.currentTarget.value)}
-        onChange={(event) => commit(event.currentTarget.value)}
-        onKeyDown={(event) => {
-          event.stopPropagation();
-          if (event.key === 'Enter') commit(event.currentTarget.value);
-          if (event.key === 'Escape') setText(shown);
-        }}
-      />
-    );
-  }
-  return (
-    <div class="inspect-field" data-property={property} data-overridden={overridden ? 'true' : undefined}>
-      <label>
-        <span class="inspect-label">{word}</span>
-        <span class={`inspect-control${colour ? ' inspect-coloured' : ''}${percent ? ' inspect-percent' : ''}`}>
-          {colour && <span class="inspect-swatch" style={{ background: String((reference(shown) && tokens ? resolved(tokens, reference(shown)!, 'light') : shown) ?? '') }} />}
-          {input}
-        </span>
-      </label>
-      {wrong && (
-        <p class="inspect-wrong" role="alert">
-          {wrong}
-        </p>
-      )}
-      {!wrong && literal && <p class="inspect-warn">A colour of its own, not a token: a token keeps it the same wherever it is used.</p>}
-      {overridden && <Overridden label={label} writes={writes} onReset={() => styled(editor, screen, id, at, property, null)} />}
-    </div>
-  );
-}
-
-/** Width or height: as wide as what is in it, as wide as its parent, or so many pixels. */
-function SizeField({ editor, screen, id, property, value, writes, overridden, at }: Omit<FieldProps, 'tokens'>) {
-  const said = value === undefined || value === null ? '' : String(value);
-  const mode = said === '' ? 'hug' : said === '100%' ? 'fill' : 'fixed';
-  const [text, setText] = useState(said);
-  useChanged(() => setText(said), `${id}\u0000${said}`);
-  const set = (next: Json | null) => styled(editor, screen, id, at, property, next);
-  return (
-    <div class="inspect-field inspect-size" data-property={property} data-overridden={overridden ? 'true' : undefined}>
-      <label>
-        <span class="inspect-label">{wordsOf(property)[0]}</span>
-        <select aria-label={`${wordsOf(property)[1]}, how`} value={mode} disabled={!writes} onChange={(event) => set(event.currentTarget.value === 'hug' ? null : event.currentTarget.value === 'fill' ? '100%' : '120px')}>
-          <option value="hug">Hug</option>
-          <option value="fill">Fill</option>
-          <option value="fixed">Fixed</option>
-        </select>
-        {mode === 'fixed' && (
-          <input
-            aria-label={wordsOf(property)[1]}
-            value={text}
-            readOnly={!writes}
-            onInput={(event) => setText(event.currentTarget.value)}
-            onChange={(event) => set(/^[0-9]+(\.[0-9]+)?$/.test(event.currentTarget.value.trim()) ? `${event.currentTarget.value.trim()}px` : event.currentTarget.value.trim() || null)}
-            onKeyDown={(event) => event.stopPropagation()}
-          />
-        )}
-      </label>
-      {overridden && <Overridden label={wordsOf(property)[1]} writes={writes} onReset={() => set(null)} />}
-    </div>
-  );
-}
-
-/** A prop of the node: its text, a picture's address, an instance's props. */
-function PropField({ editor, screen, id, prop, value, writes, label, overridden }: { editor: Editor; screen: string; id: string; prop: string; value: string; writes: boolean; label: string; overridden?: boolean }) {
-  const [text, setText] = useState(value);
-  useChanged(() => setText(value), `${id}\u0000${value}`);
-  return (
-    <div class="inspect-field" data-prop={prop} data-overridden={overridden ? 'true' : undefined}>
-      <label>
-        <span class="inspect-label">{label}</span>
-        <input aria-label={label} value={text} readOnly={!writes} onInput={(event) => setText(event.currentTarget.value)} onChange={(event) => { const said = event.currentTarget.value; editor.apply(screen, (was) => (prop === 'name' ? withName(was, id, said) : withPropAt(was, id, prop, said)), [id]); }} onKeyDown={(event) => event.stopPropagation()} />
-      </label>
-      {overridden && <Overridden label={label} writes={writes} onReset={() => editor.apply(screen, (was) => withPropAt(was, id, prop, null), [id])} />}
-    </div>
-  );
-}
 
 export interface SideProps {
   editor: Editor;
@@ -361,7 +157,10 @@ export function CanvasSide({ editor, texts, library, writes, mode, onMode, page,
                 <SizeField key={property} editor={editor} screen={chosen.screen} id={id} property={property} value={style[property]} writes={writes} overridden={property in overStyle || property in atHere} at={there} />
               ))}
             </div>
-            {PARTS.filter(([title]) => title !== 'Layout' || node.kind === 'frame' || node.kind === 'slot').map(([title, list]) => (
+            {PARTS.filter(([title]) => title !== 'Layout' || node.kind === 'frame' || node.kind === 'slot').map(([title, list]) =>
+              title === 'Border' ? (
+                <BorderPart key={title} editor={editor} screen={chosen.screen} id={id} style={style} tokens={tokens} writes={writes} said={{ ...overStyle, ...atHere }} at={there} />
+              ) : (
               <div class="inspect-part" key={title}>
                 <h4>{title}</h4>
                 {list
@@ -379,7 +178,8 @@ export function CanvasSide({ editor, texts, library, writes, mode, onMode, page,
                     );
                   })}
               </div>
-            ))}
+              ),
+            )}
           </>
         )}
       </section>}
