@@ -59,6 +59,9 @@ pub struct Inner {
     /// Held while one is taken, so that the same call sent twice at once
     /// is said once.
     pub seen: tokio::sync::Mutex<crate::callers::Seen>,
+    /// Each file being connected, held while a decision of it is checked
+    /// and said, so that two sent at once are said once (`sources::Deciding`).
+    pub deciding: sources::Deciding,
     /// Told when the owner asks the daemon to stop.
     pub stop: tokio::sync::Notify,
     /// Its drain, once it was asked to stop when what is in hand is done.
@@ -163,6 +166,7 @@ impl App {
             names,
             ways: served::ways::Ways::default(),
             seen: Default::default(),
+            deciding: Default::default(),
             stop,
             drain: Default::default(),
             resuming: Default::default(),

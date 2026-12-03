@@ -265,7 +265,7 @@ var meta = {
       answer: { do: sameShapeSteps().concat([
         planStep(), writeStep(), shownRemovalsStep(), waitsRemovalsStep(),
         { key: "guarded", must: true, do: "wait", with: {
-          event: "project.connect.decided", where: "event.data.instance == 'in_r1'", after: 52, timeout: "7d",
+          event: "project.connect.decided", where: "event.data.instance == 'in_r1' && event.data.asks == 'removals'", after: 52, timeout: "7d",
         } },
         { key: "removed", must: true, do: "sync.remove", with: roundGiven() },
       ]) },
@@ -615,9 +615,9 @@ function waitFor(s, about, me, what) {
   if (!place) return null;
   var told = { to: "applier", why: "asked", says: what.says, once: "connect " + me + " " + what.once, about: me, place: "connect:" + me };
   if (!s.need(what.keys[1], "inbox.tell", told)) return null;
-  return s.need(what.keys[2], "wait", {
-    event: "project.connect.decided", where: "event.data.instance == '" + me + "'", after: place.place, timeout: about.waits || "7d",
-  });
+  // A round's changes and removals are heard by what they answer, so an answer to one is never another's.
+  var where = "event.data.instance == '" + me + "'" + (what.asks ? " && event.data.asks == '" + what.asks + "'" : "");
+  return s.need(what.keys[2], "wait", { event: "project.connect.decided", where: where, after: place.place, timeout: about.waits || "7d" });
 }
 
 function ended(came, contract, about, more) {
