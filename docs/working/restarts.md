@@ -109,6 +109,7 @@ was only the text machinery's own is at the end.
 | What is attached, hearing its host | meta `uses`, `scope: target` | `handlers::what_is_attached_hears_its_host…` |
 | One that cannot be begun | `uses` handed what does not fit | `handlers::an_instance_that_cannot_be_begun…` |
 | One conductor stopped alone; what one asks of another | a project with a journal of its own | `alone::*` |
+| Who looks after an instance: written as it is made at the top, taken up by another (`Engine::supervise`), said on `instance.finished` from hand and from the row | what the factory installs (`Supervisors`); an action that supervises | `supervised::what_is_applied_at_the_top_is_made_looked_after…`, `supervised::an_instance_is_taken_up_by_another_once…`, `supervised::an_instance_whose_text_cannot_be_read_at_a_start…` |
 
 What was only the text machinery's own, and gave a behaviour nothing:
 the look below a parent (what brought a shipped text's child to the text

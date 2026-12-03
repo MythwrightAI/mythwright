@@ -123,6 +123,15 @@ pub struct InstanceInfo {
     /// never another afterwards, and its children's.
     #[serde(default)]
     pub environment: String,
+    /// The instance that looks after it, where one does (a conductor):
+    /// written as it is made, by what the runner is installed to ask, or
+    /// taken over later ([`Store::supervise`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub supervisor: Option<String>,
+    /// What was decided of its failure, where it failed and that was
+    /// decided ([`Store::decide`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub decided: Option<String>,
 }
 
 /// A behaviour's text, the params it was applied with, and who applied it.
@@ -314,6 +323,8 @@ pub struct InstanceFilter {
     pub behaviour: Option<String>,
     /// Only those under this environment of their project's.
     pub environment: Option<String>,
+    /// Only those this instance looks after.
+    pub supervisor: Option<String>,
     pub limit: usize,
 }
 
@@ -421,7 +432,7 @@ impl Store {
                 connection.execute_kept(
                     &format!(
                         "INSERT INTO instances ({INSTANCE_WRITTEN})
-                         VALUES (?1, ?2, ?3, '', ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, NULL, ?16, ?17, ?18, ?19)"
+                         VALUES (?1, ?2, ?3, '', ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, NULL, ?16, ?17, ?18, ?19, ?20)"
                     ),
                     params![
                         info.id,
@@ -443,6 +454,7 @@ impl Store {
                         info.heard,
                         text,
                         info.environment,
+                        info.supervisor,
                     ],
                 )?;
                 said(writing, says)?;
@@ -637,6 +649,9 @@ impl Store {
                 }
                 if let Some(environment) = filter.environment {
                     bind("instances.environment =", environment);
+                }
+                if let Some(supervisor) = filter.supervisor {
+                    bind("instances.supervisor =", supervisor);
                 }
                 // A name finds the behaviour of that name too, which an
                 // instance names with its version (`std/pipeline@5`).
