@@ -204,6 +204,7 @@ function pageOf(id: string, thing: string): Tab | null {
   if (thing === 'design') return { kind: 'design', project: id };
   // Its environments, where it says any: one it has none of is made from its own page.
   if (thing === 'environments') return { kind: 'environments', project: id };
+  if (thing === 'insights') return { kind: 'insights', project: id };
   // Its pipelines, where it has any of its own: one with none is offered them from its own page's gear.
   if (thing === 'pipelines') return { kind: 'pipelines', project: id };
   // What runs in it: each blueprint, its settings and its runs (`blueprints.tsx`).

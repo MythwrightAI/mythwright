@@ -28,7 +28,7 @@ import { namesOf } from '../envsheld.ts';
 import { outlineFold, projectFold } from '../folds.ts';
 import { gitListed } from '../gitpage.ts';
 import { covers } from '../holds.ts';
-import { folderNamed, foldersLaid, isLink, keysOf, laidOut, namesIn, placesFor, shownName, usualOf, whatIs } from '../outline.ts';
+import { folderNamed, foldersLaid, isLink, keysOf, laidOut, namesIn, placesFor, shownName, thingsOf, usualOf, whatIs } from '../outline.ts';
 import { linkAsked, linksNow } from '../linksheld.ts';
 import { linkedBy, whereIs } from '../outlinelinks.ts';
 import type { Laid, Listing, Op } from '../outline.ts';
@@ -44,6 +44,7 @@ import type { Tab } from '../tab.ts';
 import { hasDesign } from '../designheld.ts';
 import { mayMakeTable, NewTable } from './tablemade.tsx';
 import { smartConnect } from './connect.tsx';
+import { addInsights } from './insights.tsx';
 import { removeLine } from './tableremoved.tsx';
 
 /** Whether whoever reads the page may arrange a project and call things something else: what the daemon asks of each. */
@@ -60,6 +61,8 @@ export function listingOf(project: Project): Listing {
     design: hasDesign(id),
     environments: namesOf(id).length > 0,
     pipelines: hasPipelines(used.value[id]),
+    // Put there by `std/insights` (the project's setup, or its New…), and drawn nowhere else (card 864).
+    insights: thingsOf(outlineOf(id)?.items ?? []).includes('insights'),
     // No Blueprints line under a project for now (the owner, 2026-12-01: a list of `std/...` names says little to most
     // people); the project's Blueprints page is still opened from its tab, the palette and Activity.
     blueprints: false,
@@ -142,6 +145,8 @@ const newLine = (drawn: Drawn, into: string | null): Offered => {
   const sub: Offered[] = [{ label: 'Folder…', act: () => (asking.value = { kind: 'folder', drawn, into }) }];
   if (mayMakeTable()) sub.push({ label: 'Table…', mark: signs.sheets(), act: () => (asking.value = { kind: 'newTable', drawn, into }) });
   if (mayMakeTable()) sub.push({ label: 'Table from a file…', mark: signs.sheets(), act: () => smartConnect(drawn.project.id) });
+  // Its Insights line, where it has none: a short guide to tables its own scripts fill (card 864, `std/insights`).
+  if (mayMakeTable() && !drawn.listed.includes('insights')) sub.push({ label: 'Insights', mark: signs.bars(), act: () => void addInsights(drawn.project.id) });
   // A channel or a page that belongs elsewhere, shown here too (`outlinelinks.tsx`).
   const linking = (kind: 'channel' | 'page') => () => (linkAsked.value = { project: drawn.project.id, into, kind });
   sub.push({ label: 'Link a channel…', mark: signs.link(), apart: true, act: linking('channel') }, { label: 'Link a page…', mark: signs.link(), act: linking('page') });
@@ -256,7 +261,7 @@ export function shownLine(project: Project): Offered[] {
 function thingTab(project: string, thing: string): Tab | null {
   const [kind, name] = [thing.slice(0, thing.indexOf(':')), thing.slice(thing.indexOf(':') + 1)];
   if (kind === 'table' || kind === 'library' || kind === 'mockups') return { kind, project, name };
-  if (thing === 'board' || thing === 'design' || thing === 'environments' || thing === 'pipelines' || thing === 'git' || thing === 'repo') return { kind: thing, project };
+  if (thing === 'board' || thing === 'design' || thing === 'environments' || thing === 'insights' || thing === 'pipelines' || thing === 'git' || thing === 'repo') return { kind: thing, project };
   const linked = linkedBy(thing);
   if (linked) return linked.kind === 'channel' ? { kind: 'channel', id: linked.id } : { kind: 'topic', id: linked.id };
   return null;

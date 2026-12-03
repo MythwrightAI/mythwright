@@ -117,8 +117,10 @@ checks in `client-checks.md`.
   everybody who reads the project (`kernel::outline` for the plain values, the `outline` crate for
   the keeper, `ui/src/outline.ts` for the client).
 - A thing is one line the panel draws for a project, keyed by its search-id suffix (`board`,
-  `table:<name>`, `library:<name>`, `mockups:<name>`, `design`, `environments`, `pipelines`, `blueprints`,
-  `git`, `repo`, `entry:<path>` reserved for a file, and links: below). A folder is the outline's own: an id the
+  `table:<name>`, `library:<name>`, `mockups:<name>`, `design`, `environments`, `pipelines`, `insights`,
+  `blueprints`, `git`, `repo`, `entry:<path>` reserved for a file, and links: below). `insights`, a project's
+  Insights guide (card 864, `views/insights.tsx`), is drawn only where its outline puts it, as a link is: its setup
+  row and its New… put it there (`std/insights`). A folder is the outline's own: an id the
   factory gives (`f1`, never reused while kept), a name, and contents. It is on no disk.
 - **It only says where a thing is shown.** Nothing a thing is known by changes, nothing moves on
   disk, and nothing in the daemon reads a folder to decide anything.

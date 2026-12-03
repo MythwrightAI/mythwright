@@ -1,0 +1,19 @@
+/* A project's Insights (card 864, `views/insights.tsx`): one screen, a reading column of plain words, the four steps of
+   adding a table in a numbered list, what is to be copied in the page's code face beside its Copy. Greys alone, and
+   the one primary button. */
+.insights-body { display: grid; gap: calc(18px * var(--density)); max-width: 760px; }
+.insights-body h2 { margin: 0 0 8px; font-size: calc(15px * var(--size)); }
+.insights-lead p { margin: 0 0 8px; line-height: 1.55; }
+.insights-tables ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.insights-steps { margin: 0; padding-left: 22px; display: grid; gap: calc(18px * var(--density)); }
+.insights-steps > li { display: grid; gap: 8px; justify-items: start; line-height: 1.5; }
+.insights-steps > li[aria-disabled="true"] > strong { color: var(--dim); }
+.insights-starts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); gap: 8px; width: 100%; }
+.insights-start { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); cursor: pointer; }
+.insights-start.chosen { border-color: var(--line-strong); background: var(--bg2); }
+.insights-start > span { display: grid; gap: 2px; min-width: 0; }
+.insights-start input { margin-top: 3px; width: auto; height: auto; accent-color: var(--text); flex: none; }
+.insights-name { display: flex; align-items: center; gap: 10px; width: min(100%, 360px); }
+.insights-shown { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; max-width: 100%; }
+.insights-shown code { max-width: 100%; padding: 6px 8px; border-radius: calc(6px * var(--round)); background: var(--bg2); overflow-wrap: anywhere; white-space: pre-wrap; font-size: calc(12.5px * var(--size)); }
+.insights-seen, .insights-done { margin: 0; }

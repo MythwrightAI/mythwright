@@ -445,6 +445,8 @@ export interface Listing {
   design?: boolean;
   environments: boolean;
   pipelines: boolean;
+  /** Whether its outline puts its Insights line anywhere (`std/insights`, card 864): drawn only where it is put. */
+  insights?: boolean;
   /** Whether the reader may read what runs, and so has a line for the blueprints the project runs. */
   blueprints: boolean;
   git: boolean;
@@ -463,6 +465,7 @@ export function keysOf(listing: Listing): string[] {
     ...(listing.design ? ['design'] : []),
     ...(listing.environments ? ['environments'] : []),
     ...(listing.pipelines ? ['pipelines'] : []),
+    ...(listing.insights ? ['insights'] : []),
     ...(listing.blueprints ? ['blueprints'] : []),
     ...(listing.git ? ['git'] : []),
     ...(listing.repo ? ['repo'] : []),

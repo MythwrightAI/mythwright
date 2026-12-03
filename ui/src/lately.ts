@@ -59,6 +59,7 @@ function thingOf(read: unknown): Tab | null {
     case 'repo':
     case 'git':
     case 'environments':
+    case 'insights':
     case 'pipelines':
     case 'design':
     case 'blueprints':
@@ -184,6 +185,7 @@ export function projectOf(thing: Tab, known: Known): string | null | undefined {
     case 'repo':
     case 'git':
     case 'environments':
+    case 'insights':
     case 'pipelines':
     case 'design':
     case 'blueprints':
