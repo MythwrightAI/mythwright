@@ -836,7 +836,10 @@ checks in `client-checks.md`.
   Source (`DocumentTools`), and Copy link and Pin after Aa (`DocumentPlace`), its file's. Source and
   Preview draw the file in place of the article (`DocumentSource`, saved by `useSavingItself` as a
   file is); its properties stand at the top of its article (`DocProps`). Its drawer is the page's,
-  its Details ending in the file's (`Details` of `views/doctools.tsx`, `asPage`). `onepage.mjs`
+  its Details ending in the file's (`Details` of `views/doctools.tsx`, `asPage`), the two one list (card 842: one
+  column of labels `--detail-label` wide, each cut where it is long with its whole name its tip, every value at one
+  point, the groups as far apart as two lines; its links, the page it is under and Its history, text links in the
+  text's colour, underlined: `docdetails.mjs`). `onepage.mjs`
   checks that a document and a page of a wiki show the same parts. At a phone's width a page's top
   row lets its buttons go under its path where they leave it under 10em (`.topic-top` wraps), so a
   document's longer row never breaks its path a letter at a time.
