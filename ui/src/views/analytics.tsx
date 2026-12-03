@@ -31,6 +31,9 @@ import { openToldCard } from './toldcard.tsx';
 import { useKept } from './returned.tsx';
 import { reveal, sideways } from './sideways.ts';
 import { SlideMark } from './slidemark.tsx';
+import { folded, sittingSaid } from '../sittings.ts';
+import type { Folded } from '../sittings.ts';
+import { SittingSaves } from './sitting.tsx';
 
 /** What a table is called on its Analytics: the project's name, then the table's as people know it. */
 export function analysedTitle(project: string, name: string): string {
@@ -394,8 +397,9 @@ function Happened(props: {
           <Empty title="Nothing happened that fits" />
         ) : (
           <ol class="analytics-feed">
-            {feed.lines.map((line) => (
-              <Line key={line.seq} line={line} open={props.open} />
+            {/* One person's saves of one thing in one sitting are one line (card 853). */}
+            {folded(feed.lines, (line) => `${line.record}\u0000${line.actor}`).map((one) => (
+              <Line key={one.line.seq} line={one.line} one={one} open={props.open} />
             ))}
           </ol>
         )}
@@ -409,7 +413,7 @@ function Happened(props: {
   );
 }
 
-function Line({ line, open }: { line: FeedLine; open: (id: string) => void }) {
+function Line({ line, one, open }: { line: FeedLine; one: Folded<FeedLine>; open: (id: string) => void }) {
   return (
     <li class="analytics-line" data-kind={line.kind} data-actor={line.actor}>
       <time class="muted" dateTime={new Date(line.ts).toISOString()} title={when(line.ts)}>
@@ -418,7 +422,17 @@ function Line({ line, open }: { line: FeedLine; open: (id: string) => void }) {
       <button type="button" class="ghost link analytics-record" title={`Open ${line.record}`} onClick={() => open(line.record)}>
         <code>{line.record}</code> {line.title ?? ''}
       </button>
-      <span class="analytics-said">{line.said}</span>
+      <span class="analytics-said">
+        {sittingSaid(one)}
+        <SittingSaves one={one} record={line.record}>
+          {(save) => (
+            <li key={save.seq} class="sitting-save" data-seq={save.seq}>
+              <time dateTime={new Date(save.ts).toISOString()}>{when(save.ts)}</time>
+              <span>{save.said}</span>
+            </li>
+          )}
+        </SittingSaves>
+      </span>
     </li>
   );
 }

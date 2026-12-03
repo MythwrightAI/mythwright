@@ -32,6 +32,9 @@ import { actorKind, classes, initials, when } from '../util.ts';
 import { earlierOf } from '../earlier.ts';
 import { WithCode } from './codeblock.tsx';
 import { openEarlier } from './earlier.tsx';
+import { folded as sittingsFolded, sittingSaid } from '../sittings.ts';
+import type { Folded } from '../sittings.ts';
+import { SittingSaves } from './sitting.tsx';
 import { ChangedMark, changedOf, ChangedWords, ChangeMenu } from './changing.tsx';
 import { PathsIn } from './pathlink.tsx';
 import { openRow } from './records.tsx';
@@ -39,6 +42,20 @@ import { readAbout } from './seen.tsx';
 import { ReplyBox } from './replybox.tsx';
 import type { Replying } from './replybox.tsx';
 import { TurnsUnder } from './turnsunder.tsx';
+
+/**
+ * A record's history, oldest first, with one person's saves of it in one sitting folded into the newest of them (card
+ * 853): what each line it draws stands for, by its place, and the places of the saves folded away.
+ */
+function sittingsOf(lines: HistoryLine[]): { at: Map<number, Folded<HistoryLine>>; folded: Set<number> } {
+  const at = new Map<number, Folded<HistoryLine>>();
+  const away = new Set<number>();
+  for (const one of sittingsFolded([...lines].reverse(), (line) => line.actor ?? line.who)) {
+    at.set(one.line.seq, one);
+    for (const save of one.saves.slice(1)) away.add(save.seq);
+  }
+  return { at, folded: away };
+}
 
 /** What a history says where nothing of it has been kept. */
 const UNKEPT = "Nothing has been kept of this yet. A board keeps its cards' history once what keeps the board says what that is; apply it again and what has already happened is filled in.";
@@ -138,7 +155,8 @@ function TabOfRecord({ line, record }: { line: HistoryLine; record: NonNullable<
 }
 
 /** One line of a history as it is drawn: something said, by whom, or something that happened. `at` marks the one a line of somebody's inbox opened. */
-function Line({ line, said, bot, at }: { line: HistoryLine; said: Spoken | null; bot: string | null; at?: boolean }) {
+function Line({ line, said, bot, at, one }: { line: HistoryLine; said: Spoken | null; bot: string | null; at?: boolean; one?: Folded<HistoryLine> }) {
+  const sitting = one && one.saves.length > 1 ? one : null;
   const known = useKnown();
   const who = speakerOf(line, said, bot, known.agents, known.tables);
   // A question a program from before asked is no comment, and is not changed as one.
@@ -169,11 +187,21 @@ function Line({ line, said, bot, at }: { line: HistoryLine; said: Spoken | null;
       <span class="journey-when faint">{when(line.ts)}</span>
       <span class="journey-said">
         <Speaking who={who} alone />
-        <WithCode text={saidNow(line, bot)} words={(words) => paragraphsOf(words).map((one, at) => <span class="journey-para" key={at}>{one}</span>)} />
+        <WithCode text={saidNow(sitting ? { ...line, said: sittingSaid(sitting) } : line, bot)} words={(words) => paragraphsOf(words).map((one, at) => <span class="journey-para" key={at}>{one}</span>)} />
         {/* The blueprint that did it is detail, never who did it: that is the factory's bot. */}
         {viaOf(line) && <span class="journey-via faint"> · via {viaOf(line)}</span>}
         {/* A long field that changed: what it said before, a press away, as a wiki page's revisions are. */}
-        {typeof line.data?.id === 'string' && earlierOf(line).length > 0 && (
+        {sitting && (
+          <SittingSaves one={sitting} record={typeof line.data?.id === 'string' ? line.data.id : null}>
+            {(save) => (
+              <li key={save.seq} class="sitting-save" data-seq={save.seq}>
+                <span>{when(save.ts)}</span>
+                <span>{saidNow(save, bot)}</span>
+              </li>
+            )}
+          </SittingSaves>
+        )}
+        {!sitting && typeof line.data?.id === 'string' && earlierOf(line).length > 0 && (
           <button type="button" class="ghost link journey-earlier" data-seq={line.seq} onClick={() => openEarlier(String(line.data?.id), line.seq, `${saidNow(line, bot)} · ${when(line.ts)}`)}>
             Earlier text
           </button>
@@ -194,9 +222,12 @@ export function Lines({ lines, children, empty }: { lines: HistoryLine[] | null;
       {lines?.length === 0 && <p class="faint">{empty ?? UNKEPT}</p>}
       {lines && lines.length > 0 && (
         <ol>
-          {drawn(lines).map(({ line, said }) => (
-            <Line key={line.seq} line={line} said={said} bot={bot} />
-          ))}
+          {(() => {
+            const sittings = sittingsOf(lines);
+            return drawn(lines)
+              .filter(({ line }) => !sittings.folded.has(line.seq))
+              .map(({ line, said }) => <Line key={line.seq} line={line} said={said} bot={bot} one={sittings.at.get(line.seq)} />);
+          })()}
         </ol>
       )}
     </div>
@@ -289,9 +320,10 @@ export function HappenedPanel({ lines, empty }: { lines: HistoryLine[] | null; e
       {rest?.length === 0 && <p class="faint">{empty ?? UNKEPT}</p>}
       {rest && rest.length > 0 && (
         <ol>
-          {rest.map((line) => (
-            <Line key={line.seq} line={line} said={null} bot={bot} />
-          ))}
+          {(() => {
+            const sittings = sittingsOf(rest);
+            return rest.filter((line) => !sittings.folded.has(line.seq)).map((line) => <Line key={line.seq} line={line} said={null} bot={bot} one={sittings.at.get(line.seq)} />);
+          })()}
         </ol>
       )}
     </div>
