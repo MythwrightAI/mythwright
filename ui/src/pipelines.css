@@ -99,3 +99,44 @@ button.pipelines-fold { display: flex; align-items: center; gap: 6px; width: 100
 }
 /* The pipeline its line in the side panel was pressed for. */
 .pipeline-row.current { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); }
+
+/* Both kinds of pipeline drawn the same way: a card with its name, what it is, its acts, and its steps numbered. */
+.pipeline-card { display: grid; gap: calc(6px * var(--density)); padding: calc(10px * var(--density)) 14px; border-top: 1px solid var(--line); min-width: 0; }
+.pipeline-card:first-child { border-top: 0; }
+.pipeline-card.pipeline-row { grid-template-columns: minmax(0, 1fr); }
+.pipeline-card.current { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); }
+.pipeline-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-width: 0; }
+.pipeline-card-head .pipeline-name { font-weight: 600; overflow-wrap: anywhere; }
+.pipeline-fills { font-size: calc(12.5px * var(--size)); }
+.pipeline-state { font-size: calc(12px * var(--size)); padding: 0 8px; border-radius: calc(999px * var(--round)); background: var(--bg2); color: var(--text); }
+.pipeline-state.paused { color: var(--dim); }
+.pipeline-acts { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: auto; }
+.pipeline-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; min-width: 0; }
+.pipeline-step { display: grid; grid-template-columns: 1.4em 5.2em minmax(0, 1fr) auto; align-items: baseline; column-gap: 8px; font-size: calc(13px * var(--size)); min-width: 0; }
+.pipeline-step-n { color: var(--dim); font-variant-numeric: tabular-nums; }
+.pipeline-step-name { font-weight: 600; }
+.pipeline-step-words { min-width: 0; overflow-wrap: anywhere; }
+.pipeline-step .pipeline-strip { justify-content: flex-start; }
+.pipeline-step.failed .pipeline-step-name, .pipeline-step-why { color: var(--bad); }
+.pipeline-step-why { display: block; margin: 2px 0 0; overflow-wrap: anywhere; }
+button.link.pipeline-diff { height: auto; white-space: nowrap; }
+.pipeline-rounds { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.pipeline-round { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: calc(13px * var(--size)); }
+.pipeline-round.failed .pipeline-round-words { color: var(--bad); }
+.pipeline-round-words { flex: 1 1 12em; min-width: 0; overflow-wrap: anywhere; }
+.round-diff { display: grid; gap: calc(10px * var(--density)); min-width: 0; }
+.diff-row h4 { margin: 0 0 4px; font-size: calc(13px * var(--size)); overflow-wrap: anywhere; }
+.diff-row dl { margin: 0; display: grid; gap: 2px; }
+.diff-row dl > div { display: grid; grid-template-columns: minmax(6em, max-content) minmax(0, 1fr); gap: 10px; font-size: calc(13px * var(--size)); }
+.diff-row dt { color: var(--dim); }
+.diff-row dd { margin: 0; overflow-wrap: anywhere; }
+.diff-was { color: var(--dim); text-decoration: line-through; }
+textarea.contract-text { width: 100%; font-family: var(--mono, monospace); font-size: calc(12.5px * var(--size)); min-height: 18em; }
+
+@media (max-width: 640px) {
+  .pipeline-step { grid-template-columns: 1.4em minmax(0, 1fr); row-gap: 2px; }
+  .pipeline-step-words, button.link.pipeline-diff { grid-column: 2; }
+  .pipeline-acts { margin-left: 0; }
+}
+/* What opens a round is words, never the accent. */
+.pipeline-card button.link, .pipeline-rounds button.link { color: var(--text); text-decoration: underline; text-decoration-color: var(--line-strong); }

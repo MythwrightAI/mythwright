@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { askedOf, asksFirst, asksTriggers, hasPipelines, triggered, isPipeline, LATEST, latestOf, othersOf, pipelinesOf, refusedOf, shortName } from './pipelines.ts';
+import { askedOf, asksFirst, asksTriggers, hasPipelines, triggered, isPipeline, LATEST, latestOf, othersOf, pipelinesOf, refusedOf, shortName, startsOf } from './pipelines.ts';
 
 const names = ['std/fleet', 'pipelines/check', 'std/run', 'std/fleet', 'pipelines/deploy', 'pipelines/check'];
 const uses = { applied: ['std/fleet', 'pipelines/check', 'std/run'] };
@@ -65,6 +65,7 @@ test('a refusal the triggers say is of one asking alone, by what the press named
 test('a project has its Pipelines line where its triggers are kept or a pipeline of it runs, and not where neither is', () => {
   assert.equal(hasPipelines({ applied: ['std/pipeline'] }), true);
   assert.equal(hasPipelines({ applied: ['pipelines/check'] }), true);
+  assert.equal(hasPipelines({ applied: ['std/fills'] }), true);
   assert.equal(hasPipelines({ applied: ['std/fleet'] }), false);
   assert.equal(hasPipelines(undefined), false);
 });
@@ -73,4 +74,16 @@ test('the pipelines a project’s triggers name are listed before they have run,
   const rows = [{ data: { pipeline: 'quick', on: 'hand' } }, { data: { pipeline: '' } }, { data: { on: 'hand' } }, { data: { pipeline: 'pipelines/check' } }];
   assert.deepEqual(triggered(rows), ['quick', 'pipelines/check']);
   assert.deepEqual(pipelinesOf([...triggered(rows), 'pipelines/check', 'std/board'], triggered(rows)), [{ name: 'pipelines/check' }, { name: 'quick' }]);
+});
+
+test('what starts a pipeline is said from the rows of the triggers that name it, a paused one left out', () => {
+  const rows = [
+    { data: { pipeline: 'gates', on: 'hand' } },
+    { data: { pipeline: 'gates', on: 'branch', branch: 'main' } },
+    { data: { pipeline: 'gates', on: 'every', every: '1h', paused: true } },
+    { data: { pipeline: 'deploy', on: 'column', column: 'review' } },
+  ];
+  assert.equal(startsOf(rows, 'gates'), 'by hand; as main moves');
+  assert.equal(startsOf(rows, 'deploy'), 'as a card comes to review');
+  assert.equal(startsOf(rows, 'nightly'), '');
 });
