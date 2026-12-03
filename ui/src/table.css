@@ -131,6 +131,8 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
 .grid tr:hover .grid-live-said { visibility: hidden; }
 /* The row gone to. */
 .grid tr.grid-gone-to td { background: var(--accent-soft); }
+/* The row a page was asked to show (a pipeline a table's Fed by opened): the client's grey of a thing chosen. */
+.grid tr[aria-current="true"] td { background: var(--bg3); }
 /* What changed, counted at the top of the rows: it lies over them and moves nothing, as tall as nothing where it is. */
 .grid-live { position: sticky; left: 0; z-index: 6; height: 0; width: 100%; display: flex; align-items: flex-start; justify-content: center; pointer-events: none; }
 .grid-live-line { margin-top: 6px; display: inline-flex; align-items: center; gap: 10px; padding: calc(4px * var(--density)) 6px calc(4px * var(--density)) 12px; border: 1px solid var(--line-strong); border-radius: calc(16px * var(--round)); background: var(--bg2); font-size: calc(12px * var(--size)); white-space: nowrap; pointer-events: auto; box-shadow: var(--shadow); }

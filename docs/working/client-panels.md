@@ -316,6 +316,9 @@ checks in `client-checks.md`.
   projects on the disk, each thing a project lists (Board, a table, a library, mockups, Design
   where it has `design/tokens.json`, Environments, Pipelines, Blueprints, Git, Repo), a folder of its files, a tree of tables and its
   rows, and the Factory's lines.
+- The line showing (`.nav-row.current`, a line's `aria-current`) is the client's grey of a thing chosen
+  (`--bg3`, as a chosen line of a list is), and so is the rail's sliding mark (the words' colour): never the
+  accent, which the owner keeps out of the chrome but for the bell's dot (card 809).
 - A mark is a letter its tab is drawn with too (`MARKS`), or one of the client's drawn signs where a
   letter says the wrong thing: Pipelines is `signs.pipeline` (two steps joined by the way work goes
   from one to the next, card 809; it was ▶, which read as Play), on its line, its tab, its page's
