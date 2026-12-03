@@ -190,6 +190,11 @@ pub const VIEWS: &[Row] = &[
     ),
     ("*.kind.chart", "word", "its records drawn as bars, lines or points, as `chart` says"),
     (
+        "*.kind.graph",
+        "word",
+        "its records as nodes, and what their record fields name as the lines between them",
+    ),
+    (
         "*.by",
         "string",
         "what it goes by: for a board the choice field its columns come from, for a calendar the date its records \
