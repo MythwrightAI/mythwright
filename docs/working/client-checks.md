@@ -178,11 +178,13 @@ part of itself; that one is not run alone.
   column's text ends, by their boxes, at the left, centred, full width and with nothing chosen, its Contents
   shown and hidden, held at the top while she writes, with the drawer open; at a phone's width at the
   head's left as before.
-- `pagecrumb.mjs`: a page's title at the end of its path past the title: every few pixels from the top, one of
-  the two and never both, the text moved by the scroll alone and the row as tall as it was; pressed, by Enter,
-  and with less motion, at its top with its head whole; while she writes, the tools where they stood, words
-  chosen and a caret out of sight kept; renamed; a long title cut, its lines not held; no Contents, a wiki
-  itself, a library's document, a narrow pane, somebody who may only read, a phone (how saving stands said).
+- `pagecrumb.mjs`: a page's title the end of its path, always (card 848): on a page of a wiki, its path ending
+  in its title, the page's one heading, none in its head; pressed, a field in the title's own box with all of it
+  chosen, Escape leaving it and Enter keeping it in the path, the tab and the daemon; scrolled, the title where it
+  was and pressed renaming, the page not taken to its top; while she writes, the tools a row of their own under
+  the top row beginning where the text begins, no title among them; a long title cut on one line, its whole name
+  its tip; a library's document the same; renamed on a phone; for somebody who may only read, the title and
+  nothing to press, no head (`pagecrumb-*-<scheme>.png`).
 - `passagecomment.mjs`: three paragraphs and a list chosen: Comment on the bar and no Ask; the tutor
   named with @ and Tab in the passage's card, its answer under it; every block marked, the card beside
   the first line; a line written above moves the passage and its marks; a phone's width (`STANDIN`).
@@ -948,8 +950,29 @@ part of itself; that one is not run alone.
 - `automations.mjs` (card 158): an automation made by hand from an empty Automations panel, as the owner's example: a table the insights example's Build times pipeline fills from a script's `build.ran` said with a key (its panel saying Fed by: Build times, what it hears and who said it, and what its last round wrote), New automation (When comes to match, an inbox message to me), a condition Seconds > 1200 by the filter's editor with the sentence and the words following it, nothing to set on a table a blueprint keeps, Try it on a row (the newest does not match, another chosen does, nobody told), saved and on; a build over it told once in the inbox, from the bot, opening the row; one under it none; a second one more; when it last acted opening that row; switched off none; Edit as made, Escape losing nothing, Duplicate, Delete; another made by keys alone; the page never read again; its boxes at three widths; the bot's page listing them and opening the table's panel; a member who may not change records reading them with no switch, Edit or New automation (`automations-*.png`).
 - `told.mjs`: what a fleet tells whoever applied it, a told line's page, links in its words.
 - `toldreport.mjs`: a card left blocked with an agent's report in Markdown, on its line's page: the box saying the words short with no marks, the page headed by the card's id and title with its state as a badge and its tab called by title and state, the bot telling what the agent said, the report's headings, bold, list, inline code and block of code drawn, what it needs in a box of its own with its heading, the card moved, given to nobody and back, answered on (a comment in its history and drawer) and opened from the page, the words a document's reading width and wider when read Wide, nothing over anything else at three widths and a phone's.
+- `slashmenu.mjs`: a page's `/` menu by its boxes (card 841): opened with its first line chosen and more lines than
+  it shows; down to the last line and up again a press at a time, each chosen line whole in the menu and alone lit;
+  End and Home to the last and the first, whole, the line still `/`; the pointer moved over a line choosing it, alone
+  lit, the keys going on from it; no line wider than the menu; Enter turning the line into what is chosen
+  (`slashmenu-*-<scheme>.png`).
+- `docpanel.mjs`: a document's properties in a panel at its page's right (card 840): at a desk's width shown as it
+  opens, by the boxes beside the text and the title's line and under neither, at the page's right from the title's
+  line, the toggle pressed and nothing under the title; a tag written in it kept; hidden by the toggle, the text right
+  under the title, kept across a reload; Alt, Shift and R shows it again, kept across a reload; at a phone's width
+  not shown as it opens, the toggle opening it over the text, whole on the screen, on top, with the keyboard; Public
+  switched on there kept; Escape puts it away with the keyboard back on the toggle, a reload opens it closed, and the
+  desk still shows it (`docpanel-*-<scheme>.png`).
+- `typedalone.mjs`: a library's document typed in without pause for several save delays, a pause ending on a space,
+  every save held on its way to the daemon and back (card 847): no chooser ever, one save on its way at a time,
+  several sent, everything typed kept in the file; then two people typing at once at the end of the same line: both
+  pages with the words of both, kept, and no chooser on either (`typedalone-*-<scheme>.png`).
+- `calendarday.mjs`: a calendar's day by the boxes (card 838): today's number in its circle, and on it and on a day of
+  two rows the first entry 7 pixels under the number, the second 3 under the first, in Compact, Balanced and Roomy
+  (`calendarday-<scheme>.png`).
 - `viewmenu.mjs`: a view's tab's menu by the right button, Shift+F10 and a finger resting on it:
-  Rename in the tab (Escape leaves it, Enter keeps it, kept after a reload), Duplicate (the copy the
+  Rename in the tab (the tab's box as it was before, the field inside it about its middle with no edge of its own, the
+  row no taller, the row's line as wide as the tab at its foot, the tab growing with a longer name; Escape leaves it,
+  Enter keeps it, kept after a reload; `viewmenu-renaming-<scheme>.png`), Duplicate (the copy the
   reader's own, its menu offering Share with everyone), Copy link, Settings (the Tools panel at
   Layout), Remove, and no Remove for a table's last view.
 - `privateviews.mjs`: two people, Ada and Grace, each in a browser of their own at a shop's board:

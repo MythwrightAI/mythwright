@@ -1,7 +1,7 @@
-// A document's properties, at the top of its page as Notion has them: the
-// fields its library declares beyond its title, its text and where it is,
-// each a row of its name and its value (`docprops.ts` decides which, and
-// what each offers). One that says nothing says Empty. The block of
+// A document's properties, in the panel at its page's right
+// (`docpanel.tsx`, card 840): the fields its library declares beyond its
+// title, its text and where it is, each a row of its name and its value
+// (`docprops.ts` decides which, and what each offers). One that says nothing says Empty. The block of
 // settings at the head of the file is set aside from what is written in
 // blocks (`write/blocks.ts`), so this is where it is read and changed in
 // Write.
@@ -53,7 +53,6 @@ export function DocProps({ project, library, record, dirty }: { project: string;
     }
   };
   return (
-    <div class="page doc-props-band">
     <dl class="doc-props" aria-label="Properties">
       {fields.map((field) => (
         <div key={field.name} class="doc-prop" data-prop={field.name}>
@@ -68,7 +67,6 @@ export function DocProps({ project, library, record, dirty }: { project: string;
         </div>
       ))}
     </dl>
-    </div>
   );
 }
 

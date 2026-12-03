@@ -130,7 +130,13 @@ pub enum Refused {
 pub struct Rooms {
     rooms: Arc<Mutex<HashMap<(String, String), Room>>>,
     here: Arc<Mutex<HashMap<String, HashMap<String, Here>>>>,
+    /// What a sitting last saved of a document, as it is kept (`Topics::save`), by the topic and the field: the
+    /// sitting's own, which a later save of the same sitting is newer than (card 847).
+    own: Arc<Mutex<HashMap<(String, String), Own>>>,
 }
+
+/// The sitting that saved a document last, and what the document read as once it had.
+type Own = (String, String);
 
 fn locked<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
@@ -207,6 +213,24 @@ impl Rooms {
         room.base = text.to_string();
         room.based = version;
         room.steps.retain(|one| one.version > version);
+    }
+
+    /// `sitting` saved `field` of `topic` as it then reads `kept`, nothing else put into it; or, with no sitting, the
+    /// document was saved otherwise, and no sitting's text is the one kept.
+    pub fn wrote(&self, topic: &str, field: &str, sitting: Option<&str>, kept: &str) {
+        let mut own = locked(&self.own);
+        let key = (topic.to_string(), field.to_string());
+        match sitting {
+            Some(sitting) => own.insert(key, (sitting.to_string(), kept.to_string())),
+            None => own.remove(&key),
+        };
+    }
+
+    /// Whether `there`, what `field` of `topic` reads now, is what `sitting` itself last saved of it.
+    pub fn own(&self, topic: &str, field: &str, sitting: &str, there: &str) -> bool {
+        locked(&self.own)
+            .get(&(topic.to_string(), field.to_string()))
+            .is_some_and(|(by, kept)| by == sitting && kept == there)
     }
 
     /// The version a room is at, where there is one.

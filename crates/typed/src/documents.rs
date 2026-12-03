@@ -297,11 +297,15 @@ pub fn text_of(collection: &Collection, record: &Record, path: &str, was: Option
     if headed {
         text.push_str(&format!("# {title}\n"));
     }
-    if !said("body").is_empty() {
+    // Its words as they are written, but for the blank lines round them (`body_of`): a space typed at the end of its
+    // last line is kept.
+    let body =
+        ::pages::document::body_of(record.data.get("body").and_then(Value::as_str).unwrap_or_default());
+    if !body.is_empty() {
         if headed {
             text.push('\n');
         }
-        text.push_str(said("body"));
+        text.push_str(body);
         text.push('\n');
     }
     text

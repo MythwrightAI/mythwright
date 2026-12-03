@@ -73,7 +73,7 @@ async fn save(
     // Saved by a page writing with others, of the document at a version: the room holds what was kept as its text there.
     let live = topics::live::asked(&body)?;
     let sent = fields.clone();
-    let (record, conflicts) = keeper(&app).save(&id, fields, &base, sitting, &who).await?;
+    let (record, conflicts) = keeper(&app).save(&app.live, &id, fields, &base, sitting, &who).await?;
     if let Some((room, version)) = live {
         for field in ["body", "summary"] {
             let kept = record.data.get(field).and_then(Value::as_str);
