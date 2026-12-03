@@ -70,7 +70,10 @@ async fn kid(rig: &Rig, keeper: &str, count: i64) -> InstanceInfo {
         let mut begun = rig.follow("instance.active");
         loop {
             let alive = rig.engine.instances(filter.clone()).await.unwrap();
-            if let Some(kid) = alive.into_iter().find(|kid| kid.params["count"] == count) {
+            // Begun, and not only being begun: what is asked of it after is asked of one that runs.
+            let begun_for =
+                |kid: &InstanceInfo| kid.params["count"] == count && kid.status == InstanceStatus::Active;
+            if let Some(kid) = alive.into_iter().find(begun_for) {
                 return kid;
             }
             begun.next().await.unwrap();
