@@ -19,7 +19,6 @@ import { RelatedTree } from './relatedtree.tsx';
 import type { Tab } from '../store.ts';
 import { tableCalled } from '../called.ts';
 import { titled } from '../table.ts';
-import { NotTrusted } from '../ui.tsx';
 import { parentOf } from '../util.ts';
 import { More } from './grouped.tsx';
 import { droppedInLibrary } from './bringing.tsx';
@@ -33,6 +32,7 @@ import { makeLines, mayMake } from './repomade.tsx';
 import { projectMenu } from './spaces.tsx';
 import { folderLines, hideLine, listingOf, mayArrange, removalLines, thingLines } from './outline.tsx';
 import { useCarried } from './outlinedrag.tsx';
+import { TrustMark } from './trusted.tsx';
 import { linkCalled, LinkLine } from './outlinelinks.tsx';
 import { asOpened } from '../tab.ts';
 import { refreshCollections, tablesUnread } from '../tablesread.ts';
@@ -81,7 +81,7 @@ export function ProjectTree({ project, more }: { project: Project; more?: Compon
       onName={opened}
       held={hold}
       empty={!any && !found}
-      after={<NotTrusted project={id} brief />}
+      beside={<TrustMark project={id} />}
       more={more}
       onContextMenu={projectMenu(project)}
       under={carried}

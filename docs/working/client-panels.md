@@ -237,6 +237,13 @@ checks in `client-checks.md`.
   table for somebody passes `anew`. Where the project runs under environments, the environment is
   asked. API suite `tablemade.rs` and `tablemade.mjs` check it.
 
+- **A project that is not trusted** says so at the end of its row (`TrustMark`, `views/trusted.tsx`),
+  outside its name's button and before its menu, whose room the row then keeps (`rowacts.css`): for
+  whoever manages the factory it is a button that asks the same question as the gear of its page; for
+  anybody else a plain mark whose words say who may trust it. The project's menu there offers Trust this
+  project… or Stop trusting… to whoever may. One question for all three, drawn once (`TrustAsked`).
+  `trustmark.mjs` checks it.
+
 ## Tables that name one another
 
 - Tables whose records name each other's are drawn as one tree under their project, as Notion

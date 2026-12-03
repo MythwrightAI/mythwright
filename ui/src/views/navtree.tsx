@@ -162,6 +162,8 @@ export function Line(props: {
   title?: string;
   /** What stands after its name, inside it (a mark that a project is not trusted). */
   after?: ComponentChildren;
+  /** What stands after its name, outside it and before its menu: a button of its own (a mark that a project is not trusted, which asks whether to trust it). */
+  beside?: ComponentChildren;
   /** Its menu, at the line's end. */
   more?: ComponentChildren;
   place?: string;
@@ -226,6 +228,7 @@ export function Line(props: {
           {props.hint ? <span class={classes('nav-hint', props.tone && `tone-${props.tone}`)}>{props.hint}</span> : null}
           {!open && props.count ? <span class="count">{props.count}</span> : null}
         </button>
+        {props.beside}
         {props.more && <RowActs>{props.more}</RowActs>}
       </div>
       {open && (
