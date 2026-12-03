@@ -118,20 +118,34 @@ impl Agents {
     /// is said on it (`crate::carded`), the newest where it has several:
     /// where what it asks for while it works is told back.
     pub async fn card_in_hand(&self, slot: &str) -> Option<String> {
+        let (thread, _) = self.record_in_hand(slot, "card:%").await?;
+        thread.strip_prefix(crate::carded::THREAD).map(str::to_string)
+    }
+
+    /// The page `slot` has a turn in hand on just now, asked there in a reply (`crate::topical`), and that reply, the
+    /// newest where it has several: what a visual it asks for meanwhile is asked in answer to.
+    pub async fn page_in_hand(&self, slot: &str) -> Option<(String, u64)> {
+        let asked = self.record_in_hand(slot, "topic:%").await?.1?;
+        let (page, reply) = asked.rsplit_once('#')?;
+        Some((page.to_string(), reply.parse().ok()?))
+    }
+
+    /// The conversation and what it answers of the newest turn `slot` has in hand asked in what is said on a record,
+    /// whose conversations are `like` (`card:%`).
+    async fn record_in_hand(&self, slot: &str, like: &'static str) -> Option<(String, Option<String>)> {
         let (lookup, held) = (slot.to_string(), self.may_hold(slot));
         let in_hand = move |connection: &mut rusqlite::Connection| {
             optional(connection.query_row(
                 &format!(
-                    "SELECT thread, {NTH} FROM turns WHERE slot = ?1 AND status = 'running' AND channel IS NULL \
-                     AND kind = 'message' AND thread LIKE 'card:%' ORDER BY rowid DESC LIMIT 1"
+                    "SELECT thread, reply_to, {NTH} FROM turns WHERE slot = ?1 AND status = 'running' AND channel IS \
+                     NULL AND kind = 'message' AND thread LIKE ?2 ORDER BY rowid DESC LIMIT 1"
                 ),
-                [&lookup],
-                |row| Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)?)),
+                [lookup.as_str(), like],
+                |row| Ok(((row.get::<_, String>(0)?, row.get(1)?), row.get::<_, i64>(2)?)),
             ))
         };
         let newest = self.of_each(held, in_hand).await.ok()?;
-        let (thread, _) = newest.into_iter().flatten().max_by_key(|(_, nth)| *nth)?;
-        thread.strip_prefix(crate::carded::THREAD).map(str::to_string)
+        newest.into_iter().flatten().max_by_key(|(_, nth)| *nth).map(|(found, _)| found)
     }
 
     /// The model that writes what `slot` posts for itself in `channel` while

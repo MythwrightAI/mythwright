@@ -379,6 +379,40 @@ member views. Channels themselves are in `docs/working/channels.md`.
   in `GET /api/pages/{id}`). An inbox line of a comment on a page shows its
   current path (`OnRecord::path`, in `studio::named`); the client re-reads the
   box on `topic.moved` and `topic.revised` where it has such a line.
+- **A reply may ask for a picture or a simulation** (card 791; the owner,
+  2026-12-02: somebody confused by Simulate asks an agent in a comment, in
+  plain words). An agent asked in a reply on a page of a project, which may
+  read and change records, is told last before the reply for it that one can
+  be asked for, of the section the reply is on, and the command that does
+  (`page/visualise.md`, with `page/visualise/section.md` or, on the page as
+  a whole, `page/visualise/page.md`: files of `behaviours/std/prompts/`, the
+  page's project's own first; `topics::asked::visualise_told`, `About::asks`).
+  The section is the innermost heading the words commented on stand under, or
+  else over them on the page, of the reply or, where it is on no words, the
+  reply its chain began with (`section_asked`). It answers that it is being
+  made, which is said for it as any answer.
+- **Asked so, the visual is the reply's.** `POST /api/pages/{id}/visuals`
+  from an agent asks `Agents::page_in_hand` which page and reply its newest
+  running turn of a page answers (`topic:%`, its `reply_to`); on that page
+  the visual keeps the reply (`Visual::reply`), and the blueprint that makes
+  it runs as the agent with `blueprints:run` and `agents:write` added where it
+  lacks them (`asked::GRANTED`, `granted`), for that apply alone: an agent
+  holds neither (`AGENT_SCOPES`), and asking anywhere else it is refused as
+  before. `--changes` is what the commenter asked to see, kept as the
+  visual's `asked` and told its agent (`visualise/asked.md`, `std/visualise`
+  6). Asked again by anybody not answering there, it keeps no reply.
+- **How it came out is said under that reply**, by the factory, once:
+  `Topics::follow_visuals` hears `topic.visual` from a cursor kept in the
+  journal (`topics`/`visuals-said`), so one made while the daemon was down is
+  said as it starts, and says nothing where the factory said the same there
+  already (`said_back`). Made, it links to the page and says where on it
+  ("The simulation of \"Load\" asked for here is ready in [Scaling
+  out](topic:@-topics-1), beside that section and in the Visual tab of the
+  page's drawer."); not made, why (`came_out_line`). A comment on a library's
+  document asks no agent yet (`topical` hears the wikis' pages alone), and so
+  none of this. Checked by the API suite's `visualasked.rs`, the CLI suite's
+  `visualised.rs` (the real command run by the stand-in) and the topics
+  suite's `asked.rs`.
 
 ### Links and sources
 

@@ -63,6 +63,9 @@ pub struct Visual {
     pub asked: String,
     /// What it is to show and why that helps, as the page's writer said in naming its passage, where it did.
     pub shows: String,
+    /// The reply of its page an agent asked for it in answer to, under which how it came out is said; nothing else.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reply: Option<u64>,
 }
 
 /// The visuals a topic's `visuals` holds: a record keeps each item of a list as text, so each is a visual as JSON (an

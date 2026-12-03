@@ -9,7 +9,7 @@
 use axum::extract::{Path, Query, State};
 use axum::routing::{get, post};
 use axum::{Json, Router};
-use kernel::Error;
+use kernel::{Error, PrincipalKind};
 use serde_json::{Value, json};
 use topics::Topics;
 
@@ -359,6 +359,12 @@ async fn visualise(
         again,
         asked: said("asked"),
         shows: said("shows"),
+        // An agent asking while it answers on a page: where it is that page, the visual is the reply's (`topics::asked`).
+        answering: if who.kind == PrincipalKind::Agent {
+            app.agents.page_in_hand(&who.id).await
+        } else {
+            None
+        },
     };
     Ok(Json(keeper(&app).visualise(&id, asking, &who).await?))
 }
