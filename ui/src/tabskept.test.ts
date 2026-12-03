@@ -75,16 +75,23 @@ test('the Agents page kept from before it was a tab of Members is the Members pa
 });
 
 test('what is no set is nothing kept', () => {
-  for (const kept of [null, undefined, 4, 'tabs', {}, { tabs: 'home' }, { tabs: [] }, { tabs: [null, 'home', {}] }]) assert.equal(setOf(kept), null);
+  for (const kept of [null, undefined, 4, 'tabs', {}, { tabs: 'home' }, { tabs: [null, 'home', {}] }]) assert.equal(setOf(kept), null);
   for (const kept of [null, undefined, '', 'not json', '4', 'null']) assert.equal(before(kept), null);
   assert.deepEqual(said(before(JSON.stringify(row(HOME, board('shop'))))!), said(row(HOME, board('shop'))));
 });
 
 test('what a browser kept for each workspace is read by workspace, and what of it is no set is left out', () => {
-  const kept = keptOf(JSON.stringify({ front: row(HOME, board('shop')), back: { tabs: [] }, yard: 'nothing' }));
+  const kept = keptOf(JSON.stringify({ front: row(HOME, board('shop')), back: { tabs: 7 }, yard: 'nothing' }));
   assert.deepEqual(Object.keys(kept), ['front']);
   assert.deepEqual(said(kept.front!), said(row(HOME, board('shop'))));
   for (const nothing of [null, undefined, '', 'not json', '[]', '4']) assert.deepEqual(keptOf(nothing), {});
+});
+
+test('a set with every tab closed, Start among them, is read as one: a window of no tab, in the group it had', () => {
+  assert.deepEqual(said(setOf({ tabs: [], layout: group('g3', []), focused: 'g3' })!), { tabs: [], layout: 'g3[]*null', focused: 'g3' });
+  assert.deepEqual(said(setOf({ tabs: [] })!), { tabs: [], layout: 'g1[]*null', focused: 'g1' });
+  assert.deepEqual(said(keptOf(JSON.stringify({ back: { tabs: [] } })).back!), { tabs: [], layout: 'g1[]*null', focused: 'g1' });
+  assert.equal(showingIn(setOf({ tabs: [] })!), undefined);
 });
 
 test('the start page alone is what a workspace with nothing kept shows', () => {
@@ -134,9 +141,9 @@ test('a group whose every tab is gone goes, and the group last used is one that 
   assert.deepEqual(now.lost, ['channel:plans']);
 });
 
-test('a set all of whose tabs are gone is the start page alone', () => {
+test('a set all of whose tabs are gone is a window of no tab, as closing each would leave it', () => {
   const now = standingSet(row(board('depot'), channel('plans')), { projects: [], channels: [] });
-  assert.deepEqual(said(now.set), said(start()));
+  assert.deepEqual(said(now.set), { tabs: [], layout: 'g1[]*null', focused: 'g1' });
   assert.deepEqual(now.lost, ['board:depot', 'channel:plans']);
 });
 

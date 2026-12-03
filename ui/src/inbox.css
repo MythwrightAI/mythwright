@@ -1,7 +1,8 @@
 /* The inbox: its place on the rail, directly below Resources, and the box in the side panel. */
-/* The count lies over the place's corner and is as wide as its digits: the place is as big with a count as without, and nothing on the rail moves when something comes. */
-.rail-inbox .inbox-count { position: absolute; top: 1px; right: 0; min-width: 15px; height: 15px; padding: 0 4px; border-radius: calc(8px * var(--round)); background: var(--accent); color: var(--accent-ink); font-size: calc(10px * var(--size)); font-weight: 700; line-height: calc(15px * var(--tall)); text-align: center; pointer-events: none; }
-.rail-inbox .inbox-count:empty { display: none; }
+/* Something waits in the box: a grey dot over the place's corner, as the channels' place has one, and no number (the
+   owner's word: orange is the bell's dot, the rail's mark and a chosen tab's underline alone). It takes no room, and
+   nothing on the rail moves when something comes. */
+.rail-inbox .inbox-dot { position: absolute; right: 6px; top: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--dim); pointer-events: none; }
 /* The list's head, always there and always as tall: what it says gives way, and what is pressed is whole. */
 .inbox-head { display: flex; align-items: center; gap: 8px; min-height: calc(30px * var(--tall)); margin: 0 8px 6px; padding: 0 0 0 6px; font-size: calc(12px * var(--size)); color: var(--dim); }
 /* What waits is read whole: where the two do not fit beside each other (large text in a narrow panel) the words of
@@ -36,7 +37,6 @@ button.inbox-open { cursor: pointer; }
 .inbox-away { flex: none; width: calc(24px * var(--tall)); height: calc(24px * var(--tall)); margin: 5px 4px 0 0; color: var(--faint); }
 .inbox-away:hover { color: var(--text); }
 @media (max-width: 760px), (pointer: coarse) and (max-height: 520px) {
-  .rail-inbox .inbox-count { top: 3px; right: 1px; }
   .inbox-all { height: calc(36px * var(--tall)); }
   .inbox-away { width: calc(40px * var(--tall)); height: calc(40px * var(--tall)); margin: 0; }
   .inbox-open { padding-top: 10px; padding-bottom: 10px; font-size: calc(14px * var(--size)); }

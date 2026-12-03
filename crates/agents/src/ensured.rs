@@ -372,7 +372,15 @@ impl Agents {
             .journal
             .db()
             .call(move |connection| {
-                connection.execute(
+                let within = journal::whole(connection)?;
+                // Another program finds nothing by what this one remembered
+                // of a conversation: put on one, an agent begins each afresh.
+                within.execute(
+                    "DELETE FROM kv WHERE namespace = ?1 AND key >= ?2 AND key < ?3 \
+                     AND EXISTS (SELECT 1 FROM slots WHERE name = ?4 AND adapter != ?5)",
+                    params![crate::removed::SESSIONS, format!("{}/", row.name), format!("{}0", row.name), row.name, row.adapter],
+                )?;
+                within.execute(
                     &format!("INSERT OR REPLACE INTO slots ({SLOT}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26)"),
                     params![
                         row.name,
@@ -402,7 +410,8 @@ impl Agents {
                         row.on_stop,
                         row.order
                     ],
-                )
+                )?;
+                within.commit()
             })
             .await?;
         // Once its row says so: what answers whether an agent is of a

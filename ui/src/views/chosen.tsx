@@ -39,6 +39,7 @@ import { held, hold, waiting } from '../chosen.ts';
 import { counted } from '../help.ts';
 import { workspaces } from '../spaces.ts';
 import { me, openTab, settingsPart, signOut } from '../store.ts';
+import { foldSide, side } from '../sidepanel.ts';
 import { sameHeld } from '../workspaces.ts';
 import type { Held } from '../workspaces.ts';
 import { offer, offeredBy, putAway } from './grouped.tsx';
@@ -90,6 +91,57 @@ function offered(now: Held): (Offered | Said)[] {
   return lines;
 }
 
+/** Opens the menu of workspaces upward from the foot's button `button`, as wide as it, taking the keyboard. */
+function openFrom(button: HTMLElement): void {
+  const at = button.getBoundingClientRect();
+  offer({ x: at.left, y: at.top - 4 }, offered(held.value), { up: true, wide: Math.max(at.width, 256), label: 'Workspace', from: button });
+}
+
+/**
+ * The menu of workspaces, opened as pressing the foot's workspace opens it, for the command that chooses one
+ * (`workspace.choose`): with the side panel folded away it is brought back first, and the menu opened once its foot is
+ * drawn; with a panel that has no foot showing, over the page. Whether there is a workspace to choose among yet.
+ */
+export function askSpace(): boolean {
+  if (!me.value || held.value.kind !== 'space') return false;
+  const found = () => document.querySelector<HTMLButtonElement>('.sidebar .space-pick');
+  const now = found();
+  if (now) {
+    if (!offeredBy(now)) openFrom(now);
+    return true;
+  }
+  // A panel with no foot (the inbox, the search, the packages) has the menu over the page, near its top, as a palette is.
+  const over = () => offer({ x: Math.max(8, innerWidth / 2 - 140), y: 72 }, offered(held.value), { wide: 280, label: 'Workspace' });
+  if (side.value !== null) return (over(), true);
+  foldSide();
+  // Drawn a frame or two after the panel comes back; one whose foot is not drawn by then has the menu over the page.
+  let frames = 0;
+  const look = () => {
+    const button = found();
+    if (button) openFrom(button);
+    else if ((frames += 1) < 10) requestAnimationFrame(look);
+    else over();
+  };
+  requestAnimationFrame(look);
+  return true;
+}
+
+/** Whether the panel is of workspace `id` already, which its command then has nothing to do for. */
+const showing = (id: string): boolean => {
+  const now = held.value;
+  return now.kind === 'space' && now.id === id;
+};
+
+/** Has the side panel be of workspace `id`, as choosing it in the menu does (`spacecommands.ts`): whether it changed. */
+export function switchTo(id: string): boolean {
+  if (showing(id) || !workspaces.value.some((one) => one.id === id)) return false;
+  hold({ kind: 'space', id });
+  return true;
+}
+
+/** Whether a workspace's command is offered: not for the one the panel is of, nor one that is gone. */
+export const offersSpace = (id: string): boolean => !showing(id) && workspaces.value.some((one) => one.id === id);
+
 /** The workspace at the left of the foot: what the panel is of, and the way to another. */
 function SpacePick() {
   const button = useRef<HTMLButtonElement>(null);
@@ -107,8 +159,7 @@ function SpacePick() {
       title={`This panel is of the workspace ${name}: its projects, and the channels that belong to it or to them. Which one it is of is your own choice, kept in this browser.`}
       onClick={(event) => {
         if (open) return putAway();
-        const at = event.currentTarget.getBoundingClientRect();
-        offer({ x: at.left, y: at.top - 4 }, offered(now), { up: true, wide: Math.max(at.width, 256), label: 'Workspace', from: event.currentTarget });
+        openFrom(event.currentTarget);
       }}
     >
       <Face name={name} />

@@ -73,7 +73,7 @@ try {
   await loaded(cli, home, TABLES);
   await cli('apply', 'kept', '--project', 'shop');
   for (let nth = 0; nth < 6; nth += 1) {
-    await cli('record', 'add', 'shop', 'runs', `title=Run ${nth + 1}`, `date=2026-11-${20 + nth}`, `seconds=${100 + nth * 40}`, `result=${nth % 3 === 2 ? 'failed' : 'passed'}`, `commit=a0a76d9${nth}`, 'where=compare/target/work/lib811', 'lane=2');
+    await cli('record', 'add', 'shop', 'runs', '--override', `title=Run ${nth + 1}`, `date=2026-11-${20 + nth}`, `seconds=${100 + nth * 40}`, `result=${nth % 3 === 2 ? 'failed' : 'passed'}`, `commit=a0a76d9${nth}`, 'where=compare/target/work/lib811', 'lane=2');
   }
   await cli('record', 'add', 'shop', 'notes', 'title=Till numbers', 'status=todo');
 

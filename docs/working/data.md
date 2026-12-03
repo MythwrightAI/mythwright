@@ -283,6 +283,21 @@ record, or anything that deletes.
   a window is sorted and held to them in the database: rows written before
   say what they said (nothing is rewritten), and their history lines keep
   the bot with no credit after it. API suite `credited.rs`.
+- Nobody else writes such a row (card 785, `typed::kept`,
+  `studio::keeping`): a table whose rows are not written by hand refuses
+  a row added, changed or taken away but by what keeps it (a step of the
+  instance that declared it, of one it started, of another of the same
+  blueprint, or of a blueprint that ships, `std/…`), the door of a table
+  with a page of its own (`Records::keeping`) and the factory's own doing,
+  at `Records::add`, `keep`, `write_also` and `removing`, which every door
+  goes through; the sentence names what keeps it and what to do instead.
+  A wrong row is mended by hand by somebody who holds `columns`
+  (`Records::mending`, `?override=true`, `--override`): its event says
+  `mended`, it is stamped as theirs, and its line says so after their
+  name. A kept row goes into the Trash only so, and is given back or
+  deleted for good only by somebody who could have mended it. Something
+  new that writes a row goes through those four. API suite `keptrows.rs`,
+  CLI suite `keptrows.rs`.
 - A table a pipeline fills (`std/fill`, smart connect), and a table of a
   project's own made from the side panel (`std/table`), keeps of each
   row's history what is written of it and what people do on a row

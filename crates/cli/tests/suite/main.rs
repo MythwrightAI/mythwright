@@ -39,6 +39,7 @@ mod histories;
 mod inbox;
 mod kept;
 mod kept_logs;
+mod keptrows;
 mod keyed;
 mod keys;
 mod kinds;
@@ -87,6 +88,7 @@ mod unsaid;
 mod updated;
 mod usage;
 mod variables;
+mod visualised;
 mod wrapped;
 mod written;
 

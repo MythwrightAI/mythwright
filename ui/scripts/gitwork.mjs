@@ -179,7 +179,7 @@ try {
   await page.screenshot({ path: `${out}/gitwork-1-details.png` });
 
   // ---- written from a terminal, said with the page never read again ---------------------------
-  await cli('record', 'set', 'shop-git-1', 'state=merged');
+  await cli('record', 'set', 'shop-git-1', '--override', 'state=merged');
   await cell('state').getByText('merged', { exact: true }).waitFor();
 
   // ---- a card no row is about ----------------------------------------------------------------

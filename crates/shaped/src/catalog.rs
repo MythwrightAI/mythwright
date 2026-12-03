@@ -13,6 +13,8 @@
 //! - `themes/<id>.json`: a theme of the client's that ships.
 //! - `settings/std/<name>.toml`: what a behaviour that ships in Rust is
 //!   applied with where nothing else is said, a line a setting.
+//! - `start/screen.toml`: what a window of the client shows where no tab
+//!   is open ([`crate::started`]).
 
 use std::path::Path;
 
@@ -41,6 +43,7 @@ pub enum Kind {
     Package,
     Theme,
     Setting,
+    Start,
 }
 
 impl Kind {
@@ -52,6 +55,7 @@ impl Kind {
             Kind::Package => "package",
             Kind::Theme => "theme",
             Kind::Setting => "setting",
+            Kind::Start => "start",
         }
     }
 }
@@ -79,6 +83,7 @@ pub fn kind_of(path: &str) -> Option<Kind> {
         }
         THEMES if rest.ends_with(".json") && !rest.contains('/') => Some(Kind::Theme),
         SETTINGS if rest.ends_with(".toml") => Some(Kind::Setting),
+        crate::started::FOLDER if path == crate::started::SCREEN => Some(Kind::Start),
         _ => None,
     }
 }
@@ -154,6 +159,11 @@ pub fn shipped(packages: Option<&Path>) -> Vec<Part> {
     for (name, text) in settings() {
         all.push(Part { path: of_setting(&name), kind: Kind::Setting, text });
     }
+    all.push(Part {
+        path: crate::started::SCREEN.to_string(),
+        kind: Kind::Start,
+        text: crate::started::SHIPPED.to_string(),
+    });
     all.sort_by(|a, b| a.path.cmp(&b.path));
     all
 }

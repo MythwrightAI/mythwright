@@ -732,8 +732,11 @@ mw record add shop segments title=Tests stage=review order=5 does=std/run comman
 The table is made the first time a run is kept, as a table of the
 project, listed under it in the side panel. It fills as cards come to
 the command. Its rows are the command's and are not written by hand
-(`by_hand: false`), so the client offers no row or column to write
-there. Each row is one run:
+(`by_hand: false`): the client offers no row or column to write there,
+and the daemon refuses a row added, changed or taken away by anybody but
+the command's runs, but for a wrong one mended with `mw record set
+--override`, which takes `columns` and is kept in its history as yours.
+Each row is one run:
 
 | Field | |
 |---|---|

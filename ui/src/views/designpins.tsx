@@ -12,7 +12,7 @@
 // (`topics::designs`); what is said on it is the record's comments.
 
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { api, ApiError } from '../api.ts';
+import { ApiError } from '../api.ts';
 import { designApi } from '../designread.ts';
 import { pinned, placedOn } from '../designtogether.ts';
 import { comments } from '../journey.ts';
@@ -112,7 +112,7 @@ export function PinMark({ pin, at, open, onOpen }: { pin: Pin; at: Placed; open:
 }
 
 /** A pin opened: what was said on it, answered, and resolved or opened again. */
-export function PinThread({ pin, at, writes, onClose }: { pin: Pin; at: Placed; writes: boolean; onClose: () => void }) {
+export function PinThread({ project, pin, at, writes, onClose }: { project: string; pin: Pin; at: Placed; writes: boolean; onClose: () => void }) {
   const lines = useJourney(pin.id);
   const said = comments(lines ?? []);
   const first = said[0]?.line.seq;
@@ -120,7 +120,7 @@ export function PinThread({ pin, at, writes, onClose }: { pin: Pin; at: Placed; 
   useEffect(() => setAsked((was) => was + 1), [pin.id]);
   const stand = async (resolved: boolean) => {
     try {
-      await api.setRecord(pin.id, { resolved });
+      await designApi.pinChanged(project, pin.id, { resolved });
       if (resolved) onClose();
     } catch (error) {
       toast(error instanceof ApiError ? error.message : String(error), true);

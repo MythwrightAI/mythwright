@@ -169,7 +169,9 @@ pub fn readme(name: &str) -> String {
          came, and `{cli} package update <name>` installs it.\n\
          - `themes/`: the client's themes. A changed or new one is offered to everybody.\n\
          - `settings/`: what the blueprints that ship written in Rust are applied with where nothing else is \
-         said.\n\n\
+         said.\n\
+         - `start/screen.toml`: what every window shows where no tab is open: a header, buttons that run \
+         commands, what was lately opened or pinned, and the Setup Guide.\n\n\
          ## Upgrades\n\n\
          What each file was as {product} shipped it is kept beside this project. When {product} is upgraded, a \
          file you have not changed takes the new version quietly. A file you changed is never replaced without \

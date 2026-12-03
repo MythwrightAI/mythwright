@@ -7,10 +7,11 @@
 // on her; what is only news (a message that names her) is on her bell,
 // and never in the box. The inbox is a place of the rail, directly below
 // Resources, by the boxes, with nothing of it left at the head of any
-// side panel. With nothing addressed to her it says no count and the box
+// side panel. With nothing addressed to her it has no dot and the box
 // says that it is empty. Written to in conversations, one raised in a
-// thread, she is told on the rail how many wait, whichever panel shows,
-// with nothing on the rail moved by the count; named in a channel, her
+// thread, she is told on the rail that something waits (a grey dot, no
+// number, its name saying how many), whichever panel shows, with nothing
+// on the rail moved by the dot; named in a channel, her
 // bell counts it and the box does not. Pressed, the side panel is the
 // box, as the rail's other places make it theirs, and another place
 // pressed makes it that place's; pressed again it puts the panel away, as
@@ -104,8 +105,17 @@ try {
       .catch(async () => {
         throw new Error(`expected the rail's inbox to say ${unread} unread ${why}, got "${await on.locator('.rail .rail-inbox').getAttribute('aria-label')}"`);
       });
-    const count = (await on.locator('.rail .rail-inbox .inbox-count').textContent()).trim();
-    expect(`the rail's count to be ${unread || 'nothing'} ${why}, got "${count}"`, count === (unread ? String(unread) : ''));
+    // No number on the rail: a grey dot while anything waits (its name says how many), never the accent.
+    const dot = await on.locator('.rail .rail-inbox .inbox-dot').evaluateAll((all) => {
+      const probe = document.createElement('span');
+      probe.style.color = 'var(--accent)';
+      document.body.append(probe);
+      const accent = getComputedStyle(probe).color;
+      probe.remove();
+      return all.map((one) => ({ ground: getComputedStyle(one).backgroundColor, accent, words: one.textContent }));
+    });
+    expect(`the rail's grey dot ${unread ? 'there' : 'not there'} ${why}, got ${JSON.stringify(dot)}`, dot.length === (unread ? 1 : 0) && dot.every((one) => one.ground !== one.accent && one.words === ''));
+    expect('no count on the rail', (await on.locator('.rail .rail-inbox .inbox-count').count()) === 0);
     expect('nothing of the inbox at the head of a side panel', (await on.locator('.sidebar .brand .rail-inbox, .sidebar .brand .inbox-count, .sidebar .brand .inbox-tray').count()) === 0);
   };
   const rail = (on, name) => on.locator('.rail').getByRole('button', { name, exact: true });
@@ -115,8 +125,8 @@ try {
     const found = await on.evaluate(() => {
       const strip = document.querySelector('.rail').getBoundingClientRect();
       const places = [...document.querySelectorAll('.rail > .rail-button')].map((one) => ({ name: one.getAttribute('aria-label'), box: one.getBoundingClientRect() }));
-      const count = document.querySelector('.rail .rail-inbox .inbox-count');
-      const counted = count && count.textContent.trim() ? count.getBoundingClientRect() : null;
+      const count = document.querySelector('.rail .rail-inbox .inbox-dot');
+      const counted = count ? count.getBoundingClientRect() : null;
       return { strip: { left: strip.left, right: strip.right }, places, counted };
     });
     const names = found.places.map((one) => one.name.replace(/, \d+ unread$/, ''));
@@ -134,12 +144,12 @@ try {
     expect(`${what}: the inbox to be inside the rail`, inbox.left >= found.strip.left - 0.5 && inbox.right <= found.strip.right + 0.5);
     if (found.counted) {
       const c = found.counted;
-      expect(`${what}: the count to be inside the rail, got ${JSON.stringify(c)}`, c.left >= found.strip.left - 0.5 && c.right <= found.strip.right + 0.5);
+      expect(`${what}: the dot to be inside the rail, got ${JSON.stringify(c)}`, c.left >= found.strip.left - 0.5 && c.right <= found.strip.right + 0.5);
       for (const other of found.places.filter((one) => !one.name.startsWith('Inbox'))) {
         const crosses = Math.min(c.right, other.box.right) - Math.max(c.left, other.box.left) > 0.5 && Math.min(c.bottom, other.box.bottom) - Math.max(c.top, other.box.top) > 0.5;
-        expect(`${what}: the count not to lie over ${other.name}`, !crosses);
+        expect(`${what}: the dot not to lie over ${other.name}`, !crosses);
       }
-      expect(`${what}: the count to be over the inbox's own corner`, c.left >= inbox.left - 0.5 && c.top >= inbox.top - 0.5 && c.top < inbox.top + inbox.height / 2);
+      expect(`${what}: the dot to be over the inbox's own corner`, c.left >= inbox.left - 0.5 && c.top >= inbox.top - 0.5 && c.top < inbox.top + inbox.height / 2);
     }
     return found.places.map((one) => one.box);
   };
@@ -219,7 +229,7 @@ try {
   const quince = await written('Quince', 'the', 'quince', 'is', 'in');
   await waits(page, 1, 'once something is written to her');
   const withOne = await railed(page, 'with one waiting');
-  expect(`nothing on the rail to move as the count comes, got ${JSON.stringify({ without, withOne })}`, JSON.stringify(without) === JSON.stringify(withOne));
+  expect(`nothing on the rail to move as the dot comes, got ${JSON.stringify({ without, withOne })}`, JSON.stringify(without) === JSON.stringify(withOne));
   await page.mouse.move(900, 500);
   await page.screenshot({ path: `${out}/inbox-2-rail.png` });
   await cli('post', quince, '--thread', await said(quince, 'quince'), 'and', 'the', 'greengage');

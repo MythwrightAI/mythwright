@@ -3,7 +3,8 @@
 //! changed part waiting on somebody's word and how it was settled, and a
 //! part that could not be read. Each is the factory's, said with what is
 //! kept of the parts in one write, for whoever may manage the factory; and
-//! its own stylesheet changed, for everybody whose client wears it.
+//! its own stylesheet and start screen changed, for everybody whose client
+//! wears or shows them.
 
 use behaviour::EventSpec;
 use behaviour::ValueType::*;
@@ -65,6 +66,17 @@ pub fn events() -> Vec<EventSpec> {
         .field("on", Bool, "whether it is switched on")
         .maybe("version", String, "a hash of its text, where there is one")
         .maybe("by", String, "who switched it, as an actor"),
+        EventSpec::new(
+            "part.start",
+            "The start screen (`start/screen.toml` of the application project), what a window shows where no tab \
+             is open, was saved, made or taken away: heard by whoever reads the client's themes, whose windows \
+             show it at once.",
+        )
+        .field("path", String, "where it is in the application project")
+        .maybe("project", String, "the application project, where there is one")
+        .field("standing", String, "`shipped`, `own`, or `refused` where it cannot be read and is shown as it ships")
+        .maybe("why", String, "why it is not shown, a sentence, where it is not")
+        .field("version", String, "what its file is known by, a hash of its text"),
     ];
     behaviour::events::heard(
         all,
@@ -77,6 +89,7 @@ pub fn events() -> Vec<EventSpec> {
             ("part.settled", "admin"),
             ("part.refused", "admin"),
             ("part.style", people::themes::READ),
+            ("part.start", people::themes::READ),
         ],
     )
 }
