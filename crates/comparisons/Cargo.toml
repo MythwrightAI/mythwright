@@ -21,6 +21,7 @@ projects = { workspace = true }
 blocks = { workspace = true }
 behaviour = { workspace = true }
 kernel = { workspace = true }
+manual = { workspace = true }
 journal = { workspace = true }
 runs = { workspace = true }
 conductor = { workspace = true }

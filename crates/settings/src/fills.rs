@@ -1,0 +1,517 @@
+//! A project's pipelines that fill a table: each a row of its `fills`
+//! (its name, its contract as TOML, whether it is on), the actions the
+//! blueprints that run them decide (`fill.contract`, `fill.contracts`,
+//! `fill.shape`), and the door people and scripts go through
+//! ([`Fills`]): a contract set, switched on or paused, taken away, and
+//! each listed with its steps and what they came to.
+//!
+//! What runs them is two blueprints that ship (`behaviours/std/`): the
+//! project's keeper, `std/fills`, which declares the table and keeps one
+//! `std/fill` going for each contract that is on, and that `std/fill`,
+//! which hears its contract's event and fills a row by it. A round is one
+//! run of a `std/fill`, kept as runs are; what it came to is what that
+//! run said as it ended (`added`, `changed`, `removed`, `refused`, and
+//! its `diff` where the contract keeps history).
+
+use behaviour::ActionSpec;
+use behaviour::ValueType as T;
+use conductor::{ActionError, Apply, Engine, InstanceFilter, Registry, RunStatus};
+use journal::EventQuery;
+use kernel::{BoxFut, Error, Fields, Principal, Result, Source};
+use serde_json::{Map, Value, json};
+use studio::{Record, Studio};
+use typed::contract::{self, CONTRACT, Contract, ON, TABLE};
+
+/// The project's keeper of its pipelines that fill, and what runs each.
+pub const KEEPER: &str = "std/fills";
+pub const ENGINE: &str = "std/fill";
+/// What each round's run is called by: the handler of `std/fill`.
+pub const ROUND: &str = "on.heard";
+/// The longest a write of `fills` waits for the keeper to take it.
+const WITHIN: std::time::Duration = std::time::Duration::from_secs(10);
+const WRITTEN: &str = "record.created,record.updated,record.removed";
+/// How many runs of a pipeline are read for what its steps came to.
+const MOST_READ: usize = 500;
+/// How many failed runs are read whole, for the step each failed at.
+const MOST_FAILED: usize = 20;
+/// The words a row of a table a pipeline fills says it in its history.
+pub const HISTORY: [(&str, &str); 3] = [
+    ("record.created", "{actor} added it"),
+    ("record.updated", "{actor} {changes}"),
+    ("record.removed", "{actor} removed it"),
+];
+
+fn text(args: &Fields, key: &str) -> String {
+    args.get(key).and_then(Value::as_str).unwrap_or_default().trim().to_string()
+}
+
+fn history() -> Value {
+    Value::Object(HISTORY.iter().map(|(topic, said)| (topic.to_string(), json!(said))).collect())
+}
+
+/// What a contract's table is declared as where the project has none:
+/// its fields as the contract says them, kept by the pipeline alone.
+pub fn declared(contract: &Contract) -> Value {
+    let mut fields = Map::new();
+    for field in &contract.fields {
+        let mut about = json!({ "type": field.kind });
+        match field.kind.as_str() {
+            "choice" => about["of"] = json!(field.of),
+            "record" | "records" => about["of"] = json!(field.of.first()),
+            _ => {}
+        }
+        fields.insert(field.to.clone(), about);
+    }
+    json!({
+        "name": kernel::text::slug(&contract.fills),
+        "title": contract.name,
+        "description": format!("Filled by the pipeline {} from {}.", contract.name, contract.source.topic),
+        "fields": fields,
+        "by_hand": false,
+        "views": { "all": { "kind": "table" } },
+        "history": history(),
+    })
+}
+
+/// The rows of a project's `fills`, read as `by`; none where it has no such table.
+async fn rows(studio: &Studio, project: &str, by: &Principal) -> Result<Vec<Record>> {
+    match studio.collections.find(project, TABLE).await? {
+        Some(table) if table.model.as_deref() == Some(contract::MODEL) => {
+            studio.records.list(project, TABLE, by).await
+        }
+        _ => Ok(Vec::new()),
+    }
+}
+
+fn named<'a>(rows: &'a [Record], name: &str) -> Option<&'a Record> {
+    rows.iter().find(|row| row.data.get("title").and_then(Value::as_str).map(str::trim) == Some(name.trim()))
+}
+
+fn on(row: &Record) -> bool {
+    row.data.get(ON).and_then(Value::as_bool) != Some(false)
+}
+
+fn contract_of(row: &Record) -> std::result::Result<Contract, String> {
+    let text = row.data.get(CONTRACT).and_then(Value::as_str).unwrap_or_default();
+    contract::read(text).map_err(|wrong| wrong.join("; "))
+}
+
+/// Why a contract cannot be run as its table is now; nothing where it can.
+async fn unfit(studio: &Studio, project: &str, contract: &Contract) -> Result<Option<String>> {
+    let Some(table) = studio.collections.find(project, &kernel::text::slug(&contract.fills)).await? else {
+        return Ok(None);
+    };
+    let wrong = contract::fits_table(contract, &table.fields);
+    Ok((!wrong.is_empty()).then(|| wrong.join("; ")))
+}
+
+/// The actions the blueprints that run pipelines that fill decide.
+pub fn register(registry: &mut Registry, studio: &Studio) {
+    let held = studio.clone();
+    let spec = ActionSpec::new(
+        "fill.contract",
+        "Read a pipeline's contract, checked, and whether its table is made yet.",
+    )
+    .deciding()
+    .idempotent()
+    .required("pipeline", T::String, "the pipeline, by its name")
+    .arg("project", T::String, "which project (default: this instance's)")
+    .capability("records:read")
+    .output("contract", "the contract, read")
+    .output("on", "whether it is on")
+    .output("made", "whether the table it fills is there")
+    .output("declare", "what its table is declared as where it is not there");
+    registry.add_fn(spec, move |cx, args| -> BoxFut<'static, conductor::ActionResult> {
+        let studio = held.clone();
+        Box::pin(async move {
+            let project = Some(text(&args, "project")).filter(|one| !one.is_empty()).or(cx.project().map(str::to_string));
+            let project = project.ok_or_else(|| ActionError::new("which project? give `project`"))?;
+            let name = text(&args, "pipeline");
+            let rows = rows(&studio, &project, cx.principal()).await?;
+            let row = named(&rows, &name).ok_or_else(|| {
+                ActionError::new(format!("`{project}` has no pipeline called `{name}` that fills a table"))
+            })?;
+            let contract = contract_of(row).map_err(|why| ActionError::new(format!("its contract is refused: {why}")))?;
+            if let Some(why) = unfit(&studio, &project, &contract).await? {
+                return Err(ActionError::new(format!("its contract does not fit the table it fills: {why}")));
+            }
+            let made = studio.collections.find(&project, &kernel::text::slug(&contract.fills)).await?.is_some();
+            Ok(json!({ "contract": contract, "on": on(row), "made": made, "declare": declared(&contract), "id": row.id }))
+        })
+    });
+    let held = studio.clone();
+    let spec = ActionSpec::new(
+        "fill.contracts",
+        "Read each of a project's pipelines that fill a table: whether it is on, the topic it hears, and why it cannot run where it cannot.",
+    )
+    .deciding()
+        .idempotent()
+    .arg("project", T::String, "which project (default: this instance's)")
+    .capability("records:read")
+    .output("contracts", "each: its row's id, its name, whether it runs, the topic it hears, why not");
+    registry.add_fn(spec, move |cx, args| -> BoxFut<'static, conductor::ActionResult> {
+        let studio = held.clone();
+        Box::pin(async move {
+            let project = Some(text(&args, "project")).filter(|one| !one.is_empty()).or(cx.project().map(str::to_string));
+            let project = project.ok_or_else(|| ActionError::new("which project? give `project`"))?;
+            let mut said = Vec::new();
+            for row in rows(&studio, &project, cx.principal()).await? {
+                let title = row.data.get("title").and_then(Value::as_str).unwrap_or_default();
+                let (topic, says) = match contract_of(&row) {
+                    Ok(contract) => (contract.source.topic, String::new()),
+                    Err(why) => (String::new(), why),
+                };
+                let says = match behaviour::outside::sayable(&topic) {
+                    Err(error) if says.is_empty() => error.message,
+                    _ => says,
+                };
+                let runs = on(&row) && says.is_empty();
+                said.push(json!({ "id": row.id, "pipeline": title, "on": on(&row), "runs": runs, "topic": topic, "says": says }));
+            }
+            Ok(json!({ "contracts": said }))
+        })
+    });
+    let spec =
+        ActionSpec::new("fill.shape", "Make what came into a row's fields as a pipeline's contract says.")
+            .deciding()
+            .idempotent()
+            .required("contract", T::Object, "the contract, as `fill.contract` read it")
+            .required(
+                "data",
+                T::Object,
+                "what came: the event's data, or what the contract's shape blueprint made of it",
+            )
+            .output("fields", "the row's fields that say something")
+            .output("key", "the value the row is known by, where the contract has a key")
+            .output("refused", "each value left out, with why")
+            .output("none", "why nothing is written of it, where nothing is");
+    registry.add_fn(spec, move |_, args| -> BoxFut<'static, conductor::ActionResult> {
+        Box::pin(async move {
+            let contract: Contract =
+                serde_json::from_value(args.get("contract").cloned().unwrap_or_default())
+                    .map_err(|error| ActionError::new(format!("`contract` is no contract: {error}")))?;
+            let data = args.get("data").and_then(Value::as_object).cloned().unwrap_or_default();
+            Ok(json!(contract::shape(&contract, &data)))
+        })
+    });
+}
+
+/// The door to a project's pipelines that fill a table.
+#[derive(Clone)]
+pub struct Fills {
+    studio: Studio,
+    engine: Engine,
+}
+
+impl Fills {
+    pub fn new(studio: &Studio, engine: &Engine) -> Fills {
+        Fills { studio: studio.clone(), engine: engine.clone() }
+    }
+
+    /// Sets a pipeline's contract (`text`, as TOML): added where the project
+    /// has none of its name, its next version where it has.
+    pub async fn set(&self, project: &str, text: &str, by: &Principal) -> Result<Record> {
+        by.require("blueprints:run")?;
+        by.require("records:write")?;
+        self.studio.projects.get(project).await?;
+        let contract = contract::read(text).map_err(|wrong| Error::invalid(wrong.join("; ")))?;
+        if let Some(why) = unfit(&self.studio, project, &contract).await? {
+            return Err(Error::invalid(format!("it does not fit the table it fills: {why}")));
+        }
+        self.ready(project, by).await?;
+        let rows = rows(&self.studio, project, by).await?;
+        let mut fields = Map::new();
+        fields.insert(CONTRACT.into(), json!(text));
+        let before = self.mark(project);
+        let written = match named(&rows, &contract.name) {
+            Some(row) => self.studio.records.update(&row.id, fields, by, None).await?,
+            None => {
+                fields.insert("title".into(), json!(contract.name));
+                fields.insert(ON.into(), json!(true));
+                self.studio.records.add(project, TABLE, fields, by, None).await?
+            }
+        };
+        self.taken(project, before).await;
+        Ok(written)
+    }
+
+    fn mark(&self, project: &str) -> u64 {
+        self.engine.journal().of(Some(project)).last_seq()
+    }
+
+    /// Waits, for [`WITHIN`] at most, until the keeper has taken what was
+    /// written of `fills` since `before`: what fills for each is started or
+    /// stopped as the write is answered, so what is said next is heard.
+    async fn taken(&self, project: &str, before: u64) {
+        let journal = self.engine.journal().of(Some(project));
+        let query = EventQuery { after: before, topics: WRITTEN.into(), limit: 100, ..EventQuery::default() };
+        let Ok(written) = journal.read(query).await else { return };
+        let mut over = journal.clock().sleep(WITHIN);
+        for event in written.iter().filter(|event| event.data["collection"] == TABLE) {
+            tokio::select! {
+                () = self.engine.handled(&journal, event) => {}
+                () = &mut over => return,
+            }
+            // And what fills for it has begun to listen: its first run,
+            // which reads the contract and makes the table, has ended.
+            let Some(id) = event.data["id"].as_str() else { continue };
+            let key = format!("fill-{id}");
+            let engines = self.engines(project).await.unwrap_or_default();
+            let Some(filling) = engines.iter().find(|one| one.key == key && one.status.is_live()) else {
+                continue;
+            };
+            let runs = self.engine.runs(&filling.id, 5).await.unwrap_or_default();
+            let Some(first) = runs.iter().find(|run| run.flow == "main" && run.status == RunStatus::Running)
+            else {
+                continue;
+            };
+            tokio::select! {
+                _ = self.engine.wait_run(&first.id) => {}
+                () = &mut over => return,
+            }
+        }
+    }
+
+    /// Switches a pipeline on, or pauses it: nothing is filled by it while
+    /// it is paused, and what is said meanwhile is not filled after.
+    pub async fn switch(&self, project: &str, name: &str, now: bool, by: &Principal) -> Result<Record> {
+        by.require("blueprints:run")?;
+        let row = self.row(project, name, by).await?;
+        let before = self.mark(project);
+        let written = self
+            .studio
+            .records
+            .update(&row.id, Map::from_iter([(ON.to_string(), json!(now))]), by, None)
+            .await?;
+        self.taken(project, before).await;
+        Ok(written)
+    }
+
+    /// Takes a pipeline away, into the Trash: its table and rows stay.
+    pub async fn remove(&self, project: &str, name: &str, by: &Principal) -> Result<Option<String>> {
+        by.require("blueprints:run")?;
+        let row = self.row(project, name, by).await?;
+        let before = self.mark(project);
+        let trash = self.studio.records.remove(&row.id, by, None).await?;
+        self.taken(project, before).await;
+        Ok(trash)
+    }
+
+    async fn row(&self, project: &str, name: &str, by: &Principal) -> Result<Record> {
+        let rows = rows(&self.studio, project, by).await?;
+        named(&rows, name).cloned().ok_or_else(|| {
+            Error::not_found(format!(
+                "`{project}` has no pipeline called `{name}` that fills a table; `{} pipeline list {project}` lists them",
+                brand::CLI
+            ))
+        })
+    }
+
+    /// The keeper is at work for the project: applied as `by` where it is not.
+    async fn ready(&self, project: &str, by: &Principal) -> Result<()> {
+        if let Some(table) = self.studio.collections.find(project, TABLE).await? {
+            if table.model.as_deref() != Some(contract::MODEL) {
+                return Err(Error::conflict(format!(
+                    "`{project}` has a table called `{TABLE}` that something else made, and the pipelines that fill \
+                     tables are kept in a table of that name: call that one something else first"
+                )));
+            }
+            if self.keeper(project).await?.is_some() {
+                return Ok(());
+            }
+        }
+        let mut asked = Apply::new(KEEPER, by.clone());
+        asked.project = Some(project.to_string());
+        asked.params.insert("project".into(), json!(project));
+        asked.environment = Some(String::new());
+        let applied = self.engine.apply(asked).await?;
+        if let Some(run) = &applied.run {
+            let finished = self.engine.wait_run(run).await?;
+            if finished.status != RunStatus::Ok {
+                let why = format!("applying `{KEEPER}` did not finish well");
+                return Err(Error::internal(finished.error.unwrap_or(why)));
+            }
+        }
+        Ok(())
+    }
+
+    async fn keeper(&self, project: &str) -> Result<Option<conductor::InstanceInfo>> {
+        let filter = InstanceFilter {
+            live_only: true,
+            project: Some(project.to_string()),
+            behaviour: Some(KEEPER.into()),
+            ..Default::default()
+        };
+        Ok(self.engine.instances(filter).await?.into_iter().next())
+    }
+
+    /// What runs each pipeline, by its row's id: the latest instance of `std/fill` under the keeper.
+    async fn engines(&self, project: &str) -> Result<Vec<conductor::InstanceInfo>> {
+        let filter = InstanceFilter {
+            project: Some(project.to_string()),
+            behaviour: Some(ENGINE.into()),
+            limit: 1000,
+            ..Default::default()
+        };
+        let mut found = self.engine.instances(filter).await?;
+        found.sort_by_key(|one| std::cmp::Reverse(one.created));
+        Ok(found)
+    }
+
+    /// Each pipeline of `project` that fills a table, as its page shows it:
+    /// its contract, and its steps with what each came to since `since`.
+    pub async fn list(&self, project: &str, since: i64, by: &Principal) -> Result<Vec<Value>> {
+        let rows = rows(&self.studio, project, by).await?;
+        let engines = self.engines(project).await?;
+        let mut listed = Vec::new();
+        for row in &rows {
+            let key = format!("fill-{}", row.id);
+            let ran: Vec<&conductor::InstanceInfo> = engines.iter().filter(|one| one.key == key).collect();
+            listed.push(self.shown(project, row, &ran, since).await?);
+        }
+        Ok(listed)
+    }
+
+    /// One pipeline of `project`, as [`Fills::list`] shows it, with its
+    /// contract as text, each version of it and its latest rounds.
+    pub async fn show(&self, project: &str, name: &str, by: &Principal) -> Result<Value> {
+        let row = self.row(project, name, by).await?;
+        let engines = self.engines(project).await?;
+        let key = format!("fill-{}", row.id);
+        let ran: Vec<&conductor::InstanceInfo> = engines.iter().filter(|one| one.key == key).collect();
+        let mut shown = self.shown(project, &row, &ran, 0).await?;
+        shown["text"] = row.data.get(CONTRACT).cloned().unwrap_or(Value::Null);
+        shown["versions"] = json!(self.versions(&row).await?);
+        Ok(shown)
+    }
+
+    /// Each version of a contract, the first first: who made it and when,
+    /// and the line of the row's history its text before was kept under.
+    async fn versions(&self, row: &Record) -> Result<Vec<Value>> {
+        let lines = self.studio.collections.history(&row.id).await?;
+        let made = lines.iter().filter(|line| {
+            line.topic == "record.created"
+                || (line.topic == "record.updated"
+                    && line
+                        .data
+                        .get("changed")
+                        .and_then(Value::as_array)
+                        .is_some_and(|changed| changed.iter().any(|one| one == CONTRACT)))
+        });
+        Ok(made
+            .enumerate()
+            .map(|(at, line)| json!({ "version": at + 1, "by": line.who, "at": line.ts, "seq": line.seq }))
+            .collect())
+    }
+
+    async fn shown(
+        &self,
+        project: &str,
+        row: &Record,
+        ran: &[&conductor::InstanceInfo],
+        since: i64,
+    ) -> Result<Value> {
+        // What filled for it, the latest first: one paused and resumed, or
+        // stopped by a daemon, is started again as another instance.
+        let engine = ran.first().copied();
+        let title = row.data.get("title").and_then(Value::as_str).unwrap_or_default();
+        let (contract, says) = match contract_of(row) {
+            Ok(contract) => {
+                let unfit = unfit(&self.studio, project, &contract).await?.unwrap_or_default();
+                (Some(contract), unfit)
+            }
+            Err(why) => (None, why),
+        };
+        let version = self.versions(row).await?.len().max(1);
+        let mut runs = Vec::new();
+        for one in ran {
+            if runs.len() < MOST_READ {
+                runs.extend(self.engine.runs(&one.id, MOST_READ - runs.len()).await?);
+            }
+        }
+        runs.sort_by_key(|run| std::cmp::Reverse(run.started));
+        let rounds: Vec<&conductor::RunInfo> = runs.iter().filter(|run| run.flow == ROUND).collect();
+        let today: Vec<&&conductor::RunInfo> = rounds.iter().filter(|run| run.started >= since).collect();
+        let count = |name: &str| -> u64 {
+            today.iter().map(|run| run.outputs.get(name).and_then(Value::as_u64).unwrap_or(0)).sum()
+        };
+        let refused: usize = today
+            .iter()
+            .map(|run| run.outputs.get("refused").and_then(Value::as_array).map_or(0, Vec::len))
+            .sum();
+        let none = today
+            .iter()
+            .filter(|run| {
+                run.outputs.get("none").and_then(Value::as_str).is_some_and(|none| !none.is_empty())
+            })
+            .count();
+        let mut failed = Map::new();
+        for run in today.iter().filter(|run| run.status == RunStatus::Failed).take(MOST_FAILED) {
+            let step = self.failed_at(&run.id).await;
+            let at = failed.entry(step).or_insert(json!({ "count": 0, "why": run.error, "run": run.id }));
+            at["count"] = json!(at["count"].as_u64().unwrap_or(0) + 1);
+        }
+        let last = rounds.first();
+        let came = last.map(|run| &run.event);
+        let source: Option<Source> =
+            came.and_then(|event| serde_json::from_value(event["source"].clone()).ok());
+        let from = match &source {
+            Some(source) => self.said_by(source).await,
+            None => Value::Null,
+        };
+        let latest: Vec<Value> = rounds.iter().take(20).map(|run| round(run)).collect();
+        Ok(json!({
+            "id": row.id,
+            "name": title,
+            "on": on(row),
+            "runs": engine.is_some_and(|one| one.status.is_live()) && on(row),
+            "instance": engine.map(|one| one.id.clone()),
+            "says": says,
+            "version": version,
+            "contract": contract,
+            "steps": {
+                "source": { "last": came.and_then(|event| event["ts"].as_i64()), "today": today.len(), "from": from },
+                "reads": { "today": today.len(), "refused": refused, "none": none },
+                "shapes": { "version": version },
+                "writes": { "added": count("added"), "changed": count("changed"), "removed": count("removed") },
+            },
+            "failed": failed,
+            "rounds": latest,
+        }))
+    }
+
+    /// The step of `run` that failed, as the page names it: `source`,
+    /// `shapes` or `writes`.
+    async fn failed_at(&self, run: &str) -> String {
+        let Ok(run) = self.engine.run(run).await else { return "writes".into() };
+        let failed = run.steps.iter().rev().find(|step| step.status == conductor::StepStatus::Failed);
+        match failed.map(|step| step.step.as_str()) {
+            Some("contract" | "shaped" | "shaped-by") => "shapes".into(),
+            _ => "writes".into(),
+        }
+    }
+
+    /// Who said what a round was begun for, as its first step shows it:
+    /// who (a key by its name), what it called itself, and the device.
+    async fn said_by(&self, source: &Source) -> Value {
+        let who = studio::history::who(&self.studio.identity, source).await;
+        json!({ "who": who, "actor": source.actor, "from": source.from, "device": source.device })
+    }
+}
+
+/// One round as a page lists it: when, how it went, and what it came to.
+pub fn round(run: &conductor::RunInfo) -> Value {
+    let said = &run.outputs;
+    json!({
+        "run": run.id,
+        "at": run.started,
+        "status": run.status,
+        "error": run.error,
+        "added": said.get("added").cloned().unwrap_or(json!(0)),
+        "changed": said.get("changed").cloned().unwrap_or(json!(0)),
+        "removed": said.get("removed").cloned().unwrap_or(json!(0)),
+        "refused": said.get("refused").and_then(Value::as_array).map_or(0, Vec::len),
+        "none": said.get("none").cloned().unwrap_or(json!("")),
+        "seq": run.event.get("seq").cloned().unwrap_or(Value::Null),
+    })
+}

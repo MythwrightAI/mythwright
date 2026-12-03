@@ -2,7 +2,7 @@
 //
 //   DAEMON=../target/debug/factory node scripts/automations.mjs [out-dir]
 //
-// A project has a table of builds that a blueprint keeps (`by_hand: false`).
+// A project has a table of builds that a pipeline fills (`by_hand: false`).
 // Held here, on one page that is never read again:
 //
 //   - the table's Tools panel, at Automations, has none, and New automation;
@@ -51,9 +51,9 @@ const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--
 endsWithThis(daemon);
 const url = await saysWhere(daemon);
 const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
-/** A build said by a script outside, with a key that says builds and nothing else: what keeps the table hears it and adds the row. */
+/** A build said by a script outside, with a key that says builds and nothing else: the pipeline that fills the table hears it and adds the row. */
 let key = '';
-const build = async (worktree, seconds) => run(binary, ['emit', 'build.ran', '--data', JSON.stringify({ kind: 'check', built: 'gate', worktree, seconds, result: 'passed', project: 'shop' }), '--token', key, '--url', url], { cwd: repo, env });
+const build = async (worktree, seconds) => run(binary, ['emit', 'build.ran', '--from', 'gate.sh', '--data', JSON.stringify({ kind: 'check', built: 'gate', worktree, seconds, result: 'passed', project: 'shop' }), '--token', key, '--url', url], { cwd: repo, env });
 
 let failed = null;
 /** The page a failure is looked at on. */
@@ -64,8 +64,8 @@ try {
   await cli('project', 'create', '--bare', 'Shop');
   await cli('channel', 'create', 'shop', '--project', 'shop');
   await cli('apply', 'std/board', '--project', 'shop');
-  await cli('blueprint', 'load', 'examples/insights/insights.js');
-  await cli('apply', 'insights', '--project', 'shop');
+  await cli('blueprint', 'load', 'examples/insights/shaping.js');
+  await cli('pipeline', 'set', 'shop', 'examples/insights/build-times.toml');
   key = JSON.parse((await cli('key', 'ci', '--scope', 'emit:build.ran', '--json')).stdout).token;
   await build('w1', 1500);
   await build('w2', 600);
@@ -106,7 +106,7 @@ try {
     await nav.getByText('Shop', { exact: true }).waitFor();
     const twist = nav.getByRole('button', { name: 'Unfold Shop', exact: true });
     if (await twist.count()) await twist.click();
-    await nav.locator('[data-project="shop"]').getByRole('button', { name: 'Build-times', exact: true }).first().click();
+    await nav.locator('[data-project="shop"]').getByRole('button', { name: 'Build times', exact: true }).first().click();
     await page.getByText('check gate · w2', { exact: true }).first().waitFor();
   };
   const waits = async (page, unread, why) =>
@@ -150,9 +150,9 @@ try {
 
   // ── How its rows get here ──
   const source = part.locator('.rows-source');
-  await source.locator('[data-heard]', { hasText: /^Hears build\.ran · last .*, said by something outside the factory \(the key ci\)$/ }).waitFor();
-  await source.getByRole('button', { name: /^Last ran .*, and went well$/ }).waitFor();
-  expect(`the blueprint that keeps it, by its name, got "${await source.innerText()}"`, (await source.locator('[data-source]').innerText()).includes('insights'));
+  await source.locator('[data-heard]', { hasText: /^Hears build\.ran · last .*, said by the key ci, from gate\.sh on / }).waitFor();
+  await source.getByRole('button', { name: /^.*: \+1 added +~0 changed +−0 removed$/ }).waitFor();
+  expect(`the pipeline that fills it, by its name, got "${await source.innerText()}"`, (await source.locator('[data-fed]').innerText()).includes('Fed by: Build times'));
   expect('and not that people write its rows', !(await source.innerText()).includes('People write'));
 
   // ── Made by hand ──

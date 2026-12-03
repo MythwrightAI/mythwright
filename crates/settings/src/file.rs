@@ -65,8 +65,9 @@ pub const KINDS: &[Kind] = &[
     Kind {
         name: "pipelines",
         folder: "pipelines",
-        tables: &["triggers"],
-        about: "What runs the project's pipelines, and when.",
+        tables: &["triggers", "fills"],
+        about: "What runs the project's pipelines, and when; and the pipelines that fill its tables, each with its \
+                contract (`mw help pipeline`).",
         columns: false,
         channel: false,
     },

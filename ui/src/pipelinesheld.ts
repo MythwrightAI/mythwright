@@ -12,7 +12,7 @@ import { api, call } from './api.ts';
 import type { Instance } from './api.ts';
 import type { Listed } from './blueprintlist.ts';
 import { coalesce, stream } from './events.ts';
-import { latestOf, pipelinesOf as named, triggered } from './pipelines.ts';
+import { latestOf, pipelinesOf as named, startsOf, triggered } from './pipelines.ts';
 import type { Mark } from './pipelines.ts';
 import { ranAs, runsOf } from './runread.ts';
 import { openTab } from './store.ts';
@@ -24,12 +24,14 @@ export const TRIGGERS_TABLE = 'triggers';
 export type Marks = Record<string, Mark[]>;
 
 /** What has run in `project` and what its triggers name (`ran`), and those that are its own (`own`): what its pipelines are told apart by. */
-export async function pipelineNames(project: string): Promise<{ ran: string[]; own: string[] }> {
+export async function pipelineNames(project: string): Promise<{ ran: string[]; own: string[]; starts: Record<string, string> }> {
   // What its triggers name is listed before it has run.
-  const rows = api.records(project, TRIGGERS_TABLE).then(triggered, () => [] as string[]);
+  const rows = api.records(project, TRIGGERS_TABLE).catch(() => []);
   const listed = call<{ blueprints: Pick<Listed, 'name' | 'from'>[] }>('GET', `/projects/${encodeURIComponent(project)}/blueprints`);
-  const [{ blueprints }, names] = await Promise.all([listed, rows]);
-  return { ran: [...names, ...blueprints.map((one) => one.name)], own: [...names, ...blueprints.filter((one) => one.from === 'project').map((one) => one.name)] };
+  const [{ blueprints }, read] = await Promise.all([listed, rows]);
+  const names = triggered(read);
+  const starts = Object.fromEntries(names.map((name) => [name, startsOf(read, name)]));
+  return { ran: [...names, ...blueprints.map((one) => one.name)], own: [...names, ...blueprints.filter((one) => one.from === 'project').map((one) => one.name)], starts };
 }
 
 /** The latest runs of each of `names` in `project`. */

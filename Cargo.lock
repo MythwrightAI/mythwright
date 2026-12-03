@@ -495,6 +495,7 @@ dependencies = [
  "behaviour",
  "blocks",
  "brand",
+ "comparisons",
  "extensions",
  "hmac",
  "hosting",
@@ -507,6 +508,7 @@ dependencies = [
  "rustix",
  "search",
  "serde_json",
+ "settings",
  "sha2 0.11.1",
  "tokio",
  "told",
@@ -547,6 +549,7 @@ dependencies = [
  "conductor",
  "journal",
  "kernel",
+ "manual",
  "projects",
  "runs",
  "rusqlite",
@@ -4292,6 +4295,7 @@ dependencies = [
  "pages",
  "serde",
  "serde_json",
+ "toml",
  "windowed",
 ]
 

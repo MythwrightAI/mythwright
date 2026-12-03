@@ -1,0 +1,230 @@
+// A project's pipelines that fill a table, as its Pipelines page and a
+// table's Automations draw them (`views/fills.tsx`, `views/rowsource.tsx`):
+// read once from `/api/fills` with what each step came to since the day
+// began, and again as one of their rounds ends or their rows change.
+// What each step says, what a round's diff is and which pipelines feed a
+// table are functions of plain values here, with their cases in
+// `fills.test.ts`.
+
+import { call } from './api.ts';
+
+/** Who said what a round was begun for: a person or a key by name, what it called itself (`--from`), and on which device. */
+export interface SaidBy {
+  who?: string;
+  actor?: string | null;
+  from?: string | null;
+  device?: string | null;
+}
+
+export interface Round {
+  run: string;
+  at: number;
+  status: string;
+  error?: string | null;
+  added: number;
+  changed: number;
+  removed: number;
+  refused: number;
+  none?: string;
+}
+
+export interface Contract {
+  name: string;
+  fills: string;
+  source: { kind: string; topic?: string; path?: string };
+  sync: { when: string; key?: string; history?: boolean };
+  fields: { from: string; to: string; kind: string; change?: string }[];
+  shape?: { blueprint: string };
+}
+
+/** A pipeline that fills a table, as `/api/fills` lists it. */
+export interface Fill {
+  id: string;
+  name: string;
+  on: boolean;
+  runs: boolean;
+  instance: string | null;
+  says: string;
+  version: number;
+  contract: Contract | null;
+  steps: {
+    source: { last: number | null; today: number; from: SaidBy | null };
+    reads: { today: number; refused: number; none: number };
+    shapes: { version: number };
+    writes: { added: number; changed: number; removed: number };
+  };
+  failed: Record<string, { count: number; why?: string | null; run: string }>;
+  rounds: Round[];
+}
+
+/** The table a project's pipelines that fill are kept in. */
+export const FILLS_TABLE = 'fills';
+
+/** When the day `now` is in began, where whoever looks is. */
+export function midnight(now: number): number {
+  const day = new Date(now);
+  day.setHours(0, 0, 0, 0);
+  return day.getTime();
+}
+
+/** A project's pipelines that fill a table, each with what its steps came to today. */
+export function readFills(project: string, now = Date.now()): Promise<Fill[]> {
+  return call<{ pipelines: Fill[] }>('GET', `/fills?project=${encodeURIComponent(project)}&since=${midnight(now)}`).then((read) => read.pipelines);
+}
+
+/** Who said it, in words: `the key insights, from capped.sh on argrgic-pc`. */
+export function saidBy(said: SaidBy | null | undefined): string {
+  if (!said) return '';
+  const who = (said.who ?? '').replace(/^(.*) \(with the key (.*)\)$/, 'the key $2');
+  return [who, said.from ? `from ${said.from}` : '', said.device ? `on ${said.device}` : ''].filter((one) => one !== '').join(' ').replace(/^(.*?) from/, '$1, from');
+}
+
+/** One of a pipeline's four steps as its card draws it. */
+export interface Step {
+  n: number;
+  name: 'Source' | 'Reads' | 'Shapes' | 'Writes';
+  words: string;
+  /** What it came to today, beside its words. */
+  more: string;
+  /** Why it failed, where it did today: drawn red, in a sentence. */
+  failed: string;
+}
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/** A pipeline's four steps, each with what it came to today; `ago` says when. */
+export function stepsOf(fill: Fill, ago: (at: number) => string): Step[] {
+  const { source, reads, writes } = fill.steps;
+  const contract = fill.contract;
+  const failed = (step: string) => {
+    const one = fill.failed[step];
+    return one ? `${plural(one.count, 'round')} failed today${one.why ? `: ${one.why}` : ''}` : '';
+  };
+  const by = saidBy(source.from);
+  const topic = contract?.source.topic ?? '';
+  return [
+    {
+      n: 1,
+      name: 'Source',
+      words: contract ? `Event ${topic}${by ? `, said by ${by}` : ''}` : 'Its contract cannot be read',
+      more: `${source.last === null ? 'Nothing heard yet' : `Last ${ago(source.last)}`} · ${source.today} today`,
+      failed: '',
+    },
+    {
+      n: 2,
+      name: 'Reads',
+      words: plural(reads.today, 'event'),
+      more: `${plural(reads.refused, 'value')} refused${reads.none ? ` · ${reads.none} left out` : ''}`,
+      failed: '',
+    },
+    {
+      n: 3,
+      name: 'Shapes',
+      words: contract ? `Contract v${fill.version} · ${plural(contract.fields.length, 'field')}${contract.shape ? ` · shaped by ${contract.shape.blueprint}` : ''}` : `Contract v${fill.version}`,
+      more: '',
+      failed: fill.says || failed('shapes'),
+    },
+    {
+      n: 4,
+      name: 'Writes',
+      words: `+${writes.added} added  ~${writes.changed} changed  −${writes.removed} removed`,
+      more: `${fill.failed.writes?.count ?? 0} failed`,
+      failed: failed('writes'),
+    },
+  ];
+}
+
+/** Whether Sync now is offered: where the source is pulled from, which an event never is. */
+export function syncs(fill: Fill): boolean {
+  return !!fill.contract && fill.contract.source.kind !== 'event';
+}
+
+/** The round a pipeline's Diff › opens: the latest that wrote something, else the latest. */
+export function diffRound(fill: Fill): Round | null {
+  return fill.rounds.find((one) => one.added + one.changed + one.removed > 0) ?? fill.rounds[0] ?? null;
+}
+
+/** The pipelines that fill `table` of a project, as its Automations says first. */
+export function fedBy(fills: readonly Fill[], table: string): Fill[] {
+  return fills.filter((one) => one.contract?.fills === table);
+}
+
+/** A value as a diff shows it. */
+export function shown(value: unknown): string {
+  if (value === null || value === undefined || value === '') return 'nothing';
+  if (Array.isArray(value)) return value.length === 0 ? 'nothing' : value.map(String).join(', ');
+  return typeof value === 'object' ? JSON.stringify(value) : String(value);
+}
+
+/** What a round wrote, as its Diff shows it: rows added with their fields, changed with each field's was and now, removed. */
+export interface Diff {
+  added: { id: string; fields: { name: string; value: string }[] }[];
+  changed: { id: string; fields: { name: string; was: string; now: string }[] }[];
+  removed: { id: string; trash: string | null }[];
+  refused: { field: string; why: string }[];
+  none: string;
+  /** Whether the pipeline keeps no history, so its counts are all there is. */
+  unkept: boolean;
+}
+
+/** What a round's run said as it ended, as far as its diff goes. */
+export interface Said {
+  added?: number;
+  changed?: number;
+  removed?: number;
+  none?: string;
+  refused?: { field?: string; why?: string }[];
+  diff?: {
+    added?: { id?: string; fields?: Record<string, unknown> }[];
+    changed?: { id?: string; fields?: Record<string, { was?: unknown; now?: unknown }> }[];
+    removed?: { id?: string; trash?: string }[];
+  };
+}
+
+/** A round's diff, out of what its run said as it ended (`outputs`). */
+export function diffOf(outputs: Said | null | undefined): Diff {
+  const said = outputs ?? {};
+  const diff = said.diff ?? {};
+  return {
+    added: (diff.added ?? []).map((one) => ({ id: String(one.id ?? ''), fields: Object.entries(one.fields ?? {}).map(([name, value]) => ({ name, value: shown(value) })) })),
+    changed: (diff.changed ?? []).map((one) => ({
+      id: String(one.id ?? ''),
+      fields: Object.entries(one.fields ?? {}).map(([name, was]) => ({ name, was: shown(was?.was), now: shown(was?.now) })),
+    })),
+    removed: (diff.removed ?? []).map((one) => ({ id: String(one.id ?? ''), trash: typeof one.trash === 'string' ? one.trash : null })),
+    refused: (said.refused ?? []).map((one) => ({ field: String(one.field ?? ''), why: String(one.why ?? '') })),
+    none: typeof said.none === 'string' ? said.none : '',
+    unkept: said.diff === undefined && !said.none && (said.added ?? 0) + (said.changed ?? 0) + (said.removed ?? 0) > 0,
+  };
+}
+
+/** A round in a line, as its pipeline's Runs lists it. */
+export function roundWords(round: Round): string {
+  if (round.status === 'failed') return `Failed: ${round.error ?? 'it did not end well'}`;
+  if (round.status === 'running') return 'Running now';
+  if (round.none) return `Nothing written: ${round.none}`;
+  const wrote = `+${round.added} added  ~${round.changed} changed  −${round.removed} removed`;
+  return round.refused ? `${wrote} · ${plural(round.refused, 'value')} refused` : wrote;
+}
+
+/** A contract to begin a new pipeline from. */
+export const NEW_CONTRACT = `name = "Build times"
+fills = "build-times"
+
+[source]
+kind = "event"
+topic = "build.ran"
+
+[sync]
+when = "each"
+
+[[fields]]
+from = "title"
+to = "title"
+kind = "text"
+
+[[fields]]
+from = "seconds"
+to = "seconds"
+kind = "number"
+`;

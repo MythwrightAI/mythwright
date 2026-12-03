@@ -440,6 +440,60 @@ environment holds.
   `docs/working/design.md`, *Websites*), as whoever the run is: a step like
   any other, before a step that copies the folder where it is served.
 
+### Pipelines that fill a table
+
+- A project's pipelines are of two kinds, listed together on its
+  Pipelines page and drawn the same way: those that run (above: its own
+  blueprints, run as its triggers say) and those that fill a table (card
+  805; `compare/target/connect/PIPELINES.md` is the design). One that
+  fills is a **contract**: a row of the project's `fills` (model `fill`:
+  `title`, `contract`, the contract as TOML, and `on`), said in its
+  pipelines settings file beside the triggers (`settings::file::KINDS`).
+  The contract is read and checked by `typed::contract` (a pure reader, its
+  cases in the studio suite's `contracts.rs`), at every door that writes
+  the row (the model's `fits`); `source.kind` other than `event` and `when`
+  other than `each` are read and refused as not yet done, so the format is
+  fixed for what comes later.
+- Its versions are the row's history: each change of `contract` is a line
+  with who made it, its text before kept in `record_earlier`; the version
+  is one more than those lines (`Fills::show`).
+- What runs them is two blueprints that ship as JavaScript: `std/fills`,
+  one a project, applied as whoever sets the first contract
+  (`settings::Fills::set`, as `automations` applies `std/automations`),
+  declares `fills` and keeps a child `std/fill` going for each contract
+  that is on and can run (`as: fill-<row id>`, given the project, the
+  pipeline and its topic), stops it when paused or removed and starts it
+  again when the contract changes. A `std/fill` hears its contract's topic
+  (`on: "${params.topic}"`, `outside: true`: the runner fills a setting in
+  what an outside handler hears, `conductor`'s `trigger/heard.rs`, and
+  only to a topic that may be said from outside). A door's write of `fills`
+  is answered once the keeper took it and the child it started has begun
+  to listen, so what is said next is heard.
+- A **round** is one run of a `std/fill` (`on.heard`): `fill.contract`
+  (the contract, checked against the table it fills, and the table
+  declared with `by_hand: false` where the project has none), the
+  contract's shape blueprint where it names one (`call`, handed `data`
+  and `with`, giving back `data` or `none`), `fill.shape` (what came made
+  into the row's fields by the closed list of changes, a value that does
+  not fit left out and said), and `rows.read` by the key and
+  `record.update` of the fields that differ, or `record.add`. What it came
+  to is the run's `said`: `added`, `changed`, `removed`, `refused` and,
+  with `history = true`, its `diff` (each row with its fields, or each
+  field's `was` and `now`). Nothing new is kept beside runs.
+- An event said with `mw emit --from <name>` (`?from=` of the emit
+  addresses) keeps the name as `source.from` (the journal's `sender`
+  column), and is said on the device whose credential said it, else on
+  this one. A pipeline's first step shows both (`Fills::list`).
+- The doors: `/api/fills` (`?project=&since=`: each with its steps and
+  what they came to since then), `/api/fills/{project}` (PUT a contract),
+  `/api/fills/{project}/{name}` (GET, DELETE), `/{name}/on` (PUT);
+  `mw pipeline list|show|set|on|pause|remove`, `mw pipeline round <run>`
+  (printed by `settings::printed`). The client's Pipelines page
+  (`views/pipelines.tsx`, `fills.ts`) and a table's Automations, which
+  says **Fed by** first (`views/rowsource.tsx`). API suite `filled.rs`
+  and `outside.rs` (the insights example as four contracts), client check
+  `filled.mjs`.
+
 ### Triggers and environments
 
 - A row says the environment its runs are under (`environment`, passed

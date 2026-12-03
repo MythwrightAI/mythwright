@@ -481,7 +481,7 @@ impl Node {
         restarting::register(&mut registry, restarting.clone(), agents.clone());
         served::documented::register(&mut registry, studio.clone());
         setup::register(&mut registry, studio.clone());
-        settings::register(&mut registry);
+        settings::register(&mut registry, &studio);
         design::actions::register(&mut registry, studio.projects.clone());
         // A page's blocks of code, run while a package that says runners is installed.
         let installed = agents.clone();

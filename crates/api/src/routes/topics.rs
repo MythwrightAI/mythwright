@@ -71,7 +71,7 @@ async fn save(
     };
     let sitting = kernel::topics::sitting_said(body.get("sitting")).map_err(Error::invalid)?;
     // Saved by a page writing with others, of the document at a version: the room holds what was kept as its text there.
-    let live = live_of(&body)?;
+    let live = topics::live::asked(&body)?;
     let sent = fields.clone();
     let (record, conflicts) = keeper(&app).save(&id, fields, &base, sitting, &who).await?;
     if let Some((room, version)) = live {
@@ -95,28 +95,6 @@ pub(super) fn client_of(body: &Value) -> Result<String, Error> {
         .ok()
         .flatten()
         .ok_or_else(|| Error::invalid("`client` names the page, in letters, digits and dashes, 64 at most"))
-}
-
-/// The room a page writing with others saves from, and the version of it: `{"room": "…", "version": 3}`.
-fn live_of(body: &Value) -> Result<Option<(String, u64)>, Error> {
-    let Some(said) = body.get("live").filter(|said| !said.is_null()) else { return Ok(None) };
-    match (said.get("room").and_then(Value::as_str), number(said, "version")?) {
-        (Some(room), Some(version)) => Ok(Some((room.to_string(), version))),
-        _ => Err(Error::invalid(
-            "`live` says the room a page writing with others saves from and its version there: \
-             `{\"room\": \"…\", \"version\": 3}`",
-        )),
-    }
-}
-
-fn number(body: &Value, key: &str) -> Result<Option<u64>, Error> {
-    match body.get(key) {
-        None | Some(Value::Null) => Ok(None),
-        Some(said) => said
-            .as_u64()
-            .map(Some)
-            .ok_or_else(|| Error::invalid(format!("`{key}` is a whole number of nought or more"))),
-    }
 }
 
 /// Joins a document of a page written by several at once (`field`: `body`
@@ -144,8 +122,8 @@ async fn steps(
 ) -> ApiResult<Json<Value>> {
     let client = client_of(&body)?;
     let field = said(&body, "field").unwrap_or("body");
-    let version =
-        number(&body, "version")?.ok_or_else(|| Error::invalid("`version` is the version the page has"))?;
+    let version = topics::live::number(&body, "version")?
+        .ok_or_else(|| Error::invalid("`version` is the version the page has"))?;
     let steps = body
         .get("steps")
         .and_then(Value::as_array)
@@ -175,9 +153,9 @@ async fn here(
         let field = said(&body, "field").map(str::to_string);
         Some((
             field,
-            number(&body, "anchor")?,
-            number(&body, "head")?,
-            number(&body, "version")?.unwrap_or(0),
+            topics::live::number(&body, "anchor")?,
+            topics::live::number(&body, "head")?,
+            topics::live::number(&body, "version")?.unwrap_or(0),
         ))
     };
     Ok(Json(keeper(&app).here(&app.live, &id, &client, here, &who).await?))

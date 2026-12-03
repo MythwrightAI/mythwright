@@ -183,10 +183,16 @@ pub fn heard_by(shape: &Shape, topic: &str) -> (bool, bool) {
         })
     }
     let own = [&shape.on_success, &shape.on_fail, &shape.on_finish, &shape.on_stop];
-    let handlers = shape
-        .triggers
-        .iter()
-        .any(|trigger| matches!(&trigger.source, TriggerSource::Event(pattern) if named(pattern)));
+    // A hole in what an outside handler hears is filled with a topic that
+    // may be said from outside, never one of the runner's own: the handler
+    // hears nothing otherwise (`conductor`'s `Handler::heard`).
+    let handlers = shape.triggers.iter().any(|trigger| match &trigger.source {
+        TriggerSource::Event(pattern) if trigger.outside && pattern.contains("${") => {
+            !behaviour::topics::RESERVED_TOPICS.contains(&topic.split('.').next().unwrap_or_default())
+        }
+        TriggerSource::Event(pattern) => named(pattern),
+        _ => false,
+    });
     let waited = shape.triggers.iter().any(|trigger| within(&trigger.flow, &waits))
         || within(&shape.flow, &waits)
         || own.into_iter().flatten().any(hook)
