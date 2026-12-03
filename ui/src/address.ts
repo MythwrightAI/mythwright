@@ -252,10 +252,11 @@ if (typeof window !== 'undefined') {
     void take(to.pathname + to.search + to.hash);
   });
   if (inPlace) {
-    // A thing opened in place is given an entry of the history of its own, said before it shows.
+    // A thing opened in place is given an entry of the history of its own, said before it shows, with what showed
+    // before it: the way back from a thing shown in a table's place is then the browser's Back (`views/sametab.tsx`).
     placeKeeper.opening = (tab) => {
       if (!entered.peek()) return;
-      history.pushState(null, '', here(tab) ?? '/');
+      history.pushState({ came: active.peek() }, '', here(tab) ?? '/');
     };
     // Back and Forward show what the bar names then, as it was left; a question about leaving goes, as the page it was about did.
     window.addEventListener('popstate', () => {

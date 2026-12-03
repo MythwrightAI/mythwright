@@ -1,0 +1,314 @@
+// What a table's lines open is shown in the table's place, with a path back (card 799).
+//
+//   DAEMON=../target/debug/factory node scripts/sametab.mjs [out-dir]
+//
+// A project has a table of builds that a blueprint keeps. In a browser and
+// in the desktop window (`window.desktop`), each held on the same page:
+//
+//   - the table left searched, scrolled down, its Tools panel open at
+//     Automations: How its rows get here's blueprint is shown in its place,
+//     the same tab (no tab more in the window; one entry more of the
+//     browser's history), under `Build-times › insights`, and the address
+//     says it (`/instance/…?from=/shop/build-times`); a run of it pressed
+//     there goes on along the path (`… › Run`);
+//   - its first part brings the table back exactly as it was left: what was
+//     searched, where it was scrolled, the panel at Automations;
+//   - Analytics, from the panel's list, likewise, gone back from by Alt and
+//     the left arrow; Activity and Measurements of its project likewise,
+//     back by the part and by the keys;
+//   - what an automation last acted on opens the row in the drawer over the
+//     same table, which is as it was once the drawer is closed;
+//   - a line pressed with Ctrl, and by the middle button, opens the thing in
+//     a tab of its own instead: a tab of the window, a tab of the browser's,
+//     as itself (no path), and the table stays;
+//   - read again where a run is shown under the path, the same is shown
+//     under the same path, and its first part brings the table back;
+//   - on a phone's width the panel lies over the table: the blueprint
+//     pressed there is shown in its place under the path, which fits, and
+//     the path brings back the table with its panel open.
+//
+// The environment variables are those of walkthrough.mjs.
+import { execFile, spawn } from 'node:child_process';
+import { mkdir, readdir, rm } from 'node:fs/promises';
+import { homedir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { promisify } from 'node:util';
+import { chromium } from 'playwright-core';
+import { drawerAtRest, sideSettled } from './drawer.mjs';
+import { endsWithThis } from './ends.mjs';
+import { unfoldAll } from './folded.mjs';
+import { openDetails, openPart, partOf, toolsOf } from './gear.mjs';
+import { saysWhere } from './where.ts';
+
+const run = promisify(execFile);
+const out = resolve(process.argv[2] ?? 'shots');
+const binary = resolve(process.env.DAEMON ?? '../target/debug/factory');
+const repo = resolve('..');
+const data = join(out, 'sametab-data');
+const home = join(out, 'sametab-home');
+
+await mkdir(out, { recursive: true });
+for (const dir of [data, home]) await rm(dir, { recursive: true, force: true });
+await mkdir(home, { recursive: true });
+const env = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, 'config'), XDG_DATA_HOME: join(home, 'share') };
+const daemon = spawn(binary, ['serve', '--workspace', 'off', '--data', data, '--listen', '127.0.0.1:0', '--adapter', 'builtin'], { cwd: repo, env, stdio: ['ignore', 'pipe', 'inherit'] });
+endsWithThis(daemon);
+const url = await saysWhere(daemon);
+const cli = (...args) => run(binary, [...args, '--url', url], { cwd: repo, env });
+let key = '';
+const build = async (worktree, seconds) => run(binary, ['emit', 'build.ran', '--data', JSON.stringify({ kind: 'check', built: 'gate', worktree, seconds, result: 'passed', project: 'shop' }), '--token', key, '--url', url], { cwd: repo, env });
+
+let failed = null;
+let last = null;
+try {
+  await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
+  await cli('tier', 'premium');
+  await cli('project', 'create', '--bare', 'Shop');
+  await cli('apply', 'std/board', '--project', 'shop');
+  await cli('blueprint', 'load', 'examples/insights/insights.js');
+  await cli('apply', 'insights', '--project', 'shop');
+  key = JSON.parse((await cli('key', 'ci', '--scope', 'emit:build.ran', '--json')).stdout).token;
+  // Enough rows that the table scrolls.
+  for (let at = 1; at <= 48; at += 8) await Promise.all(Array.from({ length: 8 }, (_, one) => build(`w${at + one}`, 100 * (at + one))));
+
+  const cache = `${homedir()}/.cache/ms-playwright`;
+  const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
+  const browser = await chromium.launch({
+    executablePath: process.env.BROWSER ?? `${cache}/${shells.at(-1)}/chrome-headless-shell-linux64/chrome-headless-shell`,
+    args: (process.env.BROWSER_FLAGS ?? '').split(' ').filter(Boolean),
+    env: process.env.BROWSER_LIBS ? { ...process.env, LD_LIBRARY_PATH: process.env.BROWSER_LIBS } : process.env,
+  });
+  const problems = [];
+  const expect = (what, ok) => {
+    if (!ok) throw new Error(`expected ${what}`);
+  };
+  const scheme = process.env.SCHEME ?? 'dark';
+  const signedIn = async (windowed, viewport = { width: 1360, height: 900 }) => {
+    const context = await browser.newContext({ viewport, colorScheme: scheme });
+    const page = await context.newPage();
+    page.setDefaultTimeout(20_000);
+    page.on('pageerror', (err) => problems.push(err.message));
+    if (windowed)
+      await page.addInitScript(() => {
+        window.ipc = { postMessage: () => undefined };
+        window.desktop = { frame: 'page' };
+      });
+    await page.goto(url);
+    await page.getByLabel('Email').fill('ada@example.com');
+    await page.getByLabel('Password').fill('correct horse');
+    await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
+    await page.locator('.panes').waitFor();
+    last = page;
+    return page;
+  };
+  const builds = async (page) => {
+    await sideSettled(page);
+    const resources = page.locator('.rail').getByRole('button', { name: 'Resources', exact: true });
+    if ((await resources.getAttribute('aria-pressed')) !== 'true') await resources.click();
+    await unfoldAll(page);
+    const nav = page.locator('.nav');
+    await nav.getByText('Shop', { exact: true }).waitFor();
+    const twist = nav.getByRole('button', { name: 'Unfold Shop', exact: true });
+    if (await twist.count()) await twist.click();
+    await nav.locator('[data-project="shop"]').getByRole('button', { name: 'Build-times', exact: true }).first().click();
+    await page.getByText('check gate · w2', { exact: true }).first().waitFor();
+  };
+  const TABLE = '.view[data-tab="table:shop:build-times"]';
+  /** How the table is left: what was searched, where it was scrolled, the panel and its part, and the part's place. */
+  const leftAs = (page) =>
+    page.locator(TABLE).evaluate((view) => {
+      const panel = view.querySelector('.table-with > .table-tools');
+      const body = panel?.querySelector('.table-tools-body');
+      return {
+        sought: view.querySelector('.rows-find-box')?.value ?? null,
+        scrolled: Math.round(view.querySelector('.grid-scroll')?.scrollTop ?? -1),
+        tools: panel ? (panel.querySelector('.tools-title')?.textContent ?? '') : null,
+        part: body?.getAttribute('data-part') ?? null,
+        view: view.querySelector('.view-tab[aria-selected="true"]')?.textContent?.trim() ?? null,
+      };
+    });
+  /** Waits for the table to be back as it was left, frame by frame, and says how it was where it is not. */
+  const backAs = async (page, was, what) => {
+    await page.locator(TABLE).waitFor();
+    let now = null;
+    for (let frames = 0; frames < 120; frames += 1) {
+      now = await leftAs(page);
+      if (JSON.stringify(now) === JSON.stringify(was)) return;
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(done)));
+    }
+    throw new Error(`expected ${what} to bring the table back as it was left, ${JSON.stringify(was)}, got ${JSON.stringify(now)}`);
+  };
+  /** The path over what shows: each part's words. */
+  const trail = (page) => page.locator('.view .sametab-trail').first();
+  const parts = async (page) => (await trail(page).locator('.sametab-crumb, .sametab-here').allInnerTexts()).map((one) => one.trim());
+  const pathIs = async (page, words, what) => {
+    await trail(page).waitFor();
+    for (let frames = 0; frames < 120; frames += 1) {
+      if (JSON.stringify(await parts(page)) === JSON.stringify(words)) return;
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(done)));
+    }
+    throw new Error(`expected ${what} under the path ${words.join(' › ')}, got ${(await parts(page)).join(' › ')}`);
+  };
+  const tabCount = (page) => page.locator('.panes > .tabs [role="tab"]').count();
+  const fitsAcross = async (page, what) => {
+    const wide = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, room: innerWidth, trail: document.querySelector('.view .sametab-trail')?.getBoundingClientRect().right ?? 0 }));
+    expect(`${what}: nothing wider than the screen, got ${JSON.stringify(wide)}`, wide.page <= wide.room && wide.trail <= wide.room + 0.5);
+  };
+
+  for (const windowed of [false, true]) {
+    const how = windowed ? 'window' : 'browser';
+    const page = await signedIn(windowed);
+    await builds(page);
+    // Left searched, scrolled down and with its panel at Automations.
+    await page.locator(TABLE).locator('.rows-find-box').fill('gate');
+    await page.locator(TABLE).getByText('check gate · w2', { exact: true }).first().waitFor();
+    await openPart(page, 'Automations');
+    await partOf(page).locator('.rows-source [data-source]').waitFor();
+    await page.locator(TABLE).locator('.grid-scroll').evaluate((box) => (box.scrollTop = 400));
+    const was = await leftAs(page);
+    expect(`the table to have been left scrolled and searched, got ${JSON.stringify(was)}`, was.scrolled > 100 && was.sought === 'gate' && was.part === 'automations');
+    const tabsBefore = windowed ? await tabCount(page) : 0;
+    const entries = await page.evaluate(() => history.length);
+
+    // ── The blueprint that keeps it, in its place ──
+    await partOf(page).locator('.rows-source [data-source]').click();
+    await page.locator('.view .blueprint-page').waitFor();
+    await pathIs(page, ['Build-times', 'insights'], `${how}: its blueprint`);
+    expect(`${how}: the table gone from the page`, (await page.locator(TABLE).count()) === 0);
+    if (windowed) expect(`${how}: no tab more`, (await tabCount(page)) === tabsBefore);
+    else {
+      const now = await page.evaluate(() => history.length);
+      expect(`${how}: an entry of the history more, ${entries} then ${now}`, now === entries + 1);
+      const at = new URL(page.url());
+      expect(`${how}: the address to say it and where from, got ${at.pathname}${at.search}`, at.pathname.startsWith('/instance/') && at.search === '?from=/shop/build-times');
+    }
+    await page.screenshot({ path: `${out}/sametab-${how}-1-blueprint.png` });
+    // A run of it goes on along the path.
+    await page.locator('.view .blueprint-runs tr[data-run]').first().click();
+    await page.locator('.view .pipeline-run').waitFor();
+    await pathIs(page, ['Build-times', 'insights', 'Run'], `${how}: a run of its blueprint`);
+    if (!windowed) expect(`${how}: the run's address to say the path, got ${new URL(page.url()).search}`, /^\?from=\/shop\/build-times&from=\/instance\/[^&]+$/.test(new URL(page.url()).search));
+    await page.screenshot({ path: `${out}/sametab-${how}-2-run.png` });
+    // Its first part brings the table back.
+    await trail(page).getByRole('button', { name: 'Build-times' }).click();
+    await backAs(page, was, `${how}: the path's first part, from a run`);
+    if (windowed) expect(`${how}: still no tab more`, (await tabCount(page)) === tabsBefore);
+
+    // ── Analytics, from the panel's list, and back by Alt and the left arrow ──
+    await openDetails(page);
+    const listed = await leftAs(page);
+    await toolsOf(page).locator('.table-detail', { hasText: 'Analytics' }).first().click();
+    await page.locator('.view .analytics-page').waitFor();
+    await pathIs(page, ['Build-times', 'Analytics'], `${how}: its Analytics`);
+    if (!windowed) expect(`${how}: Analytics' address, got ${new URL(page.url()).pathname}${new URL(page.url()).search}`, `${new URL(page.url()).pathname}${new URL(page.url()).search}` === '/shop/analytics/build-times?from=/shop/build-times');
+    await page.keyboard.press('Alt+ArrowLeft');
+    await backAs(page, listed, `${how}: Alt and the left arrow, from Analytics`);
+
+    // ── Activity, back by the path; Measurements, back by the keys ──
+    await toolsOf(page).locator('.table-detail', { hasText: 'Activity of Shop' }).first().click();
+    await page.locator('.view .activity-tabs').waitFor();
+    await pathIs(page, ['Build-times', 'Activity'], `${how}: Activity of its project`);
+    await page.screenshot({ path: `${out}/sametab-${how}-3-activity.png` });
+    await trail(page).getByRole('button', { name: 'Build-times' }).click();
+    await backAs(page, listed, `${how}: the path, from Activity`);
+    await toolsOf(page).locator('.table-detail', { hasText: 'Measurements of Shop' }).first().click();
+    await page.locator('.view').getByRole('heading', { name: 'Measurements' }).waitFor();
+    await pathIs(page, ['Build-times', 'Measurements'], `${how}: Measurements of its project`);
+    await page.keyboard.press('Alt+ArrowLeft');
+    await backAs(page, listed, `${how}: Alt and the left arrow, from Measurements`);
+
+    // ── With Ctrl, and by the middle button, a tab of its own ──
+    const line = toolsOf(page).locator('.table-detail', { hasText: 'Measurements of Shop' }).first();
+    if (windowed) {
+      await line.click({ modifiers: ['Control'] });
+      await page.locator('.panes > .tabs [role="tab"]', { hasText: 'Measurements' }).first().waitFor();
+      expect(`${how}: Ctrl and a press to open a tab more`, (await tabCount(page)) === tabsBefore + 1);
+      await page.locator('.view').getByRole('heading', { name: 'Measurements' }).waitFor();
+      expect(`${how}: shown as itself, with no path`, (await page.locator('.view .sametab-trail').count()) === 0);
+      await page.locator('.panes > .tabs [role="tab"]', { hasText: 'Build-times' }).first().click();
+      await backAs(page, listed, `${how}: the table's tab shown again after Ctrl`);
+      await toolsOf(page).locator('.table-detail', { hasText: 'Activity of Shop' }).first().click({ button: 'middle' });
+      await page.locator('.panes > .tabs [role="tab"]', { hasText: 'Activity' }).first().waitFor();
+      expect(`${how}: the middle button to open a tab more`, (await tabCount(page)) === tabsBefore + 2);
+      await page.locator('.panes > .tabs [role="tab"]', { hasText: 'Build-times' }).first().click();
+      await backAs(page, listed, `${how}: the table's tab shown again after the middle button`);
+    } else {
+      const [apart] = await Promise.all([page.context().waitForEvent('page'), line.click({ modifiers: ['Control'] })]);
+      await apart.waitForLoadState();
+      expect(`${how}: a tab of the browser's at Measurements, as itself, got ${apart.url()}`, new URL(apart.url()).pathname === '/measurements' && new URL(apart.url()).search === '');
+      await apart.close();
+      const [middle] = await Promise.all([page.context().waitForEvent('page'), toolsOf(page).locator('.table-detail', { hasText: 'Activity of Shop' }).first().click({ button: 'middle' })]);
+      await middle.waitForLoadState();
+      expect(`${how}: the middle button to open a tab of the browser's at Activity, got ${middle.url()}`, new URL(middle.url()).pathname === '/activity');
+      await middle.close();
+      await backAs(page, listed, `${how}: the table, after opening apart`);
+    }
+
+    // ── What an automation last acted on: the row in the drawer over the same table ──
+    if (!windowed) {
+      const part = await openPart(page, 'Automations');
+      await part.getByRole('button', { name: 'New automation' }).click();
+      await page.locator('.automation-editor').getByRole('button', { name: 'Save', exact: true }).click();
+      await part.locator('.automation').first().waitFor();
+      await build('w99', 9900);
+      await part.locator('.automation').first().getByRole('button', { name: /^Last acted .* on check gate · w99$/ }).waitFor();
+    } else await openPart(page, 'Automations');
+    await page.locator(TABLE).locator('.grid-scroll').evaluate((box) => (box.scrollTop = 300));
+    const acted = await leftAs(page);
+    await partOf(page).locator('.automation').first().getByRole('button', { name: /^Last acted .* on check gate · w99$/ }).click();
+    await drawerAtRest(page).getByText('check gate · w99', { exact: true }).first().waitFor();
+    expect(`${how}: the table still there beside the row`, (await page.locator(TABLE).count()) === 1);
+    await page.locator('.drawer').getByRole('button', { name: /^Close/ }).first().click();
+    await page.locator('.drawer').waitFor({ state: 'detached' });
+    await backAs(page, acted, `${how}: the drawer closed, from what an automation acted on`);
+
+    // ── Read again under a path ──
+    await partOf(page).locator('.rows-source [data-source]').click();
+    await page.locator('.view .blueprint-runs tr[data-run]').first().click();
+    await pathIs(page, ['Build-times', 'insights', 'Run'], `${how}: a run, before the page is read again`);
+    const address = page.url();
+    await page.reload();
+    await page.locator('.view .pipeline-run').waitFor();
+    await pathIs(page, ['Build-times', 'insights', 'Run'], `${how}: the run, read again`);
+    if (!windowed) expect(`${how}: the same address, got ${page.url()}`, page.url() === address);
+    await page.screenshot({ path: `${out}/sametab-${how}-4-reloaded.png` });
+    await trail(page).getByRole('button', { name: 'insights' }).click();
+    await pathIs(page, ['Build-times', 'insights'], `${how}: the path's middle part`);
+    await trail(page).getByRole('button', { name: 'Build-times' }).click();
+    await page.locator(TABLE).waitFor();
+    await toolsOf(page).locator('.rows-source [data-source]').waitFor();
+    expect(`${how}: no path over the table`, (await page.locator('.view .sametab-trail').count()) === 0);
+    await page.context().close();
+  }
+
+  // ── A phone ──
+  // Opened by its address: on a phone the side panel is away.
+  const phone = await signedIn(false, { width: 390, height: 844 });
+  await phone.goto(`${url}/shop/build-times`);
+  await phone.getByText('check gate · w2', { exact: true }).first().waitFor();
+  await openPart(phone, 'Automations');
+  await partOf(phone).locator('.rows-source [data-source]').click();
+  await phone.locator('.view .blueprint-page').waitFor();
+  await pathIs(phone, ['Build-times', 'insights'], 'a phone: its blueprint');
+  await fitsAcross(phone, 'a phone, under the path');
+  const crumb = await trail(phone).getByRole('button', { name: 'Build-times' }).boundingBox();
+  expect(`a phone: the path's part tall enough to touch, got ${JSON.stringify(crumb)}`, crumb && crumb.height >= 32);
+  await phone.screenshot({ path: `${out}/sametab-phone-1-blueprint.png` });
+  await trail(phone).getByRole('button', { name: 'Build-times' }).click();
+  await phone.locator(TABLE).waitFor();
+  await partOf(phone).locator('.rows-source [data-source]').waitFor();
+  await phone.screenshot({ path: `${out}/sametab-phone-2-back.png` });
+
+  expect(`no error on a page, got ${problems.join('; ')}`, problems.length === 0);
+  await browser.close();
+  console.log('sametab: ok');
+} catch (err) {
+  failed = err;
+  await last?.screenshot({ path: `${out}/sametab-failed.png` }).catch(() => {});
+} finally {
+  daemon.kill();
+}
+if (failed) {
+  console.error(failed);
+  process.exit(1);
+}

@@ -52,6 +52,7 @@ import {
   unread,
 } from './store.ts';
 import type { Tab } from './store.ts';
+import { fromOf } from './tab.ts';
 import { CORNER, cornered, grab } from './titlebar.tsx';
 import { Modal, SideFold } from './ui.tsx';
 import { hushTips } from './tips.ts';
@@ -110,6 +111,7 @@ import { TrashView } from './views/trash.tsx';
 import { calledOf } from './kept.ts';
 import { signs } from './views/signs.tsx';
 import { headWord } from './views/thingwas.tsx';
+import { Trail } from './views/sametab.tsx';
 import { drawsTabs } from './views/drawtab.ts';
 import { pinLines } from './views/pinto.tsx';
 import { offer } from './views/rowmenu.tsx';
@@ -339,6 +341,7 @@ export function Workbench() {
         >
           {/* What it showed is kept by its tab, and it is drawn again as it was left when its tab shows again. */}
           <Returned scope={key} find={() => document.querySelector(`.view[data-tab="${CSS.escape(key)}"]`)}>
+            {fromOf(tab) && <Trail tab={tab} />}
             <View tab={tab} />
           </Returned>
         </div>
