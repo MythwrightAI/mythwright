@@ -75,6 +75,19 @@ var meta = {
       ] },
     },
     {
+      name: "a pipeline that makes no rows writes nothing where the row its key names is not kept, and says so",
+      view: {
+        about: about(),
+        heard: heard({ release: "abcdef01", installed: "yes" }),
+        done: [
+          makesNone(contract({ key: "release" })),
+          { key: "shaped", do: "fill.shape", status: "ended", output: { fields: { release: "abcdef01", installed: "yes" }, key: "abcdef01", refused: [] } },
+          { key: "had", do: "rows.read", status: "ended", output: { chosen: [] } },
+        ],
+      },
+      answer: { end: "filled", said: { added: 0, changed: 0, removed: 0, refused: [], none: "no row of release abcdef01 is kept, and this pipeline makes none" } },
+    },
+    {
       name: "a row that would not change is not written",
       view: {
         about: about(),
@@ -140,6 +153,11 @@ function contract(given) {
   return { key: "contract", do: "fill.contract", status: "ended", output: {
     contract: keyed(given.key, given.shape), on: true, made: given.made !== false, declare: { name: "build-times" },
   } };
+}
+
+function makesNone(step) {
+  step.output.contract.sync.makes = false;
+  return step;
 }
 
 var WAIT = {};
@@ -217,6 +235,8 @@ function next(view) {
         s.need("row", "record.update", { id: had.id, fields: now });
         wrote.changed.push({ id: had.id, fields: changes });
       }
+    } else if ((contract.sync || {}).makes === false) {
+      return round(contract, null, shaped.refused, "no row of " + key + " " + shaped.key + " is kept, and this pipeline makes none");
     } else {
       var added = s.need("row", "record.add", { project: about.project, collection: contract.fills, fields: shaped.fields });
       wrote.added.push({ id: added.id, fields: shaped.fields });

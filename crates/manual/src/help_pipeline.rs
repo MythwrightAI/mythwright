@@ -30,6 +30,8 @@ it) and the pipeline makes it a row. Its contract is one TOML text:
   approve = \"shape\"              # shape | every (from a later version)
   deletes = \"trash\"              # trash | keep (from a later version)
   history = true                 # each round keeps its diff
+  makes = false                  # optional: only changes rows another pipeline
+                                 # made, found by the key; makes none
 
   [shape]                        # optional: a blueprint of the project's own,
   blueprint = \"insights-shaping\" # handed what came (`data`) and `with`, gives
@@ -57,7 +59,9 @@ wrong or does not fit the table it fills: a field the table lacks or holds
 as another kind, a choice that may be what the table's column does not offer
 (take those out of the contract, or add them to the column first), or a
 column the table needs that no field writes (add a field for it, or make the
-column not required).
+column not required). A contract that makes no rows (`makes = false`) has a
+key, is not held to the columns a table needs, and writes nothing where no row
+of its key is kept, saying so.
 Each version is a line of the row's
 history, with who made it, its text before kept (Earlier text). Contracts are
 rows of the project's `fills`, written in its pipelines settings file beside

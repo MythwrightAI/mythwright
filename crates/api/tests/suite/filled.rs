@@ -385,3 +385,62 @@ async fn a_contract_that_writes_nothing_to_a_column_the_table_needs_is_refused_n
     let (status, made) = set(&rig, &titled()).await;
     assert_eq!(status, StatusCode::OK, "{made}");
 }
+
+/// A pipeline that marks a build of `builds` installed and makes none.
+const INSTALLS: &str = r#"
+name = "Installs"
+fills = "builds"
+
+[source]
+kind = "event"
+topic = "release.installed"
+
+[sync]
+when = "each"
+key = "title"
+makes = false
+
+[[fields]]
+from = "name"
+to = "title"
+kind = "text"
+
+[[fields]]
+from = "at"
+to = "took"
+kind = "text"
+"#;
+
+#[tokio::test]
+async fn a_pipeline_that_makes_no_rows_is_set_over_a_table_it_cannot_fill_and_changes_only_the_rows_another_made()
+ {
+    let rig = shop().await;
+    builds_offering(&rig, &["passed", "failed"]).await;
+    rig.send("/api/collections/shop/builds/fields", json!({ "label": "Name", "kind": "text" })).await;
+    let (status, made) = set(&rig, &titled()).await;
+    assert_eq!(status, StatusCode::OK, "{made}");
+    // It writes nothing to `seconds` or `result`, and the table needs `title` alone: it is set all the same.
+    let (status, made) = set(&rig, INSTALLS).await;
+    assert_eq!(status, StatusCode::OK, "{made}");
+    let builds = key(&rig, "build.ran").await;
+    said(&rig, &builds, "build.ran", "build.sh", json!({ "name": "cli", "secs": 201, "result": "passed" }))
+        .await;
+    let installs = key(&rig, "release.installed").await;
+    let marked =
+        said(&rig, &installs, "release.installed", "install.sh", json!({ "name": "cli", "at": "today" }))
+            .await;
+    assert_eq!(
+        (&marked["outputs"]["added"], &marked["outputs"]["changed"]),
+        (&json!(0), &json!(1)),
+        "{marked}"
+    );
+    // An install of a build no row is kept for writes nothing, and says why.
+    let none =
+        said(&rig, &installs, "release.installed", "install.sh", json!({ "name": "web", "at": "today" }))
+            .await;
+    assert_eq!(none["outputs"]["added"], json!(0), "{none}");
+    assert_eq!(none["outputs"]["none"], json!("no row of title web is kept, and this pipeline makes none"));
+    let kept = rows(&rig, "builds").await;
+    assert_eq!(kept.len(), 1, "{kept:?}");
+    assert_eq!((&kept[0]["title"], &kept[0]["took"]), (&json!("cli"), &json!("today")));
+}

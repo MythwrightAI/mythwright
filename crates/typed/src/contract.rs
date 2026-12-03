@@ -82,6 +82,14 @@ pub struct Sync {
     pub approve: String,
     pub deletes: String,
     pub history: bool,
+    /// Whether an event whose row is not kept adds one; false for a
+    /// pipeline that only changes rows another one makes, found by its key.
+    #[serde(default = "yes")]
+    pub makes: bool,
+}
+
+fn yes() -> bool {
+    true
 }
 
 impl Default for Sync {
@@ -92,6 +100,7 @@ impl Default for Sync {
             approve: "shape".into(),
             deletes: "trash".into(),
             history: true,
+            makes: true,
         }
     }
 }
@@ -232,8 +241,12 @@ fn sync(value: &toml::Value, wrong: &mut Vec<String>) -> Sync {
                 toml::Value::Boolean(flag) => sync.history = *flag,
                 _ => wrong.push("`[sync] history` is true or false".into()),
             },
+            "makes" => match value {
+                toml::Value::Boolean(flag) => sync.makes = *flag,
+                _ => wrong.push("`[sync] makes` is true or false".into()),
+            },
             other => wrong.push(format!(
-                "`[sync] {other}` is no part of a sync, which says when, key, approve, deletes and history"
+                "`[sync] {other}` is no part of a sync, which says when, key, approve, deletes, history and makes"
             )),
         }
     }
@@ -399,6 +412,9 @@ pub fn check(contract: &Contract) -> Vec<String> {
     }
     if !sync.key.is_empty() && !contract.fields.iter().any(|field| field.to == sync.key) {
         wrong.push(format!("`[sync] key` is `{}`, and no field is written to it", sync.key));
+    }
+    if !sync.makes && sync.key.is_empty() {
+        wrong.push("`[sync] makes` is false, so its rows are found by a key: say `[sync] key`".into());
     }
     if let Some(shape) = &contract.shape
         && shape.blueprint.is_empty()
@@ -710,6 +726,9 @@ pub fn render(contract: &Contract) -> String {
         quoted(&sync.deletes),
         sync.history
     ));
+    if !sync.makes {
+        out.push_str("makes = false\n");
+    }
     if let Some(shape) = &contract.shape {
         out.push_str(&format!("\n[shape]\nblueprint = {}\n", quoted(&shape.blueprint)));
         if !shape.with.is_empty() {
@@ -832,8 +851,13 @@ pub fn unoffered(contract: &Contract, fields: &[crate::Field]) -> Vec<String> {
 /// they are now): a column the table needs that no field of it writes, a
 /// sentence naming each; nothing where it writes them all. A shape
 /// blueprint is not asked: what it gives back is read only through the
-/// contract's fields, so it writes no column they do not name.
+/// contract's fields, so it writes no column they do not name. A contract
+/// that makes no rows (`makes = false`) only changes those another makes,
+/// so it is never the one a column waits on.
 pub fn unwritten(contract: &Contract, fields: &[crate::Field]) -> Option<String> {
+    if !contract.sync.makes {
+        return None;
+    }
     let needed: Vec<String> = fields
         .iter()
         .filter(|one| one.required && !contract.fields.iter().any(|field| field.to == one.name))
