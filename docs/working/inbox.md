@@ -1010,7 +1010,9 @@ member views. Channels themselves are in `docs/working/channels.md`.
 
 - The box is the reader's own in every workspace (`ui/src/inbox.ts`,
   `inboxed.ts`, `views/inbox.tsx`): a rail place below Resources (`InboxRail`)
-  with a count from events, hidden for somebody with no box; pressed, the side
+  with a grey dot while anything waits (no number: the owner's word, the one
+  orange being the bell's dot; its name says how many), from events, hidden for
+  somebody with no box; pressed, the side
   panel is the box (`side` is `'inbox'`; Alt and 3).
 - It is read one read at a time and again per line told; the list holds still
   while pointed at, counting arrivals at its head. A channel coming into view

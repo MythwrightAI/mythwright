@@ -34,7 +34,7 @@
 import { signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { TIP_MORE, asListed, counted, fromOf, headSays, heldStill, inboxCalled, lineCalled, ofConversation, opens, opensItsPage, opensRecord, tipOf, whereOf, wordsOf } from '../inbox.ts';
+import { TIP_MORE, asListed, fromOf, headSays, heldStill, inboxCalled, lineCalled, ofConversation, opens, opensItsPage, opensRecord, tipOf, whereOf, wordsOf } from '../inbox.ts';
 import type { Line } from '../inbox.ts';
 import { inbox, lines, readsInbox, waiting } from '../inboxed.ts';
 import { api } from '../api.ts';
@@ -58,7 +58,7 @@ import { savedOpen } from '../savedmessages.ts';
 import { SavedEntry, SavedSide } from './savedside.tsx';
 
 /**
- * The inbox's place on the rail: how many wait, and, pressed, the box in
+ * The inbox's place on the rail: whether anything waits, and, pressed, the box in
  * the side panel; pressed again, the panel put away, as the rail's other
  * places do. Not drawn for whoever has no box, since it would open nothing.
  */
@@ -69,10 +69,9 @@ export function InboxRail({ icon }: { icon: ComponentChildren }) {
   return (
     <button class="rail-button rail-inbox" aria-label={label} aria-pressed={on} data-tip={on ? `${label} (click to hide)` : label} onClick={() => showSide('inbox')}>
       {icon}
-      {/* The count lies over the place's corner: nothing on the rail moves as one comes. */}
-      <span class="inbox-count" aria-hidden="true">
-        {counted(unread)}
-      </span>
+      {/* Something waits: a grey dot over the place's corner, no number (the owner's word: the one orange is the bell's dot,
+          which says the same); its name says how many. Nothing on the rail moves as one comes. */}
+      {unread > 0 && <span class="inbox-dot" aria-hidden="true" />}
     </button>
   );
 }
