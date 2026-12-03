@@ -939,6 +939,13 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   table of `WHOLE` rows or fewer.
 - `paged.mjs` checks it.
 
+## A calendar's day
+
+- A day of a calendar (`Calendar` in `views/table.tsx`) is its number at its cell's top right, today's in the
+  accent's circle, and under it the rows on that day, each a chip 3 pixels from the next. The first stands 4 pixels
+  further from the number (`.cal-date + .cal-card`, plain pixels and so the same in every density: card 838), so it
+  never sits close under today's circle. `calendarday.mjs` holds it by the boxes in Compact, Balanced and Roomy.
+
 ## Created and last edited
 
 - What every row has and nobody writes (`created`, `created_by`, `edited`,
