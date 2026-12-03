@@ -174,7 +174,8 @@ try {
   /** The dialog Table… opens, from the line whose menu is called `label`. */
   const tableOn = async (page, label, shot) => {
     const offered = await newOn(page, label, shot && `${shot}-menu`);
-    expect(`New… to offer a folder and a table, got ${offered.join(', ')}`, JSON.stringify(offered) === JSON.stringify(['Folder…', 'Table…']));
+    // A table made from a file (smart connect, card 808) is offered beside it.
+    expect(`New… to offer a folder, a table and a table from a file, got ${offered.join(', ')}`, JSON.stringify(offered) === JSON.stringify(['Folder…', 'Table…', 'Table from a file…']));
     await press(page, beside(page).getByRole('menuitem', { name: 'Table…', exact: true }));
     await dialog(page).waitFor();
     // The caret is in its name.
