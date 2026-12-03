@@ -95,8 +95,7 @@ async fn listed(rig: &Rig) -> Vec<Value> {
 async fn a_contract_is_refused_at_the_door_a_sentence_for_each_thing_wrong() {
     let rig = shop().await;
     let (status, refused) =
-        set(&rig, "name = \"x\"\nfills = \"t\"\n[source]\nkind = \"file\"\n[sync]\nwhen = \"every 1h\"")
-            .await;
+        set(&rig, "name = \"x\"\nfills = \"t\"\n[source]\nkind = \"url\"\n[sync]\nwhen = \"every 1h\"").await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
     let said = refused["error"]["message"].as_str().unwrap();
     for why in [
