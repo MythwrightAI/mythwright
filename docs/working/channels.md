@@ -558,6 +558,30 @@ value said as `null` (`usual`) is said no more.
   takes it up as any instance's steps (a seat's turn found again by its
   word). Checked by the API suite's `sat.rs` and `shippedjs.rs`, the
   deciding suite's `council.rs`.
+- **Its sessions and seats are tables** (card 780; `docs/councils.md`).
+  `std/council` 2 declares two in its channel's project (`channel.ensure`
+  says a channel's `project`; else the instance's; none for a channel that
+  is nobody's) as it is applied, named `<channel>-<council>-sessions` and
+  `-seats`, `by_hand: false`, the seats' `session` a record of the
+  sessions, kept in `kept.tables` and handed to each session as `project`,
+  `sessions`, `seats_table`. A council applied under 1 (found still in
+  `behaviours::WAS` and answered by 2) declares them the next time it is
+  asked where the message says a project. `std/council-session` 2 writes
+  its row as it begins (`record.add`, after `council.about`, which reads
+  the branch, commit or card named: `talk::councilled`, with its cases),
+  counts its round once its row is there (`rows.read` of the sessions
+  saying the same `about`, its place among them in the order made, so two
+  asked at once are two rounds), and as it ends a row a seat
+  (`record.add`) and the session's outcome, sentence, cost and what changed
+  since the round before (`record.update`; the round before read as it is
+  then, `record.get`, and its seats, `rows.read`). Each is a step, so the
+  row and its event are one write and a session taken up after a stop
+  writes none twice; a row that cannot be written (the table taken away)
+  is passed by, and the session goes on. Sessions held before are not
+  made rows. The client opens the tables from Sessions and Seats on the
+  council's card in the Tools panel and beside its line of the Bots
+  (`CouncilTablesOpen`, `tablesOf` of `council.ts`, from the instance's
+  `state.tables`).
 
 ### What the bot did lately
 

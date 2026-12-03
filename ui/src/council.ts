@@ -4,6 +4,8 @@
 // values, so that the tests can read them. The daemon checks the settings
 // (`council.seated`) and refuses, in a sentence, what makes no sense.
 
+import type { Bot } from './bots.ts';
+
 /** The blueprint that ships for a council. */
 export const COUNCIL = 'std/council';
 
@@ -79,4 +81,19 @@ export function lacks(form: CouncilForm, handle: string, taken: boolean): string
   if (form.agents.length === 0) return 'Choose who sits on it.';
   if (form.mode === 'discuss' && form.agents.length < 2) return 'Talking it over takes two agents at least.';
   return null;
+}
+
+/** The tables a council keeps in its channel's project (`std/council` 2): a row a session, and a row a seat's answer. */
+export interface CouncilTables {
+  project: string;
+  sessions: string;
+  seats: string;
+}
+
+/** The tables a council keeps, as what runs it remembers them; none where it keeps none, or what runs it is not read. */
+export function tablesOf(bot: Pick<Bot, 'instance'> | null | undefined): CouncilTables | null {
+  const kept = bot?.instance?.state?.tables as Partial<CouncilTables> | null | undefined;
+  return kept && typeof kept.project === 'string' && typeof kept.sessions === 'string' && typeof kept.seats === 'string' && kept.project && kept.sessions
+    ? { project: kept.project, sessions: kept.sessions, seats: kept.seats }
+    : null;
 }
