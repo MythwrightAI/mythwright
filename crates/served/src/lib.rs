@@ -59,6 +59,7 @@ pub mod rules;
 pub mod sent;
 pub mod sites;
 pub mod sitetopics;
+pub mod spent;
 pub mod store;
 pub mod told;
 pub mod ways;

@@ -72,6 +72,7 @@ import { newTabLines } from './newtab.tsx';
 import { Named, unfolded } from './outline.tsx';
 import { NothingFound } from './panelseek.tsx';
 import { signs } from './signs.tsx';
+import { removeLine } from './tableremoved.tsx';
 import { FieldIcon } from './pageicon.tsx';
 import { mayMakeTopic, topicsListedNow } from './topics.tsx';
 import { saidDeleted } from './trash.tsx';
@@ -142,7 +143,9 @@ async function movePage(page: string, under: string | null, before: string | nul
  */
 function shelfLines(line: TopicLine): Offered[] {
   const tab = tabOfPage(line);
-  if (!mayMakeTopic()) return newTabLines(tab);
+  // The library itself, removed into the Trash with its documents behind a question, for whoever may (`tableremoved.tsx`).
+  const removal = line.kind === 'library' && line.project && line.library ? removeLine(line.project, line.library) : [];
+  if (!mayMakeTopic()) return [...newTabLines(tab), ...removal];
   const trash = async () => {
     const gone = await attempt(() => api.removeRecord(line.id));
     if (gone === undefined) return;
@@ -157,6 +160,7 @@ function shelfLines(line: TopicLine): Offered[] {
     ...(document ? [{ label: 'Move to…', mark: signs.move(), act: () => (asking.value = { kind: 'move', id: line.id }) }] : []),
     ...newTabLines(tab),
     ...(document ? [{ label: 'Move to Trash', mark: signs.bin(), look: 'grave' as const, apart: true, act: () => void trash() }] : []),
+    ...removal,
   ];
 }
 

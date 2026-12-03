@@ -4289,15 +4289,19 @@ dependencies = [
 name = "trash"
 version = "0.3.0"
 dependencies = [
+ "behaviour",
+ "brand",
  "conductor",
  "hosting",
  "journal",
  "kernel",
  "runs",
+ "rusqlite",
  "serde_json",
  "studio",
  "talk",
  "tokio",
+ "typed",
 ]
 
 [[package]]

@@ -323,6 +323,7 @@ mod stores;
 mod styled;
 mod synced;
 mod tablemade;
+mod tableremoved;
 mod tagged;
 mod taken;
 mod talkedon;

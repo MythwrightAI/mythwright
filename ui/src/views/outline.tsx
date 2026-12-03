@@ -8,7 +8,8 @@
 // table, and any other thing (its board, a library, the Repo…) called
 // something else for people, by a small dialog, each by what everything
 // knows it by staying as it was. A table is called something else by its
-// title; anything else by what the outline shows it as (`name`); a link
+// title, and a table, a library or mockups removed into the Trash
+// (`tableremoved.tsx`); anything else by what the outline shows it as (`name`); a link
 // (`outlinelinks.tsx`) by what it links to, and is taken out by Remove
 // link, with Undo, what it links to staying as it is.
 //
@@ -43,6 +44,7 @@ import type { Tab } from '../tab.ts';
 import { hasDesign } from '../designheld.ts';
 import { mayMakeTable, NewTable } from './tablemade.tsx';
 import { smartConnect } from './connect.tsx';
+import { removeLine } from './tableremoved.tsx';
 
 /** Whether whoever reads the page may arrange a project and call things something else: what the daemon asks of each. */
 export const mayArrange = (): boolean => covers(me.value?.principal.scopes ?? [], 'projects:write');
@@ -204,6 +206,12 @@ export function thingLines(project: Project, thing: string): Offered[] {
   const tab = thingTab(project.id, thing);
   const all = tab ? [...lines, ...newTabLines(tab)] : lines;
   return isLink(thing) ? [...all, unlinkLine(project, thing)] : all;
+}
+
+/** The line at the foot of a thing's menu that removes it into the Trash behind a question, where it is a table, a library or mockups, for whoever may (`tableremoved.tsx`). */
+export function removalLines(project: Project, thing: string): Offered[] {
+  const table = /^(table|library|mockups):(.+)$/.exec(thing);
+  return table ? removeLine(project.id, table[2]!) : [];
 }
 
 /** The line of a link's menu that takes it out of the project's tree, what it links to staying as it is; Undo puts it back where it was. */

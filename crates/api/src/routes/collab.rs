@@ -519,7 +519,7 @@ async fn item_cost(
     Auth(who): Auth,
     Path(id): Path<String>,
 ) -> ApiResult<Json<Value>> {
-    Ok(Json(crate::spent::of(&app, &id, &who).await?))
+    Ok(Json(served::spent::of(&app.studio, &app.agents, &id, &who).await?))
 }
 
 async fn item_change(
