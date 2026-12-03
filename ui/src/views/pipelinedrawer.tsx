@@ -127,10 +127,12 @@ function FillAbout({ project, fill, called, within }: { project: string; fill: F
             Sync now
           </button>
         )}
-        <button type="button" class="ghost" onClick={() => editContract(project, fill.name)}>
-          {signs.pencil()}
-          Edit
-        </button>
+        {!once && (
+          <button type="button" class="ghost" onClick={() => editContract(project, fill.name)}>
+            {signs.pencil()}
+            Edit
+          </button>
+        )}
         <button type="button" class="ghost" onClick={() => void (drawer.value = { title: `Runs of ${fill.name}`, body: () => <Rounds fill={fill} within={within} /> })}>
           Runs
         </button>

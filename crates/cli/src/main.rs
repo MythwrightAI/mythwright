@@ -19,6 +19,7 @@ mod coded;
 mod collab;
 mod committed;
 mod compare;
+mod connected;
 mod created;
 mod credential;
 mod designed;
@@ -297,6 +298,7 @@ async fn act(args: &Args) -> ExitCode {
         "group" | "groups" => grouped::group(&client, args).await,
         "flag" | "flags" => flagged::run(&client, args).await,
         "pipeline" | "pipelines" => piped::run(&client, args).await,
+        "connect" => connected::run(&client, args).await,
         "folders" | "folder" => folders::folders(&client, args).await,
         "settings" => settled::run(&client, args).await,
         "part" => parted::run(&client, args).await,

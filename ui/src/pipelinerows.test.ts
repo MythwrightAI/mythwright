@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Fill } from './fills.ts';
-import { CONNECTED, FILLS, ON, ONCE, PAUSED, PIPELINE_FIELDS, RUNS, SOURCES, TABLES, fillSource, pausedOf, pipelineRows, rowIdOf, runningOf } from './pipelinerows.ts';
+import { CONNECTED, CONNECTING, FILLS, ON, ONCE, PAUSED, PIPELINE_FIELDS, WAITS, RUNS, SOURCES, TABLES, fillSource, pausedOf, pipelineRows, rowIdOf, runningOf } from './pipelinerows.ts';
 import { rowGraph } from './rowgraph.ts';
 
 function builds(more: Partial<Fill> = {}): Fill {
@@ -102,4 +102,26 @@ test('a table filled once from a file is a row of its own kind: its file and for
   const { rows, named } = pipelineRows([connected], [], {}, called);
   assert.deepEqual([rows[0]!.data.kind, rows[0]!.data.state, rows[0]!.data.today, rows[0]!.data.source], [CONNECTED, ONCE, 42, ['file:data/orders.csv']]);
   assert.equal(named[SOURCES]!.rows[0]!.data.title, 'data/orders.csv (csv)');
+});
+
+test('a file being connected is a row until it is a pipeline that filled its table, Waits for you while its proposal waits', () => {
+  const asked = (stage: string, more = {}) => ({ instance: `in_${stage}`, path: 'imports/customers.csv', stage, waits: stage === 'waiting', asked: 7, pipeline: 'Clients', table: 'clients', ...more });
+  const { rows, named } = pipelineRows([], [], {}, called, [asked('waiting'), asked('reading', { pipeline: null, table: null }), asked('loaded'), asked('declined')]);
+  assert.deepEqual(
+    rows.map((one) => [one.id, one.data.title, one.data.kind, one.data.state, one.data.fills, one.data.source]),
+    [
+      [rowIdOf('connect', 'in_waiting'), 'Clients', CONNECTED, WAITS, 'clients', ['file:imports/customers.csv']],
+      [rowIdOf('connect', 'in_reading'), 'customers.csv', CONNECTED, CONNECTING, null, ['file:imports/customers.csv']],
+    ],
+  );
+  assert.deepEqual(
+    named[SOURCES]!.rows.map((one) => one.data.title),
+    ['imports/customers.csv'],
+  );
+  // Once the pipeline it made is listed, the pipeline is its row.
+  const made = builds({ name: 'Clients', origin: 'connect' });
+  assert.deepEqual(
+    pipelineRows([made], [], {}, called, [asked('loading')]).rows.map((one) => one.id),
+    [rowIdOf('fill', 'Clients')],
+  );
 });

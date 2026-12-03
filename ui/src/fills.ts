@@ -18,8 +18,6 @@ export interface SaidBy {
 
 export interface Round {
   run: string;
-  /** Of a pipeline connected once from a file (`origin: connect`), the rows its file was read as. */
-  rows?: number;
   at: number;
   status: string;
   error?: string | null;
@@ -28,6 +26,8 @@ export interface Round {
   removed: number;
   refused: number;
   none?: string;
+  /** A file's round: how many rows the file had. */
+  rows?: number | null;
 }
 
 export interface Contract {
@@ -43,12 +43,12 @@ export interface Contract {
 export interface Fill {
   id: string;
   name: string;
-  /** How it came to be: `event`, set to hear what a script says; `connect`, a table filled once from a file (card 808). A daemon from before says nothing: `event`. */
-  origin?: string;
   on: boolean;
   runs: boolean;
   instance: string | null;
   says: string;
+  /** `event`, filled as each is said; `connect`, a file made a table once (smart connect). */
+  origin?: string;
   version: number;
   contract: Contract | null;
   steps: {
@@ -106,6 +106,15 @@ export function stepsOf(fill: Fill, ago: (at: number) => string): Step[] {
   };
   const by = saidBy(source.from);
   const topic = contract?.source.topic ?? '';
+  if (once(fill)) {
+    const round = fill.rounds[0];
+    return [
+      { n: 1, name: 'Source', words: `File ${contract?.source.path ?? ''}, connected once`, more: source.last === null ? '' : `Read ${ago(source.last)}`, failed: '' },
+      { n: 2, name: 'Reads', words: plural(round?.rows ?? 0, 'row'), more: `${plural(reads.refused, 'value')} left out`, failed: '' },
+      { n: 3, name: 'Shapes', words: contract ? `Contract v${fill.version} · ${plural(contract.fields.length, 'field')}` : `Contract v${fill.version}`, more: '', failed: fill.says },
+      { n: 4, name: 'Writes', words: `+${writes.added} added`, more: '', failed: failed('writes') },
+    ];
+  }
   return [
     {
       n: 1,
@@ -138,9 +147,14 @@ export function stepsOf(fill: Fill, ago: (at: number) => string): Step[] {
   ];
 }
 
-/** Whether Sync now is offered: where the source is pulled from, which an event never is. */
+/** Whether a pipeline is a file made a table once (smart connect): where its table came from, which nothing runs again. */
+export function once(fill: Fill): boolean {
+  return fill.origin === 'connect' || fill.contract?.source.kind === 'file';
+}
+
+/** Whether Sync now is offered: where the source is pulled from, which an event never is, nor a file connected once. */
 export function syncs(fill: Fill): boolean {
-  return !!fill.contract && fill.contract.source.kind !== 'event';
+  return !!fill.contract && fill.contract.source.kind !== 'event' && !once(fill);
 }
 
 /** The round a pipeline's Diff › opens: the latest that wrote something, else the latest. */

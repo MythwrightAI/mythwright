@@ -30,6 +30,7 @@
 //! A project's pipelines that fill a table are rows of its `fills`, said
 //! in its pipelines file beside its triggers, and run as [`fills`] says.
 
+pub mod connected;
 pub mod events;
 pub mod file;
 pub mod fills;

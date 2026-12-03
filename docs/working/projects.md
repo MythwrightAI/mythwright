@@ -510,6 +510,56 @@ environment holds.
   and `outside.rs` (the insights example as four contracts), client check
   `filled.mjs`.
 
+### Smart connect: a file made a table once (card 808)
+
+- A file of a project (CSV/TSV, JSON, JSON Lines; 50,000 rows and 16 MB
+  at most) is made a table by `std/connect` 1 (`behaviours/std/connect.js`,
+  its cases in its meta), applied as whoever asks by the door
+  (`sources::Connects`, `POST /api/connect`, `mw connect`), keyed
+  `connect-<path>` so one file is connected one at a time. The door reads
+  the file first, so what cannot be is refused at once in a sentence; one
+  a pipeline already came from is refused (take that pipeline away first).
+- Its stages are keyed decisions, each a Rust action of `sources`:
+  `source.read` (what it is, guessed: letters, format, separator, header;
+  each column with its kind guessed by `typed::guessed::kind_of`; a sample
+  of 20 rows cut to 200 letters a value, none with `names_only` or where a
+  table keeps the file private; its fingerprint), `connect.floor` (the
+  contract that guess comes to: `guessed::floor`), one agent turn in the
+  words of `prompts/connect.md` (`agent.task`, `if_available`, the file in
+  `hidden`; the path in no word sent: the floor is shown with its source
+  stripped), `connect.check` (its block of TOML, its source held to the
+  file's: `contract::read_held`, then `guessed::for_file`), once more with
+  what was wrong (`connect/again.md`), else the floor, said so;
+  `connect.shown` (says `project.connect.proposed`, giving the place the
+  wait goes on from), the asker told (`inbox.tell`, its line opening
+  `connect:<instance>`), and a `wait` for `project.connect.decided` of
+  this instance after that place, for seven days.
+- **The decision** is the door's: only whoever asked, or one holding
+  `admin`, and a person, never an agent; only while the `decided` step is
+  in hand; the text (as changed, or the proposal's) checked as the agent's
+  was, refused in a sentence; then the project's `std/fills` is applied
+  where it is not (`Fills::ready`), and the decision said. Topics are
+  under `project.`, so nobody says one from outside.
+- **Approved**: checked again (`connect.check` with the text),
+  `connect.make` (the table declared anew by the instance, `by_hand`
+  true, as private as the file: `reads` of the folder's table), and
+  `source.load`: windows of 1,000 rows or 4 MB, each `Records::lay` with
+  `project.connect.loaded` said in the same write (`whole::Also`); a value
+  the contract or the table refuses is left out and said with its row, a
+  row whose key a row before said is left out whole, a row the table
+  refuses whole is taken out of its window and the rest laid. Done again
+  after a stop it goes on after the last window it finds said by its run,
+  step and doing (as `studio::left` finds what a step left). The contract
+  is kept as a row of `fills` (`record.add`), which runs nothing
+  (`fill.contracts`: a file's pipeline does not run and says nothing
+  wrong; `Fills::set` refuses a file source, which smart connect makes);
+  its one round is the run that connected it (`settings::connected`), and
+  `/api/fills` says it with `origin: connect`. What it came to is the
+  run's `said` (`came`, `added`, `refused`, `refused_count`, `diff`).
+- Nothing is migrated: no table step. API suite `connected.rs` (with the
+  simulation stopping the daemon at each place), studio suite
+  `connects.rs` (`typed::guessed`), sources suite `read.rs`.
+
 ### Triggers and environments
 
 - A row says the environment its runs are under (`environment`, passed

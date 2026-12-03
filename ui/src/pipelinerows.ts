@@ -14,7 +14,7 @@
 // (`rowgraph.ts`). These are functions of plain values, with their cases
 // in `pipelinerows.test.ts`.
 
-import { saidBy } from './fills.ts';
+import { once, saidBy } from './fills.ts';
 import type { Fill } from './fills.ts';
 import type { Mark } from './pipelines.ts';
 import { shortName } from './pipelines.ts';
@@ -34,11 +34,26 @@ export const CONNECTED = 'File, connected once';
 export const ON = 'On';
 export const PAUSED = 'Paused';
 export const ONCE = 'Once';
+/** A file being connected whose proposal waits for whoever asked to approve it, and one on its way otherwise. */
+export const WAITS = 'Waits for you';
+export const CONNECTING = 'Connecting';
 
-/** Whether a pipeline that fills was connected once from a file, which its row and drawer say apart. */
-export function connectedOnce(fill: Pick<Fill, 'origin'>): boolean {
-  return fill.origin === 'connect';
+/** The stages of a file being connected before it is a pipeline that filled its table (`connect.ts`'s `stageWords`). */
+const UNDER_WAY = ['reading', 'proposing', 'waiting', 'making', 'loading'];
+
+/** A file being connected, as `/api/connect` lists it: what of it a row says. */
+export interface Connecting {
+  instance: string;
+  path: string;
+  stage: string;
+  waits: boolean;
+  asked: number;
+  pipeline: string | null;
+  table: string | null;
 }
+
+/** Whether a pipeline that fills was connected once from a file, which its row and drawer say apart (`once` of `fills.ts`). */
+export const connectedOnce = once;
 
 const field = (name: string, kind: string, more: Partial<Field> = {}): Field => ({ name, kind, of: [], required: false, ...more });
 
@@ -48,7 +63,7 @@ export const PIPELINE_FIELDS: Field[] = [
   field('kind', 'choice', { of: [RUNS, FILLS, CONNECTED] }),
   field('source', 'records', { of: [SOURCES] }),
   field('fills', 'record', { of: [TABLES] }),
-  field('state', 'choice', { of: [ON, PAUSED, ONCE] }),
+  field('state', 'choice', { of: [ON, PAUSED, ONCE, WAITS, CONNECTING] }),
   field('last', 'time'),
   field('today', 'number'),
   field('refused', 'number'),
@@ -74,7 +89,7 @@ export interface Running {
 }
 
 /** What a row of a pipeline is known by: its kind and its name. */
-export function rowIdOf(kind: 'fill' | 'runs', name: string): string {
+export function rowIdOf(kind: 'fill' | 'runs' | 'connect', name: string): string {
   return `${kind}:${name}`;
 }
 
@@ -100,7 +115,13 @@ export function runSources(one: Running): { id: string; title: string }[] {
 }
 
 /** The rows, and what their relations name, of a project's pipelines of both kinds. */
-export function pipelineRows(fills: readonly Fill[], running: readonly Running[], tallies: Readonly<Record<string, Tally>>, called: (table: string) => string): { rows: Row[]; named: Named } {
+export function pipelineRows(
+  fills: readonly Fill[],
+  running: readonly Running[],
+  tallies: Readonly<Record<string, Tally>>,
+  called: (table: string) => string,
+  connects: readonly Connecting[] = [],
+): { rows: Row[]; named: Named } {
   const sources = new Map<string, Row>();
   const tables = new Map<string, Row>();
   const thing = (id: string, title: string): Row => ({ id, number: 0, data: { title }, position: 0, created: 0, updated: 0 });
@@ -143,6 +164,28 @@ export function pipelineRows(fills: readonly Fill[], running: readonly Running[]
         today: tally?.today ?? 0,
         refused: null,
         failed: tally?.failed ?? 0,
+        contract: null,
+      }),
+    );
+  }
+  // A file still being connected is a row of its own until it is a pipeline that filled its table: so what waits for
+  // whoever asked is on the page and not in their inbox alone.
+  for (const one of connects) {
+    if (!UNDER_WAY.includes(one.stage) || fills.some((fill) => fill.name === one.pipeline)) continue;
+    const source = { id: `file:${one.path}`, title: one.path };
+    if (!sources.has(source.id)) sources.set(source.id, thing(source.id, source.title));
+    if (one.table && !tables.has(one.table)) tables.set(one.table, thing(one.table, called(one.table)));
+    rows.push(
+      row(rowIdOf('connect', one.instance), {
+        title: one.pipeline ?? one.path.split('/').pop() ?? one.path,
+        kind: CONNECTED,
+        source: [source.id],
+        fills: one.table,
+        state: one.waits || one.stage === 'waiting' ? WAITS : CONNECTING,
+        last: one.asked || null,
+        today: null,
+        refused: null,
+        failed: null,
         contract: null,
       }),
     );

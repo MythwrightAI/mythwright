@@ -259,7 +259,7 @@ list, never those after it (the `layers` gate):
 `manual`, `windowed` → `environments` → `conductor`, `projects` →
 `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` →
 `comparisons`, `hosting`, `studio` → `deciding`, `trash`, `places`,
-`told`, `outline`, `topics`, `extensions`, `settings`, `analytics` →
+`told`, `outline`, `topics`, `extensions`, `settings`, `analytics`, `sources` →
 `agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled` →
 `setup`, `served`, `modules`, `requests`, `automations` → `shaped` → `api` → `cli`.
 
@@ -293,6 +293,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `told`: what a told inbox line shows and does; approvals.
 - `outline`: how a project's things are arranged in the side panel.
 - `topics`: the factory's pages (the code's topics) and their discussions, a project's library as pages, and a workspace's graph of its pages, documents, cards and records.
+- `sources`: where a table's rows come from beside an event: a file of a project read as rows, and smart connect, which makes one a table once from a contract an agent proposes and a person approves.
 - `analytics`: a table's Analytics: its whole history a window at a time, who looked at it, who did what.
 - `extensions`: a package's manifest (read in the syntax blueprints were written in: `reading`) and one turn of its program.
 - `agents`: agents (slots), turns, walls, dispatch, councils.

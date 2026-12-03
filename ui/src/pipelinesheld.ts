@@ -16,7 +16,7 @@ import { coalesce, stream } from './events.ts';
 import { latestOf, pipelinesOf as named, startsOf, triggered } from './pipelines.ts';
 import type { Mark } from './pipelines.ts';
 import { pausedOf } from './pipelinerows.ts';
-import type { Tally } from './pipelinerows.ts';
+import type { Connecting, Tally } from './pipelinerows.ts';
 import { ranAs, runsOf } from './runread.ts';
 import { onOpened, openTab } from './store.ts';
 import type { Tab } from './tab.ts';
@@ -56,6 +56,12 @@ export async function talliesOf(project: string, names: string[], since: number)
   const asked = names.map((name) => `&name=${encodeURIComponent(name)}`).join('');
   const read = await call<{ pipelines: Record<string, { last: number | null; today: number; failed: number; latest: { run: string; status: string; started: number }[] }> }>('GET', `/pipelines/ran?project=${encodeURIComponent(project)}&since=${since}${asked}`);
   return read.pipelines;
+}
+
+/** The files of `project` being connected or connected lately (`/api/connect`), as whoever asks may see them. */
+export async function connectsOf(project: string): Promise<Connecting[]> {
+  const read = await call<{ connects: Connecting[] }>('GET', `/connect?project=${encodeURIComponent(project)}`);
+  return read.connects;
 }
 
 /** What the side panel read of each project's pipelines: their names in the page's order and their latest runs. */

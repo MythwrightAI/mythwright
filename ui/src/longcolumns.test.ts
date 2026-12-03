@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Board, Item } from './api.ts';
-import { arrived, counting, dropBefore, heldOf, leftOf, LONG, more, pageCards, pageTaken, partsIndex, placed, read, shownAs, totalOf } from './longcolumns.ts';
+import { arrived, counting, dropBefore, heldOf, keptSince, leftOf, LONG, more, pageCards, pageTaken, partsIndex, placed, read, shownAs, totalOf } from './longcolumns.ts';
 
 const card = (id: string, status: string, position: number, more: Record<string, unknown> = {}): Item =>
   ({ id, project: 'shop', number: Number(id.split('-')[1]), title: id, body: '', status, assignee: null, labels: [], more, position, created_by: 'user:ada', created: 0, updated: 0 }) as Item;
@@ -56,6 +56,22 @@ test('a card read again is put in place by itself, and one changed among those n
   assert.ok(read(board, 'shop-3', card('shop-3', 'done', 81), true).items.some((one) => one.id === 'shop-3'), 'moved or added there, it is put in');
   assert.ok(read(board, 'shop-2', card('shop-2', 'ready', 2), false).items.some((one) => one.id === 'shop-2'), 'a column read whole takes it');
   assert.ok(!read(board, 'shop-80', null, false).items.some((one) => one.id === 'shop-80'), 'gone, it is taken out');
+});
+
+test('a reading of the whole board asked before a card was read again by itself keeps the card as it is in hand', () => {
+  const read = [card('shop-1', 'ready', 1), card('shop-2', 'ready', 2), card('shop-3', 'done', 3)];
+  const renamed = { ...card('shop-2', 'ready', 2), title: 'Renamed where it is' };
+  const added = card('shop-4', 'ready', 4);
+  const inHand = [card('shop-1', 'ready', 1), renamed, added];
+  // The reading was asked at 5: shop-2 was read again at 6, shop-4 added at 7, shop-3 taken away at 8; shop-1 read at 2.
+  const since = new Map([['shop-1', 2], ['shop-2', 6], ['shop-4', 7], ['shop-3', 8]]);
+  const kept = keptSince(read, inHand, since, 5);
+  assert.deepEqual(kept.map((one) => one.id), ['shop-1', 'shop-2', 'shop-4']);
+  assert.equal(kept.find((one) => one.id === 'shop-2'), renamed, 'renamed since, it stays renamed');
+  assert.equal(kept[0], read[0], 'read by itself before the reading was asked, it is as the reading says');
+  assert.equal(keptSince(read, inHand, since, 8), read, 'asked after all of them, the reading is as it is');
+  assert.equal(keptSince(read, null, since, 5), read, 'with nothing in hand, the reading');
+  assert.deepEqual(keptSince(read, [], new Map([['shop-2', 6]]), 5).map((one) => one.id), ['shop-1', 'shop-3'], 'read again and not yet in hand, it waits for its own reading');
 });
 
 test('the next window of a column is taken in once, with where to read on', () => {

@@ -21,6 +21,7 @@
 
 import type { ComponentChildren, Ref } from 'preact';
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { countDrawn } from '../drawn.ts';
 import { toward } from '../graph.ts';
 import type { Drawn, Way } from '../graph.ts';
 import { controlGraph } from '../graphcommands.ts';
@@ -202,6 +203,9 @@ export function GraphStage({ drawn, dims, kept: keptAt, chosenId, setChosenId, o
         said(writer.names.draw(shown, drawing, named, writer.look, litOf(shown)), marks.current, (i) => drawing.seen(shown, i));
       }
       if (stage.current) stage.current.dataset.settled = laid.current?.settled && shown.pos ? 'yes' : 'no';
+      // A frame drawn with things where they stand while they are still being laid out, counted as it is drawn: the stage's
+      // `settled` says `no` from when a frame is asked for, before anything is drawn, so it cannot tell such a frame.
+      if (shown.pos && !laid.current?.settled) countDrawn('graph moving');
     };
     // Still once a frame asked for is drawn with nothing moving: a canvas sized again is blank until then.
     const paint = () => {
@@ -346,6 +350,8 @@ export function GraphStage({ drawn, dims, kept: keptAt, chosenId, setChosenId, o
   const pointed = (at: number | null) => {
     if (at === hovered.current) return;
     hovered.current = at;
+    // The whole name of what the pointer is over, however short it is written on the stage.
+    if (stage.current) stage.current.title = at === null ? '' : (now.current.drawn.nodes[at]?.title ?? '');
     painter();
   };
   // The names the stage says where they were written, of what is chosen and the most linked (`said`).
