@@ -387,7 +387,16 @@ What is selected on a frame and what is done to it (`views/designedit.tsx`,
   and `border-color`; a side its own longhands, its fields read out whole
   (Bottom border width), each showing what every side is where the side
   says nothing itself (a placeholder, `solid (all sides)`). Width sits
-  beside Radius, which is the whole box's. A side said in its shorthand is
+  beside Radius, which is the whole box's, and after them Figma's
+  independent corners: a small toggle that, pressed, shows the four
+  corners' radii two by two in the rows every field has
+  (`border-top-left-radius` and the rest, a corner's mark where a label's
+  word is, each read out whole, Top left corner radius), each showing the
+  Radius as its placeholder where it says nothing itself. It is pressed
+  already where a corner says something of its own; pressed again, every
+  corner's own radius is taken away in one edit, and a Radius typed in is
+  every corner's (the corners' own taken away with it; Mixed where they
+  say something and the Radius nothing). A side said in its shorthand is
   shown in its three fields, and the first edit of one says the side as
   its three longhands (`sideWrites`), so the file then says each.
 - **Insert** puts a frame, a text, an image or any component of the
