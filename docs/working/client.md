@@ -601,7 +601,10 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   daemon it changed, and the tab reads from where it had read to (`from`), one reading at a
   time; a size smaller than what it read means it was begun again, and its last part is read
   again. Nothing is looked at on a timer. The tab is kept at the end while it is read there, and
-  stays where it was scrolled back to until **Jump to end**.
+  stays where it was scrolled back to until **Jump to end**. Only a scroll up leaves the end: a box
+  made shorter under its end (the drawer laid out again before the scroll that put it there is told)
+  is followed back to it (a `ResizeObserver`, and `lastTop` in its scroll), which `buttons.mjs` held
+  one run in ten to otherwise under a crowd.
 - Finding is its own, not the code editor's: a box in its head (Ctrl+F in the tab), Enter and
   Shift+Enter or the arrows for the match after and before, round from one end to the other,
   how many and which is shown said beside it; matches are marked in greys of the theme, at most

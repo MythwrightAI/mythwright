@@ -55,6 +55,8 @@ export function MachineFile({ path, drawn }: { path: string; drawn?: boolean }) 
   const hand = useRef<Held | null>(null);
   // Kept at its end while it is read there.
   const stuck = useRef(true);
+  // Where it was last scrolled to, which says whether a scroll went up.
+  const lastTop = useRef(0);
   const take = (next: Held) => {
     hand.current = next;
     setNow(next);
@@ -134,6 +136,18 @@ export function MachineFile({ path, drawn }: { path: string; drawn?: boolean }) 
     const box = text.current;
     if (box && stuck.current) box.scrollTop = box.scrollHeight;
   }, [now]);
+  // And kept at its end as its box comes to another height while it is read there (the drawer it is in laid out
+  // again, the window made smaller): a box made shorter under the end would leave the end below it, unfollowed.
+  const shown = now !== null;
+  useEffect(() => {
+    const box = text.current;
+    if (!box || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      if (stuck.current) box.scrollTop = box.scrollHeight;
+    });
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [shown]);
   useLayoutEffect(() => {
     if (at < 0) return;
     text.current?.querySelector('.machinefile-match.now')?.scrollIntoView({ block: 'center' });
@@ -181,8 +195,12 @@ export function MachineFile({ path, drawn }: { path: string; drawn?: boolean }) 
         tabIndex={0}
         aria-label={`What ${fileName(path)} says`}
         onScroll={(event) => {
+          // Read there until it is scrolled up from where it was: a box made shorter under its end (the drawer laid out
+          // again before the scroll that put it at its end is told) leaves it short of the end and is no reader's leaving.
           const box = event.currentTarget;
-          stuck.current = box.scrollHeight - box.scrollTop - box.clientHeight < 24;
+          const top = box.scrollTop;
+          stuck.current = box.scrollHeight - top - box.clientHeight < 24 || (stuck.current && top >= lastTop.current);
+          lastTop.current = top;
         }}
       >
         {now.from > 0 && (
