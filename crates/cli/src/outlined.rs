@@ -5,7 +5,7 @@
 //! which is also how a thing is shown as something else (`--name board
 //! --to Roadmap`) while everything goes on knowing it by its key. A
 //! channel or a page that belongs elsewhere is shown under it by a link
-//! (`--link channel:design`, `--link page:'Style guide'`), and taken out
+//! (`--link-to channel:design`, `--link-to page:'Style guide'`), and taken out
 //! again by `--unlink`, the channel or page staying as it was.
 
 use serde_json::{Value, json};
@@ -91,7 +91,7 @@ pub async fn outline(client: &Client, args: &Args) -> Result<(), String> {
         (args.value("folder"), args.has("put"), args.has("top"), args.value("in"));
     let (before, renaming, to) = (args.value("before"), args.value("rename"), args.value("to"));
     let (removing, forgetting, naming) = (args.value("remove"), args.has("forget"), args.value("name"));
-    let (linking, unlinking) = (args.value("link"), args.value("unlink"));
+    let (linking, unlinking) = (args.value("link-to"), args.value("unlink"));
     let alone = [renaming.is_some(), removing.is_some(), forgetting, naming.is_some(), unlinking.is_some()]
         .iter()
         .filter(|said| **said)
@@ -100,7 +100,7 @@ pub async fn outline(client: &Client, args: &Args) -> Result<(), String> {
         return Err("say one of `--rename`, `--name`, `--unlink`, `--remove` and `--forget` by itself".into());
     }
     if putting && linking.is_some() {
-        return Err("say `--put <thing>...` or `--link <channel:name | page:title>`, not both".into());
+        return Err("say `--put <thing>...` or `--link-to <channel:name | page:title>`, not both".into());
     }
     if putting != !things.is_empty() {
         return Err("say what is put after `--put`: the keys of things (`table:test-runs`) or folders".into());

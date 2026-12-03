@@ -169,7 +169,7 @@ checks in `client-checks.md`.
   owner, 2026-12-02: "a page/channel shouldn't have to be owned by a particular project"). It is a
   thing of the outline, `link:channel:<id>` or `link:page:<id>` (a page of the factory's wikis; a
   library's page is its project's and is linked nowhere), put, carried and moved as anything is, and
-  taken out only by `unlink` (Remove link on its menu, with Undo; `mw project outline <id> --link
+  taken out only by `unlink` (Remove link on its menu, with Undo; `mw project outline <id> --link-to
   channel:<name> | page:<title> [--in <path>]`, `--unlink`). What it links to stays where it belongs
   (its workspace, its group, its wiki) and who may read it is as it was; nothing is added under the
   project but the line. It is never renamed: it is called what it links to is called (`name` of a
