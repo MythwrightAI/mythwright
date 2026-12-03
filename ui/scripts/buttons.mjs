@@ -217,10 +217,20 @@ try {
     return found;
   });
   expect(`nothing over the drawer, got ${over.slice(0, 3).join('; ')}`, over.length === 0);
-  await page.waitForFunction(() => {
-    const box = document.querySelector('.drawer .machinefile-text');
-    return box !== null && box.scrollHeight > box.clientHeight && box.scrollHeight - box.scrollTop - box.clientHeight < 4;
-  });
+  await page
+    .waitForFunction(() => {
+      const box = document.querySelector('.drawer .machinefile-text');
+      return box !== null && box.scrollHeight > box.clientHeight && box.scrollHeight - box.scrollTop - box.clientHeight < 4;
+    })
+    .catch(async () => {
+      // Said with what the box measured, so that a run that fails says which of the three it was.
+      const box = await page.evaluate(() => {
+        const one = document.querySelector('.drawer .machinefile-text');
+        const body = document.querySelector('.drawer .drawer-body');
+        return one && { scrollHeight: one.scrollHeight, clientHeight: one.clientHeight, scrollTop: one.scrollTop, body: body && { scrollHeight: body.scrollHeight, clientHeight: body.clientHeight, scrollTop: body.scrollTop } };
+      });
+      expect(`the log in the drawer to scroll in its own box, at its end, got ${JSON.stringify(box)}`, false);
+    });
   const find = drawn(page).getByLabel('Find in nightly.log');
   await find.fill('error');
   await drawn(page).locator('.machinefile-count', { hasText: /found$/ }).waitFor();
