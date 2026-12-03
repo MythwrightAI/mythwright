@@ -1,7 +1,9 @@
-// A project's Pipelines page (`pipelines.ts`): each of its pipelines (a
-// blueprint of its own that has run there, or one its triggers name) a
-// row, with its latest runs as a strip of marks (each
-// opening that run's page) and Run; under them, folded, everything else
+// A project's Pipelines page (`pipelines.ts`): its pipelines of both kinds,
+// each a card drawn the same way. One that fills a table (`views/fills.tsx`)
+// has its four steps; one that runs (a blueprint of its own that has run
+// there, or one its triggers name) says what starts it and has its latest
+// runs as a strip of marks (each opening that run's page) and Run; under
+// them, folded, everything else
 // that has run for the project with its latest runs, so that the fleet's
 // rounds and a deploy are seen as pipeline runs too, each opening its
 // latest instance.
@@ -39,6 +41,7 @@ import type { Drawer } from '../store.ts';
 import { Badge, Empty, Twist, useEvents } from '../ui.tsx';
 import { ago, classes } from '../util.ts';
 import { Applying } from './applying.tsx';
+import { FillCard, editContract, useFills } from './fills.tsx';
 import { PageActs } from './pagehead.tsx';
 import { useKept } from './returned.tsx';
 import { whatIs } from './running.tsx';
@@ -55,6 +58,9 @@ export function PipelinesView({ project }: { project: string }) {
   const [ran, setRan] = useKept<string[]>('pipelines.ran', []);
   // What its triggers name, and its own blueprints: its pipelines whatever they are called.
   const [own, setOwn] = useKept<string[]>('pipelines.own', []);
+  // What starts each of those, as its triggers' rows say.
+  const [starts, setStarts] = useKept<Record<string, string>>('pipelines.starts', {});
+  const fills = useFills(project) ?? [];
   const pipelines = pipelinesOf(ran, own);
   const others = othersOf(ran, own);
   const [marks, setMarks] = useKept<Marks>('pipelines.marks', {});
@@ -74,9 +80,10 @@ export function PipelinesView({ project }: { project: string }) {
       coalesce(() => {
         // What has run there, and what its triggers name, which is listed before it has run.
         void pipelineNames(project)
-          .then(({ ran, own }) => {
+          .then(({ ran, own, starts }) => {
             setRan(ran);
             setOwn(own);
+            setStarts(starts);
           })
           .catch(() => {});
       }, 120),
@@ -104,7 +111,7 @@ export function PipelinesView({ project }: { project: string }) {
   // The pipeline somebody asked to see (its line in the side panel pressed): marked, and brought into view once listed.
   const asked = pipelineAsked.value?.project === project ? pipelineAsked.value : null;
   const list = useRef<HTMLUListElement>(null);
-  const listed = asked !== null && pipelines.some((one) => one.name === asked.name);
+  const listed = asked !== null && (pipelines.some((one) => one.name === asked.name) || fills.some((one) => one.name === asked.name));
   useEffect(() => {
     if (listed) list.current?.querySelector('[aria-current="true"]')?.scrollIntoView({ block: 'nearest' });
   }, [asked?.asked, listed]);
@@ -116,26 +123,45 @@ export function PipelinesView({ project }: { project: string }) {
           {name} {headWord(project, 'pipelines', 'pipelines')}
           <ThingWas project={project} thing="pipelines" />
         </h1>
+        {applies && (
+          <button type="button" class="ghost" onClick={() => editContract(project, null)}>
+            New pipeline that fills a table
+          </button>
+        )}
         <PageActs tab={{ kind: 'pipelines', project }} last />
       </div>
       <div class="view-body stack pipelines-body">
         <div class="panel pipelines-panel">
-          {pipelines.length === 0 ? (
+          {pipelines.length === 0 && fills.length === 0 ? (
             <Empty title="No pipelines yet">
               <p class="muted">
-                A pipeline is a blueprint of the project's own that has run here, or one a row of the project's triggers names. Each of its runs has a page of its own, and the triggers say what starts one.
+                A pipeline runs something (a blueprint of the project's own, started as a row of its triggers says) or fills a table (from what a script or a pipeline says happened, as its contract says). Each run has a page of its own.
               </p>
             </Empty>
           ) : (
             <ul class="pipelines-list" ref={list}>
+              {fills.map((fill) => (
+                <FillCard key={fill.id} project={project} fill={fill} current={asked?.name === fill.name} />
+              ))}
               {pipelines.map((one) => (
-                <li key={one.name} class={classes('pipeline-row', asked?.name === one.name && 'current')} data-pipeline={one.name} aria-current={asked?.name === one.name || undefined}>
-                  <div class="pipeline-what">
+                <li key={one.name} class={classes('pipeline-card', 'pipeline-row', asked?.name === one.name && 'current')} data-pipeline={one.name} aria-current={asked?.name === one.name || undefined}>
+                  <div class="pipeline-card-head">
                     <span class="pipeline-name">{shortName(one.name)}</span>
+                    <span class="faint pipeline-fills">runs</span>
+                    <span class="pipeline-acts">{applies && <RunButton project={project} name={one.name} />}</span>
                   </div>
-                  {/* What sets it off by itself is said here, once the triggers say any. */}
-                  <Strip marks={marks[one.name]} />
-                  {applies && <RunButton project={project} name={one.name} />}
+                  <ol class="pipeline-steps">
+                    <li class="pipeline-step" data-step="Starts">
+                      <span class="pipeline-step-n">1</span>
+                      <span class="pipeline-step-name">Starts</span>
+                      <span class="pipeline-step-words">{starts[one.name] ? starts[one.name] : 'When somebody runs it'}</span>
+                    </li>
+                    <li class="pipeline-step" data-step="Runs">
+                      <span class="pipeline-step-n">2</span>
+                      <span class="pipeline-step-name">Runs</span>
+                      <Strip marks={marks[one.name]} />
+                    </li>
+                  </ol>
                 </li>
               ))}
             </ul>
