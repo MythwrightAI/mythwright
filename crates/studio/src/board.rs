@@ -38,7 +38,7 @@ mod parts;
 pub use adding::New;
 pub use approved::Approval;
 pub use changing::{Changes, Doing};
-pub(crate) use legacy::LEGACY;
+pub use legacy::LEGACY;
 pub use membered::Membered;
 pub(crate) use membered::may_act;
 pub use parts::{Named, PART_OF, Parts};

@@ -324,6 +324,7 @@ mod steps;
 mod stopped;
 mod stopping;
 mod stores;
+mod studiomoved;
 mod styled;
 mod synced;
 mod tablemade;

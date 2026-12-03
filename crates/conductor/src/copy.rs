@@ -34,7 +34,7 @@
 //! What a project's fork of a text that shipped was forked from
 //! (`crate::forked`) is not removed: it is said of a file of the
 //! project's, and whoever keeps the small state that goes into a copy
-//! lists it (`studio::copy::KEPT`).
+//! lists it (`folders::studio_copy::KEPT`).
 //!
 //! No hook runs and nothing is torn down: that would be done to what the
 //! factory the copy was taken from is running.

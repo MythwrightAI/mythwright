@@ -21,7 +21,6 @@ mod inside;
 mod laid;
 mod looked;
 mod models;
-mod moved;
 mod ordered;
 mod pages;
 mod parts;
