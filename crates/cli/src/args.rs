@@ -40,6 +40,9 @@ const TAKES_VALUE: &[&str] = &[
     "stop",
     // A node selected, of a change asked of a project's designer (`design ask --select <file>#<path>`).
     "select",
+    // The turn whose answer a designer's card is taken up from, and how many more it may be asked (`design recover`).
+    "turn",
+    "retries",
     "workers",
     // How long a way in to a page lasts, in seconds (`serve`, `up`).
     "way-lasts",

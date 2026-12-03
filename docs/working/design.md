@@ -617,6 +617,35 @@ card's buttons and `mw design accept|changes|reject` do:
   first asked, so a person's edit since is still theirs as it lands.
 - `reject`: nothing is written.
 
+**What is long is passed on, never carried** (version 2, card 813). The
+answer of a designer asked for a whole shop is hundreds of kilobytes, and
+`next` is asked again after every step. Version 1 read the answer's files
+itself and wrote them back for the card on every asking, and an answer of
+some 79,000 tokens ran it out of fuel after a ten-minute turn (the
+storefront, 2 December 2026). Now every big text goes from the step that
+gave it to the action that takes it by name (`{ $output: "turn-1", at:
+"reply" }`, `behaviour::passed`): `design.check` reads the answer whole
+(`reply`, `design::answered`) and gives the files as the card holds them
+(`held`), which the card's `files` is given; `design.land` takes the
+card's `files` as they are (`held`); `design.brief` shows the files asked
+to be changed again (`earlier`, `again`); the agent's prompt is the
+`text.put` step's text. Measured with an answer of 16 screens (550 kB
+as the view holds it), version 1's asking after the turn spent 850
+million instructions (the files read out of the answer in JavaScript and
+written back once a call); version 2's costliest asking spends 356
+million, of 30 screens 718 million, all but some 5 million of it reading
+a view of 1.9 and 3.9 MB, which the engine gives fuel for beside a
+call's own (*Errors, fuel, time and
+memory* in behaviours.md). An instance version 1 began is answered by
+version 2 under its version, and takes a check that gave a list of files
+as version 1 did.
+
+**Taken up again.** Applied with `ask` and `turn` and no verdict (`mw
+design recover <card> --turn <turn>`), a card still making (or failed)
+is taken up from a turn of its designer's that ended: `agent.answer` reads
+what that turn answered, and it is checked and held as if it had just
+come. The designer is asked again only for a file refused.
+
 **On the canvas** (`views/designagent.tsx`, `designagent.ts` with its
 cases): the cards being made mark their frames (`.canvas-making`: who is
 making it and where it stands), and a request for new screens has a frame

@@ -596,20 +596,30 @@ async fn view(cx: &RunCx, meta: &Meta, rows: &[StepInfo]) -> behaviour::View {
 fn ask(cx: &RunCx, behaviour: &dyn Behaviour, view: &behaviour::View) -> Result<Answer, String> {
     let shown = view.to_value();
     let began = Instant::now();
-    let answered = catch_unwind(AssertUnwindSafe(|| behaviour.next(&shown)));
+    let answered = catch_unwind(AssertUnwindSafe(|| behaviour.next_spending(&shown)));
     let took = began.elapsed().as_secs_f64() * 1000.0;
-    let read = match answered {
-        Err(panicked) => Err(format!("its `next` failed: {}", panicked_with(panicked.as_ref()))),
-        Ok(Err(failed)) => Err(failed.0),
-        Ok(Ok(answer)) => behaviour::read_within(behaviour.meta(), view, &answer, cx.engine.most_decided()),
+    let (read, spent) = match answered {
+        Err(panicked) => (Err(format!("its `next` failed: {}", panicked_with(panicked.as_ref()))), None),
+        Ok((Err(failed), spent)) => (Err(failed.0), spent),
+        Ok((Ok(answer), spent)) => {
+            (behaviour::read_within(behaviour.meta(), view, &answer, cx.engine.most_decided()), spent)
+        }
     };
     // Said by what it is said of everywhere else (`behaviour`), with its
     // version, so that what is measured has no label a behaviour could give.
     let named = behaviour.meta().named();
     let of = [("blueprint", named.as_str())];
-    cx.engine.own().measure("blueprint.asked", &crate::labels::beside(&of, &cx.labels), took, read.is_ok());
+    let labels = crate::labels::beside(&of, &cx.labels);
+    cx.engine.own().measure("blueprint.asked", &labels, took, read.is_ok());
+    // What it cost in fuel, where it is held to fuel: how near a call came to running out shows before one does.
+    if let Some(spent) = spent {
+        cx.engine.own().measure(FUEL, &labels, spent as f64, read.is_ok());
+    }
     read
 }
+
+/// What one asking of a behaviour held to fuel spent of it, in instructions.
+const FUEL: &str = "blueprint.fuel_count";
 
 /// What a behaviour written in Rust panicked with.
 fn panicked_with(panicked: &(dyn std::any::Any + Send)) -> String {
