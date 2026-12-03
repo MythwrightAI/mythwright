@@ -23,6 +23,21 @@ pub trait Supervisors: Send + Sync {
     /// Who looks after what is applied at the top for `project` (None:
     /// the factory), of `behaviour`; None for nobody.
     fn of(&self, project: Option<&str>, behaviour: &str) -> Option<String>;
+
+    /// Why an apply of `behaviour` under `key` for `project` as
+    /// `principal` is refused, where what answers keeps that for its own;
+    /// None where it is not. `at` is whether it is at the top, and the
+    /// behaviour of what is live under the key there already, if anything.
+    fn refuses(
+        &self,
+        _project: Option<&str>,
+        _behaviour: &str,
+        _key: &str,
+        _principal: &kernel::Principal,
+        _at: (bool, Option<&str>),
+    ) -> Option<String> {
+        None
+    }
 }
 
 /// What `instance.finished` says, with what looks after the instance
@@ -44,6 +59,18 @@ impl Engine {
     /// `project`: nobody, where nothing is installed.
     pub(crate) fn supervisor_for(&self, project: Option<&str>, behaviour: &str) -> Option<String> {
         self.inner.supervisors.get()?.of(project, behaviour)
+    }
+
+    /// Why the installed answer refuses an apply, where it does.
+    pub(crate) fn refused(
+        &self,
+        project: Option<&str>,
+        behaviour: &str,
+        key: &str,
+        principal: &kernel::Principal,
+        at: (bool, Option<&str>),
+    ) -> Option<String> {
+        self.inner.supervisors.get()?.refuses(project, behaviour, key, principal, at)
     }
 
     /// What looks after `id` as `instance.finished` says it: from what is

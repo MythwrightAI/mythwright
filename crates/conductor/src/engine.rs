@@ -663,9 +663,16 @@ impl Engine {
             // child for it would otherwise each find none and each make
             // one.
             let making = self.inner.making.lock().await;
-            if let Some(existing) =
-                self.inner.store.live_instance_by_key(request.parent.as_deref(), &key, project).await?
+            let existing =
+                self.inner.store.live_instance_by_key(request.parent.as_deref(), &key, project).await?;
+            // What the installed answer keeps for its own is refused anybody else, by what is there under the key.
+            let top = request.parent.is_none() && within.is_none();
+            let there = existing.as_ref().map(|existing| existing.behaviour.as_str());
+            if let Some(why) = self.refused(project, &read.shape.name, &key, &request.principal, (top, there))
             {
+                return Err(Error::denied(why));
+            }
+            if let Some(existing) = existing {
                 drop(making);
                 if let Some(asked) =
                     request.environment.as_deref().filter(|asked| *asked != existing.environment)
@@ -690,7 +697,7 @@ impl Engine {
             let now = self.inner.own.now_ms();
             // What is applied at the top is looked after by whom the installed answer says, from the write that makes it.
             let supervisor = match request.parent {
-                None => self.supervisor_for(project, &shape.name),
+                None => request.supervisor.clone().or_else(|| self.supervisor_for(project, &shape.name)),
                 Some(_) => None,
             };
             let info = InstanceInfo {

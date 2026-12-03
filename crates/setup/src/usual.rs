@@ -284,6 +284,7 @@ async fn set_up(engine: &Engine, project: &Project, who: &Principal, rows: &[Row
     let rows: Vec<Value> = rows.iter().map(Row::value).collect();
     let params = json!({ "rows": rows, "later": later });
     let request = Apply {
+        supervisor: None,
         behaviour: PROJECT.to_string(),
         source: None,
         params: params.as_object().cloned().unwrap_or_default(),
