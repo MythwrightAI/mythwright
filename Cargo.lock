@@ -1273,6 +1273,7 @@ dependencies = [
  "hosting",
  "journal",
  "kernel",
+ "people",
  "projects",
  "ran",
  "runs",
@@ -1280,8 +1281,10 @@ dependencies = [
  "serde",
  "serde_json",
  "studio",
+ "talk",
  "tokio",
  "topics",
+ "windowed",
 ]
 
 [[package]]

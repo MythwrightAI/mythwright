@@ -489,7 +489,8 @@ async fn a_factory_from_before_starts_on_this_program_with_a_box_for_everybody_a
         .query_row("SELECT version FROM schema_versions WHERE namespace = 'inbox'", [], |row| row.get(0))
         .unwrap();
     // Made by every step this program has for it.
-    let steps = studio::copy::KNOWS.iter().find(|(name, _)| *name == "inbox").map(|(_, steps)| *steps as i64);
+    let steps =
+        folders::studio_copy::KNOWS.iter().find(|(name, _)| *name == "inbox").map(|(_, steps)| *steps as i64);
     assert_eq!(
         (
             Some(made),

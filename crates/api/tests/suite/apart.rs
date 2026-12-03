@@ -269,7 +269,7 @@ pub(crate) async fn held_to_the_lists(journal: &journal::Journal) {
                 (None, None) => {}
                 // Where the keeper of histories has read to in a
                 // project's journal is kept there, with its lines.
-                (None, Some(_)) if studio::copy::KEPT_BESIDE.contains(&name.as_str()) => {}
+                (None, Some(_)) if folders::studio_copy::KEPT_BESIDE.contains(&name.as_str()) => {}
                 (None, Some(_)) => panic!("{at} is on no list of what is kept beside a project's rows"),
                 (Some((_, Whose::Factory, _)), _) => assert!(project.is_none(), "{at} is the factory's"),
                 (Some((_, Whose::Instance, _)), _) => {
@@ -354,4 +354,16 @@ pub(crate) async fn rows_are_kept_where_their_lines_say(rig: &Rig) -> Vec<(Strin
         }
     }
     held
+}
+
+/// Every table the studio tells apart by project goes into a copy of the factory, or is spoken for there, by being
+/// listed where a copy is made (`folders::studio_copy::TABLES`, which was `studio::copy` and held so in the studio's
+/// suite until it came out of the studio).
+#[test]
+fn every_table_told_apart_goes_into_a_copy_or_is_spoken_for_there() {
+    let mut told: Vec<&str> = studio::apart::TABLES.iter().map(|(table, _)| *table).collect();
+    told.sort_unstable();
+    let mut copied = folders::studio_copy::TABLES.to_vec();
+    copied.sort_unstable();
+    assert_eq!(copied, told);
 }

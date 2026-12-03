@@ -21,7 +21,6 @@ mod closed;
 pub mod collections;
 mod column;
 mod commented;
-pub mod copy;
 mod counted;
 mod declared;
 pub mod defaults;
@@ -46,7 +45,6 @@ mod keeping;
 pub mod laid;
 mod left;
 pub mod mockups;
-pub mod moved;
 pub mod named;
 // How a page is made came out of this crate with the library written
 // out as pages and a document and a mockup as files (`pages`), and is

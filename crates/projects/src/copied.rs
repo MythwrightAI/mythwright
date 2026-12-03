@@ -1,4 +1,4 @@
-//! Where a copy's projects are put (`studio::copy`, which says what of
+//! Where a copy's projects are put (`folders::studio_copy`, which says what of
 //! the studio's does not go into a copy, offers what is here under the
 //! names it had).
 //!

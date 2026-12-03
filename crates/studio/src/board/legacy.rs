@@ -10,7 +10,7 @@ use crate::models::Card;
 /// What boards were before they were collections: one table for all of
 /// them. Kept so that an installation from then is read, once, and its
 /// cards moved to where they now live.
-pub(crate) const LEGACY: &[&str] = &["
+pub const LEGACY: &[&str] = &["
     CREATE TABLE board_items (
         id TEXT PRIMARY KEY,
         project TEXT NOT NULL,

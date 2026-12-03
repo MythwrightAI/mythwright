@@ -179,7 +179,7 @@ pub struct LeftOut {
     /// Projects that are in it without their files.
     pub projects: Vec<ProjectLeft>,
     /// Tables that were kept by a store service, and have no store in it.
-    pub stores: Vec<studio::copy::Unstored>,
+    pub stores: Vec<crate::studio_copy::Unstored>,
     /// Tables that no part of the product has said go into a copy, and
     /// that were emptied in it: none, unless one was added and forgotten.
     #[serde(default)]
@@ -258,7 +258,7 @@ pub(crate) fn understood<'a>(
         journal::copy::KNOWS,
         conductor::copy::KNOWS,
         hosting::copy::KNOWS,
-        studio::copy::KNOWS,
+        crate::studio_copy::KNOWS,
         agents::copy::KNOWS,
         topics::KNOWS,
         ran::KNOWS,
@@ -289,7 +289,7 @@ pub(crate) struct Removed {
     pub measurements: usize,
     pub ended: conductor::copy::Ended,
     pub unhosted: hosting::copy::Unhosted,
-    pub studio: studio::copy::Removed,
+    pub studio: crate::studio_copy::Removed,
     pub stood: agents::copy::Stood,
     pub devices: usize,
     /// Tables no crate has said anything about, which were emptied.
@@ -307,7 +307,7 @@ pub(crate) fn leave_out(connection: &Connection, at: i64, making: Option<(&str, 
             journal::copy::TABLES,
             conductor::copy::TABLES,
             hosting::copy::TABLES,
-            studio::copy::TABLES,
+            crate::studio_copy::TABLES,
             agents::copy::TABLES,
             topics::TABLES_COPIED,
             ran::TABLES,
@@ -317,7 +317,7 @@ pub(crate) fn leave_out(connection: &Connection, at: i64, making: Option<(&str, 
             measurements: journal::copy::leave_out(all)?,
             ended: conductor::copy::leave_out(all, at, making)?,
             unhosted: hosting::copy::leave_out(all)?,
-            studio: studio::copy::leave_out(all)?,
+            studio: crate::studio_copy::leave_out(all)?,
             stood: agents::copy::leave_out(all, at)?,
             devices: gateway::copy::leave_out(all)?,
             // What goes is what a crate has said goes: a table nobody
@@ -332,7 +332,7 @@ pub(crate) fn leave_out(connection: &Connection, at: i64, making: Option<(&str, 
         journal::copy::forget(all, CLIENT)?;
         journal::copy::forget(all, crate::arrival::REMEMBERED.0)?;
         // And whatever nobody said anything about.
-        journal::copy::keep_state(all, studio::copy::KEPT)?;
+        journal::copy::keep_state(all, crate::studio_copy::KEPT)?;
         Ok(removed)
     };
     together(connection, all).map_err(|err| {
@@ -359,7 +359,7 @@ pub(crate) struct Beside {
     pub ended: conductor::copy::Ended,
     /// What it holds of the project's tables that whoever takes the
     /// copy is told of.
-    pub studio: studio::copy::Beside,
+    pub studio: crate::studio_copy::Beside,
     /// Turns of the project's agents that were waiting or under way
     /// there, and are in it as failed.
     pub turns: usize,
@@ -396,7 +396,7 @@ pub(crate) fn leave_out_beside(
             true => conductor::copy::leave_out(all, at, making)?,
             false => Default::default(),
         };
-        let studio = studio::copy::leave_out_beside(all)?;
+        let studio = crate::studio_copy::leave_out_beside(all)?;
         let turns = agents::copy::leave_out_beside(all, at)?;
         // What goes is what a crate has said a project's journal keeps:
         // any other table that is there is emptied. (The agents' own
@@ -408,7 +408,7 @@ pub(crate) fn leave_out_beside(
             .chain(apart)
             .collect();
         let tables = journal::copy::keep_tables(all, &spoken_for)?;
-        journal::copy::keep_state(all, studio::copy::KEPT_BESIDE)?;
+        journal::copy::keep_state(all, crate::studio_copy::KEPT_BESIDE)?;
         Ok(Beside { ended, studio, turns, tables })
     };
     together(connection, all).map_err(|err| {
@@ -579,8 +579,8 @@ fn write(
     // not travel.
     let connection = journal::copy::open(&database)?;
     let mut removed = leave_out(&connection, made, Some((&by.0, &by.1)))?;
-    let mut placed = studio::copy::uproot(&connection, &source.projects).map_err(journal::db_error)?;
-    let mut attached = studio::copy::attached(&connection).map_err(journal::db_error)?;
+    let mut placed = crate::studio_copy::uproot(&connection, &source.projects).map_err(journal::db_error)?;
+    let mut attached = crate::studio_copy::attached(&connection).map_err(journal::db_error)?;
     let schema: BTreeMap<String, i64> =
         journal::copy::versions(&connection).map_err(journal::db_error)?.into_iter().collect();
     journal::copy::seal(connection)?;
@@ -599,7 +599,7 @@ fn write(
                 removed.tables.push(table);
             }
         }
-        studio::copy::kept_beside(&mut placed, &beside.studio.as_files);
+        crate::studio_copy::kept_beside(&mut placed, &beside.studio.as_files);
         // What is attached to its records is a file beside the factory's, as a channel's is.
         attached.extend(studio::attaching::attached_ids(&connection).map_err(journal::db_error)?);
         journal::copy::seal(connection)?;

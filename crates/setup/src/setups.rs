@@ -4,7 +4,7 @@
 //! up with where whoever adds it says nothing else of it.
 //!
 //! Each is kept in the factory's small durable state ([`NAMESPACE`],
-//! which a copy takes: `studio::copy::KEPT`), as its rows as they were
+//! which a copy takes: `folders::studio_copy::KEPT`), as its rows as they were
 //! written, who saved it and when, and is saved or taken away in one
 //! write with what is said of it (`project.setup.saved`,
 //! `project.setup.removed`, the factory's own for good). With none saved

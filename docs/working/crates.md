@@ -93,7 +93,7 @@ ceilings, one test binary per crate) are at the end.
   clock, what they changed of a view and keep to themselves until saved:
   `drafted`), stored as text and never acted on. Knows no project, table or
   channel but by its name as text. Its tables migrate under the name `identity` and are still
-  listed with the studio's (`studio::copy`, `studio::apart`). Offered as
+  listed with the studio's (`folders::studio_copy`, `studio::apart`). Offered as
   `studio::Identity`. New account, session or key logic goes here.
 - **`manual`**: what the program says of itself: command-line help, the
   public guides of `docs/` built in (`manual::guides::GUIDES`, files whose
