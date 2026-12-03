@@ -262,6 +262,7 @@ pub fn floor(read: &Read, tables: &[String], pipelines: &[String]) -> Contract {
                 kind: column.guess.kind.clone(),
                 of: column.guess.of.clone(),
                 change: column.guess.change.clone(),
+                colours: Default::default(),
             }
         })
         .collect();
