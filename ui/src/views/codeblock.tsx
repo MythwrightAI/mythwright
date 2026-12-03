@@ -13,7 +13,8 @@
 // A block written in a language something draws (a diagram) is drawn by
 // that, from `RENDERERS`, the one place a renderer is plugged in: a
 // `mermaid` block is drawn as its diagram (`diagram.tsx`), and an
-// `infobox`, `series` or `note` block as its box (`boxes.tsx`). A block in a
+// `infobox`, `series` or `note` block as its box (`boxes.tsx`), and a `linked`
+// block as the rows that name its page (`namedhere.tsx`). A block in a
 // language that is a diagram nothing here draws stays its code, with a
 // faint line under it saying so (`undrawnSaid`).
 
@@ -26,6 +27,7 @@ import { Prose } from '../ui.tsx';
 import { BoxBlock } from './boxes.tsx';
 import { layoutRenderer } from './layoutblocks.tsx';
 import { Diagram } from './diagram.tsx';
+import { LinkedEntries } from './namedhere.tsx';
 import { PathsIn, useAskedPaths } from './pathlink.tsx';
 
 // How long the button says what it did before it says Copy again. Nothing
@@ -65,6 +67,8 @@ export const RENDERERS: Record<string, (text: string, code: ComponentChildren, r
   infobox: (text, code, record) => <BoxBlock lang="infobox" text={text} code={code} record={record} />,
   series: (text, code, record) => <BoxBlock lang="series" text={text} code={code} record={record} />,
   note: (text, code, record) => <BoxBlock lang="note" text={text} code={code} record={record} />,
+  // The rows of a table that name the page, as they change (card 851, `namedhere.tsx`).
+  linked: (text, _code, record) => <LinkedEntries text={text} page={record} />,
   // A layout block is drawn as the page reads it, its blocks and all (`layoutdrawn.ts`).
   ...Object.fromEntries(LAYOUT_LANGUAGES.map((lang) => [lang, layoutRenderer(lang, (text, record) => <Prose text={text} attached={record ?? undefined} />)])),
 };

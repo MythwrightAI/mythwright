@@ -61,6 +61,11 @@ export function markFile(project: string, table: string, field: string, file: bo
   return call('PATCH', at(project, table, field), { file });
 }
 
+/** Says whether the rows a relation names show the rows that name them (`shown_on`, card 851). */
+export function showOn(project: string, table: string, field: string, on: boolean): Promise<Collection> {
+  return call('PATCH', at(project, table, field), { shown_on: on });
+}
+
 /** Turns a table's dependencies on: two columns, Blocked by and Blocking, each the other's reverse (`blocked.ts`). */
 export function turnOnDependencies(project: string, table: string): Promise<{ table: Collection; field: string }> {
   return call('POST', at(project, table), { kind: 'dependencies' });

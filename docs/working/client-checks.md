@@ -988,6 +988,12 @@ part of itself; that one is not run alone.
   End and Home to the last and the first, whole, the line still `/`; the pointer moved over a line choosing it, alone
   lit, the keys going on from it; no line wider than the menu; Enter turning the line into what is chosen
   (`slashmenu-*-<scheme>.png`).
+- `namedhere.mjs` (card 851): Show on Docs and Show on Months switched on from the Week and Month columns' menus of
+  Days; a week's Details with Days after its properties and before Discussion, at the list's columns, a chip for each
+  day naming it, a day moved to it from the terminal coming in, a chip opening its row; a month's form with Days;
+  `/linked` in the week's text offering Linked entries: Days by Week, put in as a table of its days, a day added from
+  the terminal coming in, Columns showing Mood, written into the block and kept in the file; at a phone's width nothing
+  over anything else nor sideways (`namedhere-*-<scheme>.png`).
 - `propsdetails.mjs`: a document's properties at the top of Details in its drawer (card 840): at a desk's width
   nothing of them on the page and no toggle in its top row, the text right under the title's line; Alt, Shift and R
   (nothing typed) opening the drawer at Details, Public and Tags its first lines above Discussion, Public said once,

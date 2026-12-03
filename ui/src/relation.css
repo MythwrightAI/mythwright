@@ -45,3 +45,18 @@
 /* The side panel's tree of tables that name each other (`views/relatedtree.tsx`): a line's `+` is there only while
    the line is pointed at or has the keyboard, over its name's end as every row's buttons are (`rowacts.css`). */
 .related-tree .nav-row:not(:hover, :focus-within) > .nav-acts > .wiki-add { display: none; }
+
+/* A page's Linked entries block (card 851, `views/namedhere.tsx`): the rows of a table that name the page, as a small
+   table in the page's own greys, its head saying which table and by which column, Columns at its right. */
+.linked { display: grid; gap: calc(6px * var(--density)); margin: 4px 0; padding: calc(8px * var(--density)) 10px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); background: var(--bg0); font-size: calc(13.5px * var(--size)); }
+.linked-head { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.linked-head > strong { font-weight: 600; }
+.linked-columns { height: calc(24px * var(--tall)); padding: 0 8px; color: var(--dim); font-size: calc(12.5px * var(--size)); }
+.linked-choose { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 6px 8px; border-radius: calc(6px * var(--round)); background: var(--bg2); }
+.linked-choice { display: inline-flex; align-items: center; gap: 6px; font-size: calc(12.5px * var(--size)); }
+.linked-scroll { max-width: 100%; overflow-x: auto; }
+.linked-table { width: 100%; border-collapse: collapse; }
+.linked-table :is(th, td) { padding: calc(4px * var(--density)) 8px; border-top: 1px solid var(--line); text-align: left; vertical-align: baseline; }
+.linked-table th { color: var(--dim); font-size: calc(12px * var(--size)); font-weight: 500; border-top: 0; }
+.linked-open { padding: 0; height: auto; text-align: left; }
+.linked-none, .linked-wrong { margin: 0; }

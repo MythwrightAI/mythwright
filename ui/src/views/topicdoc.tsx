@@ -17,6 +17,7 @@ import { picturingOf } from './picturein.tsx';
 import { BoxesApart } from './boxes.tsx';
 import { WordsOf } from './pathlink.tsx';
 import { DesignOf, offeredFor, useDesign } from './layoutblocks.tsx';
+import { linkedHere } from './namedhere.tsx';
 import { openOf } from '../topicediting.ts';
 import type { DocName, Editing } from '../topicediting.ts';
 import { afterSave, SAVE_AFTER_MS } from '../topicsaving.ts';
@@ -482,7 +483,7 @@ export function DocField(props: {
           elsewhere
           picturing={picturing}
           linking={{ page: props.record }}
-          offered={() => offeredFor(designOf)}
+          offered={() => [...offeredFor(designOf), ...linkedHere(props.record)]}
           pages={pages}
           running={props.name === 'body' ? `topic:${props.record}` : undefined}
           onChange={(markdown) => {

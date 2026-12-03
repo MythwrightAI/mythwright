@@ -878,6 +878,9 @@ export const api = {
   ) => call<Item>('PATCH', `/board/items/${id(item)}`, body),
   /** One record as it is kept, a card included: what it holds, each field by its name. */
   record: (record: string) => call<Row>('GET', `/records/${id(record)}`),
+  /** The rows that name `record` (card 851): of each relation shown on its table, or of the one asked for by its table and column. */
+  named: (record: string, asked?: { table: string; by: string }) =>
+    call<{ named: { table: string; field: string; rows: Row[] }[] }>('GET', `/records/${id(record)}/named${asked ? `?table=${encodeURIComponent(asked.table)}&field=${encodeURIComponent(asked.by)}` : ''}`),
   /** Adds a record to a collection that is not a board: a document to a library, say. */
   addRecord: (project: string, collection: string, fields: Record<string, unknown>) =>
     call<Row>('POST', `/collections/${id(project)}/${id(collection)}/records`, { fields }),
