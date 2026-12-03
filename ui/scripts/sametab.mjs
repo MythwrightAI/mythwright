@@ -212,7 +212,7 @@ try {
     await trail(page).getByRole('button', { name: 'Build-times' }).click();
     await backAs(page, listed, `${how}: the path, from Activity`);
     await toolsOf(page).locator('.table-detail', { hasText: 'Measurements of Shop' }).first().click();
-    await page.locator('.view').getByRole('heading', { name: 'Measurements' }).waitFor();
+    await page.locator('.view').getByRole('heading', { name: 'Measurements', exact: true }).waitFor();
     await pathIs(page, ['Build-times', 'Measurements'], `${how}: Measurements of its project`);
     await page.keyboard.press('Alt+ArrowLeft');
     await backAs(page, listed, `${how}: Alt and the left arrow, from Measurements`);
@@ -223,7 +223,7 @@ try {
       await line.click({ modifiers: ['Control'] });
       await page.locator('.panes > .tabs [role="tab"]', { hasText: 'Measurements' }).first().waitFor();
       expect(`${how}: Ctrl and a press to open a tab more`, (await tabCount(page)) === tabsBefore + 1);
-      await page.locator('.view').getByRole('heading', { name: 'Measurements' }).waitFor();
+      await page.locator('.view').getByRole('heading', { name: 'Measurements', exact: true }).waitFor();
       expect(`${how}: shown as itself, with no path`, (await page.locator('.view .sametab-trail').count()) === 0);
       await page.locator('.panes > .tabs [role="tab"]', { hasText: 'Build-times' }).first().click();
       await backAs(page, listed, `${how}: the table's tab shown again after Ctrl`);
