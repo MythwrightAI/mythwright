@@ -123,10 +123,8 @@ async fn every_table_kept_here_says_how_its_rows_are_told_apart() {
          by project: a project's rows are to be kept in its own journal, and found there by what the \
          line says"
     );
-    // And each goes into a copy, or is spoken for there, by being listed.
-    let mut copied = studio::copy::TABLES.to_vec();
-    copied.sort_unstable();
-    assert_eq!(copied, told);
+    // And each goes into a copy, or is spoken for there, by being listed: `folders::studio_copy`, held by the API suite's
+    // `every_table_told_apart_goes_into_a_copy_or_is_spoken_for_there`.
 }
 
 #[tokio::test]

@@ -42,6 +42,7 @@ pub mod merged;
 pub mod offered;
 pub mod packaged;
 pub mod settled;
+pub mod sheet;
 pub mod started;
 pub mod styled;
 pub mod themes;

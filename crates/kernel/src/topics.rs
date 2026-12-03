@@ -47,7 +47,7 @@ pub const REVISED: &[&str] = &["title", "body", "summary"];
 /// How the keeper of topics' own tables are made, a step at a time (its
 /// list, migrated as `topics`): steps are only ever added at the end. Here,
 /// as plain values, so that what a copy of the factory knows of them
-/// (`studio::copy::KNOWS`) is said below the keeper.
+/// (`folders::studio_copy::KNOWS`) is said below the keeper.
 pub const STEPS: &[&str] = &[
     "
     -- Each revision of a topic, whole: what it said, who said it and

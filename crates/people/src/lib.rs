@@ -23,7 +23,7 @@
 //! nothing of the rest. `studio` still opens it, and offers each thing
 //! under the name it always gave (`studio::Identity`, `studio::identity`,
 //! `Studio::identity`). Its tables are still listed with the studio's
-//! (`studio::copy`, `studio::apart`), which is where a copy of a factory
+//! (`folders::studio_copy`, `studio::apart`), which is where a copy of a factory
 //! and the move of a project read them.
 
 pub mod appearance;
@@ -60,7 +60,7 @@ pub use keys::Withdrawing;
 pub use themes::Themes;
 
 /// The names the tables kept here are migrated under, each with how many
-/// steps this build knows of it: eight lines of `studio::copy::KNOWS`,
+/// steps this build knows of it: eight lines of `folders::studio_copy::KNOWS`,
 /// which is what a copy of a factory is held to.
 pub const KNOWS: [(&str, usize); 8] = [
     ("identity", identity::SCHEMA.len()),

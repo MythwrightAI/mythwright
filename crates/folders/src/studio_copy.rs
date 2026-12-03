@@ -31,8 +31,12 @@
 //! factories must never share one. In a copy a project's place is written
 //! relative to a folder of projects, and the new factory puts each under
 //! its own: that is the `projects` crate's (`projects::copied`, which came
-//! out of this crate and is offered here under the names it had:
+//! out of the studio and is offered here under the names it had:
 //! [`uproot`], [`plant`], [`look`]).
+//!
+//! It was `studio::copy`, and came here, beside the copies it is for
+//! (`snapshot`, `arrival`), when the studio was at its ceiling: its users
+//! are all here.
 
 use journal::copy::{Connection, forget};
 use serde::{Deserialize, Serialize};
@@ -50,15 +54,15 @@ pub const KNOWS: &[(&str, usize)] = &[
     people::KNOWS[5],
     people::KNOWS[6],
     people::KNOWS[7],
-    ("projects", crate::projects::SCHEMA.len()),
+    ("projects", studio::projects::SCHEMA.len()),
     ("files", ::windowed::tables::FILES.len()),
     talk::KNOWS[0],
     talk::KNOWS[1],
     talk::KNOWS[2],
     talk::KNOWS[3],
-    ("collections", crate::collections::SCHEMA.len()),
-    ("board", crate::board::LEGACY.len()),
-    ("workspaces", crate::workspaces::SCHEMA.len()),
+    ("collections", ::windowed::tables::COLLECTIONS.len()),
+    ("board", studio::board::LEGACY.len()),
+    ("workspaces", studio::workspaces::SCHEMA.len()),
 ];
 
 /// The tables this crate keeps, each of which goes into a copy as it is or
@@ -115,21 +119,21 @@ pub const TABLES: &[&str] = &[
 /// The second is a place in the journal, and is kept because the journal is copied with it and a line of
 /// history is written once however often its event is read: kept, the histories carry on from where they
 /// were; removed, the whole journal would be read again to no effect. And what the factory's bot is called
-/// ([`crate::speaker`]): the channels go into a copy with what was said in them, and go on under the name
+/// ([`studio::speaker`]): the channels go into a copy with what was said in them, and go on under the name
 /// they had. And what each fork of a text that shipped was forked from (`conductor::forked`): a fork is a
 /// file of its project's, which the copy's project still has, and what it was made from is said of that
 /// file for as long as it is there. And a project's environments (`conductor::environs`), with their
 /// variables, which are the project's. And how long the detail of runs' steps is kept (`journal::letgo`),
 /// which is how the factory is kept; where they write is not, since two factories never write in one
-/// folder. And how long what is deleted is kept in the Trash (`crate::trash`), whose rows and files go too.
+/// folder. And how long what is deleted is kept in the Trash (`studio::trash`), whose rows and files go too.
 /// And how each project's things are arranged in the side panel (`kernel::outline`).
 pub const KEPT: &[&str] = &[
     "board.columns",
     "history",
-    crate::speaker::NAMESPACE,
+    studio::speaker::NAMESPACE,
     conductor::environs::NAMESPACE,
     journal::letgo::KEEPS,
-    crate::trash::KEEPS,
+    studio::trash::KEEPS,
     kernel::outline::NAMESPACE,
     // The setups new projects may be set up with (`setup::setups`), which `studio` names by its word.
     "project.setups",
@@ -188,15 +192,15 @@ pub fn leave_out(connection: &Connection) -> rusqlite::Result<Removed> {
 /// The small durable state of a project's own journal that goes into a
 /// copy: where the keeper of records' histories has read to in that
 /// journal, which is kept there with the lines it wrote
-/// ([`crate::history`]); its environments, which are kept where what
+/// ([`studio::history`]); its environments, which are kept where what
 /// is run for the project is ([`KEPT`]); what each of its tables has had of
-/// the rows that ship for it ([`crate::defaults`]); and which of its
+/// the rows that ship for it ([`studio::defaults`]); and which of its
 /// features were carried into cards of its board.
 pub const KEPT_BESIDE: &[&str] = &[
     "history",
     conductor::environs::NAMESPACE,
     BRANCHES,
-    crate::defaults::NAMESPACE,
+    studio::defaults::NAMESPACE,
     CARRIED,
     "comments.owed",
 ];
@@ -227,7 +231,7 @@ pub struct Beside {
 /// Removes from the copy of a project's own journal the studio's part of
 /// what does not go into a copy, as [`leave_out`] does from the
 /// factory's: of the tables such a journal keeps
-/// ([`crate::apart::KEPT_APART`]), the address of a store service and
+/// ([`studio::apart::KEPT_APART`]), the address of a store service and
 /// what a scan last saw of the project's files. A journal that keeps
 /// none of them has nothing of the studio's.
 pub fn leave_out_beside(connection: &Connection) -> rusqlite::Result<Beside> {
@@ -285,6 +289,6 @@ pub fn attached(connection: &Connection) -> rusqlite::Result<Vec<String>> {
     let rows = statement.query_map([], |row| row.get(0))?;
     let mut ids: Vec<String> = rows.collect::<rusqlite::Result<_>>()?;
     // And to records, where the factory's own keeps a project's records.
-    ids.extend(crate::attaching::attached_ids(connection)?);
+    ids.extend(studio::attaching::attached_ids(connection)?);
     Ok(ids)
 }

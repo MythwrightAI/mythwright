@@ -25,6 +25,7 @@ mod help_steps;
 mod help_table;
 mod help_who;
 
+pub mod args;
 pub mod commands;
 pub mod guides;
 pub mod pages;

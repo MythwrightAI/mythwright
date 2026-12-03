@@ -29,6 +29,9 @@ conductor = { workspace = true }
 comparisons = { workspace = true }
 hosting = { workspace = true }
 studio = { workspace = true }
+people = { workspace = true }
+talk = { workspace = true }
+windowed = { workspace = true }
 agents = { workspace = true }
 topics = { workspace = true }
 ran = { workspace = true }
