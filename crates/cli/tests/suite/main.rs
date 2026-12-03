@@ -298,6 +298,21 @@ pub fn scratch(name: &str) -> PathBuf {
     dir
 }
 
+/// Git as a test asks it, in `dir`: the one place this suite starts it.
+/// Who commits is what the repository there says and never what the
+/// environment the suite is run from names (`kernel::git::WHO`). It is
+/// here and not in a module of one system's, so that every module reaches
+/// it wherever the suite is compiled (`keyed.rs` is Unix's, and
+/// `committed.rs` that used it from there did not compile for Windows).
+pub fn asking(dir: &std::path::Path) -> std::process::Command {
+    let mut git = std::process::Command::new("git");
+    git.current_dir(dir);
+    for name in kernel::git::WHO {
+        git.env_remove(name);
+    }
+    git
+}
+
 /// What a program started with an emptied environment still has to be
 /// handed on Windows to run at all, and nothing anywhere else: without
 /// where the system is (`SystemRoot`) a program there cannot open a

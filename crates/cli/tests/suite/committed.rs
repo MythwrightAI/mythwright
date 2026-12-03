@@ -2,7 +2,7 @@
 //! text, and the words of one that is not there.
 
 use crate::Rig;
-use crate::keyed::asking;
+use crate::asking;
 
 fn git(dir: &std::path::Path, args: &[&str]) -> String {
     let ran = asking(dir).args(args).output().unwrap();
