@@ -17,6 +17,7 @@ mod called;
 mod cardtalk;
 mod committed;
 mod compared;
+mod connected;
 mod conversed;
 mod copies;
 mod cut;

@@ -8,6 +8,7 @@ mod automated;
 mod cards;
 mod change;
 mod collab;
+mod connects;
 mod contracts;
 mod counted;
 mod depends;

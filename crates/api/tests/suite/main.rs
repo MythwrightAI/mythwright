@@ -136,6 +136,7 @@ mod fieldsbeside;
 mod fileholders;
 mod ownwalled;
 pub use fileholders::holding;
+mod connected;
 mod filled;
 mod filtered;
 mod finishing;

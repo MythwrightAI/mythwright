@@ -274,7 +274,11 @@ test_run_s = 450
 # Raised to 481 on 2026-12-02 for `automations`, a crate of our own and no
 # library besides: what a table's automations may do and do (card 158), kept
 # out of `api` and `studio`, each at its ceiling.
-packages = 481
+# Raised to 482 on 2026-12-02 for `sources`, a crate of our own and no
+# library besides: a file read as rows (a CSV reader written, not brought
+# in) and smart connect's actions and door (card 808), kept out of `api`,
+# `studio` and `settings`, the first two at their ceilings.
+packages = 482
 
 # How much the Rust may grow, in percent, before a build has to be measured
 # again for the history to mean anything.

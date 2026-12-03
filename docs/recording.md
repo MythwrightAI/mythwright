@@ -145,3 +145,6 @@ is a contract of the same shape: a topic, a table, and its fields; with a
 blueprint of your own for what the list of changes cannot say
 (`[shape]`, which is handed what came as `data` and gives back `data`, or
 `none` with why nothing is to be written).
+
+A file you have already (a CSV or JSON export) is made a table once by
+smart connect: [connect.md](connect.md).

@@ -54,6 +54,10 @@ page actions/compare.end.md
 page actions/compare.share.md
 page actions/compare.start.md
 page actions/compare.went.md
+page actions/connect.check.md
+page actions/connect.floor.md
+page actions/connect.make.md
+page actions/connect.shown.md
 page actions/contest.outcome.md
 page actions/contest.own.md
 page actions/contest.pending.md
@@ -168,6 +172,8 @@ page actions/set.md
 page actions/shell.md
 page actions/sides.cross.md
 page actions/sides.owed.md
+page actions/source.load.md
+page actions/source.read.md
 page actions/stop.md
 page actions/system.answer_as.md
 page actions/system.check.md
@@ -214,6 +220,7 @@ page commands/caller.md
 page commands/channel.md
 page commands/code.md
 page commands/compare.md
+page commands/connect.md
 page commands/credential.md
 page commands/decline.md
 page commands/design.md
@@ -456,6 +463,9 @@ page events/project.approval.asked.md
 page events/project.approval.decided.md
 page events/project.arranged.md
 page events/project.branch.moved.md
+page events/project.connect.decided.md
+page events/project.connect.loaded.md
+page events/project.connect.proposed.md
 page events/project.created.md
 page events/project.environment.changed.md
 page events/project.environment.down.md
@@ -621,6 +631,7 @@ page help/caller.md
 page help/channel.md
 page help/code.md
 page help/compare.md
+page help/connect.md
 page help/cost.md
 page help/design.md
 page help/device.md
