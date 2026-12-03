@@ -57,6 +57,7 @@ mod about;
 mod accepted;
 mod access;
 mod actions;
+mod actors;
 mod added;
 mod addresses;
 mod aftermath;
