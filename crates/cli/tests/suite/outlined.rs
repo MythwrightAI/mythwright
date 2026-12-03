@@ -118,8 +118,10 @@ async fn a_channel_and_a_page_are_linked_under_a_project_by_their_names_and_unli
     rig.run(&["page", "make", "Style", "guide"]).await.ok();
     rig.run(&["project", "outline", "shop", "--folder", "Elsewhere"]).await.ok();
 
-    let linked =
-        rig.run(&["project", "outline", "shop", "--link-to", "channel:design", "--in", "elsewhere"]).await.ok();
+    let linked = rig
+        .run(&["project", "outline", "shop", "--link-to", "channel:design", "--in", "elsewhere"])
+        .await
+        .ok();
     assert!(linked.contains("linked #design in `elsewhere`, where it still belongs"), "{linked}");
     assert!(linked.contains("  Elsewhere/  (f1)\n    link:channel:"), "{linked}");
     assert!(linked.contains("  (a link to #design)"), "{linked}");
