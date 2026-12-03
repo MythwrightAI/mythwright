@@ -33,7 +33,7 @@ import type { Way } from '../agentadded.ts';
 import { held } from '../chosen.ts';
 import { namesOf } from '../envsheld.ts';
 import { nameOf } from '../external.ts';
-import { TYPED, choices, offered } from '../models.ts';
+import { MORE, TYPED, choices, offered, seeMore, shortened } from '../models.ts';
 import { shown } from '../narrowed.ts';
 import { workspaces } from '../spaces.ts';
 import { hashed } from '../kept.ts';
@@ -268,7 +268,7 @@ export function AddAgent({ channel, way: asked, onClose, focus = true, onInvited
       )}
       {existing && <p class="muted add-agent-there">{thereSaid(existing, Date.now())}</p>}
       {asks.invitation && <InviteFields asking={asking} onChange={setAsking} holds={false} />}
-      {asks.program && <ProgramFields value={program} onChange={setProgram} onClose={onClose} paired />}
+      {asks.program && <ProgramFields value={program} onChange={setProgram} onClose={onClose} paired fresh />}
       {/* What it may do in the channel, folded until opened (card 829). */}
       {!page && sections.length > 0 && (
         <details class="add-folded add-agent-may">
@@ -307,7 +307,8 @@ export function modeOf(adapter: string, asked: string): string {
   return (modes.find((mode) => mode.name === 'edit') ?? modes[0])?.name ?? '';
 }
 
-const modesOf = (adapter: string) => {
+/** How much an agent on `adapter` may be let do unasked: what its program can be held to. */
+export const modesOf = (adapter: string) => {
   const chosen = providers.value.find((provider) => provider.name === adapter);
   return permissionModes.value.filter((mode) => chosen?.permissions?.includes(mode.name) ?? true);
 };
@@ -316,9 +317,10 @@ const modesOf = (adapter: string) => {
  * The fields of what runs an agent, as the dialog that adds one asks them
  * and an agent's setup in the drawer changes them (`agentedit.tsx`).
  * `closed` says why none of it may be changed, and `fullClosed` why it may
- * not be let do anything unasked.
+ * not be let do anything unasked. `fresh` is where no model is chosen yet
+ * (`ModelPicker`).
  */
-export function ProgramFields({ value, onChange, onClose, closed, fullClosed, paired = false }: { value: Program; onChange: (next: Program) => void; onClose?: () => void; closed?: string | null; fullClosed?: string | null; paired?: boolean }) {
+export function ProgramFields({ value, onChange, onClose, closed, fullClosed, paired = false, fresh }: { value: Program; onChange: (next: Program) => void; onClose?: () => void; closed?: string | null; fullClosed?: string | null; paired?: boolean; fresh?: boolean }) {
   const { adapter, model, instructions } = value;
   const chosen = providers.value.find((provider) => provider.name === adapter);
   const modes = modesOf(adapter);
@@ -355,7 +357,7 @@ export function ProgramFields({ value, onChange, onClose, closed, fullClosed, pa
           </button>
         </p>
       )}
-      {chosen && chosen.kind !== 'builtin' && <ModelPicker provider={chosen} value={model} onChange={(next) => onChange({ ...value, model: next })} closed={closed} />}
+      {chosen && chosen.kind !== 'builtin' && <ModelPicker provider={chosen} value={model} onChange={(next) => onChange({ ...value, model: next })} closed={closed} fresh={fresh} />}
       {chosen && chosen.kind !== 'builtin' && modes.length > 0 && (
         <label>
           May do, unasked
@@ -452,12 +454,20 @@ export function InvitedInto({ made, channel }: { made: InvitedHere; channel: str
  * Choosing a model the way the provider's own tool offers them: its list,
  * with its usual one first. Typing a name stays possible, for a model the
  * list does not have yet, and is all there is for a provider that lists none.
+ * `fresh` is where nothing is chosen yet (an agent being added, or put on
+ * another program): its list's first line is then what is chosen, as it is
+ * what the closed list shows, and it names the model it shows (`choices`).
+ * Elsewhere an empty value is an agent given no model, shown as Default.
+ * A long list shows its first lines and See more, which shows the rest in
+ * place (`shortened`).
  */
-function ModelPicker({ provider, value, onChange, closed }: { provider: Provider; value: string; onChange: (model: string) => void; closed?: string | null }) {
+export function ModelPicker({ provider, value, onChange, closed, fresh }: { provider: Provider; value: string; onChange: (model: string) => void; closed?: string | null; fresh?: boolean }) {
   const shut = !!closed;
   const [models, setModels] = useState<Model[] | null>(null);
   const [trouble, setTrouble] = useState('');
   const [typing, setTyping] = useState(false);
+  // Whether the rest of a long list was asked for (`shortened`).
+  const [whole, setWhole] = useState(false);
   const lists = provider.models !== 'none' && provider.available;
 
   const ask = (fresh: boolean) => {
@@ -470,8 +480,14 @@ function ModelPicker({ provider, value, onChange, closed }: { provider: Provider
   };
   useEffect(() => {
     setTyping(false);
+    setWhole(false);
     if (lists) ask(false);
   }, [provider.name, lists]);
+  // Once its list is read: chosen again after, Default stays chosen.
+  useEffect(() => {
+    const first = models && choices(models)[0];
+    if (fresh && value === '' && first && first.value !== '') onChange(first.value);
+  }, [models]);
 
   if (!lists || trouble || typing) {
     return (
@@ -504,8 +520,9 @@ function ModelPicker({ provider, value, onChange, closed }: { provider: Provider
       </label>
     );
   }
-  const options = choices(models, value);
+  const options = choices(models);
   const note = options.find((option) => option.value === value)?.note;
+  const { shown, more } = shortened(options, value, whole);
   return (
     <label>
       Model
@@ -514,15 +531,18 @@ function ModelPicker({ provider, value, onChange, closed }: { provider: Provider
         title={closed ?? undefined}
         value={offered(models, value) ? value : TYPED}
         onChange={(event) => {
-          if (event.currentTarget.value === TYPED) setTyping(true);
-          else onChange(event.currentTarget.value);
+          const select = event.currentTarget;
+          if (select.value === TYPED) setTyping(true);
+          else if (select.value === MORE) seeMore(select, () => setWhole(true));
+          else onChange(select.value);
         }}
       >
-        {options.map((option) => (
+        {shown.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}
           </option>
         ))}
+        {more && <option value={MORE}>See more</option>}
         <option value={TYPED}>Another model</option>
       </select>
       {note && <span class="muted">{note}</span>}

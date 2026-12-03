@@ -16,7 +16,7 @@ import { doingNow } from '../doing.ts';
 import { heldIn } from '../heldin.ts';
 import { hashed } from '../kept.ts';
 import { fixedWords } from '../mentions.ts';
-import { active, agents, channels, drawer, me, openTab, permissionModes, projectName, providers, showMember, speaker, working } from '../store.ts';
+import { active, agents, channels, drawer, me, openTab, projectName, showMember, speaker, working } from '../store.ts';
 import { useEvents } from '../ui.tsx';
 import { actorKind, when } from '../util.ts';
 import { isExternal } from '../external.ts';
@@ -28,7 +28,8 @@ import { BotHolds } from './botholds.tsx';
 import { ManagerLine } from './channeldetails.tsx';
 import { LastAsked } from './lastasked.tsx';
 import { PlanBar } from './planbar.tsx';
-import { said as modelSaidOf, Sees, Standing } from './who.tsx';
+import { AgentFacts } from './agentfacts.tsx';
+import { Standing } from './who.tsx';
 
 /**
  * Shows somebody read about: beside the channel that is showing, in its
@@ -104,9 +105,6 @@ export function AgentSeen({ slot }: { slot: string }) {
   if (!kept) return <p class="faint context-agent-gone">There is no agent called {slot} any more. What it said is still under its name.</p>;
   // One the factory does not start has no program to say anything of.
   if (isExternal(kept)) return <ExternalSeen slot={kept} />;
-  const provider = providers.value.find((one) => one.name === kept.adapter);
-  const model = modelSaidOf(kept);
-  const may = permissionModes.value.find((mode) => mode.name === kept.permission_mode);
   return (
     <div class="context-about">
       <div class="row">
@@ -116,36 +114,7 @@ export function AgentSeen({ slot }: { slot: string }) {
         <span class="faint">agent</span>
       </div>
       {turn ? <PlanBar plan={turn.plan} doing={atWork(turn)} reach /> : <div class="context-doing faint">{kept.active ? 'idle' : 'not running'}</div>}
-      <dl class="context-facts">
-        <dt>Runs on</dt>
-        <dd>
-          {provider?.title ?? kept.adapter}
-          {(model || provider?.kind !== 'builtin') && <span class="muted"> · {model ?? 'its usual model'}</span>}
-        </dd>
-        <dt>May do</dt>
-        <dd>
-          {kept.permission_mode}
-          {may && <span class="muted">: {may.means}</span>}
-        </dd>
-        <Sees slot={kept} builtin={provider?.kind === 'builtin'} />
-        {kept.project && (
-          <>
-            <dt>Works on</dt>
-            <dd>{projectName(kept.project)}</dd>
-          </>
-        )}
-        {kept.web !== undefined && provider?.kind !== 'builtin' && (
-          <>
-            <dt>The web</dt>
-            <dd>
-              {kept.web ? 'may use it' : 'no'}
-              <span class="muted">: {kept.web ? 'its program searches and fetches unasked' : 'its program is not let search or fetch'}</span>
-            </dd>
-          </>
-        )}
-        <dt>Added</dt>
-        <dd class="muted">{when(kept.created)}</dd>
-      </dl>
+      <AgentFacts key={kept.name} slot={kept} />
       <AgentHolds slot={kept} />
       <h3>What it was told it is for</h3>
       {kept.instructions ? <div class="context-card-body">{kept.instructions}</div> : <p class="faint">Nothing beyond what every agent here is told.</p>}

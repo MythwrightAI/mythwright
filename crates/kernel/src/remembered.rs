@@ -11,7 +11,9 @@
 //! that was moved (`projects::moving`) is somewhere else, and a
 //! conversation held where it was is begun again where it now is, rather
 //! than asked of a program that would not find it. One a program from
-//! before kept says no folder, and is carried on as it was.
+//! before kept says no folder, and is carried on as it was. So is the
+//! program that held it kept: another program put in its place finds
+//! nothing by its handle, and begins afresh.
 
 use std::path::Path;
 
@@ -23,10 +25,11 @@ use serde_json::{Value, json};
 pub const OWN: &str = "own";
 pub const THEIRS: &str = "theirs";
 
-/// What is kept of a conversation a program remembered, held in `at`.
-pub fn keeping(session: &str, signin: Option<&str>, own_home: bool, at: &Path) -> Value {
+/// What is kept of a conversation `program` remembered, held in `at`.
+pub fn keeping(session: &str, program: &str, signin: Option<&str>, own_home: bool, at: &Path) -> Value {
     let home = if own_home { OWN } else { THEIRS };
-    let mut kept = json!({ "session": session, "home": home, "at": at.to_string_lossy() });
+    let mut kept =
+        json!({ "session": session, "program": program, "home": home, "at": at.to_string_lossy() });
     if let Some(signin) = signin {
         kept["signin"] = json!(signin);
     }
@@ -42,11 +45,13 @@ pub fn keeping(session: &str, signin: Option<&str>, own_home: bool, at: &Path) -
 /// daemon, which no turn has once it has a home of its own. So such a
 /// conversation is begun again there once, and is the same done twice:
 /// nothing is forgotten until a new one is kept in its place. One held in
-/// another folder than `at`, where the turn is taken now, has no handle.
+/// another folder than `at`, where the turn is taken now, or by another
+/// program than `program`, has no handle.
 pub fn remembered(
     kept: Option<&Value>,
     of_kept: bool,
     at: &Path,
+    program: &str,
 ) -> (Option<String>, Option<String>, Option<bool>) {
     match kept {
         None => (None, None, None),
@@ -57,7 +62,8 @@ pub fn remembered(
                 Some(home) => home == OWN,
                 None => signin.is_some() || of_kept,
             };
-            let elsewhere = kept["at"].as_str().is_some_and(|held| Path::new(held) != at);
+            let elsewhere = kept["at"].as_str().is_some_and(|held| Path::new(held) != at)
+                || kept["program"].as_str().is_some_and(|held| held != program);
             let session = kept["session"].as_str().filter(|_| !elsewhere).map(str::to_string);
             (session, signin, Some(own))
         }
