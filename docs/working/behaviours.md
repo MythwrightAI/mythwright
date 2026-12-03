@@ -266,12 +266,32 @@ does not get it back (each call is a fresh instance; *Fresh or warm*).
 | What goes wrong | What is said (the run's `reason`) | Bounded by |
 |---|---|---|
 | It throws | "its `next` threw: TypeError: cannot read property 'votes' of undefined (at next (function.mjs:31:12))" | |
-| It runs out of fuel | "its `next` ran out of fuel (400,000,000 instructions) and was stopped" | Fuel: every instruction spends it; a fresh call is given 400 million (the engine starting is most of it), a call of a behaviour of the factory's own may be given less by its settings |
+| It runs out of fuel | "its `next` ran out of fuel (400,000,000 instructions) and was stopped" | Fuel: every instruction spends it; a fresh call is given 400 million (the engine starting takes some 3.4 million of it) and 1,000 for each byte of its view (below), a call of a behaviour of the factory's own may be given less by its settings |
 | It grows past its memory | "its `next` asked for more than 64 MB and was stopped" | The store's limiter (`modules::held`, in place of `wasmtime::StoreLimits`, so that the growth stops the call at once and says why): an instance's memory is held to 64 MB |
 | It runs past its time | "its `next` ran for more than 10 seconds and was stopped" | The epoch and its one thread (`modules::held`), below |
 | It answers what cannot be read | "it answered `{"do": [{"key": "r2", "do": "agent.tsk"}]}`, and `agent.tsk` is no action here; it may decide: agent.task, board.get, …" | `behaviour::read`, with a case for every sentence |
 | A Rust behaviour panics | "its `next` failed: index out of bounds (crates/behaviours/src/review.rs:88)" | `catch_unwind` around the call |
 | The daemon stops while it is asked | Nothing: it is asked again after the start | |
+
+**Reading the view is given fuel beside a call's own.** A script is
+handed its view as JSON and reads it whole before `next` is asked: some 81
+instructions a byte for one long text (an agent's answer), 108 for JSON
+kept as text, 392 for many small values, and nearly twice as much where
+one letter of it is beyond ASCII, which makes all of it read wide (157,
+184, 468; `modules` suite, `costs.rs`). So each call is given 1,000 a byte
+of what it is handed
+(`modules::script::READING`) beside its own 400 million, and what its
+steps gave, however long, is never what runs it out: its own fuel is for
+what it does. What it writes is its own to pay for, and an answer carries
+nothing long: a decision passes on what a step gave by naming it,
+`{ "$output": "<key>", "at": "<path>" }` (a path of names and places in a
+list, `data.files`, `files.0.after`), and the runner puts that there as
+it reads the answer (`behaviour::passed`, in `read`): a name of a step
+not ended, or of nothing, refuses the answer with a sentence. What a call
+spent is measured (`blueprint.fuel_count`, beside `blueprint.asked`), so a
+blueprint near its fuel shows before one runs out. `std/design` 1 carried
+a site's worth of files through `next` once a call and ran out after its
+designer's ten-minute turn (card 813, design.md *Agents*).
 
 **Time is bounded by fuel, and by the world's clock behind it.** A call
 asks the host for nothing while it runs, so how long it takes is mostly
@@ -284,8 +304,8 @@ thread for the program (`modules::held`) waits only while a call is in
 hand, and only until the earliest deadline of those in hand, being told of
 each call as it begins and ends; a program that asks no behaviour has no
 such thread (a row in *Being told, not looking*, `docs/architecture.md`).
-Every asking is measured (`blueprint.asked`: how long, how much fuel,
-which version, under which way) so a slow one shows. A call runs on a
+Every asking is measured (`blueprint.asked`: how long, which version,
+under which way; `blueprint.fuel_count`: how much fuel) so a slow one shows. A call runs on a
 blocking thread (`spawn_blocking`), never on the conductor's tasks, so a
 slow behaviour holds up only its own run.
 
@@ -3335,7 +3355,7 @@ rule goes is three settings with defaults that are what it always did
   what a rule says where it brings cards, the head's few words), and two
   words of `work`: `given` and `hand` of `work.turn`, `given` of
   `work.ended`.
-- **Shown by** `GET /api/board/{project}/rules` (`agents::rules`), `mw board
+- **Shown by** `GET /api/board/{project}/rules` (`served::rules`), `mw board
   rules`, `mw help rules`, and each column's one menu in the client
   (`ui/src/views/columnmenu.tsx`), with each column's filter and sort kept
   with the board's view (`lanes` of a view, `typed::views::Lane`).

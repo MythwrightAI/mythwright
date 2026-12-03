@@ -14,8 +14,9 @@
 //! what it is called, as its asker may read it ([`named`]); where a
 //! node listens, and waiting for its address to be let go of
 //! ([`listening`]); what may change anything held while the daemon takes
-//! up what it was doing ([`resuming`]), and a daemon asked to stop once
-//! what it has in hand is done ([`drain`]); and the
+//! up what it was doing ([`resuming`]), a board's rules as the column
+//! menu shows them ([`rules`]), and a daemon asked to stop once what it
+//! has in hand is done ([`drain`]); and the
 //! store program, a store service that keeps records in one database file
 //! and is run as a program of its own ([`store`]); what telling
 //! followers and each person's bell asks of the node ([`told`]), and
@@ -52,6 +53,7 @@ pub mod plain;
 pub mod ran;
 pub mod removed;
 pub mod resuming;
+pub mod rules;
 pub mod sent;
 pub mod sites;
 pub mod sitetopics;

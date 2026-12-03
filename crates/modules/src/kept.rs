@@ -655,6 +655,10 @@ impl Behaviour for Versioned {
     fn next(&self, view: &Value) -> std::result::Result<Value, behaviour::Failed> {
         self.inner.next(view)
     }
+
+    fn next_spending(&self, view: &Value) -> (std::result::Result<Value, behaviour::Failed>, Option<u64>) {
+        self.inner.next_spending(view)
+    }
 }
 
 /// The most a words file handed with a behaviour may be, in bytes.
