@@ -30,6 +30,7 @@ buttons = [
   { command = "palette.show" },
   { command = "tab.new" },
   { command = "start.open", label = "Open the Start page" },
+  { command = "workspace.choose" },
   { command = "settings.open" },
 ]
 

@@ -9,7 +9,7 @@
 // (`keymapkept.ts`) and heard at once.
 
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { CLIENT_COMMANDS } from '../commandlist.ts';
+import { CLIENT_COMMANDS, madeCommands } from '../commandlist.ts';
 import type { Command } from '../commandlist.ts';
 import { checkedKeymap, clashes, CONTEXT_NAMES, filtered, portable, pressOf, rebound } from '../commands.ts';
 import type { Binding, Clash, Section } from '../commands.ts';
@@ -17,7 +17,7 @@ import { keepKeymap, keepVim, keymap, mac, ownKeymap, vimOn, writesKeymap } from
 import { classes } from '../util.ts';
 import { boundTo, KeyCaps, keysSaid } from './keycaps.tsx';
 
-const nameOf = (id: string) => CLIENT_COMMANDS.find((one) => one.id === id)?.name ?? id;
+const nameOf = (id: string) => [...CLIENT_COMMANDS, ...madeCommands()].find((one) => one.id === id)?.name ?? id;
 
 /** The person's keymap with `command`'s keys in the context its keys are heard in made `keys`, and nothing else of it bound there. */
 export function changedTo(own: Section[], bindings: Binding[], command: Command, keys: string): Section[] {
@@ -125,7 +125,9 @@ export function KeysPanel({ at }: { at?: { current: HTMLDivElement | null } }) {
   const own = ownKeymap.value;
   const found = clashes(bindings, mac);
   const clashing = new Set(found.flatMap((clash) => clash.commands));
-  const shown = sought.trim() ? filtered(CLIENT_COMMANDS, sought, []) : CLIENT_COMMANDS;
+  // The client's, and those made of what there is (one for each workspace), each of which may be given keys too.
+  const every = [...CLIENT_COMMANDS, ...madeCommands()];
+  const shown = sought.trim() ? filtered(every, sought, []) : every;
   return (
     <div class="panel keys-panel" ref={at} id="settings-keys">
       <div class="panel-head">
