@@ -354,6 +354,7 @@ the stand-in program (`crates/hosting/standin`).
 | `merge/{behind,behind-more,git-said,conflict}.md` | where its branch no longer merges (`deciding::reviews`) | `did` `item` `files` `said`; `files` `more`; `conflict`; `did` `item` `conflict` |
 | `judge/{entry,way,unhidden,unsaid,changed,patch}.md` | each entry a judge is shown (`contested::shown`) | `letter` `way` `key` `unhidden` `said` `changed` `patch`; `way`; none; none; `changed`; `patch` |
 | `working/regiven.md` | a card given to another agent while one was at it (`std/working`, by `text.put`) | none |
+| `page/visualise.md`, `page/visualise/{section,page}.md` | what an agent asked in a reply on a page of a project, which may change records, is told of asking for a picture or a simulation of it, last before the reply (`topics::asked`, `topical.rs`; their `prompt!`s are the topics crate's, listed in agents' `PROMPTS`) | `cli` `page` `title` `on`; `cli` `page` `heading`; `cli` `page` |
 | `merge/fix-title.md`, `merge/fix-body.md`, `merge/train-fix-title.md`, `merge/train-fix-body.md` | the card that puts right what a merge or a train broke (`std/merge-each`, `std/merge-train`, by `text.put`) | `item`; `command` `item` `words`; `cards`; `gates` `cards` `onto` `words` |
 
 - The words as they ship say what the code said before they were files,

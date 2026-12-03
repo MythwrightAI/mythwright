@@ -4209,6 +4209,7 @@ name = "topics"
 version = "0.3.0"
 dependencies = [
  "behaviour",
+ "blocks",
  "brand",
  "conductor",
  "design",

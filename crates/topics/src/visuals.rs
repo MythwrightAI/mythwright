@@ -53,6 +53,10 @@ pub struct Asking {
     pub asked: String,
     /// What it is to show and why that helps, where the page's writer named its passage.
     pub shows: String,
+    /// The page and the reply on it that the agent asking answers just now, where it is one answering on a page: on
+    /// this page, how the visual came out is said under that reply, and the agent is let ask for it
+    /// (`crate::asked::GRANTED`).
+    pub answering: Option<(String, u64)>,
 }
 
 impl Topics {
@@ -82,6 +86,10 @@ impl Topics {
     pub async fn visualise(&self, named: &str, asking: Asking, by: &Principal) -> Result<Value> {
         let found = self.page(named, by).await?;
         let project = self.project_of(&found).await?;
+        let reply = asking.answering.as_ref().filter(|(page, _)| *page == found.id).map(|(_, reply)| *reply);
+        // Refused before anything is kept, where whoever asks may not have it made: no visual is said not made.
+        let asker = crate::asked::granted(by, reply.is_some());
+        asker.for_later().require("blueprints:run")?;
         let Some(engine) = &self.engine else {
             return Err(Error::unavailable(
                 "this factory runs no blueprints, and no agent can be asked for a visual",
@@ -128,6 +136,7 @@ impl Topics {
                         at,
                         status: MAKING.to_string(),
                         shows: made_of.shows.trim().to_string(),
+                        asked: made_of.asked.trim().to_string(),
                         ..Visual::default()
                     };
                     let mut now = visuals;
@@ -136,9 +145,10 @@ impl Topics {
                 }
             };
             let (mut now, mut one) = (now, one);
-            one.project = in_project.clone();
+            // Asked for again where no agent answers on the page, it is said nowhere it was asked before.
+            (one.project, one.reply) = (in_project.clone(), reply);
             if let Some(kept) = now.iter_mut().find(|kept| kept.id == one.id) {
-                kept.project = in_project.clone();
+                (kept.project, kept.reply) = (in_project.clone(), reply);
             }
             data.insert(VISUALS.into(), visual::kept(&now));
             let said = json!({ "visual": one.id, "status": MAKING, "kind": one.kind, "file": one.file });
@@ -148,7 +158,7 @@ impl Topics {
         .await?;
         let one = kept.ok_or_else(|| Error::internal("the visual asked for was not kept"))?;
         // Asked of its agent as whoever asked for it, in the page's project; each asking a key of its own.
-        let mut apply = Apply::new(BEHAVIOUR, by.clone());
+        let mut apply = Apply::new(BEHAVIOUR, asker);
         apply.project = Some(project.clone());
         apply.key = Some(visual::key_of(&found.id, &one));
         let mut params = Map::new();
