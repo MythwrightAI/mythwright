@@ -44,6 +44,9 @@ export const designApi = {
     call<{ here: unknown[] }>('POST', `${base(project)}/live/here`, canvas ? { client, canvas } : { client, gone: true }, { keepalive }),
   pin: (project: string, pin: { frame: string; node: string; x: number; y: number; px: number; py: number; body: string }) =>
     call<{ id: string; number: number }>('POST', `${base(project)}/pins`, pin),
+  /** A pin resolved or opened again, or seen elsewhere on its frame: its table is written by the page's own door alone. */
+  pinChanged: (project: string, pin: string, change: { resolved?: boolean; px?: number; py?: number }) =>
+    call<{ id: string; number: number }>('POST', `${base(project)}/pins`, { pin, ...change }),
   history: (project: string) => call<{ changes: Change[] }>('GET', `${base(project)}/history`).then((said) => said.changes),
   versions: (project: string) => call<{ versions: Version[] }>('GET', `${base(project)}/versions`).then((said) => said.versions),
   version: (project: string, name: string) => call<{ name: string; files: Record<string, string> }>('GET', `${base(project)}/versions/${at(name)}`),

@@ -1159,7 +1159,11 @@ where on the node (`x`, `y`), and where on the frame that was (`px`,
 the first is pinned, `POST /api/projects/<id>/design/pins`), its first
 comment what was said; its thread is the record's comments, drawn by the
 comments of the rest of the factory (`comments.tsx`: @ names, replies,
-Markdown), with Resolve (`resolved`). A pin is drawn with how many comments
+Markdown), with Resolve (`resolved`). The table's rows are written by what
+keeps it (`by_hand: false`, `typed::kept`): the same route, the page's own
+door (`Records::keeping`), puts a pin, resolves or opens one again (`pin`
+with `resolved`) and keeps where one was last seen (`pin` with `px`,
+`py`), and every other door is refused. A pin is drawn with how many comments
 it has on its node at its offset, held inside the node where it grew
 smaller (`placedOn`), so that it follows the node wherever it moves; a
 pin whose node is gone (`pinned`: `Gone`) stays where it was last seen

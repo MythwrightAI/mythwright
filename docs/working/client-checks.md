@@ -525,7 +525,9 @@ part of itself; that one is not run alone.
   scrolled to is whole and opens the drawer (`buttons-*.png`).
 - `byhand.mjs`: a table whose rows are not written by hand offers no editing (a choice's Options
   only, for its colours), its row's form every field as words with no Save and no Remove; a table said so from
-  its Details (Rows written by) is read-only at once and editable again when said back.
+  its Details (Rows written by) is read-only at once and editable again when said back. Its rows are put in
+  with `mw record add --override`, since the daemon refuses them to anybody but what keeps the table (card 785;
+  so are `hued.mjs`', `tabsstay.mjs`', `toldtabs.mjs`' and `gitwork.mjs`').
 - `credited.mjs` (card 824): a row of Build times a pipeline filled says Created by and Last edited by
   `conductor · Build times` in its cells and its drawer's foot, never who set the pipeline up; its
   drawer reads every field as words (a choice its chip, the log's address a link, the long command

@@ -199,7 +199,8 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("restored", Bool, "that it was given back from the Trash")
             .maybe("with", String, "the record it was given back with, which it went into the Trash with: the page it is under, at any depth, of a page given back with the pages under it")
             .maybe("wrote", String, wrote)
-            .maybe("doing", String, doing),
+            .maybe("doing", String, doing)
+            .maybe(typed::kept::MENDED, Bool, typed::kept::MENDED_IS),
         record("record.updated", "A record's fields were changed.")
             .field("changed", List, "the names of the fields that changed")
             .maybe("approved_by", String, "who approved it, as an actor, where it was changed as whoever asked for it once somebody who could make it approved (`record.asked`)")
@@ -211,11 +212,13 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("now", Object, NOW)
             .maybe(typed::earlier::KEY, List, earlier)
             .maybe(typed::automations::CHAIN, List, chain)
-            .maybe(typed::button::PRESSED, String, "the column whose button was pressed, where a press made the change"),
+            .maybe(typed::button::PRESSED, String, "the column whose button was pressed, where a press made the change")
+            .maybe(typed::kept::MENDED, Bool, typed::kept::MENDED_IS),
         record("record.removed", "A record was taken away.")
             .maybe("with", String, "the record it was taken away with, in the same write: the page it is under, at any depth, of a page deleted with the pages under it")
             .maybe("trash", String, "what the record it went with is in the Trash, which gives it back with it; left out where it went at once")
-            .maybe("into", String, "where it was moved, `the Trash`, for its history to say; left out where it went at once"),
+            .maybe("into", String, "where it was moved, `the Trash`, for its history to say; left out where it went at once")
+            .maybe(typed::kept::MENDED, Bool, typed::kept::MENDED_IS),
         record("record.reworded", "A number a record held came to a word, as its field was declared a choice that says what nothing stands for: once, as the table is declared so.")
             .field("field", String, "the field, which was a number and is a choice")
             .field("was", Number, "the number it held")
