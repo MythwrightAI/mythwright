@@ -198,16 +198,17 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   table, a relation's cell is a link too: its
   words underlined (`cell-linked`) open what they name, and a boxed arrow at its end while the
   cell is pointed at (`grid-open-named`) says the press goes elsewhere, never the row's own Open.
-- A document's properties are in a panel floating at its page's right in **Write** (card 840:
-  `views/docpanel.tsx`, `docpanel.css`; the rows `views/docprops.tsx`, decided in `ui/src/docprops.ts`
-  with cases). It hangs from a dock of no height where the title's line begins, held under the top row as
-  the page scrolls; beside the text the title's line and the article end before it. The toggle in the
-  page's top row (`PropsToggle`, pressed while it shows) and the command `page.properties` (Alt, Shift
-  and R; `pressIn` the toggle) show or hide it, kept with the person's account (`properties` of
-  `people::appearance`, `shown` until hidden, also in Settings). Hidden, the text starts under the title
-  with nothing between. Where the page is narrower than `BESIDE_FROM` (860 px) it is not shown as the
-  page opens, whatever is kept: the toggle opens it over the text with the keyboard in it, and Escape,
-  its close or the toggle put it away, the keyboard back on the toggle, changing nothing kept. Drawn for
+- A document's properties are at the top of **Details** in its page's tool window (card 840, the
+  owner's move from a panel at the page's right: `views/topicdrawer.tsx`; the rows `views/docprops.tsx`,
+  decided in `ui/src/docprops.ts` with cases), rows of the one list Details is (842's label column),
+  above Discussion, In, Under and Made; Public is said there alone, not again among the file's lines
+  (`publicAbove`). Nothing of them is on the page: no toggle in its top row, and the text starts under
+  the breadcrumb with nothing between. The command `page.properties` (Alt, Shift and R) opens the tool
+  window at Details, or closes it where it is open there already (`propsasked.ts`: the page in front
+  says it has properties, `data-props`, and hears the asking as an event of its element). The word that
+  kept the panel shown or hidden (`properties` of `people::appearance`) is still kept by the daemon,
+  and the client, held to the daemon's words (`appearance.test.ts`), reads it as the rest and offers it
+  nowhere (`offered: false`). Drawn for
   any record opened as a document (a library's document, whatever its library). The properties are
   the fields its library declares beyond `title`, `body` and
   `path`, each a row of its name and its value as Notion shows a page's, an empty one saying

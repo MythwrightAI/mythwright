@@ -85,12 +85,14 @@ function Doing({ mark, label, onPress, grave = false, pressed }: { mark: Compone
 
 /**
  * What the document is: where, of which library, how big, when it was changed and by whom, whether it is public; the
- * way to its history where it has one; and what can be done with it.
+ * way to its history where it has one; and what can be done with it. Whether it is public is left to its properties
+ * where they are above it (`publicAbove`).
  */
-export function Details({ now }: { now: DocLive }) {
+export function Details({ now, publicAbove = false }: { now: DocLive; publicAbove?: boolean }) {
   const { project, path, of, textLines } = now;
   const edited = useFileEdited(project, path, of?.record ?? null);
-  const marks = of !== null && marksPublic(of.library);
+  // Said already, as a switch among its properties above (card 840): not said twice.
+  const marks = of !== null && marksPublic(of.library) && !publicAbove;
   const [shown, setShown] = useState<boolean | null>(null);
   // Whether it is marked public is the record's, read where its library has the mark, and again as it is changed.
   const read = () => {

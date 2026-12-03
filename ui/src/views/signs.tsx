@@ -82,10 +82,8 @@ const SET_UP = 'M2.4 3.6h8.2M2.4 7.2h6M2.4 10.8h3.6M11.6 8.6a2.2 2.2 0 1 0 0 4.4
 const OPEN_OUT = 'M7 3.5H3.5v9h9V9M9.5 3.5h3v3M12.5 3.5L8 8';
 // Two arrows to the right: what lies at the right is put away that way (the drawer).
 const FOLD_RIGHT = 'M8 4l4 4-4 4M4 4l4 4-4 4';
-// A page with a panel at its right, and lines in it: a document's properties beside it (`docpanel.tsx`).
 // A page of a calendar: its rings at the top, its days under a line (a date's, `daypick.tsx`).
 const CALENDAR = 'M3 4h10v9.2H3zM3 6.8h10M5.8 2.6v2.6M10.2 2.6v2.6';
-const PANEL_RIGHT = 'M2.2 3.2h11.6v9.6H2.2zM9.6 3.2v9.6M11 6h1.2M11 8h1.2M11 10h1.2';
 // A folder: its tab and its body, as a folder of a project's outline or files is drawn in the side panel.
 const FOLDER = 'M2.2 4.4a1.2 1.2 0 0 1 1.2-1.2h2.9l1.4 1.6h4.9a1.2 1.2 0 0 1 1.2 1.2v5.8a1.2 1.2 0 0 1-1.2 1.2H3.4a1.2 1.2 0 0 1-1.2-1.2z';
 // A sheet with its corner turned down and two lines on it: a page of a wiki that has no icon of its own.
@@ -205,7 +203,6 @@ export const signs = {
   folder: (size = 14) => <Sign d={FOLDER} size={size} />,
   openOut: (size = 16) => <Sign d={OPEN_OUT} size={size} />,
   foldRight: (size = 16) => <Sign d={FOLD_RIGHT} size={size} />,
-  panelRight: () => <Sign d={PANEL_RIGHT} />,
   calendar: (size = 13) => <Sign d={CALENDAR} size={size} />,
   /** The product's mark, filled in the colour of what is beside it. */
   mark: (size = 15) => (

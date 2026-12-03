@@ -43,6 +43,7 @@ import { gridEdit, gridMoved, gridOpen, gridTab } from './gridkeys.ts';
 import { projectInFront, visualsSettingInFront } from './views/visualsetting.tsx';
 import { toggleBell } from './views/bell.tsx';
 import { boardGive, boardMove, boardMoved, boardPick, boardSearch, boardUnpick } from './views/boardkeys.tsx';
+import { askProperties, propertiesOffered } from './propsasked.ts';
 
 
 /** What a command is run on: the element that had the keyboard, and the contexts that applied there. */
@@ -309,7 +310,7 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
   // A panel's or the drawer's way back, and else the path over what is shown in a table's place (`views/sametab.tsx`).
   'tools.back': { run: (on) => pressIn(on, '.tools-back') || pressIn(on, '.sametab-back') },
   'tools.details': { run: (on) => detailsShown(on), offered: () => paneled(active.value) !== null },
-  'page.properties': { run: (on) => pressIn(on, '.doc-props-toggle'), offered: () => document.querySelector('.doc-props-toggle') !== null },
+  'page.properties': { run: (on) => askProperties(on.el), offered: propertiesOffered },
   'view.filter': { run: (on) => pressIn(on, '.view-filter-open'), offered: () => paneled(active.value) !== null },
   'view.sort': { run: (on) => pressIn(on, '.view-sort-open'), offered: () => paneled(active.value) !== null },
   'view.page-next': { run: (on) => pageTurned(on, 'next'), offered: () => paneled(active.value) !== null },

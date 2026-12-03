@@ -2,7 +2,8 @@
 // head (and from its status, by its title, at Details): what is of the
 // topic beside what it says, a tab each, as a card's drawer has them.
 //
-// - **Details**: how it stands, chosen here by whoever may change it among
+// - **Details**: a document's properties first, each changed here
+//   (`docprops.tsx`, card 840); how it stands, chosen here by whoever may change it among
 //   the four or none (Not tracked); where it is (its project, or the
 //   workspace it is the own of); where it is in its wiki (the page it is
 //   under, or none), moved by Move to… as the Topics panel moves it; who
@@ -49,6 +50,8 @@ import type { WordsAside } from './topicwords.tsx';
 import { VisualPane } from './topicvisual.tsx';
 import type { Visuals } from './topicvisual.tsx';
 import { Details as FileDetails } from './doctools.tsx';
+import { DocProps } from './docprops.tsx';
+import { propsOf } from '../docprops.ts';
 import type { DocLive } from './doctools.tsx';
 import { WikiMoved } from './wikimoved.tsx';
 import { PageTab } from './topicpagetab.tsx';
@@ -224,6 +227,8 @@ function Details({ now }: { now: TopicLive }) {
   return (
     <div class="topic-details" role="tabpanel" id={`topic-details-${topic.id}`} aria-labelledby={`topic-pane-details-${topic.id}`}>
       <dl class="topic-details-list">
+        {/* A document's properties first, rows of this list, changed here (card 840, `docprops.tsx`). */}
+        {now.document?.of && <DocProps project={now.document.project} library={now.document.of.library} record={now.document.of.record} dirty={false} />}
         <dt title="Discussion">Discussion</dt>
         <dd class="topic-details-discussion">
           <label title={on ? 'Replies, an answer, a status and followers are on' : 'Switch it on for replies, an answer, a status and followers'}>
@@ -284,7 +289,7 @@ function Details({ now }: { now: TopicLive }) {
         )}
       </dl>
       {moving && line && <WikiMoved page={line} onClose={() => setMoving(false)} />}
-      {now.document && <FileDetails now={now.document} />}
+      {now.document && <FileDetails now={now.document} publicAbove={now.document.of !== null && propsOf(now.document.of.library.fields).some((one) => one.name === 'public')} />}
     </div>
   );
 }
