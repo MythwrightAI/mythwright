@@ -469,7 +469,7 @@ value said as `null` (`usual`) is said no more.
   words the step hands the board (`worded.assignee` of `board.item.updated`:
   `assigned it to shop-worker-1 · by the rule for Ready`, from
   `deciding::rules::assigned_words`). A board's rules are said with the
-  bot's current name (`agents::rules`, `GET /api/board/{project}/rules`).
+  bot's current name (`served::rules`, `GET /api/board/{project}/rules`).
 - Wording is `kernel::worded` (`as_called`), applied when a line is written
   and when read (`Collections::history`); the client uses the name it read
   (`saidNow`, `whoNow`, `addedBy`).

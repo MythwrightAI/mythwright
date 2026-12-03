@@ -168,7 +168,14 @@ pub fn read_within(meta: &Meta, view: &View, answer: &Value, most_decided: usize
         (None, Some(Value::Bool(true))) => Vec::new(),
         (None, Some(_)) => return Err(format!("{}, and `wait` is `true` where it says anything", said())),
         (Some(Value::Array(items)), None) => {
-            items.iter().map(|item| decision(meta, item, &said)).collect::<Result<Vec<_>, _>>()?
+            let mut decisions =
+                items.iter().map(|item| decision(meta, item, &said)).collect::<Result<Vec<_>, _>>()?;
+            // What it passes on from a step's output is put in its place (`passed`).
+            for one in &mut decisions {
+                crate::passed::filled_with(&mut one.with, view)
+                    .map_err(|why| format!("{}, and {why}", said()))?;
+            }
+            decisions
         }
         (Some(_), None) => return Err(format!("{}, and `do` is a list of decisions", said())),
         (None, None) => return Err(format!("{}, and an answer says `do`, `wait` or `end`", said())),

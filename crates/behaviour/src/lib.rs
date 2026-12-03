@@ -27,6 +27,7 @@ pub mod inside;
 pub mod labels;
 mod meta;
 pub mod outside;
+pub mod passed;
 mod read;
 mod shipped;
 pub mod topics;
@@ -90,6 +91,14 @@ pub trait Behaviour: Send + Sync {
     /// What is to be done next, for what it is shown. The same view gives
     /// the same answer, whenever and however often it is asked.
     fn next(&self, view: &serde_json::Value) -> Result<serde_json::Value, Failed>;
+
+    /// [`Behaviour::next`], with the fuel the call spent where it is held
+    /// to fuel (one loaded, run by the engine); nothing for one of the
+    /// program's own. What the runner asks, so that what a call cost is
+    /// measured beside how long it took.
+    fn next_spending(&self, view: &serde_json::Value) -> (Result<serde_json::Value, Failed>, Option<u64>) {
+        (self.next(view), None)
+    }
 }
 
 /// What the conductor is handed to find a behaviour by its name and,

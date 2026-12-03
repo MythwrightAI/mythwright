@@ -9,6 +9,8 @@
 //! design accept <card>                        land the files of a designer's card
 //! design changes <card> <words...>            ask the designer for changes to them
 //! design reject <card>                        write nothing of them
+//! design recover <card> --turn <turn> [--retries N]
+//!                                             take up a card whose asking failed after the designer answered
 //! design publish <project> [--to <folder>]     write its site out: into its `site/`, or a folder here
 //! design history <project> [--path <file>]    every change of it, who made it and when
 //! design versions <project>                   its named versions
@@ -33,7 +35,7 @@ const DESIGNER: &str = "std/design";
 pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
     match args.need(
         1,
-        "what to do: init, ask, accept, changes, reject, publish, history, versions, name or restore",
+        "what to do: init, ask, accept, changes, reject, recover, publish, history, versions, name or restore",
     )? {
         "init" => init(client, args).await,
         "publish" => publish(client, args).await,
@@ -102,6 +104,25 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
             let record = client.get(&format!("/api/records/{}", crate::client::encode(&card))).await?;
             let project = record["project"].as_str().unwrap_or_default().to_string();
             let params = json!({ "ask": card, "verdict": verdict, "words": words });
+            let finished = designer(client, &project, params).await?;
+            said(client, &finished, &project, Some(card)).await
+        }
+        "recover" => {
+            let card = args.need(2, "the designer's card, by its id (`shop-designs-1`)")?.to_string();
+            let Some(turn) = args.value("turn").filter(|turn| !turn.is_empty()) else {
+                return Err(format!(
+                    "say which turn answered it: `design recover <card> --turn <turn>` (`{} agent turns <designer>` lists them)",
+                    brand::CLI
+                ));
+            };
+            let record = client.get(&format!("/api/records/{}", crate::client::encode(&card))).await?;
+            let project = record["project"].as_str().unwrap_or_default().to_string();
+            let mut params = json!({ "ask": card, "turn": turn });
+            // How many times a refused answer is sent back to the designer, each a turn that is paid for: 2 unless said.
+            if let Some(retries) = args.value("retries") {
+                let retries: u32 = retries.parse().map_err(|_| format!("`--retries` is a number of turns, not `{retries}`"))?;
+                params["retries"] = json!(retries);
+            }
             let finished = designer(client, &project, params).await?;
             said(client, &finished, &project, Some(card)).await
         }
