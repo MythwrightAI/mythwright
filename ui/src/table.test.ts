@@ -27,6 +27,8 @@ test('a record is known by the text its table says calls a row first, as a table
   // Over a title too; but a field that calls a row and is no text (a card an attempt is of) leaves the title as it was.
   assert.equal(titleField([field('title', 'text'), calls(field('name', 'text'), 1)])?.name, 'name');
   assert.equal(titleField([calls(field('card', 'record'), 1), field('title', 'text')])?.name, 'title');
+  // Called by several fields together (an attempt by its card and contender): the title it had, not the first of them.
+  assert.equal(titleField([calls(field('card', 'text'), 1), calls(field('contender', 'text'), 2), field('title', 'text')])?.name, 'title');
   assert.equal(titleField([field('note', 'text'), calls(field('name', 'text'), 2), field('title', 'text')])?.name, 'title');
 });
 
