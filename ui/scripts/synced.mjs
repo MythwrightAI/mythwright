@@ -1,8 +1,10 @@
-// A file kept in sync (card 821, `views/connect.tsx`, `views/pipelinedrawer.tsx`,
-// `ui/src/fills.ts`): a file of a project connected to be kept in sync,
-// changed, synced from the Pipelines page's row and its drawer, what a
-// round wrote shown as its diff, a removal past the guard approved where
-// it waits, a row put back from the diff, and the pipeline paused.
+// A file kept in sync (cards 821 and 822, `views/connect.tsx`,
+// `views/pipelinedrawer.tsx`, `views/syncwhen.tsx`, `ui/src/fills.ts`): a
+// file of a project connected to be kept in sync, changed, synced from the
+// Pipelines page's row and its drawer, what a round wrote shown as its
+// diff, synced by itself as the file changes and then every hour, a
+// removal past the guard approved where it waits, a row put back from the
+// diff, and the pipeline paused.
 //
 //   DAEMON=../target/debug/factory STANDIN=../target/debug/cli-standin node scripts/synced.mjs [out-dir]
 //
@@ -17,6 +19,10 @@
 //     Diff › shows Barbara added and Ada's age 36 → 40;
 //   - the drawer says plainly that the table is the file's and what a change
 //     made there becomes;
+//   - Change… in the drawer makes it sync when the file changes: its row
+//     says so, and the file changed is a round by itself, which its Runs
+//     say began as the file changed; changed again to every hour, the
+//     drawer says when it next syncs;
 //   - half the table gone from the file and the drawer's Sync now pressed:
 //     the drawer says a round waits for you, which opens where its rows to
 //     take away are listed; Take them away comes to −2 removed;
@@ -139,6 +145,8 @@ try {
   await page.waitForFunction(() => [...document.querySelectorAll('.connect-form select option')].some((one) => one.value === 'data/customers.csv'));
   await form.getByLabel('File').selectOption('data/customers.csv');
   await form.getByLabel(/^Keep in sync/).check();
+  // Kept in sync, when it syncs is chosen too: when Sync now is pressed, unless another is chosen.
+  await form.locator('.sync-when[data-when="asked"]').waitFor();
   await form.getByRole('button', { name: 'Connect', exact: true }).click();
   const view = drawn.locator('.connect-view');
   await view.locator('.connect-stage', { hasText: 'Waits for you to approve it' }).waitFor();
@@ -184,6 +192,36 @@ try {
   const said = await diff.innerText();
   expect(`Barbara added and Ada's age 36 → 40, got "${said}"`, said.includes('barbara@example.com') && /age\s*36 → 40/.test(said));
   await page.screenshot({ path: `${out}/synced-2-diff.png` });
+
+  // ── Synced as the file changes, chosen in the drawer: a change is a round by itself ──
+  await row.locator('.cell-opens').click();
+  const when = about.locator('.pipeline-when');
+  await when.locator('.pipeline-when-words', { hasText: 'When you press Sync now' }).waitFor();
+  await when.getByRole('button', { name: 'Change…', exact: true }).click();
+  const choosing = drawn.locator('.sync-when-form');
+  await choosing.getByLabel('When it syncs').selectOption('watch');
+  await choosing.getByRole('button', { name: 'Set', exact: true }).click();
+  await page.locator('.toast', { hasText: 'Clients syncs when the file changes' }).first().waitFor();
+  await page.waitForFunction(() => {
+    const tr = document.querySelector('.view:not([hidden]) .pipelines-page tr[data-row="fill:Clients"]');
+    return !!tr && tr.textContent.includes('When the file changes');
+  });
+  await file(head + ada(41) + grace + edsger + barbara);
+  await row.locator('.cell-opens').click();
+  await about.getByRole('button', { name: 'Runs', exact: true }).click();
+  await drawn.getByText(/As the file changed/).first().waitFor();
+  await page.screenshot({ path: `${out}/synced-2-watched.png` });
+
+  // ── Every hour: the drawer says when it next syncs ──
+  await row.locator('.cell-opens').click();
+  await about.locator('.pipeline-when').getByRole('button', { name: 'Change…', exact: true }).click();
+  await choosing.getByLabel('When it syncs').selectOption('every');
+  await choosing.getByLabel('Every', { exact: true }).fill('1h');
+  await choosing.getByRole('button', { name: 'Set', exact: true }).click();
+  await page.locator('.toast', { hasText: 'Clients syncs every hour' }).first().waitFor();
+  await row.locator('.cell-opens').click();
+  await about.locator('.pipeline-when .pipeline-when-words', { hasText: 'Every hour' }).waitFor();
+  await about.locator('.pipeline-next', { hasText: 'next' }).waitFor();
 
   // ── Half the table gone from the file: the round waits, and the rows go once approved ──
   await file(head + ada(40) + edsger);

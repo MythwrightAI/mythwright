@@ -569,9 +569,9 @@ environment holds.
 ### Smart connect: a file kept in sync (card 821)
 
 - **The contract**: a file's `[sync] when` is `once` or `asked` (read
-  again each time somebody asks: Sync now); `every`, `at` and `watch` are
-  refused as not yet (card 4 of the design). `asked` needs a `key`: a
-  contract with none only adds rows, and is read once (`contract::check`).
+  again each time somebody asks: Sync now), or by itself (card 822, below).
+  Any but `once` needs a `key`: a contract with none only adds rows, and is
+  read once (`contract::check`).
   `approve` (`shape`, the default, or `every`) and `deletes` (`trash`, the
   default, or `keep`) are read for a file kept in sync.
 - **Connecting kept in sync**: `std/connect` 2's `sync` (the door's
@@ -638,6 +638,79 @@ environment holds.
 - No table step. API suite `synced.rs` (with the simulation stopping the
   daemon at each place of a round), studio suite `synced.rs`
   (`typed::reshaped`).
+
+### Smart connect: a file synced by itself (card 822)
+
+- **The contract**: `[sync] when` of a file is read by `typed::when`
+  (`of_file`, its cases in the studio suite's `contracts.rs`): `once`,
+  `asked`, `every <while>` (a minute at the least), `at <time of day with
+  its zone>` (`behaviour::at`, as a row of `triggers` says one; the daemon
+  knows no zone, so the client writes the chooser's clock zone) or `watch`;
+  `each` and `called` are refused as not yet. `Fills::set` takes it (so
+  Edit, and the drawer's Change…, set it), but never from `once` to kept
+  in sync or back: `Connects::keep` is the way in, and a file kept in sync
+  stays so. Connecting takes it (`POST /api/connect`'s `when`, `mw connect
+  --when`, Smart connect's Keep in sync), `std/connect` 3's `when`, held
+  where `asked` was: the floor (`connect.floor`'s `when`) and the agent's
+  answer (`connect.check`'s `when`).
+- **What syncs it**: `std/fills` 2 keeps a `std/synced` 1 going for each
+  file pipeline that is on and syncs by itself (`fill.contracts` says
+  `synced`, the `when`, for a file's row; `synced-<row>`), stops it as the
+  row is paused, made `asked` or taken away, and starts it again as the
+  contract changes. Its main run sets up what waits: `every`, a `std/later`
+  child (`every`, kept across a restart and begun again each time it ends,
+  heard as `instance.finished`); `at`, a `std/pipeline-at` child (`at`,
+  heard as `pipeline.due`, a time come while the daemon was away said once
+  as it is back); `watch`, `source.follow`; and stops the others. On
+  `system.started` a watched file is followed again and checked.
+- **Following a file** (`sources::timed`): `source.follow` keeps the file
+  of the row followed in memory (`Followed`, one task each, spawned by the
+  engine so a halt ends it, stopped by `source.unfollow`, which the
+  blueprint's `stops` says), through `hosting::Watch::files` with
+  `or_looking_slowly`. A change begins a wait of `SETTLE` (2 s) on the
+  conductor's clock, said as it begins (`project.connect.changing`, passed
+  on, never kept) and begun again by each change; once quiet, where the
+  file's size or time written differs from what it was, it says
+  `project.connect.changed` (kept), which `std/synced` hears.
+- **A round asked for** (`sync.begin`): none where the pipeline no longer
+  syncs by itself or is paused; none for a change where a round began
+  after it was said (`since`, the event's time: that round read it); with
+  `check` (a watched file as the daemon starts), none where the file's
+  fingerprint is the last complete round's (`sync::fingerprint_left`).
+  Begun as whoever last wrote the pipeline's row (`edited_by`, else who made
+  it: who connected it, changed when it syncs, or resumed it), as they hold
+  now through `Identity::holder`: a person holding what Sync now takes who
+  may read the file, else it fails in a sentence, which `std/synced` tells
+  whoever applied it in one line of the pipeline's. The round is begun by
+  `Connects::begin`, as Sync now's, holding the row's turn
+  (`Collections::changing`) from the look for a round under way to the
+  apply, so two at once begin one. A round under way: for `every` and
+  `at`, none (it reads the file as it is); for `watch`, the action waits
+  for it to end (following `instance.finished` before it looks again) and
+  begins one more, and none where one began meanwhile. One `std/synced` run
+  at a time (`one_at_a_time`), so changes heard while one waits find the
+  round begun after them and begin nothing.
+- **Late**: `every` is due its timer's start and `after`, `at` the time it
+  hands; begun after the daemon last started (`system.started`) later than
+  that, the round's `late` says so, as does a watched file found changed
+  as it starts. `std/connect` 3 takes `began` and `late`: a round begun by
+  itself says them as it ends (`said.began`, `said.late`), and its line
+  (`inbox.tell` about the pipeline's row, raised each round and saying the
+  latest, rather than one a round) says what began it and the `late`
+  sentence. `/api/fills` lists each round's `began` and `late`, and a file
+  synced by itself its `next` (its timer's end, or the next time of day:
+  `settings::connected::next_round`).
+- The client: the Pipelines table's `syncs` and `next` (`pipelinerows.ts`,
+  `whenWords` of `fills.ts`), the drawer's Syncs line with Change…
+  (`views/syncwhen.tsx`, setting the contract's next version), Smart
+  connect's Keep in sync offering the same, each round's words in Runs.
+- No table step. API suite `selfsynced.rs` (every hour, Pause and Resume,
+  an hour missed while stopped; at a time of day, two missed while
+  stopped; a burst, one more after a round under way; a watched file
+  changed while stopped; Edit and what is refused; the daemon stopped at
+  each place of a round at its time of day and of one as the file
+  changes), studio suite `contracts.rs` (`typed::when`), client
+  `fills.test.ts`, `pipelinerows.test.ts` and the check `synced.mjs`.
 
 ### Triggers and environments
 

@@ -2,9 +2,11 @@
 // a row of the project's `fills`: its name, its contract (TOML: where its
 // rows come from, when, and what each field is made of) and whether it is
 // on. For each that is on and can run, a `std/fill` is kept going, which
-// hears the contract's event and fills a row by it; one paused, taken
-// away or refused is stopped. A contract changed has its `std/fill`
-// started again with it.
+// hears the contract's event and fills a row by it; and for each file
+// kept in sync by itself (on a timer, at a time of day or as it changes),
+// a `std/synced`, which begins its rounds. One paused, taken away or
+// refused is stopped. A contract changed has what runs it started again
+// with it.
 //
 // Applied for a project as its first pipeline that fills is set (`mw
 // pipeline set`, or the Pipelines page, as whoever sets it), it declares
@@ -40,7 +42,7 @@ function table(project) {
 
 var meta = {
   name: "std/fills",
-  version: "1",
+  version: "2",
   description: "Keeps each of a project's pipelines that fill a table going, as the rows of its `fills` say.",
   takes: [{ name: "project", kind: "text", sentence: "The project whose pipelines these are." }],
   one_at_a_time: true,
@@ -92,6 +94,27 @@ var meta = {
       ] },
     },
     {
+      name: "a file kept in sync by itself has what syncs it kept going, and one synced when asked has nothing",
+      view: {
+        about: { project: "shop" },
+        done: [
+          { key: "table", do: "collection.ensure", status: "ended", output: {} },
+          { key: "read", do: "fill.contracts", status: "ended", output: { contracts: [
+            { id: "shop-fills-3", pipeline: "Customers", runs: false, topic: "", says: "", synced: "every 1h" },
+            { id: "shop-fills-4", pipeline: "Orders", runs: false, topic: "", says: "", synced: "" },
+          ] } },
+        ],
+      },
+      answer: { do: [
+        { key: "table", do: "collection.ensure", with: table("shop") },
+        { key: "read", do: "fill.contracts", with: { project: "shop" } },
+        { key: "synced-shop-fills-3", do: "start", with: {
+          blueprint: "std/synced", as: "synced-shop-fills-3", with: { project: "shop", pipeline: "shop-fills-3", when: "every 1h" },
+        } },
+        { key: "stop-shop-fills-4", do: "stop", with: { instance: "synced-shop-fills-4", missing_ok: true } },
+      ] },
+    },
+    {
       name: "a pipeline paused or taken away has what fills for it stopped",
       view: {
         about: { project: "shop" },
@@ -101,6 +124,7 @@ var meta = {
       answer: { do: [
         { key: "read", do: "fill.contracts", with: { project: "shop" } },
         { key: "stop-shop-fills-2", do: "stop", with: { instance: "fill-shop-fills-2", missing_ok: true } },
+        { key: "unsynced-shop-fills-2", do: "stop", with: { instance: "synced-shop-fills-2", missing_ok: true } },
       ] },
     },
     {
@@ -111,6 +135,7 @@ var meta = {
         done: [
           { key: "read", do: "fill.contracts", status: "ended", output: { contracts: [] } },
           { key: "stop-shop-fills-2", do: "stop", status: "ended", output: {} },
+          { key: "unsynced-shop-fills-2", do: "stop", status: "ended", output: {} },
         ],
       },
       answer: { end: "on" },
@@ -152,19 +177,25 @@ Steps.prototype.decide = function (key, does, given) {
   return done.output || {};
 };
 
-// What fills for the pipeline of row `one` started, or stopped.
+// What fills for the pipeline of row `one` started, or stopped: a file kept in sync by itself (`synced`, when it is
+// read again) has what syncs it, any other what hears its event.
 function kept(steps, project, one) {
-  if (one.runs) {
+  if (one.synced) {
+    steps.decide("synced-" + one.id, "start", {
+      blueprint: "std/synced", as: "synced-" + one.id, with: { project: project, pipeline: one.id, when: one.synced },
+    });
+  } else if (one.runs) {
     steps.decide("run-" + one.id, "start", {
       blueprint: "std/fill", as: "fill-" + one.id, with: { project: project, pipeline: one.pipeline, topic: one.topic },
     });
   } else {
-    stopped(steps, one.id);
+    stopped(steps, one.id, one.synced === "" ? "synced-" : "fill-");
   }
 }
 
-function stopped(steps, id) {
-  steps.decide("stop-" + id, "stop", { instance: "fill-" + id, missing_ok: true });
+// What a row no longer runs stopped: what hears its event, or what syncs its file (`kind`).
+function stopped(steps, id, kind) {
+  steps.decide("stop-" + id, "stop", { instance: (kind || "fill-") + id, missing_ok: true });
 }
 
 function next(view) {
@@ -181,8 +212,13 @@ function next(view) {
   } else {
     var id = (heard.data || {}).id;
     var one = contracts.filter(function (row) { return row.id === id; })[0];
-    if (one) kept(steps, project, one);
-    else stopped(steps, id);
+    if (one) {
+      kept(steps, project, one);
+    } else {
+      // Taken away: whatever ran it, what heard its event or what synced its file.
+      stopped(steps, id);
+      steps.decide("unsynced-" + id, "stop", { instance: "synced-" + id, missing_ok: true });
+    }
   }
   return steps.waiting ? { do: steps.decided } : { end: "on" };
 }

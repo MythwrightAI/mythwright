@@ -175,12 +175,13 @@ fn a_source_or_a_time_that_comes_later_is_read_and_refused_as_not_yet() {
         wrong,
         ["not yet: a pipeline fills a table from an event (`kind = \"event\"`); one from a url comes later"]
     );
-    // A file is read once or when asked (smart connect, `connects.rs`, `synced.rs`), and as each comes is no time for one.
+    // A file is read once, when asked, on a timer or as it changes (smart connect, `connects.rs`, `synced.rs`), and as
+    // each comes, or as it is called, is no time for one yet.
     let file = BUILDS.replace(
         "kind = \"event\"\ntopic = \"build.ran\"",
         "kind = \"file\"\npath = \"exports/sales.csv\"\nformat = \"csv\"\nseparator = \",\"",
     );
-    for when in ["each", "every 1h", "at 02:00", "watch"] {
+    for when in ["each", "called"] {
         let later = file.replace("when = \"each\"", &format!("when = \"{when}\""));
         let wrong = read(&later).unwrap_err();
         assert_eq!(wrong.len(), 1, "{when}: {wrong:?}");
@@ -394,4 +395,70 @@ fn a_contract_that_makes_no_rows_is_never_what_a_needed_column_waits_on() {
     contract.sync.key = "title".into();
     contract.sync.makes = false;
     assert_eq!(contract::unwritten(&contract, &fields), None);
+}
+
+/// A file's contract that says `when`, kept in sync by `title`.
+fn file_when(when: &str) -> String {
+    BUILDS
+        .replace(
+            "kind = \"event\"\ntopic = \"build.ran\"",
+            "kind = \"file\"\npath = \"exports/sales.csv\"\nformat = \"csv\"\nseparator = \",\"",
+        )
+        .replace("when = \"each\"", &format!("when = \"{when}\"\nkey = \"title\""))
+}
+
+#[test]
+fn a_file_is_synced_once_when_asked_on_a_timer_at_a_time_of_day_or_as_it_changes_and_nothing_else() {
+    use typed::when::{When, of_file};
+    let read_as = [
+        ("once", When::Once),
+        ("asked", When::Asked),
+        ("every 1h", When::Every(3_600_000)),
+        ("every 90s", When::Every(90_000)),
+        ("every 1m", When::Every(60_000)),
+        ("at 02:00 Europe/Zagreb", When::At("02:00 Europe/Zagreb".into())),
+        ("at mon,thu 09:30 UTC", When::At("mon,thu 09:30 UTC".into())),
+        ("watch", When::Watch),
+        ("  watch ", When::Watch),
+    ];
+    for (said, when) in read_as {
+        assert_eq!(of_file(said), Ok(when.clone()), "{said}");
+        assert_eq!(when.by_itself(), !["once", "asked"].contains(&said.trim()), "{said}");
+        // Each is a contract a file's pipeline may say, kept in sync by its key.
+        let text = file_when(said.trim());
+        assert!(read(&text).is_ok(), "{said}: {:?}", read(&text).unwrap_err());
+    }
+    let refused = [
+        ("every", "says how long after a round the next begins"),
+        ("every 30s", "more often than once a minute"),
+        ("every soon", "says no while"),
+        ("at 02:00", "says no zone"),
+        ("at 25:00 UTC", "is no time of day"),
+        ("at 02:00 Mars/Olympus", "Mars/Olympus"),
+        ("watch closely", "says something after `watch`"),
+        ("asked twice", "says something after `asked`"),
+        ("each", "not yet: a file is read once"),
+        ("hourly", "none of once, asked, every 1h, at 02:00 Europe/Zagreb and watch"),
+    ];
+    for (said, why) in refused {
+        let wrong = of_file(said).unwrap_err();
+        assert!(wrong.contains(why), "{said}\n  wanted: {why}\n  said: {wrong}");
+        let wrong = read(&file_when(said)).unwrap_err();
+        assert!(wrong.iter().any(|one| one.contains(why)), "{said}: {wrong:?}");
+    }
+    // What each is, in words.
+    let words = [
+        ("every 1h", "every 1h"),
+        ("every 90m", "every 1h30m"),
+        ("at 02:00 UTC", "every day at 02:00 in UTC"),
+        ("watch", "as the file changes"),
+        ("asked", "each time somebody presses Sync now"),
+    ];
+    for (said, words) in words {
+        assert_eq!(of_file(said).unwrap().said(), words, "{said}");
+    }
+    // Synced by itself, a file's rows are known by a key, as one synced when asked is.
+    let keyless = file_when("every 1h").replace("key = \"title\"\n", "");
+    let wrong = read(&keyless).unwrap_err();
+    assert!(wrong.iter().any(|one| one.contains("knows each row by a key")), "{wrong:?}");
 }
