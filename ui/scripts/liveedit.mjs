@@ -157,13 +157,13 @@ try {
   const article = page.locator(`.topic-page[data-topic="${live}"]`);
   const head = article.locator('.topic-page-head');
   const writer = article.locator('.topic-post .ProseMirror');
-  const saved = head.locator('.topic-saved');
+  const saved = article.locator('.topic-top .topic-saved');
   const savedSays = (word, what) =>
     // How saving stands is what the mark stands for, and no words on the page (card 844).
-    page.waitForFunction((word) => document.querySelector('.topic-page-head .topic-saved')?.dataset.said === word, word, { timeout: 15000 }).then(
-      async () => expect(`no words of saving at the head ${what}`, ((await saved.textContent()) ?? '') === ''),
+    page.waitForFunction((word) => document.querySelector('.topic-top .topic-saved')?.dataset.said === word, word, { timeout: 15000 }).then(
+      async () => expect(`no words of saving ${what}`, ((await saved.textContent()) ?? '') === ''),
       async () => {
-        throw new Error(`expected the head's mark to stand for ${word} ${what}, got ${JSON.stringify(await saved.getAttribute('data-said'))}`);
+        throw new Error(`expected the mark to stand for ${word} ${what}, got ${JSON.stringify(await saved.getAttribute('data-said'))}`);
       },
     );
 

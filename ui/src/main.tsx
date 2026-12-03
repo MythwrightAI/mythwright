@@ -16,12 +16,14 @@ import './appearancekept.ts';
 import './envsheld.ts';
 // What reads and follows the factory's own stylesheet, worn after every style of the client's.
 import './ownstylekept.ts';
+import './startscreenkept.ts';
 // What follows the turns that make visuals from the first, for the drawer that shows one being made.
 import './watching.ts';
 import { sayTitles } from './tips.ts';
 import './themes.css';
 import './style.css';
 import './writer.css';
+import './dialogs.css';
 import './docwith.css';
 import './keys.css';
 import './edges.css';
@@ -97,6 +99,7 @@ import './charts.css';
 import './mentioned.css';
 import './wikis.css';
 import './relation.css';
+import './docpanel.css';
 import './direct.css';
 import './members.css';
 import './agenthistory.css';
@@ -156,6 +159,7 @@ import './receipt.css';
 import './bell.css';
 import './marked.css';
 import './startsearch.css';
+import './startscreen.css';
 
 // In the desktop app the client draws the top of the window, and everything
 // else starts below it.

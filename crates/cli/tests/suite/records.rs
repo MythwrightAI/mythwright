@@ -674,8 +674,10 @@ async fn a_tables_rows_are_said_from_a_terminal_to_be_written_by_what_keeps_it_a
     rig.run(&["apply", file.to_str().unwrap(), "--project", "shop"]).await.ok();
     let kept = rig.run(&["record", "kept", "shop", "notes", "kept"]).await.ok();
     assert!(kept.contains("the rows of `notes` of `shop` are written by what keeps it"), "{kept}");
-    // Its rows are added from here as before.
-    let added = rig.run(&["record", "add", "shop", "notes", "title=Shelving"]).await.ok();
+    // Its rows are no longer added from here, but mended in by somebody who may change its columns.
+    let refused = rig.run(&["record", "add", "shop", "notes", "title=Shelving"]).await;
+    assert!(refused.code != 0 && refused.err.contains("as somebody said in its Details"), "{}", refused.err);
+    let added = rig.run(&["record", "add", "shop", "notes", "--override", "title=Shelving"]).await.ok();
     assert!(added.contains("shop-notes-1"), "{added}");
     let back = rig.run(&["record", "kept", "shop", "notes", "by-hand"]).await.ok();
     assert!(back.contains("the rows of `notes` of `shop` are written by hand"), "{back}");

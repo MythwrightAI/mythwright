@@ -20,12 +20,17 @@
 // it was stopped (`stops`). Before 5 neither was said, and a visual whose
 // turn failed was said to be made for ever.
 //
+// Asked for with what to show (`asked`, as `mw page visualise --changes`
+// says it, or an agent answering a reply on the page asks), the agent is
+// told it (`visualise/asked.md`); before 6 what a new visual was asked
+// with was said only of one made again.
+//
 //   mw apply std/visualise --project learn --param topic=@-topics-3 \
 //       --param visual=v1 --param file=visuals/frogs-1.html --param passage='…'
 
 var meta = {
   name: "std/visualise",
-  version: 5,
+  version: 6,
   takes: [
     { name: "project", kind: "text", says: "The project whose agent is asked, and whose file the visual is." },
     { name: "topic", kind: "text", says: "The page, by its id." },
@@ -37,7 +42,7 @@ var meta = {
     { name: "heading", kind: "text", default: "", says: "The heading of the section it is of." },
     { name: "around", kind: "text", default: "", says: "What is around the passage on the page." },
     { name: "agent", kind: "text", default: "", says: "The agent asked, by its name; the project's tutor where none is named." },
-    { name: "asked", kind: "text", default: "", says: "The changes asked for, where it is made again with some." },
+    { name: "asked", kind: "text", default: "", says: "The changes asked for, where it is made again with some; of a new one, what whoever asked for it wants to see." },
     { name: "again", kind: "flag", default: false, says: "Whether it is made again, from the one made before." },
     { name: "shows", kind: "text", default: "", says: "What it is to show and why that helps, where the page's writer named its passage." },
     { name: "have", kind: "number", default: 0, says: "With `pick`: how many visuals the page has, counted against the most its project's setting says (`page-visuals`)." },
@@ -113,6 +118,24 @@ var meta = {
           how: [{ from: "visualise/simulation.md" }],
           changes: [{ from: "visualise/changes.md", with: { asked: "Slower.", before: "<p>old</p>" } }], shows: [],
         } }] } },
+      ] },
+    },
+    {
+      name: "a new one asked for with what to show is asked so, with nothing made before to read",
+      view: {
+        about: about({ kind: "simulation", asked: "Show what happens as load rises." }),
+        done: [{ key: "asks", do: "text.put", status: "ended", output: { text: "Make it." } }],
+      },
+      answer: { do: [
+        { key: "asks", must: true, do: "text.put", with: { parts: [{ from: "visualise.md", with: {
+          title: "Frogs", passage: "A frog leaps.", heading: "Leaping", around: "Frogs leap far.", file: "visuals/frogs-1.html",
+          how: [{ from: "visualise/simulation.md" }],
+          changes: [{ from: "visualise/asked.md", with: { asked: "Show what happens as load rises." } }], shows: [],
+        } }] } },
+        { key: "turn", must: true, do: "agent.task", with: {
+          slot: "", role: "tutor", prompt: "Make it.", if_available: true, asking: "visual-v1", within: "30m",
+          thread: "visual:@-topics-3:v1:7",
+        } },
       ] },
     },
     {
@@ -319,7 +342,7 @@ function next(view) {
   }
   var changes = before
     ? [{ from: "visualise/changes.md", with: { asked: about.asked, before: before.exists ? before.content : "" } }]
-    : [];
+    : about.asked ? [{ from: "visualise/asked.md", with: { asked: about.asked } }] : [];
   var asks = steps.need("asks", "text.put", { parts: [{ from: "visualise.md", with: {
     title: about.title, passage: about.passage, heading: about.heading, around: about.around, file: about.file,
     how: [{ from: about.kind === "simulation" ? "visualise/simulation.md" : "visualise/passage.md" }], changes: changes,

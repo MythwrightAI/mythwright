@@ -15,9 +15,10 @@
 .row-menu { position: fixed; z-index: 60; display: grid; min-width: 168px; max-width: 228px; padding: calc(4px * var(--density)) 4px; background: var(--bg2); border: 1px solid var(--line-strong); border-radius: calc(8px * var(--round)); box-shadow: var(--shadow); }
 .row-menu button { justify-content: flex-start; gap: 8px; height: calc(28px * var(--tall)); padding: 0 8px; border: 0; background: transparent; color: var(--text); text-align: left; }
 .row-menu button:hover, .row-menu button:focus-visible { background: var(--bg3); }
-.row-menu .mark { margin-left: auto; color: var(--accent); }
+/* What is chosen, and how many wait under a line, in greys: the accent is the bell's dot's, the rail's mark's and a chosen tab's. */
+.row-menu .mark { margin-left: auto; color: var(--dim); }
 /* How many wait unread under something a menu offers, and a line over the first of another kind of thing. */
-.row-menu .waits { flex: none; margin-left: auto; min-width: 18px; height: calc(16px * var(--tall)); padding: 0 5px; border-radius: calc(8px * var(--round)); background: var(--accent-soft); color: var(--accent); font-size: calc(10.5px * var(--size)); font-weight: 600; line-height: calc(16px * var(--tall)); text-align: center; font-variant-numeric: tabular-nums; }
+.row-menu .waits { flex: none; margin-left: auto; min-width: 18px; height: calc(16px * var(--tall)); padding: 0 5px; border-radius: calc(8px * var(--round)); background: var(--bg3); color: var(--dim); font-size: calc(10.5px * var(--size)); font-weight: 600; line-height: calc(16px * var(--tall)); text-align: center; font-variant-numeric: tabular-nums; }
 .row-menu .waits + .mark { margin-left: 0; }
 .row-menu button.apart { position: relative; margin-top: 9px; }
 .row-menu button.apart::before { content: ""; position: absolute; left: 4px; right: 4px; top: -5px; border-top: 1px solid var(--line); }
@@ -28,7 +29,7 @@
 .row-menu .switch { flex: none; position: relative; width: 26px; height: 15px; margin-left: auto; border-radius: calc(8px * var(--round)); background: var(--line-strong); }
 .row-menu .hint + .switch { margin-left: 8px; }
 .row-menu .switch::after { content: ""; position: absolute; left: 2px; top: 2px; width: 11px; height: 11px; border-radius: 50%; background: var(--bg0); }
-.row-menu [aria-checked="true"] > .switch { background: var(--accent); }
+.row-menu [aria-checked="true"] > .switch { background: var(--text); }
 .row-menu [aria-checked="true"] > .switch::after { left: 13px; }
 .row-menu button[aria-disabled="true"], .row-menu button[aria-disabled="true"]:hover, .row-menu button[aria-disabled="true"] .menu-sign { color: var(--faint); background: transparent; cursor: default; }
 /* Something a menu says that is longer than a line: it is read whole, on as many lines as it takes. */

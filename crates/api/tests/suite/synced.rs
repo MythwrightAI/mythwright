@@ -121,14 +121,15 @@ async fn a_file_kept_in_sync_is_synced_by_its_key_each_round_keeping_what_it_add
     let same = came(&rig, &sync(&rig, "Clients").await).await;
     assert_eq!((same["came"].as_str(), same["written"].as_u64()), (Some("same"), Some(0)), "{same}");
 
-    // A row written here is made what the file says, and named; a row the file adds is added.
+    // A row mended here by hand (nobody else writes one) is made what the file says, and named; a row
+    // the file adds is added.
     let had = rows(&rig, "clients").await;
     let edsger =
         had.iter().find(|row| row.0 == "edsger@example.com").unwrap().1.as_str().unwrap().to_string();
     let (status, _) = rig
         .call(
             Method::PATCH,
-            &format!("/api/records/{edsger}"),
+            &format!("/api/records/{edsger}?override=true"),
             Some(&rig.token),
             Some(json!({ "fields": { "age": 99 } })),
         )

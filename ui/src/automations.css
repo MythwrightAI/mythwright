@@ -13,9 +13,6 @@
 .automation-acts { margin: 2px 0 -2px -6px; gap: 2px; }
 .automation-acts > button { height: calc(26px * var(--tall)); padding: 0 6px; color: var(--dim); font-size: calc(12px * var(--size)); font-weight: 400; }
 .automation-new { justify-self: start; }
-/* On is said by the words' own colour, as a tick is: nothing here is in the accent. */
-.automation-switch > .switch:checked { background: var(--text); }
-.automation-switch > .switch:checked::after { background: var(--bg); }
 /* Its editor: a step under another, each headed, with what it will do as it is built. */
 .automation-editor { display: grid; gap: calc(12px * var(--density)); min-width: 0; }
 .automation-editor select, .automation-editor input:not([type="checkbox"]), .automation-editor textarea { min-width: 0; max-width: 100%; }

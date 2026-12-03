@@ -443,31 +443,49 @@ async fn what_cannot_say_its_rows_are_not_written_by_hand_is_refused_in_a_senten
 }
 
 #[tokio::test]
-async fn rows_not_written_by_hand_let_nobody_in_and_keep_nobody_out_and_every_door_writes_them_as_before() {
+async fn rows_not_written_by_hand_are_read_as_any_and_written_by_nobody_but_what_keeps_them_or_a_mending() {
     let rig = Rig::new().await;
     rig.board("Shop").await;
     let collections = &rig.studio.collections;
     collections.ensure("shop", "kept", stages().by_hand(&json!(false)).unwrap(), None, &ada()).await.unwrap();
     collections.ensure("shop", "plain", stages(), None, &ada()).await.unwrap();
-    for table in ["kept", "plain"] {
+    // The factory's own doing, which no step and nobody asked, writes a kept row.
+    for (table, by) in [("kept", Principal::system()), ("plain", ada())] {
         let first = data(json!({ "title": "run", "column": "passed" }));
-        rig.studio.records.add("shop", table, first, &ada(), None).await.unwrap();
+        rig.studio.records.add("shop", table, first, &by, None).await.unwrap();
     }
-    // Whoever may write records, whoever may only read them, and whoever
-    // holds nothing: each is answered alike of either, adding, changing,
-    // reading and taking a row away.
-    let keys: [&[&str]; 4] = [
-        &["projects", "records", "board"],
-        &["projects:read", "records:read", "board:read"],
-        &["projects:read"],
-        &[],
-    ];
+    // Whoever may only read records, and whoever holds nothing, is answered alike of either.
+    let keys: [&[&str]; 3] = [&["projects:read", "records:read", "board:read"], &["projects:read"], &[]];
     for scopes in keys {
         let by = agent("narrow", scopes);
         assert_eq!(tried(&rig, "kept", &by).await, tried(&rig, "plain", &by).await, "{scopes:?}");
     }
-    let wrote = tried(&rig, "kept", &agent("narrow", keys[0])).await;
+    // Whoever may write records writes the plain one, and reads the kept one and nothing more of it.
+    let writer = agent("narrow", &["projects", "records", "board"]);
+    let wrote = tried(&rig, "plain", &writer).await;
     assert!(wrote.iter().all(|said| said == "done"), "{wrote:?}");
+    let kept = tried(&rig, "kept", &writer).await;
+    assert_eq!(
+        (kept.len(), kept[0].as_str(), kept[2].as_str(), kept[4].as_str()),
+        (5, "done", "done", "done"),
+        "{kept:?}"
+    );
+    for (refused, doing) in [(&kept[1], "changed"), (&kept[3], "added")] {
+        assert!(
+            refused.contains(&format!("so a row is not {doing} here")) && refused.contains("--override"),
+            "{refused}"
+        );
+    }
+    let records = &rig.studio.records;
+    let row = records.list("shop", "kept", &ada()).await.unwrap()[0].id.clone();
+    let gone = records.remove(&row, &writer, None).await.unwrap_err();
+    assert_eq!(gone.kind, ErrorKind::Conflict, "{}", gone.message);
+    // Mended by hand, by somebody who may change the table's columns, and nobody else.
+    let mending = records.mending(true);
+    let refused = mending.update(&row, data(json!({ "column": "failed" })), &writer, None).await.unwrap_err();
+    assert!(refused.message.contains("(`columns`)"), "{}", refused.message);
+    let mended = mending.update(&row, data(json!({ "column": "failed" })), &ada(), None).await.unwrap();
+    assert_eq!(mended.data["column"], "failed");
 }
 
 #[tokio::test]

@@ -129,7 +129,12 @@ try {
 
   // ---- by Tab, from the title at the top, with the reader far below ---------------------------------------------
   // The keyboard on the title, and the reader gone down to the thirtieth paragraph.
-  await page.locator('textarea.topic-title-field').focus();
+  // What takes the keyboard last before the article (the title is the end of the path, in the top row: card 848).
+  await page.evaluate(() => {
+    const doc = document.querySelector('.topic-post .ProseMirror');
+    const before = [...document.querySelectorAll('.topic-page a[href], .topic-page button, .topic-page input, .topic-page [tabindex="0"]')].filter((one) => one.compareDocumentPosition(doc) & Node.DOCUMENT_POSITION_FOLLOWING && !one.closest('.topic-top') && one.getClientRects().length > 0 && getComputedStyle(one).visibility !== 'hidden');
+    before.at(-1).focus();
+  });
   const down = await readAt(30);
   expect(`the reader far down the article, got ${down}`, down > 1000);
   await page.keyboard.press('Tab');

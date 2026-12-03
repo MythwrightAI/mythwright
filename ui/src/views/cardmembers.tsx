@@ -16,6 +16,7 @@ import { call } from '../api.ts';
 import { addable, choicesOf, chosenOf, kindSaid, marksSaid, roleCalled, spendSaid } from '../cardmembers.ts';
 import type { Members, OnCard } from '../cardmembers.ts';
 import { coalesce } from '../events.ts';
+import { MORE, seeMore, shortened } from '../models.ts';
 import { usePeople } from '../peopleknown.ts';
 import { agents, attempt, me } from '../store.ts';
 import { useEvents, useFocus } from '../ui.tsx';
@@ -123,18 +124,33 @@ export function MembersPanel({ card }: { card: string }) {
 /** What somebody does on this card only, each over what applies otherwise. */
 function Settings({ one, may, change, remove }: { one: OnCard; may: boolean; change: (set: Record<string, unknown>) => void; remove: () => void }) {
   const agent = one.kind === 'agent';
-  const pick = (setting: 'role' | 'follows' | 'may' | 'notify' | 'model', label: string) => (
-    <label class="card-member-setting" data-setting={setting}>
-      <span class="faint">{label}</span>
-      <select disabled={!may} value={chosenOf(setting, one)} onChange={(event) => change({ [setting]: event.currentTarget.value || null })}>
-        {choicesOf(setting, one).map((choice) => (
-          <option key={choice.value} value={choice.value}>
-            {choice.label}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
+  // A long list of models shows its first lines and See more, as every model picker does (`shortened`).
+  const [whole, setWhole] = useState(false);
+  const pick = (setting: 'role' | 'follows' | 'may' | 'notify' | 'model', label: string) => {
+    const chosen = chosenOf(setting, one);
+    const { shown, more } = setting === 'model' ? shortened(choicesOf(setting, one), chosen, whole) : { shown: choicesOf(setting, one), more: false };
+    return (
+      <label class="card-member-setting" data-setting={setting}>
+        <span class="faint">{label}</span>
+        <select
+          disabled={!may}
+          value={chosen}
+          onChange={(event) => {
+            const select = event.currentTarget;
+            if (select.value === MORE) seeMore(select, () => setWhole(true));
+            else change({ [setting]: select.value || null });
+          }}
+        >
+          {shown.map((choice) => (
+            <option key={choice.value} value={choice.value}>
+              {choice.label}
+            </option>
+          ))}
+          {more && <option value={MORE}>See more</option>}
+        </select>
+      </label>
+    );
+  };
   const limit = (setting: 'turns' | 'cost', label: string) => {
     const now = one.own[setting];
     return (

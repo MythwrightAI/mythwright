@@ -112,7 +112,7 @@ pub fn keep_made(url: &str, profile: Option<&str>, data: &Path, token: &str) -> 
         None => json!({ "url": url, "token": token }),
     };
     let path = session_path(profile);
-    crate::owned::write(&path, session.to_string().as_bytes())
+    hosting::owned::write(&path, session.to_string().as_bytes())
         .map_err(|err| format!("could not keep the session in {}: {err}", path.display()))
 }
 
@@ -294,7 +294,7 @@ impl Client {
         };
         // Whole, or a command reading it in the moment it is written
         // finds no session (`crate::owned`).
-        crate::owned::write(&path, session.to_string().as_bytes())
+        hosting::owned::write(&path, session.to_string().as_bytes())
             .map_err(|err| format!("could not save the session to {}: {err}", path.display()))
     }
 

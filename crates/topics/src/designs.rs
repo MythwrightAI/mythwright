@@ -13,7 +13,9 @@
 //! table, made here as the first is put: each says its frame, the node it
 //! is on (by its path) and where on that node, and the last place it was
 //! seen on its frame; what is said on it is the record's comments, as a
-//! topic's are, with @ names and replies, and Resolve marks it so.
+//! topic's are, with @ names and replies, and Resolve marks it so. Its
+//! table's rows are written by what keeps it (`typed::kept`): here, for
+//! whoever pins, resolves or moves one, and by nobody at another door.
 //!
 //! **History and versions** are kept by `design::history`; named and put
 //! back here, each said (`design.versioned`, `design.restored`).
@@ -285,6 +287,9 @@ impl Designs {
     pub async fn pin(&self, project: &str, said: &Value, by: &Principal) -> Result<Value> {
         by.require("records:write")?;
         self.reads(project, by).await?;
+        if let Some(pin) = said["pin"].as_str() {
+            return self.pin_changed(project, pin, said, by).await;
+        }
         let body =
             said["body"].as_str().map(str::trim).filter(|body| !body.is_empty()).ok_or_else(|| {
                 Error::invalid("`body` is what is said on the spot: a comment is something")
@@ -312,8 +317,34 @@ impl Designs {
         fields.insert("px".into(), json!(number("px").unwrap_or(x)));
         fields.insert("py".into(), json!(number("py").unwrap_or(y)));
         fields.insert("resolved".into(), json!(false));
-        let record = self.studio.records.add(project, PINS, fields, by, None).await?;
+        // The table is kept by this, its page's own door, for whoever pins (`typed::kept`).
+        let record = self.studio.records.keeping().add(project, PINS, fields, by, None).await?;
         self.studio.records.comment(&record.id, body, false, by, None).await?;
+        Ok(json!({ "id": record.id, "number": record.number }))
+    }
+
+    /// A pin resolved or opened again (`resolved`), or seen elsewhere on its frame now (`px`, `py`): the
+    /// only cells of one that change, here, where its table is kept.
+    async fn pin_changed(&self, project: &str, pin: &str, said: &Value, by: &Principal) -> Result<Value> {
+        let (table, _) = self.studio.collections.record(pin).await?;
+        if table.project != project || table.name != PINS {
+            return Err(Error::invalid(format!("`{pin}` is no comment pinned on `{project}`'s design")));
+        }
+        let mut fields = Map::new();
+        if let Some(resolved) = said["resolved"].as_bool() {
+            fields.insert("resolved".into(), json!(resolved));
+        }
+        for at in ["px", "py"] {
+            if let Some(value) = said[at].as_f64().filter(|value| value.is_finite()) {
+                fields.insert(at.into(), json!(value.round()));
+            }
+        }
+        if fields.is_empty() {
+            return Err(Error::invalid(
+                "a pin is changed by `resolved`, or by `px` and `py`, and nothing else",
+            ));
+        }
+        let record = self.studio.records.keeping().update(pin, fields, by, None).await?;
         Ok(json!({ "id": record.id, "number": record.number }))
     }
 

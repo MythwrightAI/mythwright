@@ -131,7 +131,7 @@ try {
     await page.locator('.drawer-leaving').waitFor({ state: 'detached' });
   };
   // A page saves itself, and at once on Ctrl and S: the mark by its title says when all of it is.
-  const saved = () => article.locator('.topic-page-head .topic-saved[data-said="Saved"]').waitFor({ state: 'attached' });
+  const saved = () => article.locator('.topic-top .topic-saved[data-said="Saved"]').waitFor({ state: 'attached' });
 
   /** Where `needle` is in the block of the editor that says `inside`: the first and last boxes of its words. */
   const wordsAt = (needle, inside, root = WRITER) =>

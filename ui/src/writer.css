@@ -9,9 +9,13 @@
 .writer .ProseMirror { outline: none; min-height: 60vh; white-space: pre-wrap; overflow-wrap: anywhere; }
 .writer .ProseMirror-selectednode { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: calc(3px * var(--round)); }
 .writer .empty-line::before { content: attr(data-hint); float: left; height: 0; color: var(--faint); pointer-events: none; }
-.page > .block-menu { position: absolute; z-index: 15; margin: 0; width: 264px; max-width: none; max-height: 320px; overflow: auto; padding: 4px; border-radius: calc(9px * var(--round)); background: var(--bg2); border: 1px solid var(--line-strong); box-shadow: var(--shadow); font: calc(13px * var(--size))/1.4 var(--sans); }
+.page > .block-menu { position: absolute; z-index: 15; margin: 0; width: 264px; max-width: none; max-height: 320px; overflow: hidden auto; padding: 4px; border-radius: calc(9px * var(--round)); background: var(--bg2); border: 1px solid var(--line-strong); box-shadow: var(--shadow); font: calc(13px * var(--size))/1.4 var(--sans); }
 .block-menu button { display: grid; gap: 0; width: 100%; height: auto; justify-items: start; padding: 6px 9px; border: 0; border-radius: calc(6px * var(--round)); background: transparent; text-align: left; }
 .block-menu button strong { color: var(--text); font-weight: 600; }
 .block-menu button span { color: var(--faint); font-size: calc(12px * var(--size)); }
-.block-menu button.chosen, .block-menu button:hover { background: var(--bg3); }
+/* One line lit, the one chosen, by the keys or the pointer alike (card 841): the pointer chooses as it moves over one.
+   Nothing in a line is wider than the menu: its words end in an ellipsis rather than scroll it sideways. */
+.block-menu button.chosen { background: var(--bg3); }
+.block-menu button:hover:not(.chosen) { background: transparent; }
+.block-menu button > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .page-frame { width: 100%; height: 100%; min-height: 0; border: 0; background: var(--bg0); }

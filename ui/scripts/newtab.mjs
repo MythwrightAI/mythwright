@@ -176,13 +176,15 @@ try {
   expect(`the start page alone at first, got ${JSON.stringify(atStart)}`, atStart.keys.join() === 'home');
   const first = await corner(page);
   inSight(first, 'with one tab');
-  // Right after the last tab, as a browser has it, while the row has room: a tab's foot (`--round` of 9 px and 1) apart,
-  // so that the + does not cover the shown tab's right foot.
+  // Right after the last tab, as a browser has it, while the row has room, the tab shown drawn over it so that its right
+  // foot is whole.
   const last = await page.locator('.panes > .tabs .tab').last().boundingBox();
   // The shown tab's right foot, as wide as it is drawn.
   const foot = await page.locator('.panes > .tabs .tab[aria-selected="true"]').last().evaluate((tab) => parseFloat(getComputedStyle(tab, '::after').width));
   expect(`the shown tab's right foot drawn, got ${foot}`, foot > 4);
-  expect(`the + right after the last tab, past its foot, got the tab ending at ${r(last.x + last.width)}, its foot ${r(foot)} and the + at ${r(first.plus.left)}`, Math.abs(first.plus.left - (last.x + last.width) - foot) <= 3);
+  // Right against it, and drawn under the tab shown, whose foot is then whole over it (card 831).
+  const under = await page.evaluate(() => Number(getComputedStyle(document.querySelector('.panes > .tabs .tab[aria-selected="true"]')).zIndex) > (Number(getComputedStyle(document.querySelector('.panes > .tabs .tabs-new')).zIndex) || 0));
+  expect(`the + right against the last tab, got the tab ending at ${r(last.x + last.width)}, its foot ${r(foot)} and the + at ${r(first.plus.left)}`, Math.abs(first.plus.left - (last.x + last.width)) <= 3 && under);
 
   // Pressed: a new tab at the end of the row, showing, at the start page, its search taking the keyboard.
   await plus.click();

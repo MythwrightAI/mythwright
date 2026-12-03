@@ -121,11 +121,17 @@ export function ViewTabs({
           renaming === view.name ? (
             <span key={view.name} class="view-tab view-tab-naming" aria-selected={view.name === current}>
               <LayoutMark kind={LAYOUTS.find((layout) => layout.kind === view.kind)?.kind ?? 'table'} />
+              {/* As wide as what is written in it, as the tab was wide as its name: the field and its words, unseen, share one cell. */}
+              <span class="view-tab-sized" data-words={titled(view.name)}>
               <input
                 class="view-tab-name"
                 aria-label="What this view is called"
                 defaultValue={titled(view.name)}
-                size={Math.max(4, titled(view.name).length)}
+                size={1}
+                onInput={(event) => {
+                  const field = event.currentTarget;
+                  if (field.parentElement) field.parentElement.dataset.words = field.value;
+                }}
                 ref={(input) => {
                   if (input && document.activeElement !== input) {
                     input.focus();
@@ -149,6 +155,12 @@ export function ViewTabs({
                 }}
                 onBlur={(event) => event.currentTarget.dataset.settled !== 'yes' && onRenamed?.(event.currentTarget.value)}
               />
+              </span>
+              {view.visibility === 'private' && (
+                <span class="view-tab-lock" aria-hidden="true">
+                  {signs.lock(11)}
+                </span>
+              )}
             </span>
           ) : (
             <button

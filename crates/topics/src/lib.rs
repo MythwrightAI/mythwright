@@ -27,6 +27,7 @@
 //! Topics are open to whoever may read records for now: who may
 //! view one (its access, groups) is still to be built.
 
+pub mod asked;
 mod carried;
 pub mod comments;
 pub mod context;
@@ -491,8 +492,17 @@ impl Topics {
     /// it says now (`there`) and its places (`kernel::merged::places`),
     /// each place both changed with both sides, for whoever saves to
     /// choose and save again from what is there now.
+    ///
+    /// What the same sitting saved itself since its base is no change made
+    /// elsewhere (`rooms`, `live::Rooms::own`): a page saves as it is typed,
+    /// and what it sends now is newer than anything it sent before, however
+    /// the daemon came to keep that (a library's document as its file reads
+    /// it back). Only a save written as it was sent is taken so: one put
+    /// together with a change made elsewhere is merged with again, so that the
+    /// change is not lost (card 847).
     pub async fn save(
         &self,
+        rooms: &live::Rooms,
         named: &str,
         mut fields: Map<String, Value>,
         base: &Map<String, Value>,
@@ -516,6 +526,7 @@ impl Topics {
                 kernel::topics::fits(&held, name).map_err(Error::invalid)?;
             }
         }
+        let sent = fields.clone();
         let mut conflicts = Map::new();
         for field in ["body", "summary"] {
             let (Some(Value::String(mine)), Some(Value::String(began))) =
@@ -525,6 +536,9 @@ impl Topics {
             };
             let there = now.data.get(field).and_then(Value::as_str).unwrap_or_default();
             if there == began || there == mine {
+                continue;
+            }
+            if sitting.as_deref().is_some_and(|sitting| rooms.own(&found.id, field, sitting, there)) {
                 continue;
             }
             let merged = kernel::merged::merge_both(began, mine, there);
@@ -539,14 +553,24 @@ impl Topics {
         if !conflicts.is_empty() {
             return Ok((now, conflicts));
         }
+        // Each document written as it was sent: what it reads as now is that sitting's own.
+        let unmerged: Vec<&str> = ["body", "summary"]
+            .into_iter()
+            .filter(|field| fields.get(*field).is_some() && fields.get(*field) == sent.get(*field))
+            .collect();
         let says = fields.clone();
         let record = match self.studio.records.checked(&found.id, fields, by).await? {
             Checking::Same(record) => record,
             Checking::Change(checked) => {
-                let _asked = revised::asking(&found.id, sitting, &says);
+                let _asked = revised::asking(&found.id, sitting.clone(), &says);
                 self.studio.records.write(*checked, by, None).await?
             }
         };
+        let (_, kept) = self.studio.collections.record(&found.id).await?;
+        for field in ["body", "summary"].into_iter().filter(|field| says.contains_key(*field)) {
+            let read = kept.data.get(field).and_then(Value::as_str).unwrap_or_default();
+            rooms.wrote(&found.id, field, sitting.as_deref().filter(|_| unmerged.contains(&field)), read);
+        }
         Ok((record, conflicts))
     }
 

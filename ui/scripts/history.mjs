@@ -139,7 +139,7 @@ try {
   await closePane(page);
   await shown(article.locator('.topic-post .ProseMirror', { hasText: 'Use the release tag.' }), 'what was typed kept with the drawer put away');
   // Saved by itself: the head says so.
-  await page.waitForFunction(() => document.querySelector('.topic-page-head .topic-saved')?.dataset.said === 'Saved', null, { timeout: 15000 }).catch(() => {
+  await page.waitForFunction(() => document.querySelector('.topic-top .topic-saved')?.dataset.said === 'Saved', null, { timeout: 15000 }).catch(() => {
     throw new Error('expected the head to say Saved once typing stopped');
   });
 
@@ -236,7 +236,7 @@ try {
   await tabTo(page, summaryText, 'the summary');
   await page.keyboard.press('Control+End');
   await page.keyboard.type(' Then lld.');
-  await page.waitForFunction(() => document.querySelector('.topic-page-head .topic-saved')?.dataset.said === 'Saved', null, { timeout: 15000 }).catch(() => {
+  await page.waitForFunction(() => document.querySelector('.topic-top .topic-saved')?.dataset.said === 'Saved', null, { timeout: 15000 }).catch(() => {
     throw new Error('expected the summary saved by itself');
   });
   await shown(band.locator('.ProseMirror', { hasText: 'mold is the fastest. Then lld.' }), 'the summary as it was saved');

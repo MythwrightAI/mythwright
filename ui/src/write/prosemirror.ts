@@ -149,6 +149,17 @@ function blockMenu(host: HTMLElement, picturing: Picturing | undefined, boxes: b
     view.focus();
   };
 
+  // The line chosen is one, whether the keys or the pointer chose it last (card 841), and always shown whole in the menu,
+  // which scrolls only as far as that takes and never sideways.
+  const mark = (reveal: boolean) => {
+    [...box.children].forEach((item, index) => item.classList.toggle('chosen', index === chosen));
+    const item = box.children[chosen] as HTMLElement | undefined;
+    if (!reveal || !item) return;
+    const inside = box.clientTop + parseFloat(getComputedStyle(box).paddingTop || '0');
+    if (item.offsetTop - inside < box.scrollTop) box.scrollTop = item.offsetTop - inside;
+    else if (item.offsetTop + item.offsetHeight + inside > box.scrollTop + box.clientHeight) box.scrollTop = item.offsetTop + item.offsetHeight + inside - box.clientHeight;
+  };
+
   const draw = (view: EditorView) => {
     const now = asking(view.state);
     shown = now && now.from !== putAway ? matching(now.typed, boxes ? offeredBlocks(offered()) : []).filter((block) => (picturing || block.id !== 'picture') && (boxes || !isBox(block.id))) : [];
@@ -161,6 +172,12 @@ function blockMenu(host: HTMLElement, picturing: Picturing | undefined, boxes: b
         const item = document.createElement('button');
         item.type = 'button';
         item.className = index === chosen ? 'chosen' : '';
+        // The pointer chooses as it moves over a line, and not as the list scrolls under it.
+        item.addEventListener('mousemove', () => {
+          if (chosen === index) return;
+          chosen = index;
+          mark(false);
+        });
         item.innerHTML = '<strong></strong><span></span>';
         item.firstElementChild!.textContent = block.label;
         item.lastElementChild!.textContent = block.hint;
@@ -176,6 +193,7 @@ function blockMenu(host: HTMLElement, picturing: Picturing | undefined, boxes: b
     const within = host.getBoundingClientRect();
     box.style.left = `${at.left - within.left}px`;
     box.style.top = `${at.bottom - within.top + host.scrollTop + 6}px`;
+    mark(true);
   };
 
   return new Plugin({
@@ -189,7 +207,12 @@ function blockMenu(host: HTMLElement, picturing: Picturing | undefined, boxes: b
         if (shown.length === 0) return false;
         if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
           chosen = (chosen + (event.key === 'ArrowDown' ? 1 : shown.length - 1)) % shown.length;
-          draw(view);
+          mark(true);
+          return true;
+        }
+        if (event.key === 'Home' || event.key === 'End') {
+          chosen = event.key === 'Home' ? 0 : shown.length - 1;
+          mark(true);
           return true;
         }
         if (event.key === 'Enter' || event.key === 'Tab') {

@@ -75,6 +75,17 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   small letter, the editor reads it as the key without Shift. `ui/scripts/find.mjs` checks all
   of it.
 
+## Where a dialog sits
+
+- **In the middle of the window** (card 828; the owner, 2026-12-03: "move the modal higher + centered"). A dialog is as
+  far from the window's left as from its right, and kept within the window by an equal margin above and below
+  (`--dialog-margin`, 24 px): one as tall as that allows scrolls inside, its foot (`.modal-foot`) sticky and in reach.
+  A short one is no lower than it was, its top at the least of 12% of the window's height and where it would be
+  centred, a little above the middle where a lone dialog reads as centred. The scrim lays it out between two spacers
+  that share the room left equally, the upper one held to that most (`.scrim:not(.plain)` in `style.css`); what fills
+  the window (a file's viewer, the gallery, a diagram whole) is as tall as the margins allow. On a phone a dialog is in
+  the middle as it was (`phone.css`), and signing in is a page (`plain`). `centred.mjs` checks the boxes.
+
 ## Things that float, and drags
 
 - What floats over the page (a menu, a card about someone) must not push the page about, and
@@ -190,6 +201,15 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   composer, a document's editor (`write/formatbar.ts`, whose bar's buttons run the same commands)
   and a box written as a document (`write/boxed.ts`). A command finds the box by walking up from the
   element that had the keyboard.
+- **Workspaces by the keyboard** (card 783; the owner, 2026-12-02: "do we have a hotkey for switching workspaces?").
+  `workspace.choose` (Choose a workspace, Alt, Shift and W) opens the menu of workspaces at the side panel's foot as pressing
+  it does, the keyboard in it (`askSpace` in `views/chosen.tsx`): with the panel folded away it is brought back first, and
+  with a panel that has no foot showing (the inbox, the search) the menu lies over the page. Each workspace is a command of
+  its own, Switch to workspace <name> (`workspace.to-<id>`), made of the workspaces read (`spacecommands.ts`, `madeCommands`
+  in `commandlist.ts`), listed in the palette and in Settings › Keys where it can be given keys; it does what choosing in
+  that menu does (`switchTo`, `hold`), and the one showing is not offered. `start.open` is Alt, Shift and H. Both keys
+  are beside the client's other Alt and Shift keys, bound in no other context (a canvas's and the player's included), not
+  heard by Vim mode (which passes Alt by), and taken by no browser or the desktop window. `spacekeys.mjs` checks it.
 - **The palette** (`views/commands.tsx`): Ctrl, Shift and P, or F1. It lists the commands whose context
   applied where the keyboard was as it opened, found by name and id (`filtered`), those run from it
   lately first (kept in the browser), each with its keys; Enter gives the keyboard back to what had
@@ -385,10 +405,30 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   was (`home`) opens things beside it, as before. Asked while a new tab shows in that group, it opens no other and gives
   that one's search the keyboard. In a browser there is no row and no +: the command opens the start page in a tab of the
   browser's own (`openApart`).
+- **Start closes, and a window with no tab shows the start screen** (card 776; the owner, 2026-12-02: "we should be able
+  to close this page, and then show something similar to vscode / make it customizable like neovim"). The start page
+  (`home`) closes as any tab does: closing the last tab leaves the window with no tab (`closeTab`, a set of no tab kept so
+  by `tabskept.ts` and read back so, `setOf`), not the start page again; a set whose tabs all went with what they were of is
+  one too (`less`). A workspace with nothing kept still begins at the start page alone. Where no tab is open the one group
+  there is shows the start screen (`views/startscreen.tsx`, drawn by `workbench.tsx` as a `.view-bare` in the group's box), as
+  an editor's empty window does. What it holds is the factory's own: `start/screen.toml` of the application project, a part
+  as the themes are (`shaped::started`), served by `GET /api/parts/start` and followed by `part.start` as it is saved
+  (`startscreenkept.ts`): a header (the product's mark in grey, a title that is the product's name from `/api/meta` where the
+  file says none, a line under it) and sections, each `buttons` (each runs a command by its id, `runCommand`, with the keys it
+  is bound to, `keysOf`; one naming a command the client has not is drawn saying so), `recent` or `pinned` (what the side
+  panel's lists hold, `lately.ts`) or `setup` (the Setup Guide, `views/setupguide.tsx`, drawn quietly: no accent). A file
+  that cannot be read is shown as it ships, with a line saying why. The command `start.open` (Open the Start page, in the
+  palette and on the screen as it ships) brings the start page back. In a browser something always shows (`/` is the start
+  page), so there is no window of no tab there. `startscreen.mjs` checks it.
 - The + is sticky at the row's end, against Help and the bell where the row has them (`right: var(--tail)`, the row
   telling the stylesheet their width as they are drawn), on the row's ground, so it is in sight however the row is
   scrolled; `.tabs-end` has no width of its own, so it does not move across as the row reaches its end, and the tab
   brought into sight is brought clear of it too. Quiet grey (`--faint`), never the accent; a finger wide under a finger.
+- **The + sits snug beside the last tab, on the row's middle** (card 831; the owner, 2026-12-03: "move the + button to the
+  left and up a bit"). Right against the last tab whether it is shown or not, so that choosing another tab lays out
+  nothing anew; the tab shown is drawn over it (`z-index`), so its right foot is whole. 30 px wide by the look's height,
+  standing over the whole row, the room over the tabs too (`--tabs-over`), so that its + is on the row's middle, a
+  little above the tabs' names. `tabplus.mjs` checks it by boxes, plainly and with looks.
 - **A tab is carried as a browser's is** (card 772, `ui/src/tabdrag.ts` with its cases, `ui/src/tabheld.ts`, `Held` and
   `Strip` in `workbench.tsx`). Pressed and moved past `SLACK`, the tab is held under the pointer where it was taken
   (`.tab-held`, drawn apart from its row, which would cut it off; the tab itself is left in its row, not drawn): along a
@@ -853,6 +893,10 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   is added to both alone: `--unread`, the orange of the bell's dot while anything waits unread on
   it (card 760, the owner's one exception to no orange accents), set in each list that ships,
   light and dark, and in a made theme by the lightness of its ground. Nothing else wears it.
+- A switch that is on (`.switch:checked` in `table.css`, a menu's `[aria-checked="true"] > .switch` in
+  `grouped.css`) is the words' colour (`--text`) with the ground's knob, as a tick is: never the accent,
+  which is the bell's dot, the rail's mark and a chosen tab's line alone (the owner, 2026-12-03).
+  `docpanel.mjs` reads it by its computed colour.
 - Whether a theme is readable is one rule in the daemon and the client (`unreadable`), checked
   sentence for sentence against `ui/src/themecases.json`, which also lists the shipped themes
   (`people::themes::SHIPPED`).
@@ -956,7 +1000,9 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   and left out of what is kept, so that each page stands as it always did for whoever never chose) and
   `rows` (`25`, `50`, `75`, `100`, `off`: how many rows a page of a table shows where its view says
   nothing of it, *Rows per page*, in Settings alone; `client-tables.md`, *A view read a page at a time*;
-  a setting kept before it was a word reads as `50`).
+  a setting kept before it was a word reads as `50`) and `properties` (`shown`, `hidden`: a document's
+  properties in the panel at its page's right, shown or hidden by its toggle and `page.properties`, and in
+  Settings; a setting kept before it was a word reads as `shown`; `client-tables.md`).
 - A page that is read wraps its reading column in the class `reading-column` (`READING`) and mounts
   `<Appearance />` (`views/appearance.tsx`) in its head, one line each: the topic page and a
   library's document do. Wide sets `--column` there to `--wide-column`; a text size sets `--size`

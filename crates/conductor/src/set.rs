@@ -392,6 +392,13 @@ impl Engine {
         Some((info.key, info.parent))
     }
 
+    /// Whether the instance `candidate` is `root` or was started under it,
+    /// asked of the conductor that keeps it: what a table's keeper started
+    /// writes the table as it does (`studio::keeping`).
+    pub async fn within(&self, candidate: &str, root: &str) -> bool {
+        self.keeper(candidate).await.is_within(candidate, root).await
+    }
+
     /// The conductor that keeps what is `project`'s, or this one where
     /// the project has none of its own.
     pub(crate) async fn keeper_of(&self, project: &str) -> Engine {

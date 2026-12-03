@@ -468,9 +468,9 @@ try {
   await page.getByLabel('Folder').fill('guides');
   await page.getByRole('button', { name: 'Make it', exact: true }).click();
   const made = page.locator('.topic-page[data-file="docs/guides/release-notes.md"]');
-  await made.locator('.topic-page-head textarea.topic-title-field').waitFor();
+  await made.locator('.topic-top .topic-page-title', { hasText: 'Release notes' }).waitFor();
   expect('the new document to be a file with its title as its heading', (await readFile(join(docs, 'guides', 'release-notes.md'), 'utf8')) === '# Release notes\n');
-  expect('its title its heading', (await made.locator('.topic-page-head textarea.topic-title-field').inputValue()) === 'Release notes');
+  expect('its title its heading', (await made.locator('.topic-top .topic-page-title').innerText()).trim() === 'Release notes');
   // Nothing was said on it yet: its drawer, opened by the gear at Details, says so on Comments.
   expect('no drawer beside a document opened anew', (await page.locator('.drawer').count()) === 0);
   await made.locator('.topic-top .topic-drawer-open').click();

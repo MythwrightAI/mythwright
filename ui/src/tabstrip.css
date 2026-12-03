@@ -3,7 +3,7 @@
    short divider, gone beside the one shown and the one pointed at. Kept apart from style.css, which is at its size. */
 /* Where there is a desk's width and a pointer: on a phone the row is drawn as phone.css draws it. */
 @media (min-width: 761px) and (hover: hover) and (pointer: fine) {
-  .tabs { padding-top: 5px; gap: 0; --tab-apart: 2px; }
+  .tabs { --tabs-over: 5px; padding-top: var(--tabs-over); gap: 0; --tab-apart: 2px; }
   .tabs-gap { flex: 0 1 220px; min-width: 76px; margin: 0 1px; }
   .tab {
     position: relative; flex: 0 1 220px; min-width: 76px; margin: 0 1px; padding: 0 6px 0 12px;
@@ -69,11 +69,16 @@
 .tabs-new:hover::before { background: var(--tab-pill, var(--bg2)); }
 .tabs-new > * { position: relative; }
 .tabs-new:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
-/* Held a foot's width off the last tab: the + is drawn over what is beside it (it stays in sight while the row
-   scrolls under it), so set right against the tab shown it covered that tab's right foot, and the tab's edge looked
-   cut off where its left one curves out (the owner, 2026-12-02). */
+/* Snug beside the last tab and on the middle of the row (card 831; the owner, 2026-12-03: "move the + button to the
+   left and up a bit so it looks more polished next to the last tab"): right against the last tab, the tab shown or not,
+   so that choosing another tab moves nothing in the row (were it a foot's width off the tab shown alone, every tab
+   would be laid out anew as the shown one changed). The tab shown is drawn over it, so its right foot, curving out into
+   the page, is whole and is never covered (the owner, 2026-12-02: covered, the tab's edge looked cut off); the tab shown
+   is kept clear of the + as the row scrolls, so nothing of it passes under. It is a little narrower than a tab is tall,
+   as a browser's is, and it stands over the whole row, the room over the tabs too, so that its + is on the row's
+   middle. */
 @media (min-width: 761px) and (hover: hover) and (pointer: fine) {
-  .tabs-new { margin-left: calc(9px * var(--round) + 1px); }
+  .tabs-new { z-index: 0; width: calc(30px * var(--tall)); margin: calc(-1 * var(--tabs-over)) 0 0 0; }
 }
 @media (pointer: coarse), (max-width: 760px) {
   .tabs-new { width: 44px; }

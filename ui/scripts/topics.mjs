@@ -304,7 +304,7 @@ try {
 
   // ── A status, chosen in the drawer's Details: none to begin with, Open, then Not tracked ──────────
   const wiki = page.locator('.topic-page');
-  const head = wiki.locator('.topic-page-head');
+  const head = wiki.locator('.topic-top');
   const marks = wiki.getByRole('button', { name: 'Mark as the answer', exact: true });
   await cli('page', 'reply', 'Card fees on refunds', 'Only on partial refunds.');
   await shown(page, wiki.locator('.topic-reply', { hasText: 'Only on partial refunds.' }), 'a reply on the page made with no status');

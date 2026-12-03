@@ -302,7 +302,7 @@ try {
   await writer.locator('p', { hasText: 'The end.' }).click();
   await page.keyboard.press('End');
   await page.keyboard.type(' Really.');
-  await page.waitForFunction(() => document.querySelector('.topic-page-head .topic-saved')?.dataset.said === 'Saved', null, { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelector('.topic-top .topic-saved')?.dataset.said === 'Saved', null, { timeout: 15000 });
   const saved = await bodyNow();
   expect(`the word saved and the table kept as it was written, got ${JSON.stringify(saved)}`, saved.includes('The end. Really.') && saved.includes(TABLE) && saved.includes('```mermaid\ngraph LR\n  Cache --> Memory\n```'));
 
