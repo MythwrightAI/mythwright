@@ -162,6 +162,7 @@ mod hiddentests;
 mod histories;
 mod holding;
 mod hostscripts;
+mod hued;
 mod icons;
 mod inbox;
 mod inside;

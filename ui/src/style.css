@@ -418,7 +418,12 @@ code .path-link, .code-block-text .path-link, code .commit-link, .code-block-tex
 .drawer-edge:focus-visible::after { background: var(--line-strong); }
 .drawer-edge:focus-visible { outline: none; }
 .drawer-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
-.drawer-body { flex: 1; overflow: auto; padding: 14px; display: grid; gap: 16px; align-content: start; }
+/* Its body scrolls, and nothing in it is squeezed to make room: each row of its grid is as tall as what is in it
+   (`max-content`), where an auto row of something that may be no taller than nothing (`min-height: 0`, a scroll box)
+   was squeezed to nothing whenever the rest was taller than the drawer, and what came after it moved up under it as
+   another tab was shown (a row's tabs, over its copy-link mark). Room for its scroll bar is kept whether it scrolls or
+   not, so that what it holds is as wide on a short tab as on a long one. */
+.drawer-body { flex: 1; overflow: auto; scrollbar-gutter: stable; padding: 14px; display: grid; grid-auto-rows: max-content; gap: 16px; align-content: start; }
 .field { display: grid; gap: 4px; }
 .field > span:first-child { font-size: calc(11px * var(--size)); letter-spacing: 0.05em; text-transform: uppercase; color: var(--faint); }
 .code-box { padding: 8px 10px; border-radius: calc(6px * var(--round)); background: var(--bg0); border: 1px solid var(--line); overflow: auto; max-height: 260px; }

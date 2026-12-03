@@ -32,6 +32,8 @@ import { OpenFile } from './machinefile.tsx';
 import { opensFile } from '../machinefile.ts';
 import { tintClass, tintsSaid } from '../tinting.ts';
 import type { Tinted } from '../tinting.ts';
+import { hueClass, hueOf } from '../hues.ts';
+import type { Hue } from '../hues.ts';
 
 /** A moment as it is read on a page: how long ago it was, and exactly when where it is pointed at. */
 export function When({ at }: { at: number }) {
@@ -105,7 +107,7 @@ export function Shown({ field, value, people, others }: { field: Field; value: u
       </span>
     );
   }
-  if (field.kind === 'choice') return <Tag of={value} />;
+  if (field.kind === 'choice') return <Tag of={value} field={field} />;
   if (field.kind === 'list' && Array.isArray(value)) {
     return (
       <span class="cell-tags">
@@ -144,7 +146,7 @@ function dayWritten(day: string): string {
 }
 
 /** A cell being changed: by what its field is. It says what it was changed to, or that it was left. */
-export function Editing({ project, field, value, people, others, self, onDone }: { project?: string; field: Field; value: unknown; people: Person[]; others?: Named; self?: string; onDone: (next?: unknown) => void }) {
+export function Editing({ project, field, value, people, others, self, onHue, onDone }: { project?: string; field: Field; value: unknown; people: Person[]; others?: Named; self?: string; onHue?: (option: string, hue: Hue) => void; onDone: (next?: unknown) => void }) {
   const box = useRef<HTMLDivElement>(null);
   // Whichever comes first, Enter or the caret leaving, is the answer.
   const answered = useRef(false);
@@ -175,6 +177,9 @@ export function Editing({ project, field, value, people, others, self, onDone }:
           many={many}
           makes={many}
           focused
+          // A choice's options in their colours, each chosen from beside it by whoever may (`hues.ts`).
+          hueOf={many ? undefined : (item) => hueOf(field, item)}
+          onHue={many || !onHue ? undefined : (item, hue) => onHue(String(item), hue)}
           onChange={(next) => {
             kept.current = many ? next.map(String) : (next[0] ?? null);
           }}
@@ -331,7 +336,8 @@ export function FieldInput({ project, field, value, people, others, self, placeh
     return (
       <label>
         {name}
-        <select value={now} onChange={(event) => onChange(event.currentTarget.value || null)}>
+        {/* The option chosen is said in its colour at the box's edge (`hues.css`). */}
+        <select value={now} class={field.kind === 'choice' && now ? `hue-said ${hueClass(field, now)}` : undefined} onChange={(event) => onChange(event.currentTarget.value || null)}>
           <option value="">{field.kind === 'actor' ? 'nobody' : nothingSaid(field)}</option>
           {now && !options.some((one) => one.value === now) && <option value={now}>{now}</option>}
           {options.map((one) => (

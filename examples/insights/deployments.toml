@@ -26,6 +26,7 @@ from = "result"
 to = "result"
 kind = "choice"
 of = ["up", "failed"]
+colours = { up = "green", failed = "red" }
 
 [[fields]]
 from = "address"

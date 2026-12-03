@@ -11,9 +11,11 @@
 //! (`chosen`), what acts on its rows by itself (`automations`), what a
 //! column that is pressed does (`button`), what fills its rows from
 //! elsewhere (`contract`), a file's columns guessed (`guessed`) and the
-//! columns a filter is asked of (`held`), the icon a field declares (`icons`), how a
+//! columns a filter is asked of (`held`), the icon a field declares (`icons`), the
+//! colours of a choice's options (`hues`), how a
 //! record kept as a file is known (`documents`, `mockups`), and the
-//! records this program itself reads, field by field (`models`).
+//! records this program itself reads, field by field (`models`); and
+//! the plain words and figures of a board's cards (`boarded`).
 //!
 //! None of it asks anything of a database, a journal or a project's
 //! files: the studio keeps the tables and asks this of them, and offers
@@ -21,6 +23,7 @@
 //! `studio::models`, `studio::shown`).
 
 pub mod automations;
+pub mod boarded;
 pub mod button;
 pub mod changed;
 pub mod charted;
@@ -36,6 +39,7 @@ pub mod fields;
 pub mod fieldsaid;
 pub mod guessed;
 pub mod held;
+pub mod hues;
 pub mod icons;
 pub mod mockups;
 pub mod models;

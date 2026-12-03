@@ -42,6 +42,9 @@ export interface Field {
   added?: boolean;
   /** What somebody called its column, which stands over its name where the column is headed and nowhere else. */
   label_chosen?: string | null;
+  /** Of a choice, the colour each option is drawn in, by the option: as its table declared, and as somebody chose, which stands over that (`hues.ts`). */
+  colours?: Record<string, string>;
+  colours_chosen?: Record<string, string>;
   /** Where it is among the fields a record is called by, from 1, as its table says (`knownBy`). */
   calls?: number | null;
   /** It is one of what every row has and nobody writes, read from the row and not what it holds (`stamps.ts`). */
