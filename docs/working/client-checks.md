@@ -142,7 +142,8 @@ part of itself; that one is not run alone.
   window, what floats over the page wholly on the screen, its tools 44 px each way (`touched.mjs`)
   (`phonedesign-<width>-<n>-<what>-<scheme>.png`).
 - `phonepipes.mjs` (card 823, `STANDIN`): the Pipelines page by touch at the same two sizes: the
-  table and its held Sync now, smart connect's drawer (a file, the proposal, Approve and Decline), a
+  table, no button held on a phone and Sync now whole once scrolled to, the title whole beside its
+  Open arrow (44 px), smart connect's drawer (a file, the proposal, Approve and Decline), a
   file kept in sync synced from its row, the pipeline's drawer and a round's Diff, the guarded round
   and Take them away, the Diff with Restore, Pause, a Graph view; the drawer the screen on a phone,
   its head on it, its ways on and back 44 px (`phonepipes-*.png`).
@@ -150,7 +151,8 @@ part of itself; that one is not run alone.
   the rail's mark (on the screen, in the accent), Link a channel… and Link a page… and their picker,
   Show in a project…, Linked here; a table's Filter and Sort (44 px) and the Filter dialog; a choice's
   dropdown inside the screen with its swatches, an option's colours, the column's Options; a board by
-  result; the button column held in the window, the title's Open beside it, the log it opens; a row's
+  result; the button column reached by scrolling, whole, the title's Open a 44 px arrow on a phone, the
+  log it opens; a row's
   drawer and its tabs; Card times and Who did what; a council read about in the Tools panel, its
   Sessions and Seats (`phonetables-*.png`).
 - `readme.mjs`: makes the README's pictures in `docs/readme/` from its examples.
@@ -505,7 +507,8 @@ part of itself; that one is not run alone.
   held at the right edge however the table is scrolled; a log in a folder not allowed refused in the daemon's sentence;
   the folder added; the log raw in the drawer, at its end, found in, wrapped, copied, followed as it is written; a gone
   log and one taken away while read said plainly; a button that sets State for a row; somebody who may not change the
-  columns given nothing that changes them, and the button all the same; a phone (`buttons-*.png`).
+  columns given nothing that changes them, and the button all the same; a phone, where no button is held and the one
+  scrolled to is whole and opens the drawer (`buttons-*.png`).
 - `byhand.mjs`: a table whose rows are not written by hand offers no editing (a choice's Options
   only, for its colours); a table said so from
   its Details (Rows written by) is read-only at once and editable again when said back.

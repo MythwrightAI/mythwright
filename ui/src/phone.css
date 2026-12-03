@@ -43,8 +43,8 @@
   .message-actions svg { width: calc(18px * var(--tall)); height: calc(18px * var(--tall)); }
 
   /* What opens a row of a table is there without the row being pointed at. */
-  .grid-open, .grid-open-named { visibility: visible; height: calc(26px * var(--tall)); }
-  .grid-open-named { width: calc(26px * var(--tall)); }
+  .grid-open, .grid-open-named { visibility: visible; height: max(34px, calc(26px * var(--tall))); }
+  .grid-open-named { width: max(34px, calc(26px * var(--tall))); }
 
   .select-option { height: calc(40px * var(--tall)); }
   .tag-x { width: calc(22px * var(--tall)); height: calc(22px * var(--tall)); font-size: calc(16px * var(--size)); }
@@ -335,12 +335,18 @@
   /* A cell's dropdown is as wide as the screen and on it, under the cell, wherever the cell is: from a cell near the
      right edge it ran off the screen by its own width. */
   .cell-edit .select, .cell-edit .select.open { position: fixed; top: auto; left: calc(8px + env(safe-area-inset-left, 0px)); right: calc(8px + env(safe-area-inset-right, 0px)); min-width: 0; }
-  .grid th, .grid td { min-width: 112px; height: calc(40px * var(--tall)); }
+  .grid th, .grid td { min-width: 112px; height: max(44px, calc(40px * var(--tall))); }
   /* What a row is called is cut short enough that what opens it is on the screen beside it. */
   .grid .grid-title { min-width: 210px; max-width: 250px; }
   /* Room for what opens it, which is as much wider as its words are larger: the cell stops short of it, so that the
      two are side by side and not one over the other (a cell's box under it was pressed for it, by a finger's width). */
-  .grid td.grid-title .cell { width: calc(100% - 62px * var(--size)); }
+  .grid td.grid-title .cell { width: calc(100% - 46px); }
+  /* A row's Open is its arrow alone, a finger's size and in no box, at the end of the title: the word in a pill took a
+     third of the title's room. It is named "Open <title>" to a finger and a screen reader as at a desk. */
+  .grid-open { top: 50%; right: 0; transform: translateY(-50%); width: 44px; height: 44px; padding: 0; align-items: center; justify-content: center; border: 0; background: transparent; }
+  .grid-open-words { display: none; }
+  .grid-open:hover { background: transparent; }
+  .grid-open-mark { display: inline-grid; place-items: center; }
   .cell { min-height: calc(39px * var(--tall)); }
   .grid-head { height: calc(39px * var(--tall)); }
   .grid-new { height: calc(40px * var(--tall)); }
