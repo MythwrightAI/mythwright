@@ -318,7 +318,7 @@ pub(crate) async fn signed_in(
         app.studio.identity.for_page(signed, kernel::cookie::sent(cookies, &app.place.cookie)).await?;
     let cookie = kernel::cookie::kept(&app.place.cookie, &signed.token, 30);
     // With its key, what the page says in the address of what its browser
-    // fetches by itself (`state::SHOWN`).
+    // fetches by itself (`served::carried::SHOWN`).
     let shows = signed.page.as_deref().map(studio::Identity::shows);
     let body = json!({ "account": signed.account, "page": signed.page, "shows": shows });
     Ok((StatusCode::OK, [(SET_COOKIE, cookie)], Json(body)).into_response())

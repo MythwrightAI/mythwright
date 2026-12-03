@@ -237,6 +237,7 @@ pub async fn with_ran(
     if let Some(run) = shown["ran"]["run"].as_str().map(str::to_string)
         && let Ok(read) = app.engine.run(&run).await.map(|read| crate::handed::run(app, who, read))
     {
+        let read = read.await;
         shown["ran"]["status"] = read["status"].clone();
         shown["ran"]["finished"] = read["finished"].clone();
         shown["ran"]["error"] = read["error"].clone();

@@ -29,11 +29,12 @@ fn door(app: &App) -> Fills {
 async fn list(State(app): State<App>, Auth(who): Auth, said: Said) -> ApiResult<Json<Value>> {
     let project = said.get("project").cloned().unwrap_or_default();
     let since = said.get("since").and_then(|since| since.parse().ok()).unwrap_or(0);
-    Ok(Json(json!({ "pipelines": door(&app).list(&project, since, &who).await? })))
+    let listed = door(&app).list(&project, since, &who, &|run| app.told_of(&who, run)).await?;
+    Ok(Json(json!({ "pipelines": listed })))
 }
 
 async fn show(State(app): State<App>, Auth(who): Auth, at: Path<(String, String)>) -> ApiResult<Json<Value>> {
-    Ok(Json(door(&app).show(&at.0.0, &at.0.1, &who).await?))
+    Ok(Json(door(&app).show(&at.0.0, &at.0.1, &who, &|run| app.told_of(&who, run)).await?))
 }
 
 /// `{ "contract": "<TOML>" }`.

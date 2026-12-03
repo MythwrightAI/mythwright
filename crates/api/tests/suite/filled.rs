@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 
 use crate::Rig;
 
-const BUILDS: &str = r#"
+pub(crate) const BUILDS: &str = r#"
 name = "Builds"
 fills = "builds"
 
@@ -44,24 +44,24 @@ kind = "choice"
 of = ["passed", "failed"]
 "#;
 
-async fn shop() -> Rig {
+pub(crate) async fn shop() -> Rig {
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop", "bare": true })).await;
     rig
 }
 
-async fn set(rig: &Rig, contract: &str) -> (StatusCode, Value) {
+pub(crate) async fn set(rig: &Rig, contract: &str) -> (StatusCode, Value) {
     rig.call(Method::PUT, "/api/fills/shop", Some(&rig.token), Some(json!({ "contract": contract }))).await
 }
 
-async fn key(rig: &Rig, topic: &str) -> String {
+pub(crate) async fn key(rig: &Rig, topic: &str) -> String {
     let made =
         rig.send("/api/credentials", json!({ "name": "builder", "scopes": [format!("emit:{topic}")] })).await;
     made["token"].as_str().unwrap().to_string()
 }
 
 /// Says `topic` from `from`, and the run of the round it begins once it has ended.
-async fn said(rig: &Rig, token: &str, topic: &str, from: &str, data: Value) -> Value {
+pub(crate) async fn said(rig: &Rig, token: &str, topic: &str, from: &str, data: Value) -> Value {
     let mark = rig.mark();
     let mut ended = rig.follow("run.finished");
     let path = format!("/api/emit/{topic}?from={from}");
