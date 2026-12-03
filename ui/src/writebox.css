@@ -37,3 +37,7 @@ fieldset:disabled .write-box { background: var(--bg1); color: var(--dim); }
 @media (max-width: 760px), (pointer: coarse) and (max-height: 520px) {
   .write-box-tools > .format { flex: 1 1 auto; flex-wrap: wrap; overflow-x: visible; }
 }
+/* Touched: Source as tall as the tools beside it. */
+@media (pointer: coarse) {
+  .write-box-source { height: 40px; }
+}

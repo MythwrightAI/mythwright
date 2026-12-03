@@ -149,3 +149,7 @@ textarea.contract-text { width: 100%; font-family: var(--mono, monospace); font-
 .sync-when label { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .sync-when select, .sync-when input { max-width: 100%; }
 .sync-when-at { display: flex; flex-wrap: wrap; gap: 8px 12px; }
+/* Touched: what opens a round, its table or the round that waits, and the drawer's acts, a finger's size. */
+@media (pointer: coarse) {
+  .pipeline-about button.link, .pipeline-rounds button.link, .connect-view button.link { display: inline-flex; align-items: center; justify-content: flex-start; min-height: 44px; min-width: 44px; }
+}

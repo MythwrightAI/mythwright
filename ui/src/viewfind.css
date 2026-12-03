@@ -76,3 +76,8 @@
 }
 /* How many of the records a filtered view shows, under its chips (`views/laid.tsx`). */
 .view-counted { flex-basis: 100%; margin: 0; font-size: calc(12px * var(--size)); }
+/* Touched: a view's Filter and Sort lists, their box and their choices, a finger's height. */
+@media (pointer: coarse) {
+  .tune-pick-line { min-height: 44px; }
+  .tune-pick-box, .tune-value { height: 44px; }
+}

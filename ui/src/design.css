@@ -132,6 +132,17 @@
   .canvas-side { flex: none; overflow: visible; border-left: 0; border-top: 1px solid var(--line); }
   .canvas-map { display: none; }
 }
+/* Touched (a phone, a tablet): every field of the inspector, the Border's sides, the corners' toggle, the switch between
+   Design and Prototype and the Insert tiles a finger's size; the sides go under the Border's title where the column is
+   too narrow for both. */
+@media (pointer: coarse) {
+  .canvas-side { --field: 44px; }
+  .inspect-head { flex-wrap: wrap; }
+  .inspect-sides button { width: 44px; height: 44px; }
+  .canvas-insert-list button { min-height: 56px; }
+  .canvas-layer { min-height: 44px; }
+  .canvas-asks button { min-height: 44px; }
+}
 /* A main component's frame: drawn as large as what it draws, marked as the component every instance follows. */
 .canvas-frame-component { background: transparent; box-shadow: 0 0 0 1px #9747ff; }
 .canvas-frame-component .canvas-frame-label { color: #9747ff; }

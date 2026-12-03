@@ -70,3 +70,11 @@
 .design-spinner { flex: none; width: 9px; height: 9px; border: 2px solid var(--line-strong); border-top-color: var(--text); border-radius: 50%; animation: design-spin 0.9s linear infinite; }
 @keyframes design-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .design-spinner { animation: none; } }
+/* Touched (a phone, a tablet): the bar's tools, its switch and the designer's pill, and the canvas's pages, a finger's size. */
+@media (pointer: coarse) {
+  .design-bar { min-height: 52px; }
+  .design-tool { height: 44px; min-width: 44px; }
+  .design-switch button, .design-pill { height: 44px; }
+  .canvas-page-pick, .canvas-page-line, .canvas-page-name, .canvas-page-new { height: 44px; }
+  .canvas-page-acts .icon { width: 44px; height: 44px; }
+}

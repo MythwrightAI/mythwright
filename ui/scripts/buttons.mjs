@@ -9,8 +9,9 @@
 // and a log taken away while it is open, said plainly; a button that does an
 // automation's step (State set to seen) pressed as whoever presses it;
 // somebody who may not change the table's columns given nothing that changes
-// them, and the button all the same; and a phone, where the button is in
-// reach and opens the drawer.
+// them, and the button all the same; and a phone, where the buttons are not
+// held at the edge but are columns as any other (card 823), the one scrolled to
+// is whole, its words not cut, and opens the drawer.
 //
 //   DAEMON=../target/debug/factory node scripts/buttons.mjs [out-dir]
 //
@@ -313,14 +314,19 @@ try {
   await drawn(less).locator('.machinefile-refused').waitFor();
   await narrow.close();
 
-  // ---- a phone: the button in reach, and the drawer it opens
+  // ---- a phone: the buttons are columns as any other, reached by scrolling, whole, and open the drawer
   await writeFile(log, 'written again\n');
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, colorScheme: scheme });
   const small = await opened(phone, { touch: true, at: '/shop/builds' });
   const there = pressFor(small, 'shop-builds-1', 'Logs');
   await there.waitFor();
+  const held = await small.locator('tr[data-row="shop-builds-1"] td.grid-button').first().evaluate((cell) => getComputedStyle(cell).position);
+  expect(`no button held at the edge on a phone, got ${held}`, held !== 'sticky');
+  await there.scrollIntoViewIfNeeded();
   const reach = await there.boundingBox();
-  expect(`the button inside the window at a phone's width, at ${reach?.x}..${(reach?.x ?? 0) + (reach?.width ?? 0)}`, reach !== null && reach.x >= 0 && reach.x + reach.width <= 390 && reach.height >= 29);
+  expect(`the button inside the window at a phone's width once scrolled to, at ${reach?.x}..${(reach?.x ?? 0) + (reach?.width ?? 0)}`, reach !== null && reach.x >= 0 && reach.x + reach.width <= 390 && reach.height >= 34);
+  const cut = await there.locator('.row-button-words').evaluate((words) => words.scrollWidth > words.clientWidth + 0.5);
+  expect('its words whole, not cut short', !cut);
   await there.tap();
   await drawn(small).locator('.machinefile-text').getByText('written again').waitFor();
   const laid = await small.evaluate(() => ({ wide: document.documentElement.scrollWidth, width: window.innerWidth }));

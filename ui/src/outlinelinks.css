@@ -15,3 +15,7 @@
 .linked-line .glyph { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 16px; color: var(--dim); }
 .linked-gone { padding-right: 4px; border: 1px dashed var(--line); border-radius: calc(6px * var(--round)); }
 .linked-gone .linked-remove { flex: none; height: auto; padding: 2px 6px; color: var(--dim); font-size: calc(12px * var(--size)); }
+/* Touched: what the picker offers and what Shop's page lists as linked, a finger's height. */
+@media (pointer: coarse) {
+  .link-offer, .linked-line { min-height: 44px; }
+}
