@@ -187,7 +187,7 @@ try {
    * The tabs as they are drawn (as a code-hosting site draws a
    * repository's): words on the panel, no tab with
    * an edge or a ground of its own; the one showing in the text's own
-   * colour with a line of that colour two pixels thick along its foot, as
+   * colour with the accent's line two pixels thick along its foot, as
    * wide as the tab, and the others in the dimmer text colour with none; a
    * thin line under the whole row, from the panel's one side to its other,
    * which every tab reaches down to, so that the chosen tab's line lies on it.
@@ -220,12 +220,12 @@ try {
       const rim = aside.getBoundingClientRect();
       const rowBox = row.getBoundingClientRect();
       const ruled = shadow(getComputedStyle(row));
-      // The line under the tab chosen is the row's one mark, which slides from tab to tab: two pixels of the words'
-      // colour along the tab's foot, as wide as it (never the accent: the owner, card 811).
+      // The line under the tab chosen is the row's one mark, which slides from tab to tab: two pixels of the accent
+      // along the tab's foot, as wide as it.
       const mark = row.querySelector('[role="tablist"] > .slide-mark');
       const markBox = mark.getBoundingClientRect();
       const markStyle = getComputedStyle(mark);
-      const marks = (box) => markStyle.display !== 'none' && markStyle.backgroundColor === text && Math.abs(markBox.left - box.left) <= 1 && Math.abs(markBox.width - box.width) <= 1 && Math.abs(markBox.bottom - box.bottom) <= 0.5 && Math.abs(markBox.height - 2) <= 0.5;
+      const marks = (box) => markStyle.display !== 'none' && markStyle.backgroundColor === accent && Math.abs(markBox.left - box.left) <= 1 && Math.abs(markBox.width - box.width) <= 1 && Math.abs(markBox.bottom - box.bottom) <= 0.5 && Math.abs(markBox.height - 2) <= 0.5;
       const tabs = [...row.querySelectorAll('[role="tab"]')].map((tab) => {
         const style = getComputedStyle(tab);
         const box = tab.getBoundingClientRect();
@@ -241,7 +241,7 @@ try {
           ground: none(style.backgroundColor),
           edged,
           colour: style.color === text ? 'text' : style.color === dim ? 'dim' : style.color,
-          // The line along its foot, as wide as it is: the words' colour, two pixels, the row's mark and none of the tab's own.
+          // The line along its foot, as wide as it is: the accent, two pixels, the row's mark and none of the tab's own.
           underlined: marks(box) && (!under || none(under.colour)),
           unlined: (!under || none(under.colour)) && !marks(box),
         };
