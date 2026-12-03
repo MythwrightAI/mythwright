@@ -224,7 +224,7 @@ pub fn pages() -> String {
 {cli} page follow <page> [--with-pages] [--often once|hourly|daily|off] [--at HH:MM] [--not]
 {cli} page icon <page> <emoji> | <name>[:<colour>] | none [--colour C]
 {cli} page cover <page> <gallery> | --file <picture> | --library <path> | none [--position 0-100]
-{cli} page visualise <page> [<words...>] [--heading H] [--simulation] [--agent A]
+{cli} page visualise <page> [<words...>] [--heading H] [--simulation] [--changes W] [--agent A]
 {cli} page visualise <page> --again <visual> [--changes W]
 {cli} page visualise <page> --stop <visual>
 {cli} page visualise <page> --pick [--agent A]
@@ -314,9 +314,11 @@ project's agents makes of some of its words, or simulations of a
 section's ideas at work, each an HTML file of the project
 (`visuals/<page>-<n>.html`). `visualise` asks for one of the words said
 (and of the section `--heading` names), or of a section with `--simulation
---heading H`; the project's agent in the role `tutor` makes it unless
-`--agent` names another, which costs one turn. `--again` asks for one
-made before again, with the changes `--changes` says. `--stop` stops one
+--heading H`, with what to show said in `--changes`; the project's agent
+in the role `tutor` makes it unless `--agent` names another, which costs
+one turn. An agent asked in a reply on the page may ask for one so, and is
+let do it there; how it came out is said under that reply. `--again` asks
+for one made before again, with the changes `--changes` says. `--stop` stops one
 being made, and its agent's turn with it. `--pick` asks the agent named
 (the tutor where none is) to name the passages of the page a moving
 picture would help most, and makes a visual of each. An agent that writes
