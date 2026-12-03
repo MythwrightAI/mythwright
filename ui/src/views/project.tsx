@@ -33,6 +33,7 @@ import { Running } from './running.tsx';
 import { useKept } from './returned.tsx';
 import { ProjectActs } from './trusted.tsx';
 import { headWord } from './thingwas.tsx';
+import { LinkedHere } from './outlinelinks.tsx';
 import { asOpened } from '../tab.ts';
 
 /** How many cards of a column are shown before the rest are counted. */
@@ -153,6 +154,9 @@ export function ProjectHome({ id }: { id: string }) {
             onOpen={talked[0] && (() => openTab({ kind: 'channel', id: talked[0]!.id }))}
           />
         </div>
+
+        {/* The channels and pages linked under it, which belong elsewhere (`outlinelinks.tsx`). */}
+        <LinkedHere project={id} />
 
         <Glance project={id} name={project.name} board={board} />
 

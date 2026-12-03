@@ -54,6 +54,7 @@ import { AskGroup, channelItemsNow, GroupedChannels, grouping, madeInto, NewGrou
 import { AskToMake } from './views/repomade.tsx';
 import { ProjectTree } from './views/projecttree.tsx';
 import { OutlineAsked } from './views/outline.tsx';
+import { LinkAsked } from './views/outlinelinks.tsx';
 import { NewProject } from './views/newproject.tsx';
 import { AskSpace, ProjectsListed, SpaceChoice } from './views/spaces.tsx';
 import { AskDoor, PrivateChoice } from './views/keptdoor.tsx';
@@ -176,6 +177,7 @@ export function App() {
       <AskUpdate />
       <RowMenu />
       <OutlineAsked />
+      <LinkAsked />
       {/* On a phone the side panel lies over the page, and the page under it is pressed to put it away. */}
       {phone.value && side.value !== null && <div class="side-under" onClick={foldSide} />}
       {/* How wide the drawer was left; it is never wider than this, the workbench it lies over. */}

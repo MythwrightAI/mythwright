@@ -108,3 +108,38 @@ async fn a_table_is_called_something_else_from_a_terminal_and_back_its_name_as_i
     let board = rig.run(&["record", "title", "shop", "board", "Cards"]).await;
     assert!(board.code != 0 && board.err.contains("called what they are"), "{}", board.err);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_channel_and_a_page_are_linked_under_a_project_by_their_names_and_unlinked_staying_where_they_belong()
+ {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
+    rig.run(&["channel", "create", "design"]).await.ok();
+    rig.run(&["page", "make", "Style", "guide"]).await.ok();
+    rig.run(&["project", "outline", "shop", "--folder", "Elsewhere"]).await.ok();
+
+    let linked =
+        rig.run(&["project", "outline", "shop", "--link", "channel:design", "--in", "elsewhere"]).await.ok();
+    assert!(linked.contains("linked #design in `elsewhere`, where it still belongs"), "{linked}");
+    assert!(linked.contains("  Elsewhere/  (f1)\n    link:channel:"), "{linked}");
+    assert!(linked.contains("  (a link to #design)"), "{linked}");
+    let page = rig.run(&["project", "outline", "shop", "--link", "page:Style guide"]).await.ok();
+    assert!(page.contains("(a link to Style guide)"), "{page}");
+
+    // What is not there, or not read, is refused as the channel's own words say, and nothing is written.
+    let none = rig.run(&["project", "outline", "shop", "--link", "channel:nowhere"]).await;
+    assert_ne!(none.code, 0);
+    let wrong = rig.run(&["project", "outline", "shop", "--link", "card:shop-1"]).await;
+    assert!(wrong.err.contains("`channel:<name>` or `page:<title>`"), "{}", wrong.err);
+    // A link is called what it links to is called.
+    let key =
+        linked.lines().find_map(|line| line.split_whitespace().next().filter(|key| key.starts_with("link:")));
+    let named = rig.run(&["project", "outline", "shop", "--name", key.unwrap(), "--to", "Talk"]).await;
+    assert!(named.err.contains("rename the channel or page itself"), "{}", named.err);
+
+    let unlinked = rig.run(&["project", "outline", "shop", "--unlink", "channel:design"]).await.ok();
+    assert!(unlinked.contains("no longer shows #design"), "{unlinked}");
+    assert!(!unlinked.contains("#design)"), "{unlinked}");
+    let channels = rig.run(&["channel", "list"]).await.ok();
+    assert!(channels.contains("design"), "the channel is where it was: {channels}");
+}

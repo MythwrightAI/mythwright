@@ -760,6 +760,7 @@ link to the same on the project's Git page."
 {cli} project outline <project> [--folder <path>] [--put <thing>... [--in <path> | --top]] [--before <thing>]
 {cli} project outline <project> --rename <path> --to <name> | --remove <path> | --forget
 {cli} project outline <project> --name <thing> --to <name>
+{cli} project outline <project> --link channel:<name> | page:<title> [--in <path>] [--before <thing>] | --unlink <the same>
 
 `project create <name>` makes a project in the factory's own place.
 `--path DIR` takes up a directory that is already there, as it is; that is
@@ -848,7 +849,14 @@ shows it as it always was, and a table is renamed by its own title instead;
 `--forget` has the panel go back to how it is with none. Whatever nobody
 placed is drawn after what was, in the usual order, so a folder made from
 here on a project nobody arranged stands first. It takes writing the
-project's files to change."
+project's files to change.
+
+`--link` shows a channel or a page of the factory's wikis under the
+project too, by its own name, without its being the project's: it stays
+where it belongs, and who may read it is as it was (`link:channel:<id>`,
+`link:page:<id>` among the things). Whoever may not read it is not shown
+the link, and one you may not read is refused as one that is not there.
+`--unlink` takes the link out and leaves the channel or page as it is."
         ),
         "example" | "examples" => format!(
             "{cli} example list

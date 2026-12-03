@@ -9,7 +9,7 @@ import { useContext } from 'preact/hooks';
 import type { Collection, Entry, Project } from '../api.ts';
 import { openedByName, outlineFold, projectFold } from '../folds.ts';
 import { FILE, FILES_FOLDER, NOTHING_INSIDE, OUTLINE_FOLDER, PROJECT, tableOfThing, thingFold, thingLine } from '../linemarks.ts';
-import { keysOf, laidOut, usualOf } from '../outline.ts';
+import { isLink, keysOf, laidOut, usualOf } from '../outline.ts';
 import type { Laid } from '../outline.ts';
 import { outlineOf, thingShown } from '../outlined.ts';
 import { drawnFirst, filesBounded, holds, moreSaid, ofProject, shows } from '../panelsought.ts';
@@ -33,6 +33,7 @@ import { makeLines, mayMake } from './repomade.tsx';
 import { projectMenu } from './spaces.tsx';
 import { folderLines, hideLine, listingOf, mayArrange, thingLines } from './outline.tsx';
 import { useCarried } from './outlinedrag.tsx';
+import { linkCalled, LinkLine } from './outlinelinks.tsx';
 import { asOpened } from '../tab.ts';
 import { refreshCollections, tablesUnread } from '../tablesread.ts';
 
@@ -139,6 +140,11 @@ function Laids({ project, laid }: { project: Project; laid: Laid[] }) {
 function Thing({ project, thing }: { project: Project; thing: string }) {
   const found = useContext(Sought);
   if (!shows(found, ofProject.thing(project.id, thing))) return null;
+  // A channel or a page that belongs elsewhere, shown here too (`outlinelinks.tsx`): called what it is called there.
+  if (isLink(thing)) {
+    const called = linkCalled(project.id, thing);
+    return <LinkLine project={project.id} thing={thing} more={<More label={`${called}: more`} items={() => [...thingLines(project, thing), hideLine(project, thing, mayArrange())]} />} />;
+  }
   // The line of a tree of tables has its menu in its own row, over what it unfolds.
   const tree = treeAt(project, thing);
   // Hiding it from the tree is anybody's own, and so its menu is anybody's.

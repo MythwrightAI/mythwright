@@ -143,7 +143,7 @@ export const signs = {
   graph: (size = 15) => <Sign d={GRAPH} size={size} />,
   foldAll: () => <Sign d={FOLD_ALL} size={14} />,
   unfoldAll: () => <Sign d={UNFOLD_ALL} size={14} />,
-  link: () => <Sign d={LINK} />,
+  link: (size = 15) => <Sign d={LINK} size={size} />,
   /** Filled once the thing is pinned. */
   pin: (on = false) => <Sign d={PIN} filled={on} />,
   bookmark: (on = false) => <Sign d={BOOKMARK} filled={on} />,

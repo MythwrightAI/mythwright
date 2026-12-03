@@ -64,6 +64,7 @@ import type { Drawn } from '../wikis.ts';
 import { More } from './grouped.tsx';
 import { RowActs } from './rowacts.tsx';
 import { TreeIcon } from './treeicon.tsx';
+import { showInProject } from './outlinelinks.tsx';
 import { appearance } from '../appearancekept.ts';
 import { Fold, MarkOf } from './navtree.tsx';
 import type { Offered } from './grouped.tsx';
@@ -174,7 +175,9 @@ const shelvedAmong = (ids: (string | null | undefined)[]): boolean => ids.some((
 function pageLines(line: TopicLine): Offered[] {
   if (isShelved(line)) return shelfLines(line);
   const tab: Tab = { kind: 'topic', id: line.id, title: line.title };
-  if (!mayMakeTopic()) return newTabLines(tab);
+  // Shown under a project too, staying in its wiki, by whoever may arrange projects (`outlinelinks.tsx`).
+  const shown = showInProject({ kind: 'page', id: line.id }, line.title || 'Untitled');
+  if (!mayMakeTopic()) return [...shown, ...newTabLines(tab)];
   const trash = async () => {
     const gone = await attempt(() => api.removeRecord(line.id));
     if (gone === undefined) return;
@@ -187,6 +190,7 @@ function pageLines(line: TopicLine): Offered[] {
     { label: 'New discussion', mark: signs.chat(), act: () => void makePage(line, true) },
     { label: 'Rename…', mark: signs.pencil(), act: () => (asking.value = { kind: 'rename', id: line.id }) },
     { label: 'Move to…', mark: signs.move(), act: () => (asking.value = { kind: 'move', id: line.id }) },
+    ...shown,
     ...newTabLines(tab),
     { label: 'Move to Trash', mark: signs.bin(), look: 'grave', apart: true, act: () => void trash() },
   ];
