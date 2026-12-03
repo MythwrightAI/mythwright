@@ -123,7 +123,7 @@ try {
     await panel.waitFor();
     // Docs is one of the usual tabs: a browser that kept nothing has it with no adding.
     const usual = (await panel.getByRole('tab').allInnerTexts()).map((one) => one.replace('×', '').trim());
-    expect(`the usual tabs to be Media, Channel, Board and Docs, got ${usual}`, usual.join() === 'Media,Channel,Board,Docs');
+    expect(`the usual tabs to be Docs, Channel and Board, got ${usual}`, usual.join() === 'Docs,Channel,Board');
     await panel.getByRole('tab', { name: 'Docs' }).click();
     await panel.locator('.channel-docs').waitFor();
     return panel;

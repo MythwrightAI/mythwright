@@ -28,14 +28,14 @@ export const MEMBERS = 'channel';
 
 /** Everything a tab of the panel can be. */
 export const PANELS: Panel[] = [
-  { id: 'media', name: 'Media', says: 'The pictures, pages and files attached in this channel.' },
+  // What was Media is in Docs (card 850): its groups are the documents kept to hand, the media, the files and the artifacts.
+  { id: 'docs', name: 'Docs', says: 'The documents this channel keeps to hand, the same for everybody in it and told to its agents, and what was attached in it: media, files and what agents made.' },
   { id: MEMBERS, name: 'Channel', says: 'Everybody in this channel, how each agent stands and what it is at, and everything that is set of it.' },
   { id: 'board', name: 'Board', says: 'The plan: the cards on the board, by where they stand.' },
-  { id: 'docs', name: 'Docs', says: 'The documents this channel keeps to hand, the same for everybody in it and told to its agents.' },
 ];
 
 /** The tabs it has until the reader says otherwise. */
-export const DEFAULT_TABS = ['media', MEMBERS, 'board', 'docs'];
+export const DEFAULT_TABS = ['docs', MEMBERS, 'board'];
 
 /**
  * The usual tabs that came to be usual after readers had kept tabs of their
@@ -49,10 +49,12 @@ export const GIVEN_ONCE = ['docs'];
 /**
  * What a tab is called now, for one a browser kept under a name from
  * before: agents and people were two tabs, and are the one of everybody
- * in the channel, which was Channel members (`members`) and is Channel.
- * Anything else is what it was.
+ * in the channel, which was Channel members (`members`) and is Channel;
+ * Media is Docs, which holds what was attached (card 850). Anything else
+ * is what it was.
  */
 export function tabNow(id: string): string {
+  if (id === 'media') return 'docs';
   return id === 'agents' || id === 'people' || id === 'members' ? MEMBERS : id;
 }
 
@@ -92,7 +94,8 @@ export function addable(tabs: string[]): Panel[] {
 
 /** The tab to show: the one asked for if it is still there, else the first. */
 export function shown(tabs: string[], asked: string | null): string | null {
-  return asked && tabs.includes(asked) ? asked : (tabs[0] ?? null);
+  const now = asked && tabNow(asked);
+  return now && tabs.includes(now) ? now : (tabs[0] ?? null);
 }
 
 /**
@@ -110,10 +113,38 @@ export function boardsShown(boards: string[], channelProject: string | null, hel
   return { offered, begins: offered[0] ?? null };
 }
 
-/** What an attachment is, for where it goes among the media: a picture, a page, or a file. */
-export function mediaKind(media: string): 'picture' | 'page' | 'file' {
+/** What an attachment is, for where it goes in Docs: a picture, a video, a sound, a page, or a file. */
+export function mediaKind(media: string): 'picture' | 'video' | 'sound' | 'page' | 'file' {
   if (['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/avif'].includes(media)) return 'picture';
+  if (['video/mp4', 'video/webm', 'video/ogg'].includes(media)) return 'video';
+  if (['audio/mpeg', 'audio/ogg', 'audio/wav', 'audio/x-wav', 'audio/webm', 'audio/mp4', 'audio/flac'].includes(media)) return 'sound';
   return media === 'text/html' ? 'page' : 'file';
+}
+
+/** The groups of the Docs tab, in their order: what is kept to hand, then what was attached in the channel. */
+export const DOC_GROUPS = [
+  { id: 'documents', name: 'Documents', says: 'Kept to hand for everybody in this channel, and told to its agents.' },
+  { id: 'media', name: 'Media', says: 'The pictures, videos and sounds attached in this channel.' },
+  { id: 'files', name: 'Files', says: 'What else was attached in this channel, to save a copy of.' },
+  { id: 'artifacts', name: 'Artifacts', says: 'Pages attached in this channel, looked at here: the visuals, mockups and pages its agents made, and any page somebody attached.' },
+] as const;
+
+export type DocGroup = (typeof DOC_GROUPS)[number]['id'];
+
+/** The group of Docs an attachment of `media` is listed in. */
+export function groupOf(media: string): Exclude<DocGroup, 'documents'> {
+  const kind = mediaKind(media);
+  return kind === 'page' ? 'artifacts' : kind === 'file' ? 'files' : 'media';
+}
+
+/** The groups folded, as the browser kept them: those named and known, once each. */
+export function foldsOf(saved: string | null | undefined): DocGroup[] {
+  try {
+    const kept: unknown = JSON.parse(saved ?? '[]');
+    return Array.isArray(kept) ? [...new Set(kept.filter((id): id is DocGroup => DOC_GROUPS.some((group) => group.id === id)))] : [];
+  } catch {
+    return [];
+  }
 }
 
 /**

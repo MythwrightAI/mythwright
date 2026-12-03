@@ -18,3 +18,14 @@
 .channel-docs-of h4 { margin: 6px 0 2px; font-size: calc(11px * var(--size)); font-weight: 500; }
 .channel-docs-of .context-row { min-width: 0; }
 .channel-doc-text { margin: 0; padding: 8px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: calc(12px * var(--size)); border: 1px solid var(--line); border-radius: calc(8px * var(--round)); }
+/* Its groups (card 850): a head each, pressed to fold or open it, its name and how many it holds, and Add a document at
+   the Documents' end; the groups a little apart. */
+.channel-docs { gap: calc(10px * var(--density)); }
+.docs-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; min-width: 0; }
+.docs-group-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.docs-group-fold { flex: 1 1 auto; justify-content: flex-start; gap: 6px; min-width: 0; height: calc(26px * var(--tall)); padding: 0 6px; margin-left: -6px; color: var(--dim); font-size: calc(11px * var(--size)); font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; }
+.docs-group-fold:hover { color: var(--text); }
+.docs-group-fold > .faint { font-weight: 400; letter-spacing: 0; }
+.docs-add { flex: none; height: calc(26px * var(--tall)); padding: 0 8px; }
+.docs-group-says { margin: 0; font-size: calc(12px * var(--size)); }
+.context-played { width: 100%; border-radius: calc(8px * var(--round)); }
