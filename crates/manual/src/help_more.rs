@@ -14,7 +14,13 @@ and the work looked over: the turns agents took on it in that while
 program said it took (tokens sent to it and written by it, and what that
 cost) and how long it was at work, and what was decided at the round's
 end, in the words of the card's history: passed, sent back with what was
-said, or left for a person. Last comes what all of it came to.
+said, or left for a person.
+
+Beside its rounds is what agents took answering what was said on the
+card: named in a comment, or following its comments. Those turns are of
+no round. Where there are any, what the rounds came to and what
+answering came to are each said under the first line, and the turns are
+listed after the rounds. The first line is always all of it.
 
 Which round a turn is of is what is written of the asking it was taken
 for (the event that gave the card its turn, or that asked for its

@@ -211,7 +211,7 @@ pub fn been(columns: &[String], said: &[Said], status: &str, assignee: &str, rou
         for turn in &round.turns {
             let at = match turn.does {
                 Does::Works | Does::Plans | Does::Contends => worked,
-                Does::Looks | Does::Judges => end,
+                Does::Looks | Does::Judges | Does::Answers => end,
             };
             stays[at].held(turn.agent.clone());
         }

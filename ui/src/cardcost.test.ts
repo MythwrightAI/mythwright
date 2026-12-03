@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cameSaid, saidParts, costSaid, orderSaid, roundBars, spentSaid, touches, turnSaid } from './cardcost.ts';
+import { cameSaid, partsSaid, saidParts, costSaid, orderSaid, roundBars, spentSaid, touches, turnSaid } from './cardcost.ts';
 import type { CostTurn, Spent } from './cardcost.ts';
 
 const spent = (more: Partial<Spent> = {}): Spent => ({ turns: 2, sent: 1400, wrote: 240, cost_usd: 0.27, took_ms: 1400, unsaid: 0, ...more });
@@ -59,6 +59,17 @@ test('a turn is said by who took it, what it did and chose, and what it took', (
   // One of several pieces of work on the card at once says which; a judge of them says it judged.
   assert.equal(turnSaid(turn({ does: 'contends', way: 'otter' })), 'shop-worker-1 worked as otter · 1.2k tokens · $0.25 · 1.1s');
   assert.equal(turnSaid(turn({ agent: 'shop-reviewer-1', does: 'judges', chose: 'A' })), 'shop-reviewer-1 judged · chose A · 1.2k tokens · $0.25 · 1.1s');
+  // One that answered what was said on the card, outside its rounds.
+  assert.equal(turnSaid(turn({ agent: 'helper', does: 'answers', sent: 300, wrote: 30, cost_usd: 0.05, took_ms: 900 })), 'helper answered · 330 tokens · $0.05 · 900ms');
+});
+
+test('where an agent answered on the card the whole is said in its parts, rounds and answering, and where none did nothing is', () => {
+  const answered = turn({ agent: 'helper', does: 'answers' });
+  assert.deepEqual(partsSaid({ rounds_spent: spent(), answering: { turns: [answered], spent: spent({ turns: 1, sent: 300, wrote: 30, cost_usd: 0.05, took_ms: 900 }) } }), [
+    { part: 'rounds', called: 'Rounds', said: '2 turns · 1.4k sent · 240 written · $0.27 · 1.4s' },
+    { part: 'answering', called: 'Answering on the card', said: '1 turn · 300 sent · 30 written · $0.05 · 900ms' },
+  ]);
+  assert.deepEqual(partsSaid({ rounds_spent: spent(), answering: { turns: [], spent: spent({ turns: 0 }) } }), []);
 });
 
 test('what is read again for: a line of the card’s history, and a turn of its conversations or one already read', () => {
@@ -72,6 +83,9 @@ test('what is read again for: a line of the card’s history, and a turn of its 
     ['agent.turn.started', { thread: 'lane:shop-41', turn: 't3' }, false],
     ['agent.turn.started', { thread: 'contend:shop-4:otter', turn: 't4' }, true],
     ['agent.turn.queued', { thread: 'judge:shop-4:1', turn: 't5' }, true],
+    // What is said on it, answered there.
+    ['agent.turn.queued', { thread: 'card:shop-4', turn: 't6' }, true],
+    ['agent.turn.queued', { thread: 'card:shop-41', turn: 't7' }, false],
     // One that says no conversation, ending a turn already read.
     ['agent.turn.finished', { turn: 't9' }, true],
     ['agent.turn.finished', { turn: 't8' }, false],

@@ -1,6 +1,7 @@
 //! What one card cost, by round (`deciding::spent`): which turns are the
 //! card's by their conversation, what its history says was decided and
-//! when, and which round each turn is of. A table of cases for each.
+//! when, which round each turn is of, and what answering on the card,
+//! outside its rounds, came to. A table of cases for each.
 
 use deciding::spent::{Came, Does, Said, Turn, begun_by, card_in, decided, does, laid, rounds, way};
 use serde_json::{Value, json};
@@ -66,7 +67,7 @@ fn the_card_a_turn_is_about_is_read_from_its_conversation_and_one_of_no_card_nam
 
 #[test]
 fn a_turn_is_the_cards_by_the_conversation_it_is_part_of_and_a_seat_is_somebody_looking() {
-    let cases: [(&str, Option<Does>); 19] = [
+    let cases: [(&str, Option<Does>); 22] = [
         ("lane:shop-4", Some(Does::Works)),
         ("plan:shop-4", Some(Does::Plans)),
         ("review:shop-4:1", Some(Does::Looks)),
@@ -90,6 +91,10 @@ fn a_turn_is_the_cards_by_the_conversation_it_is_part_of_and_a_seat_is_somebody_
         ("judge:shop-4", Some(Does::Judges)),
         ("judge:shop-4:3", Some(Does::Judges)),
         ("judge:shop-4:3:1", None),
+        // What is said on it, answered outside its rounds; and on another card, or a thread of it, none.
+        ("card:shop-4", Some(Does::Answers)),
+        ("card:shop-41", None),
+        ("card:shop-4:1", None),
     ];
     for (thread, then) in cases {
         assert_eq!(does(thread, "shop-4"), then, "{thread}");
@@ -256,7 +261,7 @@ fn each_turn_is_of_the_round_decided_after_the_event_its_asking_names_whatever_m
     assert_eq!((all[2].spent.turns, all[2].spent.unsaid), (1, 1));
 
     // Laid out once, with what all of them came to.
-    let out = laid("shop-4", &all);
+    let out = laid("shop-4", &all, &[]);
     assert_eq!(out["card"], "shop-4");
     assert_eq!(
         (&out["spent"]["turns"], &out["spent"]["sent"], &out["spent"]["unsaid"]),
@@ -321,7 +326,7 @@ fn where_no_turn_of_the_card_names_its_asking_they_are_put_in_rounds_by_the_orde
         shape,
         vec![(Came::Back, vec![1, 2, 3, 4], 4), (Came::Passed, vec![5, 6], 2), (Came::Open, vec![7], 1)]
     );
-    assert_eq!(laid("shop-4", &all)["by_order"], 7);
+    assert_eq!(laid("shop-4", &all, &[])["by_order"], 7);
 }
 
 #[test]
@@ -345,7 +350,7 @@ fn a_card_with_nothing_decided_has_its_turns_in_one_round_and_one_with_nothing_h
 fn a_turn_kept_from_whoever_reads_is_laid_out_with_its_figures_and_says_so() {
     let mut kept = turn("a", Does::Works, 1, None, (10, 2), 0.5);
     kept.kept_from = true;
-    let out = laid("shop-4", &rounds(&columns(), &[], vec![kept]));
+    let out = laid("shop-4", &rounds(&columns(), &[], vec![kept]), &[]);
     let one = &out["rounds"][0]["turns"][0];
     assert_eq!((&one["kept_from"], &one["sent"], &one["chose"]), (&json!(true), &json!(10), &Value::Null));
 }
@@ -356,7 +361,7 @@ fn a_turn_whose_program_said_nothing_of_what_it_cost_is_counted_as_not_reported_
     let said = turn("shop-worker-1", Does::Works, 1, None, (1000, 100), 0.25);
     let unsaid =
         |nth| Turn { cost_said: false, ..turn("shop-worker-1", Does::Works, nth, None, (900, 90), 0.0) };
-    let out = laid("shop-4", &rounds(&columns(), &[], vec![said, unsaid(2), unsaid(3)]));
+    let out = laid("shop-4", &rounds(&columns(), &[], vec![said, unsaid(2), unsaid(3)]), &[]);
     assert_eq!(out["spent"]["cost_usd"], 0.25);
     assert_eq!(out["spent"]["cost_unsaid"], 2);
     let turns = out["rounds"][0]["turns"].as_array().unwrap();
@@ -367,12 +372,51 @@ fn a_turn_whose_program_said_nothing_of_what_it_cost_is_counted_as_not_reported_
     );
     // One in hand has not said yet, and is none of them.
     let in_hand = Turn { status: "running".into(), ..unsaid(5) };
-    let out = laid("shop-4", &rounds(&columns(), &[], vec![unsaid(2), in_hand]));
+    let out = laid("shop-4", &rounds(&columns(), &[], vec![unsaid(2), in_hand]), &[]);
     assert_eq!(out["spent"]["cost_unsaid"], 1);
     // Of turns none of which said, the cost is not reported, and nought is in no figure.
-    let none = laid("shop-4", &rounds(&columns(), &[], vec![unsaid(4)]));
+    let none = laid("shop-4", &rounds(&columns(), &[], vec![unsaid(4)]), &[]);
     assert_eq!(
         (none["spent"]["cost_usd"].clone(), none["spent"]["cost_unsaid"].clone()),
         (json!(0.0), json!(1))
     );
+}
+
+#[test]
+fn turns_that_answered_on_the_card_are_of_no_round_and_are_laid_apart_and_counted_in_the_whole() {
+    let said =
+        vec![worked(10), line(20, "card.approved", "shop-reviewer-1", json!({ "by": "shop-reviewer-1" }))];
+    let turns = vec![
+        turn("shop-worker-1", Does::Works, 1, Some(5), (1000, 200), 0.25),
+        // Named in a comment while the card was worked, and following it after it passed: no round's.
+        turn("helper", Does::Answers, 2, None, (300, 30), 0.05),
+        turn("shop-reviewer-1", Does::Looks, 3, Some(15), (100, 10), 0.01),
+        turn("helper", Does::Answers, 4, Some(25), (200, 20), 0.04),
+    ];
+    let all = rounds(&columns(), &said, turns.clone());
+    let shape: Vec<(Came, Vec<i64>, usize)> = all
+        .iter()
+        .map(|round| (round.decided.came, round.turns.iter().map(|one| one.nth).collect(), round.by_order))
+        .collect();
+    assert_eq!(shape, vec![(Came::Passed, vec![1, 3], 0)], "no round under way is made for them");
+    let out = laid("shop-4", &all, &turns);
+    let answered: Vec<(&Value, &Value)> = out["answering"]["turns"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|one| (&one["agent"], &one["does"]))
+        .collect();
+    assert_eq!(answered, [(&json!("helper"), &json!("answers")); 2]);
+    let figures = |spent: &Value| {
+        (spent["turns"].clone(), spent["sent"].clone(), spent["wrote"].clone(), spent["took_ms"].clone())
+    };
+    assert_eq!(figures(&out["rounds_spent"]), (json!(2), json!(1100), json!(210), json!(20)));
+    assert_eq!(figures(&out["answering"]["spent"]), (json!(2), json!(500), json!(50), json!(20)));
+    assert_eq!(figures(&out["spent"]), (json!(4), json!(1600), json!(260), json!(40)));
+    let cost = |spent: &Value| spent["cost_usd"].as_f64().unwrap();
+    assert!((cost(&out["answering"]["spent"]) - 0.09).abs() < 1e-9, "{out}");
+    assert!((cost(&out["spent"]) - 0.35).abs() < 1e-9, "{out}");
+    // A card answered on and never worked has no round, and what answering came to is the whole.
+    let only = laid("shop-4", &rounds(&columns(), &[], vec![turns[1].clone()]), &[turns[1].clone()]);
+    assert_eq!((only["rounds"].clone(), only["spent"]["turns"].clone()), (json!([]), json!(1)));
 }
