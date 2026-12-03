@@ -66,6 +66,12 @@ pub fn events() -> Vec<EventSpec> {
         .maybe("why", String, "nothing: what a train that did not land says why")
         .maybe("said", String, "when it landed, as the merge said it")
         .maybe("with", String, "the first card of those that rode with it")
+        .maybe(
+            "was",
+            String,
+            "the commit the branch was at before the train landed, where it was moved: what the card's merge is \
+             looked for after (`place.follows`)",
+        )
         .open(),
     ];
     heard(all, &[("card", "board:read"), ("train", "board:read")])

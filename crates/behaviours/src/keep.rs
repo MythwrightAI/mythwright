@@ -43,7 +43,7 @@ pub fn next(view: &View) -> Value {
 
 fn kept(steps: &mut Steps) -> Option<Value> {
     let (item, project, channel) = (steps.text("item"), steps.text("project"), steps.text("channel"));
-    let place = steps.step("where", "place.changed", json!({ "item": item }))?;
+    let place = steps.step("where", "place.changed", json!({ "item": item, "stat": false }))?;
     let keep = steps.step(
         "keep",
         "place.keep",
