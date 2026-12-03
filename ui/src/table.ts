@@ -42,6 +42,8 @@ export interface Field {
   added?: boolean;
   /** What somebody called its column, which stands over its name where the column is headed and nowhere else. */
   label_chosen?: string | null;
+  /** Of a relation: the rows it names show the rows that name them, as a property of theirs (card 851, `namedhere.ts`). */
+  shown_on?: boolean;
   /** Of a choice, the colour each option is drawn in, by the option: as its table declared, and as somebody chose, which stands over that (`hues.ts`). */
   colours?: Record<string, string>;
   colours_chosen?: Record<string, string>;

@@ -16,6 +16,7 @@
 // of any table is opened into its form from wherever it is named.
 
 import { StampsDetails } from './stamped.tsx';
+import { NamedLines } from './namedhere.tsx';
 import { tableLines } from './outline.tsx';
 import { Fragment } from 'preact';
 import type { ComponentChildren } from 'preact';
@@ -515,6 +516,8 @@ function Whole(props: { project: string; name: string; row: Row; fields: Field[]
             })}
           </Fragment>
         ))}
+        {/* What names it, of each relation turned on to show on its table (card 851). */}
+        <NamedLines record={row.id} project={project} />
         <StampsDetails row={row} fields={fields} people={people} />
         <p class="faint">{row.id}</p>
         {kept && !closed && <p class="faint row-closed">{kept}</p>}
