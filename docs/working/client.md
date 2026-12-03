@@ -1135,8 +1135,9 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   by `slidemark.css`). Every row of `.view-tab`s has one, last in its `role=tablist`: a record's
   and a card's drawer (`recordtabs.tsx`), a page's drawer (`DrawerTabs` in `pagetop.tsx`), the
   Tools panel (`context.tsx`), a table's views (`layouts.tsx`), About, Members, Activity,
-  Analytics, the Git page, a told line's tabs, the Design page's parts, pages and inspector; so
-  have the icon and cover pickers' shelves. The rail has one with `axis="y"` and the pressed
+  Analytics, the Git page, a told line's tabs; so have the icon and cover pickers' shelves. (The
+  Design page's Canvas, Library and Site, and its inspector's Design and Prototype, are pills in a
+  holder instead, the chosen one filled grey: *The library, and the page* in `design.md`.) The rail has one with `axis="y"` and the pressed
   place as what it follows. A new row of tabs puts `<SlideMark />` last in it, and the row is
   `position: relative` (`.view-tabs-list` and `.iconpick-shelves` are).
 - It is placed by its `transform` alone (stretched from `BASE` to the tab's width), so moving it
@@ -1149,6 +1150,9 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   put there at once, and where reduced motion is asked for it never slides. Whatever chose the
   tab (a press, the keys), it moves the same way. A row with the mark draws no line of the tab's
   own (`:has(> .slide-mark)`); a row without one keeps the tab's own line, unmoving.
+- The line, the mark's and a tab's own, is the words' colour (`--text`), never the accent, and
+  the tab chosen has nothing behind it: not the pointer's grey left on it once it is pressed (the
+  owner, card 811: "there shouldn't be this background effect on selected tabs").
 - `tabslide.mjs` checks it, frame by frame inside the page.
 
 ## A workspace's graph
