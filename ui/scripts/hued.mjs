@@ -25,8 +25,14 @@
 //   - on the chart coloured by result, the points and the legend of
 //     passed are green and of failed red, and of skipped the palette's;
 //   - in light the same, each colour the light theme's own;
+//   - back to as declared (card 818): Kind declares check blue; from a
+//     cell's dropdown check given Purple, and then As declared, offered
+//     first with the declared colour's swatch only once another was chosen,
+//     draws it blue again and the daemon keeps no colour chosen of it;
 //   - the runs, which only what keeps them writes, offer Options in
-//     Result's menu all the same, failed given Red there.
+//     Result's menu all the same, which declares failed pink: failed given
+//     Red there (no As declared before, nor of passed, which declares
+//     none), and As declared makes it pink again.
 //
 // The environment variables are those of walkthrough.mjs. Several may be
 // run at once, each with a folder of its own under `out-dir`.
@@ -62,14 +68,14 @@ const TABLES = blueprint({
       do: 'collection.ensure',
       with: {
         name: 'builds',
-        fields: { title: { type: 'text', required: true }, seconds: { type: 'number' }, date: { type: 'date' }, kind: { type: 'choice', of: ['build', 'check'] }, result: { type: 'choice', of: ['passed', 'failed', 'skipped'] } },
+        fields: { title: { type: 'text', required: true }, seconds: { type: 'number' }, date: { type: 'date' }, kind: { type: 'choice', of: ['build', 'check'], colours: { check: 'blue' } }, result: { type: 'choice', of: ['passed', 'failed', 'skipped'] } },
         views: { all: { kind: 'table' }, lanes: { kind: 'board', by: 'result' }, kinds: { kind: 'board', by: 'kind' }, charted: { kind: 'chart', chart: { kind: 'scatter', x: 'date', y: ['seconds'], colour: 'result' } } },
       },
     },
     {
       key: 'runs',
       do: 'collection.ensure',
-      with: { name: 'runs', by_hand: false, fields: { title: { type: 'text', required: true }, result: { type: 'choice', of: ['passed', 'failed'] } } },
+      with: { name: 'runs', by_hand: false, fields: { title: { type: 'text', required: true }, result: { type: 'choice', of: ['passed', 'failed'], colours: { failed: 'pink' } } } },
     },
   ],
 });
@@ -179,7 +185,7 @@ try {
         probe.remove();
         return got;
       };
-      return { red: colourOf('var(--hue-red)'), green: colourOf('var(--hue-green)'), accent: colourOf('var(--accent)'), soft: colourOf('var(--accent-soft)'), chart7: colourOf('var(--chart-7)') };
+      return { red: colourOf('var(--hue-red)'), green: colourOf('var(--hue-green)'), blue: colourOf('var(--hue-blue)'), purple: colourOf('var(--hue-purple)'), pink: colourOf('var(--hue-pink)'), accent: colourOf('var(--accent)'), soft: colourOf('var(--accent-soft)'), chart7: colourOf('var(--chart-7)') };
     });
   /** Each chip of `selector` drawn in the colour said of its words, and every one of them in one colour. */
   const drawnAs = async (selector, wanted, where) => {
@@ -259,6 +265,37 @@ try {
   await drawnAs('.table-main table.grid tbody .tag', { failed: dark.red, passed: dark.green }, 'passed given Green from a cell');
   expect('the daemon keeping both', JSON.stringify((await fieldOf('builds', 'result'))?.colours_chosen) === '{"failed":"red","passed":"green"}');
 
+  // ---- back to as declared, from a cell's dropdown: Kind declares check blue
+  await drawnAs('.table-main table.grid tbody .tag', { check: dark.blue }, 'check drawn as its table declares it');
+  const kindOf = async () => {
+    await grid().getByRole('button', { name: 'Kind of Build 2', exact: true }).click();
+    await dropdown.getByRole('option', { name: /check/ }).waitFor();
+    await dropdown.getByRole('button', { name: 'Colour of check', exact: true }).click();
+    const colours = dropdown.getByRole('radiogroup', { name: 'Colour of check' });
+    await colours.waitFor();
+    return colours;
+  };
+  let kinds = await kindOf();
+  expect('no As declared where nobody chose another colour', (await kinds.getByRole('radio', { name: 'As declared' }).count()) === 0);
+  await kinds.getByRole('radio', { name: 'Purple', exact: true }).click();
+  await dropdown.getByRole('option', { name: /check/ }).locator('.tag.hue-purple').waitFor();
+  await dropdown.getByRole('option', { name: /check/ }).click();
+  await page.locator('.cell-edit').waitFor({ state: 'detached' });
+  await drawnAs('.table-main table.grid tbody .tag', { check: dark.purple }, 'check given Purple from a cell');
+  kinds = await kindOf();
+  const declaredLine = kinds.getByRole('radio', { name: 'As declared', exact: true });
+  await declaredLine.waitFor();
+  expect('As declared first, with the declared colour\'s swatch', (await kinds.getByRole('radio').first().innerText()).trim() === 'As declared' && (await declaredLine.locator('.hue-swatch.hue-blue').count()) === 1);
+  const crowdedBack = await pageCrowded(page, '.cell-edit .select-menu');
+  expect(`nothing of the colours over anything else with As declared: ${crowdedBack.join('; ')}`, crowdedBack.length === 0);
+  await page.screenshot({ path: `${out}/hued-2-declared-${scheme}${looked}.png` });
+  await declaredLine.click();
+  await dropdown.getByRole('option', { name: /check/ }).locator('.tag.hue-blue').waitFor();
+  await dropdown.getByRole('option', { name: /check/ }).click();
+  await page.locator('.cell-edit').waitFor({ state: 'detached' });
+  await drawnAs('.table-main table.grid tbody .tag', { check: dark.blue }, 'check back to as declared');
+  expect('the daemon keeping no colour chosen of check', JSON.stringify((await fieldOf('builds', 'kind'))?.colours_chosen ?? {}) === '{}' && JSON.stringify((await fieldOf('builds', 'kind'))?.colours) === '{"check":"blue"}');
+
   // ---- the board by result: column heads and cards
   await page.getByRole('tab', { name: /^Lanes/ }).click();
   await page.locator('.table-main .column .card').first().waitFor();
@@ -307,14 +344,36 @@ try {
   expect(`Options and nothing else of what changes the columns in a kept table's choice, got ${kept.join(' | ')}`, kept[0] === 'Options' && !kept.some((one) => ['Change type', 'Insert left', 'Insert right', 'Duplicate column', 'Delete column'].includes(one)));
   await menu().getByRole('menuitem', { name: /^Options/ }).click();
   expect('what a kept choice offers neither added to, renamed nor taken away', (await menu().getByRole('button', { name: /^(Rename|Remove) / }).count()) === 0 && (await menu().getByLabel(/^Add something/).count()) === 0);
+  await menu().locator('.options-edit [data-option="failed"] .tag.hue-pink').waitFor();
   await menu().getByRole('button', { name: 'Colour of failed', exact: true }).click();
-  await menu().getByRole('radiogroup', { name: 'Colour of failed' }).getByRole('radio', { name: 'Red', exact: true }).click();
+  const failedPick = menu().getByRole('radiogroup', { name: 'Colour of failed' });
+  await failedPick.waitFor();
+  expect('no As declared where the colour is the declared one', (await failedPick.getByRole('radio', { name: 'As declared' }).count()) === 0);
+  await failedPick.getByRole('radio', { name: 'Red', exact: true }).click();
   await menu().locator('.options-edit [data-option="failed"] .tag.hue-red').waitFor();
+  // Passed, which the table declares nothing of, offers no As declared.
+  await menu().getByRole('button', { name: 'Colour of passed', exact: true }).click();
+  const passedPick = menu().getByRole('radiogroup', { name: 'Colour of passed' });
+  await passedPick.waitFor();
+  expect('no As declared of an option the table declares no colour of', (await passedPick.getByRole('radio', { name: 'As declared' }).count()) === 0);
+  await menu().getByRole('button', { name: /All options/ }).click();
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   await menu().waitFor({ state: 'detached' });
-  await drawnAs('.table-main table.grid tbody .tag', { failed: (await hues()).red }, 'a kept table\'s failed given Red');
+  const keptHues = await hues();
+  await drawnAs('.table-main table.grid tbody .tag', { failed: keptHues.red }, 'a kept table\'s failed given Red');
   await page.screenshot({ path: `${out}/hued-5-kept-${scheme}${looked}.png` });
+  // Back to as declared from the column's Options: pink, as the table declares it, and nothing kept as chosen.
+  await openMenu('Result');
+  await menu().getByRole('menuitem', { name: /^Options/ }).click();
+  await menu().getByRole('button', { name: 'Colour of failed', exact: true }).click();
+  await menu().getByRole('radiogroup', { name: 'Colour of failed' }).getByRole('radio', { name: 'As declared', exact: true }).click();
+  await menu().locator('.options-edit [data-option="failed"] .tag.hue-pink').waitFor();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await menu().waitFor({ state: 'detached' });
+  await drawnAs('.table-main table.grid tbody .tag', { failed: keptHues.pink }, 'a kept table\'s failed back to as declared');
+  expect('the daemon keeping no colour chosen of failed', JSON.stringify((await fieldOf('runs', 'result'))?.colours_chosen ?? {}) === '{}');
 
   await context.close();
   await browser.close();

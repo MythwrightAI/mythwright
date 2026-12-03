@@ -2,12 +2,22 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { plotted } from './charts.ts';
-import { chipClass, HUE_NAMES, hueClass, hueOf, HUES, hueVar, isHue } from './hues.ts';
+import { chipClass, declaredUnder, HUE_NAMES, hueClass, hueOf, HUES, hueVar, isHue } from './hues.ts';
 import { colour } from './pills.ts';
 import { rowColumns } from './rowcharts.ts';
 import type { Field, Row } from './table.ts';
 
 const result = (colours?: Record<string, string>, chosen?: Record<string, string>): Field => ({ name: 'result', kind: 'choice', of: ['passed', 'failed', 'skipped'], required: false, ...(colours ? { colours } : {}), ...(chosen ? { colours_chosen: chosen } : {}) });
+
+test('an option may go back to as declared only where its table declares a colour of it and somebody chose another', () => {
+  const field = result({ failed: 'red', passed: 'green' }, { failed: 'purple', passed: 'green', skipped: 'blue' });
+  assert.equal(declaredUnder(field, 'failed'), 'red');
+  // Chosen as declared, nothing changes by going back; declared nothing of, there is nothing to go back to.
+  assert.equal(declaredUnder(field, 'passed'), null);
+  assert.equal(declaredUnder(field, 'skipped'), null);
+  assert.equal(declaredUnder(result({ failed: 'red' }), 'failed'), null);
+  assert.equal(declaredUnder(undefined, 'failed'), null);
+});
 
 test('an option is drawn in what somebody chose, else what is declared, else the colour its word comes to', () => {
   const field = result({ failed: 'green', passed: 'blue' }, { failed: 'red' });

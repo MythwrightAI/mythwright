@@ -40,6 +40,19 @@ export function hueOf(field: Hued | null | undefined, option: unknown): Hue | nu
   return isHue(said) ? said : null;
 }
 
+/**
+ * The colour a field's declaration says of an option, where somebody chose
+ * another over it: what going back to as declared would draw it in. Nothing
+ * where the declaration says none, or nobody chose another.
+ */
+export function declaredUnder(field: Hued | null | undefined, option: unknown): Hue | null {
+  if (!field) return null;
+  const word = String(option);
+  const declared = field.colours?.[word];
+  const chosen = field.colours_chosen?.[word];
+  return isHue(declared) && isHue(chosen) && chosen !== declared ? declared : null;
+}
+
 /** The class an option's colour is drawn with (its `--tag`): its colour's, or that of the colour its word comes to. */
 export function hueClass(field: Hued | null | undefined, option: unknown): string {
   const hue = hueOf(field, option);

@@ -34,6 +34,8 @@
 .hue-pick-head { padding: 4px 8px 2px; font-size: calc(11px * var(--size)); letter-spacing: 0.05em; text-transform: uppercase; color: var(--faint); }
 .hue-choice { display: flex; align-items: center; gap: 8px; justify-content: flex-start; height: calc(28px * var(--tall)); padding: 0 8px; border: 0; background: transparent; color: var(--text); }
 .hue-choice:hover, .hue-choice:focus-visible { background: var(--bg3); }
+/* Back to the colour the table declares, first and apart from the colours, where somebody chose another. */
+.hue-declared { margin-bottom: 2px; border-bottom: 1px solid var(--line); }
 .hue-choice[aria-checked="true"]::after { content: "✓" / ""; margin-left: auto; color: var(--dim); }
 /* Where an option's colour is chosen from: a button with its swatch, beside the option, at the end of its line. */
 .hue-open { flex: none; width: calc(24px * var(--tall)); height: calc(24px * var(--tall)); margin-left: auto; }

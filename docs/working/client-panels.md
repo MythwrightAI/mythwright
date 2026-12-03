@@ -179,6 +179,20 @@ checks in `client-checks.md`.
   may not read, is left out of what they are handed, so that neither its id nor its name reaches them;
   it is kept, and handed again as it comes back. Naming one (to put, move before, or unlink) is
   refused in the words said of one that is not there. API suite `outlinelinks.rs`.
+- **A link to what was deleted for good** (card 818; `outline::gone`): a channel or page that is
+  not there for anybody and not in the Trash (emptied, deleted there, or deleted at once where the
+  factory keeps nothing) names nothing anybody may read, so it is left out of what everybody is
+  handed as before, and kept. Whoever may arrange the project (`projects:write`) is told it beside the
+  outline (`gone` of `GET /api/projects/{id}/outline`, `Outlines::reading`: the links' keys alone,
+  in the outline's order, nothing to name), and may `unlink` it, which is let through for a link the
+  outline has to what is gone and for nothing else: a private, archived or trashed thing's link is
+  refused when named as before, in the words of one that is not there. Plainer than dropping links
+  as things go for good: those paths are several and below the outline, and a link left before is
+  taken out the same way. The client lists each under *Linked here* on the project's page as *A
+  channel deleted for good* (or page) with Remove link (`unlinkGone` in `outlined.ts`, asked of the
+  daemon alone, since it is drawn nowhere in the side panel); the page reads the outline again as it
+  opens and as `trash.gone` or `channel.removed` is heard. `mw project outline <id> --unlink
+  link:channel:<id>` takes one out from a terminal.
 - Client: `ui/src/outlinelinks.ts` (plain values, with tests) and `ui/src/linksheld.ts` (what is drawn
   of a project's links from its outline and the channels and pages the page has now; Listing's
   `links`, drawn in the outline's order and never seen unplaced). A channel the page did not have

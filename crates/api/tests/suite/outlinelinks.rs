@@ -142,3 +142,71 @@ async fn a_link_taken_out_leaves_what_it_links_to_and_one_archived_or_in_the_tra
     let (status, refused) = rig.post(OUTLINE, json!({ "op": "unlink", "thing": "board" })).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
 }
+
+#[tokio::test]
+async fn a_link_to_what_was_deleted_for_good_is_told_to_whoever_may_arrange_the_project_and_unlinked_by_them()
+{
+    let rig = Rig::new().await;
+    let (design, pricing, page) = linked(&rig).await;
+    let (design_key, pricing_key, page_key) =
+        (format!("link:channel:{design}"), format!("link:channel:{pricing}"), format!("link:page:{page}"));
+    let grace = grace(&rig).await;
+    let gone = |read: &Value| read["gone"].clone();
+
+    // Archived, in the Trash or kept from her, a link is no link to what is gone: it is told to nobody.
+    rig.send(&format!("/api/channels/{design}/archive"), json!({})).await;
+    let trashed = rig.call(Method::DELETE, &format!("/api/records/{page}"), Some(&rig.token), None).await.1;
+    for token in [&rig.token, &grace] {
+        assert_eq!(gone(&rig.call(Method::GET, OUTLINE, Some(token), None).await.1), json!([]));
+    }
+    // And unlinking one kept from her is refused as one that is not there.
+    let (status, refused) = change(&rig, &grace, json!({ "op": "unlink", "thing": pricing_key })).await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "{refused}");
+
+    // Deleted for good: the page out of the Trash, the private channel into it and out.
+    let trash = trashed["trash"].as_str().unwrap();
+    let (status, forgot) =
+        rig.call(Method::DELETE, &format!("/api/trash/{trash}"), Some(&rig.token), None).await;
+    assert_eq!(status, StatusCode::OK, "{forgot}");
+    let deleted =
+        rig.call(Method::DELETE, &format!("/api/channels/{pricing}"), Some(&rig.token), None).await.1;
+    let trash = deleted["trash"].as_str().unwrap();
+    let (status, forgot) =
+        rig.call(Method::DELETE, &format!("/api/trash/{trash}"), Some(&rig.token), None).await;
+    assert_eq!(status, StatusCode::OK, "{forgot}");
+
+    // Both are told, by their keys alone and in the outline's order, to whoever may arrange the project,
+    // and are in no folder of what is handed; the archived channel is still kept and told of to nobody.
+    let read = rig.read(OUTLINE).await;
+    assert_eq!(gone(&read), json!([page_key, pricing_key]), "{read}");
+    assert!(
+        !read["outline"].to_string().contains(&pricing) && !read.to_string().contains("Pricing"),
+        "{read}"
+    );
+    let kept = rig.node().app.journal.kv_get(kernel::outline::NAMESPACE, "shop").await.unwrap().unwrap();
+    assert!(kept.to_string().contains(&design_key), "the archived channel's link is kept: {kept}");
+    let reader = rig.send("/api/credentials", json!({ "name": "reader", "scopes": ["projects:read"] })).await;
+    let reader = reader["token"].as_str().unwrap();
+    assert_eq!(
+        gone(&rig.call(Method::GET, OUTLINE, Some(reader), None).await.1),
+        json!([]),
+        "not to who may not arrange it"
+    );
+
+    // Whoever may arrange it unlinks one, which nobody may read; and the other may be unlinked by the owner.
+    let unlinked = change(&rig, &grace, json!({ "op": "unlink", "thing": pricing_key })).await;
+    assert_eq!(unlinked.0, StatusCode::OK, "{}", unlinked.1);
+    assert_eq!(unlinked.1["changed"], true);
+    let unlinked = rig.send(OUTLINE, json!({ "op": "unlink", "thing": page_key })).await;
+    assert_eq!(unlinked["changed"], true, "{unlinked}");
+    let read = rig.read(OUTLINE).await;
+    assert_eq!(gone(&read), json!([]), "{read}");
+    let kept = rig.node().app.journal.kv_get(kernel::outline::NAMESPACE, "shop").await.unwrap().unwrap();
+    assert!(!kept.to_string().contains(&pricing) && !kept.to_string().contains(&page), "{kept}");
+    // Only what the outline has: anything else is refused as before, in the words of a channel not there.
+    let (status, refused) = change(&rig, &grace, json!({ "op": "unlink", "thing": pricing_key })).await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "{refused}");
+    // Back, the archived channel is where it was.
+    rig.send(&format!("/api/channels/{design}/unarchive"), json!({})).await;
+    assert_eq!(rig.read(OUTLINE).await["outline"]["items"][0]["items"], json!([{ "thing": design_key }]));
+}

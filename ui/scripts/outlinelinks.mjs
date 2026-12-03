@@ -16,7 +16,10 @@
 // Pricing, whose name is nowhere in her panel. #design is moved into
 // Elsewhere by Move to…, Shop's page lists what is linked under it, marked
 // as links, and Remove link takes #design out with the channel where it
-// was. Nothing of the panel or the picker lies over anything else or
+// was. Pricing deleted for good is drawn nowhere, and Shop's page lists its
+// link as A channel deleted for good, never by its name, with Remove link,
+// which takes it out of the outline (card 818). Nothing of the panel, the
+// page's links or the picker lies over anything else or
 // scrolls sideways. The environment variables are those of walkthrough.mjs;
 // SCHEME=light for the light pictures.
 import { execFile, spawn } from 'node:child_process';
@@ -268,6 +271,28 @@ try {
   await panel(page, 'Channels').getByRole('button', { name: 'More for #design', exact: true }).waitFor();
   const outline = (await cli('project', 'outline', 'shop')).stdout;
   expect(`the terminal to say the links by name, got ${outline}`, outline.includes('(a link to Style guide)') && outline.includes('(a link to Pricing)') && !outline.includes('#design'));
+
+  // ── Pricing deleted for good: drawn nowhere, and listed on Shop's page as gone, with Remove link ──
+  await railTo(page, 'Resources');
+  await shop(page).locator(':scope > .nav-row .nav-item, :scope > .nav-line > .nav-item').first().click();
+  await here.locator('.linked-line', { hasText: 'Pricing' }).waitFor();
+  await cli('trash', '--keep', '0');
+  await cli('channel', 'remove', 'Pricing', '--force');
+  await drawn(page, ['Elsewhere/', 'Elsewhere/Style guide~', 'Board', 'Glossary~'], 'Pricing, deleted for good, drawn nowhere under Shop');
+  const goneLine = here.locator('.linked-gone');
+  await goneLine.waitFor();
+  const goneSaid = (await goneLine.locator('.truncate').textContent()).trim();
+  expect(`the link to what was deleted for good said as what it was, and never by its name, got "${goneSaid}"`, goneSaid === 'A channel deleted for good' && !(await here.textContent()).includes('Pricing'));
+  const stillListed = (await here.locator('.linked-line:not(.linked-gone) .truncate').allTextContents()).map((one) => one.trim());
+  expect(`the other links listed as before, got ${stillListed.join(', ')}`, JSON.stringify(stillListed) === JSON.stringify(['Style guide', 'Glossary']));
+  await crowded(page, "Shop's page with a link to what is gone", ['.linked-here']);
+  await page.screenshot({ path: `${out}/outlinelinks-5-gone-${scheme}.png` });
+  const told = (await cli('project', 'outline', 'shop')).stdout;
+  expect(`the terminal to tell the link to what was deleted for good by its key, got ${told}`, told.includes('It links to what was deleted for good: `link:channel:') && !told.includes('Pricing'));
+  await goneLine.getByRole('button', { name: 'Remove link', exact: true }).click();
+  await goneLine.waitFor({ state: 'detached' });
+  const after = (await cli('project', 'outline', 'shop', '--json')).stdout;
+  expect(`the link gone from the outline, got ${after}`, !after.includes('link:channel:'));
 
   await browser.close();
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);

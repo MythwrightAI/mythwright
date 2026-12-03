@@ -264,12 +264,21 @@ pub fn checked(
 /// What a file's table is declared as: its fields as the contract says
 /// them, written by people afterwards (`by_hand`), and, where the file is
 /// in a folder a table keeps private, read only by whoever holds that.
+///
+/// A row is known by the contract's first field where that is text (the
+/// file's first column, as a person reads the file): it is said to call
+/// the row (`calls: 1`), so that the table's bold first column is it and
+/// a row is named by it wherever it is named, and not by whichever text
+/// comes first by name (`Email` before `Name`).
 pub fn declared(contract: &Contract, private: Option<&str>) -> Value {
     let mut fields = serde_json::Map::new();
-    for field in &contract.fields {
+    for (at, field) in contract.fields.iter().enumerate() {
         let mut about = json!({ "type": field.kind });
         if field.kind == "choice" {
             about["of"] = json!(field.of);
+        }
+        if at == 0 && field.kind == "text" {
+            about["calls"] = json!(1);
         }
         fields.insert(field.to.clone(), about);
     }

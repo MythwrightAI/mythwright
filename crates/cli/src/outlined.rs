@@ -115,7 +115,15 @@ pub async fn outline(client: &Client, args: &Args) -> Result<(), String> {
         );
     }
     let address = format!("/api/projects/{id}/outline");
-    let mut outline = client.get(&address).await?["outline"].clone();
+    let read = client.get(&address).await?;
+    let mut outline = read["outline"].clone();
+    // Its links to what was deleted for good, told to whoever may arrange it: unlinked, one is told no more.
+    let mut gone: Vec<String> = read["gone"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|key| key.as_str().map(str::to_string))
+        .collect();
     let mut said = Vec::new();
     if let Some(path) = making {
         // Each folder of the path that is not there is made, in the one before it.
@@ -172,6 +180,7 @@ pub async fn outline(client: &Client, args: &Args) -> Result<(), String> {
         let key = link_of(client, said_link).await?;
         let name = called(client, &key).await;
         outline = client.post(&address, json!({ "op": "unlink", "thing": key })).await?["outline"].clone();
+        gone.retain(|one| *one != key);
         said.push(format!("no longer shows {name}, which is where it belongs, as it was"));
     }
     if let (Some(path), Some(to)) = (renaming, to) {
@@ -199,7 +208,7 @@ pub async fn outline(client: &Client, args: &Args) -> Result<(), String> {
         outline = client.post(&address, json!({ "op": "forget" })).await?["outline"].clone();
         said.push("forgot how it was arranged".to_string());
     }
-    let answer = json!({ "project": id, "outline": outline });
+    let answer = json!({ "project": id, "outline": outline, "gone": gone });
     let mut names = Vec::new();
     for key in links(&outline["items"]) {
         names.push((key.clone(), called(client, &key).await));
@@ -207,6 +216,14 @@ pub async fn outline(client: &Client, args: &Args) -> Result<(), String> {
     show(client, &answer, || {
         let mut lines: Vec<String> = said.iter().map(|one| format!("`{id}`: {one}.")).collect();
         lines.push(drawn(&id, &outline, &names));
+        if !gone.is_empty() {
+            let keys: Vec<String> = gone.iter().map(|key| format!("`{key}`")).collect();
+            lines.push(format!(
+                "It links to what was deleted for good: {}. `{} project outline {id} --unlink <key>` takes one out.",
+                keys.join(", "),
+                brand::CLI
+            ));
+        }
         lines.join("\n")
     });
     Ok(())

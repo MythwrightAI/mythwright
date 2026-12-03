@@ -13,3 +13,5 @@
 .linked-lines { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 12px 12px; }
 .linked-line { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; height: auto; padding: 4px 8px; }
 .linked-line .glyph { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 16px; color: var(--dim); }
+.linked-gone { padding-right: 4px; border: 1px dashed var(--line); border-radius: calc(6px * var(--round)); }
+.linked-gone .linked-remove { flex: none; height: auto; padding: 2px 6px; color: var(--dim); font-size: calc(12px * var(--size)); }

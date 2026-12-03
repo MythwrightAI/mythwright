@@ -1151,7 +1151,10 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   a cell's dropdown (`Select`'s `onHue`; each option is named by its word alone, `aria-label`, its tick
   and its colour's button no part of its name): the button with its swatch (`HueOpen`) shows the colours
   in the list's place (`HuePick`, in `views/huepick.tsx`), so nothing more floats over what
-  already floats. A chart coloured by a choice draws each option's points and legend in its colour
+  already floats. Where the table declares a colour of an option and somebody chose another, the
+  colours begin with **As declared** (card 818), with the declared colour's swatch, which sends
+  `null` and draws it as declared again (`declaredUnder` in `hues.ts`); it is not offered where
+  nothing is declared or the chosen colour is the declared one. A chart coloured by a choice draws each option's points and legend in its colour
   (`hues` of a choice's `Column`, a `Series`' `hue`, `toneOf`), the palette's in order where none
   is said. `hued.mjs` checks it.
 
