@@ -196,9 +196,9 @@ described in docs/extensions.md."
         ),
         "record" | "records" => format!(
             "{cli} record list <project> <collection>
-{cli} record add <project> <collection> <field=value>...
+{cli} record add <project> <collection> <field=value>... [--override]
 {cli} record show <record>
-{cli} record set <record> <field=value>...
+{cli} record set <record> <field=value>... [--override]
 {cli} record comment <record> [--public] [--reply-to <seq>] [--on <quote> [--before W] [--after W] [--under H]... [--resolve | --reopen]] <words...>
 {cli} record comment edit <record> <number> <words...>
 {cli} record comment redact <record> <number> [--note <why>] <words...>
@@ -207,7 +207,7 @@ described in docs/extensions.md."
 {cli} record attachments <record>
 {cli} record detach <record> <id>
 {cli} attachment <id> [--out <file>]
-{cli} record remove <record>
+{cli} record remove <record> [--override]
 {cli} record earlier <record> <number>
 {cli} record title <project> <collection> <words...> | --usual
 {cli} record kept <project> <collection> by-hand|kept
@@ -283,15 +283,26 @@ or to its name. Its name is what blueprints, scripts and its address
 know it by, and never changes. It takes writing the project's files, and
 changing the table; a board, a library and mockups keep their words.
 
-`kept` says a table's rows are written only by the commands and
-blueprints that keep it (a row for each run of a script, say): the
-client then offers no new row, no cell to change and no column to add,
-and says so at its head; `{cli} record add` and a blueprint write its
-rows as before. `by-hand` has people write them again. It takes
+`kept` says a table's rows are written only by what keeps it: the
+blueprint that declares it, or a pipeline that fills it (a row for each
+build, say, from what a script says with `{cli} emit`). Anybody else is
+then refused adding, changing or taking away a row (`{cli} record`, the
+client, the API, an agent), in a sentence naming what keeps it; the
+client offers no new row, no cell to change and no column to add, and
+says so at its head. What is said on a row and attached to it is taken
+as on any row. `by-hand` has people write them again. It takes
 changing the table's columns. A table its blueprint declares
 `by_hand: false` stays kept for as long as it is declared so, and is
 refused `by-hand` in a sentence naming that blueprint. A board, a
 library and mockups have pages of their own and are neither.
+
+A row of such a table that came out wrong is mended through what keeps
+it, or by hand with `--override` of `record add`, `set` or `remove`
+(`?override=true` of the API), which takes changing the table's columns:
+an agent has it only where somebody gave it `columns`. It is yours: the
+row says you last edited it, and its history names you and says it was
+by hand, over what keeps it. Giving such a row back from the Trash, or
+deleting it for good, takes the same.
 
 A column may be a button, which holds nothing and is pressed from each
 row: it opens the file a column of the row says, the row or page a column

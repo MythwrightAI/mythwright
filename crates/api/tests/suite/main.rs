@@ -175,6 +175,7 @@ mod kept_agents;
 mod kept_door;
 mod kept_ways;
 mod keptby;
+mod keptrows;
 mod keyed;
 mod keymap;
 mod kinded;

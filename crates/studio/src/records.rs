@@ -138,6 +138,8 @@ impl Checked {
 pub struct Records {
     pub(crate) journal: Journal,
     pub(crate) collections: Collections,
+    /// How what it writes stands to what keeps a table ([`Records::mending`]).
+    writing: ::typed::kept::Writing,
 }
 
 // What is told of a record, and by whom: as of a card, with what it is
@@ -158,7 +160,18 @@ fn not_a_board(collection: &Collection, doing: &str) -> Result<()> {
 
 impl Records {
     pub(crate) fn new(journal: Journal, collections: Collections) -> Records {
-        Records { journal, collections }
+        Records { journal, collections, writing: Default::default() }
+    }
+
+    /// The same, whose writes are a deliberate mending (`on`) of a kept row (`typed::kept::Writing`).
+    pub fn mending(&self, on: bool) -> Records {
+        let writing = if on { ::typed::kept::Writing::Mending } else { self.writing };
+        Records { writing, ..self.clone() }
+    }
+
+    /// The same, as the factory's own door of a table with a page of its own (`typed::kept::Writing`).
+    pub fn keeping(&self) -> Records {
+        Records { writing: ::typed::kept::Writing::Keeping, ..self.clone() }
     }
 
     /// What every event about a record says of it.
@@ -180,6 +193,7 @@ impl Records {
         let collection = self.collections.get(project, &kernel::text::slug(collection)).await?;
         not_a_board(&collection, "added")?;
         collection.may_change(by)?;
+        let mended = self.collections.kept_from(&collection, by, through, (self.writing, "added")).await?;
         crate::models::own_refused(&collection, fields.keys())?;
         crate::models::values_refused(&collection, fields.keys(), &fields)?;
         self.attached_own(&collection, None, &fields).await?;
@@ -187,6 +201,7 @@ impl Records {
         let created = |record: &Record| {
             let mut about = Self::about(record);
             crate::left::mark(through, &mut about);
+            ::typed::kept::mark(mended, &mut about);
             vec![Say::new("record.created", said_of(&collection, by, through, about))]
         };
         self.collections.add_saying(&collection, fields, last + 1.0, by, created).await
@@ -208,6 +223,7 @@ impl Records {
         let collection = self.collections.get(project, &kernel::text::slug(collection)).await?;
         not_a_board(&collection, "kept")?;
         collection.may_change(by)?;
+        self.collections.kept_from(&collection, by, through, (self.writing, "added")).await?;
         let id = crate::collections::record_id(project, &collection.name, number);
         if self.collections.one(&collection, &id, number).await?.is_none() {
             let last = self.collections.last_position(&collection).await?;
@@ -396,8 +412,10 @@ impl Records {
         (more, also): (Value, Option<crate::whole::Also>),
     ) -> Result<Record> {
         let Checked { collection, record, changed, was } = checked;
+        let mended = self.collections.kept_from(&collection, by, through, (self.writing, "changed")).await?;
         let updated = |record: &Record| {
             let mut data = Self::about(record);
+            ::typed::kept::mark(mended, &mut data);
             now_says(&collection, &changed, &record.data, &mut data);
             carry(&collection, &changed, &was, &record.data, &mut data);
             data["changed"] = json!(changed);
@@ -719,7 +737,11 @@ impl Records {
         not_a_board(&collection, "taken away")?;
         collection.may_change(by)?;
         self.collections.not_its_own(&collection, id, by).await?;
-        let removed = Say::new("record.removed", said_of(&collection, by, through, Self::about(&record)));
+        let mended =
+            self.collections.kept_from(&collection, by, through, (self.writing, "taken away")).await?;
+        let mut about = Self::about(&record);
+        ::typed::kept::mark(mended, &mut about);
+        let removed = Say::new("record.removed", said_of(&collection, by, through, about));
         self.collections.trash_saying(&collection, &record, vec![removed], by).await
     }
 }
