@@ -1136,6 +1136,119 @@ of the same program) is larger than the second change's gain, which is
 what the test itself took: 41 to 85 s of wall and about 100 s of
 processor (card 761), now one second.
 
+## The simulation's own thread and its turns, 2026-12-03
+
+Card 555 asked for the API suite's wall time to come down: it waited on
+its longest scenario (a chain of merge trains stopped at every place,
+119 s on 2026-11-29) and on the simulation's turns. Measured first at
+de4d8e6e5, as a gate's lane runs the suite (one process, `taskset` to
+eight processors and `--test-threads=8`, through `capped.sh`), with two
+other workers on the machine: the load was 15 to 53 throughout, and the
+slice they share was throttled for up to 2,700 s of processor time in a
+run (`throttled_usec` in its `cpu.stat`). So every comparison here is two
+programs run side by side, the one before and the one after, each in a
+lane of its own, started together; a figure from one run alone says more
+of the machine than of the tests.
+
+**Where the time is.** The suite is bound by its processors: on eight
+they were 77 to 86% busy throughout, with 2,400 to 2,900 s of processor
+time in a run of 330 to 700 s. Sampled (the sampler of *Where the API's
+suite's time was on 2026-11-26*), each sample given to the innermost
+frame of this repository's own code: the runner (`conductor`) 14%, the
+journals 11%, the WebAssembly host 7%, `runs` 6%, `behaviour` 6%, the
+studio 5%, `api` 5%, `kernel` 4%, the shipped behaviours 4%, the test
+harness itself 6%, and 21% in libraries with none of ours under them
+(mostly the allocator). A node's start was 9% of the process: running
+the migrations 0.8% and building the HTTP router 2.2%, too little for
+either (a template database, a router built once) to show beside what
+two runs differ by.
+
+The simulation is most of it, and half of a play is the factory its
+scenario sets up. Every scenario played once with nothing in its way,
+one after another (`SIMULATE=places`, one test at a time): the 102 plays
+took 109 s of processor setting up and 105 s playing. A shop with a
+fleet takes 0.6 s of processor to set up: 0.10 s the node and its owner,
+0.13 s the project, its repository and board, 0.34 s the fleet applied,
+0.04 s waiting for it to be at rest.
+
+**What was changed.**
+
+- *The longest scenario was waiting on its own thread.* Every play of a
+  scenario is driven from its test's one thread (a `LocalSet`), with the
+  daemons on the test's runtime. Sampled alone, the chain of trains (64
+  plays, sixteen at a time) kept that thread busy all the time: 55% of it
+  was `journal::Following::next` copying the whole list of what was passed
+  on and not kept, to look at its new end, at every event and every 40 ms
+  of quiet; 15% was `tidied` counting every place passed from the first,
+  at every event. The follower now copies only what it has not looked at,
+  and the count goes on from where it was (`Play::tally`): the same
+  events are handed over in the same order, and the count is the same.
+  The chain alone: 71.3 s and 352 s of processor before, 50.8 s and 46.3 s
+  (267 s and 246 s) after; in the whole suite, side by side, 132.6 s to
+  104.0 s and 238.5 s to 215.8 s. The suite as a whole gained little, since
+  it is bound by its processors: 454.9 s to 447.4 s (2,471 s to 2,428 s of
+  processor) and 691.7 s to 666.8 s (2,880 s to 2,794 s), the second at a
+  load of 33 to 53.
+- *Eight turns where the suite runs four tests at a time.* On four
+  processors, which the hosted machines have, the scenarios begun first
+  held all four of the program's threads while each waited for one of
+  four turns, and a quarter of the processors stood idle. Side by side on
+  four processors each: 849 s with four turns and 683 s with eight (74%
+  and 82% busy); 763 s with eight and 676 s with twelve, within what two
+  runs differ by. Eight is two plays to a processor, as sixteen is on
+  eight, where twenty-four gained nothing (410 s and 403 s, side by
+  side). Peak memory 2.3 GB where it was 1.6 GB. `SIMULATE_TURNS=<n>`
+  sets another, for measuring.
+- *A scenario that failed on a busy machine.* `connected::a_file_
+  connected_is_made_once_…` failed in three of the five runs of the
+  suite made without this change (at loads of 20 to 53), and passed
+  alone: what a stopped play came
+  to is read whenever it is quiet, which can be before the table is made,
+  and the read of its rows asserted the table was there. A table not yet
+  made reads as no rows, and the play is looked at again.
+
+All of it, side by side on four processors each: 962.9 s before (with
+the connected file's scenario failing) and 860.6 s after, at a load of
+53 falling to 21.
+
+**The budget.** `test_run_s` went from 450 to 400 s over the last line
+kept (364.6 s, 2026-12-02). `cargo xtask build-times` run at 0cbc56339
+said 589.2 s, with the API's suite 461.0 s and a rebuild from the bottom
+15.5 s where it takes 9.4 s, four lanes of work on the machine and the
+slice they share throttled: that line is not kept, as the one of
+2026-11-18 at a load of thirty was not. What is owed for 200 s is below
+(*a scenario's factory set up once*) and a line taken on a quiet
+machine.
+
+**What each still holds.** Nothing is played or judged otherwise: the
+same places, the same number of plays of each (`PLAYED_TO` is the same),
+the same rule for what a play came to. The follower hands over what it
+did, in the order it did; `tally` counts what `times` counted; more
+turns change only how many plays wait at once, and a play's patience is
+counted from its turn as before. No test was taken out or made to hold
+less.
+
+**Measured and not adopted.**
+
+- *A scenario's factory set up once and copied for every play.* The
+  largest left: about half of a play's processor (above). Not done here,
+  for what it changes: a factory's rows hold its folder's whole path
+  (twice in `journal.db` and once in the project's journal once a shop is
+  set up; a card's worktree adds more), so a copy elsewhere needs those
+  rewritten, or the product's own move or arrival, which give the copy
+  another identity; and a copy is a factory stopped at rest and started
+  again, so the play "with nothing in its way" that every other play is
+  held to would itself have been stopped once. Worth a card of its own,
+  with the scenarios that bring a fleet up (which hold what setting up
+  does) kept as they are.
+- *More turns on eight processors*: as above, nothing.
+- *The allocator told to keep more* (`GLIBC_TUNABLES=glibc.malloc.
+  tcache_count=1000:glibc.malloc.tcache_max=16384`, the chain alone): 57.7 s
+  and 51.9 s against 50.8 s and 46.3 s without, so slower.
+- *Longest first.* The thousand cards are gone (above); the chain of
+  trains no longer runs alone at the end: on eight processors the last
+  scenario ended at 281 s of 447 s and the rest is ordinary tests.
+
 ## What one card costs, 2026-11-20
 
 Not a build or a test, but the same kind of question, asked of what the
