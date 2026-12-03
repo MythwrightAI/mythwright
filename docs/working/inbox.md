@@ -558,16 +558,14 @@ member views. Channels themselves are in `docs/working/channels.md`.
   anywhere on the page: `pressOf` in `topicediting.ts`), and as the page is
   left (hidden, closed, the tab put away), with `keepalive`. What is typed
   and not yet saved is kept by the tab (`draft:<name>`). The head says how
-  that stands, small (`Saving…`, `Saved`, `Not saved`: `savedSaid`), and
-  while a document has the keyboard holds the composer's tools on the
-  title's line, which stays in sight as the page scrolls
-  (`.topic-page-head.is-writing`, what is held of it said as `--held-head`
-  to the Contents column, the editor's headings scrolled to, the editor's
-  own scrolling and the bar over words chosen): `views/topicheld.tsx`.
-  Where the tools are on a line under the title (a long title, a narrow
-  pane, a phone) the title's lines scroll away and that line alone is held
-  (`--head-cut`, `cutOf`). The title is not held: past it, it is the end of
-  the path (*A page's title at the end of its path*, `client-panels.md`).
+  that stands, small (`Saving…`, `Saved`, `Not saved`: `savedSaid`), after
+  the title at the end of the page's path (*A page's title at the end of its
+  path*, `client-panels.md`, card 848). The head is the composer's tools, a
+  row of their own, which while a document has the keyboard stays in sight
+  as the page scrolls (`.topic-page-head.is-writing`, what is held of it
+  said as `--held-head` to the Contents column, the editor's headings
+  scrolled to, the editor's own scrolling and the bar over words chosen):
+  `views/topicheld.tsx`.
 - **A save** goes through `PATCH /api/pages/<id>` (`Topics::save`):
   `fields`, `base` (what each document began from, as the daemon keeps it)
   and `sitting`. Where the document was changed elsewhere meanwhile (another
@@ -578,7 +576,21 @@ member views. Channels themselves are in `docs/working/channels.md`.
   such document, what it says now (`there`) and its places
   (`kernel::merged::places`), and the page asks which each place says
   (`views/topicchoose.tsx`, Yours or Theirs), saving nothing till then, and
-  saves what was chosen from `there`. The editor writes back every block
+  saves what was chosen from `there`. What the same sitting saved itself
+  since its base is no change made elsewhere (card 847): the daemon keeps,
+  for the life of its rooms (`live::Rooms::own`), what each document reads
+  as after a sitting's save that was written as it was sent, and a later
+  save of that sitting finding it there writes what it sends as it is. A
+  page typed on while its save was on its way sends its next from what it
+  sent, so without this a library's document, which the daemon reads back
+  from its file in its own form, asked its one writer to choose between
+  what they typed and what they typed a moment before. A save put together
+  with a change made elsewhere is not taken so: the next is merged again,
+  and the change is kept. A library document's words keep the spaces of
+  their first and last lines (`pages::document::body_of`): a word and the
+  space after it, saved as they are typed, are read back as they were
+  saved. One save of a document is on its way at a time; `typedalone.mjs`
+  checks both with saves held both ways. The editor writes back every block
   nobody changed as the very text it was read from (`keptDoc` in
   `write/kept.ts`, `keepAs` once the room's steps come to what is kept),
   and a block written again marks a character only where it would read

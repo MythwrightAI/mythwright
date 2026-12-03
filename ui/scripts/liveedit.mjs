@@ -157,9 +157,9 @@ try {
   const article = page.locator(`.topic-page[data-topic="${live}"]`);
   const head = article.locator('.topic-page-head');
   const writer = article.locator('.topic-post .ProseMirror');
-  const saved = head.locator('.topic-saved');
+  const saved = article.locator('.topic-top .topic-saved');
   const savedSays = (word, what) =>
-    page.waitForFunction((word) => document.querySelector('.topic-page-head .topic-saved')?.textContent === word, word, { timeout: 15000 }).catch(async () => {
+    page.waitForFunction((word) => document.querySelector('.topic-top .topic-saved')?.textContent === word, word, { timeout: 15000 }).catch(async () => {
       throw new Error(`expected the head to say ${word} ${what}, got ${JSON.stringify(await saved.textContent())}`);
     });
 

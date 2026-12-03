@@ -43,7 +43,10 @@ pub const MARKED: &str = "public";
 /// the lines of the block of settings at its head, the comments between
 /// that and its heading, the heading it begins with, and the rest. A
 /// comment before the heading is no part of what the document says, so
-/// the heading after it is still its title.
+/// the heading after it is still its title. The rest (`body`) is as
+/// written but for the blank lines before and after it: a space at the end
+/// of its last line is kept, so that what a page saves as it is typed (a
+/// word and the space after it) is what is read back (card 847).
 pub struct Parts {
     pub lead: Vec<String>,
     pub head: Vec<String>,
@@ -115,7 +118,24 @@ pub fn parts(text: &str) -> Parts {
         },
         None => (None, rest),
     };
-    Parts { lead, head, between, heading, body: body.trim().to_string() }
+    Parts { lead, head, between, heading, body: body_of(body).to_string() }
+}
+
+/// A document's words without the blank lines before and after them: the spaces of its first and last lines are
+/// its own. Nothing but blanks is nothing.
+pub fn body_of(text: &str) -> &str {
+    let mut lines = text.split_inclusive('\n').scan(0, |at, line| {
+        let from = *at;
+        *at += line.len();
+        Some((from, line))
+    });
+    let said: Vec<(usize, &str)> = lines.by_ref().filter(|(_, line)| !line.trim().is_empty()).collect();
+    match (said.first(), said.last()) {
+        (Some((start, _)), Some((last, line))) => {
+            &text[*start..last + line.trim_end_matches(['\n', '\r']).len()]
+        }
+        _ => "",
+    }
 }
 
 /// `text` with [`MARK`] on its first line, or without it: what is

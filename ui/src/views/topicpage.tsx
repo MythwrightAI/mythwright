@@ -1,8 +1,9 @@
-// A forum's topic as a page of its own, and a page of a
-// wiki: where it is in its wiki over its title, each page above it pressed
-// to open it, the last being the way up; what it is called and how it
-// stands at its head, its title written in place by whoever may change it.
-// Scrolled past, its title is the end of where it is (`pagewhere.tsx`).
+// A forum's topic as a page of its own, a page of a wiki, and a library's
+// document (`DocumentPage`): where it is in its wiki at the left of its top
+// row, each page above it pressed to open it, the last being the way up,
+// and its title the end of that, renamed in place there by whoever may
+// change it, how it stands after it (card 848: `pagewhere.tsx`). Under the
+// row, the composer's tools are a row of their own (`topicheld.tsx`).
 // Under that it is one of two things (`partsOf` in `topicpage.ts`), with
 // nothing stored to say which:
 //
@@ -71,7 +72,7 @@ import { covers } from '../holds.ts';
 import { replyOf } from '../replies.ts';
 import type { Reply } from '../replies.ts';
 import { attempt, closeTab, drawer, hints, me, openTab, tabKey, tabs, takeHint } from '../store.ts';
-import { isTopicId, lineOf, partsOf, statusOf, titled, topicOfEvent, wholeOf } from '../topicpage.ts';
+import { isTopicId, lineOf, partsOf, statusOf, topicOfEvent, wholeOf } from '../topicpage.ts';
 import { isShelved, tabOfPage } from '../shelf.ts';
 import type { Handed, Status, TopicLine, TopicWhole } from '../topicpage.ts';
 import { readTopics, topics, topicsApi, topicsRead, wantTopics } from '../topicsread.ts';
@@ -112,7 +113,7 @@ import { TopicMargin } from './topicmargin.tsx';
 import { usePageWords } from './pagewords.tsx';
 import { useVisuals, VisualsOf } from './topicvisual.tsx';
 import { replyBegun } from './replies.tsx';
-import { DocProps } from './docprops.tsx';
+import { PropsPanelOf, PropsToggle, usePropsPanel } from './docpanel.tsx';
 import { DocumentPlace, DocumentSource, DocumentTools, documentLive, FileOfPage, followed, libraryOf, useDocumentFile } from './pagefile.tsx';
 import type { FileOf, Shown } from './pagefile.tsx';
 
@@ -141,88 +142,6 @@ function StatusBadge({ status, onOpen }: { status: Status; onOpen: () => void })
     <button type="button" class={classes('topic-status', 'topic-status-pick', `is-${status}`)} title="Its status: see and change it in Details" onClick={onOpen}>
       {status}
     </button>
-  );
-}
-
-/**
- * What a page is called, written in place by whoever may change it: said on
- * Enter and as the field is left, once for both, through the door any
- * record is changed by. A page just made from a page's foot opens with it
- * chosen, to be written.
- */
-function TitleField({ topic, onSaved }: { topic: TopicWhole; onSaved: () => void }) {
-  const [typed, setTyped] = useKept<string | null>('title:typed', null);
-  const [wrong, setWrong] = useState<string | null>(null);
-  const asked = useRef<string | null>(null);
-  const field = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => {
-    if (!freshPages.delete(topic.id)) return;
-    field.current?.focus();
-    field.current?.select();
-  }, [topic.id]);
-  const save = async () => {
-    if (typed === null) return;
-    const { title, refused } = titled(typed);
-    if (refused) return setWrong(refused);
-    if (title === topic.title) return setTyped(null);
-    if (title === asked.current) return;
-    asked.current = title;
-    setWrong(null);
-    try {
-      await api.setRecord(topic.id, { title });
-      setTyped(null);
-      onSaved();
-    } catch (error) {
-      setWrong(error instanceof Error ? error.message : String(error));
-    } finally {
-      asked.current = null;
-    }
-  };
-  return (
-    <form
-      class="topic-title-form"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void save();
-      }}
-    >
-      {/* A box that wraps, as a long title does: as wide as what is written in it, and as tall, which what stands
-          behind it with the same words says (`.topic-title-sized`). */}
-      <span class="topic-title-sized" data-said={`${typed ?? topic.title} `}>
-        <textarea
-          ref={field}
-          class={classes('topic-page-title', 'topic-title-field', typed !== null && 'unsaved')}
-          aria-label="Title"
-          rows={1}
-          cols={1}
-          value={typed ?? topic.title}
-          maxLength={200}
-          aria-invalid={wrong ? 'true' : undefined}
-          aria-describedby={wrong ? 'topic-title-wrong' : undefined}
-          onInput={(event) => {
-            setTyped(event.currentTarget.value);
-            setWrong(null);
-          }}
-          onKeyDown={(event) => {
-            // Enter says it: a title is one line.
-            if (event.key === 'Enter') {
-              event.preventDefault();
-              return void save();
-            }
-            if (event.key !== 'Escape' || typed === null) return;
-            event.stopPropagation();
-            setTyped(null);
-            setWrong(null);
-          }}
-          onBlur={() => void save()}
-        />
-      </span>
-      {wrong && (
-        <p id="topic-title-wrong" role="alert" class="error-text topic-title-wrong">
-          {wrong}
-        </p>
-      )}
-    </form>
   );
 }
 
@@ -388,6 +307,8 @@ export function TopicPage({ id, wiki, document: filed }: { id: string; wiki?: st
     }
   };
   const held = useHolding(head, saver, mayChange);
+  // A document's properties, in a panel at the page's right shown or hidden from its head (`docpanel.tsx`).
+  const props = usePropsPanel(sections.page, filed?.of && parts?.article ? filed.of.library : null);
   // Written by several at once: who is here, and the room each document writes through (`topiclive.tsx`).
   // A document seen as its source (or as published) is written as its file there, and leaves the room its page writes
   // through: let go of where nobody else is in it, the page joins it afresh from what its file says as it is written in
@@ -522,7 +443,23 @@ export function TopicPage({ id, wiki, document: filed }: { id: string; wiki?: st
             title, as a document's bar is: words follow words and icons icons (Follow, what adds a part, Close or Open
             again; then how the page is shown and the gear that opens its drawer). How saving stands stays with the title,
             which stays in sight while something is written. */}
-        <PageTop where={<PageWhere path={read.path} id={topic.id} title={topic.title} kept={mayChange && held.writing ? <><LiveFaces faces={together.faces} /><SavedMark said={held.said} /></> : null} />}>
+        <PageTop
+          where={
+            <PageWhere
+              path={read.path}
+              id={topic.id}
+              title={topic.title}
+              renaming={mayChange ? { onSaved: changed } : undefined}
+              after={
+                <>
+                  {topic.status && <StatusBadge status={topic.status} onOpen={() => openAt('details')} />}
+                  <LiveFaces faces={together.faces} />
+                  {mayChange && <SavedMark said={held.said} />}
+                </>
+              }
+            />
+          }
+        >
           {topic.discussion !== false && <FollowButton thing={{ kind: 'page', thing: topic.id }} />}
           {parts.writeArticle && (
             <button type="button" class="ghost topic-write-article" onClick={writeArticle}>
@@ -546,6 +483,7 @@ export function TopicPage({ id, wiki, document: filed }: { id: string; wiki?: st
               </button>
             ))}
           {filed && <DocumentTools file={filed.file} of={filed.of} doc={filed.doc} onShow={filed.show} />}
+          {!asFile && <PropsToggle panel={props} />}
           <Appearance />
           {filed && <DocumentPlace file={filed.file} />}
           <DrawerGear open={open} label={parts.article ? 'Details, comments and history' : 'Details and history'} onPress={() => (open ? (drawer.value = null) : openAt(pane))} />
@@ -577,16 +515,10 @@ export function TopicPage({ id, wiki, document: filed }: { id: string; wiki?: st
             )
           }
         />
+        {filed?.of && <PropsPanelOf panel={props} project={filed.file.project} library={filed.of.library} record={filed.of.record} />}
         <div ref={head} class={classes('view-head topic-page-head', held.writing && 'is-writing')} data-holds-top={held.writing ? '' : undefined}>
-          {mayChange ? <TitleField topic={topic} onSaved={changed} /> : <h1 class="topic-page-title" tabIndex={-1}>{topic.title}</h1>}
-          {topic.status && <StatusBadge status={topic.status} onOpen={() => openAt('details')} />}
-          <span class="grow" />
-          <LiveFaces faces={together.faces} />
-          {mayChange && <SavedMark said={held.said} />}
           {mayChange && <EditingTools held={held} onComment={parts.article ? commentOnPage : undefined} />}
         </div>
-        {/* Where the head ends in the page's own flow, wherever it is held: what says whether the title has left the view (`pagewhere.tsx`). */}
-        <div class="topic-head-end" aria-hidden="true" />
         {/* Its layout blocks are drawn from the design library of its project: its colours, components and forms. */}
         <PageTokens project={topic.project} />
         <DesignOf.Provider value={topic.project}>
@@ -597,17 +529,7 @@ export function TopicPage({ id, wiki, document: filed }: { id: string; wiki?: st
             topic={topic}
             pages={read.pages}
             mayChange={mayChange}
-            summary={
-              // A document's properties stand at the top of its article, over its summary, where its library declares any (`docprops.tsx`).
-              filed?.of ? (
-                <>
-                  <DocProps project={filed.file.project} library={filed.of.library} record={filed.of.record} dirty={false} />
-                  {summary}
-                </>
-              ) : (
-                summary
-              )
-            }
+            summary={summary}
             editing={editing}
             onAddPage={() => void newPage()}
             onEmptied={() => setWriting(false)}

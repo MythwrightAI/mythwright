@@ -191,9 +191,9 @@ export async function opensMenu(from: HTMLButtonElement | null, label: string, i
 export function ShareButton({ share }: { share: () => Lines | Promise<Lines> }) {
   const sharing = useRef<HTMLButtonElement>(null);
   return (
-    <button ref={sharing} type="button" class="ghost head-share" aria-haspopup="menu" aria-expanded={offeredBy(sharing.current)} title="What this is shared by" onClick={() => void opensMenu(sharing.current, 'Share', share)}>
+    <button ref={sharing} type="button" class="ghost head-share" aria-label="Share" aria-haspopup="menu" aria-expanded={offeredBy(sharing.current)} title="What this is shared by" onClick={() => void opensMenu(sharing.current, 'Share', share)}>
       {signs.share()}
-      Share
+      <span class="head-share-words">Share</span>
     </button>
   );
 }

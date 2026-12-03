@@ -26,7 +26,7 @@
   :root[data-read-page="full"] .topic-article[data-margined]:not(:has(> .topic-article-boxes)) > .topic-article-main { margin-right: 320px; }
 }
 /* A library's document: its column in the middle of its page, as it always was, but where Left or Full width was chosen. */
-:root:is([data-read-page="left"], [data-read-page="full"]) .doc-body .page > :is(.ProseMirror, .doc-props) { margin-left: 0; }
+:root:is([data-read-page="left"], [data-read-page="full"]) .doc-body .page > .ProseMirror { margin-left: 0; }
 :root:is([data-read-page="left"], [data-read-page="full"]) .doc-body .writer.page.margined > .ProseMirror { margin-left: 0; }
 /* The text's size is the column's alone. What goes by it is said again here, as `themes.css` says it of the page. */
 :root[data-read-text] .reading-column { --size: var(--read-size); --tall: calc(var(--size) * var(--density)); }
@@ -35,8 +35,8 @@
 }
 /* Serif is an article's and a library document's letters alone, its headings and its title in the same face, a little
    lighter than the sans's bold; what is pressed and what labels the parts stays in the page's own letters. */
-:root[data-read-face] .reading-column:is(.topic-page[data-shows="article"], .doc-body) :is(.topic-article, .topic-title-sized, .topic-title-field, .writer) { font-family: var(--read-face); }
-:root[data-read-face] .reading-column:is(.topic-page[data-shows="article"], .doc-body) :is(.prose-heading, .ProseMirror :is(h1, h2, h3), .topic-title-sized, .topic-title-field) { font-weight: 600; letter-spacing: 0.003em; }
+:root[data-read-face] .reading-column:is(.topic-page[data-shows="article"], .doc-body) :is(.topic-article, .writer) { font-family: var(--read-face); }
+:root[data-read-face] .reading-column:is(.topic-page[data-shows="article"], .doc-body) :is(.prose-heading, .ProseMirror :is(h1, h2, h3)) { font-weight: 600; letter-spacing: 0.003em; }
 :root[data-read-face] .reading-column :is(.topic-article, .writer) :is(button, .topic-part-label, .contents-title, .badge, .block-menu) { font-family: var(--sans); }
 
 .appearance-button { flex: none; min-width: calc(28px * var(--tall)); justify-content: center; padding: 0 6px; font-size: calc(13px * var(--size)); font-weight: 600; letter-spacing: 0.02em; }
