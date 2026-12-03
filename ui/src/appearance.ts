@@ -8,7 +8,9 @@
 // reading column stands in the room the page has: at its left, in its
 // middle, or across all of it, as Notion offers a page full width (`page`),
 // and how many rows a page of a table shows where its view says nothing of
-// its pages (`rows`, `paging.ts`).
+// its pages (`rows`, `paging.ts`), and whether a document's properties
+// stand in a panel at its right or are hidden until asked for (`properties`,
+// `views/docpanel.tsx`).
 // Reading sites offer these from the page itself; here they are offered
 // from the head of a page that is read (`views/appearance.tsx`) and in
 // Settings, and both change the one setting.
@@ -34,6 +36,7 @@ export interface Appearance {
   folds: string;
   page: string;
   rows: string;
+  properties: string;
 }
 
 export type AppearanceSetting = keyof Appearance;
@@ -130,10 +133,22 @@ export const APPEARANCE: { setting: AppearanceSetting; label: string; usual: str
       { word: 'off', label: 'Off' },
     ],
   },
+  {
+    // Shown or hidden from the toggle at a document's head and its command (`views/docpanel.tsx`); offered in Settings
+    // too, and not again in the head's menu, which has the toggle beside it.
+    setting: 'properties',
+    label: 'Properties',
+    usual: 'shown',
+    settingsOnly: true,
+    words: [
+      { word: 'shown', label: 'Shown' },
+      { word: 'hidden', label: 'Hidden' },
+    ],
+  },
 ];
 
 /** As it is where nothing is said. */
-export const USUAL_APPEARANCE: Appearance = { text: USUAL, width: 'standard', colour: 'automatic', contents: 'shown', typeface: 'sans', folds: 'boxes', page: UNCHOSEN, rows: '50' };
+export const USUAL_APPEARANCE: Appearance = { text: USUAL, width: 'standard', colour: 'automatic', contents: 'shown', typeface: 'sans', folds: 'boxes', page: UNCHOSEN, rows: '50', properties: 'shown' };
 
 /** The class of the element a page is read in: its text and width are what the setting says. */
 export const READING = 'reading-column';

@@ -26,7 +26,7 @@
   :root[data-read-page="full"] .topic-article[data-margined]:not(:has(> .topic-article-boxes)) > .topic-article-main { margin-right: 320px; }
 }
 /* A library's document: its column in the middle of its page, as it always was, but where Left or Full width was chosen. */
-:root:is([data-read-page="left"], [data-read-page="full"]) .doc-body .page > :is(.ProseMirror, .doc-props) { margin-left: 0; }
+:root:is([data-read-page="left"], [data-read-page="full"]) .doc-body .page > .ProseMirror { margin-left: 0; }
 :root:is([data-read-page="left"], [data-read-page="full"]) .doc-body .writer.page.margined > .ProseMirror { margin-left: 0; }
 /* The text's size is the column's alone. What goes by it is said again here, as `themes.css` says it of the page. */
 :root[data-read-text] .reading-column { --size: var(--read-size); --tall: calc(var(--size) * var(--density)); }

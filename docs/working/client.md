@@ -950,7 +950,9 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   and left out of what is kept, so that each page stands as it always did for whoever never chose) and
   `rows` (`25`, `50`, `75`, `100`, `off`: how many rows a page of a table shows where its view says
   nothing of it, *Rows per page*, in Settings alone; `client-tables.md`, *A view read a page at a time*;
-  a setting kept before it was a word reads as `50`).
+  a setting kept before it was a word reads as `50`) and `properties` (`shown`, `hidden`: a document's
+  properties in the panel at its page's right, shown or hidden by its toggle and `page.properties`, and in
+  Settings; a setting kept before it was a word reads as `shown`; `client-tables.md`).
 - A page that is read wraps its reading column in the class `reading-column` (`READING`) and mounts
   `<Appearance />` (`views/appearance.tsx`) in its head, one line each: the topic page and a
   library's document do. Wide sets `--column` there to `--wide-column`; a text size sets `--size`

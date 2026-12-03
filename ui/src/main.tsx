@@ -96,6 +96,7 @@ import './charts.css';
 import './mentioned.css';
 import './wikis.css';
 import './relation.css';
+import './docpanel.css';
 import './direct.css';
 import './members.css';
 import './agenthistory.css';

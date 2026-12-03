@@ -174,12 +174,6 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-comment-tool { display: inline-flex; flex: none; align-items: center; gap: 6px; height: calc(30px * var(--tall)); padding: 0 8px; color: var(--dim); font-size: calc(12.5px * var(--size)); }
 .topic-comment-tool:hover { color: var(--text); }
 
-/* A library's document's properties at the top of its article (card 735): at its text's edge, as a part of the article
-   is, where the band kept a file's page's own room at its sides. */
-.topic-article-main > .page.doc-props-band { box-sizing: border-box; max-width: calc(var(--column) + 40px); padding: 0 20px calc(16px * var(--density)); overflow: visible; }
-@media (max-width: 760px) {
-  .topic-article-main > .page.doc-props-band { padding: 0 12px calc(16px * var(--density)); }
-}
 /* On a phone the top row's buttons go under where it is when they leave it too little room (a library's document's
    head has its file's Share, Source, link and pin beside a page's, card 735): its path stands whole on a line, and a
    word of it is never broken a letter at a time. With room, it stands as it did. */
