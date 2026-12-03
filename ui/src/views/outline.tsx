@@ -38,6 +38,7 @@ import { newTabLines } from './newtab.tsx';
 import type { Tab } from '../tab.ts';
 import { hasDesign } from '../designheld.ts';
 import { mayMakeTable, NewTable } from './tablemade.tsx';
+import { smartConnect } from './connect.tsx';
 
 /** Whether whoever reads the page may arrange a project and call things something else: what the daemon asks of each. */
 export const mayArrange = (): boolean => covers(me.value?.principal.scopes ?? [], 'projects:write');
@@ -132,6 +133,7 @@ function moveLine(drawn: Drawn, node: string): Offered {
 const newLine = (drawn: Drawn, into: string | null): Offered => {
   const sub: Offered[] = [{ label: 'Folder…', act: () => (asking.value = { kind: 'folder', drawn, into }) }];
   if (mayMakeTable()) sub.push({ label: 'Table…', mark: signs.sheets(), act: () => (asking.value = { kind: 'newTable', drawn, into }) });
+  if (mayMakeTable()) sub.push({ label: 'Table from a file…', mark: signs.sheets(), act: () => smartConnect(drawn.project.id) });
   return { label: 'New…', mark: signs.plus(), sub, act: () => {} };
 };
 

@@ -70,6 +70,18 @@ pub struct Source {
     /// For a file: where it is, in the project's folder.
     #[serde(default)]
     pub path: String,
+    /// For a file: how it is written (`csv`, `json`, `jsonl`), how its
+    /// letters are (`utf-8`, `utf-16`, `latin-1`), what parts a line
+    /// (`,`, `;`, a tab, `|`) and whether its first line names the
+    /// columns: guessed as it is read, then written here.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub format: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub encoding: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub separator: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub header: Option<bool>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -166,6 +178,14 @@ impl Shaped {
 /// Reads a contract and checks every part of it: what is wrong, a
 /// sentence each, where anything is.
 pub fn read(text: &str) -> Result<Contract, Vec<String>> {
+    read_held(text, None)
+}
+
+/// Reads a contract whose source is `held` whatever it says of where its
+/// rows come from and when (an agent's proposal for a file that was read
+/// already: its `[source]` and `[sync] when` are the file's, read once),
+/// checking every other part as [`read`] does.
+pub fn read_held(text: &str, held: Option<&Source>) -> Result<Contract, Vec<String>> {
     let table = text.parse::<toml::Table>().map_err(|error| vec![unread(&error)])?;
     let mut wrong = Vec::new();
     let mut contract = Contract::default();
@@ -173,6 +193,7 @@ pub fn read(text: &str) -> Result<Contract, Vec<String>> {
         match key.as_str() {
             "name" => contract.name = words(value, "name", &mut wrong),
             "fills" => contract.fills = words(value, "fills", &mut wrong),
+            "source" if held.is_some() => {}
             "source" => contract.source = source(value, &mut wrong),
             "sync" => contract.sync = sync(value, &mut wrong),
             "fields" => contract.fields = fields(value, &mut wrong),
@@ -181,6 +202,10 @@ pub fn read(text: &str) -> Result<Contract, Vec<String>> {
                 "`{other}` is no part of a contract, which says name, fills, [source], [sync], [[fields]] and [shape]"
             )),
         }
+    }
+    if let Some(held) = held {
+        contract.source = held.clone();
+        contract.sync.when = "once".into();
     }
     wrong.extend(check(&contract));
     if wrong.is_empty() { Ok(contract) } else { Err(wrong) }
@@ -222,8 +247,17 @@ fn source(value: &toml::Value, wrong: &mut Vec<String>) -> Source {
             "kind" => source.kind = words(value, "[source] kind", wrong),
             "topic" => source.topic = words(value, "[source] topic", wrong),
             "path" => source.path = words(value, "[source] path", wrong),
-            other => wrong
-                .push(format!("`[source] {other}` is no part of a source, which says kind, topic and path")),
+            "format" => source.format = words(value, "[source] format", wrong),
+            "encoding" => source.encoding = words(value, "[source] encoding", wrong),
+            "separator" => source.separator = words(value, "[source] separator", wrong),
+            "header" => match value {
+                toml::Value::Boolean(flag) => source.header = Some(*flag),
+                _ => wrong.push("`[source] header` is true or false".into()),
+            },
+            other => wrong.push(format!(
+                "`[source] {other}` is no part of a source, which says kind, topic, path, format, encoding, \
+                 separator and header"
+            )),
         }
     }
     source
@@ -342,6 +376,7 @@ pub fn check(contract: &Contract) -> Vec<String> {
             source.topic
         )),
         "event" => {}
+        "file" => wrong.extend(crate::guessed::file_source(contract)),
         "" => wrong.push(format!("`[source] kind` is where its rows come from: {}", SOURCES.join(", "))),
         kind if SOURCES.contains(&kind) => wrong.push(format!(
             "not yet: a pipeline fills a table from an event (`kind = \"event\"`); one from a {kind} comes later"
@@ -351,6 +386,10 @@ pub fn check(contract: &Contract) -> Vec<String> {
     let sync = &contract.sync;
     let when = sync.when.split_whitespace().next().unwrap_or_default();
     match when {
+        "each" if source.kind == "file" => {
+            wrong.push("a file is read once (`when = \"once\"`): read again as it changes comes later".into())
+        }
+        "once" if source.kind == "file" => {}
         "each" => {}
         "once" | "every" | "at" | "watch" | "called" => wrong.push(format!(
             "not yet: a pipeline is filled as each event comes (`when = \"each\"`); `{}` comes later",
@@ -714,6 +753,18 @@ pub fn render(contract: &Contract) -> String {
     }
     if !contract.source.path.is_empty() {
         out.push_str(&format!("path = {}\n", quoted(&contract.source.path)));
+    }
+    for (name, said) in [
+        ("format", &contract.source.format),
+        ("encoding", &contract.source.encoding),
+        ("separator", &contract.source.separator),
+    ] {
+        if !said.is_empty() {
+            out.push_str(&format!("{name} = {}\n", quoted(said)));
+        }
+    }
+    if let Some(header) = contract.source.header {
+        out.push_str(&format!("header = {header}\n"));
     }
     let sync = &contract.sync;
     out.push_str(&format!("\n[sync]\nwhen = {}\n", quoted(&sync.when)));

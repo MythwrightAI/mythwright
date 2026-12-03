@@ -43,6 +43,9 @@ pub fn from(said: &Value) -> String {
 /// One pipeline and its steps, as `pipeline list` prints it; `ago` says a time.
 pub fn pipeline(one: &Value, ago: &dyn Fn(i64) -> String) -> String {
     let contract = &one["contract"];
+    if text(one, "origin") == "connect" {
+        return once(one, ago);
+    }
     let state = if !text(one, "says").is_empty() {
         format!("refused: {}", text(one, "says"))
     } else if one["on"] == false {
@@ -89,6 +92,31 @@ pub fn pipeline(one: &Value, ago: &dyn Fn(i64) -> String) -> String {
             count(writes, "changed"),
             count(writes, "removed")
         ),
+    ]
+    .join("\n")
+}
+
+/// A file made a table once (smart connect): where its table came from,
+/// and what its one round laid, as `pipeline list` prints it.
+fn once(one: &Value, ago: &dyn Fn(i64) -> String) -> String {
+    let contract = &one["contract"];
+    let steps = &one["steps"];
+    let read = steps["source"]["last"].as_i64().map_or_else(String::new, |at| format!("; read {}", ago(at)));
+    let rows = one["rounds"][0]["rows"].as_u64().unwrap_or(0);
+    [
+        format!("{}  made {}  once", text(one, "name"), text(contract, "fills")),
+        format!("  1 Source  file {}, connected once{read}", text(&contract["source"], "path")),
+        format!(
+            "  2 Reads   {} · {} left out",
+            plural(rows, "row"),
+            plural(count(&steps["reads"], "refused"), "value")
+        ),
+        format!(
+            "  3 Shapes  contract v{} · {} fields",
+            count(one, "version"),
+            contract["fields"].as_array().map_or(0, Vec::len)
+        ),
+        format!("  4 Writes  +{} added", count(&steps["writes"], "added")),
     ]
     .join("\n")
 }

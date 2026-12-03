@@ -743,11 +743,15 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   and nobody writes (no stamps). Its `of` says `list`, so nothing of its columns is chosen or changed
   (`useChoosing`, `useShaping`, `useButtonsAdded` give nothing), and it is drawn with `byHand:
   false`: a row's title opens it (`cell-opens`, as in any table whose rows are not written by hand).
+- A file being connected (`/api/connect`, card 808) is a row of the Pipelines list until it is a pipeline that
+  filled its table: Kind File, connected once, its file as its source, State Waits for you while its proposal
+  waits (else Connecting), opening the smart connect drawer where it is approved (`showConnect`), so that
+  nothing waits in the inbox alone.
 - What its rows name is a relation to things of its own (`@sources`, `@tables` of the pipelines,
   `pipelinerows.ts`), so a cell says each by name, a filter offers them and the graph links them;
   `openNamed` opens a `@tables` thing as that table's tab (`tableTab`) and nothing for a source.
 - A row a page was asked to show is marked (`current` of `Laid` and `TableLayout`: `aria-current`,
-  the gone-to colour, brought into view once).
+  the client's grey of a thing chosen, brought into view once).
 - Views of a list kept by the daemon, for everybody, wait for card 784 (a small crate of list views).
 
 ## A table studied as flashcards

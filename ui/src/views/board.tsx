@@ -88,7 +88,7 @@ import { appearance } from '../appearancekept.ts';
 import { pageSize } from '../paging.ts';
 import { MovingSaid, useBoardKeys } from './boardkeys.tsx';
 import type { Faces } from './boardcolumn.tsx';
-import { arrived, counting, dropBefore, heldOf, leftOf, LONG, more, partsIndex, read, shownAs, totalOf } from '../longcolumns.ts';
+import { arrived, counting, dropBefore, heldOf, keptSince, leftOf, LONG, more, partsIndex, read, shownAs, totalOf } from '../longcolumns.ts';
 import { parentOf } from '../kinds.ts';
 import { RELEASE, releaseUnmade, releasesOf } from '../releasing.ts';
 
@@ -175,11 +175,16 @@ export function BoardView({ project }: { project: string }) {
   const wanted = useRef<Firsts | null>(FIRSTS);
   const readAs = useRef<string | undefined>(undefined);
   const asking = useRef(0);
+  // The last reading asked of each card, or the word that it was taken away: an answer to an earlier reading is not
+  // kept, so a card taken away while it was being read is not put back; nor is a card read again since a reading of
+  // the whole board was asked put back as that reading has it (`keptSince`).
+  const lastOf = useMemo(() => ({ count: 0, of: new Map<string, number>() }), [project]);
   const reload: () => void = useMemo(
     () =>
       coalesce(() => {
         const asked = views.asked();
         const at = moves.asked();
+        const cardsAt = lastOf.count;
         const firsts = wanted.current;
         readAs.current = JSON.stringify(firsts);
         const mine = ++asking.current;
@@ -191,7 +196,8 @@ export function BoardView({ project }: { project: string }) {
             setNone(found === null);
             setMissing('');
             if (found) {
-              setBoard(heldOf({ ...found.board, items: moves.over(found.board.items, at) }));
+              const items = moves.over(found.board.items, at);
+              setBoard((was) => heldOf({ ...found.board, items: keptSince(items, was?.items ?? null, lastOf.of, cardsAt) }));
               setStore(found.store);
               // A reading that a change to the views overtook says how
               // they were before it: it is not kept, and is taken again.
@@ -211,9 +217,6 @@ export function BoardView({ project }: { project: string }) {
   // The cards heard of since they were read, each read again by itself in a moment and put where it is in hand: one
   // that was added or moved is put in where its column was not read whole (`came`), one changed there is not.
   const owed = useMemo(() => new Map<string, boolean>(), [project]);
-  // The last reading asked of each card, or the word that it was taken away: an answer to an earlier reading is not
-  // kept, so a card taken away while it was being read is not put back.
-  const lastOf = useMemo(() => ({ count: 0, of: new Map<string, number>() }), [project]);
   const readCards: () => void = useMemo(
     () =>
       coalesce(() => {

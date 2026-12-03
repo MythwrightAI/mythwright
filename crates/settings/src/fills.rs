@@ -194,15 +194,16 @@ pub fn register(registry: &mut Registry, studio: &Studio) {
             let mut said = Vec::new();
             for row in rows(&studio, &project, cx.principal()).await? {
                 let title = row.data.get("title").and_then(Value::as_str).unwrap_or_default();
-                let (topic, says) = match contract_of(&row) {
-                    Ok(contract) => (contract.source.topic, String::new()),
-                    Err(why) => (String::new(), why),
+                let (topic, says, once) = match contract_of(&row) {
+                    Ok(contract) => (contract.source.topic, String::new(), contract.source.kind == "file"),
+                    Err(why) => (String::new(), why, false),
                 };
+                // A file connected once (`std/connect`) is where its table came from, and nothing runs it.
                 let says = match behaviour::outside::sayable(&topic) {
-                    Err(error) if says.is_empty() => error.message,
+                    Err(error) if says.is_empty() && !once => error.message,
                     _ => says,
                 };
-                let runs = on(&row) && says.is_empty();
+                let runs = on(&row) && says.is_empty() && !once;
                 said.push(json!({ "id": row.id, "pipeline": title, "on": on(&row), "runs": runs, "topic": topic, "says": says }));
             }
             Ok(json!({ "contracts": said }))
@@ -262,6 +263,14 @@ impl Fills {
         by.require("records:write")?;
         self.studio.projects.get(project).await?;
         let contract = contract::read(text).map_err(|wrong| Error::invalid(wrong.join("; ")))?;
+        if contract.source.kind == "file" {
+            return Err(Error::invalid(format!(
+                "a pipeline from a file is made by smart connect, which reads the file and asks you to approve what \
+                 it makes: `{} connect {project} {}`",
+                brand::CLI,
+                contract.source.path
+            )));
+        }
         if let Some(why) = unfit(&self.studio, project, &contract, true).await? {
             return Err(Error::invalid(format!("it does not fit the table it fills: {why}")));
         }
@@ -355,7 +364,7 @@ impl Fills {
     }
 
     /// The keeper is at work for the project: applied as `by` where it is not.
-    async fn ready(&self, project: &str, by: &Principal) -> Result<()> {
+    pub async fn ready(&self, project: &str, by: &Principal) -> Result<()> {
         if let Some(table) = self.studio.collections.find(project, TABLE).await? {
             if table.model.as_deref() != Some(contract::MODEL) {
                 return Err(Error::conflict(format!(
@@ -405,6 +414,23 @@ impl Fills {
         Ok(found)
     }
 
+    /// What ran for the pipeline of `row`: its `std/fill`, or what
+    /// connected its file where it is one connected once, the latest first.
+    async fn ran_for(
+        &self,
+        project: &str,
+        row: &Record,
+        engines: &[conductor::InstanceInfo],
+    ) -> Result<Vec<conductor::InstanceInfo>> {
+        if let Some(path) = crate::connected::file_of(row) {
+            // Only what connected it as it was made: one before it that came to nothing is not its round.
+            let ran = crate::connected::connecting(&self.engine, project, &path).await?;
+            return Ok(ran.into_iter().take(1).collect());
+        }
+        let key = format!("fill-{}", row.id);
+        Ok(engines.iter().filter(|one| one.key == key).cloned().collect())
+    }
+
     /// Each pipeline of `project` that fills a table, as its page shows it:
     /// its contract, and its steps with what each came to since `since`.
     pub async fn list(&self, project: &str, since: i64, by: &Principal) -> Result<Vec<Value>> {
@@ -412,8 +438,8 @@ impl Fills {
         let engines = self.engines(project).await?;
         let mut listed = Vec::new();
         for row in &rows {
-            let key = format!("fill-{}", row.id);
-            let ran: Vec<&conductor::InstanceInfo> = engines.iter().filter(|one| one.key == key).collect();
+            let ran = self.ran_for(project, row, &engines).await?;
+            let ran: Vec<&conductor::InstanceInfo> = ran.iter().collect();
             listed.push(self.shown(project, row, &ran, since).await?);
         }
         Ok(listed)
@@ -424,8 +450,8 @@ impl Fills {
     pub async fn show(&self, project: &str, name: &str, by: &Principal) -> Result<Value> {
         let row = self.row(project, name, by).await?;
         let engines = self.engines(project).await?;
-        let key = format!("fill-{}", row.id);
-        let ran: Vec<&conductor::InstanceInfo> = engines.iter().filter(|one| one.key == key).collect();
+        let ran = self.ran_for(project, &row, &engines).await?;
+        let ran: Vec<&conductor::InstanceInfo> = ran.iter().collect();
         let mut shown = self.shown(project, &row, &ran, 0).await?;
         shown["text"] = row.data.get(CONTRACT).cloned().unwrap_or(Value::Null);
         shown["versions"] = json!(self.versions(&row).await?);
@@ -477,15 +503,16 @@ impl Fills {
             }
         }
         runs.sort_by_key(|run| std::cmp::Reverse(run.started));
-        let rounds: Vec<&conductor::RunInfo> = runs.iter().filter(|run| run.flow == ROUND).collect();
+        let once = contract.as_ref().is_some_and(|contract| contract.source.kind == "file");
+        // A file's one round is the run that connected it.
+        let round_of = if once { crate::connected::ROUND } else { ROUND };
+        let rounds: Vec<&conductor::RunInfo> = runs.iter().filter(|run| run.flow == round_of).collect();
         let today: Vec<&&conductor::RunInfo> = rounds.iter().filter(|run| run.started >= since).collect();
+        let today: Vec<&&conductor::RunInfo> = if once { rounds.iter().collect() } else { today };
         let count = |name: &str| -> u64 {
             today.iter().map(|run| run.outputs.get(name).and_then(Value::as_u64).unwrap_or(0)).sum()
         };
-        let refused: usize = today
-            .iter()
-            .map(|run| run.outputs.get("refused").and_then(Value::as_array).map_or(0, Vec::len))
-            .sum();
+        let refused: usize = today.iter().map(|run| crate::connected::refused(&run.outputs)).sum();
         let none = today
             .iter()
             .filter(|run| {
@@ -507,6 +534,11 @@ impl Fills {
             None => Value::Null,
         };
         let latest: Vec<Value> = rounds.iter().take(20).map(|run| round(run)).collect();
+        // A file connected once was read as its round began.
+        let last = match once {
+            true => rounds.first().map(|run| run.finished.unwrap_or(run.started)),
+            false => came.and_then(|event| event["ts"].as_i64()),
+        };
         Ok(json!({
             "id": row.id,
             "name": title,
@@ -514,10 +546,13 @@ impl Fills {
             "runs": engine.is_some_and(|one| one.status.is_live()) && on(row),
             "instance": engine.map(|one| one.id.clone()),
             "says": says,
+            // Where it came from: `event` (filled as each is said) or `connect` (a file made a table once,
+            // `std/connect`), so a list of pipelines can say which.
+            "origin": if once { "connect" } else { "event" },
             "version": version,
             "contract": contract,
             "steps": {
-                "source": { "last": came.and_then(|event| event["ts"].as_i64()), "today": today.len(), "from": from },
+                "source": { "last": last, "today": today.len(), "from": from },
                 "reads": { "today": today.len(), "refused": refused, "none": none },
                 "shapes": { "version": version },
                 "writes": { "added": count("added"), "changed": count("changed"), "removed": count("removed") },
@@ -557,8 +592,10 @@ pub fn round(run: &conductor::RunInfo) -> Value {
         "added": said.get("added").cloned().unwrap_or(json!(0)),
         "changed": said.get("changed").cloned().unwrap_or(json!(0)),
         "removed": said.get("removed").cloned().unwrap_or(json!(0)),
-        "refused": said.get("refused").and_then(Value::as_array).map_or(0, Vec::len),
+        "refused": crate::connected::refused(said),
         "none": said.get("none").cloned().unwrap_or(json!("")),
+        // A file's round: how many rows the file had.
+        "rows": said.get("rows").cloned().unwrap_or(Value::Null),
         "seq": run.event.get("seq").cloned().unwrap_or(Value::Null),
     })
 }

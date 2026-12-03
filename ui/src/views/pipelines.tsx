@@ -26,11 +26,12 @@ import { covers } from '../holds.ts';
 import { KEPT_HERE, listTable } from '../listviews.ts';
 import { othersOf, pipelinesOf } from '../pipelines.ts';
 import { calledList, PIPELINE_FIELDS, PIPELINES_LIST, pipelineRows, rowIdOf, runningOf } from '../pipelinerows.ts';
-import type { Tally } from '../pipelinerows.ts';
-import { TRIGGERS_TABLE, marksOf, pipelineAsked, pipelineNames, talliesOf } from '../pipelinesheld.ts';
+import type { Connecting, Tally } from '../pipelinerows.ts';
+import { TRIGGERS_TABLE, connectsOf, marksOf, pipelineAsked, pipelineNames, talliesOf } from '../pipelinesheld.ts';
 import type { Marks } from '../pipelinesheld.ts';
 import { collections, me, projects } from '../store.ts';
 import { Empty, Twist, useEvents } from '../ui.tsx';
+import { showConnect, smartConnect } from './connect.tsx';
 import { editContract, useFills } from './fills.tsx';
 import { Laid, ViewsHead, useViews } from './laid.tsx';
 import { PageActs } from './pagehead.tsx';
@@ -56,6 +57,11 @@ export function PipelinesView({ project, at }: { project: string; at?: string })
   const [paused, setPaused] = useKept<Record<string, boolean | null>>('pipelines.paused', {});
   const [tallies, setTallies] = useKept<Record<string, Tally>>('pipelines.tallies', {});
   const [named, setNamed] = useState(false);
+  // Files being connected: a row each until each is a pipeline that filled its table.
+  const [connects, setConnects] = useKept<Connecting[]>('pipelines.connects', []);
+  const readConnects = useMemo(() => coalesce(() => void connectsOf(project).then(setConnects, () => {}), 120), [project]);
+  useEffect(readConnects, [readConnects]);
+  useEvents(['project.connect.*'], (event) => event.data?.project === project && readConnects(), [readConnects, project]);
   const fills = useFills(project);
   const names = pipelinesOf(ran, own).map((one) => one.name);
   const others = othersOf(ran, own);
@@ -86,6 +92,7 @@ export function PipelinesView({ project, at }: { project: string; at?: string })
     if (othersOpen) readOthers();
   }, [othersOpen, readOthers]);
   const again = () => {
+    readConnects();
     readNames();
     readTallies();
     if (othersOpen) readOthers();
@@ -95,7 +102,7 @@ export function PipelinesView({ project, at }: { project: string; at?: string })
     const what = instance ? whatIs(instance) : 'gone';
     return what === undefined || (what !== 'gone' && what.project === project);
   };
-  useEvents(['run.started', 'run.finished'], (event) => ours(event.source?.instance) && again(), [readTallies, readNames, readOthers, othersOpen, project], again);
+  useEvents(['run.started', 'run.finished'], (event) => ours(event.source?.instance) && again(), [readTallies, readNames, readConnects, readOthers, othersOpen, project], again);
   // A row of its triggers added or changed may name a pipeline not listed yet, or pause one.
   useEvents(['record.created', 'record.updated', 'record.removed'], (event) => event.data?.project === project && event.data?.collection === TRIGGERS_TABLE && readNames(), [readNames, project]);
 
@@ -105,7 +112,7 @@ export function PipelinesView({ project, at }: { project: string; at?: string })
     return found ? tableCalled(found) : table;
   };
   const running = useMemo(() => runningOf(names, starts, paused), [asking, starts, paused]);
-  const listed = useMemo(() => pipelineRows(fills ?? [], running, tallies, called), [fills, running, tallies, tables]);
+  const listed = useMemo(() => pipelineRows(fills ?? [], running, tallies, called, connects), [fills, running, tallies, tables, connects]);
   const applies = holds('blueprints:run');
   // What the drawer draws a pipeline of: what was read last.
   useEffect(() => void (pipelinesNow.value = { project, fills: fills ?? [], running, tallies, called, applies }), [project, fills, running, tallies, tables, applies]);
@@ -134,6 +141,11 @@ export function PipelinesView({ project, at }: { project: string; at?: string })
             New pipeline that fills a table
           </button>
         )}
+        {applies && (
+          <button type="button" class="ghost" onClick={() => smartConnect(project)}>
+            Smart connect…
+          </button>
+        )}
         <PageActs tab={{ kind: 'pipelines', project }} last />
         {!none && <ViewsHead views={views} rows={reading ? null : listed.rows} what="pipeline" />}
       </div>
@@ -157,7 +169,8 @@ export function PipelinesView({ project, at }: { project: string; at?: string })
             byHand={false}
             current={current}
             called={calledList}
-            onOpen={(row) => openPipeline(project, row.id, String(row.data.title ?? row.id))}
+            // A file being connected opens where it is followed and approved; a pipeline, in its own drawer.
+            onOpen={(row) => (row.id.startsWith('connect:') ? showConnect(row.id.slice('connect:'.length)) : openPipeline(project, row.id, String(row.data.title ?? row.id)))}
           />
         </div>
       )}
