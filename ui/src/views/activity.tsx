@@ -13,7 +13,7 @@ import { line } from '../log.ts';
 import { only } from '../narrowing.ts';
 import { shown } from '../narrowed.ts';
 import { underSaid } from '../projectenvs.ts';
-import { openTab } from '../store.ts';
+import { placeFrom, placing } from './sametab.tsx';
 import { Badge, Empty, Pills, Prose, useEvents } from '../ui.tsx';
 import { ago, duration, when } from '../util.ts';
 import { HistoryTab } from './histories.tsx';
@@ -145,7 +145,7 @@ export function Activity() {
               </thead>
               <tbody>
                 {rows.map(({ instance, depth }) => (
-                  <tr key={instance.id} class="clickable" onClick={() => openTab({ kind: 'instance', id: instance.id })}>
+                  <tr key={instance.id} class="clickable" {...placing({ kind: 'instance', id: instance.id })} onClick={() => placeFrom({ kind: 'instance', id: instance.id })}>
                     <td style={`padding-left:${10 + depth * 18}px`}>
                       {depth > 0 && <span class="faint">└ </span>}
                       <strong title={instance.blueprint}>{nameOf(instance.blueprint)}</strong>
@@ -197,7 +197,7 @@ export function Activity() {
             </thead>
             <tbody>
               {runs.map((run) => (
-                <tr key={run.id} class="clickable" data-run={run.id} title="Open this run as a page of its own" onClick={() => openTab({ kind: 'run', id: run.id })}>
+                <tr key={run.id} class="clickable" data-run={run.id} title="Open this run as a page of its own" {...placing({ kind: 'run', id: run.id })} onClick={() => placeFrom({ kind: 'run', id: run.id })}>
                   <td class="muted">{when(run.started)}</td>
                   <td>{byId.has(run.instance) ? nameOf(byId.get(run.instance)!.blueprint) : <Running id={run.instance} plain />}</td>
                   <td>{run.flow === 'main' ? 'main' : run.flow.replace('on.', 'on ')}</td>

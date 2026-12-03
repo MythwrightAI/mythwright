@@ -12,7 +12,7 @@ import type { Instance } from '../api.ts';
 import { decidedAs, saidOf } from '../behaving.ts';
 import type { Meta } from '../behaving.ts';
 import type { Run, Step } from '../gave.ts';
-import { openTab } from '../store.ts';
+import { placeFrom, placing } from './sametab.tsx';
 import { Badge, Field } from '../ui.tsx';
 import { duration, when } from '../util.ts';
 
@@ -114,7 +114,7 @@ export function BlueprintInstance({ instance, meta, runs, children }: { instance
             </thead>
             <tbody>
               {runs.map((run) => (
-                <tr key={run.id} class="clickable" data-run={run.id} title="Open this run as a page of its own" onClick={() => openTab({ kind: 'run', id: run.id })}>
+                <tr key={run.id} class="clickable" data-run={run.id} title="Open this run as a page of its own" {...placing({ kind: 'run', id: run.id })} onClick={() => placeFrom({ kind: 'run', id: run.id })}>
                   <td class="muted">{when(run.started)}</td>
                   <td>{run.flow === 'main' ? 'main' : run.flow.replace('on.', 'on ')}</td>
                   <td>

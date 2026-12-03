@@ -299,7 +299,8 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
   'table.prev': { run: (on) => gridTab(on.el, -1) },
   'table.edit': { run: (on) => gridEdit(on.el) },
   'table.open': { run: (on) => gridOpen(on.el) },
-  'tools.back': { run: (on) => pressIn(on, '.tools-back') },
+  // A panel's or the drawer's way back, and else the path over what is shown in a table's place (`views/sametab.tsx`).
+  'tools.back': { run: (on) => pressIn(on, '.tools-back') || pressIn(on, '.sametab-back') },
   'tools.details': { run: (on) => detailsShown(on), offered: () => paneled(active.value) !== null },
   'view.filter': { run: (on) => pressIn(on, '.view-filter-open'), offered: () => paneled(active.value) !== null },
   'view.sort': { run: (on) => pressIn(on, '.view-sort-open'), offered: () => paneled(active.value) !== null },
