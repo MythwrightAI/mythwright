@@ -41,3 +41,16 @@ export async function versionsOf(name: string): Promise<Kept[]> {
   const read = await call<{ versions: Kept[] }>('GET', `/blueprints/${encodeURIComponent(nameOf(name))}`).catch(() => null);
   return read?.versions ?? [];
 }
+
+/** What a blueprint is written in, where the program ships it (`rust` or `javascript`); one of a factory's or a project's own is JavaScript. */
+export async function writtenOf(runs: string): Promise<{ written: 'rust' | 'javascript'; shipped: boolean } | null> {
+  const read = await call<{ shipped?: boolean; written?: 'rust' | 'javascript' }>('GET', `/blueprints/${encodeURIComponent(nameOf(runs))}`).catch(() => null);
+  if (!read) return null;
+  return { written: read.written ?? 'javascript', shipped: read.shipped === true };
+}
+
+/** What each action does, in a sentence, by its name: the runner's catalog (`GET /api/actions`). */
+export async function actionsSaid(): Promise<Record<string, string>> {
+  const read = await call<{ actions: { name: string; summary: string }[] }>('GET', '/actions').catch(() => null);
+  return Object.fromEntries((read?.actions ?? []).map((one) => [one.name, one.summary]));
+}
