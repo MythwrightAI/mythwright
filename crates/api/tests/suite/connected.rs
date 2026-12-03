@@ -270,6 +270,17 @@ async fn with_no_agent_the_factorys_own_guess_is_offered_and_declined_nothing_is
     assert!(inbox.to_string().contains("No agent proposed a contract for data/customers.csv"), "{inbox}");
 
     rig.send(&format!("/api/connect/{id}"), json!({ "decline": true, "why": "the wrong export" })).await;
+    // Decided, it waits for no second decision, whether or not its run has
+    // heard the first yet (card 820): a second would never be heard.
+    let shown = rig.read(&format!("/api/connect/{id}")).await;
+    assert_eq!(
+        (shown["stage"].as_str(), shown["waits"].as_bool()),
+        (Some("declined"), Some(false)),
+        "{shown}"
+    );
+    let (status, again) = rig.post(&format!("/api/connect/{id}"), json!({ "approve": true })).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{again}");
+    assert!(again.to_string().contains("was declined already"), "{again}");
     let finished = ended(&rig, &id).await;
     assert_eq!(finished.data["ended"], "declined", "{:?}", finished.data);
     let tables = rig.read("/api/collections?project=shop").await;
@@ -400,7 +411,16 @@ impl Scenario for Connected {
 
     async fn came_to(&self, play: &Play) -> Came {
         let rig = &play.rig;
-        let rows = rig.read("/api/collections/shop/clients/records").await;
+        // Looked at in every quiet moment of a play the daemon was stopped
+        // in, before the person has approved as well as after: a table not
+        // made yet has no rows, which is no failure of the look. A play
+        // that comes to rest so is still held to the rows that were meant.
+        let (status, rows) = rig.get("/api/collections/shop/clients/records").await;
+        let not_made = status == StatusCode::NOT_FOUND
+            && rows["error"]["message"]
+                .as_str()
+                .is_some_and(|said| said.contains("no collection called `clients`"));
+        assert!(status == StatusCode::OK || not_made, "GET the table's rows: {status} {rows}");
         let rows: Vec<Value> = rows["records"]
             .as_array()
             .into_iter()

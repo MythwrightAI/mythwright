@@ -38,7 +38,8 @@ like any other.
    the factory's guess, a sentence each, and the contract as text you can
    change. **Approve** makes it (a change that does not check is refused
    in a sentence, and nothing is made); **Decline** makes nothing. It waits
-   seven days.
+   seven days, and for one decision: once it is approved or declined, a
+   second is refused, even where the factory was stopped before it went on.
 5. The table is made and its rows loaded, a thousand at a time. A value
    that does not fit its field is left out and said, with its row; a row
    whose key a row before it said is left out whole. A line in your inbox
