@@ -36,7 +36,7 @@
 /* A table in the drawer has all of it: its head under the drawer's own,
    and its rows in a place of their own that scrolls both ways, so that
    the drawer itself never scrolls sideways. */
-.drawer-body:has(> .sits-table) { display: block; padding: 0; overflow: hidden; }
+.drawer-body:has(> .sits-table) { display: block; padding: 0; overflow: hidden; scrollbar-gutter: auto; }
 .sits-table .view-head { padding: 10px 14px 8px; gap: 8px; }
 .sits-table .grid-scroll, .sits-table .rows-page { --side: 14px; --foot: 14px; padding: 0 14px 14px; }
 .sits-table .board { padding: 4px 14px 14px; }
