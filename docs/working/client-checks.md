@@ -606,7 +606,9 @@ part of itself; that one is not run alone.
   published and as its source; a table opened as blocks and kept as written, a document with raw
   HTML shown as its source.
 - `docpage.mjs`: a Markdown file of no library with a page's interface (`views/docpage.tsx`; a
-  library's document is a page, `onepage.mjs`): its top row (where it is, the saved mark by its name,
+  library's document is a page, `onepage.mjs`): its top row (where it is; the saved mark saying nothing and taking no
+  room before anything is typed, while it saves and once saved, and a save refused saying Not saved in the row, in sight
+  and in the colour of what is wrong, until the next goes through: card 844;
   words then icons, the gear last, nothing in the accent's colour, no Write, Page or Save), typing
   saved by itself a second after it stops and as the page is left for another, the gear's drawer
   at Details alone, put away and opened again, Source chosen, written in and saved, Preview as

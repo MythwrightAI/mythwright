@@ -1,5 +1,6 @@
 // A Markdown file of no library as a page with a page's interface (`views/docpage.tsx`; a library's document is a
-// page itself since card 735, `onepage.mjs`): its top row (where it is at the left, how saving stands by its name;
+// page itself since card 735, `onepage.mjs`): its top row (where it is at the left; nothing said of saving but a save
+// that failed, plainly and in the row, card 844;
 // words then icons at the right, the gear last; no Write, Page or Save); the gear opening the drawer at Details,
 // which is all it has; what is typed saved by itself a second after typing stops, and as the page is left for
 // another; its source an explicit choice (Source at the top row), written in and saved the same way, and pressed
@@ -108,16 +109,48 @@ try {
   await page.screenshot({ path: `${out}/docpage-1-top.png` });
 
   // ---- Written in place: what is typed saves itself a second after typing stops, the mark by its name saying so.
+  // How saving stands is what the mark stands for (`data-said`), and nothing on the page says it but a save that failed:
+  // no words, and no room taken in the row (card 844).
   const saved = top.locator('.topic-saved');
-  expect('nothing said of saving before anything is typed', (await saved.textContent()) === '');
+  const mark = () => saved.evaluate((one) => ({ said: one.dataset.said, words: one.textContent, width: Math.round(one.getBoundingClientRect().width) }));
+  const quiet = async (what) => {
+    const now = await mark();
+    expect(`nothing said of saving ${what}, and no room taken, got ${JSON.stringify(now)}`, now.words === '' && now.width === 0);
+  };
+  await quiet('before anything is typed');
   await text.locator('p', { hasText: 'Start with' }).click();
   await page.keyboard.press('End');
   await page.keyboard.type(' Then read the guides.');
-  await until('the mark to say it is saving', () => saved.textContent(), (said) => said === 'Saving…' || said === 'Saved');
-  await until('the mark to say Saved', () => saved.textContent(), (said) => said === 'Saved');
+  await until('the mark to stand for saving', () => saved.getAttribute('data-said'), (said) => said === 'Saving…' || said === 'Saved');
+  await quiet('while it saves');
+  await until('the mark to stand for saved', () => saved.getAttribute('data-said'), (said) => said === 'Saved');
+  await quiet('once saved');
   expect('what was typed on disk', (await onDisk('welcome.md')).includes('Then read the guides.'));
   expect('the tab not marked unsaved', (await page.locator('.tab-edited').count()) === 0);
   await page.screenshot({ path: `${out}/docpage-2-saved.png` });
+
+  // A save that fails is said plainly, in the row, in the colour of what is wrong; the next save that goes through takes it away.
+  await page.route('**/api/projects/*/file', (route) => (route.request().method() === 'PUT' ? route.fulfill({ status: 500, json: { error: 'The disk is full.' } }) : route.continue()));
+  await page.keyboard.type(' Not kept.');
+  await until('the mark to say Not saved', () => saved.textContent(), (said) => said === 'Not saved');
+  const failed = await saved.evaluate((one) => {
+    const box = one.getBoundingClientRect();
+    const row = one.closest('.doc-top').getBoundingClientRect();
+    const bad = getComputedStyle(document.body).getPropertyValue('--bad').trim();
+    const probe = document.createElement('span');
+    probe.style.color = bad;
+    document.body.append(probe);
+    const wrong = getComputedStyle(probe).color;
+    probe.remove();
+    return { width: box.width, inside: box.left >= row.left - 0.5 && box.right <= row.right + 0.5 && box.top >= row.top - 0.5 && box.bottom <= row.bottom + 0.5, coloured: getComputedStyle(one).color === wrong, hit: document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2) === one };
+  });
+  expect(`Not saved to be in sight in the row, in the colour of what is wrong, got ${JSON.stringify(failed)}`, failed.width > 0 && failed.inside && failed.coloured && failed.hit);
+  await page.screenshot({ path: `${out}/docpage-2-not-saved.png` });
+  await page.unroute('**/api/projects/*/file');
+  await page.keyboard.type(' Kept after all.');
+  await until('the mark to stand for saved again', () => saved.getAttribute('data-said'), (said) => said === 'Saved');
+  await quiet('once saved again');
+  expect('what was typed after on disk', (await onDisk('welcome.md')).includes('Not kept. Kept after all.'));
 
   // And as the page is left for another, before a second has gone by.
   await page.keyboard.type(' Left at once.');

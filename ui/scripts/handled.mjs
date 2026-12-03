@@ -133,7 +133,7 @@ try {
   // mark by its name says all of it is (`views/docpage.tsx`).
   const markdown = async () => {
     await page.keyboard.press('Control+s');
-    await page.locator('.doc-top .topic-saved[data-said="Saved"]').waitFor();
+    await page.locator('.doc-top .topic-saved[data-said="Saved"]').waitFor({ state: 'attached' });
     return readFile(file, 'utf8');
   };
 

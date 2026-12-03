@@ -144,8 +144,9 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-top { position: sticky; top: 0; z-index: 5; background: var(--bg0); padding-bottom: calc(6px * var(--density)); }
 .topic-top > .topic-path { padding: 0; flex: 1 1 auto; }
 .topic-head-acts { display: flex; align-items: center; gap: calc(4px * var(--density)); margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
-.topic-saved { align-self: center; min-width: 5.5em; font-size: calc(12px * var(--size)); color: var(--faint); white-space: nowrap; text-align: right; }
-.topic-saved[data-said="Not saved"] { color: var(--bad); }
+/* Only a save that failed is said, plainly, in the colour of what is wrong; saving and saved take no room (card 844). */
+.topic-saved { align-self: center; font-size: calc(12px * var(--size)); color: var(--faint); white-space: nowrap; text-align: right; }
+.topic-saved[data-said="Not saved"] { color: var(--bad); font-weight: 600; }
 .topic-editing-tools { display: flex; flex: 0 1 auto; min-width: 0; align-self: center; }
 /* On the title's line, its end where the article's reading column's text ends (`useOverColumn` in views/topicheld.tsx,
    which measures where the column is): not over its Contents, however the page stands. */

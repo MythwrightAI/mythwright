@@ -117,7 +117,7 @@ try {
   await page.keyboard.type('Say what you changed, in a line.');
   // It saves itself, and at once on Ctrl and S: the mark by its name says when all of it is (`views/docpage.tsx`).
   await page.keyboard.press('Control+s');
-  await page.locator('.doc-top .topic-saved[data-said="Saved"]').waitFor();
+  await page.locator('.doc-top .topic-saved[data-said="Saved"]').waitFor({ state: 'attached' });
   const edited = await readFile(join(folder, PROMPT), 'utf8');
   expect(`the file to hold what was typed, got ${JSON.stringify(edited)}`, edited.startsWith(shipped.trimEnd()) && edited.includes('Say what you changed, in a line.'));
   const standing = JSON.parse((await cli('part', 'show', PROMPT, '--json')).stdout).standing;

@@ -362,7 +362,8 @@ try {
   here = await to(phone, 1200);
   past('on a phone, while she writes', here, ownTop, 'Written on a phone');
   expect(`on a phone, the tools alone held under the row: ${JSON.stringify([here.tools, here.row, here.head])}`, here.tools.top >= here.row.bottom - 0.5 && here.tools.top < here.row.bottom + 14);
-  expect(`on a phone, how saving stands said in the row, once, got ${JSON.stringify(here.saved)}`, here.saved.length === 1 && here.saved[0].says === 'Saved' && here.saved[0].bottom <= here.row.bottom && here.saved[0].right <= here.row.right);
+  // Saved is said by nothing on the page (card 844): only a save that failed is.
+  expect(`on a phone, nothing said of saving once saved, got ${JSON.stringify(here.saved)}`, here.saved.length === 0);
   await phone.screenshot({ path: `${out}/pagecrumb-08-phone-writing${looked}.png` });
   await crumbOf(phone).tap();
   await atTop(phone, 'on a phone');
