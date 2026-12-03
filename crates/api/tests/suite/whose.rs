@@ -95,8 +95,9 @@ async fn everything_said_and_kept_of_a_card_from_added_to_done_is_its_projects()
     let held = crate::apart::rows_are_kept_where_their_lines_say(&rig).await;
     for (table, _) in studio::apart::KEPT_APART.iter().chain(agents::apart::KEPT_APART) {
         // Nothing in this journey asks for a change somebody may not make
-        // (`told::asks`), whose rows are held where their line says all the same.
-        if *table == "asked" {
+        // (`told::asks`), nor sets an automation off (`automations.rs` looks
+        // at those), whose rows are held where their line says all the same.
+        if matches!(*table, "asked" | "automation_acts") {
             continue;
         }
         let rows = held.iter().find(|(project, kept, _)| project == "shop" && kept == table);

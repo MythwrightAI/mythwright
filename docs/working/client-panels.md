@@ -679,9 +679,8 @@ checks in `client-checks.md`.
   the list's place, with a chevron). In one order: the view's name in place and View settings
   (client-tables.md); what the page has of its own (a board's A/B testing from `startDetails` in
   `views/starts.tsx`, under its own name with Off or On by its switch); the table's settings (Board
-  settings, Library settings, Table settings: a board's Card types, a table's Rename…, Source (the
-  blueprint that declares it, its name as the hint), Edit properties, Automations, View archived
-  rows); Data (Export as CSV with its count, Import or merge a CSV… for whoever may); Its tables
+  settings, Library settings, Table settings: a board's Card types, a table's Rename…, Edit properties, Automations
+  (where the blueprint that declares it is, card 158: Source left Details), View archived rows); Data (Export as CSV with its count, Import or merge a CSV… for whoever may); Its tables
   (each with its side panel mark and its row count, opened in the drawer; live, so a count comes as
   its rows are read); the board's tools (Board: add a card, add a column, arrange the columns with
   its note); Pin (to a channel, `pinLines`); Activity (a table's or a library's Analytics, the

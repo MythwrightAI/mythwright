@@ -330,8 +330,32 @@ pub const COMMAND_WALL: Model = Model {
     fits: Some(kernel::fenced::fits),
 };
 
+/// What an automation of a table is (`crate::automations`): the table, when it acts and on which rows, and what is
+/// done, read in the write of every row of that table and checked at every door that writes one.
+pub const AUTOMATION: Model = Model {
+    name: crate::automations::MODEL,
+    fields: &[
+        Has { name: "title", kind: "text", required: true, own: false },
+        Has { name: crate::automations::ON_TABLE, kind: "text", required: true, own: false },
+        Has { name: crate::automations::WHEN, kind: "choice", required: false, own: false },
+        Has { name: crate::automations::IF, kind: "text", required: false, own: false },
+        Has { name: crate::automations::THEN, kind: "text", required: true, own: false },
+        Has { name: crate::automations::ON, kind: "flag", required: false, own: false },
+        Has { name: crate::automations::LIMIT, kind: "number", required: false, own: false },
+        Has { name: crate::automations::WRITERS[0].0, kind: "text", required: false, own: false },
+        Has { name: crate::automations::WRITERS[1].0, kind: "text", required: false, own: false },
+        Has { name: crate::automations::WRITERS[2].0, kind: "text", required: false, own: false },
+        Has { name: crate::automations::WRITERS[3].0, kind: "text", required: false, own: false },
+    ],
+    home: None,
+    doors: "nothing",
+    aside: &[],
+    fits: Some(crate::automations::fits),
+};
+
 /// Every model there is.
-pub const MODELS: &[Model] = &[CARD, ACTION, TOPIC, REQUEST, RESPONSE, PAGE_VISUALS, COMMAND_WALL];
+pub const MODELS: &[Model] =
+    &[CARD, ACTION, TOPIC, REQUEST, RESPONSE, PAGE_VISUALS, COMMAND_WALL, AUTOMATION];
 
 /// Says that `named` writes none of the fields `collection`'s model keeps
 /// for itself (`own`): those are written through the model's own doors.

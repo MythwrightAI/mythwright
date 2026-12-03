@@ -23,6 +23,7 @@ mod appearance;
 mod archived;
 mod arranged;
 mod asked;
+mod automated;
 mod begun;
 pub(crate) mod behaved;
 mod bot;
@@ -166,6 +167,7 @@ pub fn router(app: App) -> Router {
         .merge(behaved::routes())
         .merge(outlined::routes())
         .merge(topics::routes())
+        .merge(automated::routes())
         .merge(saved::routes())
         .merge(crate::letgo::routes())
         .merge(crate::trash::routes())

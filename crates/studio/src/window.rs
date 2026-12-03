@@ -46,8 +46,8 @@ pub use ::windowed::{Answer, Asked, Reading};
 use ::windowed::{off_index, piece, rank_before, read_window};
 
 use crate::collections::{Collection, Collections, RECORD, Record, Store, View};
-use crate::indexes::column;
 use crate::records::{COMMENTED, Records};
+use ::typed::held::{columns_of, stamped};
 
 /// What a view comes to, as the table is now.
 struct Viewed {
@@ -58,37 +58,6 @@ struct Viewed {
     figures: BTreeMap<String, String>,
     mark: String,
     order: Order,
-}
-
-/// The columns of `table` a view is read by: its fields, then what every
-/// row has and nobody writes (`kernel::stamped`), but where a field is
-/// called the same, which is the table's.
-pub(crate) fn columns_of(table: &Collection) -> Vec<Column> {
-    let mut columns: Vec<Column> = table.fields.iter().map(column).collect();
-    for stamp in kernel::stamped::STAMPED {
-        if table.field(stamp.name).is_none() {
-            columns.push(Column::stamp(stamp));
-        }
-    }
-    columns
-}
-
-/// What a row holds, with what it has that nobody writes beside: what a
-/// view's rules read of a row in hand.
-pub(crate) fn stamped(table: &Collection, record: &Record) -> Map<String, Value> {
-    let mut data = record.data.clone();
-    let has = [
-        ("created", json!(record.created)),
-        ("created_by", json!(record.created_by)),
-        ("edited", json!(record.edited)),
-        ("edited_by", json!(record.edited_by)),
-    ];
-    for (name, value) in has {
-        if table.field(name).is_none() {
-            data.insert(name.to_string(), value);
-        }
-    }
-    data
 }
 
 fn viewed(table: &Collection, asked: &Asked, (now, reader): (i64, &Principal)) -> Result<Viewed> {

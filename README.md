@@ -750,6 +750,7 @@ that matters. In short:
 - [docs/pages.md](docs/pages.md): pages beside the channels, in wikis, each with a discussion or without.
 - [docs/library.md](docs/library.md): a project's Markdown files as a library of documents, written in, commented on, and published as pages.
 - [docs/mockups.md](docs/mockups.md): pages to try an idea with, each a folder of plain web files.
+- [docs/automations.md](docs/automations.md): what is done by itself when a row of a table is added, changes or comes to match (a message in your inbox, a bell, a channel, a field set, an agent asked), made in a table's Automations panel.
 - [docs/recording.md](docs/recording.md): recording what happens around the factory (builds, deploys, merge trains, a CI job) as tables a blueprint keeps from what scripts and pipelines say happened (`mw emit`).
 - [docs/stores.md](docs/stores.md): keeping a table in a database that a blueprint makes and hosts.
 - [docs/profiles.md](docs/profiles.md): `prod` and `dev1` as factories that share nothing, and starting one from a copy of another.

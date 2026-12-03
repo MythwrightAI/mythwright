@@ -21,6 +21,13 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("through", String, "the blueprint that did it, when one did")
             .maybe(crate::fieldsaid::KEY, Object, carried)
     };
+    let automation = |topic: &str, summary: &str| {
+        EventSpec::new(topic, summary)
+            .field("automation", String, "the automation, by its row's id")
+            .field("project", String, "the project")
+            .field("collection", String, "the table")
+            .field("record", String, "the row")
+    };
     let doing = "which of the things done under the name of the blueprint's step that did it this was \
                  (its action, at which try, for which of a list), which the step looks for where it is done again \
                  after the daemon stopped in the middle of it; left out where no step did it";
@@ -29,6 +36,8 @@ pub fn events() -> Vec<EventSpec> {
     let through = "the blueprint that did it, when one did";
     let earlier = "the fields of words whose earlier text was kept with the change, by name: what each held before \
                    is read at the number of this event (`GET /api/records/<id>/earlier/<seq>`)";
+    let chain =
+        "the automations whose doing the change was, the first set off first, where one set the field";
     const WAS: &str = "what each changed field held before, by its name, of those whose value before and after is \
                        short (a choice, a number, a day, a person, a record named, a line of text of 80 characters \
                        or fewer, a list of 512 bytes or fewer; never a document or a record's `body`) and that an \
@@ -129,6 +138,7 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("now", Object, NOW)
             .maybe("worded", Object, "the words its Members said a change of who is on it in, by field")
             .maybe(typed::earlier::KEY, List, earlier)
+            .maybe(typed::automations::CHAIN, List, chain)
             .maybe("member", String, "whom a change of its Members was of")
             .maybe("policy", List, "what of its review policy a change of its Members changed: `reviewers`")
             .field(
@@ -194,7 +204,8 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("flags", Object, "what each changed field that is a flag now says, by its name: `true`, `false`, or nothing where it was emptied; left out where none of them is one")
             .maybe("was", Object, WAS)
             .maybe("now", Object, NOW)
-            .maybe(typed::earlier::KEY, List, earlier),
+            .maybe(typed::earlier::KEY, List, earlier)
+            .maybe(typed::automations::CHAIN, List, chain),
         record("record.removed", "A record was taken away.")
             .maybe("with", String, "the record it was taken away with, in the same write: the page it is under, at any depth, of a page deleted with the pages under it")
             .maybe("trash", String, "what the record it went with is in the Trash, which gives it back with it; left out where it went at once")
@@ -321,6 +332,10 @@ pub fn events() -> Vec<EventSpec> {
         .field("project", String, "the project")
         .field("name", String, "the collection")
         .field("field", String, "the field, by its name"),
+        automation("automation.due", "A row a table's automation acts on was written, and the automation is due.")
+            .field("act", String, "which acting it is: done by this, it is done once"),
+        automation("automation.held", "An automation was due and held back, the first time in an hour.")
+            .field("why", String, "`limit`, past how often it acts in an hour; `chain`, set off by automations set off by others"),
         EventSpec::new("collection.history", "A line was written in a record's history.")
             .field("project", String, "the project")
             .field("name", String, "the collection")
@@ -348,6 +363,7 @@ pub fn events() -> Vec<EventSpec> {
             ("board", "board:read"),
             ("card", "board:read"),
             ("record", "records:read"),
+            ("automation", "records:read"),
             ("collection", "records:read"),
         ],
     );

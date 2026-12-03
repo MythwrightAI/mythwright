@@ -247,6 +247,7 @@ async fn tell(agents: &Agents, cx: &ActionCx, slot: &Slot, card: &studio::board:
         said_by: format!("{} {} {}", cx.run(), cx.step(), cx.doing()),
         parts: Vec::new(),
         agent: String::new(),
+        bell: None,
     };
     if let Err(why) = agents.inner.studio.channels.tell(cx.principal(), asked).await {
         cx.log('e', &format!("{} could not be told it was given {}: {why}", slot.name, card.id));

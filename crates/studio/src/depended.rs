@@ -157,7 +157,7 @@ pub(crate) fn in_step(
                 json!({ "id": other.id, "project": other.project, "collection": other.collection, "changed": changed })
             }
         };
-        crate::became::carry(table, &changed, &held, &other.data, &mut data);
+        typed::changed::carry(table, &changed, &held, &other.data, &mut data);
         let topic = if table.name == crate::board::BOARD { "board.item.updated" } else { "record.updated" };
         let said = Say::new(topic, (source.clone(), data)).carrying(table, &other.data);
         kept.push((other, held, said));

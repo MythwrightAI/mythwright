@@ -20,6 +20,9 @@ page actions/agent.round.md
 page actions/agent.stop.md
 page actions/agent.task.md
 page actions/approval.ask.md
+page actions/automation.do.md
+page actions/automation.done.md
+page actions/automation.due.md
 page actions/board.add.md
 page actions/board.after.md
 page actions/board.came.md
@@ -305,6 +308,9 @@ page events/agent.turn.queued.md
 page events/agent.turn.started.md
 page events/appearance.kept.md
 page events/arranged.kept.md
+page events/automation.acted.md
+page events/automation.due.md
+page events/automation.held.md
 page events/blueprint.current.md
 page events/blueprint.loaded.md
 page events/blueprint.refused.md
@@ -600,6 +606,7 @@ page help/apart.md
 page help/api.md
 page help/apply.md
 page help/ask.md
+page help/automations.md
 page help/blueprint.md
 page help/bots.md
 page help/caller.md

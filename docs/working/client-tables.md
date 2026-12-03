@@ -498,8 +498,8 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   Load limit for a table and a board, Conditional colour for a table, a list, a gallery and a board,
   Chart where the page hands one, Copy link to view, Remove this view where it is not the last);
   what the page has of its own (a board's A/B testing); **Table settings** (Board settings, Library
-  settings: a board's Card types, a table's Rename…, Source, the blueprint that declares it, Edit
-  properties, Automations, View archived rows); Data; Its tables; the board's tools; Pin; Activity;
+  settings: a board's Card types, a table's Rename…, Edit properties, Automations (where what
+  declares it is too, card 158), View archived rows); Data; Its tables; the board's tools; Pin; Activity;
   Last edited. Left out as lines that do nothing: Turn into, Linked
   events, Connections and Customize page layout. **Dependencies** (card 726) is a line of View
   settings after Group, On or Off for any table (`DependenciesPart` in `views/viewparts.tsx`): off,
@@ -523,11 +523,26 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   each opening what its head's menu offers for it, drawn by the same parts of `views/shaping.tsx`
   with their own way back left to the panel (`bare`): its name in place, Change type, Options,
   Duplicate property, What filling it takes, Delete property, by `shapes` for the same people; and
-  Add a property opens `AddColumn` under it. Automations (`AutomationsPart`) is, for a board, the
-  rules of its columns as the daemon says them (`useRules`, each opening its row of the stages) and
-  the rows of the project's `triggers` that run a pipeline when a card comes to a column; for any
-  other table it says that nothing acts on its rows by itself, and where what does act is (the
-  board's rules, the project's pipelines). Archived rows (`ArchivedPart`) is what of the table is
+  Add a property opens `AddColumn` under it. Automations (`AutomationsPart`, card 158) is first how
+  its rows get here (`views/rowsource.tsx`, `rowsource.ts`: the blueprint that declares it by its
+  name and description, pressed to open its page, what it hears with when each last came and who
+  said it, "said by something outside the factory" for a key, how its last run went, or "People
+  write its rows"; what Source of Details opened), then what acts on its rows: its automations
+  (`views/automations.tsx`, `automations.ts`), each its sentence with a switch (drawn in the
+  words' colour, not the accent), Edit, Duplicate and Delete, and when it last acted and on what
+  (which opens that row), what is wrong with it in red; New automation opens the editor at
+  `automations/new` (`automations/<id>` for one there is): a name, When, If (the view filter's
+  own `FilterEditor` and `ColumnPick`), Then (an inbox message, a bell, a channel, a property set
+  where people write the rows, an agent asked, each with its words and the properties to put in
+  them), a limit an hour, the sentence of what it will do, and Try it on a row (the newest or one
+  chosen, nothing sent). What is being made is kept while the page is (`drafts`), so Escape loses
+  nothing. Whoever may not change records reads them with no switch, Edit or New automation. For
+  a board, after them, the rules of its columns as the daemon says them (`useRules`, each opening
+  its row of the stages) and the rows of the project's `triggers` that run a pipeline when a card
+  comes to a column. A table of automations is a setting (`sits.ts` `SETTINGS`): no line of its
+  own under its project. The factory's bot, where it is read about (the Bots tab, its page beside
+  a channel), lists the automations of tables the reader may read (`views/botautomations.tsx`),
+  each opening its table's panel at Automations. Archived rows (`ArchivedPart`) is what of the table is
   in the Trash (a row of it; a library's documents by its folder), each given back where the
   reader may, and the Trash.
 - **Every change is a change to the view as any is**: the reader's draft of a view everybody sees

@@ -50,15 +50,10 @@ use windowed::window::{Column, MOST_INDEXED};
 
 use crate::collections::{Collection, Collections, Store};
 
-/// A column as reading in order takes it.
-pub(crate) fn column(field: &crate::fields::Field) -> Column {
-    Column { name: field.name.clone(), kind: field.kind.clone(), of: field.of.clone(), stamp: false }
-}
-
 /// The column of `table` called `name` a view is read by: a field, or
-/// what every row has (`crate::window::columns_of`).
+/// what every row has (`::typed::held::columns_of`).
 fn column_of(table: &Collection, name: &str) -> Option<Column> {
-    crate::window::columns_of(table).into_iter().find(|column| column.name == name)
+    ::typed::held::columns_of(table).into_iter().find(|column| column.name == name)
 }
 
 pub(crate) use ::windowed::Indexes;
