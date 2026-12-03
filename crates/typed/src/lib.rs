@@ -11,7 +11,8 @@
 //! (`chosen`), what acts on its rows by itself (`automations`), what a
 //! column that is pressed does (`button`), what fills its rows from
 //! elsewhere (`contract`), a file's columns guessed (`guessed`) and the
-//! columns a filter is asked of (`held`), the icon a field declares (`icons`), the
+//! columns a filter is asked of (`held`), what a behaviour's step did to a
+//! row and who the row is credited to (`through`), the icon a field declares (`icons`), the
 //! colours of a choice's options (`hues`), how a
 //! record kept as a file is known (`documents`, `mockups`), and the
 //! records this program itself reads, field by field (`models`); and
@@ -47,6 +48,7 @@ pub mod reshaped;
 pub mod shown;
 pub mod stood;
 pub mod takes;
+pub mod through;
 pub mod views;
 pub mod whose;
 

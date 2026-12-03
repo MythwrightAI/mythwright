@@ -27,8 +27,9 @@
 //     them, are at once as the runs are (the words at the head, no new
 //     row, no cell to press, no CSV read in), and said back, are offered
 //     all of it again;
-//   - a row opened is read in the drawer, every field closed and saying
-//     why, with no Save, and taken away to the Trash by its Remove;
+//   - a row opened is read in the drawer, every field as words (no box to
+//     write in), saying why under them, with no Save and no Remove: what
+//     happened is not taken away here;
 //   - a row added from a terminal while the page is open is shown;
 //   - the notes' page, which says nothing, offers all of it as it did;
 //   - nothing of the head, the table or the drawer lies over anything else
@@ -67,7 +68,7 @@ const looked = process.env.LOOK ? '-looked' : '';
 async function spaced(page, where) {
   const { rooms, density } = await page.evaluate(() => {
     const form = document.querySelector('.drawer .form');
-    const fields = form ? [...form.querySelectorAll(':scope > :is(label, .field-many, .field-closed)')] : [];
+    const fields = form ? [...form.querySelectorAll(':scope > :is(label, .field-many, .field-closed, .field-read)')] : [];
     const rooms = [];
     for (let i = 1; i < fields.length; i++) {
       if (fields[i].previousElementSibling !== fields[i - 1]) continue;
@@ -322,22 +323,22 @@ try {
   await cli('record', 'add', 'shop', 'runs', 'title=Nov 22, 10:30 AM', 'result=passed', 'seconds=150', 'commit=d9e0f1a2');
   await grid(page).locator('tbody .cell.read', { hasText: 'd9e0f1a2' }).waitFor();
 
-  // A row opened is read whole, closed, and still taken away.
+  // A row opened is read whole, as words, and nothing of it is changed or taken away here.
   // Its Open is drawn where its row is pointed at.
   await grid(page).locator('tbody tr[data-row]', { hasText: 'b1c2d3e4' }).hover();
   await grid(page).getByRole('button', { name: 'Open Nov 22, 9:40 AM' }).click();
   const drawer = drawerAtRest(page);
   await drawer.waitFor();
-  expect('every field of the form closed', (await drawer.locator('fieldset.field-closed[disabled]').count()) === 5);
+  expect('every field of the form read as words', (await drawer.locator('.form .field-read').count()) === 5);
+  expect('nothing to write in', (await drawer.locator('.form :is(input, select, textarea, [contenteditable="true"], fieldset)').count()) === 0);
+  expect(`its commit said as words, got ${await drawer.locator('.field-read[data-field="commit"] .field-read-value').innerText()}`, (await drawer.locator('.field-read[data-field="commit"] .field-read-value').innerText()).trim() === 'b1c2d3e4');
+  expect('its result said as its chip', (await drawer.locator('.field-read[data-field="result"] .field-read-value .tag').count()) === 1);
   expect('why, under the form', /commands and blueprints that keep it/.test(await drawer.locator('.row-closed').innerText()));
   expect('no Save', (await drawer.getByRole('button', { name: 'Save', exact: true }).count()) === 0);
   await crowdedAt(page, 'of the drawer', '.drawer');
   await spaced(page, 'in the drawer');
   await page.screenshot({ path: `${out}/byhand-3-row${looked}.png` });
-  await drawer.getByRole('button', { name: 'Remove this run', exact: true }).click();
-  await grid(page).locator('tbody .cell.read', { hasText: 'b1c2d3e4' }).waitFor({ state: 'detached' });
-  const trash = (await cli('trash', 'list')).stdout;
-  expect(`the run in the Trash: ${trash}`, /9:40/.test(trash));
+  expect('no Remove', (await drawer.getByRole('button', { name: 'Remove this run', exact: true }).count()) === 0);
 
   // By the boxes, at three widths.
   for (const width of [1280, 900, 640]) {

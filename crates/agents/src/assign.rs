@@ -163,11 +163,8 @@ async fn assign(agents: Agents, cx: ActionCx, args: Fields) -> ActionResult {
     let through = Through {
         behaviour: kernel::worded::bare(cx.behaviour()).to_string(),
         source: cx.source(),
-        wrote: None,
-        decided: None,
-        had: None,
         doing: Some(cx.doing().to_string()),
-        uncounted: false,
+        ..Default::default()
     };
     agents.inner.studio.board.update_through(&id, changes, cx.principal(), Some(&through)).await?;
     tell(&agents, &cx, &slot, &card, &column).await;

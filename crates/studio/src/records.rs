@@ -30,7 +30,7 @@ use journal::Journal;
 use kernel::{Error, Principal, Result};
 use serde_json::{Map, Value, json};
 
-use crate::board::{BOARD, Through, told};
+use crate::board::{BOARD, Through};
 use crate::collections::{Collection, Collections, Record, Say};
 use crate::history::rule_for;
 use ::typed::changed::{carry, now_says};
@@ -140,17 +140,10 @@ pub struct Records {
     pub(crate) collections: Collections,
 }
 
-/// What is told of a record, and by whom: as of a card, and, of a record
-/// of a table that is kept private, with what hearing of it takes.
-pub(crate) fn said_of(
-    collection: &Collection,
-    by: &Principal,
-    through: Option<&Through>,
-    data: Value,
-) -> (kernel::Source, Value) {
-    let (source, data) = told(by, through, data);
-    (source.taking(collection.reads.as_deref()), data)
-}
+// What is told of a record, and by whom: as of a card, with what it is
+// credited to where it is the factory's own doing, and, of a record of a
+// table that is kept private, with what hearing of it takes.
+pub(crate) use ::typed::through::said_of;
 
 /// Says that a collection is not a board, whose cards are the board's to write.
 fn not_a_board(collection: &Collection, doing: &str) -> Result<()> {

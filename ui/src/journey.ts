@@ -196,11 +196,15 @@ export function fromWhat(line: HistoryLine): string {
  * Who a line says did what it is about, as it is read now: what a
  * blueprint's step did is the factory's doing, said as its bot by the name
  * it has now (`bot`, which the page has from the daemon), whatever it was
- * called when the line was written. Anybody else's is as it was written.
+ * called when the line was written, with what it was done for after it
+ * where the line says. Anybody else's is as it was written.
  */
 export function whoNow(line: HistoryLine, bot: string | null): string {
   if (viaOf(line) && decidedBy(line)) return decidedBy(line) as string;
-  return viaOf(line) && bot ? bot : line.who;
+  if (!viaOf(line) || !bot) return line.who;
+  // What it was done for, where the line says (a pipeline's name): `conductor (Build times)`, as the daemon says it.
+  const credit = text(line.data?.credit);
+  return credit ? `${bot} (${credit})` : bot;
 }
 
 /** The agent whose decision what a blueprint's step did was (a rung of a project's chain), by its name: such a line is that agent's, with the blueprint after it as detail. */

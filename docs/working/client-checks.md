@@ -488,8 +488,14 @@ part of itself; that one is not run alone.
   log and one taken away while read said plainly; a button that sets State for a row; somebody who may not change the
   columns given nothing that changes them, and the button all the same; a phone (`buttons-*.png`).
 - `byhand.mjs`: a table whose rows are not written by hand offers no editing (a choice's Options
-  only, for its colours); a table said so from
+  only, for its colours), its row's form every field as words with no Save and no Remove; a table said so from
   its Details (Rows written by) is read-only at once and editable again when said back.
+- `credited.mjs` (card 824): a row of Build times a pipeline filled says Created by and Last edited by
+  `conductor · Build times` in its cells and its drawer's foot, never who set the pipeline up; its
+  drawer reads every field as words (a choice its chip, the log's address a link, the long command
+  as wrapped text) with nothing to write in, no toolbar, Save or Remove; its history says
+  `conductor (Build times)`; a note of a table people write is a
+  form as it always was; a phone (`credited-*.png`, `SCHEME` dark or light).
 - `bigtable.mjs`: a table of many rows read a window at a time, sorted, held to one thing of a
   column from its menu's Filter (a chip, whose × shows every row again), searched, gathered, and
   read again by itself a moment after rows change, the row at the top of the screen kept.

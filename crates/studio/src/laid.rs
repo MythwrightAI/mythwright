@@ -20,6 +20,7 @@ use journal::Writing;
 use kernel::{Error, Principal, Result};
 use serde_json::{Map, Value, json};
 
+use crate::board::Through;
 use crate::collections::{Collection, Record, Say, Store, record_id};
 use crate::records::{Checking, Records, said_of};
 use crate::trash::{Kind, Trashed, new_entry, put_in};
@@ -66,13 +67,14 @@ enum Ready {
 
 impl Records {
     /// Lays `wanted` down as one write, each checked as it would be alone,
-    /// as written by `by`; `also` is what more the write does. Nothing is
-    /// written where anything is refused.
+    /// as written by `by`, through the behaviour's step `through` where one
+    /// lays them; `also` is what more the write does. Nothing is written
+    /// where anything is refused.
     pub async fn lay(
         &self,
         project: &str,
         wanted: Vec<Wanted>,
-        by: &Principal,
+        (by, through): (&Principal, Option<&Through>),
         also: Option<Also>,
     ) -> std::result::Result<Laid, Refused> {
         by.require("records:write")?;
@@ -106,13 +108,19 @@ impl Records {
                         ),
                     };
                     given.insert(table, (number, position));
-                    self.adding(collection, cells, (number, position, now), by).await.map_err(refused)?
+                    self.adding(collection, cells, (number, position, now), (by, through))
+                        .await
+                        .map_err(refused)?
                 }
                 Wanted::Change { id, cells } => match self.checked(&id, cells, by).await.map_err(refused)? {
                     Checking::Same(_) => continue,
-                    Checking::Change(checked) => self.changing(*checked, by, now).await.map_err(refused)?,
+                    Checking::Change(checked) => {
+                        self.changing(*checked, (by, through), now).await.map_err(refused)?
+                    }
                 },
-                Wanted::Remove { id } => self.taking(&id, by, keeping.at_once()).await.map_err(refused)?,
+                Wanted::Remove { id } => {
+                    self.taking(&id, (by, through), keeping.at_once()).await.map_err(refused)?
+                }
             };
             ready.push(made);
         }
@@ -125,7 +133,7 @@ impl Records {
         collection: Collection,
         cells: Map<String, Value>,
         (number, position, now): (i64, f64, i64),
-        by: &Principal,
+        (by, through): (&Principal, Option<&Through>),
     ) -> Result<Ready> {
         plain(&collection, "added")?;
         self.kept_plainly(&collection, "added")?;
@@ -148,7 +156,7 @@ impl Records {
         self.collections.steered(&collection, by).await?;
         self.collections.may_name(&collection, &data, None, by).await?;
         self.collections.pointed(&collection, &data, None).await?;
-        let record = Record {
+        let mut record = Record {
             id: record_id(&collection.project, &collection.name, number),
             project: collection.project.clone(),
             collection: collection.name.clone(),
@@ -161,12 +169,18 @@ impl Records {
             edited: now,
             edited_by: Some(by.actor()),
         };
-        let said = vec![Say::new("record.created", said_of(&collection, by, None, Self::about(&record)))];
+        let said = vec![Say::new("record.created", said_of(&collection, by, through, Self::about(&record)))];
+        crate::whole::made(&mut record, &said);
         Ok(Ready::Put { collection, record, said, added: true })
     }
 
     /// A change every check has passed, as [`Records::write`] writes one.
-    async fn changing(&self, checked: crate::records::Checked, by: &Principal, now: i64) -> Result<Ready> {
+    async fn changing(
+        &self,
+        checked: crate::records::Checked,
+        (by, through): (&Principal, Option<&Through>),
+        now: i64,
+    ) -> Result<Ready> {
         let (collection, mut record, changed, was) = checked.parts();
         plain(&collection, "changed")?;
         self.kept_plainly(&collection, "changed")?;
@@ -177,10 +191,10 @@ impl Records {
         now_says(&collection, &changed, &record.data, &mut data);
         typed::changed::carry(&collection, &changed, &was, &record.data, &mut data);
         data["changed"] = json!(changed);
-        let (source, data) = said_of(&collection, by, None, data);
-        let source = match &by.key {
-            Some(key) => kernel::Source { actor: Some(format!("key:{key}")), ..source },
-            None => source,
+        let (source, data) = said_of(&collection, by, through, data);
+        let source = match (&by.key, through) {
+            (Some(key), None) => kernel::Source { actor: Some(format!("key:{key}")), ..source },
+            _ => source,
         };
         let said = vec![Say::new("record.updated", (source, data))];
         crate::whole::edited(&collection, &mut record, &said);
@@ -189,13 +203,18 @@ impl Records {
 
     /// A row to be taken away, checked as [`Records::removing`] checks one:
     /// into the Trash, unless the factory keeps nothing deleted.
-    async fn taking(&self, id: &str, by: &Principal, at_once: bool) -> Result<Ready> {
+    async fn taking(
+        &self,
+        id: &str,
+        (by, through): (&Principal, Option<&Through>),
+        at_once: bool,
+    ) -> Result<Ready> {
         let (collection, record) = self.collections.record(id).await?;
         plain(&collection, "taken away")?;
         self.kept_plainly(&collection, "taken away")?;
         collection.may_change(by)?;
         self.collections.not_its_own(&collection, id, by).await?;
-        let said = Say::new("record.removed", said_of(&collection, by, None, Self::about(&record)));
+        let said = Say::new("record.removed", said_of(&collection, by, through, Self::about(&record)));
         let said = vec![said.carrying(&collection, &record.data)];
         let entry = (!at_once).then(|| {
             let mut entry =
