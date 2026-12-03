@@ -176,9 +176,13 @@ try {
   expect(`the start page alone at first, got ${JSON.stringify(atStart)}`, atStart.keys.join() === 'home');
   const first = await corner(page);
   inSight(first, 'with one tab');
-  // Right after the last tab, as a browser has it, while the row has room.
+  // Right after the last tab, as a browser has it, while the row has room: a tab's foot (`--round` of 9 px and 1) apart,
+  // so that the + does not cover the shown tab's right foot.
   const last = await page.locator('.panes > .tabs .tab').last().boundingBox();
-  expect(`the + right after the last tab, got the tab ending at ${r(last.x + last.width)} and the + at ${r(first.plus.left)}`, Math.abs(first.plus.left - (last.x + last.width)) <= 3);
+  // The shown tab's right foot, as wide as it is drawn.
+  const foot = await page.locator('.panes > .tabs .tab[aria-selected="true"]').last().evaluate((tab) => parseFloat(getComputedStyle(tab, '::after').width));
+  expect(`the shown tab's right foot drawn, got ${foot}`, foot > 4);
+  expect(`the + right after the last tab, past its foot, got the tab ending at ${r(last.x + last.width)}, its foot ${r(foot)} and the + at ${r(first.plus.left)}`, Math.abs(first.plus.left - (last.x + last.width) - foot) <= 3);
 
   // Pressed: a new tab at the end of the row, showing, at the start page, its search taking the keyboard.
   await plus.click();
