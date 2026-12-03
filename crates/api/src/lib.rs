@@ -19,7 +19,6 @@ mod followers;
 mod handed;
 mod http;
 mod letgo;
-mod loaded;
 mod mockups;
 pub mod opened;
 mod routes;
@@ -491,7 +490,10 @@ impl Node {
         tasks.push(tokio::spawn(hosting::sampled::sample(journal.clone(), data.clone())).abort_handle());
         tasks.push(tokio::spawn(letgo::keep(app.clone())).abort_handle());
         tasks.push(tokio::spawn(trash::keep(app.clone())).abort_handle());
-        tasks.push(tokio::spawn(loaded::keep(app.clone())).abort_handle());
+        tasks.push(
+            tokio::spawn(setup::loaded::keep(app.engine.clone(), app.studio.clone(), app.journal.clone()))
+                .abort_handle(),
+        );
         let watching = app.clone();
         let watched = async move {
             served::client::watch(&watching.client, &watching.journal, watching.hosting.watch()).await

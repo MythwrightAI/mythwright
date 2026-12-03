@@ -96,8 +96,8 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
         "each row of what a project starts with being applied by `project.set_up`: read for how it ended, by the daemon itself",
     ),
     (
-        "crates/api/src/loaded.rs",
-        "let read = app.engine.wait_run(run).await?;",
+        "crates/setup/src/loaded.rs",
+        "let read = hands.engine.wait_run(run).await?;",
         1,
         "how the run an environment was loaded by came out, said of the environment as whoever may read the \
          project is told: its status, when it ended, what its blueprint gave out as `address` and `cards`, and \
