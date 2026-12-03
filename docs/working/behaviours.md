@@ -3425,6 +3425,37 @@ wait that names where it heard its event was in: a stage taken up with its row's
 run and called the keeping off, so the next change it heard routed the
 cards again (`stage::take` waits for it now).
 
+## As built: pipelines that fill a table (`std/fills`, `std/fill`, card 805)
+
+What a table's rows come from is a setting: a contract, a row of the
+project's `fills`, read by `typed::contract` (`docs/working/projects.md`,
+*Pipelines that fill a table*). Two blueprints run them, each with its
+cases in its meta: `std/fills` 1, the project's keeper, which declares the
+table and starts or stops a `std/fill` for each row (`fill.contracts`
+says which can run, and why not); and `std/fill` 1, one a contract, which
+hears its contract's topic and fills a row each round (`fill.contract`,
+the shape blueprint by `call`, `fill.shape`, `rows.read`,
+`record.add`/`record.update`), saying what it came to as it ends. The new
+actions are the settings crate's (`settings::fills::register`); writes are
+the actions every blueprint has.
+
+**What the door gained**: a hole in what an outside handler hears
+(`on: "${params.topic}"`), filled from the instance's settings as `where`
+and `at` are, and only to a topic that may be said from outside
+(`behaviour::outside::sayable`); a handler whose hole fills to another
+hears nothing and says so (`handler.failed`). Since an outside topic is
+never the runner's own, such a hole is not taken to be owed `run.*` and
+`step.*` (`runs::ran::heard_by`), so a factory with pipelines keeps no more
+of what the runner says than one without. Nothing else of the runner
+changed.
+
+**Not raced**: two new blueprints, with nothing before them. The insights
+example was a blueprint of its own (`insights`), loaded by whoever used
+it: it is now four contracts and a shape blueprint, making the same rows
+(the API suite's `outside.rs` holds them to what it held the blueprint
+to). A factory running `insights` keeps it until moved by hand
+(`examples/insights/README.md`).
+
 ## Questions the design left open, answered
 
 Each may be answered otherwise later:

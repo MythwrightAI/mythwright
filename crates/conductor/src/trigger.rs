@@ -43,6 +43,7 @@ use runs::written::{Ends, Written};
 
 mod at;
 mod before;
+mod heard;
 mod places;
 mod polled;
 mod started;
@@ -307,7 +308,10 @@ impl Handler {
         let _ends = Ends { written: self.written.clone(), nth: self.nth };
         if self.took_over().await && self.take_up(unfinished).await {
             match self.trigger.source.clone() {
-                TriggerSource::Event(pattern) => self.follow(&pattern).await,
+                TriggerSource::Event(pattern) => match self.heard(&pattern) {
+                    Ok(pattern) => self.follow(&pattern).await,
+                    Err(error) => self.hears_nothing(error).await,
+                },
                 TriggerSource::Every(every_ms) => self.tick(every_ms).await,
                 TriggerSource::At(at) => self.at(&at).await,
                 TriggerSource::Poll { every_ms, action, with } => self.poll(every_ms, &action, &with).await,

@@ -352,24 +352,7 @@ async fn metrics(
     let asked = MetricQuery::written(query.name, since, by, step, labels, now)?;
     let since = asked.since_ms;
     let series = app.journal.query_metrics(asked).await?;
-    Ok(Json(json!({ "series": with_units(series), "since": since, "until": now })))
-}
-
-/// Series as they are handed out: each says what its values are of where
-/// its name does (`unit`: `usd`, `tokens`, ...; [`behaviour::labels::unit`]),
-/// so that whatever shows one adds it up and writes it as that, and
-/// nothing that shows measurements keeps a list of names. One that says
-/// nothing is a length of time, in milliseconds.
-pub(crate) fn with_units(series: Vec<journal::MetricSeries>) -> Value {
-    let said = |one: journal::MetricSeries| {
-        let unit = behaviour::labels::unit(&one.name);
-        let mut one = json!(one);
-        if let Some(unit) = unit {
-            one["unit"] = json!(unit);
-        }
-        one
-    };
-    series.into_iter().map(said).collect()
+    Ok(Json(json!({ "series": served::measured::with_units(series), "since": since, "until": now })))
 }
 
 #[derive(Deserialize)]

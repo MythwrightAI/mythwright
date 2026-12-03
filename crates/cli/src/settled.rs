@@ -149,7 +149,7 @@ async fn listed_kinds(client: &Client, base: &str) -> Result<Vec<String>, String
     }
 }
 
-fn read_stdin() -> Result<String, String> {
+pub(crate) fn read_stdin() -> Result<String, String> {
     let mut text = String::new();
     std::io::Read::read_to_string(&mut std::io::stdin(), &mut text)
         .map_err(|err| format!("cannot read standard input: {err}"))?;

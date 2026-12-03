@@ -1,0 +1,90 @@
+# A row for each move of the release branch, one a release commit (`train.landed`):
+# said again, the train's row is changed, what a later event leaves out kept.
+name = "Merge trains"
+fills = "merge-trains"
+
+[source]
+kind = "event"
+topic = "train.landed"
+
+[sync]
+when = "each"
+key = "release"
+approve = "shape"
+deletes = "trash"
+history = true
+
+[shape]
+blueprint = "insights-shaping"
+with = { shapes = "train" }
+
+[[fields]]
+from = "title"
+to = "title"
+kind = "text"
+
+[[fields]]
+from = "release"
+to = "release"
+kind = "text"
+
+[[fields]]
+from = "landed"
+to = "landed"
+kind = "text"
+
+[[fields]]
+from = "first_commit"
+to = "first_commit"
+kind = "text"
+
+[[fields]]
+from = "commits"
+to = "commits"
+kind = "number"
+
+[[fields]]
+from = "cards"
+to = "cards"
+kind = "records"
+of = "board"
+
+[[fields]]
+from = "to_release_seconds"
+to = "to_release"
+kind = "text"
+change = "waited"
+
+[[fields]]
+from = "to_release_seconds"
+to = "to_release_hours"
+kind = "number"
+change = "hours"
+
+[[fields]]
+from = "on_main"
+to = "on_main"
+kind = "choice"
+of = ["yes", "no"]
+
+[[fields]]
+from = "to_main"
+to = "to_main"
+kind = "text"
+
+[[fields]]
+from = "to_main_seconds"
+to = "to_main_hours"
+kind = "number"
+change = "hours"
+
+[[fields]]
+from = "installed"
+to = "installed"
+kind = "text"
+
+[[fields]]
+from = "subjects"
+to = "subjects"
+kind = "text"
+change = "lines"

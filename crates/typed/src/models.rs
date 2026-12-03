@@ -353,9 +353,24 @@ pub const AUTOMATION: Model = Model {
     fits: Some(crate::automations::fits),
 };
 
+/// What a pipeline that fills a table is (`crate::contract`): its name, its contract as TOML and whether it is on,
+/// read by what runs it and checked at every door that writes one.
+pub const FILL: Model = Model {
+    name: crate::contract::MODEL,
+    fields: &[
+        Has { name: "title", kind: "text", required: true, own: false },
+        Has { name: crate::contract::CONTRACT, kind: "text", required: true, own: false },
+        Has { name: crate::contract::ON, kind: "flag", required: false, own: false },
+    ],
+    home: None,
+    doors: "nothing",
+    aside: &[],
+    fits: Some(crate::contract::fits),
+};
+
 /// Every model there is.
 pub const MODELS: &[Model] =
-    &[CARD, ACTION, TOPIC, REQUEST, RESPONSE, PAGE_VISUALS, COMMAND_WALL, AUTOMATION];
+    &[CARD, ACTION, TOPIC, REQUEST, RESPONSE, PAGE_VISUALS, COMMAND_WALL, AUTOMATION, FILL];
 
 /// Says that `named` writes none of the fields `collection`'s model keeps
 /// for itself (`own`): those are written through the model's own doors.

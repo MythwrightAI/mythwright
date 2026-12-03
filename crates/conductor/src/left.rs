@@ -45,6 +45,7 @@ impl Engine {
         let took = crate::run::took(&whole.event);
         let source = |step: Option<&str>| Source {
             device: None,
+            from: None,
             instance: Some(whole.instance.clone()),
             run: Some(whole.id.clone()),
             step: step.map(str::to_string),
@@ -140,6 +141,7 @@ impl Engine {
             }
             let source = Source {
                 device: None,
+                from: None,
                 instance: Some(info.id.clone()),
                 run: Some(run.id.clone()),
                 step: None,

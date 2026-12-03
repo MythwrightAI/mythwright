@@ -244,3 +244,29 @@ impl Rooms {
         said.into_iter().map(Here::said).collect()
     }
 }
+
+// What a request to the daemon says of a page written with others, read here and not in its routes, which
+// were at their ceiling.
+
+/// The room a page writing with others saves from, and the version of it: `{"room": "…", "version": 3}`.
+pub fn asked(body: &Value) -> Result<Option<(String, u64)>, kernel::Error> {
+    let Some(said) = body.get("live").filter(|said| !said.is_null()) else { return Ok(None) };
+    match (said.get("room").and_then(Value::as_str), number(said, "version")?) {
+        (Some(room), Some(version)) => Ok(Some((room.to_string(), version))),
+        _ => Err(kernel::Error::invalid(
+            "`live` says the room a page writing with others saves from and its version there: \
+             `{\"room\": \"…\", \"version\": 3}`",
+        )),
+    }
+}
+
+/// A whole number of nought or more `body` says under `key`, where it says one.
+pub fn number(body: &Value, key: &str) -> Result<Option<u64>, kernel::Error> {
+    match body.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(said) => said
+            .as_u64()
+            .map(Some)
+            .ok_or_else(|| kernel::Error::invalid(format!("`{key}` is a whole number of nought or more"))),
+    }
+}

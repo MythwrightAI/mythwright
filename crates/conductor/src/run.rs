@@ -365,6 +365,7 @@ impl RunCx {
     pub fn source(&self, step: Option<&str>) -> Source {
         Source {
             device: None,
+            from: None,
             instance: Some(self.live.id.clone()),
             run: Some(self.run_id.clone()),
             step: step.map(str::to_string),

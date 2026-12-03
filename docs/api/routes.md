@@ -303,6 +303,11 @@ secret is filled by the daemon and is never in what is kept or answered.
 | `GET /api/runs/{id}` | `blueprints:read` | One run, with its steps. |
 | `GET /api/runs/{id}/steps/{step}/log` | `blueprints:read`, and being told of the run's event | What a step printed: `after`, `limit`, `tail`. |
 | `GET /api/pipelines/begun` | `blueprints:read`, as a run | The run a pipeline's press began: `project`, `asked`. |
+| `GET /api/fills` | `records:read`; `blueprints:read` for what its rounds came to | A project's pipelines that fill a table (`project`), each with its contract, version, whether it is `on`, why it cannot run (`says`), its four `steps` with what each came to `since` (milliseconds), what `failed` and at which step, and its latest `rounds`. |
+| `GET /api/fills/{project}/{name}` | as above | One, as above, with its contract as `text` and each of its `versions` (who, when, the line of the row's history). |
+| `PUT /api/fills/{project}` | `blueprints:run`, `records:write`; `projects:write` for the first, which makes the table | Sets a pipeline's `contract` (TOML): added, or its next version where one of its name is there. Refused, a sentence for each thing wrong, where it is wrong or does not fit the table it fills. |
+| `PUT /api/fills/{project}/{name}/on` | `blueprints:run` | Switches it on (`on: true`) or pauses it (`on: false`). |
+| `DELETE /api/fills/{project}/{name}` | `blueprints:run` | Takes it away into the Trash (`trash`): its table and rows stay. |
 | `POST /api/projects/{id}/fleet` | `projects:write` | Writes the project's fleet blueprint, where it has none. |
 | `POST /api/projects/{id}/starts` | `blueprints:run` | Sets a project up with more of a setup's rows (`names`), skipping what it has. |
 | `GET /api/starts` | `blueprints:read` | What each row of a setup takes, of the usual one or `setup`. |
