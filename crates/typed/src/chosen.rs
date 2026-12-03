@@ -120,3 +120,30 @@ pub fn options(field: &str, written: &[String]) -> Result<Vec<String>> {
     }
     Ok(of)
 }
+
+/// What is said where a table has no field called `field`.
+pub fn no_field(table: &Collection, field: &str) -> Error {
+    Error::not_found(format!("`{}` in `{}` has no field called `{field}`", table.name, table.project))
+}
+
+/// What is said where the column is no longer as it was when the change was asked.
+pub fn moved_on(table: &Collection) -> Error {
+    Error::conflict(format!(
+        "the columns of `{}` were changed by somebody else as this was asked: look at them as they are now, and ask again",
+        table.name
+    ))
+}
+
+/// Refuses a label that another column of the table is already headed by.
+pub fn alike(table: &Collection, label: &str, but: Option<&str>) -> Result<()> {
+    let other = table.fields.iter().filter(|field| Some(field.name.as_str()) != but);
+    match other.into_iter().find(|field| heading(field).eq_ignore_ascii_case(label)) {
+        None => Ok(()),
+        Some(field) => Err(Error::conflict(format!(
+            "`{}` has a column called {} already (`{}`); call this one something else",
+            table.name,
+            heading(field),
+            field.name
+        ))),
+    }
+}

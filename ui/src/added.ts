@@ -40,6 +40,7 @@ export const KINDS: Kind[] = [
   { kind: 'flag', name: 'Checkbox', says: 'Ticked or not.' },
   { kind: 'record', name: 'Relation', says: 'A row of another table.' },
   { kind: 'records', name: 'Relations', says: 'Several rows of another table.' },
+  { kind: 'button', name: 'Button', says: 'Pressed from each row: opens something, or does something as whoever presses it.' },
 ];
 
 /** What a kind of field is called, one a person may not add among them. */

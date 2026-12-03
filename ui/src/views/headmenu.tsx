@@ -47,7 +47,8 @@ import { IconPick } from './iconpicker.tsx';
 import type { Choosing } from './iconpicker.tsx';
 import { FieldMark, stroke } from './mark.tsx';
 import { whatIs } from './running.tsx';
-import { AddColumn, duplicate, FileLine, Gone, Kinds, NameBox, Options, ShapeMark, Takes, useColumnsChanged, useShaping } from './shaping.tsx';
+import { AddColumn, duplicate, FileLine, Gone, Kinds, NameBox, Options, ShapeMark, Takes, useButtonsAdded, useColumnsChanged, useShaping } from './shaping.tsx';
+import { ButtonEdit } from './buttonform.tsx';
 import { KEPT_SAID, turned } from '../stamps.ts';
 
 /** What the heads of a table's columns go by: the view being looked at, and what changes it. */
@@ -256,7 +257,7 @@ const WIDE = 252;
 function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, heads, opener, onPick, onInsert, onClose }: MenuProps) {
   const panel = useRef<HTMLDivElement>(null);
   // What is opened from a line in the menu's place: what the view is held to here, the figures, and what changes the column itself.
-  const [within, setWithin] = useState<'figure' | 'type' | 'options' | 'takes' | 'delete' | null>(null);
+  const [within, setWithin] = useState<'figure' | 'type' | 'options' | 'takes' | 'delete' | 'button' | null>(null);
   const [place, setPlace] = useState<{ left: number; top: number } | null>(null);
   const name = heading(field);
   const may = choosing !== null && heads !== undefined;
@@ -273,6 +274,7 @@ function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, he
     gathers,
     left: table !== null && stepped(table, shown, field.name, -1) !== undefined,
     right: table !== null && stepped(table, shown, field.name, 1) !== undefined,
+    button: field.kind === 'button',
   });
   const mine = sort.find((one) => one.field === field.name) ?? null;
   const held = heads && view ? filterOf(view, heads.fields).filter((one) => one.field === field.name) : [];
@@ -281,7 +283,13 @@ function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, he
   // What changes the table's columns, for whoever may: `added.ts` says which lines there are. A table whose rows are
   // not written by hand (`byhand.ts`) has none of them, its name included: the rest is how somebody looks at it.
   const columns = useColumnsChanged(of);
-  const shaped = shapes({ may: may && columns && !field.stamp, shapes: shaping && may, added: field.added === true, kind: field.kind, known });
+  // A button changes no row by being there: of a table whose rows are not written by hand it is copied, said and taken away all the same.
+  const buttonsAdded = useButtonsAdded(of);
+  const button = field.kind === 'button';
+  const pressing = button && field.added === true && (shaping || buttonsAdded);
+  // A button stands at the right edge: nothing is inserted beside it, and only where columns change here is it made another kind.
+  const theirs = (one: string) => !button || one === 'duplicate' || one === 'delete' || (one === 'type' && columns);
+  const shaped = shapes({ may: may && (columns || pressing) && !field.stamp, shapes: (shaping || pressing) && may, added: field.added === true, kind: field.kind, known }).filter((one) => (columns || pressing) && theirs(one));
   const declares = owner && owner !== 'gone' ? nameOf(owner.blueprint) : null;
   const its = whose(field, declares);
   /** Opens what declares the table: the page of what runs of it. */
@@ -356,7 +364,9 @@ function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, he
 
   const onKey = (event: KeyboardEvent) => {
     // Where something is written in it (what a choice offers, a kind's needs), Tab goes from one box to the next.
-    if (event.key === 'Tab' && (within === 'options' || within === 'type' || within === 'delete')) return;
+    if (event.key === 'Tab' && (within === 'options' || within === 'type' || within === 'delete' || within === 'button')) return;
+    // What a press does is written in boxes and lists of its own, whose keys are theirs.
+    if (within === 'button' && event.target instanceof Element && event.target.closest('input, select, textarea')) return;
     if (event.key === 'Tab') return onClose(false);
     const lines = items();
     const at = lines.indexOf(document.activeElement as HTMLElement);
@@ -504,6 +514,7 @@ function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, he
           {shaped.includes('type') && shape('type', 'Change type', 'What kind of thing this column holds; a kind is taken where every row fits it', () => setWithin('type'), kindCalled(field.kind), true)}
           {shaped.includes('options') && shape('options', 'Options', 'What this column offers to choose from, and in what order', () => setWithin('options'), String(field.of.length), true)}
           {choosing && heads && !known && !field.stamp && field.kind === 'text' && <FileLine of={choosing} field={field} />}
+          {pressing && choosing && shape('button', 'What a press does', 'What pressing this button opens or does, for each row', () => setWithin('button'), '', true)}
           <div class="headmenu-rule" role="separator" />
           {all.filter((one) => one !== 'left' && one !== 'right').map(line)}
           {(all.some((one) => one === 'left' || one === 'right') || shaped.some((one) => one !== 'type' && one !== 'options')) && <div class="headmenu-rule" role="separator" />}
@@ -526,7 +537,7 @@ function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, he
           {heads && !field.stamp && (
             <>
               <div class="headmenu-rule" role="separator" />
-              {of && shape('takes', 'What filling it takes', 'What it takes to give this column a value, and whether you may', () => setWithin('takes'), '', true)}
+              {of && field.kind !== 'button' && shape('takes', 'What filling it takes', 'What it takes to give this column a value, and whether you may', () => setWithin('takes'), '', true)}
               {!field.added && heads.owner && declares ? (
                 <button type="button" class={classes('headmenu-line', 'headmenu-whose')} role="menuitem" title="Open what declares this table: its columns are said there" onClick={openIts}>
                   <span class="grow faint">{its.words}</span>
@@ -545,6 +556,12 @@ function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, he
       {within === 'type' && choosing && <Kinds of={choosing} field={field} onBack={() => setWithin(null)} onDone={() => onClose(true)} />}
       {within === 'options' && choosing && <Options of={choosing} field={field} shapes={shaping} onBack={() => setWithin(null)} />}
       {within === 'takes' && of && <Takes of={of} field={field} onBack={() => setWithin(null)} />}
+      {within === 'button' && choosing && (
+        <>
+          {back(`What ${name} does`)}
+          <ButtonEdit of={choosing} field={field} onDone={() => onClose(true)} />
+        </>
+      )}
       {within === 'delete' && choosing && heads && <Gone of={choosing} field={field} rows={heads.rows} onBack={() => setWithin(null)} onDone={() => onClose(false)} />}
     </div>,
     document.body,

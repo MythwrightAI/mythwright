@@ -74,6 +74,7 @@ mod botdone;
 mod bots;
 mod brought;
 mod builders;
+mod buttons;
 mod byhand;
 mod carded;
 mod cardreleases;

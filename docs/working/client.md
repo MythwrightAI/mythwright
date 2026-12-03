@@ -596,7 +596,13 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   how many and which is shown said beside it; matches are marked in greys of the theme, at most
   `MOST_MARKED` near the one shown.
 - A path the daemon refuses shows the daemon's sentence (in no folder: where to add it); a file
-  that is no text says so, and nothing of it is shown.
+  that is no text says so, and nothing of it is shown. A file gone from the disk is said plainly (`refusal`), and so is
+  one taken away while it is read: its follow ends, and a reading of it is answered as not there.
+- **Wrap** has long lines wrapped (`white-space: pre-wrap`), for every file opened after while the page is open;
+  **Copy** copies what is read of it. The same view is drawn in the drawer by a button's press (`drawn`: the path in
+  place of the title, which is the drawer's; *Buttons* in `client-tables.md`).
+- Another word sought begins again from no match as it is typed (`seek`), never by an effect after the page is drawn:
+  under load such an effect ran after an Enter pressed at once, and undid it.
 
 ## Pages, code blocks and path links
 

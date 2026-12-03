@@ -18,10 +18,11 @@ test('a column is headed by what somebody called it, and by its name as it reads
 test('what a column somebody adds may hold is the kinds with no authority in them, and each is called something', () => {
   assert.deepEqual(
     KINDS.map((one) => one.kind),
-    ['text', 'number', 'choice', 'list', 'date', 'flag', 'record', 'records'],
+    ['text', 'number', 'choice', 'list', 'date', 'flag', 'record', 'records', 'button'],
   );
   assert.equal(kindCalled('choice'), 'Select');
   assert.equal(kindCalled('flag'), 'Checkbox');
+  assert.equal(kindCalled('button'), 'Button');
   // One that is its table's to declare is still called something where it is shown.
   assert.equal(kindCalled('actor'), 'Person');
   assert.equal(kindCalled('sprocket'), 'sprocket');

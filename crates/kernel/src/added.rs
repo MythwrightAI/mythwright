@@ -27,8 +27,10 @@ pub const SCOPE: &str = "columns";
 /// What a column somebody adds can hold: the kinds of field with no
 /// authority in them. An `actor` is left out: it names somebody, and the
 /// one there is that anything acts on (who a card is given to) is its
-/// table's to declare.
-pub const KINDS: &[&str] = &["text", "number", "date", "flag", "choice", "list", "record", "records"];
+/// table's to declare. A `button` holds nothing: it is pressed, and what
+/// a press does is done as whoever presses it, with what they may do.
+pub const KINDS: &[&str] =
+    &["text", "number", "date", "flag", "choice", "list", "record", "records", "button"];
 
 /// What no column somebody adds is called: what every record has without
 /// declaring it, how a record kept as a file says where it stands, and

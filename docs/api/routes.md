@@ -186,8 +186,8 @@ routes.
 | `GET /api/collections/{project}/{name}/rows/counted` | as the rows | How many rows a view has, by band, with `figures` such as `points:sum`. |
 | `GET /api/collections/{project}/{name}/commented` | as the rows | How many comments each record has, by its id. |
 | `GET /api/collections/{project}/{name}/talked` | as the rows | Who said something on each record, by its id: each once, by `actor` and the name they said it under (`who`), in the order they first did. |
-| `POST /api/collections/{project}/{name}/fields` | `records:write` (`board:write` for the board), `columns`, the table's own | Adds a column: `label`, `kind`, `of`, `like`, `place`. |
-| `PATCH /api/collections/{project}/{name}/fields/{field}` | as adding one; `columns` for `kind`, `rename` or what `of` offers | Changes one thing of a column: `label`, `kind`, `of`, `rename`, or `file` (whether a text column's words say where a file is; `null` for as declared). |
+| `POST /api/collections/{project}/{name}/fields` | `records:write` (`board:write` for the board), `columns`, the table's own | Adds a column: `label`, `kind`, `of`, `like`, `place`, and of a `button` what a press does (`button`, below). A button is added to a table kept by what keeps it too. |
+| `PATCH /api/collections/{project}/{name}/fields/{field}` | as adding one; `columns` for `kind`, `rename` or what `of` offers | Changes one thing of a column: `label`, `kind`, `of`, `rename`, `file` (whether a text column's words say where a file is; `null` for as declared), or of a button somebody added `button` (what a press does; takes `columns`). |
 | `DELETE /api/collections/{project}/{name}/fields/{field}` | as adding one | Takes away a column somebody added, and what rows held in it. |
 | `PUT /api/collections/{project}/{name}/fields/{field}/icon` | `records:write` (`board:write` for the board), the table's own | Chooses a column's `icon`. |
 | `DELETE /api/collections/{project}/{name}/fields/{field}/icon` | as choosing one | The column is drawn with the icon declared again. |
@@ -257,6 +257,19 @@ as the row keeps it.
 | `POST /api/projects/{id}/automations` | `records:write`, and what each thing it does takes; `projects:write` for the first, which makes the table | Makes one: `table`, `when` (`matches`, `added`, `changed`), `if`, `then`, `title`, `limit` (times an hour at most). It is on. |
 | `POST /api/projects/{id}/automations/try` | as making it takes | What one would say for `record`, or for the newest row, and whether it matches: nothing is done. |
 | `PATCH /api/automations/{automation}` | `records:write`, and what each thing it does takes where those change | Changes what one says, or switches it (`on`). |
+| `POST /api/records/{id}/press/{field}` | what reading the row takes, and what the thing the button does takes | Presses a button of a row that does something: it is done now, for that row, as whoever pressed it. Says what was done (`did`). One that opens something is refused: it is opened where it is pressed. |
+
+A column may be a **button** (`kind: button`), which holds nothing. What
+a press does is its `button`: `{ "open": "file", "field": "log" }` opens
+the file the column `log` says, `"record"` the row or page a relation
+`field` names, `"link"` the web address `link` with the row's columns put
+in by their headings in braces (`https://ci.example/runs/{Run}`), `"row"`
+the row (nothing said is that); `"in"` is `drawer` (the usual), `same` or
+`new` (a web address opens in a tab, `new` where nothing says). Or `{
+"do": <one thing an automation does> }`: `set`, `tell`, `ring`, `say`, or
+`ask` (the agent named in the project's channel by whoever presses it).
+`label` is the words on it. A blueprint declares one the same way, in a
+field's `button`.
 
 ### Saved requests
 

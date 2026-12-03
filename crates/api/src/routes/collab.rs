@@ -372,6 +372,7 @@ async fn column_add(
         of: strings(&body, "of").unwrap_or_default(),
         like: text(&body, "like").filter(|like| !like.is_empty()).map(str::to_string),
         place,
+        button: body.get("button").cloned(),
     };
     let (table, field) = app.studio.collections.add_column(&project, &name, new, &who).await?;
     Ok(Json(json!({ "table": super::views::one(&app, table, &who).await?, "field": field })))
@@ -381,7 +382,8 @@ async fn column_add(
 /// or `null` for its name again), what kind of thing it holds (`kind`,
 /// with `of`), what a choice offers and in what order (`of` alone), or
 /// one thing it offers called something else (`rename`: `from`, `to`),
-/// whether its words name a file (`file`, or `null` for as declared), or of
+/// whether its words name a file (`file`, or `null` for as declared), what
+/// a press of a button does (`button`), or of
 /// a board's dependency what moving a blocked card does (`blocked_start`).
 async fn column_change(
     State(app): State<App>,
@@ -393,6 +395,7 @@ async fn column_change(
     let of = || strings(&body, "of").unwrap_or_default();
     let change = match (body.get("label"), text(&body, "kind"), body.get("rename")) {
         _ if body.get("file").is_some() => Change::File(body["file"].as_bool()),
+        _ if body.get("button").is_some() => Change::Button(body["button"].clone()),
         _ if body.get("blocked_start").is_some() => {
             Change::BlockedStart(text(&body, "blocked_start").unwrap_or("").into())
         }
@@ -408,7 +411,8 @@ async fn column_change(
             return Err(Error::invalid(
                 "say one thing of the column: `label` (what it is called, or null for its name again), `kind` (what it \
                  holds, with `of` where that kind needs it), `of` (what a choice offers, in order) or `rename` (one \
-                 thing it offers called something else: `from` and `to`) or `file` (whether its words name a file)",
+                 thing it offers called something else: `from` and `to`), `file` (whether its words name a file) or `button` (what \
+                 a press of a button does)",
             )
             .into());
         }

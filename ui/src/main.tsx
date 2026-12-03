@@ -131,6 +131,7 @@ import './code.css';
 import './finder.css';
 import './tabletools.css';
 import './automations.css';
+import './buttons.css';
 import './tints.css';
 import './palette.css';
 import './commands.css';

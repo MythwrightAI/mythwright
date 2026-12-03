@@ -307,6 +307,16 @@ record, or anything that deletes.
   another. Something new that nests records is a field that names, not a
   second mechanism.
 
+## A field that is pressed
+
+- A field of kind `button` (`typed::button`) holds nothing: `fields::fit` refuses any value but nothing, so a column
+  that holds something is not made one (its rows misfit). What a press does is kept on the field (`button`, words and
+  an automation's `Step`, never a closed list read strictly), checked against the table's fields as it is said
+  (`button::read`: added, changed with `Change::Button`, or declared). A program from before buttons reads such a
+  field (serde passes over `button`) and takes it for one that holds nothing; it writes the field back without what a
+  press does if it changes the table's columns, and the button then opens its row in the drawer. No table step: it is
+  a field in the table's row like any other.
+
 ## What a field requires of whoever writes it
 
 - A field may say what giving it a value takes (`takes`, `fields::may_set`),
