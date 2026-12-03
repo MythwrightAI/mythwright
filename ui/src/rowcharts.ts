@@ -3,12 +3,14 @@
 // its kind says. A number is a number; a date is its day, so that rows are
 // counted by the day and in order, and placed by it where points and lines
 // are drawn over time (`charttime.ts`); a choice is counted, each of its values
-// a bar in the order its table declares them, even where no row chose it.
+// a bar in the order its table declares them, even where no row chose it,
+// each in the colour its option is drawn in where one is said.
 // A field that names other records is left out: an id is nothing to plot.
 
 import { columnOf, numberOf } from './charts.ts';
 import type { Column } from './charts.ts';
 import { dayAt } from './charttime.ts';
+import { hueOf } from './hues.ts';
 import { heading, said, titleField } from './table.ts';
 import type { Field, Row } from './table.ts';
 
@@ -42,7 +44,11 @@ function columnFor(field: Field, rows: Row[]): Column {
     return { name, texts: values.map((value) => said(value)), values: numbers, numeric: numbers.some((value) => value !== null), unit: '', kind: 'number' };
   }
   const texts = values.map((value) => (field.kind === 'date' ? dayOf(value) : said(value)));
-  if (field.kind === 'choice') return { name, texts, values: texts.map(() => null), numeric: false, unit: '', kind: 'choice', order: field.of };
+  if (field.kind === 'choice') {
+    // Each option's colour, where one is said, which a chart coloured by it draws its points in (`hues.ts`).
+    const hues = Object.fromEntries(field.of.map((option) => [option, hueOf(field, option)]).filter(([, hue]) => hue !== null));
+    return { name, texts, values: texts.map(() => null), numeric: false, unit: '', kind: 'choice', order: field.of, ...(Object.keys(hues).length > 0 ? { hues } : {}) };
+  }
   if (field.kind === 'date') return { name, texts, values: texts.map(() => null), numeric: false, unit: '', kind: 'date', times: texts.map(dayAt) };
   // Words may still be numbers as people write them (`958 ms`): a text column is read as a written table's is.
   return { ...columnOf(name, texts), kind: 'text' };

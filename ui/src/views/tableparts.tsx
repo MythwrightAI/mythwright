@@ -38,7 +38,7 @@ import type { Choosing } from './iconpicker.tsx';
 import { FieldMark } from './mark.tsx';
 import { openRow } from './records.tsx';
 import { whatIs } from './running.tsx';
-import { AddColumn, duplicate, Gone, Kinds, NameBox, Options, ShapeMark, Takes, useColumnsChanged, useShaping } from './shaping.tsx';
+import { AddColumn, duplicate, Gone, huesBy, Kinds, NameBox, Options, ShapeMark, Takes, useColumnsChanged, useShaping } from './shaping.tsx';
 import { AutomationEditor, AutomationsList } from './automations.tsx';
 import { RowSource } from './rowsource.tsx';
 import { signs } from './signs.tsx';
@@ -94,6 +94,8 @@ export function EditPart({ at, table, view, rows, open, then }: EditProps) {
     if (step === 'delete') return <Gone of={of} field={field} rows={rows ?? []} bare onBack={back} onDone={() => open('edit')} />;
     const known = titleField(table.fields)?.name === field.name;
     const shaped = shapes({ may: may && changed, shapes: shaping && may, added: field.added === true, kind: field.kind, known });
+    // A choice's options are given colours by whoever may change the columns, of a table not written by hand too.
+    if (field.kind === 'choice' && !shaped.includes('options') && huesBy(of)) shaped.unshift('options');
     const owner = table.owner ? whatIs(table.owner) : undefined;
     const its = whose(field, owner && owner !== 'gone' ? nameOf(owner.blueprint) : null);
     return (

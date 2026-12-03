@@ -56,7 +56,7 @@ pub fn declared(contract: &Contract) -> Value {
     for field in &contract.fields {
         let mut about = json!({ "type": field.kind });
         match field.kind.as_str() {
-            "choice" => about["of"] = json!(field.of),
+            "choice" => (about["of"], about["colours"]) = (json!(field.of), json!(field.colours)),
             "record" | "records" => about["of"] = json!(field.of.first()),
             _ => {}
         }

@@ -64,8 +64,11 @@
 .record-tab .tab-count { color: var(--faint); font-variant-numeric: tabular-nums; white-space: pre; }
 /* A record's tabs sit closer than a page's, each whole: where they still do not fit, the row scrolls sideways (the
    wheel turning it, `sideways.ts`), the one showing kept whole in sight, and the row fades where it is cut. */
-.record-tabs .view-tabs-list { gap: 0; overscroll-behavior-x: contain; }
-.record-tabs .view-tab.record-tab { flex: none; padding: 0 7px; }
+/* The row is as wide as the form, whichever tab shows, and a tab is as wide shown as not: under its words is their
+   bold, as they are drawn showing, taking room and no height, so that what follows it does not move as it is chosen. */
+.record-tabs .view-tabs-list { flex: 1 1 auto; gap: 0; overscroll-behavior-x: contain; }
+.record-tabs .view-tab.record-tab { flex: none; flex-direction: column; justify-content: center; gap: 0; padding: 0 7px; }
+.record-tabs .view-tab.record-tab::after { content: attr(data-name) attr(data-count); height: 0; overflow: hidden; visibility: hidden; font-weight: 600; white-space: pre; }
 .record-tabs .view-tabs-list[data-cut="end"] { mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); }
 .record-tabs .view-tabs-list[data-cut="start"] { mask-image: linear-gradient(to left, #000 calc(100% - 24px), transparent); }
 .record-tabs .view-tabs-list[data-cut="both"] { mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent); }

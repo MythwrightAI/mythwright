@@ -477,7 +477,8 @@ part of itself; that one is not run alone.
   the folder added; the log raw in the drawer, at its end, found in, wrapped, copied, followed as it is written; a gone
   log and one taken away while read said plainly; a button that sets State for a row; somebody who may not change the
   columns given nothing that changes them, and the button all the same; a phone (`buttons-*.png`).
-- `byhand.mjs`: a table whose rows are not written by hand offers no editing; a table said so from
+- `byhand.mjs`: a table whose rows are not written by hand offers no editing (a choice's Options
+  only, for its colours); a table said so from
   its Details (Rows written by) is read-only at once and editable again when said back.
 - `bigtable.mjs`: a table of many rows read a window at a time, sorted, held to one thing of a
   column from its menu's Filter (a chip, whose × shows every row again), searched, gathered, and
@@ -553,6 +554,8 @@ part of itself; that one is not run alone.
 - `pressed.mjs`: a button a column offers on a card, holding it until pressed.
 - `assigned.mjs`: whom a card is assigned to, said the same everywhere it is drawn.
 - `attached.mjs`: files attached to a card or row, in their Attachments tab, and the Trash.
+- `hued.mjs`: the colour each option of a choice is drawn in: from the Result column's menu, Options first, each option's colour button, the ten colours in order, failed given Red and every failed chip in the table red (by computed style) and kept by the daemon; from a cell's dropdown, the colours of passed in the options' place, nothing over anything, Green chosen and the dropdown the options again, every passed chip green; a board by result headed by the options' chips (skipped, given none, in its own colour), a board by kind whose cards' result chips are coloured; the chart coloured by result, its legend and each series' points passed green, failed red, skipped the palette's; the same in the other scheme, each colour the other theme's own; a table only its pipeline writes offering Options in Result's menu and nothing else that changes its columns, failed given Red there (`hued-*.png`). Run it with `LOOK` and `SCHEME=light` too.
+- `tabsstay.mjs`: a row's drawer keeps its row of tabs where it is: a run of a table its pipeline keeps (`by_hand: false`) opened from the table and by pressing a point of its chart, and a note of a hand-kept table, each shown on Details, Comments, History, Attachments and Details again, the row of tabs, the copy-link mark and the drawer's content at the same top, left and width on every one (in a browser whose scroll bars take room, as a desktop's do: `--hide-scrollbars` left out) (`tabsstay-*.png`). Run it with `LOOK` and `SCHEME=light` too.
 - `gitwork.mjs`: a package's table about cards shown in a card's Details.
 - `contested.mjs`: a card's Testing tab (its A/B tests) in its drawer, after Details, Stages, Comments, Members, History and Attachments, two roles, a judge, a reviewer.
 

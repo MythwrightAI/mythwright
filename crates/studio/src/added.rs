@@ -103,6 +103,8 @@ pub enum Change {
     BlockedStart(String),
     /// What a press of a button somebody added does (`typed::button::read`).
     Button(serde_json::Value),
+    /// The colour each option of a choice is drawn in (`typed::hues::read`).
+    Colours(serde_json::Value),
 }
 
 /// Gives a table that is being written, as it was just declared, what
@@ -132,10 +134,6 @@ pub(crate) fn carry(connection: &rusqlite::Connection, table: &mut Collection) -
     let mut newly = Vec::new();
     for field in &mut table.fields {
         let was = kept.iter().find(|was| was.name == field.name);
-        field.icon_chosen = was.and_then(|was| was.icon_chosen.clone());
-        field.label_chosen = was.and_then(|was| was.label_chosen.clone());
-        field.file_chosen = was.and_then(|was| was.file_chosen);
-        field.blocked_start = was.and_then(|was| was.blocked_start.clone()).filter(|_| field.depends);
         if let (Some(reverse), Some(was)) = (&field.reverse, was)
             && was.reverse.is_none()
         {
@@ -153,7 +151,7 @@ pub(crate) fn carry(connection: &rusqlite::Connection, table: &mut Collection) -
 struct Done {
     /// The field it was of, by name.
     field: String,
-    /// What was done: `added`, `called`, `retyped`, `options`, `filed` or `removed`.
+    /// What was done: `added`, `called`, `retyped`, `options`, `filed`, `coloured` or `removed`.
     did: &'static str,
     /// The views are written with the fields: one was changed, or went.
     views: bool,
@@ -667,6 +665,7 @@ impl Collections {
                     for option in one.of.iter_mut().filter(|option| **option == from) {
                         *option = to.clone();
                     }
+                    typed::hues::renamed(one, &from, &to);
                     let mut views = false;
                     for view in &mut table.views {
                         views |= view.option_renamed(&of, &from, &to);
@@ -723,6 +722,16 @@ impl Collections {
                     };
                     one.button = button;
                     Ok(Done::of(&of, "button"))
+                })
+                .await
+            }
+            // How its options are drawn is anybody's who may change its columns, of a table kept by what declares it too.
+            Change::Colours(said) => {
+                by.require(plain::SCOPE)?;
+                let chosen = typed::hues::read(&was, &said)?;
+                self.reshape(&table, by, move |table| {
+                    typed::hues::choose_in(table, &of, &chosen)?;
+                    Ok(Done::of(&of, "coloured"))
                 })
                 .await
             }

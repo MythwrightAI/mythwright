@@ -136,6 +136,7 @@ import './automations.css';
 import './connect.css';
 import './buttons.css';
 import './tints.css';
+import './hues.css';
 import './palette.css';
 import './commands.css';
 import './extensions.css';

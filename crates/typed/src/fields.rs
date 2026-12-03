@@ -162,6 +162,17 @@ pub struct Field {
     /// again does not put it back (`kernel::added::ordered`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub of_chosen: Vec<String>,
+    /// For a choice: the colour each option is drawn in, by the option,
+    /// as its declaration says (`colours: { failed: red }`), one of
+    /// [`crate::hues::HUES`]. An option it says nothing of is drawn in
+    /// the colour its word comes to.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub colours: std::collections::BTreeMap<String, String>,
+    /// The colours somebody chose of its options, which stand over
+    /// `colours` and are kept when the table is declared again
+    /// ([`crate::hues`]). No declaration writes them.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub colours_chosen: std::collections::BTreeMap<String, String>,
     /// For a choice somebody put in order: what they added to what it
     /// offers beyond its declaration (a board's column arranged in),
     /// which a declaration said again does not take away
@@ -263,6 +274,8 @@ impl Field {
             label_chosen: None,
             of_chosen: Vec::new(),
             of_added: None,
+            colours: std::collections::BTreeMap::new(),
+            colours_chosen: std::collections::BTreeMap::new(),
             rewording: false,
             calls: None,
             indexed: false,
@@ -469,6 +482,8 @@ pub fn read(written: Vec<(String, Map<String, Value>)>) -> Result<Vec<Field>> {
             label_chosen: None,
             of_chosen: Vec::new(),
             of_added: None,
+            colours: crate::hues::declared(&name, &kind, &of, about.get("colours"))?,
+            colours_chosen: std::collections::BTreeMap::new(),
             rewording: false,
             calls,
             indexed: flag("indexed"),

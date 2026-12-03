@@ -16,8 +16,8 @@
 //     are words, a pressed one opens nothing to write in, and a tick is
 //     shown and cannot be changed;
 //   - a column's menu offers none of what changes the table's columns (no
-//     name to write in, Change type, Options, Insert left, Insert right,
-//     Duplicate column, Delete column), and everything that is how
+//     name to write in, Change type, Insert left, Insert right, Duplicate
+//     column, Delete column; a choice's Options, for its colours), and everything that is how
 //     somebody looks at it: sorting, filtering, gathering, a figure,
 //     freezing, hiding, moving; gathering by a column there does what it
 //     says, and the edge that makes a column wider is there;
@@ -284,7 +284,9 @@ try {
   // A column's menu: how it is looked at, and nothing of what the columns are.
   await openMenu(page, 'Result');
   const lines = await said(page);
-  for (const line of SHAPES) expect(`no ${line} in a column's menu: ${lines.join(' | ')}`, !lines.includes(line));
+  for (const line of SHAPES.filter((one) => one !== 'Options')) expect(`no ${line} in a column's menu: ${lines.join(' | ')}`, !lines.includes(line));
+  // Its options are given colours by whoever may change its columns all the same: a colour gives nothing (card 814).
+  expect(`Options in a choice's menu, for its colours: ${lines.join(' | ')}`, lines[0] === 'Options');
   for (const line of ['Filter', 'Sort ascending', 'Sort descending', 'Group', 'Calculate', 'Freeze up to here', 'Hide']) expect(`${line} in a column's menu: ${lines.join(' | ')}`, lines.includes(line));
   expect('no name to write in at the menu\'s head', (await menu(page).locator('.headmenu-column input').count()) === 0);
   expect('the column\'s name said at the menu\'s head', (await menu(page).locator('.headmenu-column strong').innerText()).trim() === 'Result');

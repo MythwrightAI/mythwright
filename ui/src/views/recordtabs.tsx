@@ -133,6 +133,7 @@ export function RecordTabs({ record, kept, of, lines, box, head, at, may = false
       data-table={table}
       data-tab={which || 'details'}
       data-name={label}
+      data-count={counted ? countSaid(count) || undefined : undefined}
       aria-selected={current === which}
       onClick={() => {
         setHeld(null);

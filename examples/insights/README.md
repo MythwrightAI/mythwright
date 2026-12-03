@@ -98,7 +98,7 @@ pipeline's first step shows it, with the device whose key said it.
 | `kind` | one of `build`, `check`, `lints`, `client`, `install`, `package`, `measured`; another word is left out and said |
 | `built` | what it built: a crate, a program, `everything` |
 | `seconds` | how long it took; its row also says it as `took` (`3 min 21 s`) |
-| `result` | `passed` or `failed` |
+| `result` | `passed` (green) or `failed` (red), the colours its contract declares them in (`colours`) |
 | `date`, `began` | the day (`2026-11-30`) and the time of day (`3:04:05 PM CET`) it began |
 | `worktree` | the checkout it ran in, by name; the title is `<kind> <built> · <worktree>` |
 | `where`, `whose`, `branch`, `commit`, `lane`, `run`, `command`, `load`, `log` | as they are |
@@ -113,7 +113,7 @@ and the train of that commit is marked installed.
 | `before` | the commit installed before it |
 | `commits` | the short ids between the two |
 | `subject` | the commit's subject |
-| `result` | `up` or `failed` |
+| `result` | `up` (green) or `failed` (red) |
 | `seconds` | how long it took |
 | `at` | when, as words: the row's title |
 | `branch`, `address`, `environment` | where it came from and went |

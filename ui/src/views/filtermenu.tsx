@@ -207,7 +207,7 @@ function Things({ field, rows, say, chosen, onChosen }: { field: Field; rows: Ro
         {shown.map((thing) => (
           <label key={thing} class="tune-thing">
             <input type="checkbox" checked={chosen.includes(thing)} onChange={(event) => onChosen(event.currentTarget.checked ? [...chosen, thing] : chosen.filter((one) => one !== thing))} />
-            {worded(field) ? <Tag of={thing} small /> : <span class="truncate">{say(thing)}</span>}
+            {worded(field) ? <Tag of={thing} field={field} small /> : <span class="truncate">{say(thing)}</span>}
           </label>
         ))}
         {all.length === 0 && <span class="faint">No row holds anything here yet.</span>}

@@ -22,6 +22,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { extentOf, MOST_COLOURS, scaleOf, shareOf, tickSaid } from '../charts.ts';
 import type { Kind, Panel, Plotted, Scale, Series } from '../charts.ts';
 import { timeScale } from '../charttime.ts';
+import { hueVar, isHue } from '../hues.ts';
 
 /** How tall a panel is drawn where it is read among words; in full screen it takes the room there is. */
 const HEIGHT = 240;
@@ -44,9 +45,12 @@ export const colourOf = (slot: number) => ({ '--c': `var(--chart-${(slot % 8) + 
  */
 const TONES = [1, 3, 7, 5, 8, 6, 4];
 
-/** A series' colour: its value's, where its points are coloured by a column, else its column's. */
-export const toneOf = (one: Pick<Series, 'slot' | 'tone'>) =>
-  one.tone === undefined ? colourOf(one.slot) : { '--c': one.tone >= MOST_COLOURS ? 'var(--faint)' : `var(--chart-${TONES[one.tone % TONES.length]})` };
+/**
+ * A series' colour: where its points are coloured by a column, its value's, the colour its option is drawn in where the
+ * choice says one (`hues.ts`) and the palette's in order where not; else its column's.
+ */
+export const toneOf = (one: Pick<Series, 'slot' | 'tone' | 'hue'>) =>
+  one.tone === undefined ? colourOf(one.slot) : { '--c': isHue(one.hue) ? hueVar(one.hue) : one.tone >= MOST_COLOURS ? 'var(--faint)' : `var(--chart-${TONES[one.tone % TONES.length]})` };
 
 /** The shape a series' points are drawn as: its value's, where its points are coloured by a column, else its column's. */
 const shapeOf = (one: Pick<Series, 'slot' | 'tone'>) => one.tone ?? one.slot;
