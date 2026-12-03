@@ -1371,12 +1371,12 @@ environment deployment)". Nothing is in both.
   Comments or History first.
 - The row of tabs stays where it is, as wide, whichever tab shows, for every
   kind of record and every way it is opened (the owner, 2 Dec). The drawer's
-  body is a grid whose rows are each as tall as what is in them
-  (`grid-auto-rows: max-content` on `.drawer-body`): an auto row of something
-  that may be as short as nothing (`.row-acts` says `min-height: 0`, a scroll
-  box's least height is nothing) was squeezed to nothing whenever Details was
-  taller than the drawer, so the copy-link mark lay over the tabs there and the
-  tabs fell a grid gap and more as a short tab was shown. Room for the drawer's
+  body is a grid of auto rows, and the row over the tabs (`.row-acts`, the copy-link
+  mark) said `min-height: 0`, so it was squeezed to nothing whenever Details was
+  taller than the drawer: the mark lay over the tabs there and the tabs fell a
+  grid gap and more as a short tab was shown. It now keeps the height of what is
+  in it (`sits.css`); the drawer's rows stay auto, so that a viewer that scrolls
+  itself (a file's log) is still held to the drawer's height. Room for the drawer's
   scroll bar is kept whether it scrolls (`scrollbar-gutter: stable`), so a short
   tab is as wide as a long one. The row is as wide as the form
   (`.view-tabs-list` grows), and each tab as wide shown as not: its words in

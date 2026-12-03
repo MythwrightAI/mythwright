@@ -1041,10 +1041,13 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   live thing kept back.
 - The workbench clips what is past its edge (`overflow: clip`) so nothing scrolls sideways while
   the drawer moves.
-- Its body (`.drawer-body`) is a grid that scrolls, each row as tall as what is in it
-  (`grid-auto-rows: max-content`), with room kept for its scroll bar whether it scrolls
-  (`scrollbar-gutter: stable`): nothing in it is squeezed when the rest is taller than the drawer,
-  and what it holds is as wide on a short tab as on a long one (a record's tabs, `inbox.md`).
+- Its body (`.drawer-body`) is a grid that scrolls, its rows auto, with room kept for its scroll
+  bar whether it scrolls (`scrollbar-gutter: stable`), so that what it holds is as wide on a short
+  tab as on a long one. An auto row may be squeezed to what its content may be made, which is what
+  holds something that scrolls in a box of its own to the drawer's height (a file's log,
+  `.machinefile-text`, which `buttons.mjs` holds to scrolling itself); so something that must keep
+  its height says no `min-height: 0` (`.row-acts`, over a record's tabs: `inbox.md`). Rows made
+  `max-content` (card 815, first) grew the drawer by the whole log instead.
 - **Its head ends in an arrow to the right** that puts it away (Close, as Escape does), and,
   before it, the open-out mark (`signs.openOut`, the composer's widen button's), which opens what
   it holds in a tab of its own and puts the drawer away: a card on its board, a row in its form
