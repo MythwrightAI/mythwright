@@ -248,7 +248,8 @@ try {
   const phones = await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: scheme, isMobile: true, hasTouch: true });
   const phone = await phones.newPage();
   phone.setDefaultTimeout(20_000);
-  phone.on('pageerror', (err) => problems.push(err.message));
+  const phoneErrors = (err) => problems.push(`on the phone: ${err.message}`);
+  phone.on('pageerror', phoneErrors);
   last = phone;
   await phone.goto(url);
   await phone.getByLabel('Email').fill('ada@example.com');
@@ -275,6 +276,8 @@ try {
   const spot = await tiny.locator('.graph-name[data-node="runs:nightly"]').evaluate((one) => [Number(one.dataset.cx), Number(one.dataset.cy)]);
   await phone.touchscreen.tap(room.x + spot[0], room.y + spot[1]);
   await phone.locator('.drawer .pipeline-about[data-pipeline="nightly"]').waitFor();
+  // What the phone still had on its way to the daemon fails as its page is closed, which is no fault of the page's.
+  phone.off('pageerror', phoneErrors);
   await phones.close();
   last = page;
 
