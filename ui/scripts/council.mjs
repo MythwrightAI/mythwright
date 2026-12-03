@@ -13,7 +13,11 @@
 // at the branch shop-12": the council says in the thread under it who it
 // asks, marked council, and in time what they came to. Its face pressed
 // reads about it in the Tools panel: a council, how it is asked, and its
-// settings in plain words. Nothing of the dialog or the panel lies over
+// settings in plain words, and its Sessions open the table of its sessions, a
+// row each time it was asked (what, about the branch, its first round, what it
+// came to), with no new row offered; its seats' answers are a table too, a row
+// each, naming the session; both are among the project's tables in the side
+// panel. Nothing of the dialog or the panel lies over
 // anything else at the desk's width or a phone's. The environment
 // variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
@@ -26,7 +30,7 @@ import { openAdding } from './adding.mjs';
 import { pageCrowded } from './crowded.mjs';
 import { sideSettled, toolsAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
-import { unfoldChannels } from './folded.mjs';
+import { resourcesOf, unfoldAll, unfoldChannels } from './folded.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -148,6 +152,50 @@ try {
   expect(`its settings in plain words, got ${JSON.stringify(lines)}`, lines.join(' | ') === '2 seats: ann and bo. | Each answers for itself. | A verdict: approved when more than half choose approve, not when one says reject.');
   await apart(page, '.council-seen', 'in the panel at the desk');
   await page.screenshot({ path: `${out}/council-3-about.png` });
+
+  // ── Its sessions and its seats' answers, each a table of the project's, written by nobody by hand ─────
+  /** What a table's grid shows: each row by its id, each cell by its column. */
+  function cellsOf(sel) {
+    const at = document.querySelector(sel);
+    if (!at) return [];
+    const heads = [...at.querySelectorAll('table.grid thead tr:last-child th')].map((th) => th.dataset.column ?? '');
+    return [...at.querySelectorAll('tbody tr[data-row]')].map((tr) => ({ row: tr.dataset.row, ...Object.fromEntries(heads.map((column, nth) => [column, tr.children[nth]?.textContent?.trim() ?? '']).filter(([column]) => column)) }));
+  }
+  /** Waits for the grid to show what `holds` (the source of a function of its cells) says: what it shows then. */
+  const until = async (what, selector, holds) => {
+    const met = await page
+      .waitForFunction(([cells, sel, test]) => new Function('cells', `return (${test})(cells)`)(new Function(`return (${cells})`)()(sel)), [cellsOf.toString(), selector, holds.toString()], { timeout: 60_000 })
+      .then(() => true, () => false);
+    const cells = await page.evaluate(([source, sel]) => new Function(`return (${source})`)()(sel), [cellsOf.toString(), selector]);
+    if (!met) throw new Error(`expected ${what}, got ${JSON.stringify(cells)}`);
+    return cells;
+  };
+  await about.locator('button.council-sessions').click();
+  const grid = '.view:not([hidden]) .table-body';
+  const sessions = await until('the session a row, about the branch, its first round, and what it came to', grid, (cells) => cells.length === 1 && cells[0].about === 'branch shop-12' && cells[0].round === '1' && cells[0].outcome !== '' && cells[0].outcome !== 'asking');
+  expect(`what was asked, as its title, got ${JSON.stringify(sessions)}`, sessions[0].title.startsWith('@review look at the branch shop-12'));
+  expect('no new row offered: its rows are written by its sessions', (await page.locator('.view:not([hidden])').getByRole('button', { name: /^New/ }).count()) === 0);
+  await page.screenshot({ path: `${out}/council-5-sessions.png` });
+  await page.evaluate(() => (location.hash = '#/table/shop/shop-review-seats'));
+  // A seat's title cell has Open beside its words.
+  const seats = await until('a row each seat answered, naming its session by what was asked', grid, (cells) => cells.length === 2 && cells.every((one) => one.session.includes('@review look at the branch shop-12')));
+  expect(`ann and bo, each in the first round, got ${JSON.stringify(seats)}`, seats.map((one) => one.title.replace(/Open$/, '')).sort().join() === 'ann,bo' && seats.every((one) => one.round === '1'));
+  await page.screenshot({ path: `${out}/council-6-seats.png` });
+  // And among the project's tables in the side panel.
+  await unfoldAll(page);
+  const resources = page.locator('.rail').getByRole('button', { name: 'Resources', exact: true });
+  if ((await resources.getAttribute('aria-pressed')) !== 'true') await resources.click();
+  await resourcesOf(page).getByText('@review sessions', { exact: true }).first().waitFor();
+  await page.screenshot({ path: `${out}/council-7-side-panel.png` });
+
+  // Beside its line of the Members page's Bots, the same two.
+  await page.evaluate(() => (location.hash = '#/members/bots'));
+  const line = page.locator('.bots-listed .bot-line[data-actor="council:review"]');
+  await line.locator('button.council-sessions').waitFor();
+  await apart(page, '.bots-listed', 'in the Bots at the desk');
+  await page.screenshot({ path: `${out}/council-8-bots.png` });
+  await line.locator('button.council-seats').click();
+  await until('the seats opened from the Bots', grid, (cells) => cells.length === 2);
 
   // ── A phone's width, by touch ───────────────────────────────────────────────
   const phone = await signedIn({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });

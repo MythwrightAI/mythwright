@@ -16,10 +16,19 @@
 // An agent's seat is a turn of that agent, in its project's folder as any of
 // its turns in the channel is, so a branch, a commit or a file of the
 // project's repository named in what was asked is there for it to read.
+//
+// It keeps two tables in its channel's project, whose rows are written by
+// its sessions and by nobody by hand (`by_hand: false`): its sessions, a row
+// each (what was asked and by whom, what it was about, which round of that
+// it is, what it came to and what changed since the round before), and its
+// seats' answers, a row each (who, the word and the reason, and the word the
+// round before). Declared as it is applied (version 2); a council applied
+// before declares them as it is next asked. A council of a channel that is
+// no project's keeps none.
 
 var meta = {
   name: "std/council",
-  version: 1,
+  version: 2,
   takes: [
     { name: "channel", kind: "text", says: "The channel it is a member of." },
     { name: "name", kind: "text", default: "council", says: "What it is called. People ask it as @name." },
@@ -40,7 +49,7 @@ var meta = {
   // A channel may be a project's or nobody's, whatever this was applied
   // for: so it hears the whole factory, and holds itself to its own.
   hears: [{ name: "asked", on: "channel.message", scope: "fleet" }],
-  does: ["council.seated", "channel.ensure", "channel.join", "channel.leave"],
+  does: ["council.seated", "channel.ensure", "channel.join", "channel.leave", "collection.ensure"],
   ends: ["on"],
   stops: [{ do: "channel.leave", with: { channel: "${state.channel}", name: "${params.name}", kind: "council" } }],
   cases: [
@@ -63,20 +72,103 @@ var meta = {
       name: "holds a session in the thread of what asked it",
       view: {
         about: { channel: "shop", name: "review", seats: ["agent:ann", "agent:bo"], mode: "independent", outcome: "verdict", needed: 0, yes: "approve", no: "reject", scale: 10, turns: 6, within: "", waits: "1d" },
-        kept: { channel: "c1", called: "review", seats: [{ kind: "agent", who: "ann" }, { kind: "agent", who: "bo" }] },
-        heard: { data: { channel: "c1", channel_name: "shop", id: "m1", mentions: ["review"], author: "user:u1", author_kind: "user", author_name: "Ada", body: "@review look at shop-12" } },
+        kept: { channel: "c1", called: "review", seats: [{ kind: "agent", who: "ann" }, { kind: "agent", who: "bo" }],
+          tables: { project: "shop", sessions: "shop-review-sessions", seats: "shop-review-seats" } },
+        heard: { data: { channel: "c1", channel_name: "shop", project: "shop", id: "m1", mentions: ["review"], author: "user:u1", author_kind: "user", author_name: "Ada", body: "@review look at shop-12" } },
         done: [],
       },
       answer: { do: [{ key: "session", do: "start", with: { blueprint: "std/council-session", as: "council-review-m1", with: {
         channel: "c1", channel_name: "shop", root: "m1", asked: "@review look at shop-12", asker: "user:u1", asker_name: "Ada",
         council: "review", seats: [{ kind: "agent", who: "ann" }, { kind: "agent", who: "bo" }], mode: "independent", outcome: "verdict",
         needed: 0, yes: "approve", no: "reject", scale: 10, turns: 6, within: "", waits: "1d",
+        project: "shop", sessions: "shop-review-sessions", seats_table: "shop-review-seats",
       } } }] },
+    },
+    {
+      name: "a council applied before it kept tables declares them as it is next asked, in its channel's project",
+      view: {
+        about: { channel: "shop", name: "review", seats: ["agent:ann"], mode: "independent", outcome: "verdict", needed: 0, yes: "approve", no: "reject", scale: 10, turns: 6, within: "", waits: "1d" },
+        kept: { channel: "c1", called: "review", seats: [{ kind: "agent", who: "ann" }] },
+        heard: { data: { channel: "c1", channel_name: "shop", project: "shop", id: "m1", mentions: ["review"], author: "user:u1", author_kind: "user", author_name: "Ada", body: "@review look" } },
+        done: [],
+      },
+      answer: { do: [{ key: "sessions-table", do: "collection.ensure", with: sessionsTable("shop", "shop-review-sessions", "review", "shop") }] },
     },
   ],
 };
 
 var WAIT = {};
+
+// The names of a council's tables: its channel's and its own, as `shop-review-sessions`.
+function slug(words) {
+  return String(words).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+}
+
+// Its sessions: a row each, written by the session (`std/council-session`).
+function sessionsTable(project, name, called, channel) {
+  return {
+    project: project, name: name, title: "@" + called + " sessions", by_hand: false,
+    description: "Each time @" + called + " in #" + channel + " was asked: what, by whom, about what and which round of it, and what its seats came to.",
+    fields: {
+      title: { type: "text", required: true },
+      asked_by: { type: "actor" },
+      about: { type: "text" },
+      round: { type: "number" },
+      outcome: { type: "choice", of: ["asking", "passed", "failed", "undecided", "scored", "unscored", "answered", "unanswered"],
+        colours: { asking: "blue", passed: "green", failed: "red", undecided: "grey", scored: "green", unscored: "grey", answered: "green", unanswered: "grey" } },
+      came_to: { type: "text" },
+      since_last_round: { type: "text" },
+      counted_as: { type: "choice", of: ["verdict", "score", "summary"], colours: { verdict: "blue", score: "purple", summary: "grey" } },
+      talked_over: { type: "flag" },
+      seats: { type: "number" },
+      cost: { type: "number" },
+      channel: { type: "text", hidden: true },
+      thread: { type: "text", hidden: true },
+    },
+    groups: [
+      { Asked: ["title", "asked_by", "about", "round"] },
+      { "Came to": ["outcome", "came_to", "since_last_round"] },
+      { How: ["counted_as", "talked_over", "seats", "cost"] },
+    ],
+    views: { all: { kind: "table" } },
+  };
+}
+
+// Its seats' answers: a row a seat of each session.
+function seatsTable(project, name, sessions, called) {
+  return {
+    project: project, name: name, title: "@" + called + " seats", by_hand: false,
+    description: "What each seat of @" + called + " answered in each session: its word and its reason, and its word the round before.",
+    fields: {
+      title: { type: "text", required: true },
+      session: { type: "record", of: sessions },
+      kind: { type: "choice", of: ["agent", "person", "command"], colours: { agent: "blue", person: "green", command: "grey" } },
+      round: { type: "number" },
+      about: { type: "text" },
+      word: { type: "text" },
+      word_before: { type: "text" },
+      reason: { type: "text" },
+      answered: { type: "flag" },
+      cost: { type: "number" },
+      seconds: { type: "number" },
+    },
+    groups: [
+      { Seat: ["title", "kind", "session", "round", "about"] },
+      { Said: ["word", "word_before", "reason", "answered"] },
+      { Took: ["cost", "seconds"] },
+    ],
+    views: { all: { kind: "table" } },
+  };
+}
+
+// Declares its two tables in `project`, the keys of its steps beginning with `at`: what it then keeps of them.
+function declared(s, at, project, called, channel) {
+  var sessions = slug(channel + "-" + called + "-sessions");
+  var seats = slug(channel + "-" + called + "-seats");
+  s.need(at + "sessions-table", "collection.ensure", sessionsTable(project, sessions, called, channel));
+  s.need(at + "seats-table", "collection.ensure", seatsTable(project, seats, sessions, called));
+  return { project: project, sessions: sessions, seats: seats };
+}
 
 function steps(view) {
   var decided = [];
@@ -111,7 +203,9 @@ function next(view) {
       var seats = s.need("seats", "council.seated", { seats: about.seats, mode: about.mode, outcome: about.outcome, needed: about.needed });
       var channel = s.need("channel", "channel.ensure", { name: about.channel });
       var join = s.need("join", "channel.join", { channel: channel.id, name: about.name, kind: "council" });
-      s.need("remember", "set", { channel: channel.id, called: join.called, seats: seats.seats });
+      var project = channel.project || (view.instance || {}).project || "";
+      var tables = project ? declared(s, "", project, join.called, channel.name) : null;
+      s.need("remember", "set", { channel: channel.id, called: join.called, seats: seats.seats, tables: tables });
       return { end: "on" };
     }
     var data = view.heard.data || {};
@@ -119,6 +213,12 @@ function next(view) {
     // its seats say in its thread never asks it again.
     var named = (data.mentions || []).indexOf(kept.called) >= 0;
     if (data.channel !== kept.channel || !named || data.author_kind !== "user") return { end: "on" };
+    // Applied before it kept tables, it declares them now, where its channel is a project's.
+    var tables = kept.tables || null;
+    if (!tables && data.project) {
+      tables = declared(s, "", data.project, kept.called, data.channel_name || "council");
+      s.need("tables", "set", { tables: tables });
+    }
     s.need("session", "start", {
       blueprint: "std/council-session",
       as: "council-" + kept.called + "-" + data.id,
@@ -141,6 +241,9 @@ function next(view) {
         turns: about.turns,
         within: about.within,
         waits: about.waits,
+        project: tables ? tables.project : "",
+        sessions: tables ? tables.sessions : "",
+        seats_table: tables ? tables.seats : "",
       },
     });
     return { end: "on" };

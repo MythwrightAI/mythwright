@@ -851,7 +851,10 @@ part of itself; that one is not run alone.
   an agent, a person and a bot; a name, the channel's agents as seats, how they answer and what it
   comes to; Add council unpressable with nobody seated), then a member of its own kind, under the
   channel in a Councils group; asked there, its opening line in the thread marked council; its face
-  pressed reads about it in the Tools panel with its settings in plain words; at a desk and a phone.
+  pressed reads about it in the Tools panel with its settings in plain words; its Sessions there
+  open the table of its sessions (card 780), the one asked a row about the branch, round 1, with
+  what it came to and no new row offered, and its seats' table has ann and bo each naming that
+  session; the sessions among the project's tables in the side panel; at a desk and a phone.
 - `inbox.mjs`: the inbox place on the rail, its lines (conversations written to her, one raised in
   a thread), counts and reading; what names her in a channel counted on the bell and never in the
   box; Mark all as read reading nothing of the bell.

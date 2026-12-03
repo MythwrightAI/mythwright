@@ -89,6 +89,38 @@ not answer (its agent not there, its program failing, its time run out)
 said nothing, and is counted so. Each seat's answer, its word and what its
 turn cost and took are kept with the session (`mw instance <id>`).
 
+## Its sessions and seats, as tables
+
+A council of a project's channel keeps two tables in that project, named
+after its channel and itself (`shop-review-sessions`, `shop-review-seats`;
+called `@review sessions` and `@review seats`), whose rows its sessions
+write and nobody writes by hand. Like any table they are laid out,
+filtered, sorted, gathered and saved as views, from the side panel, from
+Sessions and Seats on the council's card in the channel's Tools panel, and
+beside its line of the Members page's Bots (`mw record list shop
+shop-review-sessions` reads them too).
+
+- **A session is a row** as it begins: what was asked and by whom, what it
+  is about (the branch after `branch`, the commit after `commit` or a word
+  of hexadecimal with a digit and a letter, else a card of the project,
+  `shop-12`), which **round** of that it is (the sessions about the same
+  thing, in the order they were asked), whether it is counted as a verdict,
+  a score or a summary and talked over, and how many seats; as it ends,
+  what it came to (`passed`, `failed`, `undecided`, `scored`, …, as the tally says), the sentence it said,
+  what its seats cost, and **what changed since the round before**: the
+  outcome then and now, and each seat whose word changed
+  (`failed → passed; bo: reject → approve`).
+- **A seat's answer is a row** of the other: who, of which kind, the
+  session it answered in, the round and what it was about, its word, its
+  word the round before, its reason (all it said), whether it answered,
+  and what its turn cost and took.
+
+Each row is written with the event that says it, once: a session taken up
+after the daemon stopped does not write it again. A council of a channel
+that is no project's keeps none. A council added before these tables were
+kept makes them the next time it is asked; the sessions held before then
+are not rows (what each came to stays with its instance).
+
 A daemon stopped in the middle of a session takes it up as it starts
 again: a seat that had answered is not asked again, and one that was at
 work is waited for or asked again, as any turn is.
