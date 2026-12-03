@@ -126,7 +126,9 @@ export function Context({ channel, messages, thread, onCloseThread, writing, onC
     // It says when it is where it will be, as the drawer does: at once where nothing slides it in.
     <aside class={coming ? `context ${TOOLS_COMING}` : 'context'} aria-label="Tools" ref={placed}>
       <Edge what="tools panel" usual={DEFAULT_WIDTH} onWidth={setContextWidth} />
-      <div class="context-tabs tabs-ruled">
+      {/* No line across under its row (card 837; the owner: "remove this bottom border for the channel tool window"): the tab
+          chosen keeps its own line, the row's sliding mark. */}
+      <div class="context-tabs">
         {/* On a phone the panel is over the channel, and over the button that opened it: the way back is at its own head. */}
         {phone.value && (
           <button class="ghost icon context-away" aria-label="Back to the channel" onClick={onAway}>

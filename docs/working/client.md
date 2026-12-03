@@ -75,6 +75,17 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   small letter, the editor reads it as the key without Shift. `ui/scripts/find.mjs` checks all
   of it.
 
+## Where a dialog sits
+
+- **In the middle of the window** (card 828; the owner, 2026-12-03: "move the modal higher + centered"). A dialog is as
+  far from the window's left as from its right, and kept within the window by an equal margin above and below
+  (`--dialog-margin`, 24 px): one as tall as that allows scrolls inside, its foot (`.modal-foot`) sticky and in reach.
+  A short one is no lower than it was, its top at the least of 12% of the window's height and where it would be
+  centred, a little above the middle where a lone dialog reads as centred. The scrim lays it out between two spacers
+  that share the room left equally, the upper one held to that most (`.scrim:not(.plain)` in `style.css`); what fills
+  the window (a file's viewer, the gallery, a diagram whole) is as tall as the margins allow. On a phone a dialog is in
+  the middle as it was (`phone.css`), and signing in is a page (`plain`). `centred.mjs` checks the boxes.
+
 ## Things that float, and drags
 
 - What floats over the page (a menu, a card about someone) must not push the page about, and
@@ -413,6 +424,11 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   telling the stylesheet their width as they are drawn), on the row's ground, so it is in sight however the row is
   scrolled; `.tabs-end` has no width of its own, so it does not move across as the row reaches its end, and the tab
   brought into sight is brought clear of it too. Quiet grey (`--faint`), never the accent; a finger wide under a finger.
+- **The + sits snug beside the last tab, on the row's middle** (card 831; the owner, 2026-12-03: "move the + button to the
+  left and up a bit"). Right against the last tab whether it is shown or not, so that choosing another tab lays out
+  nothing anew; the tab shown is drawn over it (`z-index`), so its right foot is whole. 30 px wide by the look's height,
+  standing over the whole row, the room over the tabs too (`--tabs-over`), so that its + is on the row's middle, a
+  little above the tabs' names. `tabplus.mjs` checks it by boxes, plainly and with looks.
 - **A tab is carried as a browser's is** (card 772, `ui/src/tabdrag.ts` with its cases, `ui/src/tabheld.ts`, `Held` and
   `Strip` in `workbench.tsx`). Pressed and moved past `SLACK`, the tab is held under the pointer where it was taken
   (`.tab-held`, drawn apart from its row, which would cut it off; the tab itself is left in its row, not drawn): along a

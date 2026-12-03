@@ -309,8 +309,28 @@ part of itself; that one is not run alone.
   a button of a command the client has not saying so, the Setup Guide gone); a file that cannot be read shown as it ships with
   a line saying why; read again, still no tab and the factory's own screen; the palette's Open the Start page bringing Start
   back, nothing of the Start page (its Setup Guide, what its search finds) in the accent, dark and light, and closed again staying closed over a reload; `mw part start` saying how it stands (`startscreen-*.png`).
+- `centred.mjs` (card 828): Search everything, the palette, the keyboard shortcuts, New project and Add or invite channel
+  member (at an agent) in windows 1280 by 860 and 1280 by 600, dark and light, each as far from the left as from the right,
+  a short one's top at the least of 12% of the window and centred, one as tall as the window allows 24 px from its top and
+  foot and scrolling inside with its foot in reach; at a phone's width (390 by 844) each in the middle as before
+  (`centred-*.png`).
+- `tabplus.mjs` (card 831): the row's + beside Start alone (shown), beside Shop's page (shown) and with Shop last and not
+  shown: its pointed-at box no more than 4 px past the last tab, the tab shown drawn over it with its sign clear of that
+  tab's right foot, and its + on the middle of the row and no lower than the tab's name, dark and light; run with `LOOK="size=largest
+  density=compact"` and `LOOK="size=smaller density=roomy"` too (`tabplus-*.png`).
+- `toolsruled.mjs` (card 837): the Tools panel beside a channel, at its Board, in each theme that ships, dark and light:
+  nothing in its row of tabs draws a line across under it, and the chosen tab has its line (the sliding mark) under it,
+  as wide as it, in the accent (`toolsruled-*.png`).
+- `pickfill.mjs` (card 829): Add or invite channel member picked then filled: five lines in order in a dialog no wider
+  than 430 px (an agent run here, one from outside, then under a rule a person, a bot, a council), each its mark, title,
+  line under it and chevron, whole and inside the dialog, the keyboard on the first; 3 picking a person, the way back to
+  the lines with the keyboard on it again, 1 picking an agent run here under its title in a wider dialog, its name first,
+  Runs on and Model side by side and May do, unasked under Runs on (an agent program the page is told of beside the
+  built-in one), its standing instructions and what it may do in the channel folded; a name typed kept over going back
+  and picking another; nothing in the accent but a primary button at either step; the Agents tab's Add or invite an
+  agent listing the two ways the same; dark and light (`pickfill-*.png`).
 - `newtab.mjs`: a new tab (card 746), framed as `corner.mjs` frames the window: the + after the last tab quiet grey
-  (not the accent), called New tab with Ctrl T, right after the last tab while the row has room, a tab's foot apart so that the shown tab's right foot is drawn whole; pressed, a tab New tab at
+  (not the accent), called New tab with Ctrl T, right against the last tab while the row has room, drawn under the tab shown so that its right foot is whole; pressed, a tab New tab at
   the end of the row showing the start page with its search taking the keyboard; what is found there and opened by Enter
   in the new tab's place, and one already open shown where it is with the new tab gone; from the start page there always
   was, opened beside it with it staying; the palette's New tab and Ctrl and T opening one, and opening no other while one

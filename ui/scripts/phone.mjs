@@ -504,7 +504,11 @@ async function walk(browser, url, width, whole, problems) {
   await people.locator('.people-add').tap();
   const dialog = page.getByRole('dialog');
   await dialog.waitFor();
-  await dialog.getByRole('radio', { name: /^An agent/ }).tap();
+  // What is added is picked first (card 829): its lines reached by a finger, then an agent run here.
+  await onScreen(dialog, 'the lines of what is added');
+  await touchable(dialog.locator('.pick-line[data-line="runs"]'), 'a line of what is added');
+  await dialog.locator('.pick-line[data-line="runs"]').tap();
+  await dialog.locator('form.add-agent').waitFor();
   await onScreen(dialog, 'the dialog that adds an agent');
   await seen('dialog-add-agent');
   // Its buttons are reached, by scrolling the dialog where it is taller than the screen.
