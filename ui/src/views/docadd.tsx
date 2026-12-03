@@ -1,17 +1,21 @@
 // Add a document, in the Documents of a channel's Docs (card 835): a menu
 // under the button, nothing else opened. A search box first, the caret in
 // it; under it, before anything is typed, the six documents the person
-// opened most recently that the channel does not keep; as words are typed,
-// the documents the search finds for them, and as the last line, always,
-// New document "<words>", which makes a document of that title in a library
-// (the channel's project's, or each of those offered where it has none),
-// keeps it here and opens it. One line is lit, moved by the arrows and by
-// the pointer alike, as the side panel's menus go; Enter or a press acts on
-// it, the menu closing; Escape closes it. What it offers is `docadding.ts`.
+// opened most recently that are there still (the files of their projects
+// read once as the menu opens) and that the channel does not keep; as words
+// are typed, the documents the search finds for them, and as the last line,
+// always, New document "<words>", which makes a document of that title in a
+// library (the channel's project's, or each of those offered where it has
+// none), keeps it here and opens it. All of it is of the projects of the
+// channel's workspace (`projects`), as pins are, or of the person's
+// workspaces where the channel is of none. One line is lit, moved by the
+// arrows and by the pointer alike, as the side panel's menus go; Enter or a
+// press acts on it, the menu closing; Escape closes it. What it offers is
+// `docadding.ts`.
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
-import type { Channel } from '../api.ts';
+import type { Channel, Entry } from '../api.ts';
 import { foundOffers, placesFor, recentOffers } from '../docadding.ts';
 import type { Offer } from '../docadding.ts';
 import { lately } from '../latelykept.ts';
@@ -47,6 +51,18 @@ function Finder({ channel, projects, kept, onAdd, onDone }: { channel: Channel; 
   const list = useRef<HTMLDivElement>(null);
   const libraries = collections.value;
   const words = typed.trim();
+  // The files of the projects lately opened, read once as the menu opens: what is gone is not offered.
+  const [trees, setTrees] = useState<Record<string, Entry[] | undefined>>({});
+  const lateProjects = [...new Set(lately.peek().recent.flatMap((tab) => (tab.kind === 'file' && projects.includes(tab.project) ? [tab.project] : [])))];
+  useEffect(() => {
+    for (const project of lateProjects) {
+      api.tree(project).then(
+        (entries) => setTrees((now) => ({ ...now, [project]: entries })),
+        () => setTrees((now) => ({ ...now, [project]: [] })),
+      );
+    }
+  }, []);
+  const reading = lateProjects.some((project) => !(project in trees));
   // The search, asked as words are typed and a moment after the last: of two answers, the one asked last is drawn.
   const asked = useRef(0);
   useEffect(() => {
@@ -54,7 +70,7 @@ function Finder({ channel, projects, kept, onAdd, onDone }: { channel: Channel; 
     const nth = ++asked.current;
     const soon = window.setTimeout(() => {
       api.search(words).then(
-        (answer) => nth === asked.current && setFound(foundOffers(answer.hits, collections.peek(), kept)),
+        (answer) => nth === asked.current && setFound(foundOffers(answer.hits, collections.peek(), kept, projects)),
         () => nth === asked.current && setFound([]),
       );
     }, 120);
@@ -63,7 +79,9 @@ function Finder({ channel, projects, kept, onAdd, onDone }: { channel: Channel; 
   const places = placesFor(channel.project ?? null, projects, libraries);
   const lines: Line[] = words
     ? [...(found ?? []).map((offer): Line => ({ kind: 'add', offer })), ...places.map((place): Line => ({ kind: 'make', title: words, ...place, many: places.length > 1 }))]
-    : recentOffers(lately.value.recent, libraries, kept).map((offer): Line => ({ kind: 'add', offer }));
+    : reading
+      ? []
+      : recentOffers(lately.value.recent, libraries, kept, projects, trees).map((offer): Line => ({ kind: 'add', offer }));
   const at = Math.min(lit, Math.max(0, lines.length - 1));
   // The line lit is always shown whole.
   useLayoutEffect(() => {
@@ -100,7 +118,7 @@ function Finder({ channel, projects, kept, onAdd, onDone }: { channel: Channel; 
           }
         }}
       />
-      {!words && <p class="faint doc-add-said">{lines.length ? 'Opened lately' : 'Nothing opened lately to add. Type to find a document.'}</p>}
+      {!words && <p class="faint doc-add-said">{reading ? 'Reading what was opened lately' : lines.length ? 'Opened lately' : 'Nothing opened lately to add. Type to find a document.'}</p>}
       {words && found === null && <p class="faint doc-add-said">Finding</p>}
       {words && found?.length === 0 && <p class="faint doc-add-said">No document says that.</p>}
       <div class="doc-add-lines" role="menu" aria-label="Documents to add" ref={list}>
