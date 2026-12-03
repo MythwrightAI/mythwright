@@ -216,7 +216,8 @@ try {
   const steps = await figures('step');
   expect(`the steps under each way to be 2 and 4, got ${JSON.stringify(steps)}`, steps[1] === '2' && steps[3] === '4');
   const kinds = (await counts.locator('tr.compared-kind th:first-child').allInnerTexts()).map((cell) => cell.trim().toLowerCase());
-  expect(`the rows to be headed by what they are, got ${JSON.stringify(kinds)}`, kinds.join() === 'came of them,measured');
+  // What each asking of the blueprint spent is counted too (card 813), so it is added up under each way.
+  expect(`the rows to be headed by what they are, got ${JSON.stringify(kinds)}`, kinds.join() === 'came of them,added up,measured');
   const named = (await cells(counts.locator('tr.compared-kind').first())).map((cell) => cell.toLowerCase());
   expect(`each column to say what its two figures are, got ${JSON.stringify(named)}`, named.join() === 'came of them,how many,after,how many,after');
   expect('no way to be marked as the better one', (await panel.locator('.badge, .ok, .failed, .better, .worse').count()) === 0 && !/better|worse|wins|best/i.test(await panel.innerText()));
