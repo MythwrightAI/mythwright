@@ -134,7 +134,9 @@ its own pipelines did.
 How a row is made is the contract's. To change it, change the file and
 set it again (`mw pipeline set shop build-times.toml`), or Edit it on the
 Pipelines page: it is checked as it is set, refused in a sentence where it
-is wrong or does not fit the table, and is the pipeline's next version,
+is wrong or does not fit the table (a choice it may be that the table's
+column does not offer is named, to be taken out of the contract or added to
+the column first), and is the pipeline's next version,
 kept with who made it. What is said from then is kept the new way, and the
 rows already there stay as they were written. `mw pipeline pause` fills
 nothing while it is paused. A rule of your own for another kind of thing

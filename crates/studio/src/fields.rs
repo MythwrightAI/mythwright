@@ -45,7 +45,7 @@ impl Collections {
     /// names something its writer cannot read can still be changed by
     /// them in its other cells. A field of pages asks it of each page it
     /// newly names ([`Collections::may_name_page`]).
-    pub(crate) async fn may_name(
+    pub async fn may_name(
         &self,
         collection: &Collection,
         data: &Map<String, Value>,
@@ -117,7 +117,7 @@ impl Collections {
     /// field that names what it already named is left as it is, because
     /// the record it named may have been taken away since, and that must
     /// not stop the one that named it from being moved or changed.
-    pub(crate) async fn pointed(
+    pub async fn pointed(
         &self,
         collection: &Collection,
         data: &Map<String, Value>,

@@ -470,13 +470,20 @@ environment holds.
   is answered once the keeper took it and the child it started has begun
   to listen, so what is said next is heard.
 - A **round** is one run of a `std/fill` (`on.heard`): `fill.contract`
-  (the contract, checked against the table it fills, and the table
-  declared with `by_hand: false` where the project has none), the
+  (the contract, checked against the table it fills: each field there
+  and of its kind, `contract::fits_table`; as it is set, `Fills::set`,
+  also each value a choice may be offered by the table's column,
+  `contract::unoffered`, refused naming them, the table never changed for
+  it, while a column changed after is held to value by value as below;
+  and the table declared with `by_hand: false` where the project has none), the
   contract's shape blueprint where it names one (`call`, handed `data`
   and `with`, giving back `data` or `none`), `fill.shape` (what came made
   into the row's fields by the closed list of changes, a value that does
-  not fit left out and said), and `rows.read` by the key and
-  `record.update` of the fields that differ, or `record.add`. What it came
+  not fit left out and said; and a value the table would refuse, asked of
+  each field as its write asks (`typed::fields::fits`, and a record it
+  names readable and there: `Collections::may_name`, `pointed`), left out
+  and said the same way, so a round fails only for what loses a row), and
+  `rows.read` by the key and `record.update` of the fields that differ, or `record.add`. What it came
   to is the run's `said`: `added`, `changed`, `removed`, `refused` and,
   with `history = true`, its `diff` (each row with its fields, or each
   field's `was` and `now`). Nothing new is kept beside runs.

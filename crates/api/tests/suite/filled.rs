@@ -265,3 +265,101 @@ async fn what_fills_hears_nothing_where_its_topic_comes_to_one_only_the_system_m
     assert!(why.contains("hears nothing, since `${params.topic}` came to `run.finished`"), "{why}");
     assert!(why.contains("only the system may publish under"), "{why}");
 }
+
+/// `BUILDS` writing its name to the `title` a table made by hand has.
+fn titled() -> String {
+    BUILDS.replace("to = \"name\"", "to = \"title\"").replace("key = \"name\"", "key = \"title\"")
+}
+
+/// The project's `builds`, made before any contract, with the columns
+/// [`titled`] writes and a choice `result` offering `offers`.
+async fn builds_offering(rig: &Rig, offers: &[&str]) {
+    let made = json!({ "blueprint": "std/table", "project": "shop", "key": "table-builds", "params": { "name": "builds", "layout": "table" }, "wait": true });
+    assert_eq!(rig.send("/api/apply", made).await["finished"]["status"], "ok");
+    for column in [
+        json!({ "label": "Seconds", "kind": "number" }),
+        json!({ "label": "Took", "kind": "text" }),
+        json!({ "label": "Result", "kind": "choice", "of": offers }),
+    ] {
+        rig.send("/api/collections/shop/builds/fields", column).await;
+    }
+}
+
+#[tokio::test]
+async fn a_value_the_table_does_not_offer_is_left_out_said_as_refused_and_the_rest_of_the_row_is_written() {
+    let rig = shop().await;
+    builds_offering(&rig, &["passed", "failed"]).await;
+    let (status, made) = set(&rig, &titled()).await;
+    assert_eq!(status, StatusCode::OK, "{made}");
+    // The table stops offering what the contract may still say.
+    let (status, changed) = rig
+        .call(
+            Method::PATCH,
+            "/api/collections/shop/builds/fields/result",
+            Some(&rig.token),
+            Some(json!({ "of": ["passed"] })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{changed}");
+    let token = key(&rig, "build.ran").await;
+    let round =
+        said(&rig, &token, "build.ran", "ci", json!({ "name": "cli", "secs": 201, "result": "failed" }))
+            .await;
+    assert_eq!(round["status"], "ok", "{round}");
+    let said_of = &round["outputs"];
+    assert_eq!(said_of["added"], json!(1), "{round}");
+    assert_eq!(
+        said_of["refused"],
+        json!([{ "field": "result", "why": "`failed` is not a `result` of `builds`; there are: passed" }])
+    );
+    assert_eq!(
+        said_of["diff"]["added"][0]["fields"],
+        json!({ "title": "cli", "seconds": 201, "took": "3 min 21 s" })
+    );
+    let kept = rows(&rig, "builds").await;
+    assert_eq!(
+        (kept.len(), &kept[0]["title"], &kept[0]["seconds"]),
+        (1, &json!("cli"), &json!(201)),
+        "{kept:?}"
+    );
+    let steps = &listed(&rig).await[0];
+    assert_eq!(
+        (&steps["steps"]["reads"]["refused"], &steps["steps"]["writes"]["added"], &steps["failed"]),
+        (&json!(1), &json!(1), &json!({})),
+        "{steps}"
+    );
+}
+
+#[tokio::test]
+async fn a_contract_whose_choice_may_be_what_the_table_does_not_offer_is_refused_naming_the_field_and_values()
+{
+    let rig = shop().await;
+    builds_offering(&rig, &["passed"]).await;
+    let (status, refused) = set(&rig, &titled()).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    let said = refused["error"]["message"].as_str().unwrap();
+    assert!(
+        said.contains(
+            "the contract's `result` may be `failed`, which `result` of `builds` does not offer (it offers passed): \
+             take it out of the contract, or add it to the table's column first"
+        ),
+        "{said}"
+    );
+    assert_eq!(listed(&rig).await, Vec::<Value>::new());
+    // Nothing of the table was changed for it.
+    let table = rig.read("/api/collections?project=shop").await;
+    let builds =
+        table["collections"].as_array().unwrap().iter().find(|one| one["name"] == "builds").unwrap().clone();
+    let result =
+        builds["fields"].as_array().unwrap().iter().find(|one| one["name"] == "result").unwrap().clone();
+    assert_eq!(result["of"], json!(["passed"]), "{result}");
+}
+
+#[tokio::test]
+async fn a_contract_whose_choice_is_some_of_what_the_table_offers_is_set() {
+    let rig = shop().await;
+    builds_offering(&rig, &["passed", "failed", "cancelled"]).await;
+    let (status, made) = set(&rig, &titled()).await;
+    assert_eq!(status, StatusCode::OK, "{made}");
+    assert_eq!(listed(&rig).await.len(), 1);
+}

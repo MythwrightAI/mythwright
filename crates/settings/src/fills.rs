@@ -97,12 +97,48 @@ fn contract_of(row: &Record) -> std::result::Result<Contract, String> {
 }
 
 /// Why a contract cannot be run as its table is now; nothing where it can.
-async fn unfit(studio: &Studio, project: &str, contract: &Contract) -> Result<Option<String>> {
+/// `offered`, as it is set: and why a choice of it may be what the table
+/// does not offer.
+async fn unfit(studio: &Studio, project: &str, contract: &Contract, offered: bool) -> Result<Option<String>> {
     let Some(table) = studio.collections.find(project, &kernel::text::slug(&contract.fills)).await? else {
         return Ok(None);
     };
-    let wrong = contract::fits_table(contract, &table.fields);
+    let mut wrong = contract::fits_table(contract, &table.fields);
+    if offered {
+        wrong.extend(contract::unoffered(contract, &table.fields));
+    }
     Ok((!wrong.is_empty()).then(|| wrong.join("; ")))
+}
+
+/// Leaves out of `shaped` each value the table it fills would refuse, as
+/// its write would ask of that one field (what it holds, and a record it
+/// names being there and readable by `by`), said with why: so the rest of
+/// the row is written, and a round fails only for what loses a row.
+async fn kept_by_table(
+    studio: &Studio,
+    project: &str,
+    contract: &Contract,
+    shaped: &mut contract::Shaped,
+    by: &Principal,
+) -> Result<()> {
+    let Some(table) = studio.collections.find(project, &kernel::text::slug(&contract.fills)).await? else {
+        return Ok(());
+    };
+    for (name, value) in shaped.fields.clone() {
+        let Some(field) = table.field(&name) else { continue };
+        let one = Map::from_iter([(name.clone(), value.clone())]);
+        let refused = match typed::fields::fits(&table, field, value) {
+            Err(error) => Some(error),
+            Ok(_) => match studio.collections.may_name(&table, &one, None, by).await {
+                Err(error) => Some(error),
+                Ok(()) => studio.collections.pointed(&table, &one, None).await.err(),
+            },
+        };
+        if let Some(error) = refused {
+            shaped.refuse(contract, &name, error.message);
+        }
+    }
+    Ok(())
 }
 
 /// The actions the blueprints that run pipelines that fill decide.
@@ -132,7 +168,7 @@ pub fn register(registry: &mut Registry, studio: &Studio) {
                 ActionError::new(format!("`{project}` has no pipeline called `{name}` that fills a table"))
             })?;
             let contract = contract_of(row).map_err(|why| ActionError::new(format!("its contract is refused: {why}")))?;
-            if let Some(why) = unfit(&studio, &project, &contract).await? {
+            if let Some(why) = unfit(&studio, &project, &contract, false).await? {
                 return Err(ActionError::new(format!("its contract does not fit the table it fills: {why}")));
             }
             let made = studio.collections.find(&project, &kernel::text::slug(&contract.fills)).await?.is_some();
@@ -183,15 +219,25 @@ pub fn register(registry: &mut Registry, studio: &Studio) {
             )
             .output("fields", "the row's fields that say something")
             .output("key", "the value the row is known by, where the contract has a key")
-            .output("refused", "each value left out, with why")
+            .output(
+                "refused",
+                "each value left out, with why: one the contract or the table it fills refuses",
+            )
             .output("none", "why nothing is written of it, where nothing is");
-    registry.add_fn(spec, move |_, args| -> BoxFut<'static, conductor::ActionResult> {
+    let held_by = studio.clone();
+    registry.add_fn(spec, move |cx, args| -> BoxFut<'static, conductor::ActionResult> {
+        let studio = held_by.clone();
+        let (project, by) = (cx.project().map(str::to_string), cx.principal().clone());
         Box::pin(async move {
             let contract: Contract =
                 serde_json::from_value(args.get("contract").cloned().unwrap_or_default())
                     .map_err(|error| ActionError::new(format!("`contract` is no contract: {error}")))?;
             let data = args.get("data").and_then(Value::as_object).cloned().unwrap_or_default();
-            Ok(json!(contract::shape(&contract, &data)))
+            let mut shaped = contract::shape(&contract, &data);
+            if let Some(project) = project {
+                kept_by_table(&studio, &project, &contract, &mut shaped, &by).await?;
+            }
+            Ok(json!(shaped))
         })
     });
 }
@@ -215,7 +261,7 @@ impl Fills {
         by.require("records:write")?;
         self.studio.projects.get(project).await?;
         let contract = contract::read(text).map_err(|wrong| Error::invalid(wrong.join("; ")))?;
-        if let Some(why) = unfit(&self.studio, project, &contract).await? {
+        if let Some(why) = unfit(&self.studio, project, &contract, true).await? {
             return Err(Error::invalid(format!("it does not fit the table it fills: {why}")));
         }
         self.ready(project, by).await?;
@@ -417,7 +463,7 @@ impl Fills {
         let title = row.data.get("title").and_then(Value::as_str).unwrap_or_default();
         let (contract, says) = match contract_of(row) {
             Ok(contract) => {
-                let unfit = unfit(&self.studio, project, &contract).await?.unwrap_or_default();
+                let unfit = unfit(&self.studio, project, &contract, false).await?.unwrap_or_default();
                 (Some(contract), unfit)
             }
             Err(why) => (None, why),

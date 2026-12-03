@@ -45,14 +45,18 @@ it) and the pipeline makes it a row. Its contract is one TOML text:
 A choice says what it may be (`of = [\"passed\", \"failed\"]`), a record or records
 the table it names (`of = \"board\"`). A field that the event does not say is
 not written, so a later event keeps what an earlier one said. A value that does
-not fit its field is left out and said with why; the rest of the row is
-written. A source of another kind than an event, and a time other than each,
+not fit its field, or that the table refuses (a choice it does not offer, a
+record that is not there), is left out and said with why; the rest of the row
+is written, and a round fails only where the row cannot be. A source of another kind than an event, and a time other than each,
 are refused for now (\"not yet\"), so a contract written today is read the same
 later.
 
 `set` adds a pipeline, or makes its next version where one of its name is
 there; it is refused, a sentence for each thing wrong, where the contract is
-wrong or does not fit the table it fills. Each version is a line of the row's
+wrong or does not fit the table it fills: a field the table lacks or holds
+as another kind, or a choice that may be what the table's column does not
+offer (take those out of the contract, or add them to the column first).
+Each version is a line of the row's
 history, with who made it, its text before kept (Earlier text). Contracts are
 rows of the project's `fills`, written in its pipelines settings file beside
 its triggers (`{folder}/pipelines/<project>.toml`, `{cli} help settings`).
