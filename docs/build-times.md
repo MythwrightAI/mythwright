@@ -1782,7 +1782,7 @@ what `place.follows` costs a merge grows with every merge made before it,
 and not only that day's: 9 ms after 49, 35 after 500, 66 after 970, 87 to
 115 after 1,300, about 70 µs a merge. It looks for the card's own merge
 with `git log --grep … -n 20` over the project's whole history of merges
-(`crates/places/src/follows.rs`), where a card has one or two, so every
+(`crates/places/src/follows.rs`; until card 509, below), where a card has one or two, so every
 merge is read through each time; by the end of a day of 30,000 that is some
 two seconds a merge, and a week later fifteen, outside the turn but on the
 same processors. Memory grows with the cards in flight, not with the cards done: 1.3 to 1.4 MB a
@@ -1819,7 +1819,9 @@ flight, the factory's share 1.04 / 2.09 s, 232 events and writes a card,
    which was expected to raise the ceiling from about 2.4 merges a second
    to 15 or more. **Not yet measured with `cargo xtask rate`**: the run
    before and after waits for a quiet machine.
-2. *Fewer gits a card.* Each action asks git several things one process
+2. *Fewer gits a card.* Partly done by card 509 (*Fewer gits a card,
+   and following a merge up*, below): `place.follows` is handed the merge,
+   and a card asks 43 gits where it asked 46. Each action asks git several things one process
    at a time, some of them the same each time (where the repository's
    shared folder is, whether its place is there), and a worktree is made
    and taken away for every card. Asking once what is asked again, one
@@ -1841,6 +1843,131 @@ flight, the factory's share 1.04 / 2.09 s, 232 events and writes a card,
    and said to followers without being kept, they would take about half
    the events and a quarter of the 3 MB a card, raising that ceiling
    towards twenty a second.
+
+## Fewer gits a card, and following a merge up, 2026-12-03
+
+Card 509, from *A day at 30,000 merges* (item 2 above). Each figure has
+the machine's load beside it (`/proc/loadavg`, of 32 processors): a train's
+check and two workers shared it throughout.
+
+**Following a merge up no longer reads every merge there is.**
+`place.follows` looked for the card's merge with `git log --first-parent
+--grep "Item: <card>" -n 20` over the branch's whole history, and where a
+card has one merge git read through every merge to find twenty; and
+`place.clear` asked the same again for a squash, so a card read the whole
+history twice. Now `place.merge` and `place.forward` answer `was`, where
+the branch was before the card's work went in, `train.landed` carries it,
+and `std/merge-each` and `std/merge-train` hand it to `place.follows` as
+`since`: the card's merge is looked for in `onto ^since` only. What a
+branch has had since a commit is always the newest part of its line of
+first parents (what a commit reaches, its parents reach too), so the first
+merge there that says the card is the newest on the whole branch, and the
+answer is the one the whole history gives; where it is not there (`since`
+moved past, rewritten, or not in the repository) it is looked for as
+before. `place.clear` looks for a squash only where the branch is not
+merged, which a merge or a rebase always is. The cases are in the API
+suite's `followedup.rs` (each way of merging, a revert, every kind of
+`since`, the same answer handed or not, on a branch of 2,000 merges), and
+the merge-each and merge-train plays in the behaviours suite.
+
+What git takes to find the card's merge, against the merges before it, on
+the rate's repository (1,000 files, 300 commits) with that many merges
+after it, best of five; the repository packed as `git gc` leaves it, and
+loose as a day of merges leaves it before git packs it (`git gc --auto`
+waits for 6,700 loose objects, some thousand merges at the several objects each makes); load 18 to 36:
+
+| merges before | packed: the history read | packed: handed `since` | loose: the history read | loose: handed `since` |
+|---:|---:|---:|---:|---:|
+| 50 | 5 ms | 5 ms | 11 ms | 5 ms |
+| 500 | 8 ms | 7 ms | 18 ms | 6 ms |
+| 2,000 | 16 ms | 6 ms | 40 to 48 ms | 4 to 5 ms |
+| 10,000 | 52 ms | 6 ms | 183 to 209 ms | 6 to 7 ms |
+| 30,000 | 160 ms | 4 ms | 551 ms | 6 ms |
+
+A card read that twice (`follows` and `clear`), so by a day of 30,000
+merges some 1.1 s of git a card, and growing every day after, where it is
+now about 12 ms. What `place.follows` still reads is the merges within
+`within` days before the card's, the newest thousand of them, each with
+the files it changed: that is what it decides from, and is the same
+however long the history is once a thousand merges are made (10 to 34 ms
+packed and 34 to 88 ms loose under 1,000 merges; 22 to 24 ms packed and
+86 to 97 ms loose at 2,000 and more, load 18 to 36). Of a project whose
+row says `rebase`, each of those that was a rebase is a git of its own
+(`git diff onto commit`, which `git log` cannot say), up to a thousand
+gits a card; merge and squash, which a project has unless its row says
+otherwise, ask none.
+
+**Fewer gits a card**, read from every step's log of the rate's run
+(`target/rate/step-0/data/logs/runs`, `git ` lines by step):
+
+| step (action) | before | after | what changed |
+|---|---:|---:|---|
+| `made` (`place.make`) | 9 | 8 | where the repository's shared folder is, asked once an action (the turn and the look for a place half made each asked it) |
+| `where`, twice (`place.changed`, of `std/keep` and `std/run`) | 3 + 3 | 2 + 2 | `stat: false`: they want only where the place is, and `git diff --stat` is not asked |
+| `shown` (`place.changed`, the review) | 3 | 3 | |
+| `keep` (`place.keep`) | 9 | 9 | |
+| `merged` (`place.merge`) | 6 | 7 | where the branch was is read, with the repository's turn held |
+| `follows` (`place.follows`) | 4 | 4 | the same count; one of them no longer reads the history |
+| `cleared` (`place.clear`) | 9 | 8 | the history is not read for a squash of a merged branch |
+| a card | 46 | 43 | |
+
+(`std/send` asks `place.changed` with `stat: false` too, where a stage
+sends.) What is asked again within an action and left so is asked again
+on purpose: the item's branch is read before its turn and again inside it
+(`place.clear`'s `forget_name`), and `place.keep`'s place is looked at
+before the turn and its index lock after; read once, either could act on
+what another action of the same item changed while this one waited.
+
+**The rate**, `cargo xtask rate --steps 0.35x100 --span 10m`, release,
+before (`169677d5c`) and after (`b63156776`, the code as built for it, but for `cargo fmt`), in a lane of eight
+processors:
+
+| | before | after |
+|---|---:|---:|
+| load, start to end | 37 to 21 | 31 to 32 |
+| merged a second, held | 0.349, yes | 0.348, yes |
+| factory's share, median / p99 | 0.91 / 2.92 s | 1.07 / 6.06 s |
+| daemon's processor a card (with what it started) | 0.52 s (0.34 s) | 0.60 s (0.38 s) |
+| `place.follows`, average | 17.2 ms | 17.0 ms |
+| `place.clear`, average | 79.9 ms | 76.3 ms |
+| `place.merge`, average | 40.8 ms | 53.5 ms |
+| gits a card | 46 | 43 |
+
+Ten minutes at 0.35 a second is 109 merges on top of 300 commits, where
+reading the history costs a few milliseconds, so the rate cannot show what
+grows with it; the table above does. The rest of the difference between
+the two runs is the machine: the second ran at a load of 31 to 32 where
+the first fell to 21, and `place.keep` (no git changed) went from 429 to
+589 ms with it.
+
+**A card's worktree used again rather than made anew: not done.** On the
+rate's repository, making a card's place and taking it away is about 170
+ms of git (`worktree add --no-checkout` 10 to 16 ms, `reset --hard` 84 to
+103, `worktree unlock` 6 to 9, `worktree remove` 46 to 58; load 37),
+where a place kept and moved to the next card's branch would be about 30
+(`checkout -B` 14 to 23, `clean -ffdx` 5 to 11): some 140 ms of disk and
+processor a card. It does not keep every guarantee, so it is not done:
+
+- *Isolation between cards.* A place is moved to its next card with
+  `git worktree move`, a rename: anything still running with its working
+  folder in it (a program a pipeline started there, a watcher, an agent
+  that outlived the daemon and was not yet let go) is then in the next
+  card's work and writes there. A place removed takes such a process's
+  folder away from it instead.
+- *A place is not free when its agent is.* It is kept through review and
+  every round of putting right (`place.make` finds it `there`), so it
+  cannot be the agent slot's: the worker is on its next card meanwhile. A
+  pool of cleared places is what could be used again, which is more state
+  the daemon keeps in the repository.
+- *Restarts.* A place moved into the next card's name and not yet on its
+  branch is found `there` by `place.make` and used as it is; it would have
+  to be locked as one half made (`initializing`) across the move, which
+  `git worktree move` refuses without `--force` twice, and every step
+  (move, checkout, clean, unlock) would be one more state for
+  `half_made` to put right.
+- *Windows.* A folder that any process has open (an editor, an indexer,
+  the virus scanner) cannot be renamed there; removing it fails the same
+  way, but leaves nothing that the next card would be handed.
 
 ## Tried on the old codebase, and not adopted
 
