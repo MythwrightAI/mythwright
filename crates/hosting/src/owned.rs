@@ -1,5 +1,5 @@
 //! A file of this user's settings that holds a credential: the session
-//! `login` keeps, an agent's that joined from here.
+//! the command line keeps (`login`), an agent's that joined from here.
 //!
 //! Every command reads such a file as it starts, and one that is there
 //! but not whole, or not there for a moment, reads as no credential: the

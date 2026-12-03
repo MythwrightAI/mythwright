@@ -50,6 +50,7 @@ pub mod kept;
 pub mod mockups;
 pub mod models;
 pub mod reshaped;
+pub mod shipped;
 pub mod shown;
 pub mod stood;
 pub mod takes;
