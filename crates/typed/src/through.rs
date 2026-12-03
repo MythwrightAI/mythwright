@@ -133,9 +133,10 @@ pub fn said_of(
 /// What a table a pipeline fills (`std/fill`, smart connect) keeps of each
 /// row's history, in these words: what the pipeline wrote, and what
 /// people do on a row besides: something said on it, a file attached to
-/// it or taken away. A table such a pipeline made before kept only the
-/// first three, and is given the rest as the daemon starts
-/// (`setup::grown`).
+/// it or taken away. A table of a project's own made from the side panel
+/// keeps the same. One such a pipeline made before kept only the first
+/// three, and one made from the side panel none, and each is given what
+/// it lacks as the daemon starts (`setup::grown`).
 pub const HISTORY: [(&str, &str); 7] = [
     ("record.created", "{actor} added it"),
     ("record.updated", "{actor} {changes}"),
@@ -151,6 +152,7 @@ pub fn history() -> Value {
     Value::Object(HISTORY.iter().map(|(topic, said)| (topic.to_string(), json!(said))).collect())
 }
 
-/// The behaviours whose tables are a pipeline's: what fills one from what
-/// is said (`std/fill`) and smart connect (`std/connect`).
-pub const PIPED: [&str; 2] = ["std/fill", "std/connect"];
+/// The behaviours whose tables keep [`HISTORY`]: what fills one from what
+/// is said (`std/fill`), smart connect (`std/connect`), and a table of a
+/// project's own made from the side panel (`std/table`).
+pub const KEEPING: [&str; 3] = ["std/fill", "std/connect", "std/table"];

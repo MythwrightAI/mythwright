@@ -585,8 +585,9 @@ impl Collections {
                     let _ = this.carry_lines(was, is).await;
                 }
                 let grown = event.topic == "collection.grown";
-                if event.topic == "collection.ensured" || event.topic == crate::forgotten::FORGOTTEN || grown
-                {
+                // Columns somebody added or changed are read too, so that a change of one is said with what it held.
+                let read_again = ["collection.ensured", crate::forgotten::FORGOTTEN, "collection.fields"];
+                if read_again.contains(&event.topic.as_str()) || grown {
                     let now = this.list(None).await.unwrap_or_default();
                     // One whose history was just declared, or declared differently, is given what already happened.
                     // Words a start gave a table that lacked them (`crate::grown`) speak from then on:
