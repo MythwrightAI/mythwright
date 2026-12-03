@@ -129,8 +129,8 @@ try {
       return copy.textContent;
     });
   const savedSays = (page, word, what) =>
-    page.waitForFunction((word) => document.querySelector('.topic-page-head .topic-saved')?.textContent === word, word, { timeout: 30000 }).catch(async () => {
-      throw new Error(`expected the head to say ${word} ${what}, got ${JSON.stringify(await page.locator('.topic-page-head .topic-saved').textContent().catch(() => null))}`);
+    page.waitForFunction((word) => document.querySelector('.topic-top .topic-saved')?.textContent === word, word, { timeout: 30000 }).catch(async () => {
+      throw new Error(`expected the head to say ${word} ${what}, got ${JSON.stringify(await page.locator('.topic-top .topic-saved').textContent().catch(() => null))}`);
     });
   /** Waits until the file says `holds`, as the daemon keeps it: asked a fifth of a second apart, for twenty seconds at most. */
   const onDiskHolds = async (holds, what) => {

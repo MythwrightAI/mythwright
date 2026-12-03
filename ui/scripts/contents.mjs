@@ -246,7 +246,7 @@ try {
   });
   await page.keyboard.type('Typed in this section. ');
   await page.screenshot({ path: `${out}/contents-04-editing${looked}.png` });
-  await page.waitForFunction(() => document.querySelector('.topic-page-head .topic-saved')?.textContent === 'Saved', null, { timeout: 15000 }).catch(() => {
+  await page.waitForFunction(() => document.querySelector('.topic-top .topic-saved')?.textContent === 'Saved', null, { timeout: 15000 }).catch(() => {
     throw new Error('expected what was typed saved by itself');
   });
   await atTop(page, 'first-run', 'the article still at First run once saved');

@@ -113,7 +113,7 @@ test('the reading column is widened and its text sized by the marks the page wea
   const sheet = here('./appearance.css');
   assert.ok(sheet.includes(`:root[data-read-width="wide"] .${READING} { --column: var(--wide-column); }`));
   assert.ok(sheet.includes(`:root[data-read-text] .${READING} { --size: var(--read-size);`));
-  assert.ok(sheet.includes(`:root[data-read-face] .${READING}:is(.topic-page[data-shows="article"], .doc-body) :is(.topic-article, .topic-title-sized, .topic-title-field, .writer) { font-family: var(--read-face); }`));
+  assert.ok(sheet.includes(`:root[data-read-face] .${READING}:is(.topic-page[data-shows="article"], .doc-body) :is(.topic-article, .writer) { font-family: var(--read-face); }`));
   // Standard is the measure every page has, said once.
   assert.ok(here('./page.css').includes(':root { --column: 720px; }'));
 });

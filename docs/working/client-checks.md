@@ -178,11 +178,13 @@ part of itself; that one is not run alone.
   column's text ends, by their boxes, at the left, centred, full width and with nothing chosen, its Contents
   shown and hidden, held at the top while she writes, with the drawer open; at a phone's width at the
   head's left as before.
-- `pagecrumb.mjs`: a page's title at the end of its path past the title: every few pixels from the top, one of
-  the two and never both, the text moved by the scroll alone and the row as tall as it was; pressed, by Enter,
-  and with less motion, at its top with its head whole; while she writes, the tools where they stood, words
-  chosen and a caret out of sight kept; renamed; a long title cut, its lines not held; no Contents, a wiki
-  itself, a library's document, a narrow pane, somebody who may only read, a phone (how saving stands said).
+- `pagecrumb.mjs`: a page's title the end of its path, always (card 848): on a page of a wiki, its path ending
+  in its title, the page's one heading, none in its head; pressed, a field in the title's own box with all of it
+  chosen, Escape leaving it and Enter keeping it in the path, the tab and the daemon; scrolled, the title where it
+  was and pressed renaming, the page not taken to its top; while she writes, the tools a row of their own under
+  the top row beginning where the text begins, no title among them; a long title cut on one line, its whole name
+  its tip; a library's document the same; renamed on a phone; for somebody who may only read, the title and
+  nothing to press, no head (`pagecrumb-*-<scheme>.png`).
 - `passagecomment.mjs`: three paragraphs and a list chosen: Comment on the bar and no Ask; the tutor
   named with @ and Tab in the passage's card, its answer under it; every block marked, the card beside
   the first line; a line written above moves the passage and its marks; a phone's width (`STANDIN`).

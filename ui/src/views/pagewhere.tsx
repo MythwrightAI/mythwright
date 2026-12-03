@@ -1,39 +1,36 @@
 // Where a page is, at the left of its top row: its wiki and each page above
-// it, each pressed to open it, the last being the way up. A long path keeps
-// the wiki and the last two, and the rest are a menu under `…`.
+// it, each pressed to open it, and its own title as the path's end, always
+// (the owner, card 848: "just move the title to the breadcrumb by
+// default"). A long path keeps the wiki and the last two, and the rest are a
+// menu under `…`.
 //
-// Once the page's title has left the view, going under the top row as the
-// page scrolls, the title is the path's last part (the owner, 2026-12-02:
-// "make the title the end of the breadcrumb and when its clicked take the
-// user to the top of the page"), cut where it is long, with its whole name
-// as its tip. Pressed, or Enter on it, the page goes to its top, where the
-// head is as it always is and the path ends where it did. Never both: the
-// head held while the page is written (`topicheld.tsx`) shows its tools and
-// no title from then on (`data-title-away`), and where what the head says
-// beside the title (who is here, how saving stands) has gone under the row
-// with it, that is said here too (`kept`, `data-says-away`).
+// The title is the page's heading. Whoever may change the page renames it in
+// place there: pressed (or Enter on it), its words become a field in the
+// part's own box, as wide as what is written in it; Enter keeps it, as does
+// leaving the field, and Escape leaves it as it was. A page just made from
+// another's foot opens with its title chosen there, to be written. What is
+// said beside it while the page is written (who is here, how saving stands)
+// and its status, where it is a tracked question, come after it.
 //
-// Nothing on the page moves as it comes or goes: the path is laid out as it
-// was, unseen, so that the row is as tall as it was, and what is shown is
-// one line drawn over it.
+// It was once drawn only as the title left the view, and took the page to
+// its top when pressed (card 816): that went with card 848, the title being
+// here from the first.
 
 import type { ComponentChildren } from 'preact';
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { scrollsItself } from '../returned.ts';
-import { openTab } from '../store.ts';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { api } from '../api.ts';
+import { openTab, toast } from '../store.ts';
 import { classes } from '../util.ts';
+import { titled } from '../topicpage.ts';
+import { freshPages } from '../topicshown.ts';
 import { crumbsOf } from '../wikipage.ts';
 import type { Named } from '../wikipage.ts';
-import { CARET_STAYS, HELD_HEAD } from '../write/placed.ts';
 import { TopicIcon } from './pageicon.tsx';
 import { offer } from './rowmenu.tsx';
 import { pageHref } from './topicarticle.tsx';
-import { scrollerOf } from './topiccontents.tsx';
 
-const stillAsked = (): boolean => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-/** The pages above it, and `end` after them where the title is their end. */
-function Parts({ path, end }: { path: Named[]; end?: ComponentChildren }) {
+/** The pages above it, and `end` after them: its title. */
+function Parts({ path, end }: { path: Named[]; end: ComponentChildren }) {
   const { shown, folded } = crumbsOf(path);
   const fold = (event: MouseEvent) => {
     const from = event.currentTarget as HTMLElement;
@@ -63,121 +60,109 @@ function Parts({ path, end }: { path: Named[]; end?: ComponentChildren }) {
           )}
         </span>
       ))}
-      {end && (
-        <span class="topic-path-part is-end" key="end">
-          {path.length > 0 && sep}
-          {end}
-        </span>
-      )}
+      <span class="topic-path-part is-end" key="end">
+        {path.length > 0 && sep}
+        {end}
+      </span>
     </>
   );
 }
 
-/** What has gone under the top row as the page scrolled: its title, and what its head says beside it while it is written. */
-interface Away {
-  title: boolean;
-  says: boolean;
+/** What renaming the page in its path needs: whether it may, and what is said once it was renamed. */
+export interface Renaming {
+  onSaved: () => void;
 }
 
-/** What of the head of the page `where` is on has left the view, followed as the page scrolls and as anything of it changes size. */
-function useAway(where: { current: HTMLElement | null }): Away {
-  const [away, setAway] = useState<Away>({ title: false, says: false });
-  useLayoutEffect(() => {
-    const page = where.current?.closest<HTMLElement>('.topic-page');
-    const row = where.current?.closest<HTMLElement>('.topic-top');
-    if (!page || !row) return;
-    const look = () => {
-      const head = page.querySelector<HTMLElement>(':scope > .topic-page-head');
-      const title = head?.querySelector('.topic-page-title');
-      const end = page.querySelector(':scope > .topic-head-end');
-      let now: Away = { title: false, says: false };
-      if (head && title && end) {
-        // Drawn nowhere (its tab behind another), nothing is known of it.
-        if (row.offsetHeight === 0) return;
-        const under = row.getBoundingClientRect().bottom;
-        const box = head.getBoundingClientRect();
-        // Where the title is in the page's own flow, wherever the head is held.
-        const natural = end.getBoundingClientRect().top - (box.bottom - title.getBoundingClientRect().bottom);
-        const says = head.querySelector('.topic-saved');
-        const gone = natural <= under + 0.5;
-        now = { title: gone, says: gone && says !== null && says.getBoundingClientRect().top < under - 1 };
-      }
-      head?.toggleAttribute('data-title-away', now.title);
-      head?.toggleAttribute('data-says-away', now.says);
-      setAway((was) => (was.title === now.title && was.says === now.says ? was : now));
-    };
-    look();
-    const watching = new ResizeObserver(look);
-    watching.observe(page);
-    watching.observe(row);
-    // The head drawn, or put away (the page seen as its source).
-    const drawn = new MutationObserver(look);
-    drawn.observe(page, { childList: true });
-    document.addEventListener('scroll', look, { capture: true, passive: true });
-    document.addEventListener(HELD_HEAD, look);
-    window.addEventListener('resize', look);
-    return () => {
-      watching.disconnect();
-      drawn.disconnect();
-      document.removeEventListener('scroll', look, { capture: true });
-      document.removeEventListener(HELD_HEAD, look);
-      window.removeEventListener('resize', look);
-    };
-  }, []);
-  return away;
-}
-
-export function PageWhere({ path, id, title, kept }: { path: Named[]; id: string; title: string; kept: ComponentChildren }) {
-  const own = useRef<HTMLElement>(null);
-  const away = useAway(own);
-  // Where the keyboard was as the title was given it: a document being written is given it back.
-  const from = useRef<Element | null>(null);
-  const toTop = (event: MouseEvent) => {
-    const page = own.current?.closest<HTMLElement>('.topic-page');
-    if (!page) return;
-    // Pressed by keys: the title here goes as the page comes to its top, and the keyboard with it, so it goes back to what
-    // was being written, its caret where it was, or else to the title itself.
-    if (document.activeElement === event.currentTarget) {
-      const doc = from.current?.isConnected && page.contains(from.current) ? (from.current as HTMLElement) : null;
-      if (doc) {
-        CARET_STAYS.add(doc);
-        doc.focus({ preventScroll: true });
-      } else page.querySelector<HTMLElement>('.topic-page-head .topic-page-title')?.focus({ preventScroll: true });
+/** The page's title at the path's end, renamed in place where `renaming` is given. */
+function Title({ id, title, renaming }: { id: string; title: string; renaming?: Renaming }) {
+  const [naming, setNaming] = useState(false);
+  const settled = useRef(false);
+  // A page just made opens with its title chosen in its field, to be written.
+  useEffect(() => {
+    if (renaming && freshPages.delete(id)) setNaming(true);
+  }, [id]);
+  const keep = async (typed: string) => {
+    const { title: now, refused } = titled(typed);
+    if (refused) return toast(refused, true);
+    if (now === title) return;
+    try {
+      await api.setRecord(id, { title: now });
+      renaming?.onSaved();
+    } catch (error) {
+      toast(error instanceof Error ? error.message : String(error), true);
     }
-    scrollsItself();
-    scrollerOf(page).scrollTo({ top: 0, behavior: stillAsked() ? 'auto' : 'smooth' });
   };
-  const end = away.title && (
-    <button
-      type="button"
-      class="ghost topic-path-title"
-      title={title}
-      aria-label={`${title}, to the top of the page`}
-      // Pressed, what has the keyboard keeps it, with its caret and what is chosen.
-      onMouseDown={(event) => event.preventDefault()}
-      onFocus={(event) => {
-        const was = event.relatedTarget;
-        from.current = was instanceof Element ? was.closest('.topic-doc .ProseMirror') : null;
-      }}
-      onClick={toTop}
-    >
-      <TopicIcon id={id} size={13} />
-      {title}
-    </button>
-  );
-  const bare = path.length === 0;
+  if (!renaming) {
+    return (
+      <h1 class="topic-page-title topic-path-title" tabIndex={-1} title={title}>
+        <TopicIcon id={id} size={13} />
+        <span class="topic-path-name">{title}</span>
+      </h1>
+    );
+  }
   return (
-    <nav ref={own} class={classes('topic-path', bare && 'is-bare', away.title && 'is-past')} aria-label="Where it is" aria-hidden={bare && !away.title ? 'true' : undefined}>
-      {/* Its parts as laid out at the page's top, unseen, which the row stays as tall as. */}
-      {away.title && !bare && (
-        <span class="topic-path-rest" aria-hidden="true" inert>
-          <Parts path={path} />
+    <h1 class={classes('topic-page-title', 'topic-path-title', naming && 'is-naming')}>
+      <TopicIcon id={id} size={13} />
+      {naming ? (
+        // As wide as what is written in it: the field and its words, unseen, share one cell (`pagewhere.css`).
+        <span class="topic-path-sized" data-words={title}>
+          <input
+            class="topic-path-field"
+            aria-label="Title"
+            defaultValue={title}
+            maxLength={200}
+            size={1}
+            ref={(field) => {
+              if (field && document.activeElement !== field) {
+                settled.current = false;
+                field.focus();
+                field.select();
+              }
+            }}
+            onInput={(event) => {
+              const field = event.currentTarget;
+              if (field.parentElement) field.parentElement.dataset.words = field.value;
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                settled.current = true;
+                setNaming(false);
+                void keep(event.currentTarget.value);
+              } else if (event.key === 'Escape') {
+                // Escape is the field's: the title is left as it was, and nothing else is put away.
+                event.preventDefault();
+                event.stopPropagation();
+                settled.current = true;
+                setNaming(false);
+              }
+            }}
+            onBlur={(event) => {
+              if (settled.current) return;
+              settled.current = true;
+              setNaming(false);
+              void keep(event.currentTarget.value);
+            }}
+          />
         </span>
+      ) : (
+        <button type="button" class="ghost topic-path-name" title={`${title}: press to rename it`} onClick={() => setNaming(true)}>
+          {title}
+        </button>
       )}
-      <span class="topic-path-line" key="line">
-        <Parts path={path} end={end} />
-        {away.says && kept && <span class="topic-path-kept">{kept}</span>}
-      </span>
+    </h1>
+  );
+}
+
+/**
+ * Where the page is, its title at the end: renamed in place where `renaming` is given. `after` is what is said beside
+ * the title (its status, who is here, how saving stands).
+ */
+export function PageWhere({ path, id, title, renaming, after }: { path: Named[]; id: string; title: string; renaming?: Renaming; after?: ComponentChildren }) {
+  return (
+    <nav class="topic-path" aria-label="Where it is">
+      <Parts path={path} end={<Title key={id} id={id} title={title} renaming={renaming} />} />
+      {after && <span class="topic-path-kept">{after}</span>}
     </nav>
   );
 }
