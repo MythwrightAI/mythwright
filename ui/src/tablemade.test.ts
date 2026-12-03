@@ -29,6 +29,7 @@ test('it is applied as std/table under its key, with the layout and only an envi
     project: 'shop',
     key: 'table-reading',
     params: { name: 'reading', title: 'Reading', layout: 'list' },
+    force: true,
     wait: true,
   });
   assert.equal(applied('shop', named, 'table', 'prod').environment, 'prod');

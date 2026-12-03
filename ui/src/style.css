@@ -122,6 +122,9 @@ label { display: grid; gap: 4px; font-size: calc(12px * var(--size)); color: var
 /* In the side panel it keeps to the end of its row and gives the name the room. */
 .badge.not-trusted { flex: none; white-space: nowrap; }
 .badge.not-trusted.brief { margin-left: auto; height: calc(16px * var(--tall)); padding: 0 5px; font-size: calc(10px * var(--size)); }
+/* For whoever may trust it, the mark is the button that asks (`views/trusted.tsx`): drawn as the mark, said as one. */
+.badge.trust-mark { border: none; cursor: pointer; }
+.badge.trust-mark:hover { text-decoration: underline; }
 .badge.idle { background: color-mix(in srgb, var(--card) 16%, transparent); color: var(--card); }
 @keyframes pulse { 50% { opacity: 0.25; } }
 

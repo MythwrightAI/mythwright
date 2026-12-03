@@ -297,6 +297,7 @@ page commands/status.md
 page commands/stop.md
 page commands/store.md
 page commands/study.md
+page commands/table.md
 page commands/tier.md
 page commands/to.md
 page commands/trash.md
@@ -391,6 +392,8 @@ page events/collection.grown.md
 page events/collection.history.md
 page events/collection.icon.md
 page events/collection.indexed.md
+page events/collection.removed.md
+page events/collection.restored.md
 page events/collection.titled.md
 page events/collection.viewed.md
 page events/collection.views.md
@@ -702,6 +705,7 @@ page help/site.md
 page help/status.md
 page help/steps.md
 page help/stores.md
+page help/table.md
 page help/trash.md
 page help/up.md
 page help/views.md

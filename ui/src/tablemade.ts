@@ -45,7 +45,11 @@ export function tableNamed(typed: string, names: string[], project: string): Nam
   return { name, title: title === name ? '' : title, key: `table-${name}` };
 }
 
-/** What `std/table` is applied with for a table made so. */
+/**
+ * What `std/table` is applied with for a table made so: its steps run even where an instance under its key is there
+ * as it was asked (`force`), as it is once a table made so was removed and deleted for good, so that the table is made
+ * again and not left as that instance was.
+ */
 export function applied(project: string, named: Named, layout: string, environment: string | null) {
   return {
     blueprint: 'std/table',
@@ -53,6 +57,7 @@ export function applied(project: string, named: Named, layout: string, environme
     key: named.key,
     params: { name: named.name, title: named.title, layout },
     ...(environment ? { environment } : {}),
+    force: true,
     wait: true,
   };
 }

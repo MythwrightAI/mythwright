@@ -31,6 +31,7 @@ test('where a thing was is said by its kind', () => {
   assert.equal(whereSaid({ kind: 'project', project: 'shop', thing: 'shop' }, name), 'a project, its files where they were');
   assert.equal(whereSaid({ kind: 'attachment', project: 'shop', table: 'board', thing: 'shop-2' }, name), 'attached to shop-2 of Shop');
   assert.equal(whereSaid({ kind: 'record', project: '@', table: 'topics', thing: '@-topics-2' }, name), 'a page of a wiki');
+  assert.equal(whereSaid({ kind: 'table', project: 'shop', table: 'reading', thing: 'reading' }, name), 'a table of Shop, with its rows and all of it');
   assert.equal(whereSaid({ kind: 'record', project: '@', table: 'topics', thing: '@-topics-2', with: 1 }, name), 'a page of a wiki, with the page under it');
   assert.equal(whereSaid({ kind: 'record', project: '@', table: 'topics', thing: '@-topics-2', with: 4 }, name), 'a page of a wiki, with the 4 pages under it');
 });

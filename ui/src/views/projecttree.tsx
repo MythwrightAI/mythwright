@@ -19,7 +19,6 @@ import { RelatedTree } from './relatedtree.tsx';
 import type { Tab } from '../store.ts';
 import { tableCalled } from '../called.ts';
 import { titled } from '../table.ts';
-import { NotTrusted } from '../ui.tsx';
 import { parentOf } from '../util.ts';
 import { More } from './grouped.tsx';
 import { droppedInLibrary } from './bringing.tsx';
@@ -31,8 +30,9 @@ import { hiddenNow } from '../arrangedkept.ts';
 import { drawMore, filesMost, Sought, typedIn } from './panelseek.tsx';
 import { makeLines, mayMake } from './repomade.tsx';
 import { projectMenu } from './spaces.tsx';
-import { folderLines, hideLine, listingOf, mayArrange, thingLines } from './outline.tsx';
+import { folderLines, hideLine, listingOf, mayArrange, removalLines, thingLines } from './outline.tsx';
 import { useCarried } from './outlinedrag.tsx';
+import { TrustMark } from './trusted.tsx';
 import { linkCalled, LinkLine } from './outlinelinks.tsx';
 import { asOpened } from '../tab.ts';
 import { refreshCollections, tablesUnread } from '../tablesread.ts';
@@ -81,7 +81,7 @@ export function ProjectTree({ project, more }: { project: Project; more?: Compon
       onName={opened}
       held={hold}
       empty={!any && !found}
-      after={<NotTrusted project={id} brief />}
+      beside={<TrustMark project={id} />}
       more={more}
       onContextMenu={projectMenu(project)}
       under={carried}
@@ -148,7 +148,7 @@ function Thing({ project, thing }: { project: Project; thing: string }) {
   // The line of a tree of tables has its menu in its own row, over what it unfolds.
   const tree = treeAt(project, thing);
   // Hiding it from the tree is anybody's own, and so its menu is anybody's.
-  const more = <More label={`${thingCalled(project, thing)}: more`} items={() => [...thingLines(project, thing), hideLine(project, thing, mayArrange())]} />;
+  const more = <More label={`${thingCalled(project, thing)}: more`} items={() => [...thingLines(project, thing), hideLine(project, thing, mayArrange()), ...removalLines(project, thing)]} />;
   if (tree) return <Tree project={project} thing={thing} tree={tree} more={more} />;
   // The Repo's menu is its own, with what can be made in it.
   if (thing === 'repo') return <Repo project={project} />;

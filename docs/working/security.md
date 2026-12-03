@@ -725,6 +725,17 @@ session. So whoever could have a command run could be the owner.
   `Collection::may_read`; a project file, `Projects::may_read_path`
   (follows links; `is_kept_from` is for listings). A new place a table
   keeps records as files is a case of `Collection::folder`.
+- A table removed into the Trash whole (`trash::tabled`) is read by
+  nothing while it is there: its row leaves `collections`, and every door
+  to a row asks its table first, a search's hits included
+  (`served::indexed::may_read`, which answers no for a table that is not
+  there). It is listed in the Trash to whoever may read its rows (its
+  `reads` kept on the Trash's row), said in `collection.removed` and
+  `collection.restored` as taking what its rows take, and a table of its
+  name refused to whoever may not read it in words that say nothing of it
+  (`projects::trashed::not_trashed`). Removing it and giving it back take
+  `projects:write`, `records:write`, `columns` and what changing its rows
+  takes (`takes`).
 - An event about a private record or file is emitted with
   `Source::taking`, and whatever hands an event to somebody calls
   `App::may_hear` or `Engine::hears`, never the topic alone. What an event

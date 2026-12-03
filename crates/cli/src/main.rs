@@ -73,6 +73,7 @@ mod spent;
 mod stopped;
 mod store;
 mod studied;
+mod tabled;
 mod topics;
 mod trash;
 mod work;
@@ -272,6 +273,7 @@ async fn act(args: &Args) -> ExitCode {
         "decline" => asked::decide(&client, args, false).await,
         "board" => collab::board(&client, args).await,
         "record" | "records" => records::record(&client, args).await,
+        "table" | "tables" => tabled::table(&client, args).await,
         "page" | "pages" => topics::page(&client, args).await,
         "study" => studied::study(&client, args).await,
         "follow" => follows::follow(&client, args, true).await,
