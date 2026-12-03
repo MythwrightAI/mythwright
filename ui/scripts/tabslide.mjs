@@ -228,16 +228,16 @@ try {
   const page = await signedIn({ viewport: { width: 1280, height: 860 } });
   const drawer = await opened(page);
   await oneEach(page, 'with the drawer open');
-  // The mark is the colour the tab's own line was drawn in.
+  // The mark is the colour the tab's own line is drawn in: the words' own, never the accent (card 811).
   const colours = await page.evaluate((row) => {
     const probe = document.createElement('span');
-    probe.style.background = 'var(--accent)';
+    probe.style.background = 'var(--text)';
     document.body.append(probe);
     const accent = getComputedStyle(probe).backgroundColor;
     probe.remove();
     return { accent, mark: getComputedStyle(document.querySelector(`${row} > .slide-mark`)).backgroundColor };
   }, TABS);
-  expect(`the mark in the accent's colour, got ${colours.mark} for ${colours.accent}`, colours.mark === colours.accent);
+  expect(`the mark in the words' colour, got ${colours.mark} for ${colours.accent}`, colours.mark === colours.accent);
   sliding(await slid(page, TABS, '[data-tab="@history"]', 'x', () => tab(page, '@history').click()), 'from Details to History');
   await page.screenshot({ path: `${out}/tabslide-1-history${looked}.png` });
   await tab(page, '@history').focus();
