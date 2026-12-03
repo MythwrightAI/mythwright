@@ -40,8 +40,8 @@ a.file-download:hover { background: var(--bg2); }
 .gallery-none { padding: 12px 0; }
 
 /* A picture over the page, and a gallery over it. */
-.modal.wide.viewer, .modal.wide.gallery-dialog { display: flex; flex-direction: column; width: min(1600px, 96vw); height: calc(100vh - 12vh - 24px); }
-.modal.wide.gallery-dialog { height: auto; max-height: calc(100vh - 12vh - 24px); }
+.modal.wide.viewer, .modal.wide.gallery-dialog { display: flex; flex-direction: column; width: min(1600px, 96vw); height: calc(100vh - 2 * var(--dialog-margin, 24px)); }
+.modal.wide.gallery-dialog { height: auto; max-height: calc(100vh - 2 * var(--dialog-margin, 24px)); }
 .gallery-dialog .gallery { padding: 12px 16px 16px; overflow-y: auto; min-height: 0; }
 .viewer-head { flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 8px 10px 8px 16px; border-bottom: 1px solid var(--line); min-width: 0; }
 .viewer .picture-stage { flex: 1; }

@@ -75,6 +75,17 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   small letter, the editor reads it as the key without Shift. `ui/scripts/find.mjs` checks all
   of it.
 
+## Where a dialog sits
+
+- **In the middle of the window** (card 828; the owner, 2026-12-03: "move the modal higher + centered"). A dialog is as
+  far from the window's left as from its right, and kept within the window by an equal margin above and below
+  (`--dialog-margin`, 24 px): one as tall as that allows scrolls inside, its foot (`.modal-foot`) sticky and in reach.
+  A short one is no lower than it was, its top at the least of 12% of the window's height and where it would be
+  centred, a little above the middle where a lone dialog reads as centred. The scrim lays it out between two spacers
+  that share the room left equally, the upper one held to that most (`.scrim:not(.plain)` in `style.css`); what fills
+  the window (a file's viewer, the gallery, a diagram whole) is as tall as the margins allow. On a phone a dialog is in
+  the middle as it was (`phone.css`), and signing in is a page (`plain`). `centred.mjs` checks the boxes.
+
 ## Things that float, and drags
 
 - What floats over the page (a menu, a card about someone) must not push the page about, and
