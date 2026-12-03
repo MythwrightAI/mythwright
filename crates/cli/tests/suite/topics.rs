@@ -257,12 +257,9 @@ async fn a_visual_of_a_pages_words_is_asked_for_and_taken_away_from_a_terminal_a
     rig.run(&["page", "make", "Loose page", "--body", "Words."]).await.ok();
     let refused = rig.run(&["page", "visualise", "Loose page", "Words."]).await;
     assert!(refused.code != 0 && refused.err.contains("of no project"), "{}", refused.err);
-    assert!(
-        rig.run(&["help", "page"])
-            .await
-            .ok()
-            .contains("page visualise <page> [<words...>] [--heading H] [--simulation] [--agent A]")
-    );
+    assert!(rig.run(&["help", "page"]).await.ok().contains(
+        "page visualise <page> [<words...>] [--heading H] [--simulation] [--changes W] [--agent A]"
+    ));
 }
 
 #[tokio::test(flavor = "multi_thread")]

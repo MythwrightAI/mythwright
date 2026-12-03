@@ -14,10 +14,12 @@
 // and to talk about it: its comments, history and attachments are as any
 // row's. A row is not taken away here either: what happened stays what
 // happened, and what keeps the table takes away what it no longer has (a
-// file kept in sync). Like `beside` (`sits.ts`) it is how the table
-// is shown and nothing else: the daemon refuses nothing for it, and every
-// door that writes a record (a route, `mw record`, an action) is as it
-// was. This holds nothing of the page, so that its tests can read it.
+// file kept in sync). The daemon holds it too: every door that writes a
+// record (a route, `mw record`, an action) refuses a row written by
+// anybody but what keeps the table, and a wrong row is mended by a
+// deliberate act from `mw` or the API (`--override`, `typed::kept`), which
+// this page does not offer. This holds nothing of the page, so that its
+// tests can read it.
 
 /** As much of a table as this goes by. */
 export interface Written {

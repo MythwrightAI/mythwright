@@ -42,7 +42,6 @@ pub mod inked;
 pub mod inside;
 pub mod members;
 pub mod merged;
-pub mod named;
 pub mod outline;
 pub mod parts;
 pub mod paths;

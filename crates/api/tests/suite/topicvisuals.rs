@@ -552,7 +552,7 @@ async fn a_visual_whose_blueprint_is_stopped_by_its_id_is_not_made_and_said_stop
         .flatten()
         .find(|one| ["starting", "active"].contains(&one["status"].as_str().unwrap_or_default()))
         .unwrap_or_else(|| panic!("the visual's blueprint, running: {instances}"));
-    assert_eq!(running["blueprint"], "std/visualise@5", "{running}");
+    assert_eq!(running["blueprint"], "std/visualise@6", "{running}");
     let id = running["id"].as_str().unwrap();
     rig.send(&format!("/api/instances/{id}/stop"), json!({})).await;
     let stopped = standing(&rig, &topic, "v1", "failed").await;

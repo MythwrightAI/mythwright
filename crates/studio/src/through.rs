@@ -96,4 +96,13 @@ impl SaidBy {
         known.insert(instance.to_string(), behaviour.clone());
         Some(behaviour)
     }
+
+    /// Whether the instance `instance` is `root` or was started under it,
+    /// asked of the engine where one was attached: nothing is, otherwise.
+    pub(crate) async fn within(&self, instance: &str, root: &str) -> bool {
+        match self.engine.get().and_then(Downgraded::upgrade) {
+            Some(engine) => engine.within(instance, root).await,
+            None => false,
+        }
+    }
 }

@@ -2,8 +2,8 @@
 //! in and what kind of file it is. Functions of the text of a path, said
 //! with a file's change (`studio::projects`, which offers them under the
 //! names they always had), so that whatever follows a folder or a kind
-//! of file takes no path apart to know. They came out of the studio when
-//! it was at its ceiling, as functions of plain values do.
+//! of file takes no path apart to know. They came out of the studio, then the kernel, when
+//! each was at its ceiling.
 
 /// Every folder a file is in, the outermost first, each from the top of
 /// its project: `docs/guides/install.md` is in `docs` and in `docs/guides`.

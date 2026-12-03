@@ -9,9 +9,8 @@
 // over anything else, outside the panel or scrolling sideways at three
 // widths and a phone's. And the tabs as they are drawn: words on the panel
 // with no edge or ground of their own, the one showing in the text's
-// colour with a line of that colour along its foot, the others dimmer, and a
-// thin line under the whole row that the chosen tab's line lies on, in the
-// dark and the light; and every line of the Channel tab's settings with its drawing,
+// colour with a line of that colour along its foot, the others dimmer, and no
+// line under the whole row (card 837), in the dark and the light; and every line of the Channel tab's settings with its drawing,
 // Discussions… a speech bubble. Run plainly and with `LOOK="size=largest
 // density=compact"`.
 //
@@ -262,9 +261,11 @@ try {
     expect(`every other tab in the dimmer text colour with no line under it, at ${at}: ${JSON.stringify(marked)}`, marked.length === 0);
     const boxed = tabs.filter((one) => one.edged.length > 0 || !one.ground);
     expect(`no tab with an edge or a ground of its own, at ${at}: ${JSON.stringify(boxed)}`, boxed.length === 0);
-    expect(`a thin line of the theme's under the whole row, from the panel's one side to its other, at ${at}: ${JSON.stringify({ line: drawn.line, across: drawn.across, rule: drawn.rule })}`, drawn.line && drawn.across);
+    // No line across under the row beside a channel (card 837; the owner: "remove this bottom border for the channel
+    // tool window"): the chosen tab's own line is all. The row still reaches from the panel's one side to its other.
+    expect(`no line under the row, which reaches from the panel's one side to its other, at ${at}: ${JSON.stringify({ line: drawn.line, across: drawn.across, rule: drawn.rule })}`, !drawn.line && drawn.rule === 'none' && drawn.across);
     const off = tabs.filter((one) => Math.abs(one.above) > 0.5);
-    expect(`every tab reaching down to the row's line, the chosen tab's line lying on it, at ${at}: ${JSON.stringify(off)}`, off.length === 0);
+    expect(`every tab reaching down to the row's foot, the chosen tab's line along it, at ${at}: ${JSON.stringify(off)}`, off.length === 0);
     const lined = new Set(tabs.map((one) => `${one.top}/${one.height}`));
     expect(`every tab as tall as the others and on one line, at ${at}: ${JSON.stringify(tabs.map((one) => [one.tab, one.top, one.height]))}`, lined.size === 1);
   };

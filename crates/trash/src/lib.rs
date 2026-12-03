@@ -255,6 +255,12 @@ impl Trash {
                 by.require("records:write")?;
                 let table = entry.table.as_deref().unwrap_or_default();
                 match self.collections.get(&entry.project, table).await {
+                    // A row of a table written by what keeps it is given back or
+                    // deleted for good by a mending of it, as it was taken away (`typed::kept`).
+                    Ok(collection) if entry.kind == Kind::Record && !collection.shown.written_by_hand() => {
+                        collection.may_change(by)?;
+                        studio::kept::may_mend(&collection, by)
+                    }
                     Ok(collection) => collection.may_change(by),
                     Err(_) => Ok(()),
                 }

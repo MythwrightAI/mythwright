@@ -239,6 +239,16 @@ try {
   await page.waitForTimeout(150);
   await page.keyboard.type(' of the shop');
   await tab('notes.txt').getByLabel('not saved').waitFor();
+  // Said by a grey dot, never the accent.
+  const unsaved = await tab('notes.txt').getByLabel('not saved').evaluate((dot) => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--accent)';
+    document.body.append(probe);
+    const accent = getComputedStyle(probe).color;
+    probe.remove();
+    return { ground: getComputedStyle(dot).backgroundColor, accent };
+  });
+  if (unsaved.ground === unsaved.accent) throw new Error(`expected the dot of a tab not saved in grey, got ${JSON.stringify(unsaved)}`);
   // Another tab showing in the first group than its last, and something half written in the channel: the caret is in the second group.
   await tab('Shop').click();
   await composer('shop-talk').click();

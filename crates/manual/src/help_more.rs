@@ -224,7 +224,7 @@ pub fn pages() -> String {
 {cli} page follow <page> [--with-pages] [--often once|hourly|daily|off] [--at HH:MM] [--not]
 {cli} page icon <page> <emoji> | <name>[:<colour>] | none [--colour C]
 {cli} page cover <page> <gallery> | --file <picture> | --library <path> | none [--position 0-100]
-{cli} page visualise <page> [<words...>] [--heading H] [--simulation] [--agent A]
+{cli} page visualise <page> [<words...>] [--heading H] [--simulation] [--changes W] [--agent A]
 {cli} page visualise <page> --again <visual> [--changes W]
 {cli} page visualise <page> --stop <visual>
 {cli} page visualise <page> --pick [--agent A]
@@ -314,9 +314,11 @@ project's agents makes of some of its words, or simulations of a
 section's ideas at work, each an HTML file of the project
 (`visuals/<page>-<n>.html`). `visualise` asks for one of the words said
 (and of the section `--heading` names), or of a section with `--simulation
---heading H`; the project's agent in the role `tutor` makes it unless
-`--agent` names another, which costs one turn. `--again` asks for one
-made before again, with the changes `--changes` says. `--stop` stops one
+--heading H`, with what to show said in `--changes`; the project's agent
+in the role `tutor` makes it unless `--agent` names another, which costs
+one turn. An agent asked in a reply on the page may ask for one so, and is
+let do it there; how it came out is said under that reply. `--again` asks
+for one made before again, with the changes `--changes` says. `--stop` stops one
 being made, and its agent's turn with it. `--pick` asks the agent named
 (the tutor where none is) to name the passages of the page a moving
 picture would help most, and makes a visual of each. An agent that writes
@@ -843,18 +845,21 @@ pub fn part() -> String {
 {cli} part take|keep|leave|hand <path>
 {cli} part set-up [--internal <project>]|decline
 {cli} part css [on|off]
+{cli} part start
 
 A new factory is given the {product} workspace: an application project whose
 folder holds every part the factory runs as a file, and an internal project
 of your own. The parts are the blueprints that ship written in JavaScript
 (`blueprints/`), the words agents are asked in (`prompts/`), the manifests of
 the packages that came with this installation (`packages/`), the client's
-themes (`themes/`) and what the blueprints that ship written in Rust are
-applied with unless told (`settings/`). A file you change there is what the
+themes (`themes/`), what the blueprints that ship written in Rust are
+applied with unless told (`settings/`), and the start screen
+(`start/screen.toml`). A file you change there is what the
 factory runs from then on, with no restart: a blueprint is loaded as the
 factory's own, words are read from it, a package's manifest is what came (and
 `{cli} package update <name>` installs it), a theme is offered to everybody,
-a setting is what a blueprint is applied with where nothing else is said.
+a setting is what a blueprint is applied with where nothing else is said,
+and the start screen is what every window shows where no tab is open.
 A file put back as it shipped is as it ships again.
 
 Among the words are those {product} tells agents itself, each read as it is
@@ -912,6 +917,17 @@ the client, so nothing leaves the machine.
                               client (`?nocss` in the client's address leaves
                               it out of that one window)
   {cli} part css on           every page wears it again
+
+The start screen is what a window of the client shows once every tab is
+closed, as an editor's empty window does: a header with the product's mark,
+and sections, each `buttons` (each runs a command of the client by its id,
+shown with its keys), `recent` (what was lately opened), `pinned` or `setup`
+(the Setup Guide). The file itself says how each is written. Saved, every
+open window shows it at once; one that cannot be read is passed over for the
+screen as it ships, which then says why. The Start page opens again from
+the command palette (Open the Start page).
+
+  {cli} part start            whether the file is used, and its sections
 
 Saying what becomes of a part, giving the workspace and switching the
 stylesheet take admin. A

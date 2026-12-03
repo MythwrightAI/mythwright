@@ -17,7 +17,11 @@ table, and recommends one way.
    is and what it is changed by. The factory runs it (`std/fill`) and
    writes the row, into a table kept with `by_hand: false`, so people
    read, sort and gather the rows in the client and are offered no cell to
-   change. Where a list of changes cannot say what a row is, the contract
+   change, and the daemon refuses a row written there by anybody but the
+   pipeline: a script that writes one (`mw record add`) is told to say
+   what happened instead. A wrong row is mended by a person who may
+   change the table's columns, deliberately (`mw record set <row>
+   --override`), and its history says it was theirs, by hand. Where a list of changes cannot say what a row is, the contract
    names a blueprint of the project's own to shape what came first
    (`[shape]`). `mw help pipeline` has the whole contract.
 

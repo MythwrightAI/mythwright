@@ -207,7 +207,13 @@ try {
     await page.keyboard.press('Enter');
     await page.locator('.graph-seek').fill('');
     await stage(page).focus();
-    await until(page, `${title} chosen, every thing shown`, ([id, count]) => document.querySelector('.graph-stage')?.dataset.chosen === id && document.querySelector('.graph-stage')?.dataset.nodes === String(count), [id, count]);
+    // And still: the filter cleared shows every thing again laid out anew (`graphstage.tsx`, a shape of its own), and an
+    // arrow goes by where things are drawn, so one pressed while they still move goes by where they were then. Down and j
+    // pressed each after the graph came back from a filter, one while it still moved, once went to two things (card 855).
+    await until(page, `${title} chosen, every thing shown and still`, ([id, count]) => {
+      const stage = document.querySelector('.graph-stage');
+      return stage?.dataset.chosen === id && stage?.dataset.nodes === String(count) && stage?.dataset.settled === 'yes';
+    }, [id, count]);
   };
   const went = [];
   for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) {
@@ -217,12 +223,33 @@ try {
     went.push(await stage(page).getAttribute('data-chosen'));
   }
   expect(`an arrow from Workshop goes to Tools, which it links to: went ${went.join(', ')}`, went.includes(tools));
-  expect('j goes as Down does', await (async () => {
-    await chooseByName('Workshop', workshop);
-    await page.keyboard.press('j');
-    await frames(page);
-    return (await stage(page).getAttribute('data-chosen')) === went[3];
-  })());
+  // j goes as Down does, each pressed from Workshop on one and the same layout. Every time the filter is cleared the
+  // graph is laid out anew and comes to rest somewhere a little else (`graphstage.tsx`, a shape of its own), and an arrow
+  // goes by where things are drawn: Down pressed after one clearing and j after another once went to two things, under
+  // load (card 855). So Workshop is chosen again for j by pressing where it is drawn, which lays nothing out anew.
+  await chooseByName('Workshop', workshop);
+  await page.keyboard.press('ArrowDown');
+  await until(page, 'Down gone from Workshop', (id) => {
+    const chosen = document.querySelector('.graph-stage')?.dataset.chosen;
+    return chosen !== undefined && chosen !== id;
+  }, workshop);
+  const down = await stage(page).getAttribute('data-chosen');
+  const layout = await page.evaluate(() => document.querySelector('.graph-stage')?.dataset.settled);
+  await press(page, workshop);
+  await info(page).waitFor();
+  await page.keyboard.press('Escape');
+  await until(page, 'Workshop chosen again by a press, its drawer put away, the graph still', (id) => {
+    const stage = document.querySelector('.graph-stage');
+    return !document.querySelector('.drawer') && stage?.dataset.chosen === id && stage?.dataset.settled === 'yes';
+  }, workshop);
+  await stage(page).focus();
+  await page.keyboard.press('j');
+  await until(page, 'j gone from Workshop', (id) => {
+    const chosen = document.querySelector('.graph-stage')?.dataset.chosen;
+    return chosen !== undefined && chosen !== id;
+  }, workshop);
+  const j = await stage(page).getAttribute('data-chosen');
+  expect(`j goes as Down does on the same layout (${layout}): Down went to ${down}, j to ${j}`, j === down);
   await page.keyboard.press('Enter');
   await info(page).waitFor();
   expect('Enter opens the drawer of the thing chosen', (await info(page).getAttribute('data-node')) === (await stage(page).getAttribute('data-chosen')));

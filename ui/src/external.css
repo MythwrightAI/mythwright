@@ -30,27 +30,16 @@ button.add-or-invite-agent { flex: none; }
 /* The line under a person's: no rule between it and theirs, and it reads from where their name does. */
 .people-panel tr.account-line td { border-bottom: none; }
 .people-panel tr.account-holds td { padding-top: 0; }
-/* Beside a channel, which agent it is, chosen at the head of the dialog that adds one: side by side, and one over the other where there is no room. */
-.add-agent-ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 8px; }
-label.add-agent-way { display: flex; align-items: flex-start; gap: 8px; min-width: 0; padding: calc(9px * var(--density)) 10px; border: 1px solid var(--line-strong); border-radius: calc(8px * var(--round)); color: var(--text); cursor: pointer; }
-label.add-agent-way.chosen { border-color: var(--text); background: var(--bg2); }
-label.add-agent-way:focus-within { box-shadow: 0 0 0 1px var(--dim); }
-.add-agent-way input { flex: none; width: auto; margin: 2px 0 0; padding: 0; }
-.add-agent-way-words { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
-.add-agent-way-words strong { font-size: calc(13px * var(--size)); }
-.add-agent-way-words .muted { font-size: calc(12px * var(--size)); line-height: 1.4; }
 .add-agent .add-agent-said, .add-agent .add-agent-there, .invited-into { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
 /* The agents there are, under the name of one added beside a channel: the composer's list of names, lying over the
    dialog by where the field is (placed there, on the screen, as it is drawn), and as wide as the field. */
 .mentions.agents-offered { position: fixed; bottom: auto; z-index: 25; box-sizing: border-box; min-width: 0; max-width: none; }
 .agents-offered .agents-offered-new { margin: 0; padding: 6px 8px 4px; border-top: 1px solid var(--line); font-size: calc(12px * var(--size)); line-height: 1.4; overflow-wrap: anywhere; }
 .agents-offered .agents-offered-new:first-child { border-top: none; }
-/* Beside a channel, who is added, chosen at the head of the one dialog: three side by side, and fewer to a row where there is no room. */
-.add-agent-ways.add-member-kinds { grid-template-columns: repeat(auto-fit, minmax(min(100%, 116px), 1fr)); }
 /* A person with an account, a line each: the name giving way and the button whole, and the daemon's refusal under them. */
 .add-people { display: grid; gap: 4px; max-height: calc(180px * var(--tall)); overflow-y: auto; }
 label.add-person-line { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: calc(30px * var(--tall)); padding: 0 10px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); color: var(--text); cursor: pointer; }
-label.add-person-line.chosen { border-color: var(--text); background: var(--bg2); }
+label.add-person-line.chosen { border-color: var(--line-strong); background: var(--bg2); }
 label.add-person-line:focus-within { box-shadow: 0 0 0 1px var(--dim); }
 .add-person-line input { flex: none; width: auto; margin: 0; padding: 0; }
 /* What may be set of whoever is added, a section each, under who they are. */
@@ -65,6 +54,35 @@ label.add-person-line:focus-within { box-shadow: 0 0 0 1px var(--dim); }
   label.add-person-line { min-height: calc(42px * var(--tall)); }
   .mentions.agents-offered button { min-height: calc(42px * var(--tall)); }
 }
-/* Adding somebody, or an agent, is a form of choices side by side and a model, permissions and words under them:
-   a dialog wide enough that each choice reads on a line or two and nothing is cramped. */
-.modal:has(.add-agent-ways) { width: min(720px, 94vw); }
+/* Adding somebody, or an agent, picked then filled (card 829, `views/picklines.tsx`): first a short list in a narrow
+   dialog, a line each (its mark, its title, a line under it and a chevron), then the line's form in the same dialog,
+   wider, under the line's title and the way back. Nothing picked is tinted or bordered in the accent: a line pointed at
+   or with the keyboard on it is the page's grey, and only a form's primary button is the accent. */
+.pick-lines { display: grid; gap: 2px; margin: 0 -8px; }
+button.pick-line {
+  display: flex; align-items: center; gap: 12px; width: 100%; height: auto; min-height: calc(52px * var(--tall)); padding: calc(8px * var(--density)) 10px;
+  border: 1px solid transparent; border-radius: calc(8px * var(--round)); background: transparent; color: var(--text); text-align: left; font-weight: 400; white-space: normal;
+}
+button.pick-line:hover, button.pick-line:focus-visible { outline: none; background: var(--bg2); border-color: var(--line); }
+button.pick-line.apart { position: relative; margin-top: 9px; }
+button.pick-line.apart::before { content: ""; position: absolute; left: 10px; right: 10px; top: -6px; border-top: 1px solid var(--line); }
+.pick-mark { flex: none; display: grid; place-items: center; width: calc(30px * var(--tall)); height: calc(30px * var(--tall)); border-radius: calc(8px * var(--round)); background: var(--bg2); color: var(--dim); }
+.pick-words { flex: 1; display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.pick-words strong { font-size: calc(13.5px * var(--size)); }
+.pick-words .muted { font-size: calc(12px * var(--size)); line-height: 1.4; }
+.pick-go { flex: none; color: var(--faint); font-size: calc(18px * var(--size)); line-height: 1; }
+.fill-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.fill-head h2 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+button.fill-back { flex: none; margin-left: -6px; color: var(--dim); }
+/* The second step: what runs an agent two to a row, and what is seldom changed folded until opened. */
+.modal.filling:is(.add-member, .add-or-invite) { width: min(600px, 94vw); }
+.program-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; align-items: start; }
+.program-pair > :not(label) { grid-column: 1 / -1; }
+.program-pair > p { margin: 0; }
+details.add-folded { display: grid; gap: 10px; }
+details.add-folded > summary { cursor: pointer; color: var(--dim); font-size: calc(13px * var(--size)); width: fit-content; }
+details.add-folded > summary:hover { color: var(--text); }
+details.add-folded[open] > summary { margin-bottom: 10px; }
+@media (max-width: 520px) {
+  .program-pair { grid-template-columns: minmax(0, 1fr); }
+}

@@ -10,7 +10,7 @@ import { agents, me, permissionModes, projectName, providers, refreshAgents, sho
 import { actorKind, agentState, classes, initials } from '../util.ts';
 import { isExternal, standingOf } from '../external.ts';
 import { signal } from '@preact/signals';
-import { knownBy, modelSaid, readable } from '../modelsaid.ts';
+import { knownBy, listedAs, modelSaid, readable } from '../modelsaid.ts';
 import type { Lists } from '../modelsaid.ts';
 import { sees } from '../sees.ts';
 
@@ -30,11 +30,16 @@ export function runsOn(agent: string): string | null {
   return provider?.kind === 'builtin' ? null : (provider?.title ?? slot.adapter);
 }
 
-/** What an agent's model is said as: its name, else what somebody chose as they wrote it, else what its program reported, readable. */
+/**
+ * What an agent's model is said as: its name, else what its provider's
+ * list calls what somebody chose (`listedAs`: an id typed is said by the
+ * name its program gives it where the list knows it), else what they chose
+ * as they wrote it, else what its program reported, readable.
+ */
 export function said(slot: Slot): string | null {
   const named = slot.model_name ?? slot.model;
   if (!named) return null;
-  return named === slot.model ? named : readable(named);
+  return named === slot.model ? (listedAs(named, lists.value[slot.adapter]) ?? named) : readable(named);
 }
 
 /**
@@ -377,16 +382,28 @@ export function Standing({ agent }: { agent: string }) {
  * Nothing is said of one that is run by the daemon itself and has no
  * program to keep in.
  */
-export function Sees({ slot, builtin }: { slot: Slot; builtin: boolean }) {
+export function Sees({ slot, builtin, pressed }: { slot: Slot; builtin: boolean; pressed?: () => void }) {
   if (builtin) return null;
   const [what, how] = sees(slot);
   const more = [...(slot.reads ?? []), ...(slot.changes ?? [])];
+  const words = (
+    <>
+      {what}
+      <span class="muted">: {how}</span>
+    </>
+  );
+  // Pressed, where whoever reads it may change it, to change it where it is (`agentfacts.tsx`).
   return (
     <>
       <dt>Sees</dt>
       <dd title={slot.sees?.walled && more.length > 0 ? `Also shown: ${more.join(', ')}` : undefined}>
-        {what}
-        <span class="muted">: {how}</span>
+        {pressed ? (
+          <button type="button" class="ghost fact-line" data-fact="sees" aria-label="Change what it sees" title="Change it" onClick={pressed}>
+            {words}
+          </button>
+        ) : (
+          words
+        )}
       </dd>
     </>
   );
