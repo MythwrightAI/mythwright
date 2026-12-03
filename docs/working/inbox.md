@@ -379,6 +379,40 @@ member views. Channels themselves are in `docs/working/channels.md`.
   in `GET /api/pages/{id}`). An inbox line of a comment on a page shows its
   current path (`OnRecord::path`, in `studio::named`); the client re-reads the
   box on `topic.moved` and `topic.revised` where it has such a line.
+- **A reply may ask for a picture or a simulation** (card 791; the owner,
+  2026-12-02: somebody confused by Simulate asks an agent in a comment, in
+  plain words). An agent asked in a reply on a page of a project, which may
+  read and change records, is told last before the reply for it that one can
+  be asked for, of the section the reply is on, and the command that does
+  (`page/visualise.md`, with `page/visualise/section.md` or, on the page as
+  a whole, `page/visualise/page.md`: files of `behaviours/std/prompts/`, the
+  page's project's own first; `topics::asked::visualise_told`, `About::asks`).
+  The section is the innermost heading the words commented on stand under, or
+  else over them on the page, of the reply or, where it is on no words, the
+  reply its chain began with (`section_asked`). It answers that it is being
+  made, which is said for it as any answer.
+- **Asked so, the visual is the reply's.** `POST /api/pages/{id}/visuals`
+  from an agent asks `Agents::page_in_hand` which page and reply its newest
+  running turn of a page answers (`topic:%`, its `reply_to`); on that page
+  the visual keeps the reply (`Visual::reply`), and the blueprint that makes
+  it runs as the agent with `blueprints:run` and `agents:write` added where it
+  lacks them (`asked::GRANTED`, `granted`), for that apply alone: an agent
+  holds neither (`AGENT_SCOPES`), and asking anywhere else it is refused as
+  before. `--changes` is what the commenter asked to see, kept as the
+  visual's `asked` and told its agent (`visualise/asked.md`, `std/visualise`
+  6). Asked again by anybody not answering there, it keeps no reply.
+- **How it came out is said under that reply**, by the factory, once:
+  `Topics::follow_visuals` hears `topic.visual` from a cursor kept in the
+  journal (`topics`/`visuals-said`), so one made while the daemon was down is
+  said as it starts, and says nothing where the factory said the same there
+  already (`said_back`). Made, it links to the page and says where on it
+  ("The simulation of \"Load\" asked for here is ready in [Scaling
+  out](topic:@-topics-1), beside that section and in the Visual tab of the
+  page's drawer."); not made, why (`came_out_line`). A comment on a library's
+  document asks no agent yet (`topical` hears the wikis' pages alone), and so
+  none of this. Checked by the API suite's `visualasked.rs`, the CLI suite's
+  `visualised.rs` (the real command run by the stand-in) and the topics
+  suite's `asked.rs`.
 
 ### Links and sources
 
@@ -524,16 +558,14 @@ member views. Channels themselves are in `docs/working/channels.md`.
   anywhere on the page: `pressOf` in `topicediting.ts`), and as the page is
   left (hidden, closed, the tab put away), with `keepalive`. What is typed
   and not yet saved is kept by the tab (`draft:<name>`). The head says how
-  that stands, small (`Saving…`, `Saved`, `Not saved`: `savedSaid`), and
-  while a document has the keyboard holds the composer's tools on the
-  title's line, which stays in sight as the page scrolls
-  (`.topic-page-head.is-writing`, what is held of it said as `--held-head`
-  to the Contents column, the editor's headings scrolled to, the editor's
-  own scrolling and the bar over words chosen): `views/topicheld.tsx`.
-  Where the tools are on a line under the title (a long title, a narrow
-  pane, a phone) the title's lines scroll away and that line alone is held
-  (`--head-cut`, `cutOf`). The title is not held: past it, it is the end of
-  the path (*A page's title at the end of its path*, `client-panels.md`).
+  that stands, small (`Saving…`, `Saved`, `Not saved`: `savedSaid`), after
+  the title at the end of the page's path (*A page's title at the end of its
+  path*, `client-panels.md`, card 848). The head is the composer's tools, a
+  row of their own, which while a document has the keyboard stays in sight
+  as the page scrolls (`.topic-page-head.is-writing`, what is held of it
+  said as `--held-head` to the Contents column, the editor's headings
+  scrolled to, the editor's own scrolling and the bar over words chosen):
+  `views/topicheld.tsx`.
 - **A save** goes through `PATCH /api/pages/<id>` (`Topics::save`):
   `fields`, `base` (what each document began from, as the daemon keeps it)
   and `sitting`. Where the document was changed elsewhere meanwhile (another
@@ -544,7 +576,21 @@ member views. Channels themselves are in `docs/working/channels.md`.
   such document, what it says now (`there`) and its places
   (`kernel::merged::places`), and the page asks which each place says
   (`views/topicchoose.tsx`, Yours or Theirs), saving nothing till then, and
-  saves what was chosen from `there`. The editor writes back every block
+  saves what was chosen from `there`. What the same sitting saved itself
+  since its base is no change made elsewhere (card 847): the daemon keeps,
+  for the life of its rooms (`live::Rooms::own`), what each document reads
+  as after a sitting's save that was written as it was sent, and a later
+  save of that sitting finding it there writes what it sends as it is. A
+  page typed on while its save was on its way sends its next from what it
+  sent, so without this a library's document, which the daemon reads back
+  from its file in its own form, asked its one writer to choose between
+  what they typed and what they typed a moment before. A save put together
+  with a change made elsewhere is not taken so: the next is merged again,
+  and the change is kept. A library document's words keep the spaces of
+  their first and last lines (`pages::document::body_of`): a word and the
+  space after it, saved as they are typed, are read back as they were
+  saved. One save of a document is on its way at a time; `typedalone.mjs`
+  checks both with saves held both ways. The editor writes back every block
   nobody changed as the very text it was read from (`keptDoc` in
   `write/kept.ts`, `keepAs` once the room's steps come to what is kept),
   and a block written again marks a character only where it would read
@@ -1010,7 +1056,9 @@ member views. Channels themselves are in `docs/working/channels.md`.
 
 - The box is the reader's own in every workspace (`ui/src/inbox.ts`,
   `inboxed.ts`, `views/inbox.tsx`): a rail place below Resources (`InboxRail`)
-  with a count from events, hidden for somebody with no box; pressed, the side
+  with a grey dot while anything waits (no number: the owner's word, the one
+  orange being the bell's dot; its name says how many), from events, hidden for
+  somebody with no box; pressed, the side
   panel is the box (`side` is `'inbox'`; Alt and 3).
 - It is read one read at a time and again per line told; the list holds still
   while pointed at, counting arrivals at its head. A channel coming into view
@@ -1314,7 +1362,8 @@ environment deployment)". Nothing is in both.
 - Details shows who they are where anybody is read about (`readAbout` in
   `views/seen.tsx`: the Tools panel beside the channel showing where relevant,
   else the drawer), one drawing for both (`AgentSeen`, `PersonSeen`,
-  `BotSeen`).
+  `BotSeen`). An agent's lines there are changed in place by whoever may
+  (`AgentFacts`, `docs/working/agents.md`).
 - A direct message is a conversation of exactly two; the daemon knows no such
   thing. Which conversation it is comes from the channels read (`directWith`:
   unarchived first, then most recent by its inbox line). With none,

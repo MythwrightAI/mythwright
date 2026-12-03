@@ -179,8 +179,10 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
 /* On or off, as a switch. */
 .switch { appearance: none; -webkit-appearance: none; position: relative; flex: none; width: 30px; height: calc(18px * var(--tall)); padding: 0; border: 0; border-radius: calc(9px * var(--round)); background: var(--bg3); box-shadow: inset 0 0 0 1px var(--line-strong); cursor: pointer; transition: background 0.12s; }
 .switch::after { content: ""; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--text); transition: transform 0.12s; }
-.switch:checked { background: var(--accent); box-shadow: none; }
-.switch:checked::after { transform: translateX(12px); background: var(--accent-ink); }
+/* On is said by the words' own colour, as a tick is, never the accent: orange is the bell's dot, the rail's mark and a
+   chosen tab's line alone (the owner, 2026-12-03). */
+.switch:checked { background: var(--text); box-shadow: none; }
+.switch:checked::after { transform: translateX(12px); background: var(--bg0); }
 
 /* The views saved of a table: a tab each, under what the table is called. */
 /* No line under the tabs: the one that is showing is marked by its own, and a rule across the page under them and another over the heads boxed the table in twice. */
@@ -205,6 +207,14 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
 .view-tab:hover { background: var(--bg2); color: var(--text); }
 /* The tab chosen is its line under it and its words, and nothing behind it: not the pointer's grey left on it once pressed (the owner, card 811). */
 .view-tab[aria-selected="true"], .view-tab[aria-selected="true"]:hover { background: transparent; color: var(--text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
+/* A view renamed in its tab (card 839): the tab as it was, its box, its words where they were and its line under it, the
+   name a field with no edge of its own on the pointer's grey, as wide as what is written in it (the field and its words,
+   unseen, in one cell). A span is no button: what a button is given by the page (`style.css`) is given it here. */
+.view-tab-naming { display: inline-flex; align-items: center; flex: none; white-space: nowrap; background: var(--bg2); }
+.view-tab-naming[aria-selected="true"] { background: var(--bg2); }
+.view-tab-sized { display: inline-grid; min-width: 0; }
+.view-tab-sized::after { content: attr(data-words); grid-area: 1 / 1; height: 0; overflow: hidden; visibility: hidden; white-space: pre; padding-right: 1px; }
+.view-tab-name, .view-tab-name:focus { grid-area: 1 / 1; width: 100%; min-width: 2ch; height: auto; padding: 0; border: 0; border-radius: 0; background: transparent; font: inherit; line-height: inherit; letter-spacing: inherit; color: inherit; outline: none; box-shadow: none; }
 /* A row of tabs with a thin line under the whole of it, as a code-hosting site draws a repository's: its tabs reach down to the line,
    and the accent's line under the one showing is drawn over it, being the tab's own and the tab drawn after the row. */
 .tabs-ruled { box-shadow: inset 0 -1px 0 var(--line); }
@@ -233,6 +243,9 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
 .cal-date { justify-self: end; min-width: 20px; height: calc(20px * var(--tall)); display: grid; place-items: center; font-size: calc(11.5px * var(--size)); color: var(--dim); border-radius: 50%; }
 .cal-day.today .cal-date { background: var(--accent); color: var(--accent-ink); font-weight: 700; }
 .cal-card { min-width: 0; height: calc(22px * var(--tall)); padding: 0 7px; justify-content: flex-start; font-size: calc(12px * var(--size)); border: 1px solid var(--line-strong); border-left: 3px solid var(--card); border-radius: calc(5px * var(--round)); background: var(--bg2); }
+/* The day's first entry a few pixels further from its number than the entries are from each other, the same in every
+   density (the owner, card 838: it sat close under the circle of today). */
+.cal-date + .cal-card { margin-top: 4px; }
 .cal-card.dragging { opacity: 0.4; }
 .cal-nowhere { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .cal-nowhere .cal-card { max-width: 240px; }

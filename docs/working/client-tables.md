@@ -32,7 +32,9 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   and other layouts. A new page of a table uses it, never a second switcher.
 - **A view's tab has a menu** (`ViewsHead` in `views/laid.tsx`, over `ui/src/viewmenu.ts` with
   cases), opened by the right button, by Shift+F10 or the menu key on a tab that has the keyboard,
-  and by a finger resting on it (`LONG_PRESS`): Rename (the name written in the tab itself, Enter or
+  and by a finger resting on it (`LONG_PRESS`): Rename (the name written in the tab itself, the tab
+  keeping its box, its words where they were and the row's one line under it, the field no edge of its own on the
+  pointer's grey and as wide as what is written in it, `.view-tab-naming`, card 839; Enter or
   leaving the field keeps it, Escape leaves it; refused, unchanged, where another view is called
   that), Duplicate (a copy, `copyName`, laid out and held as the view is, and looked at, the
   reader's own), Share with everyone (of one's own private view), Copy link (`viewLink`: the table's
@@ -196,8 +198,18 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   table, a relation's cell is a link too: its
   words underlined (`cell-linked`) open what they name, and a boxed arrow at its end while the
   cell is pointed at (`grid-open-named`) says the press goes elsewhere, never the row's own Open.
-- A document's properties are at the top of its page in **Write** (`views/docprops.tsx`, decided
-  in `ui/src/docprops.ts` with cases): the fields its library declares beyond `title`, `body` and
+- A document's properties are in a panel floating at its page's right in **Write** (card 840:
+  `views/docpanel.tsx`, `docpanel.css`; the rows `views/docprops.tsx`, decided in `ui/src/docprops.ts`
+  with cases). It hangs from a dock of no height where the title's line begins, held under the top row as
+  the page scrolls; beside the text the title's line and the article end before it. The toggle in the
+  page's top row (`PropsToggle`, pressed while it shows) and the command `page.properties` (Alt, Shift
+  and R; `pressIn` the toggle) show or hide it, kept with the person's account (`properties` of
+  `people::appearance`, `shown` until hidden, also in Settings). Hidden, the text starts under the title
+  with nothing between. Where the page is narrower than `BESIDE_FROM` (860 px) it is not shown as the
+  page opens, whatever is kept: the toggle opens it over the text with the keyboard in it, and Escape,
+  its close or the toggle put it away, the keyboard back on the toggle, changing nothing kept. Drawn for
+  any record opened as a document (a library's document, whatever its library). The properties are
+  the fields its library declares beyond `title`, `body` and
   `path`, each a row of its name and its value as Notion shows a page's, an empty one saying
   **Empty** in the faint tone. Pressing a value changes it in place: a flag is a switch, any other
   field the cell's own editor (`Editing`), a list offered every value the library's documents hold
@@ -292,10 +304,32 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 ## Tables whose rows are not written by hand
 
 - `by_hand: false` of `collection.ensure` (kept like `beside`; `studio::shown`; `true` is stored
-  as nothing said) marks a table whose rows are written by commands and blueprints (a row per
-  script run, simulation scenario, deploy). It is presentation only: the daemon refuses no
-  write, and every door that writes a record works as before. Board, library and mockups are
-  refused it.
+  as nothing said) marks a table whose rows are written by what keeps it (a row per command run,
+  simulation scenario, deploy). Board, library and mockups are refused it.
+- **The daemon holds it** (card 785, `typed::kept`, `studio::keeping`): a row is added, changed
+  or taken away only by a step of the instance that declared the table, of one it started
+  (`Engine::within`), of another instance of the same blueprint (each run of `std/run`), or of a
+  blueprint that ships (`std/…`, `kept::SHIPPED`: a pipeline, `std/fill` or `std/connect`, fills a
+  table made before it; an A/B test's entries are written by the stage it lays, `std/contended`;
+  a council's sessions by `std/council-session`); by the factory's own doing that no step asked
+  (`Principal::system()`); and by the door of a table with a page of its own, for whoever acts
+  there (`Records::keeping`: a pin put on a design, resolved or moved, through `POST
+  /api/projects/{id}/design/pins`). Anybody else (a person, an agent, a key, a script, a
+  project's own blueprint that does not keep it, a form of a site, an approved ask, a press) is
+  refused (409) at every way a row is written (`Records::add`, `keep`, `write_also`,
+  `removing`), in a sentence naming the pipeline or blueprint that keeps it and what to do
+  instead (`kept::refused`). Something said on a row, a file attached or taken away, is no write
+  of it, and is taken as on any row.
+- **Mending a wrong row** is through what keeps it, or a deliberate act: `?override=true` of
+  `POST …/records`, `PATCH` and `DELETE /api/records/{id}` (`kept::Over`, `Records::mending`),
+  `--override` of `mw record add | set | remove`, which takes `columns` (`kept::may_mend`, as
+  saying who writes the rows does; an agent holds it only where it was given it). Its event says
+  `mended`, the row is stamped as last edited by whoever mended it, and the line of its history
+  names them with ` · by hand, over what keeps it` after it (`kept::SAID`). Moving such a row to
+  the Trash is a mending too: a kept row is taken away only so, by somebody who may change the
+  columns, and recorded as theirs; giving one back from the Trash or deleting it for good takes
+  the same (`trash::could_delete`). What keeps a table takes its own rows away as before. The
+  client offers none of it: mending is a deliberate act from `mw` or the API.
 - In the client it is one function (`offered` in `ui/src/byhand.ts`, with cases): no new row
   (head button, `+ New`, inline add); no cell or form field to change (cells are text, ticks are
   disabled, fields closed with a reason, no Save, no carrying a row to another column or day);
@@ -937,6 +971,13 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   table of `WHOLE` rows or fewer.
 - `paged.mjs` checks it.
 
+## A calendar's day
+
+- A day of a calendar (`Calendar` in `views/table.tsx`) is its number at its cell's top right, today's in the
+  accent's circle, and under it the rows on that day, each a chip 3 pixels from the next. The first stands 4 pixels
+  further from the number (`.cal-date + .cal-card`, plain pixels and so the same in every density: card 838), so it
+  never sits close under today's circle. `calendarday.mjs` holds it by the boxes in Compact, Balanced and Roomy.
+
 ## Created and last edited
 
 - What every row has and nobody writes (`created`, `created_by`, `edited`,
@@ -1253,7 +1294,12 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   scroll box and are not part of the document, so nothing moves as they appear or as the pointer
   crosses to them; they exist hidden before anything is pressed. A narrow margin shows only the
   grip; one with no room shows neither.
-- `+` adds an empty line below with the `/` menu open. Dragging the grip (pointer events, so
+- `+` adds an empty line below with the `/` menu open. The `/` menu (`blockMenu` in
+  `write/prosemirror.ts`) has one line chosen and lit, which the arrows, Home and End move and the
+  pointer moves as it goes over a line (not as the list scrolls under it), as the side panel's menus
+  do; the line the keys choose is always shown whole, the menu scrolled only as far as that takes; its
+  lines end their words in an ellipsis and it never scrolls sideways (card 841, `slashmenu.mjs`).
+  Dragging the grip (pointer events, so
   touch works) moves the block: it fades, a line shows where it lands, Escape cancels.
 - Pressing the grip (or Enter) opens the client's `RowMenu` (through `writer.tsx`): Turn into
   (the `/` menu's text blocks, current one marked), Duplicate, Move up and Move down where

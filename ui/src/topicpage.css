@@ -4,6 +4,8 @@
    Comments (`.topic-drawer`); a thread draws them on the page itself. */
 .topic-page { display: flow-root; min-height: 0; padding-bottom: 32px; }
 .topic-page-head { align-items: baseline; }
+/* The title is the end of the page's path (card 848): the head is the tools' own row, and nothing for whoever only reads. */
+.topic-page-head:empty { display: none; }
 .topic-page-title { min-width: 0; overflow-wrap: anywhere; }
 .topic-status { padding: 1px 8px; border: 1px solid var(--line-strong); border-radius: calc(10px * var(--round)); font-size: calc(12px * var(--size)); color: var(--dim); white-space: nowrap; }
 .topic-status.is-answered { border-color: color-mix(in srgb, var(--accent) 60%, transparent); color: var(--text); }
@@ -55,9 +57,8 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-reply-box { display: grid; gap: 6px; margin: 8px 0; min-width: 0; }
 .topic-reply-box textarea { box-sizing: border-box; width: 100%; min-height: calc(64px * var(--tall)); resize: vertical; font: inherit; font-size: calc(14px * var(--size)); }
 .topic-reply-box-acts { display: flex; justify-content: flex-end; gap: 8px; }
-/* A page of a wiki: where it is over its title, each page above it a link, the wiki and the last two
-   kept and the rest under `…`; its title a field for whoever may change it, drawn as the title is until it is pointed at
-   or written in; the pages in it a line each; and the reply an inbox line opened it at, marked. */
+/* A page of a wiki: where it is, each page above it a link, the wiki and the last two kept and the rest under `…`, its
+   title the end (`pagewhere.css`); the pages in it a line each; and the reply an inbox line opened it at, marked. */
 .topic-path { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; padding: calc(12px * var(--density)) 20px 0; font-size: calc(13px * var(--size)); color: var(--dim); min-width: 0; }
 .topic-path-part { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; }
 .topic-path-sep { color: var(--faint); }
@@ -65,18 +66,6 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-path-page:hover, .topic-path-page:focus-visible { color: var(--text); text-decoration: underline; }
 .topic-path-fold { height: calc(22px * var(--tall)); padding: 0 6px; color: var(--dim); }
 .topic-top + .topic-page-head { padding-top: calc(6px * var(--density)); }
-/* The field is as wide as what is written in it, so that how the page stands follows its title as the words do, and wraps
-   as a long title does; its words stand where the title's would, the room about them drawn into the head's gutter. */
-.topic-title-form { display: flex; flex-direction: column; flex: 0 1 auto; min-width: 0; max-width: calc(100% + 7px); margin-left: -7px; }
-.topic-title-sized { display: inline-grid; min-width: 0; max-width: 100%; }
-/* Said twice over so as to stand over what a phone's layout says of every field's letters, which are as large as these. */
-.topic-title-sized::after, .topic-title-sized .topic-title-field { grid-area: 1 / 1; box-sizing: border-box; min-width: 4ch; margin: 0; padding: 2px 6px; border: 1px solid transparent; font: inherit; font-size: calc(20px * var(--size)); font-weight: 650; letter-spacing: -0.01em; line-height: 1.3; white-space: pre-wrap; overflow-wrap: anywhere; }
-.topic-title-sized::after { content: attr(data-said); visibility: hidden; }
-.topic-title-field { width: 100%; height: 100%; min-height: 0; resize: none; overflow: hidden; border-radius: calc(6px * var(--round)); background: none; color: var(--text); }
-.topic-title-field:hover { border-color: var(--line); }
-.topic-title-field:focus { border-color: var(--line-strong); background: var(--bg1); }
-.topic-title-field.unsaved { border-color: var(--line-strong); }
-.topic-title-wrong { margin: 4px 0 0; font-size: calc(12.5px * var(--size)); }
 .topic-pages-list { list-style: none; margin: 0; padding: 0; min-width: 0; }
 .topic-pages-line { display: flex; align-items: baseline; gap: 8px; min-width: 0; min-height: calc(30px * var(--tall)); padding: 4px 6px; border-radius: calc(6px * var(--round)); color: var(--text); text-decoration: none; font-size: calc(14px * var(--size)); }
 .topic-pages-line:hover, .topic-pages-line:focus-visible { background: var(--bg1); text-decoration: none; }
@@ -130,14 +119,13 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-linked-fold .faint { font-size: calc(12px * var(--size)); }
 .topic-linked-series .topic-pages-list { padding-left: calc(18px * var(--density)); }
 @media (max-width: 760px) { .topic-linked-fold { min-height: calc(40px * var(--tall)); } }
-/* A topic's page is written in place (views/topicheld.tsx): while a document has the keyboard the line of the head the
-   tools are on stays in sight as the page scrolls: the title's (the owner, 2026-12-01: "make DNS inline with the
-   formatting tools"), or the one under it where a long title leaves them no room, the lines above it then scrolling away
-   (`--head-cut`). What is held is said as `--held-head` to what else stays in sight (the Contents column, the editor's
+/* A topic's page is written in place (views/topicheld.tsx): the head is the tools' own row, its title being the end of
+   the path (card 848: the tools were pushed aside on the title's line), and while a document has the keyboard it stays in
+   sight as the page scrolls. What is held is said as `--held-head` to what else stays in sight (the Contents column, the editor's
    headings scrolled to, the bar over words chosen). How saving stands is said small at the head, and nothing moves as it
    is said. */
 .topic-page-head:has(> .topic-editing-tools) { padding-bottom: calc(6px * var(--density)); border-bottom: 1px solid transparent; }
-.topic-page-head.is-writing { position: sticky; top: calc(var(--top-row, 0px) - var(--head-cut, 0px)); z-index: 4; border-bottom-color: var(--line); background: var(--bg0); }
+.topic-page-head.is-writing { position: sticky; top: var(--top-row, 0px); z-index: 4; border-bottom-color: var(--line); background: var(--bg0); }
 .topic-top { display: flex; align-items: center; gap: 4px 12px; padding: calc(8px * var(--density)) 20px 0; min-height: calc(30px * var(--tall)); }
 /* The top row (where it is, and what the page offers) stays in sight as the page scrolls; a cover under it scrolls away.
    Its height is said as `--top-row` on the page (views/topicpage.tsx), and what else stays in sight stands under it. */
@@ -148,9 +136,9 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-saved { align-self: center; font-size: calc(12px * var(--size)); color: var(--faint); white-space: nowrap; text-align: right; }
 .topic-saved[data-said="Not saved"] { color: var(--bad); font-weight: 600; }
 .topic-editing-tools { display: flex; flex: 0 1 auto; min-width: 0; align-self: center; }
-/* On the title's line, its end where the article's reading column's text ends (`useOverColumn` in views/topicheld.tsx,
-   which measures where the column is): not over its Contents, however the page stands. */
-.topic-editing-tools.over-column { justify-content: flex-end; margin-right: var(--over-right); }
+/* Beginning where the article's reading column's text begins (`useOverColumn` in views/topicheld.tsx, which measures
+   where the column is): over the text, not over its Contents, however the page stands. */
+.topic-editing-tools.over-column { justify-content: flex-start; margin-left: var(--over-left); }
 /* At a phone's width a line of its own, at the head's left, as it always was. */
 @media (max-width: 760px) { .topic-editing-tools { flex: 1 0 100%; margin-top: -4px; } }
 /* Its line is kept while no document has the keyboard, and shown as one has it: nothing under it moves as it comes. */
@@ -175,12 +163,6 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-comment-tool { display: inline-flex; flex: none; align-items: center; gap: 6px; height: calc(30px * var(--tall)); padding: 0 8px; color: var(--dim); font-size: calc(12.5px * var(--size)); }
 .topic-comment-tool:hover { color: var(--text); }
 
-/* A library's document's properties at the top of its article (card 735): at its text's edge, as a part of the article
-   is, where the band kept a file's page's own room at its sides. */
-.topic-article-main > .page.doc-props-band { box-sizing: border-box; max-width: calc(var(--column) + 40px); padding: 0 20px calc(16px * var(--density)); overflow: visible; }
-@media (max-width: 760px) {
-  .topic-article-main > .page.doc-props-band { padding: 0 12px calc(16px * var(--density)); }
-}
 /* On a phone the top row's buttons go under where it is when they leave it too little room (a library's document's
    head has its file's Share, Source, link and pin beside a page's, card 735): its path stands whole on a line, and a
    word of it is never broken a letter at a time. With room, it stands as it did. */

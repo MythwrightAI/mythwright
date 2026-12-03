@@ -134,6 +134,41 @@ async fn a_documents_revisions_are_its_files_git_history_and_it_is_written_toget
 }
 
 #[tokio::test]
+async fn a_document_saved_as_it_is_typed_keeps_the_space_after_its_last_word_and_its_sittings_saves_are_its_own()
+ {
+    let rig = Rig::new().await;
+    let dir = shop(&rig, "https://example.invalid").await;
+    let doc = "shop-docs:howto";
+    let save = |body: &'static str, base: &'static str| {
+        let rig = &rig;
+        async move {
+            let (status, answer) = rig
+                .call(
+                    Method::PATCH,
+                    &format!("/api/pages/{doc}"),
+                    Some(&rig.token),
+                    Some(json!({ "fields": { "body": body }, "base": { "body": base }, "sitting": "s-one" })),
+                )
+                .await;
+            assert_eq!(status, StatusCode::OK, "{answer}");
+            answer
+        }
+    };
+    // Saved a moment after a word and the space after it were typed at its end: read back as it was saved.
+    save("The ways. Open late ", "The ways.").await;
+    assert_eq!(read(&dir, "docs/howto.md"), "# How to\n\nThe ways. Open late \n");
+    let page = rig.read(&format!("/api/pages/{doc}")).await;
+    assert_eq!(page["page"]["data"]["body"], "The ways. Open late ", "{page}");
+    // Typed on while that save was on its way, from the same base: the sitting's own, nothing to choose.
+    let answer = save("The ways. Open late on Fridays.", "The ways.").await;
+    assert!(answer.get("conflicts").is_none(), "{answer}");
+    assert_eq!(read(&dir, "docs/howto.md"), "# How to\n\nThe ways. Open late on Fridays.\n");
+    // Blank lines round its words are no part of them; the spaces of its first and last lines are.
+    assert_eq!(pages::document::body_of("\n\n  Indented.\nLast \n  \n\n"), "  Indented.\nLast ");
+    assert_eq!(pages::document::body_of(" \n \n"), "");
+}
+
+#[tokio::test]
 async fn a_document_has_a_status_followers_and_visuals_kept_beside_its_file_as_a_page_has_them() {
     let rig = Rig::new().await;
     let dir = shop(&rig, "https://example.invalid").await;

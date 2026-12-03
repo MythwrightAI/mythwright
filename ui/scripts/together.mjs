@@ -143,7 +143,7 @@ try {
   await writerOf(ada).evaluate((one) => (window.liveWriter = one));
 
   // ── Who is here ─────────────────────────────────────────────────────────
-  const faceOn = (page, name) => page.locator('.topic-page-head .live-faces .live-face', { hasText: name });
+  const faceOn = (page, name) => page.locator('.topic-top .live-faces .live-face', { hasText: name });
   await shown(faceOn(ada, 'NE'), "Nell's face at the head of Ada's page");
   await shown(faceOn(her, 'AD'), "Ada's face at the head of Nell's page");
   expect(`Nell's face saying who she is, got ${await faceOn(ada, 'NE').getAttribute('title')}`, (await faceOn(ada, 'NE').getAttribute('title')).startsWith('Nell, '));

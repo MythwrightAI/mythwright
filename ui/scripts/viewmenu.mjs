@@ -119,10 +119,49 @@ try {
   await tab(page, 'Runs copy').click({ button: 'right' });
   // The copy is Ada's own, which she may share with everyone.
   expect(`a view's menu to offer Share with everyone and Remove beside another, got ${await lines(page)}`, (await lines(page)).join() === 'Rename,Duplicate,Share with everyone,Copy link,Settings,Remove');
+  // The tab's box before it is renamed, and the row's, which the field and the line under it are held to (card 839).
+  const boxOf = (one) => one.evaluate((el) => {
+    const { left, top, width, height } = el.getBoundingClientRect();
+    return { left, top, width, height };
+  });
+  const tabBox = await boxOf(tab(page, 'Runs copy'));
+  const rowBox = await boxOf(tabs(page));
   await choose(page, 'Rename');
   const field = tabs(page).getByLabel('What this view is called');
   await field.waitFor();
+  await menu(page).waitFor({ state: 'detached' });
+  // The tab being renamed is the tab's own box, in the row's; the field is inside it, about its middle, as its words were;
+  // the one line under it is the row's mark, as wide as the tab and at its foot.
+  const naming = tabs(page).locator('.view-tab-naming');
+  const namingBox = await boxOf(naming);
+  const fieldBox = await boxOf(field);
+  const near = (a, b, by = 0.6) => Math.abs(a - b) <= by;
+  const said = JSON.stringify({ tabBox, namingBox, fieldBox, rowBox });
+  expect(`the tab being renamed in the tab's own box, ${said}`, near(namingBox.left, tabBox.left) && near(namingBox.top, tabBox.top) && near(namingBox.height, tabBox.height) && near(namingBox.width, tabBox.width, 1.5));
+  expect(`the field inside the tab, about its middle, ${said}`, fieldBox.top >= namingBox.top && fieldBox.top + fieldBox.height <= namingBox.top + namingBox.height && near(fieldBox.top + fieldBox.height / 2, namingBox.top + namingBox.height / 2, 1));
+  expect(`the row no taller than it was, ${said}`, near((await boxOf(tabs(page))).height, rowBox.height));
+  const markUnder = await page
+    .waitForFunction(
+      ([tabbed]) => {
+        const mark = document.querySelector('.view-tabs-list > .slide-mark')?.getBoundingClientRect();
+        return mark && Math.abs(mark.left - tabbed.left) <= 0.6 && Math.abs(mark.width - tabbed.width) <= 0.6 && Math.abs(mark.bottom - (tabbed.top + tabbed.height)) <= 0.6;
+      },
+      [namingBox],
+      { timeout: 5000 },
+    )
+    .then(() => true, () => false);
+  expect(`the line under the tab being renamed as wide as it and at its foot, got ${JSON.stringify(await boxOf(page.locator('.view-tabs-list > .slide-mark')))} under ${JSON.stringify(namingBox)}`, markUnder);
+  expect('no edge of the field\'s own', await field.evaluate((input) => {
+    const style = getComputedStyle(input);
+    return style.borderTopWidth === '0px' && style.borderBottomWidth === '0px' && style.outlineStyle === 'none' && style.boxShadow === 'none';
+  }));
+  await page.screenshot({ path: `${out}/viewmenu-renaming-${scheme}.png`, clip: { x: Math.max(0, rowBox.left - 20), y: Math.max(0, rowBox.top - 20), width: 420, height: rowBox.height + 40 } });
   expect('the name written in the tab, all of it chosen', (await field.inputValue()) === 'Runs copy' && (await field.evaluate((input) => input === document.activeElement && input.selectionStart === 0 && input.selectionEnd === input.value.length)));
+  // Written longer, the tab grows with its words, and its line with it.
+  await field.press('End');
+  await field.pressSequentially(' and more');
+  const longer = await boxOf(naming);
+  expect(`the tab wider as its name is written longer, ${JSON.stringify(longer)} from ${JSON.stringify(namingBox)}`, longer.width > namingBox.width + 20 && near(longer.height, tabBox.height));
   await field.fill('Thrown away');
   await field.press('Escape');
   await tab(page, 'Runs copy').waitFor();

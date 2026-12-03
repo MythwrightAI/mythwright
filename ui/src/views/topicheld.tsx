@@ -1,13 +1,14 @@
 // What a topic's page keeps of its documents as they are written in place
 // (`DocField` in `topicdoc.tsx`), for whoever may change it: there is no
-// editing to begin or end. The head says a save that failed (`Not saved`;
-// how saving stands is `savedSaid` in `topicsaving.ts`); while a document
-// has the keyboard the head's line of the composer's tools, used on that
-// document, stays in sight as the page scrolls (`.topic-page-head.is-writing`,
-// what is held of it said as `--held-head` to what else stays in sight: the
-// Contents column, the editor's headings scrolled to, the bar over words
-// chosen). The title is not held: gone from sight, it is the end of the
-// page's breadcrumb (`pagewhere.tsx`).
+// editing to begin or end. A save that failed is said after the title, at
+// the end of the page's path (`Not saved`; how saving stands is `savedSaid`
+// in `topicsaving.ts`, said by nothing on the page while it saves or once
+// saved, card 844; `pagewhere.tsx`). The head is the composer's tools,
+// used on the document that has the keyboard, on a row of their own (card
+// 848), which stays in sight as the page scrolls while one has it
+// (`.topic-page-head.is-writing`, what is held of it said as `--held-head`
+// to what else stays in sight: the Contents column, the editor's headings
+// scrolled to, the bar over words chosen).
 //
 // Each document says to the page how it stands and hands it what saves it
 // and uses a tool on it. The page saves them as they ask (a second after
@@ -70,19 +71,6 @@ function whereOf(target: EventTarget | null, page: Element | null): 'doc' | 'pag
   if (!page || !page.contains(at)) return 'away';
   if (at.closest('.topic-doc')) return 'doc';
   return at.closest('input, textarea, select, [contenteditable="true"]') ? 'field' : 'page';
-}
-
-/**
- * How much of the top of the head is not held while a document is written: the title's lines, where the tools are on a
- * line under them (a long title, a narrow pane, a phone). They scroll away as the rest of the page does and the tools
- * stay; on the title's own line the tools stay where they are, and the line with them.
- */
-function cutOf(head: HTMLElement): number {
-  const [title, tools] = [head.querySelector('.topic-page-title'), head.querySelector('.topic-editing-tools')];
-  if (!title || !tools) return 0;
-  const above = tools.getBoundingClientRect().top;
-  if (above < title.getBoundingClientRect().bottom - 1) return 0;
-  return Math.max(0, Math.floor(above - head.getBoundingClientRect().top - parseFloat(getComputedStyle(head).paddingBottom)));
 }
 
 /** How the page saves one of its documents: the topic's fields as its page sends them, from what each began from, in its sitting. */
@@ -164,9 +152,7 @@ export function useHolding(head: RefObject<HTMLElement | null>, saver: Saver, wr
     // Said as an event too: an editor given the keyboard a moment before put its caret where the page was in sight,
     // and puts it again below the head now held over it (`write/placed.ts`).
     const said = () => {
-      const cut = cutOf(at);
-      at.style.setProperty('--head-cut', `${cut}px`);
-      page.style.setProperty('--held-head', `${at.offsetHeight - cut}px`);
+      page.style.setProperty('--held-head', `${at.offsetHeight}px`);
       page.dispatchEvent(new CustomEvent(HELD_HEAD, { bubbles: true }));
     };
     const watching = new ResizeObserver(said);
@@ -174,7 +160,6 @@ export function useHolding(head: RefObject<HTMLElement | null>, saver: Saver, wr
     said();
     return () => {
       watching.disconnect();
-      at.style.removeProperty('--head-cut');
       page.style.removeProperty('--held-head');
     };
   }, [writing]);
@@ -224,7 +209,7 @@ export function SavedMark({ said }: { said: string | null }) {
  * Comments, the box there given the keyboard).
  */
 /**
- * Ends the line of tools, on the title's line, where the article's reading column's text ends, wherever the column
+ * Begins the row of tools where the article's reading column's text begins, wherever the column
  * stands (at the left, centred, full width, beside its Contents or not), measured from
  * the column's box as anything moves it: the page's width, the column, its Contents, how it is read, the drawer.
  * At a phone's width, and on a page with no article, it stays at the head's left.

@@ -21,7 +21,7 @@
 //! watching or by a timer: nothing here costs anything while the project is
 //! quiet.
 
-pub use kernel::named::{folders, kind};
+pub use named::{folders, kind};
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -42,6 +42,7 @@ pub mod events;
 mod first;
 mod made;
 pub mod moving;
+pub mod named;
 pub mod own;
 mod placed;
 mod renamed;

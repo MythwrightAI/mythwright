@@ -122,8 +122,10 @@ the stand-in program (`crates/hosting/standin`).
   what the slot runs on). The client shows a model by its provider's name
   for it wherever it knows that name (`modelOf` in `views/who.tsx`, over
   `ui/src/modelsaid.ts`: the slot's name for the model, which `/api/agents`
-  hands with `model_reported`; else the provider's listing of the id; else
-  the id), both in a message's head and in deciding whether it groups with
+  hands with `model_reported`; else the provider's listing of the id, or of
+  the name the id's readable form ends with, so that a model somebody typed by
+  its whole id is said as its program calls it (`listedAs`, also in `said`
+  for what an agent runs on); else the id), both in a message's head and in deciding whether it groups with
   the one before (`ui/scripts/modelled.mjs`). The page and the answer are
   still two messages.
 
@@ -293,7 +295,9 @@ the stand-in program (`crates/hosting/standin`).
   by the comment it begins with.
 - A program's remembered conversation is kept with the kind of home it was
   held in (`home` of `agent.session`, `remembered` in `turns.rs`) and carried
-  on only in that kind.
+  on only in that kind, and with the program that held it (`program`): an
+  agent put on another program begins each afresh, and its handles are
+  forgotten as its slot is written so (`write_slot`).
 - What an agent's program is said to see is what the running daemon enforces,
   never only what the slot asks (`agents::allowed::seen`, cases in `seen.rs`;
   `sees` in `/api/agents` and the add answer, `mw agent list`, `ui/src/sees.ts`).
@@ -354,6 +358,7 @@ the stand-in program (`crates/hosting/standin`).
 | `merge/{behind,behind-more,git-said,conflict}.md` | where its branch no longer merges (`deciding::reviews`) | `did` `item` `files` `said`; `files` `more`; `conflict`; `did` `item` `conflict` |
 | `judge/{entry,way,unhidden,unsaid,changed,patch}.md` | each entry a judge is shown (`contested::shown`) | `letter` `way` `key` `unhidden` `said` `changed` `patch`; `way`; none; none; `changed`; `patch` |
 | `working/regiven.md` | a card given to another agent while one was at it (`std/working`, by `text.put`) | none |
+| `page/visualise.md`, `page/visualise/{section,page}.md` | what an agent asked in a reply on a page of a project, which may change records, is told of asking for a picture or a simulation of it, last before the reply (`topics::asked`, `topical.rs`; their `prompt!`s are the topics crate's, listed in agents' `PROMPTS`) | `cli` `page` `title` `on`; `cli` `page` `heading`; `cli` `page` |
 | `merge/fix-title.md`, `merge/fix-body.md`, `merge/train-fix-title.md`, `merge/train-fix-body.md` | the card that puts right what a merge or a train broke (`std/merge-each`, `std/merge-train`, by `text.put`) | `item`; `command` `item` `words`; `cards`; `gates` `cards` `onto` `words` |
 
 - The words as they ship say what the code said before they were files,
@@ -687,8 +692,44 @@ external agent is in a kept channel as a person is.
   (found by `held_by`, never a table name); an external agent its scopes and
   project in one `PATCH`. Closed parts follow what the daemon would refuse
   (`closedOf`). Checked by `ui/scripts/agentedit.mjs`.
-- **Add or invite an agent** is one dialog (`AddOrInviteAgent`): run here or
-  from outside (`waysOffered` in `ui/src/agentadded.ts`: applying `std/agent`
+- **The model picker** (`ModelPicker` in `views/addagent.tsx`, over
+  `choices` in `ui/src/models.ts`), in the add dialog and an agent's setup:
+  the program's list as it lists it, its usual one first. A line that shows
+  a model's name saves that model's id, the usual one listed by a word of
+  its own ("Default (recommended)") and naming a model of the list included,
+  which is one line called by that model's name: naming none runs whatever
+  the program is set to use in the agent's home, which need not be it. The
+  line that names none says only "Default", last where the first names a
+  model, and is what an agent given no model shows. Where nothing is chosen
+  yet (`fresh`: adding, or another program), the first line is chosen as the
+  list is read. A list of more than five shows the first five as the program
+  lists them (`shortened`), the one chosen kept in sight beside them where it
+  is further down, then See more, which shows the rest in place and opens the
+  list again, then Another model; no family or version is guessed. A card's
+  Members' model for the card is shortened the same way. Checked by
+  `ui/scripts/modelpick.mjs`.
+- **An agent's details where it is read about** (the Tools panel beside a
+  channel, or the drawer: `AgentFacts` in `views/agentfacts.tsx`, its words
+  in `ui/src/agentchanged.ts`): Runs on (program and model), May do, Sees,
+  Works on and The web are each pressed to change them in place by whoever
+  may change the agent (`changeable`: one added by hand, as `closedOf` lets
+  them; what shows it more of the device only with `shell`; Works on as
+  `mayMove`), and are words to anyone else. A change asks once, in a dialog
+  that says what it does as the daemon does it: a turn reads its slot as it
+  begins, so a change is the next turn's and one in hand goes on as it
+  began; another model carries its conversations on (handed again by their
+  handle), but on a card whose Members name one; another program begins them
+  afresh (what is kept of a conversation names the program that held it, and
+  a slot put on another program forgets its handles in the write that puts
+  it there: `write_slot`, `kernel::remembered`); another project begins those
+  held in the old folder afresh; full leave and no wall say what they let it
+  do, in `mw help wall`'s words. It sends what the drawer's setup sends (the
+  whole setup with the one change, `POST /api/agents`; a move alone,
+  `PATCH`). A fleet's agent says its row is its settings, with its setup a
+  press away. Checked by `ui/scripts/agentfacts.mjs`.
+- **Add or invite an agent** is one dialog (`AddOrInviteAgent`), picked then
+  filled as the channel's is (card 829): run here or from outside, a line each
+  where both are offered, else the one form at once (`waysOffered` in `ui/src/agentadded.ts`: applying `std/agent`
   takes `agents:write` and `blueprints:run`; inviting `agents:write`). Run here
   uses the channel dialog's `AddAgent`, asks a project of the workspace and an
   environment where needed, and goes to `POST /api/agents` (new agents only).

@@ -5,8 +5,9 @@
 //   DAEMON=../target/debug/factory node scripts/byhand.mjs [out-dir]
 //
 // A project has a table of runs whose blueprint says `by_hand: false`,
-// filled from a terminal, and beside it a table of notes that says
-// nothing. Held here, by what the page shows and by the boxes:
+// filled from a terminal by a mending of its rows (`--override`: the
+// daemon refuses them to anybody else), and beside it a table of notes
+// that says nothing. Held here, by what the page shows and by the boxes:
 //
 //   - the runs' page says at its head, in a few faint words, that its rows
 //     are written by what keeps it, and why where they are pointed at; it
@@ -142,13 +143,13 @@ try {
   // A blueprint of the factory's own, loaded and applied for the project.
   await loaded(cli, home, TABLES);
   await cli('apply', 'kept', '--project', 'shop');
-  // What a script's command adds, a row a run.
+  // A row a run, put in for the check by a person who may mend the table (`--override`): nobody else may.
   for (const [title, result, seconds, held, commit] of [
     ['Nov 22, 9:14 AM', 'passed', 152, 'true', 'a0a76d9c'],
     ['Nov 22, 9:40 AM', 'failed', 61, 'false', 'b1c2d3e4'],
     ['Nov 22, 10:02 AM', 'passed', 148, 'true', 'c5d6e7f8'],
   ]) {
-    await cli('record', 'add', 'shop', 'runs', `title=${title}`, `result=${result}`, `seconds=${seconds}`, `held=${held}`, `commit=${commit}`);
+    await cli('record', 'add', 'shop', 'runs', '--override', `title=${title}`, `result=${result}`, `seconds=${seconds}`, `held=${held}`, `commit=${commit}`);
   }
   await cli('record', 'add', 'shop', 'notes', 'title=Shelving', 'status=todo');
 
@@ -319,8 +320,8 @@ try {
   await chooser.waitFor({ state: 'detached' });
   await closeTools(page);
 
-  // A row added from a terminal is shown, with the page not read again.
-  await cli('record', 'add', 'shop', 'runs', 'title=Nov 22, 10:30 AM', 'result=passed', 'seconds=150', 'commit=d9e0f1a2');
+  // A row added from a terminal (mended in, `--override`) is shown, with the page not read again.
+  await cli('record', 'add', 'shop', 'runs', '--override', 'title=Nov 22, 10:30 AM', 'result=passed', 'seconds=150', 'commit=d9e0f1a2');
   await grid(page).locator('tbody .cell.read', { hasText: 'd9e0f1a2' }).waitFor();
 
   // A row opened is read whole, as words, and nothing of it is changed or taken away here.

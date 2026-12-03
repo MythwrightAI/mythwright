@@ -182,6 +182,17 @@ pub const WORDS: &[(&str, &str)] = &[
     ),
     ("std/prompts/visualise/pick.md", include_str!("../../../behaviours/std/prompts/visualise/pick.md")),
     ("std/prompts/visualise/shows.md", include_str!("../../../behaviours/std/prompts/visualise/shows.md")),
+    ("std/prompts/visualise/asked.md", include_str!("../../../behaviours/std/prompts/visualise/asked.md")),
+    // What an agent asked in a reply on a page is told of asking for a visual of it (`topics::asked`).
+    ("std/prompts/page/visualise.md", include_str!("../../../behaviours/std/prompts/page/visualise.md")),
+    (
+        "std/prompts/page/visualise/section.md",
+        include_str!("../../../behaviours/std/prompts/page/visualise/section.md"),
+    ),
+    (
+        "std/prompts/page/visualise/page.md",
+        include_str!("../../../behaviours/std/prompts/page/visualise/page.md"),
+    ),
     // What a project's designer is asked in (`std/design`).
     ("std/prompts/design.md", include_str!("../../../behaviours/std/prompts/design.md")),
     ("std/prompts/design/changes.md", include_str!("../../../behaviours/std/prompts/design/changes.md")),

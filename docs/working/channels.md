@@ -752,12 +752,21 @@ value said as `null` (`usual`) is said no more.
   `ui/src/memberadded.ts`), opening **Add or invite channel member**
   (`AddChannelMember`). The head has no other add button. Checks reach it via
   `openAdding` (`ui/scripts/adding.mjs`).
-- The kind is chosen by radio cards: an agent (`views/addagent.tsx`), a person
-  (an account not in it, or an invitation to register), or a bot (`std/bot`).
-  Which kinds are offered is `kindsOffered`, by what the daemon would refuse;
-  with none there is no line.
-- For an agent it asks first whether it runs here or outside (`comingOf`,
-  `waysOffered` in `ui/src/agentadded.ts`); an outside one is invited
+- It is picked, then filled (card 829; the owner chose option C of three):
+  first a short list in a narrow dialog, a line for each thing that can be
+  added (`linesOffered`: an agent run here, an agent from outside, then under a
+  rule a person, a bot and a council), each its mark, title, a line under it
+  and a chevron, picked by a press or the figure keys 1 to 5; then the line's
+  form in the same dialog under its title, with a way back that keeps what was
+  typed (`views/picklines.tsx`: `PickLines`, `FillHead`, `Kept`). With one
+  line, or a kind asked for (`opensOn`: a channel with no agent asks for one),
+  its form is shown at once. Which kinds are offered is `kindsOffered`, by what
+  the daemon would refuse; with none there is no line. Nothing picked is tinted
+  or bordered in the accent: only a form's primary button is.
+- An agent run here asks its name first, then what runs it two to a row
+  (`ProgramFields` with `paired`), its standing instructions and what it may do
+  in the channel folded until opened. Its way (`comingOf`,
+  `waysOffered` in `ui/src/agentadded.ts`) is the line picked; an outside one is invited
   (`InviteFields`, `Invitation`), brought in at once, listed as invited until
   it joins. The existing-agent list is `AgentPick` (`views/agentpick.tsx`:
   `agentLine`, `agentsFound`, `lastLine`, `listPlaced`).
@@ -767,4 +776,4 @@ value said as `null` (`usual`) is said no more.
   there.
 - An invitation to register names no channel (`invitedSaid`); a person joining
   a channel by themselves after registering is not built. Checked by
-  `ui/scripts/addmember.mjs`.
+  `ui/scripts/addmember.mjs` and `ui/scripts/pickfill.mjs`.

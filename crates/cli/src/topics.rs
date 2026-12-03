@@ -21,7 +21,7 @@ fn usage() -> String {
          follow <page> [--with-pages] [--often once|hourly|daily|off] [--at HH:MM] [--not] | \
          icon <page> <emoji>|<name>[:<colour>]|none [--colour C] | \
          cover <page> <gallery>|--file <picture>|--library <path>|none [--position 0-100] | \
-         visualise <page> [<words...>] [--heading H] [--simulation] [--agent A] | visualise <page> --again <visual> [--changes W] | visualise <page> --stop <visual> | visualise <page> --pick [--agent A] | visuals <project> [on|off] [--most N] | \
+         visualise <page> [<words...>] [--heading H] [--simulation] [--changes W] [--agent A] | visualise <page> --again <visual> [--changes W] | visualise <page> --stop <visual> | visualise <page> --pick [--agent A] | visuals <project> [on|off] [--most N] | \
          unvisualise <page> <visual>",
         brand::CLI
     )
@@ -280,6 +280,7 @@ pub async fn page(client: &Client, args: &Args) -> Result<(), String> {
                     "passage": args.rest(3),
                     "heading": args.value("heading").unwrap_or(""),
                     "agent": args.value("agent").unwrap_or(""),
+                    "asked": args.value("changes").unwrap_or(""),
                 }),
             };
             let made = client.post(&path, asked).await?;

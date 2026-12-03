@@ -100,8 +100,8 @@ try {
   for (const [nth, result] of RESULTS.entries()) {
     await cli('record', 'add', 'shop', 'builds', `title=Build ${nth + 1}`, `seconds=${60 + nth * 30}`, `date=2026-11-${20 + nth}`, `kind=${nth % 2 ? 'check' : 'build'}`, `result=${result}`);
   }
-  await cli('record', 'add', 'shop', 'runs', 'title=Run 1', 'result=passed');
-  await cli('record', 'add', 'shop', 'runs', 'title=Run 2', 'result=failed');
+  await cli('record', 'add', 'shop', 'runs', '--override', 'title=Run 1', 'result=passed');
+  await cli('record', 'add', 'shop', 'runs', '--override', 'title=Run 2', 'result=failed');
   const token = JSON.parse((await cli('key', 'reader', '--json')).stdout).token;
   const fieldOf = async (table, name) => {
     const tables = await (await fetch(`${url}/api/collections?project=shop`, { headers: { authorization: `Bearer ${token}` } })).json();

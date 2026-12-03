@@ -29,9 +29,12 @@ use behaviour::ActionSpec;
 use behaviour::ValueType as T;
 use conductor::{ActionError, Registry};
 use kernel::text::slug;
-use kernel::{Error, Principal, Result};
-use serde::{Deserialize, Serialize};
+use kernel::{Principal, Result};
+
 use serde_json::{Map, Value, json};
+
+pub use typed::shipped::{Had, Offered};
+use typed::shipped::{called, shipped_as, word_of};
 
 use crate::Studio;
 use crate::actions::{add, project_of, text, through};
@@ -45,40 +48,6 @@ pub const NAMESPACE: &str = "rows.defaults";
 
 /// The cell a row that ships is known by where nothing else is said.
 pub const BY: &str = "shipped";
-
-/// What a table has had of the rows that ship for it, by their words.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Had {
-    /// Every one it has been given or offered.
-    #[serde(default)]
-    pub seen: Vec<String>,
-    /// Those it was given, by whatever gave them.
-    #[serde(default)]
-    pub given: Vec<String>,
-    /// Those it was given and offered back, and that somebody turned down.
-    #[serde(default)]
-    pub declined: Vec<String>,
-}
-
-/// What a table is offered of the rows that ship for it, each as it ships.
-#[derive(Clone, Debug, Default, PartialEq, Serialize)]
-pub struct Offered {
-    /// Rows this version ships that the table was never shown.
-    pub new: Vec<Map<String, Value>>,
-    /// Rows it was given that are no longer there, nobody having said not
-    /// to offer them again.
-    pub back: Vec<Map<String, Value>>,
-}
-
-/// A row's word, by the cell `by`.
-fn word_of(row: &Map<String, Value>, by: &str) -> Option<String> {
-    row.get(by).and_then(Value::as_str).map(str::trim).filter(|word| !word.is_empty()).map(str::to_string)
-}
-
-/// What a row is called, as a word, to be told from another by.
-fn called(row: &Map<String, Value>) -> String {
-    slug(&row.get("title").map(kernel::text::display).unwrap_or_default())
-}
 
 /// Whether a table's records hold the row that ships as `word`: one says
 /// it is that row, or is called what it is called. One given and called
@@ -234,33 +203,6 @@ impl Records {
         }
         self.keep_had(project, table, &had).await
     }
-}
-
-/// The rows of `rows` whose words are `words`, matched as words, in the
-/// order asked; or why one is none of them.
-fn shipped_as<'a>(
-    rows: &'a [Map<String, Value>],
-    words: &[String],
-    by: &str,
-) -> Result<Vec<&'a Map<String, Value>>> {
-    let mut found = Vec::new();
-    for asked in words {
-        let asked = slug(asked);
-        let row = rows.iter().find(|row| {
-            word_of(row, by).map(|word| slug(&word)) == Some(asked.clone()) || called(row) == asked
-        });
-        match row {
-            Some(row) => found.push(row),
-            None => {
-                let there: Vec<String> = rows.iter().filter_map(|row| word_of(row, by)).collect();
-                return Err(Error::invalid(format!(
-                    "`{asked}` is none of what ships for this table; what does is: {}",
-                    if there.is_empty() { "nothing".to_string() } else { there.join(", ") }
-                )));
-            }
-        }
-    }
-    Ok(found)
 }
 
 pub(crate) fn register(registry: &mut Registry, studio: &Studio) {

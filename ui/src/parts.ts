@@ -12,7 +12,7 @@ export type Standing = 'shipped' | 'own' | 'waiting' | 'left' | 'marked' | 'gone
 
 export interface Part {
   path: string;
-  kind: 'blueprint' | 'prompt' | 'package' | 'theme' | 'setting';
+  kind: 'blueprint' | 'prompt' | 'package' | 'theme' | 'setting' | 'start';
   standing: Standing;
   /** The card that says a new version waits, where one does. */
   card?: string | null;

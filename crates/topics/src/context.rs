@@ -41,6 +41,9 @@ pub struct About {
     pub path: Vec<String>,
     /// The pages directly under it, in the order they stand, by title.
     pub pages: Vec<String>,
+    /// What it is told of asking for a picture or a simulation of the page, where it may (`crate::asked`): said
+    /// last before the reply that is for it.
+    pub asks: String,
 }
 
 /// What the agent asked may do with topics itself, which is what says
@@ -175,6 +178,9 @@ pub fn prompt(about: &About, chain: &[Said], newest: &Said, may: May) -> String 
             out.push_str(&format!("[{left} more replies, {}]\n", rest(show)));
             chain[chain.len() - LAST..].iter().for_each(|said| out.push_str(&line(said)));
         }
+    }
+    if !about.asks.trim().is_empty() {
+        out.push_str(&format!("\n{}\n", about.asks.trim_end()));
     }
     out.push_str(&format!("\nThe newest reply, from {}, is for you:\n{}", newest.who, newest.body));
     out

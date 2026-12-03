@@ -146,7 +146,7 @@ try {
       throw new Error(`expected ${block.title} drawn in the editor (${block.drawn})`);
     });
   }
-  await page.waitForFunction(() => document.querySelector('.topic-page-head .topic-saved')?.dataset.said === 'Saved', null, { timeout: 20000 });
+  await page.waitForFunction(() => document.querySelector('.topic-top .topic-saved')?.dataset.said === 'Saved', null, { timeout: 20000 });
   const body = (await kept(page)).body;
   for (const fence of ['```columns', '```section', '```cards', '```button', '```gallery', '```component', '```form']) expect(`the page keeps ${fence} as Markdown`, body.includes(fence));
   expect('three columns kept as three', /```columns\n### One\nWhat it says\.\n---\n### Two/.test(body));

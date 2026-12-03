@@ -54,7 +54,7 @@ pub fn path(name: &str, url: &str) -> PathBuf {
 pub fn keep(name: &str, url: &str, token: &str) -> Result<PathBuf, String> {
     let path = path(named(name)?, url);
     let kept = json!({ "agent": name, "url": url.trim_end_matches('/'), "token": token });
-    crate::owned::write(&path, kept.to_string().as_bytes())
+    hosting::owned::write(&path, kept.to_string().as_bytes())
         .map_err(|err| format!("could not keep the agent's credential in {}: {err}", path.display()))?;
     Ok(path)
 }

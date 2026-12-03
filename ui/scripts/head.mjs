@@ -567,7 +567,8 @@ try {
   const docTop = page.locator('.topic-page[data-file] > .topic-top:visible');
   const docActs = () => docTop.locator('.topic-head-acts > *').evaluateAll((all) => all.map((one) => one.getAttribute('aria-label') ?? one.textContent.trim()).join(' | '));
   await docTop.getByRole('button', { name: 'Share', exact: true }).waitFor();
-  expect(`a document's top row to have Share and Source, then Aa, its address, its pin and the gear; got ${await docActs()}`, (await docActs()) === 'Share | Source | Appearance | Copy link | Pin | Details, comments and history');
+  // Its properties shown or hidden after Source (card 840).
+  expect(`a document's top row to have Share, Source and Properties, then Aa, its address, its pin and the gear; got ${await docActs()}`, (await docActs()) === 'Share | Source | Properties | Appearance | Copy link | Pin | Details, comments and history');
   expect("no head of a file's page on a document", (await page.locator('.view-head .head-acts').count()) === 0);
   await page.screenshot({ path: `${out}/head-05-document.png` });
   const docGear = docTop.locator('.topic-drawer-open');

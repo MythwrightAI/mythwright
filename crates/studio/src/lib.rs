@@ -42,6 +42,7 @@ pub mod history;
 pub mod icons;
 mod indexed;
 pub mod indexes;
+mod keeping;
 pub mod laid;
 mod left;
 pub mod mockups;
@@ -78,7 +79,7 @@ pub use ::workspaces;
 // program reads came out of this crate as plain values (`typed`), and are
 // offered under the names they had here.
 pub use ::typed::views;
-pub use ::typed::{models, shown, whose};
+pub use ::typed::{kept, models, shown, whose};
 
 use std::path::PathBuf;
 use std::sync::Arc;

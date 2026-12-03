@@ -131,7 +131,7 @@ try {
     const said = await article.evaluate((one) => ({
       top: one.querySelector(':scope > .topic-top') !== null,
       gear: one.querySelector('.topic-top .topic-drawer-open') !== null,
-      title: one.querySelector('.topic-page-head textarea.topic-title-field')?.value ?? null,
+      title: one.querySelector('.topic-top .topic-page-title')?.textContent.trim() ?? null,
       contents: [...one.querySelectorAll('nav.contents .contents-words')].map((entry) => entry.textContent.trim()),
       headings: [...one.querySelectorAll('.topic-post .ProseMirror h2')].map((heading) => heading.textContent.trim()),
     }));
@@ -191,17 +191,19 @@ try {
     document.getSelection().addRange(range);
   });
   await page.keyboard.type(' Twice.');
-  await page.waitForFunction(() => document.querySelector('.topic-page[data-file] .topic-page-head .topic-saved')?.dataset.said === 'Saved', null, { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelector('.topic-page[data-file] .topic-top .topic-saved')?.dataset.said === 'Saved', null, { timeout: 15000 });
   const written = await kept();
   expect(`its file to say what was typed and nothing else new, got ${JSON.stringify(written)}`, written === GUIDE.replace('goes out.', 'goes out. Twice.'));
   // Its title written in place is its file's heading.
-  const title = guide.locator('.topic-page-head textarea.topic-title-field');
+  // Its title the end of its path, renamed in place there (card 848).
+  await guide.locator('.topic-top button.topic-path-name').click();
+  const title = guide.locator('.topic-top input.topic-path-field');
   await title.fill('Installing the shop');
   await title.press('Enter');
   // Said once its save is answered, which writes the file first.
   await page.waitForFunction(() => {
-    const field = document.querySelector('.topic-page[data-file] textarea.topic-title-field');
-    return field?.value === 'Installing the shop' && !field.classList.contains('unsaved');
+    const title = document.querySelector('.topic-page[data-file] .topic-top .topic-page-title');
+    return title?.textContent.trim() === 'Installing the shop' && !title.querySelector('input');
   });
   expect(`its heading written, got ${JSON.stringify(await kept())}`, (await kept()).startsWith('# Installing the shop\n\n## Before'));
 

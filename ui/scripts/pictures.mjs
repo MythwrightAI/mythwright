@@ -154,7 +154,7 @@ try {
   expect('Side pressed', (await bar.getByRole('button', { name: 'Side', exact: true }).getAttribute('aria-pressed')) === 'true');
   await page.screenshot({ path: shot('1-editing') });
   await page.keyboard.press('Control+s');
-  await page.waitForFunction(() => document.querySelector('.topic-page-head .topic-saved')?.dataset.said === 'Saved', null, { timeout: 15000 });
+  await page.waitForFunction(() => document.querySelector('.topic-top .topic-saved')?.dataset.said === 'Saved', null, { timeout: 15000 });
   const shown = JSON.parse((await cli('page', 'show', TITLE, '--json')).stdout);
   const body = shown.page?.data?.body ?? '';
   const id = /!\[How a sale goes\]\(attachment:(ratt_\w+) "side"\)/.exec(body)?.[1];
