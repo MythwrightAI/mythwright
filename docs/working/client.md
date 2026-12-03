@@ -190,6 +190,15 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   composer, a document's editor (`write/formatbar.ts`, whose bar's buttons run the same commands)
   and a box written as a document (`write/boxed.ts`). A command finds the box by walking up from the
   element that had the keyboard.
+- **Workspaces by the keyboard** (card 783; the owner, 2026-12-02: "do we have a hotkey for switching workspaces?").
+  `workspace.choose` (Choose a workspace, Alt, Shift and W) opens the menu of workspaces at the side panel's foot as pressing
+  it does, the keyboard in it (`askSpace` in `views/chosen.tsx`): with the panel folded away it is brought back first, and
+  with a panel that has no foot showing (the inbox, the search) the menu lies over the page. Each workspace is a command of
+  its own, Switch to workspace <name> (`workspace.to-<id>`), made of the workspaces read (`spacecommands.ts`, `madeCommands`
+  in `commandlist.ts`), listed in the palette and in Settings › Keys where it can be given keys; it does what choosing in
+  that menu does (`switchTo`, `hold`), and the one showing is not offered. `start.open` is Alt, Shift and H. Both keys
+  are beside the client's other Alt and Shift keys, bound in no other context (a canvas's and the player's included), not
+  heard by Vim mode (which passes Alt by), and taken by no browser or the desktop window. `spacekeys.mjs` checks it.
 - **The palette** (`views/commands.tsx`): Ctrl, Shift and P, or F1. It lists the commands whose context
   applied where the keyboard was as it opened, found by name and id (`filtered`), those run from it
   lately first (kept in the browser), each with its keys; Enter gives the keyboard back to what had

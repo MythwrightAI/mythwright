@@ -26,6 +26,9 @@ import { RAIL, tabAfter } from './shortcuts.ts';
 import { active, closeTab, dockTab, drawer, focused, foldContext, foldSide, layout, me, openTab, paletteOpen, select, settingsPart, shortcutsOpen, showSide, tabs } from './store.ts';
 import { tabKey } from './tab.ts';
 import { newTab } from './blanktab.ts';
+import { spaceOf, spaceSpecs } from './spacecommands.ts';
+import { workspaces } from './spaces.ts';
+import { askSpace, offersSpace, switchTo } from './views/chosen.tsx';
 import { askTools } from './tabletools.ts';
 import { turnFoldAt } from './threadfoldkept.ts';
 import { vimNormal } from './vimkeys.ts';
@@ -235,6 +238,8 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
   'tab.new': { run: () => Boolean(me.value) && newTab() },
   // The one start page (not a new tab), brought back where it was closed; in a browser, shown in place at `/`.
   'start.open': { run: () => Boolean(me.value) && (openTab({ kind: 'home' }), true) },
+  // The menu of workspaces at the side panel's foot, as pressing it opens it; each workspace is a command of its own too.
+  'workspace.choose': { run: () => askSpace() },
   'tab.next': { run: () => turnTabs(1) },
   'tab.prev': { run: () => turnTabs(-1) },
   'tab.close': { run: () => closeShown() },
@@ -404,12 +409,20 @@ function runBlockAt(el: Element | null): boolean {
 export const CLIENT_COMMANDS: Command[] = COMMANDS.map((spec) => ({ ...spec, ...(RUNS[spec.id] ?? { run: () => false }) }));
 const byId = new Map(CLIENT_COMMANDS.map((command) => [command.id, command]));
 
-/** A command by its id: the client's, or one a package will add. */
-export const commandOf = (id: string): Command | undefined => byId.get(id);
+/** The commands made of what there is as the page has it, beside the client's list: one for each workspace (`spacecommands.ts`). */
+export function madeCommands(): Command[] {
+  return spaceSpecs(workspaces.value).map((spec) => {
+    const id = spaceOf(spec.id)!;
+    return { ...spec, run: () => switchTo(id), offered: () => offersSpace(id) };
+  });
+}
+
+/** A command by its id: the client's, one made of what there is, or one a package will add. */
+export const commandOf = (id: string): Command | undefined => byId.get(id) ?? (spaceOf(id) !== null ? madeCommands().find((one) => one.id === id) : undefined);
 
 /** Runs a command on `on`: whether it did anything. Nobody signed in runs any. */
 export function runCommand(id: string, on: On): boolean {
-  const command = byId.get(id);
+  const command = commandOf(id);
   if (!command || !me.value || command.offered?.() === false) return false;
   return command.run(on);
 }
