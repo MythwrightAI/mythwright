@@ -381,6 +381,12 @@ happens when the daemon stops in the middle of any of this is in
   passed on (`runs::Say::kept`, made by `Engine::own_say`): emitted and
   numbered in the same write, delivered to followers once it is committed,
   but not stored (`journal::Writing::pass_on`; `Journal::pass_on`).
+  No text of the fleet that ships is owed any but `run.failed`, so a card
+  keeps none of them: the card's budget test reads the journals and fails
+  where one is kept (`stored_own` in the API suite's `costed.rs`). A
+  count of what was *said* (the rig's `said`, `cargo xtask rate`'s events
+  a card, which are numbered) has them in it: three in four of what a
+  card says.
 - So nothing reads these back from the journal. What a restart needs is on
   the row, written in the same write: where and when a step's try began
   (`steps.began`, `began_at`, `Say::begins_step`, read by
