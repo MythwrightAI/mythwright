@@ -1329,7 +1329,7 @@ rows asked once, after the counts are read):
 - `council`: the same with a row that lays a second review of two seats,
   both of whom have to approve, after the first (`std/review` at 15).
 
-Each is held, as a ceiling, by seven figures, read from what the journal
+Each is held, as a ceiling, by eight figures, read from what the journal
 counts and from nothing timed. The pieces of work, the writes and the
 commits are what the card asked for itself: what the factory does in
 whichever card's moment it falls is counted apart (below), and the
@@ -1337,7 +1337,8 @@ three are the same in every run:
 
 | figure | what it is | plain | command | council |
 |---|---|---:|---:|---:|
-| `events` | everything said, in every journal | 220 | 228 | 316 |
+| `events` | everything said, in every journal, what is passed on and not kept among it | 220 | 228 | 316 |
+| `stored` | of those, what the journals keep (read from them, 2026-12-03) | 61 | 63 | 82 |
 | `instances` | `instance.started` | 8 | 10 | 10 |
 | `runs` | `run.started` | 25 | 27 | 32 |
 | `done` | pieces of work the journals' databases did (`Db::done`, what `db.work` counts), but for what is counted apart | 590 | 635 | 849 |
@@ -1834,13 +1835,76 @@ flight, the factory's share 1.04 / 2.09 s, 232 events and writes a card,
 3. *Less said and written a card on the project's database thread.* It is
    one thread for the project, at 0.10 s a card at 1 a second and 0.15 s
    at 2.2, so about seven to ten cards a second is where it would be full.
-   Half of a card's 232 events are `step.started` and `step.finished` of
-   the stages' handlers, written with three indexes each beside the steps'
-   own rows (*What one card costs*, above: the events and their indexes
-   are more than half of the project's log); kept as the steps' rows are,
-   and said to followers without being kept, they would take about half
-   the events and a quarter of the 3 MB a card, raising that ceiling
-   towards twenty a second.
+   This item was written thinking that half of a card's 232 events,
+   `step.started` and `step.finished`, were kept in the journal with
+   their indexes, and that telling them to followers without keeping them
+   would take half the events and a quarter of the bytes. They were not
+   kept: that was done on 2026-11-21 (`conductor::owed`), and the 232 is
+   what is *said* (numbered), passed on with it. A card keeps some 60
+   (*The events a card keeps, 2026-12-03*, below).
+
+## The events a card keeps, 2026-12-03
+
+Card 510 asked for `step.started` and `step.finished` to be told to
+whoever follows and not kept, taking half of a card's 232 events and a
+quarter of its bytes off the project's database thread (item 3 of *What
+would raise it most*, above). That was already so, and had been since
+2026-11-21: what the runner says of its own steps and runs
+(`conductor::PASSED_ON`: `step.*`, `run.*`) is numbered and passed on in
+the write it is said in, and kept only while a text in force could be
+owed it, a handler or a `wait` of it (`conductor::owed`; *What the runner
+emits of its own work* in `docs/working/runner.md`). No text of the fleet
+that ships is owed any but `run.failed`. The 232 was what was *said*:
+`cargo xtask rate` counts the events the factory numbered, and the card's
+test counted what the rig heard, both of which have the passed-on in
+them.
+
+**What is kept.** The card's test now reads the journals themselves
+(`stored` in `costed.rs`, held in `[card]`): a plain card says 228 events
+and keeps 61; with a command 232 and 63; with a council 324 and 82; the
+same in each of six runs. Of the 61, none is the runner's own, and the
+test fails where one is. Made to keep everything it says (the runner's
+`keeps_all_it_says`, as the test of letting logs go does), the same plain
+card keeps all 228, 167 of them the runner's own, and writes 1,146 frames
+to the project's log where it writes 860: a quarter of its log, as the
+card expected.
+
+**At a rate.** `cargo xtask rate --steps 0.35x100 --span 10m`, the
+release program at `b48d446bc` (passed on, as it is), and the same with
+the runner made to keep everything it says (a line changed for the
+measuring, `Owed::keeps` always yes, and not kept), each in a lane of
+eight processors:
+
+| | load (start, end) | merged a second | factory's share, median / p99 | processor a card | written a card | journal a card | database writes a card | events numbered a card | project's database thread |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| passed on | 23.4, 25.6 | 0.348 | 0.97 / 5.16 s | 0.58 s | 3.56 MB | 0.27 MB | 235 | 254 | 0.040 cores, 0.115 s a card |
+| kept | 28.0, 10.5 | 0.352 | 0.58 / 1.48 s | 0.42 s | 3.97 MB | 0.29 MB | 274 | 251 | 0.026 cores, 0.074 s a card |
+| passed on, again | 29.8, 25.1 | 0.348 | 0.76 / 2.84 s | 0.52 s | 3.55 MB | 0.35 MB | 268 | 254 | 0.034 cores, 0.098 s a card |
+
+The project's journal at the end of the first two (`target/rate/step-0`, kept with
+`--keep`, read from a copy): passed on, 9,480 events kept of 37,644
+numbered, a quarter; the events' table 4.0 MB and its index of topics
+0.3 MB, beside the steps' table at 19.0 MB and the runs' at 1.4 MB. Kept,
+34,863 of 37,935, with 9,085 `step.started`, 8,985 `step.finished`,
+3,613 `run.started` and 3,313 `run.finished`; the events' table 8.6 MB and
+its index 1.0 MB (the third run passed on came to 9,492 of 37,641 and
+the same sizes as the first). So keeping them would be some 0.4 MB more
+written a card (a ninth) and twice the events' table; the databases'
+writes a card are 235 and 268 in the two runs of the same program, and
+say nothing of the 274 kept.
+
+What the time figures say is the machine's: the run that kept everything
+was the faster in every one, as the other work on the machine fell from a
+load of 28 to 10 under it. The project's database thread is 0.07 to 0.12
+s a card either way, as it was (0.10 to 0.15 s, above). What the
+project's journal holds is mostly the steps' own rows: of its 32.6 MB
+after the third run, the steps' table is 19.0 MB (three fifths), the
+events' 4.0 MB and their index 0.3, the instances' versions 3.1, the
+instances 1.9 and the runs 1.4. A card's next saving on that thread is
+there, and not in the events. Nothing was changed in
+the daemon by this card: what is new is the count of what a card keeps,
+and the test that a card keeps nothing of what the runner says of its own
+steps and runs.
 
 ## Tried on the old codebase, and not adopted
 

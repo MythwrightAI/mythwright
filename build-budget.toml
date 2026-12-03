@@ -371,8 +371,19 @@ remeasure_after_growth_percent = 10
 # one step more for each round, two pieces of work (666 to 668 by the
 # card's own count, the same in each of four runs); the other cards are
 # still under their figures.
+#
+# The events a card keeps added on 2026-12-03 (card 510): `events` is
+# every event said in the card's moment, those passed on and not kept
+# among them, as `cargo xtask rate` counts too, and was read as what a
+# card keeps. `stored` is what the journals keep of them, read from the
+# journals: 61, 63, 82 and 61 in each of six runs, five in a hundred over
+# that, rounded up. Nothing on a topic the runner says of its own steps
+# and runs is among them (`conductor::PASSED_ON`), which the test holds
+# apart from any figure: kept, they were 167 of a plain card's 228 and
+# its log 1,146 frames where it is 860.
 [card]
 plain_events = 231
+plain_stored = 65
 plain_instances = 9
 plain_runs = 27
 plain_done = 620
@@ -380,6 +391,7 @@ plain_writes = 215
 plain_commits = 215
 plain_frames = 891
 command_events = 240
+command_stored = 67
 command_instances = 11
 command_runs = 29
 command_done = 669
@@ -387,6 +399,7 @@ command_writes = 225
 command_commits = 225
 command_frames = 1036
 council_events = 332
+council_stored = 87
 council_instances = 11
 council_runs = 34
 council_done = 892
@@ -403,6 +416,7 @@ council_frames = 1394
 # 225, 206 and 896. Each figure here is five in a hundred over the
 # behaviour's, rounded up.
 behaved_events = 235
+behaved_stored = 65
 behaved_instances = 9
 behaved_runs = 27
 behaved_done = 648
