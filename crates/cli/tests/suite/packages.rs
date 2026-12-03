@@ -652,7 +652,7 @@ impl Stage {
             &["remote", "add", "origin", remote],
         ];
         for args in asked {
-            let ran = crate::keyed::asking(&dir).args(*args).output().unwrap();
+            let ran = crate::asking(&dir).args(*args).output().unwrap();
             assert!(
                 ran.status.success(),
                 "{}: git {args:?}: {}",
