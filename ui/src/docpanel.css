@@ -1,0 +1,23 @@
+/* A document's properties in a panel floating at its page's right (`views/docpanel.tsx`, card 840). It is held in a
+   dock of no height in the page's flow, where the title's line begins, which stays under the page's top row (and the
+   title's line where that is held) as the page scrolls: the panel hangs from it at the page's right. Beside the text,
+   the title's line and the article leave it its room; where the page has none (`BESIDE_FROM`), it lies over the text.
+   Its edge and its shadow are the page's own greys, as a menu's are. */
+.topic-page { --props-width: calc(240px * var(--size) + 24px); }
+.doc-props-dock { position: sticky; top: calc(var(--top-row, 0px) + var(--held-head, 0px) + 8px); z-index: 3; height: 0; }
+.doc-props-panel { position: absolute; top: 0; right: 16px; box-sizing: border-box; width: var(--props-width); padding: calc(6px * var(--density)) 12px calc(10px * var(--density)); border: 1px solid var(--line); border-radius: calc(8px * var(--round)); background: var(--bg0); box-shadow: 0 4px 16px rgb(0 0 0 / 0.08); }
+.doc-props-panel:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+/* Over the text: above what the page holds (its title's line held over it is 4), as wide as it may be, and lifted. */
+.doc-props-dock.over { z-index: 6; }
+.doc-props-dock.over .doc-props-panel { right: 12px; width: min(calc(var(--props-width) + 40px), calc(100% - 24px)); box-shadow: 0 10px 32px rgb(0 0 0 / 0.22); }
+/* Read before its properties are, it is not drawn empty; it may have the keyboard all the same, as it opens. */
+.doc-props-panel:not(:has(.doc-props)) { opacity: 0; pointer-events: none; }
+.doc-props-panel-head { display: flex; align-items: center; gap: 6px; margin-bottom: calc(4px * var(--density)); }
+.doc-props-panel-title { flex: 1; margin: 0; font-size: calc(11px * var(--size)); font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
+.doc-props-panel-close { width: calc(24px * var(--tall)); height: calc(24px * var(--tall)); margin-right: -6px; }
+/* In the panel each property is its label over its value's line, the label in the faint tone, as a narrow column has them. */
+.doc-props-panel .doc-props { grid-template-columns: minmax(64px, 38%) minmax(0, 1fr); gap: calc(2px * var(--density)) 10px; max-width: none; margin: 0; padding: 0; border: 0; }
+.doc-props-panel .doc-prop > dt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.doc-props-panel .doc-prop-pick { max-width: none; }
+/* Beside the text: the title's line and the article end before it. */
+.topic-page:has(> .doc-props-dock.beside) > :is(.topic-page-head, .topic-article) { margin-right: calc(var(--props-width) + 28px); }

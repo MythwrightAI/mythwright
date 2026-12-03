@@ -112,7 +112,7 @@ import { TopicMargin } from './topicmargin.tsx';
 import { usePageWords } from './pagewords.tsx';
 import { useVisuals, VisualsOf } from './topicvisual.tsx';
 import { replyBegun } from './replies.tsx';
-import { DocProps } from './docprops.tsx';
+import { PropsPanelOf, PropsToggle, usePropsPanel } from './docpanel.tsx';
 import { DocumentPlace, DocumentSource, DocumentTools, documentLive, FileOfPage, followed, libraryOf, useDocumentFile } from './pagefile.tsx';
 import type { FileOf, Shown } from './pagefile.tsx';
 
@@ -388,6 +388,8 @@ export function TopicPage({ id, wiki, document: filed }: { id: string; wiki?: st
     }
   };
   const held = useHolding(head, saver, mayChange);
+  // A document's properties, in a panel at the page's right shown or hidden from its head (`docpanel.tsx`).
+  const props = usePropsPanel(sections.page, filed?.of && parts?.article ? filed.of.library : null);
   // Written by several at once: who is here, and the room each document writes through (`topiclive.tsx`).
   // A document seen as its source (or as published) is written as its file there, and leaves the room its page writes
   // through: let go of where nobody else is in it, the page joins it afresh from what its file says as it is written in
@@ -546,6 +548,7 @@ export function TopicPage({ id, wiki, document: filed }: { id: string; wiki?: st
               </button>
             ))}
           {filed && <DocumentTools file={filed.file} of={filed.of} doc={filed.doc} onShow={filed.show} />}
+          {!asFile && <PropsToggle panel={props} />}
           <Appearance />
           {filed && <DocumentPlace file={filed.file} />}
           <DrawerGear open={open} label={parts.article ? 'Details, comments and history' : 'Details and history'} onPress={() => (open ? (drawer.value = null) : openAt(pane))} />
@@ -577,6 +580,7 @@ export function TopicPage({ id, wiki, document: filed }: { id: string; wiki?: st
             )
           }
         />
+        {filed?.of && <PropsPanelOf panel={props} project={filed.file.project} library={filed.of.library} record={filed.of.record} />}
         <div ref={head} class={classes('view-head topic-page-head', held.writing && 'is-writing')} data-holds-top={held.writing ? '' : undefined}>
           {mayChange ? <TitleField topic={topic} onSaved={changed} /> : <h1 class="topic-page-title" tabIndex={-1}>{topic.title}</h1>}
           {topic.status && <StatusBadge status={topic.status} onOpen={() => openAt('details')} />}
@@ -597,17 +601,7 @@ export function TopicPage({ id, wiki, document: filed }: { id: string; wiki?: st
             topic={topic}
             pages={read.pages}
             mayChange={mayChange}
-            summary={
-              // A document's properties stand at the top of its article, over its summary, where its library declares any (`docprops.tsx`).
-              filed?.of ? (
-                <>
-                  <DocProps project={filed.file.project} library={filed.of.library} record={filed.of.record} dirty={false} />
-                  {summary}
-                </>
-              ) : (
-                summary
-              )
-            }
+            summary={summary}
             editing={editing}
             onAddPage={() => void newPage()}
             onEmptied={() => setWriting(false)}
