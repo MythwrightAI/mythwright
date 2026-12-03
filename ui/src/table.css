@@ -203,7 +203,7 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
 .view-tab { gap: 6px; height: calc(30px * var(--tall)); padding: 0 10px; border: 0; border-radius: calc(6px * var(--round)) calc(6px * var(--round)) 0 0; background: transparent; color: var(--dim); box-shadow: inset 0 -2px 0 transparent; }
 .view-tab:hover { background: var(--bg2); color: var(--text); }
 /* The tab chosen is its line under it and its words, and nothing behind it: not the pointer's grey left on it once pressed (the owner, card 811). */
-.view-tab[aria-selected="true"], .view-tab[aria-selected="true"]:hover { background: transparent; color: var(--text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--text); }
+.view-tab[aria-selected="true"], .view-tab[aria-selected="true"]:hover { background: transparent; color: var(--text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
 /* A row of tabs with a thin line under the whole of it, as a code-hosting site draws a repository's: its tabs reach down to the line,
    and the accent's line under the one showing is drawn over it, being the tab's own and the tab drawn after the row. */
 .tabs-ruled { box-shadow: inset 0 -1px 0 var(--line); }
