@@ -368,6 +368,7 @@ async fn apply(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>)
     let mut params = body.get("params").and_then(Value::as_object).cloned().unwrap_or_default();
     let name = setup::given::named(name.to_string(), project.as_deref(), &mut params);
     let request = Apply {
+        supervisor: None,
         behaviour: name,
         source: None,
         params,

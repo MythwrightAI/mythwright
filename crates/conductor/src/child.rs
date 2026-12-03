@@ -474,6 +474,7 @@ pub(crate) async fn start(
     let anew = crate::anew::of_call(cx, &step.id, &key, again, spawned).await;
     let applied = cx.engine.apply_from(
         Apply {
+            supervisor: None,
             behaviour: name,
             source,
             params: args,
@@ -575,6 +576,7 @@ impl Engine {
                 };
             // Asked by nobody: the text attached is one this instance may run.
             let attached = Apply {
+                supervisor: None,
                 behaviour,
                 source,
                 params,
