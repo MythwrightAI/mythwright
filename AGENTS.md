@@ -402,10 +402,12 @@ When a gate fails it says why it exists.
   makes it sound. The gate reads that every other crate takes the
   workspace's lints and says none of its own, that the word is on no line
   of Rust outside that crate but in a comment (or as `unsafe-`, in a
-  page's policy), and that that crate is its build script and one short
-  file. It keeps `unsafe` from coming in unnoticed, by accident or by an
-  agent that did not know the rule; it is not a wall against somebody who
-  sets out to hide one, whom review is for.
+  page's policy), and that that crate is its build script, which says it
+  on no line, and one short file, which says it on one. It keeps `unsafe`
+  from coming in unnoticed, by accident or by an agent that did not know
+  the rule; it is not a wall against somebody who sets out to hide one,
+  whom review is for. What it does not stop is listed in
+  `xtask/src/unsafety.rs`.
 - **Build time, test time and what one card costs are measured and held
   to `build-budget.toml`** (`budget`; the card cost in
   `crates/api/tests/suite/costed.rs`). A figure is raised only for
