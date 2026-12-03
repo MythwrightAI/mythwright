@@ -1367,6 +1367,21 @@ environment deployment)". Nothing is in both.
   in `table.ts`, `FLAG_COLUMN_MOST`). The showing tab is kept per record
   (`useKept`: `card-tab:`, `row-tab:`); both open on Details, so checks press
   Comments or History first.
+- The row of tabs stays where it is, as wide, whichever tab shows, for every
+  kind of record and every way it is opened (the owner, 2 Dec). The drawer's
+  body is a grid whose rows are each as tall as what is in them
+  (`grid-auto-rows: max-content` on `.drawer-body`): an auto row of something
+  that may be as short as nothing (`.row-acts` says `min-height: 0`, a scroll
+  box's least height is nothing) was squeezed to nothing whenever Details was
+  taller than the drawer, so the copy-link mark lay over the tabs there and the
+  tabs fell a grid gap and more as a short tab was shown. Room for the drawer's
+  scroll bar is kept whether it scrolls (`scrollbar-gutter: stable`), so a short
+  tab is as wide as a long one. The row is as wide as the form
+  (`.view-tabs-list` grows), and each tab as wide shown as not: its words in
+  bold lie under it, taking room and no height (`::after` of `data-name` and
+  `data-count`, `cardtabs.css`). `tabsstay.mjs` holds the row's box, the
+  copy-link mark's and the content's on each tab, of a row of a table its
+  pipeline keeps opened from the table and from its chart, and of a note.
 - The comment box is `TagBox` (`views/tagbox.tsx`, `taggable` in
   `mentions.ts`). New ways to comment emit `record.commented` with `body`, or
   nobody named is told. Checked by `ui/scripts/tagged.mjs`.
