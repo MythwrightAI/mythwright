@@ -181,6 +181,31 @@ pub struct Sample {
     pub threads: u64,
     /// The size of its data folder: its journals and what is beside them.
     pub data_bytes: u64,
+    /// How long, in all, every program of the machine had been waiting on
+    /// the disk at once, in milliseconds (`full` of `/proc/pressure/io`).
+    pub io_full_ms: u64,
+}
+
+/// How long the whole machine waited on its disk between `from` and `to`
+/// (seconds from the first card), and the ten seconds in which it waited
+/// most: how long then, and when they began. A stall in which nothing
+/// merges and this is most of its ten seconds is the disk's, and every
+/// program's, not the daemon's: its database's one thread and its gits
+/// wait in the system for the disk with everything else (card 512).
+pub fn disk_waited(samples: &[Sample], from: f64, to: f64) -> (f64, f64, f64) {
+    let within: Vec<&Sample> = samples.iter().filter(|sample| sample.at >= from && sample.at <= to).collect();
+    let (Some(first), Some(last)) = (within.first(), within.last()) else { return (0.0, 0.0, from) };
+    let mut most = (0.0, from);
+    for (nth, sample) in within.iter().enumerate() {
+        let Some(later) = within[nth..].iter().take_while(|later| later.at <= sample.at + 10.0).last() else {
+            continue;
+        };
+        let waited = later.io_full_ms.saturating_sub(sample.io_full_ms) as f64 / 1000.0;
+        if waited > most.0 {
+            most = (waited, sample.at);
+        }
+    }
+    (last.io_full_ms.saturating_sub(first.io_full_ms) as f64 / 1000.0, most.0, most.1)
 }
 
 /// What each of the daemon's threads had cost when it was looked at: its

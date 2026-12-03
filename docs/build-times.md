@@ -1973,6 +1973,92 @@ processor a card. It does not keep every guarantee, so it is not done:
   the virus scanner) cannot be renamed there; removing it fails the same
   way, but leaves nothing that the next card would be handed.
 
+## A minute in which nothing merges, 2026-12-03
+
+Card 512, from *A day at 30,000 merges*: in the 2 a second run, about 650
+merges in, merges went from 680 to 712 in 80 s while cards waiting for a
+worker grew from 0 to 77; on 100 files at 3 a second, from 490 to 505 in
+40 s (the timelines kept in each run's JSON). It is the disk: the whole
+machine waiting on it, every program at once, the daemon's one database
+thread for the project and its gits with them. Nothing in the daemon held
+a lock or waited on the wrong thing.
+
+Five runs of `cargo xtask rate --steps 2x100 --span 9m --keep`, after cards
+508 and 509 (`6948bd226`, and the card 511 commit), each in a lane of eight
+processors of the shared work slice (16 processors and 18 GB between
+four lanes), load (of 32) at the start and the end beside each:
+
+| run | load | merged a second, held | factory's share, median / p99 | ten seconds with fewest merges |
+|---|---|---:|---:|---|
+| 100 files | 24 → 22 | 1.997, yes | 0.43 / 0.84 s | 19 (every ten seconds 19 to 21) |
+| 1,000 files, beside a test run of the workspace, two builds and the API suite | 21 → 34 | 1.869, no | 2.44 / 50.42 s | 6 merges in 60 s (771 → 784 merges), and 31 in 40 s at 277 |
+| 1,000 files, nothing else heavy | 14 → 7 | 1.999, yes | 0.46 / 0.92 s | 60 every 30 s throughout |
+| 1,000 files, the API suite begun a minute in | 7 → 41 | 1.967, yes | 1.15 / 10.98 s | 4 (at 799 merges), 7 |
+| the same again | 35 → 6 | 1.999, yes | 0.56 / 4.47 s | 11 |
+
+So the same program and the same step held at 2 a second with the machine
+quiet and stalled with it busy; what came between them was read a second
+at a time beside the last two runs, from the system's own counts: how long
+every program had been waiting on the disk at once (`full` of
+`/proc/pressure/io`, of the machine and of the slice), the slice's memory
+and how long it was held back for processor time, and each of the
+daemon's threads and gits that waited on the disk, with the system's
+function it waited in (`/proc/<pid>/task/<tid>/wchan`). In the fourth run,
+from 413 to 421 s after the first merge, every program on the machine
+waited on the disk 800 to 980 ms of each second, the slice's own figure
+the same, and 4 cards merged in those ten seconds: the project's database
+thread (`journal-db`) and a git sat in the system's waits for the disk,
+`git config --get` (reading one small file) took 1.6 s, and the merge that
+was under way 6.6 s, in the repository's turn. From 482 to 487 s the same,
+with `journal-db` and `journal-log` waiting. Where merges kept up, so did
+the disk: the slice was held back for processor time for 10 to 24 s of each
+ten (counted over its processors) from 140 s on and 20 merges came every
+ten seconds all the same; its memory went past its high mark in bursts that
+line up with no dip. In the second run, which had no such reading, git's
+`add -A` of a card's place took 3.8 s on average in the stall (27 ms alone),
+the least of gits (`rev-parse`, `config`) three to six times what they
+took before it, the daemon's processor fell to a tenth of one, and the
+rate tool's own sampler, which reads `/proc` and walks the data folder,
+missed 10 to 20 s at a time: everything in the slice was waiting, not the
+daemon on itself.
+
+What the daemon's threads waited in, over the fifth run (samples a
+second): the project's database thread in `jbd2_log_wait_commit` (16),
+`__block_write_begin_int` (18), `folio_wait_bit_common` (10),
+`do_get_write_access` (8) and `wait_transaction_locked` (6), which are
+ext4 waiting for its journal to commit and for pages being written; the
+thread that brings the log back in `jbd2_log_wait_commit` (80); the
+runtime's threads in the same and in `do_unlinkat`; the gits in the same.
+On ext4 as it is mounted here (`data=ordered`, and `discard`, which has
+each commit trim what was deleted: the rate deletes a card's checkout two
+times a second) a journal's commit first writes out what every program
+left to be written, so the database's
+writes, which wait for the disk at no commit (`synchronous = NORMAL` in
+WAL, the log brought back on a thread of its own: `journal::checkpoint`),
+still wait whenever they need the filesystem's journal while a build or a
+test run beside it has hundreds of megabytes waiting; and since every step
+of every card goes through the project's one database thread, a few
+seconds of that is a few seconds of nothing for the whole project. What
+the database thread waits in `jbd2_log_wait_commit` for is likely the log
+begun again after it was brought back, whose first frame the database
+holds to the disk under `NORMAL` (SQLite's `syncHeader`); not shown, and
+not changed: it is one wait each time the log begins again, and the
+writes beside it wait the same way.
+
+`cargo xtask rate` says it of each step now: how long the machine waited
+on its disk, every program at once, over the steady window, and the ten
+seconds it waited most (`rate::disk_waited`, a column of the timeline).
+A step that did not hold, with most of some ten seconds waiting there, was
+held by the disk; one with none, by the factory.
+
+Beside it, on a quiet machine: what a card's gits take grows with the
+merges made before it, `place.follows` from 8 to 94 ms over a thousand
+merges on 1,000 files (it reads the newest thousand merges, as card 509
+left it), `place.clear` from 48 to 105 ms and `place.make` from 110 to
+200 ms. Some of that is the rate's own: each card adds a file to the
+project's top folder, so a checkout after 900 merges is 1,921 files where
+it began at 1,001.
+
 ## Tried on the old codebase, and not adopted
 
 So that nobody spends a week finding out again.
