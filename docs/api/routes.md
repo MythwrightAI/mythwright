@@ -536,11 +536,11 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `PUT /api/system/views` | `admin` | Whether the factory keeps who looks at what, from now on: `kept`. |
 | `GET /api/metrics/labels` | `fleet:read` | The labels measurements have, and their values. |
 | `GET /api/services/{name}/log` | `fleet:read` | What a service printed: `after`, `tail`. |
-| `GET /api/search` | `search` (each thing found as it reads) | Searches names and text: `q` (words, `"phrases"`, `-words`, and `kind:`, `project:`, `by:`, `label:`, `before:`, `after:`, `field:value`), `kind`, `project`, `here` (the project looked at, which counts for more), `limit`. Says `instead` where words that found nothing were tried as the index's nearest, and `unread` for filters passed over. |
+| `GET /api/search` | `search` (each thing found as it reads) | Searches names and text: `q` (words, `"phrases"`, `-words`, and `kind:`, `project:`, `by:`, `label:`, `before:`, `after:`, `field:value`), `kind`, `project`, `here` (the project looked at, which counts for more), `limit`. Says `instead` where words that found nothing were tried as the index's nearest, and `unread` for filters passed over; `index` is as `/api/search/status` answers. |
 | `GET /api/search/settings` | `search` | The search's settings, each with its value, default, kind and sentence, and the index kept. |
 | `PUT /api/search/settings` | `admin` | Changes settings by name (nothing puts one back to its default); `search.tuned`. |
-| `GET /api/search/status` | `search` | How far the search's index is. |
-| `POST /api/search/reindex` | `search` | Reads everything for the search again; `search.progress` says how far. |
+| `GET /api/search/status` | `search` | How far the search's index is: its `phase`, and how many are read and kept (`done`, `total`, `docs`) only to `admin`, as they count what others may not read. |
+| `POST /api/search/reindex` | `search` | Reads everything for the search again; `search.progress`, heard by `admin`, says how far. |
 | `GET /api/system/names` | `fleet:read` | The names the daemon answers to, and its address. |
 | `POST /api/system/names` | `admin` | Adds a name it answers to: `name`. |
 | `DELETE /api/system/names/{name}` | `admin` | Removes one. |

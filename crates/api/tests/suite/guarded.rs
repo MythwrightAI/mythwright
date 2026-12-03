@@ -396,6 +396,8 @@ async fn a_caller_is_told_only_of_what_its_scopes_let_it_read() {
     // The owner hears all of it; a member all but what is said of accounts.
     // (What the runner says of its runs is passed on and not kept, and is
     // not among what happened lately: that the run's instance started is.)
+    // The search's first pass is done, so that how many things it holds was said (card 781).
+    rig.event("search.indexed", |_| true).await;
     let owner = recent(&rig, &rig.token).await;
     for topic in
         ["channel.message", "board.item.created", "instance.started", "identity.registered", "system.started"]
@@ -404,8 +406,13 @@ async fn a_caller_is_told_only_of_what_its_scopes_let_it_read() {
     }
     let member = recent(&rig, &key(&rig, kernel::principal::MEMBER_SCOPES).await).await;
     let kept_from_a_member: Vec<&String> = owner.difference(&member).collect();
-    // Among it, that the key they are asking with was made.
-    assert_eq!(kept_from_a_member, ["identity.key.made", "identity.registered"], "{member:?}");
+    // Among it, that the key they are asking with was made, and how many things the search holds, which counts
+    // what is kept from them.
+    assert_eq!(
+        kept_from_a_member,
+        ["identity.key.made", "identity.registered", "search.indexed"],
+        "{member:?}"
+    );
 }
 
 #[tokio::test]

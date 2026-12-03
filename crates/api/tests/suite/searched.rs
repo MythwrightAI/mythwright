@@ -347,3 +347,36 @@ async fn a_page_of_a_wiki_is_found_at_the_heading_nearest_what_matched_as_a_docu
     );
     assert!(page["link"]["line"].as_u64().is_some(), "{page}");
 }
+
+/// How far the index has come counts everything in it, whoever may read
+/// it (card 781): whoever manages the factory is told the counts, and
+/// anybody else only whether it is still being built, in a search's
+/// answer, in the index's status and on the event stream alike.
+#[tokio::test]
+async fn how_many_things_the_index_holds_is_told_only_to_whoever_manages_the_factory() {
+    let rig = Rig::new().await;
+    rig.send("/api/tier", json!({ "tier": "premium" })).await;
+    life(&rig).await;
+    let mira = person(&rig, "Mira", "mira@example.com").await;
+    let search = &rig.node().app.studio.search;
+    search.reindex().await.unwrap();
+    search.catch_up().await.unwrap();
+
+    let owners = rig.read("/api/search?q=quince").await;
+    assert!(owners["index"]["docs"].as_u64().is_some_and(|docs| docs > 0), "{owners}");
+    assert_eq!(owners["index"]["phase"], "idle", "{owners}");
+    assert_eq!(rig.read("/api/search/status").await, owners["index"]);
+
+    for path in ["/api/search?q=quince", "/api/search/status"] {
+        let (status, said) = rig.call(Method::GET, path, Some(&mira.token), None).await;
+        assert_eq!(status, StatusCode::OK, "{said}");
+        let index = if path.ends_with("status") { &said } else { &said["index"] };
+        assert_eq!(index, &json!({ "phase": "idle" }), "{path}: {said}");
+    }
+
+    let topics = "/api/events/recent?topics=search.indexed&limit=50";
+    let heard = |said: &Value| said["events"].as_array().map_or(0, Vec::len);
+    assert!(heard(&rig.read(topics).await) > 0, "whoever manages the factory hears it brought up to date");
+    let (status, said) = rig.call(Method::GET, topics, Some(&mira.token), None).await;
+    assert_eq!((status, heard(&said)), (StatusCode::OK, 0), "{said}");
+}

@@ -257,13 +257,13 @@ export function Palette() {
       <div class="palette-foot">
         {busy ? (
           <>
-            <span>{progress.phase === 'scanning' ? 'Looking for what changed' : `Indexing ${progress.done} of ${progress.total}`}</span>
+            <span>{progress.phase === 'scanning' ? 'Looking for what changed' : progress.total === undefined ? 'Indexing' : `Indexing ${progress.done ?? 0} of ${progress.total}`}</span>
             <div class="bar grow" role="progressbar" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.done}>
-              <i style={`width:${progress.total ? Math.round((progress.done / progress.total) * 100) : 5}%`} />
+              <i style={`width:${progress.total ? Math.round(((progress.done ?? 0) / progress.total) * 100) : 5}%`} />
             </div>
           </>
         ) : (
-          <span class="grow">{progress ? `${count(progress.docs)} documents indexed` : ''}</span>
+          <span class="grow">{progress?.docs !== undefined ? `${count(progress.docs)} documents indexed` : ''}</span>
         )}
         <span class="kbd">Esc</span>
       </div>

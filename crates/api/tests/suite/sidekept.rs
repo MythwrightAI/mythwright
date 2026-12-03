@@ -176,14 +176,9 @@ async fn a_name_only_what_is_kept_from_somebody_has_is_free_to_them_and_nothing_
     async fn every(rig: &Rig, token: &str, reads: &[&str]) -> Vec<(StatusCode, String)> {
         let mut answers = Vec::new();
         for path in reads {
-            let (status, said) = asked(rig, token, Method::GET, path, None).await;
-            // But for how far the search's index has come (`index`), which counts everything there is, whoever may read
-            // it, and grows behind the request: that count is the search's, and is no part of what is held here.
-            let mut said: Value = serde_json::from_str(&said).unwrap();
-            if path.starts_with("/api/search") {
-                said.as_object_mut().unwrap().remove("index");
-            }
-            answers.push((status, said.to_string()));
+            // The whole answer: how far the search's index has come is told to nobody who does not manage the
+            // factory by any count that moves with what is kept from them (card 781).
+            answers.push(asked(rig, token, Method::GET, path, None).await);
         }
         answers
     }
