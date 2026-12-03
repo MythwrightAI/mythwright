@@ -19,7 +19,7 @@
   [{"kind": "message"}, null, "A tab of `message` says its `id`."],
   [[], null, "A tab is said as a mapping of its `kind` and the words that name it."],
   [{"project": "shop"}, null, "A tab says its `kind`: the page it shows, as `activity` or `board`."],
-  [{"kind": "settings"}, null, "`settings` is no page a pinned tab shows: it is one of activity, metrics, api, project, board, table, library, mockups, analytics, file, livepage, repo, git, environments, pipelines, design, blueprints, run, topic, message."],
+  [{"kind": "settings"}, null, "`settings` is no page a pinned tab shows: it is one of activity, metrics, api, project, board, table, library, mockups, analytics, file, livepage, repo, git, environments, insights, pipelines, design, blueprints, run, topic, message."],
   [{"kind": "board"}, null, "A tab of `board` says its `project`."],
   [{"kind": "table", "project": "shop"}, null, "A tab of `table` says its `name`."],
   [{"kind": "activity", "project": "shop"}, null, "`project` is nothing a tab of `activity` says: it says its kind alone."],

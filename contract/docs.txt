@@ -634,6 +634,7 @@ page guides/own-agent.md
 page guides/pages.md
 page guides/profiles.md
 page guides/projects.md
+page guides/recording.md
 page guides/settings.md
 page guides/stores.md
 page guides/views.md
