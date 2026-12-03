@@ -12,13 +12,14 @@ import { nameOf } from '../behaving.ts';
 import { byHand } from '../byhand.ts';
 import { coalesce } from '../events.ts';
 import { usePeople } from '../peopleknown.ts';
-import { agents, openTab } from '../store.ts';
+import { agents } from '../store.ts';
 import { heardOf, lastRan } from '../rowsource.ts';
 import type { Ran } from '../rowsource.ts';
 import { useEvents } from '../ui.tsx';
 import { ago, classes } from '../util.ts';
 import { blueprintLine } from './tabledetails.tsx';
 import { signs } from './signs.tsx';
+import { placeFrom, placing } from './sametab.tsx';
 
 /** What runs the blueprint that declares a table, read as the part is drawn and again as a run of it ends. */
 function useDeclares(owner: string | null | undefined): InstanceDetail | null {
@@ -71,7 +72,7 @@ export function RowSource({ table, what }: { table: Collection; what: string }) 
           </p>
         )}
         {line ? (
-          <button type="button" class="ghost table-detail rows-source-blueprint" data-source onClick={line.act}>
+          <button type="button" class="ghost table-detail rows-source-blueprint" data-source {...(line.places ? placing(line.places) : {})} onClick={line.act}>
             <span class="table-detail-mark" aria-hidden="true">
               {line.mark}
             </span>
@@ -91,7 +92,7 @@ export function RowSource({ table, what }: { table: Collection; what: string }) 
           </p>
         ))}
         {last && (
-          <button type="button" class={classes('ghost automation-row rows-source-ran', last.grave && 'automation-grave')} onClick={() => openTab({ kind: 'run', id: last.run })}>
+          <button type="button" class={classes('ghost automation-row rows-source-ran', last.grave && 'automation-grave')} {...placing({ kind: 'run', id: last.run })} onClick={() => placeFrom({ kind: 'run', id: last.run })}>
             {last.words}
           </button>
         )}

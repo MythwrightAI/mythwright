@@ -26,14 +26,14 @@ export type Tab =
   /** Any other table of a project: the collection called `name`, as its rows. */
   | { kind: 'table'; project: string; name: string }
   /** A table's Analytics (`views/analytics.tsx`): everything that happened to its records, who looked at it, and who did what. A board's is of its table `board`. */
-  | { kind: 'analytics'; project: string; name: string }
+  | ({ kind: 'analytics'; project: string; name: string } & ShownFrom)
   /** A project's own page. */
   | { kind: 'project'; id: string }
-  | { kind: 'instance'; id: string }
+  | ({ kind: 'instance'; id: string } & ShownFrom)
   /** One run of any blueprint, as a pipeline run: its stages, each step's status, time and whole output. By the run's id. */
-  | { kind: 'run'; id: string }
-  | { kind: 'activity' }
-  | { kind: 'metrics' }
+  | ({ kind: 'run'; id: string } & ShownFrom)
+  | ({ kind: 'activity' } & ShownFrom)
+  | ({ kind: 'metrics' } & ShownFrom)
   /** Every route of the factory's own HTTP API, by area, each tried from there (`views/apipage.tsx`): the factory's page, under Resources. */
   | { kind: 'api' }
   /**
@@ -104,7 +104,51 @@ export type Tab =
    */
   | { kind: 'machine'; path: string };
 
+/**
+ * What a thing shown in a table's place says it was opened from (card 799): the table, or what was itself shown in its
+ * place (a blueprint, from whose page one of its runs was opened). It is shown with a way back along them
+ * (`views/sametab.tsx`), and it is part of what the tab is known by, so that the same thing opened in a tab of its own is
+ * another tab, and the table it took the place of is kept by its own key as it was left.
+ */
+export interface ShownFrom {
+  from?: Tab;
+}
+
+/** How a tab is known, and what is kept for it by: what it shows, and after ` ‹ ` what it was shown in the place of. */
 export function tabKey(tab: Tab): string {
+  const from = 'from' in tab ? tab.from : undefined;
+  return from ? `${keyOf(tab)} \u2039 ${tabKey(from)}` : keyOf(tab);
+}
+
+/** The kinds of thing shown in a table's place, from one of its lines (card 799): its blueprint and its runs, its Analytics, Activity and Measurements. */
+export const WITHIN = ['instance', 'run', 'analytics', 'activity', 'metrics'] as const;
+
+/** One of the kinds shown in a table's place. */
+export type Placed = Extract<Tab, { kind: (typeof WITHIN)[number] }>;
+
+/** Whether a thing is of a kind shown in a table's place. */
+export const isPlaced = (tab: Tab): tab is Placed => (WITHIN as readonly string[]).includes(tab.kind);
+
+/** What a thing was shown in the place of: nothing where it was opened as itself. */
+export const fromOf = (tab: Tab): Tab | undefined => ('from' in tab ? tab.from : undefined);
+
+/** A thing shown in the place of `from`: one of a kind that is never shown so is itself. */
+export const placed = (tab: Tab, from: Tab): Tab => (isPlaced(tab) ? { ...tab, from } : tab);
+
+/** A thing as itself, as it is opened in a tab of its own: without what it was shown in the place of. */
+export function bare(tab: Tab): Tab {
+  if (!('from' in tab)) return tab;
+  const { from: _, ...rest } = tab;
+  return rest as Tab;
+}
+
+/** Where a thing shown in a table's place is: the table first, then each thing shown in its place, the thing itself last. */
+export function trailOf(tab: Tab): Tab[] {
+  const from = fromOf(tab);
+  return from ? [...trailOf(from), tab] : [tab];
+}
+
+function keyOf(tab: Tab): string {
   switch (tab.kind) {
     case 'home':
       return tab.n === undefined ? 'home' : `home:${tab.n}`;
@@ -299,7 +343,7 @@ export function isServedApart(path: string): boolean {
 }
 
 /** The words after a project that are no table's: what a project has besides its tables. */
-const UNDER_A_PROJECT = ['board', 'repo', 'run', 'git', 'environments', 'pipelines', 'design', 'blueprints', 'tables'] as const;
+const UNDER_A_PROJECT = ['board', 'repo', 'run', 'git', 'environments', 'pipelines', 'design', 'blueprints', 'tables', 'analytics'] as const;
 
 /** What the client knows of a project's tables, to say which a name is and where a library's documents are; nothing for a project whose tables it has not read. */
 export type Known = (project: string) => readonly { name: string; store: string; at?: string | null }[] | undefined;
@@ -335,6 +379,11 @@ export interface Shown {
   part?: string;
   /** Of a topic's article, the heading it is read at, by its slug. */
   section?: string;
+  /**
+   * Of the factory's Activity and Measurements: the one project they are narrowed to (`narrowing.ts`), by its id. Said
+   * after the `?`, not the `#` (`/activity?project=shop`), as what is shown and not where on it.
+   */
+  project?: string;
 }
 
 const libraryOf = (tables: ReturnType<Known>, name: string) => tables?.find((one) => one.name === name && one.store === 'documents');
@@ -364,6 +413,8 @@ function pathOf(tab: Tab, known: Known): string | null {
     case 'mockups':
     case 'table':
       return at(UNDER_A_PROJECT.includes(tab.name as (typeof UNDER_A_PROJECT)[number]) ? `/tables/${part(tab.name)}` : `/${part(tab.name)}`);
+    case 'analytics':
+      return at(`/analytics/${part(tab.name)}`);
     case 'file': {
       // A document is named by its library and where it is in it; any other file by where it is in the project.
       for (const library of (known(tab.project) ?? []).filter((one) => one.store === 'documents')) {
@@ -453,7 +504,8 @@ function shownOf(tab: Tab, shown: Shown): string {
  * and a page of one, by their titles whole, a `/` in one written `%2F`;
  * by the id where a title does not say which), `channels/<id>`, `extensions/<name>`,
  * and the factory's own pages by their words (`settings`, `activity`,
- * `measurements`, `trash`, `secrets`, `releases`, `about`, `profile`, `routes`), with
+ * `measurements`, `trash`, `secrets`, `releases`, `about`, `profile`, `routes`; Activity
+ * and Measurements narrowed to a project with `?project=<id>`), with
  * the Members page at `agents` (its Agents tab), `/#/members` (its People) and
  * `/#/members/bots` (its Bots):
  * a browser keeps each by its address, so that a thing is shown again by
@@ -469,8 +521,66 @@ export function addressOf(tab: Tab, known: Known = NOTHING_KNOWN, shown: Shown =
   }
   const path = pathOf(tab, known);
   if (path === null) return null;
-  const after = path.startsWith('/#') ? '' : shownOf(tab, shown);
-  return after ? `${path}#${after}` : path;
+  if (path.startsWith('/#')) return path;
+  const after = shownOf(tab, shown);
+  const asked = [...fromsOf(tab, known), ...narrowedOf(tab, shown)];
+  const whole = asked.length > 0 ? `${path}?${asked.join('&')}` : path;
+  return after ? `${whole}#${after}` : whole;
+}
+
+/** Whether a thing is one of the factory's pages that are narrowed to a project (`Shown.project`). */
+const narrows = (tab: Tab): boolean => tab.kind === 'activity' || tab.kind === 'metrics';
+
+/** What follows the `?` for the project the factory's Activity or Measurements are narrowed to: `project=shop`. */
+function narrowedOf(tab: Tab, shown: Shown): string[] {
+  return narrows(tab) && shown.project ? [`project=${encodeURIComponent(shown.project)}`] : [];
+}
+
+/** The project the `?project=` of an address narrows Activity or Measurements to: nothing for anything else. */
+function narrowedIn(tab: Tab, query: string): Shown {
+  if (!narrows(tab)) return {};
+  const pair = query.split('&').find((one) => one.startsWith('project='));
+  if (!pair) return {};
+  try {
+    const project = decodeURIComponent(pair.slice('project='.length));
+    return project ? { project } : {};
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * What follows the `?` of a thing shown in a table's place: `from=` and the path of each thing it was opened from,
+ * the table first (`/run/r-9?from=/shop/build-times&from=/instance/in-4`), their `/` kept. Nothing where one of them
+ * has no path of its own.
+ */
+function fromsOf(tab: Tab, known: Known): string[] {
+  const ways = trailOf(tab)
+    .slice(0, -1)
+    .map((one) => pathOf(one, known));
+  if (ways.length === 0 || ways.some((way) => way === null || way.startsWith('/#'))) return [];
+  return ways.map((way) => `from=${encodeURIComponent(way!).replace(/%2F/g, '/')}`);
+}
+
+/** What the `?from=` of an address says a thing was opened from (`fromsOf`): the tables it needs read first, or nothing where it says no place, the thing then being shown as itself. */
+function fromIn(query: string, known: Known): { tab: Tab } | { reads: string } | null {
+  let from: Tab | null = null;
+  for (const pair of query.split('&')) {
+    if (!pair.startsWith('from=')) continue;
+    let way: string;
+    try {
+      way = decodeURIComponent(pair.slice('from='.length));
+    } catch {
+      return null;
+    }
+    const got = way.includes('?') ? null : tabAt(way, known);
+    if (got && 'reads' in got) return got;
+    // A table, a library or a board first, and then only what is shown in the place of one: anything else is no place.
+    const fits = got && (from ? isPlaced(got.tab) : got.tab.kind === 'table' || got.tab.kind === 'library' || got.tab.kind === 'board');
+    if (!fits) return null;
+    from = from ? placed(got.tab, from) : got.tab;
+  }
+  return from && { tab: from };
 }
 
 /** What an address asks for: a thing and how it is shown, or that a project's tables have to be read first to say which thing it is. */
@@ -530,7 +640,7 @@ export function tabAt(address: string, known: Known = NOTHING_KNOWN): Asked | nu
     const tab = fromKept(after);
     return tab ? { tab, shown: {} } : null;
   }
-  const [way = ''] = path.split('?');
+  const [way = '', query = ''] = path.split('?');
   if (!way.startsWith('/')) return null;
   let parts: string[];
   try {
@@ -539,7 +649,10 @@ export function tabAt(address: string, known: Known = NOTHING_KNOWN): Asked | nu
     return null;
   }
   if (parts.some((one) => one === '')) return null;
-  const named = (tab: Tab): Asked => ({ tab, shown: shownAt(tab, after) });
+  // What it was shown in the place of, where it says: whose tables are read first where they have to be.
+  const from = fromIn(query, known);
+  if (from && 'reads' in from) return from;
+  const named = (tab: Tab): Asked => ({ tab: from ? placed(tab, from.tab) : tab, shown: { ...shownAt(tab, after), ...narrowedIn(tab, query) } });
   const [first, second, ...rest] = parts;
   if (!first) return null;
   const more = rest.join('/');
@@ -581,6 +694,8 @@ export function tabAt(address: string, known: Known = NOTHING_KNOWN): Asked | nu
       return named(more ? { kind: 'file', project, path: more } : { kind: 'repo', project });
     case 'run':
       return more ? named({ kind: 'livepage', project, path: more }) : null;
+    case 'analytics':
+      return rest.length === 1 ? named({ kind: 'analytics', project, name: rest[0]! }) : null;
   }
   const tables = known(project);
   const name = second === 'tables' ? rest[0] : second;

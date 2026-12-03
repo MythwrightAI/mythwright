@@ -11,6 +11,7 @@ import { computed, effect, signal } from '@preact/signals';
 import { spacesRead, workspaces } from './spaces.ts';
 import { active, channels, entered, me, projects, tabKey, tabs, unread } from './store.ts';
 import type { Tab } from './store.ts';
+import { trailOf } from './tab.ts';
 import { ALL, heldOf, sameHeld, spaceNear, standing, unseen, waitingIn } from './workspaces.ts';
 import type { Held } from './workspaces.ts';
 import { elsewhereOf } from './bell.ts';
@@ -42,8 +43,14 @@ function of(tab: Tab | undefined): { project?: string | null; channel?: { id: st
   return 'project' in tab ? { project: tab.project } : {};
 }
 
-/** The workspace of what is showing beside the panel, in the group last used: where what was chosen is gone, the panel goes there. */
-const near = computed(() => spaceNear(of(tabs.value.find((tab) => tabKey(tab) === active.value)), workspaces.value, projects.value));
+/**
+ * The workspace of what is showing beside the panel, in the group last used: where what was chosen is gone, the panel goes
+ * there. Of something shown in a table's place, the table's (`views/sametab.tsx`).
+ */
+const near = computed(() => {
+  const showing = tabs.value.find((tab) => tabKey(tab) === active.value);
+  return spaceNear(of(showing && trailOf(showing)[0]), workspaces.value, projects.value);
+});
 
 /** What the side panel is of as things stand: one workspace, and nothing only until the workspaces are read. */
 export const held = computed<Held>(() => standing(asked.value, workspaces.value, near.value));

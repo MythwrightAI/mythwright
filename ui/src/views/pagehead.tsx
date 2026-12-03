@@ -41,6 +41,7 @@ import { FollowButton } from './followbutton.tsx';
 import { pinLines } from './pinto.tsx';
 import { followableOf } from '../following.ts';
 import { analysedOf } from '../analytics.ts';
+import { placeFrom, placing } from './sametab.tsx';
 
 /** How wide what the gear and Share open is. */
 const WIDE = 252;
@@ -266,7 +267,8 @@ export function PageActs({ tab, edited, blind, quiet, share, menu, more, last, t
   // A board, a table, a library and a project are followed from their head; a channel and a page of a wiki from their own.
   const followable = followableOf(tab);
   const analysed = analysedOf(tab);
-  const openAnalytics = () => analysed && openTab({ kind: 'analytics', project: analysed.project, name: analysed.name });
+  // Shown in the place of the page it is of, with the way back over it (`sametab.tsx`); a line of a gear's menu likewise.
+  const openAnalytics = () => analysed && placeFrom({ kind: 'analytics', project: analysed.project, name: analysed.name });
   return (
     <>
       <div class="head-acts">
@@ -281,7 +283,7 @@ export function PageActs({ tab, edited, blind, quiet, share, menu, more, last, t
           </span>
         )}
         {analysed?.button && (
-          <button type="button" class="ghost head-analytics" aria-label="Analytics" title="Who looked at it, who did what, and everything that happened to its cards" onClick={openAnalytics}>
+          <button type="button" class="ghost head-analytics" {...placing({ kind: 'analytics', project: analysed.project, name: analysed.name })} aria-label="Analytics" title="Who looked at it, who did what, and everything that happened to its cards" onClick={openAnalytics}>
             <span class="glyph" aria-hidden="true">
               ◑
             </span>

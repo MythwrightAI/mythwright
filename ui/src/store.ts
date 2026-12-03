@@ -25,7 +25,7 @@ import type { Layout, Zone } from './panes.ts';
 import type { Standing } from './standing.ts';
 import { frontOf, keptOf, MEMBERS, tabNow, tabsOf, widthOf } from './context.ts';
 import { toolsKeeper } from './toolsback.ts';
-import { isNewTab, tabKey } from './tab.ts';
+import { isNewTab, tabKey, trailOf } from './tab.ts';
 import type { Tab } from './tab.ts';
 import { loadedFrom, verdict } from './update.ts';
 import { gone } from './kept.ts';
@@ -427,7 +427,7 @@ export const placeKeeper = { opening: (_tab: Tab): void => {} };
 let behind: string[] = [];
 
 /** Lets go of what was kept for a thing while it was not shown (what it read, where it was scrolled, its drawer), but what is half written in it. */
-function letGoOf(key: string): void {
+export function letGoOf(key: string): void {
   keepSought(key, null);
   keepTools(key, null);
   forgetViews(key);
@@ -499,14 +499,14 @@ export function arriving(work: () => void): void {
   }
 }
 
-/** Opens a thing: as a tab beside the others in the desktop window, and in place in a browser (`inplace.ts`). */
-export function openTab(tab: Tab, hint?: Hint): void {
+/** Opens a thing: as a tab beside the others in the desktop window, or in the place of the tab showing of key `instead`, which keeps what it showed (`views/sametab.tsx`); and in place in a browser (`inplace.ts`). */
+export function openTab(tab: Tab, hint?: Hint, instead?: string): void {
   if (inPlace) return showInPlace(tab, hint, arrivingNow);
   const key = tabKey(tab);
   // What is opened while a new tab shows takes its place, as a browser's new tab is navigated away from (`blanktab.ts`).
   const shown = groups(layout.value).find((entry) => entry.id === focused.value)?.active;
-  const blank = shown && shown !== key && isNewTab(shown) ? shown : null;
-  if (blank) letGoOf(blank), (tabs.value = tabs.value.filter((open) => tabKey(open) !== blank));
+  const blank = shown && shown !== key && (isNewTab(shown) || shown === instead) ? shown : null;
+  if (blank) void (blank === instead || letGoOf(blank)), (tabs.value = tabs.value.filter((open) => tabKey(open) !== blank));
   if (!tabs.value.some((open) => tabKey(open) === key)) tabs.value = [...tabs.value, tab];
   for (const told of openers) told(tab);
   if (hint) hints.value = { ...hints.value, [key]: hint };
@@ -576,8 +576,8 @@ export function closeTab(key: string, sure = false): void {
   }
   if (closing.value === key) closing.value = null;
   keepDraft(key, null);
-  // What it showed, kept for when it showed again, goes, drawer and all.
-  letGoOf(key);
+  // What it showed, kept for when it showed again, goes, drawer and all, with what it was shown in the place of (`views/sametab.tsx`).
+  for (const one of trailOf(tabs.value.find((tab) => tabKey(tab) === key)!).map(tabKey)) if (one === key || !tabs.value.some((tab) => tabKey(tab) === one)) letGoOf(one);
   forgetBehind(key);
   const rest = tabs.value.filter((tab) => tabKey(tab) !== key);
   if (rest.length === 0) {
