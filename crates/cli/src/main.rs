@@ -7,7 +7,9 @@
 
 mod analysed;
 mod applied;
-mod args;
+// How the command line reads its words came out of this crate when it was at its ceiling
+// (`manual::args`), and is offered here under the name it had.
+use manual::args;
 mod asked;
 mod attached;
 mod behaved;
