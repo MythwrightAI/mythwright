@@ -1,0 +1,8 @@
+/* Every link is the words' colour with a quiet line under it, darker as it is pointed at, as Notion draws links: orange is
+   the bell's dot, the rail's mark and a chosen tab's line alone (the owner, 2026-12-03). The classes of a link drawn
+   otherwise say the same where they say a colour. */
+a { color: var(--text); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 2px; }
+a:hover { text-decoration-color: var(--text); }
+/* A document's links in the client are any link's (`a` above), not the published page's accent (`page.css`). */
+#app .page a { color: var(--text); text-decoration-color: var(--line-strong); }
+#app .page a:hover { text-decoration-color: var(--text); }

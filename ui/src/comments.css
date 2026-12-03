@@ -60,16 +60,17 @@ button.comment-mark.has, .library-line:hover .comment-mark, button.comment-mark:
    lying over the page in the editor's scrolling box as the handle does. A mark's comments open in a card in the margin
    to the right of the text's column, at the height of the mark's line, where the page has room for it; it lies over
    nothing of the text. Anything narrower opens them in the Comments tab of the panel beside the document. */
-.writer .commented { background: color-mix(in srgb, var(--page-accent) 20%, transparent); border-bottom: 2px solid color-mix(in srgb, var(--page-accent) 55%, transparent); cursor: pointer; }
-.writer .commented:hover { background: color-mix(in srgb, var(--page-accent) 34%, transparent); }
-.cm-commented { background: color-mix(in srgb, var(--accent) 18%, transparent); border-bottom: 2px solid color-mix(in srgb, var(--accent) 50%, transparent); cursor: pointer; }
-.cm-commented:hover { background: color-mix(in srgb, var(--accent) 30%, transparent); }
+/* Words said on are a grey ground with a line under them, findable and never the accent (the owner, 2026-12-03). */
+.writer .commented { background: var(--bg3); border-bottom: 2px solid var(--line-strong); cursor: pointer; }
+.writer .commented:hover { background: color-mix(in srgb, var(--text) 16%, transparent); }
+.cm-commented { background: var(--bg3); border-bottom: 2px solid var(--line-strong); cursor: pointer; }
+.cm-commented:hover { background: color-mix(in srgb, var(--text) 16%, transparent); }
 .page > .writer-beside { margin: 0; max-width: none; height: 0; }
 .writer-card { position: absolute; z-index: 12; box-sizing: border-box; font: calc(13px * var(--size))/1.45 var(--sans); color: var(--text); }
 .words-thread { display: grid; gap: 8px; min-width: 0; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: calc(8px * var(--round)); background: var(--bg1); box-shadow: var(--shadow); }
 .words-thread.aside { box-shadow: none; }
 .words-thread-head { display: flex; align-items: flex-start; gap: 6px; min-width: 0; }
-.words-thread-on { flex: 1; min-width: 0; padding-left: 8px; border-left: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); color: var(--dim); overflow-wrap: anywhere; quotes: none; }
+.words-thread-on { flex: 1; min-width: 0; padding-left: 8px; border-left: 3px solid var(--line-strong); color: var(--dim); overflow-wrap: anywhere; quotes: none; }
 button.words-thread-resolve { flex: none; height: calc(24px * var(--tall)); padding: 0 8px; color: var(--dim); font-size: calc(12px * var(--size)); }
 .words-thread.resolved .words-thread-on { border-left-color: var(--line-strong); }
 .words-thread-resolved { margin: 0; font-size: calc(12px * var(--size)); }
@@ -90,17 +91,17 @@ button.words-thread-close { flex: none; width: calc(24px * var(--tall)); height:
   margin-right: auto;
 }
 /* The mark whose comments are open is drawn as that, in both editors. */
-.writer .commented.open { background: color-mix(in srgb, var(--page-accent) 46%, transparent); border-bottom-color: var(--page-accent); }
-.cm-commented.cm-open { background: color-mix(in srgb, var(--accent) 42%, transparent); border-bottom-color: var(--accent); }
+.writer .commented.open { background: color-mix(in srgb, var(--text) 22%, transparent); border-bottom-color: var(--text); }
+.cm-commented.cm-open { background: color-mix(in srgb, var(--text) 22%, transparent); border-bottom-color: var(--text); }
 /* What was said on words of a page outside its editor (its References, a table drawn, an info box: views/pagewords.tsx),
    marked by the browser's highlights, which change nothing of the page: as the editor marks words. */
-::highlight(commented-elsewhere) { background-color: color-mix(in srgb, var(--accent) 22%, transparent); text-decoration: underline 2px color-mix(in srgb, var(--accent) 55%, transparent); text-underline-offset: 3px; }
-::highlight(commented-elsewhere-open) { background-color: color-mix(in srgb, var(--accent) 46%, transparent); text-decoration: underline 2px var(--accent); text-underline-offset: 3px; }
+::highlight(commented-elsewhere) { background-color: color-mix(in srgb, var(--text) 10%, transparent); text-decoration: underline 2px var(--line-strong); text-underline-offset: 3px; }
+::highlight(commented-elsewhere-open) { background-color: color-mix(in srgb, var(--text) 22%, transparent); text-decoration: underline 2px var(--text); text-underline-offset: 3px; }
 /* A thread folded (`views/threadfolded.tsx`): the line that says how many more are folded, and the one that folds it
    again, each as small as a comment's byline; and a long comment cut to its first lines, its foot fading where more is
    cut off, with Show more under it. */
 button.thread-more, button.thread-fold, button.comment-more-words { justify-self: start; height: auto; min-height: calc(24px * var(--tall)); padding: 0 6px; margin-left: -6px; font-size: calc(12px * var(--size)); color: var(--dim); }
-button.thread-more { color: var(--accent); }
+button.thread-more { color: var(--text); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 2px; }
 .comment-folded, .topic-reply-folded { list-style: none; margin: calc(6px * var(--density)) 0 0; }
 .clamped { max-height: calc(8 * 1.45em); overflow: hidden; }
 .clamped.cut { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 2.2em), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 2.2em), transparent); }
@@ -114,7 +115,7 @@ button.thread-more { color: var(--accent); }
 .turn-under { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; margin: 0; font-size: calc(12px * var(--size)); color: var(--dim); overflow-wrap: anywhere; }
 .turn-under.is-failed { color: var(--bad); }
 .turn-under.is-silent { color: var(--faint); }
-.turn-under-mark { flex: none; width: calc(10px * var(--size)); height: calc(10px * var(--size)); border: 2px solid color-mix(in srgb, var(--accent) 30%, transparent); border-top-color: var(--accent); border-radius: 50%; animation: turn-under-turning 0.9s linear infinite; }
+.turn-under-mark { flex: none; width: calc(10px * var(--size)); height: calc(10px * var(--size)); border: 2px solid var(--line-strong); border-top-color: var(--text); border-radius: 50%; animation: turn-under-turning 0.9s linear infinite; }
 @keyframes turn-under-turning { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .turn-under-mark { animation-duration: 3s; } }
 button.turn-under-again { height: auto; min-height: calc(24px * var(--tall)); padding: 0 4px; font-size: calc(12px * var(--size)); }

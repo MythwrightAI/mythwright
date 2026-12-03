@@ -21,7 +21,7 @@
 .format-bar button { height: calc(28px * var(--tall)); padding: 0 8px; border: 0; background: none; color: var(--text); white-space: nowrap; }
 .format-bar button.icon { width: calc(28px * var(--tall)); padding: 0; justify-content: center; }
 .format-bar button:hover, .format-bar button:focus-visible { background: var(--bg3); }
-.format-bar button[aria-pressed="true"] { background: var(--accent-soft); color: var(--text); }
+.format-bar button[aria-pressed="true"] { background: var(--bg3); color: var(--text); }
 .format-bar .format-rule { width: 1px; height: calc(16px * var(--tall)); margin: 0 3px; background: var(--line-strong); }
 .format-bar .bar-ink { display: inline-flex; align-items: center; justify-content: center; min-width: 1.1em; font-weight: 650; }
 .format-bar .bar-ink.ink-ground { padding: 0 3px; }
@@ -29,7 +29,7 @@
 .select-menu { position: absolute; z-index: 16; top: calc(100% + 4px); left: 0; display: grid; gap: 1px; min-width: 170px; max-height: min(420px, 60vh); overflow-y: auto; padding: 4px; border: 1px solid var(--line-strong); border-radius: calc(8px * var(--round)); background: var(--bg1); box-shadow: var(--shadow); }
 .select-menu.above { top: auto; bottom: calc(100% + 4px); }
 .select-menu button { display: flex; align-items: center; gap: 8px; width: 100%; justify-content: flex-start; text-align: left; }
-.select-menu button[aria-checked="true"] { background: var(--accent-soft); }
+.select-menu button[aria-checked="true"] { background: var(--bg3); }
 .select-menu .ink-swatch { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; box-sizing: border-box; border: 1px solid var(--line); border-radius: calc(4px * var(--round)); font-weight: 650; color: color-mix(in srgb, var(--ink, var(--text)) 78%, var(--text)); }
 .select-menu .ink-swatch[data-bg] { color: var(--text); background: color-mix(in srgb, var(--ink) 26%, transparent); }
 .select-menu .menu-said { padding: 4px 8px 2px; font-size: calc(11px * var(--size)); font-weight: 600; color: var(--faint); text-transform: uppercase; letter-spacing: 0.04em; }

@@ -224,7 +224,7 @@ function Details({ now }: { now: TopicLive }) {
   return (
     <div class="topic-details" role="tabpanel" id={`topic-details-${topic.id}`} aria-labelledby={`topic-pane-details-${topic.id}`}>
       <dl class="topic-details-list">
-        <dt>Discussion</dt>
+        <dt title="Discussion">Discussion</dt>
         <dd class="topic-details-discussion">
           <label title={on ? 'Replies, an answer, a status and followers are on' : 'Switch it on for replies, an answer, a status and followers'}>
             <input
@@ -241,7 +241,7 @@ function Details({ now }: { now: TopicLive }) {
         </dd>
         {on && (
           <>
-            <dt>Status</dt>
+            <dt title="Status">Status</dt>
             <dd class="topic-details-status">
               <StatusPick status={topic.status} mayChange={mayChange} onChoose={(status) => void now.set({ status })} />
             </dd>
@@ -249,11 +249,11 @@ function Details({ now }: { now: TopicLive }) {
         )}
         {place && (
           <>
-            <dt>In</dt>
+            <dt title="In">In</dt>
             <dd class="topic-details-where">{place}</dd>
           </>
         )}
-        <dt>Under</dt>
+        <dt title="Under">Under</dt>
         <dd class="topic-details-under">
           {above ? (
             <a class="topic-details-page" href={pageHref(above)}>
@@ -268,7 +268,7 @@ function Details({ now }: { now: TopicLive }) {
             </button>
           )}
         </dd>
-        <dt>Made</dt>
+        <dt title="Made">Made</dt>
         <dd class="topic-details-made">
           <span>
             {/* A file says nobody who wrote it: a library's document was made by whoever wrote its file. */}
@@ -278,7 +278,7 @@ function Details({ now }: { now: TopicLive }) {
         </dd>
         {on && (
           <>
-            <dt>Followers</dt>
+            <dt title="Followers">Followers</dt>
             <dd class="topic-details-followers">{followers.length ? followers.join(', ') : <span class="faint">Nobody follows it yet</span>}</dd>
           </>
         )}

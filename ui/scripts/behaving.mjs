@@ -47,6 +47,11 @@ try {
   await cli('post', 'updates', '@echo are we there yet?');
   const listed = JSON.parse((await cli('instances', '--json')).stdout).instances;
   const bot = listed.find((one) => one.key === 'bot-echo');
+  // A project's fleet runs a role for each kind of agent: a blueprint that takes many settings.
+  await cli('project', 'create', 'Shop');
+  const all = JSON.parse((await cli('instances', '--json')).stdout).instances;
+  const role = all.find((one) => (one.blueprint ?? '').startsWith('std/role'));
+  if (!role) throw new Error(`expected a role among what a project's fleet runs, got ${JSON.stringify(all.map((one) => one.blueprint))}`);
   if (!bot) throw new Error(`expected the bot among what runs, got ${JSON.stringify(listed)}`);
 
   const cache = `${homedir()}/.cache/ms-playwright`;
@@ -75,13 +80,51 @@ try {
   const shown = page.locator('.blueprint-page[data-blueprint="std/bot"]');
   await shown.waitFor();
   expect('no text, graph or summary of a blueprint', (await page.locator('.cm-editor, .graph, .summary').count()) === 0);
+  // Its lead: what it is for, what it is written in and its version (card 857).
+  // Read once what it is written in is read, which the page asks for as it opens.
+  await shown.locator('.blueprint-says', { hasText: /Written in/ }).waitFor();
+  const lead = (await shown.locator('.blueprint-says').innerText()).replace(/\s+/g, ' ');
+  expect(`the lead to say what it is written in and its version, got ${lead}`, /Written in (Rust|JavaScript)/.test(lead) && /Version \S+\./.test(lead));
+  // What it takes, as a table: its name in code, its kind, its default as a value, what it is.
+  const row = (name) => shown.locator(`.blueprint-takes tr[data-setting="${name}"]`);
+  await row('channel').waitFor();
+  const cells = async (name) => (await row(name).locator('td').allInnerTexts()).map((one) => one.trim());
+  expect(`channel's line, got ${await cells('channel')}`, (await cells('channel')).join(' | ') === 'channel | text | Must be given | The channel it takes part in.' && (await row('channel').locator('td:first-child code').count()) === 1);
+  expect(`name's default as a value, got ${await cells('name')}`, (await cells('name'))[2] === 'bot' && (await row('name').locator('td:nth-child(3) code').count()) === 1);
+  // What it may do, holds and ends with: chips, each with what it means as its tip.
   const meta = shown.locator('.blueprint-meta');
-  for (const label of ['Takes', 'Begun for', 'May do', 'Ends with']) {
+  for (const label of ['Begun for', 'May do', 'Ends with']) {
     expect(`the part ${label}`, (await meta.locator('.field > span', { hasText: new RegExp(`^${label}$`) }).count()) === 1);
   }
-  const takes = await meta.locator('.field', { has: page.locator('> span', { hasText: /^Takes$/ }) }).textContent();
-  expect(`what it takes, each with its sentence, got ${takes}`, takes.includes('channel (text): The channel it takes part in.') && takes.includes('name (text, unless said bot)'));
-  expect('what it may do', (await meta.textContent()).includes('channel.answer'));
+  const answer = meta.locator('.blueprint-chip', { hasText: /^channel\.answer$/ });
+  await answer.waitFor();
+  // Its tip once the actions' summaries are read, which the page asks for as it opens.
+  await answer.and(page.locator('[title]:not([title^="It may do"])')).waitFor();
+  const tip = await answer.getAttribute('title');
+  expect(`a chip's tip saying what it does, got ${tip}`, typeof tip === 'string' && tip.length > 10 && !tip.startsWith('It may do'));
+
+  await page.screenshot({ path: `${out}/behaving-0-lead.png` });
+
+  // ── A blueprint that takes many: the first few, More settings, and a box to find one ──
+  {
+    await page.goto(`${url}/#/instance/${role.id}`);
+    const roleShown = page.locator('.blueprint-page[data-blueprint="std/role"]');
+    const rows = roleShown.locator('.blueprint-takes tbody tr[data-setting]');
+    await rows.first().waitFor();
+    const atFirst = await rows.count();
+    const more = roleShown.getByRole('button', { name: /^More settings \(\d+\)$/ });
+    expect(`the first few at once and the rest under More settings, got ${atFirst}`, atFirst >= 5 && atFirst < 10 && (await more.count()) === 1);
+    const hidden = Number(/\((\d+)\)/.exec(await more.innerText())[1]);
+    await more.click();
+    await roleShown.getByRole('button', { name: 'Fewer settings' }).waitFor();
+    expect('every setting once More settings is pressed', (await rows.count()) === atFirst + hidden);
+    await roleShown.getByLabel('Find a setting').fill('permission');
+    await roleShown.locator('.blueprint-takes tbody tr[data-setting="permission"]').waitFor();
+    expect(`a setting found by what is typed, got ${await rows.count()}`, (await rows.count()) >= 1 && (await rows.count()) < atFirst);
+    await page.screenshot({ path: `${out}/behaving-0-role.png` });
+    await page.goto(`${url}/#/instance/${bot.id}`);
+    await shown.waitFor();
+  }
 
   // ── What its newest run decided, and its runs ──────────────────────────────────────────────────────
   const decided = shown.locator('.blueprint-decided tbody tr');

@@ -125,7 +125,7 @@ export function Details({ now }: { now: DocLive }) {
       <dl>
         {rows.map(([what, says]) => (
           <div key={what} class="doc-detail">
-            <dt class="faint">{what}</dt>
+            <dt class="faint" title={what}>{what}</dt>
             <dd>{what === 'Path' ? <code>{says}</code> : says}</dd>
           </div>
         ))}

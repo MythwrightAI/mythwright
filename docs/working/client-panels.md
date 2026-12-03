@@ -836,7 +836,10 @@ checks in `client-checks.md`.
   Source (`DocumentTools`), and Copy link and Pin after Aa (`DocumentPlace`), its file's. Source and
   Preview draw the file in place of the article (`DocumentSource`, saved by `useSavingItself` as a
   file is); its properties stand at the top of its article (`DocProps`). Its drawer is the page's,
-  its Details ending in the file's (`Details` of `views/doctools.tsx`, `asPage`). `onepage.mjs`
+  its Details ending in the file's (`Details` of `views/doctools.tsx`, `asPage`), the two one list (card 842: one
+  column of labels `--detail-label` wide, each cut where it is long with its whole name its tip, every value at one
+  point, the groups as far apart as two lines; its links, the page it is under and Its history, text links in the
+  text's colour, underlined: `docdetails.mjs`). `onepage.mjs`
   checks that a document and a page of a wiki show the same parts. At a phone's width a page's top
   row lets its buttons go under its path where they leave it under 10em (`.topic-top` wraps), so a
   document's longer row never breaks its path a letter at a time.
@@ -871,7 +874,10 @@ checks in `client-checks.md`.
 - Whoever may change the page renames it there: pressed, or Enter on it, its words become a field in
   the part's own box, all of it chosen, as wide as what is written in it (the field and its words,
   unseen, in one cell: `.topic-path-sized`), with no edge of its own on the pointer's grey; Enter keeps
-  it, and so does leaving the field; Escape leaves it as it was. A page just made from another's foot
+  it, and so does the person leaving the field (a press elsewhere, Tab); Escape leaves it as it was. The
+  keyboard taken from it by anything else (the article's editor given it as it joins its room, the window
+  going behind another) keeps nothing: the field stays open with what is written in it and has the
+  keyboard back. A page just made from another's foot
   opens with its field so (`freshPages`). Pressed when the page is scrolled it renames, and the page
   stays where it is: nothing takes it to its top any more.
 - A long title gives way first, its whole name its tip; under 420px of room the pages above it do, to
@@ -1103,7 +1109,16 @@ checks in `client-checks.md`.
     are.
   - Its runs open on their own page (`views/pipelinerun.tsx`), by their steps; there is no graph.
 - An instance's own page (`views/behaving.tsx`) says the same of one instance, with what its newest
-  run decided. One of a blueprint from before says it runs a text that is no longer shown, and
+  run decided. It reads as a page (card 857): its lead is what the blueprint says it is for (its
+  `description`, where it says one), what it is written in and what that means for changing it
+  (`writtenSaid`: Rust, the core the program ships, changed by one of your own in JavaScript; or
+  JavaScript, yours to change; from `GET /api/blueprints/{name}`), its version, and Open its file where
+  the factory keeps it as a file of its application project (`blueprints/<name>.js`, `parts.ts`). What
+  it takes is a table (Name in code, Kind, Default as a value or Must be given, What it is): those that
+  must be given and the first of the rest at once (`FIRST_SETTINGS`, `settingsShown`), the others under
+  More settings, and over eight a box that finds one by its name, kind or sentence. What it may do,
+  holds and ends with are chips, each with what it means as its tip (an action's summary from `GET
+  /api/actions`). One of a blueprint from before says it runs a text that is no longer shown, and
   lists its runs.
 - `ui/scripts/blueprints.mjs` checks it.
 

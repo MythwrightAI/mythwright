@@ -6,27 +6,31 @@
 
 import { useEffect, useState } from 'preact/hooks';
 import { call } from '../api.ts';
-import { fieldCalled } from '../earlier.ts';
+import { across, fieldCalled } from '../earlier.ts';
 import type { Earlier } from '../earlier.ts';
 import { drawer } from '../store.ts';
 import { Pills } from '../ui.tsx';
 import { counted, diff } from '../worddiff.ts';
 import { Pieces } from './topichistory.tsx';
 
-/** Shows what `record`'s fields said before and after the change at the line `seq` of its history, said `said` by `who` `when`. */
-export function openEarlier(record: string, seq: number, said: string): void {
-  drawer.value = { title: `Earlier text of ${record}`, body: () => <EarlierText key={`${record}:${seq}`} record={record} seq={seq} said={said} /> };
+/**
+ * Shows what `record`'s fields said before and after the change at the line `seq` of its history, said `said` by `who`
+ * `when`; with `from`, before the line `from` and after the line `seq`: what a sitting of saves changed (card 853).
+ */
+export function openEarlier(record: string, seq: number, said: string, from?: number): void {
+  drawer.value = { title: `Earlier text of ${record}`, body: () => <EarlierText key={`${record}:${from ?? seq}:${seq}`} record={record} seq={seq} from={from} said={said} /> };
 }
 
-function EarlierText({ record, seq, said }: { record: string; seq: number; said: string }) {
+function EarlierText({ record, seq, from, said }: { record: string; seq: number; from?: number; said: string }) {
   const [fields, setFields] = useState<Earlier[] | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   useEffect(() => {
-    void call<{ fields: Earlier[] }>('GET', `/records/${encodeURIComponent(record)}/earlier/${seq}`).then(
-      (read) => setFields(read.fields),
+    const read = (at: number) => call<{ fields: Earlier[] }>('GET', `/records/${encodeURIComponent(record)}/earlier/${at}`).then((one) => one.fields);
+    void (from === undefined || from === seq ? read(seq) : Promise.all([read(from), read(seq)]).then(([first, last]) => across(first, last))).then(
+      (now) => setFields(now),
       (error: unknown) => setFailed(error instanceof Error ? error.message : String(error)),
     );
-  }, [record, seq]);
+  }, [record, seq, from]);
   return (
     <div class="stack earlier-text" aria-label={`What ${record} said before and after a change`}>
       <p class="faint earlier-line">{said}</p>
