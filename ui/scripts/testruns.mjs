@@ -174,8 +174,9 @@ try {
   await form2.locator('.drawer-head h2', { hasText: first.data.title }).waitFor();
   // Over its table, which is the tab showing behind the drawer.
   await other.locator('table.grid tbody tr[data-row]').nth(1).waitFor();
-  const fields = await form2.locator('input, textarea').evaluateAll((all) => all.map((one) => one.value));
-  expect(`the row's own form, got ${JSON.stringify(fields)}`, fields.includes(first.data.command));
+  // The row's own values, read as words where its table is kept by what writes it (`views/readfield.tsx`).
+  const command = (await form2.locator('.field-read[data-field="command"] .field-read-value').innerText()).trim();
+  expect(`the row's own form, its command ${first.data.command}, got ${command}`, command === first.data.command.trim());
   await other.screenshot({ path: `${out}/testruns-2-opened.png` });
   // One that names no row says so.
   await other.goto(`${url}/shop/test-runs#shop-test-runs-99`);
