@@ -215,7 +215,7 @@ export function topicOfEvent(event: { topic: string; data?: unknown }): { topic:
   const data = (event.data ?? {}) as Record<string, unknown>;
   // What pages writing it together say to one another (steps, who is here) changes nothing kept of it.
   if (event.topic.startsWith('topic.live.')) return null;
-  if (event.topic.startsWith('topic.')) return { topic: typeof data.record === 'string' ? data.record : null };
+  if (event.topic.startsWith('topic.') || event.topic.startsWith('comment.')) return { topic: typeof data.record === 'string' ? data.record : null };
   if (!event.topic.startsWith('record.')) return null;
   const id = typeof data.id === 'string' ? data.id : null;
   if (data.collection === 'topics' && data.project === '@') return { topic: id };

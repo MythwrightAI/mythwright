@@ -32,6 +32,7 @@ import { actorKind, classes, initials, when } from '../util.ts';
 import { earlierOf } from '../earlier.ts';
 import { WithCode } from './codeblock.tsx';
 import { openEarlier } from './earlier.tsx';
+import { ChangedMark, changedOf, ChangedWords, ChangeMenu } from './changing.tsx';
 import { PathsIn } from './pathlink.tsx';
 import { openRow } from './records.tsx';
 import { readAbout } from './seen.tsx';
@@ -51,7 +52,8 @@ export function useJourney(record: string): HistoryLine[] | null {
     setLines(null);
     reload();
   }, [reload]);
-  useEvents(['collection.history'], (event) => event.data?.record === record && reload(), [record]);
+  // And as what was said on it is edited, redacted or deleted.
+  useEvents(['collection.history', 'comment.*'], (event) => event.data?.record === record && reload(), [record]);
   return lines;
 }
 
@@ -139,6 +141,9 @@ function TabOfRecord({ line, record }: { line: HistoryLine; record: NonNullable<
 function Line({ line, said, bot, at }: { line: HistoryLine; said: Spoken | null; bot: string | null; at?: boolean }) {
   const known = useKnown();
   const who = speakerOf(line, said, bot, known.agents, known.tables);
+  // A question a program from before asked is no comment, and is not changed as one.
+  const of = said && changedOf({ line, said });
+  const record = line.topic === 'record.commented' && typeof line.data?.id === 'string' ? line.data.id : undefined;
   return said ? (
     <li key={line.seq} data-seq={line.seq} class={classes('journey-spoken', said.asks && 'asks', at && 'journey-at')}>
       <span class="journey-when faint">
@@ -148,11 +153,15 @@ function Line({ line, said, bot, at }: { line: HistoryLine; said: Spoken | null;
             public
           </span>
         )}
+        <ChangedMark of={of!} />
+        {record && <ChangeMenu record={record} of={of!} who={who.name} />}
       </span>
       {said.on && <span class="comment-on">on “{aboutOf(said.on)}”</span>}
-      <div class="journey-words">
-        <WithCode text={said.words} words={(words) => <PathsIn text={words} named />} />
-      </div>
+      <ChangedWords record={record} of={of!}>
+        <div class="journey-words">
+          <WithCode text={said.words} words={(words) => <PathsIn text={words} named />} />
+        </div>
+      </ChangedWords>
       {said.asks && who.record && <TabOfRecord line={line} record={who.record} />}
     </li>
   ) : (

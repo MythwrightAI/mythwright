@@ -120,7 +120,7 @@ const moved = coalesce(() => void readInbox());
 stream.on(['channel.kept', 'channel.joined', 'channel.left', 'channel.archived', 'channel.unarchived', 'channel.renamed'], moved);
 // And a line of something said on a page of a wiki says it by its path, which a page moved, or one
 // above it called something else, changes: read again where the box has such a line.
-stream.on(['topic.moved', 'topic.revised'], () => {
+stream.on(['topic.moved', 'topic.revised', 'comment.*'], () => {
   if (lines.peek().some((line) => line.on_record?.table === 'topics')) moved();
 });
 // Read once the stream is there, so that what is said while it is read is heard; and again whenever the stream

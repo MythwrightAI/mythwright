@@ -20,10 +20,11 @@
 //! Every event of the journal is looked at as it happens. One that a
 //! collection counts as history, and that names one of its records, is
 //! written down against that record: when, who, and what was said of it
-//! then. That is all that is ever done to a history. A line is never
-//! changed and never taken away, not when the record is, and not when the
-//! behaviour later words the same event differently: what it said is what
-//! was true of the record then.
+//! then. That is all that is ever done to a history, but for the line of a
+//! comment, which its author edits and a person who manages the factory
+//! redacts (`topics::comments`). No other line is changed and none is ever
+//! taken away, not when the record is, and not when the behaviour later
+//! words the same event differently: what it said was true of the record then.
 
 use journal::{EventQuery, Journal, Places};
 use kernel::{Event, Result, Source};
@@ -268,6 +269,24 @@ impl Collections {
         // read the table, as the event was, and by nobody else.
         let source = Source::actor("system").taking(collection.reads.as_deref());
         Some(Noted { project: collection.project.clone(), record, who, said, told, source, data })
+    }
+
+    /// What the line of `event` says, in words, written now where `keep`
+    /// says and the keeper has not come to it: for whoever changes one
+    /// (`topics::comments`).
+    pub async fn line_said(
+        &self,
+        of: &Collection,
+        event: &Event,
+        by: &Identity,
+        keep: bool,
+    ) -> Result<Option<String>> {
+        let Some(noted) = self.line(of, event, by).await else { return Ok(None) };
+        let said = noted.said.clone();
+        if keep {
+            self.note(event, vec![noted], None).await?;
+        }
+        Ok(Some(said))
     }
 
     /// Who did what is the line of `record`'s history at `seq`, by name as

@@ -353,11 +353,28 @@ said here.
   `mw elevations`, and Settings, *Elevated access*, in the client: a plain
   table, with the addresses asked at.
 - What the API can do to history: no route deletes or rewrites an event or
-  a record's history line. Events go only by the daemon's housekeeping
-  (older than 14 days once a journal keeps more than 50,000), the owner's
-  *keep logs* days (the runner's step detail, never how a run ended), and a
-  channel removed for good (its messages' events, so that a copy does not
-  carry what nobody can open).
+  a record's history line, but for the one exception below. Events go only
+  by the daemon's housekeeping (older than 14 days once a journal keeps more
+  than 50,000), the owner's *keep logs* days (the runner's step detail, never
+  how a run ended), and a channel removed for good (its messages' events, so
+  that a copy does not carry what nobody can open).
+- **The exception: a comment redacted or deleted** (`topics::comments`,
+  `PATCH` and `DELETE /api/records/{id}/comments/{seq}`). A person (never an
+  agent, a key or a blueprint: the principal's kind is asked, and
+  `elevated:erase`, which only a person's elevated session holds) who holds
+  `admin` has the words of a comment, anybody's, removed. Its history line is
+  rewritten (who said it and when stay; `changes` keeps each change, by whom,
+  when and the note), and the texts of the events that carried the words are
+  cleared by `Writing::clear_words`, which keeps an event's number, time,
+  topic and who. Nothing else calls it (API suite `removedwords.rs` reads the
+  source), and nothing else rewrites an event. Each removal is recorded: in
+  `changes`, as `comment.redacted` or `comment.deleted` (which say none of the
+  words) in the same write, and in the record of elevated access. A comment's
+  author edits their own: its line's words only, its event staying as it was.
+  What else holds the words is in *Comments and replies* of data.md.
+- Databases overwrite what is deleted (`PRAGMA secure_delete`, `Db::open_as`)
+  and the search index drops its words as they go (FTS5's `secure-delete`),
+  so removed words are in no file once the log is put away.
 
 ### What the client and the terminal show
 

@@ -119,3 +119,17 @@ button.thread-more { color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .turn-under-mark { animation-duration: 3s; } }
 button.turn-under-again { height: auto; min-height: calc(24px * var(--tall)); padding: 0 4px; font-size: calc(12px * var(--size)); }
 @media (pointer: coarse), (max-width: 760px) { button.turn-under-again { min-height: calc(40px * var(--tall)); } }
+
+/* A comment changed: what is said beside it, its menu at the end of its line (drawn while it is pointed at or has the
+   keyboard, in room kept for it), the box it is changed in, and what stands in the place of one that was deleted. */
+.comment-by, .topic-reply-head, .journey-spoken > .journey-when { position: relative; padding-right: 26px; }
+button.comment-menu { position: absolute; top: -3px; right: 0; width: 24px; height: calc(20px * var(--tall)); justify-content: center; padding: 0; color: var(--faint); opacity: 0; }
+.comment:hover > .comment-by > button.comment-menu, .topic-reply-body:hover > .topic-reply-head > button.comment-menu, .journey-spoken:hover > .journey-when > button.comment-menu, button.comment-menu:focus-visible, button.comment-menu[aria-expanded="true"] { opacity: 1; }
+@media (hover: none) { button.comment-menu { opacity: 1; } }
+.comment-gone { margin: 0; font-style: italic; overflow-wrap: anywhere; }
+.comment-changing { display: grid; gap: 6px; min-width: 0; margin: 2px 0; }
+.comment-changing > .tagbox { display: flex; min-width: 0; }
+.comment-changing textarea, .comment-changing input { width: 100%; min-width: 0; }
+.comment-changing textarea { resize: vertical; }
+.comment-stays { margin: 0; font-size: calc(12px * var(--size)); overflow-wrap: anywhere; }
+.comment-changing-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }

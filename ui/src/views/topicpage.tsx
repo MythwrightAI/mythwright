@@ -326,7 +326,7 @@ export function TopicPage({ id, wiki, document: filed }: { id: string; wiki?: st
   // What is said of it, of a page above it or under it, and of a page moved to it or away from it.
   const near = [ours, ...read.path.map((page) => page.id), ...read.pages.map((page) => page.id)];
   useEvents(
-    ['record.*', 'topic.*', 'project.file.changed'],
+    ['record.*', 'topic.*', 'comment.*', 'project.file.changed'],
     (event) => {
       const of = topicOfEvent(event)?.topic;
       if ((of && near.includes(of)) || movedHereOrAway(event, ours)) void readIt();
