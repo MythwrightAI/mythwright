@@ -314,7 +314,9 @@ part of itself; that one is not run alone.
   Enter and by pointer) and from a channel's and a page's own menu (Show in a project…), each drawn
   with its mark and a link mark inside its line and opening where it is; a private one never drawn
   nor named on a member's page who is not in it; moved into a folder, listed on the project's page,
-  and removed with the channel where it was. `SCHEME=light` for the light pictures.
+  and removed with the channel where it was; the private one deleted for good drawn nowhere, listed
+  on the project's page as A channel deleted for good, never by its name, and taken out of the outline
+  by its Remove link. `SCHEME=light` for the light pictures.
 - `tablemade.mjs`: a table made from the side panel's New… menu, in a project or a folder.
 - `study.mjs`: a table of cards made as a person makes one, studied in a Study view (its answer
   read under the Tools panel's Layout line) held to one page by its Filter's dropdown (Page is tests):
