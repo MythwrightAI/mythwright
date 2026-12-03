@@ -630,7 +630,14 @@ execution of a flow: the main steps, or one firing of a handler.
   text no longer declared is there again, and what its steps set is as it
   was: the state is kept with the definition to go back to, so this is so
   after a restart too. A failed first apply tears down. (Rolling back a
-  canary by stopping the stable version would be the wrong lesson.)
+  canary by stopping the stable version would be the wrong lesson.) So
+  does an update that fails after one that failed: what the instance went
+  back to the first time is what it is running, and it goes back there
+  again, though its last run of steps is the first update's, failed
+  (`Engine::reapply`, `stands`). Taken as an instance with nothing to go
+  back to, the second failure tore it down with everything it had
+  started, as a project's fleet twice given a row it could not take was
+  (card 511).
 - **A failed update hands back what it started.** Kept with the
   definition to go back to is where the instance stood as the update
   began: what it held, and the newest instance there was. Going back,

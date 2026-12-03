@@ -13,7 +13,7 @@
 //! elsewhere (`contract`) and when a file of them is read again (`when`),
 //! a file's columns guessed (`guessed`) and the
 //! columns a filter is asked of (`held`), the icon a field declares (`icons`), the
-//! colours of a choice's options (`hues`), how a
+//! colours of a choice's options (`hues`), what a number may be (`within`), how a
 //! record kept as a file is known (`documents`, `mockups`), and the
 //! records this program itself reads, field by field (`models`); and
 //! the plain words and figures of a board's cards (`boarded`).
@@ -51,6 +51,7 @@ pub mod takes;
 pub mod views;
 pub mod when;
 pub mod whose;
+pub mod within;
 
 pub use collection::{Collection, FieldsKept, LAYOUTS, STAMPS, Store};
 pub use declared::Spec;
