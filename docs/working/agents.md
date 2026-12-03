@@ -687,6 +687,17 @@ external agent is in a kept channel as a person is.
   (found by `held_by`, never a table name); an external agent its scopes and
   project in one `PATCH`. Closed parts follow what the daemon would refuse
   (`closedOf`). Checked by `ui/scripts/agentedit.mjs`.
+- **The model picker** (`ModelPicker` in `views/addagent.tsx`, over
+  `choices` in `ui/src/models.ts`), in the add dialog and an agent's setup:
+  the program's list as it lists it, its usual one first. A line that shows
+  a model's name saves that model's id, the usual one listed by a word of
+  its own ("Default (recommended)") and naming a model of the list included,
+  which is one line called by that model's name: naming none runs whatever
+  the program is set to use in the agent's home, which need not be it. The
+  line that names none says only "Default", last where the first names a
+  model, and is what an agent given no model shows. Where nothing is chosen
+  yet (`fresh`: adding, or another program), the first line is chosen as the
+  list is read. Checked by `ui/scripts/modelpick.mjs`.
 - **Add or invite an agent** is one dialog (`AddOrInviteAgent`): run here or
   from outside (`waysOffered` in `ui/src/agentadded.ts`: applying `std/agent`
   takes `agents:write` and `blueprints:run`; inviting `agents:write`). Run here

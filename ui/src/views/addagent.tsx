@@ -268,7 +268,7 @@ export function AddAgent({ channel, onClose, focus = true, onInvited }: { channe
       )}
       {existing && <p class="muted add-agent-there">{thereSaid(existing, Date.now())}</p>}
       {asks.invitation && <InviteFields asking={asking} onChange={setAsking} holds={false} />}
-      {asks.program && <ProgramFields value={program} onChange={setProgram} onClose={onClose} />}
+      {asks.program && <ProgramFields value={program} onChange={setProgram} onClose={onClose} fresh />}
       {!page && <MemberSettings sections={sections} scopes={scopes} onScopes={setScopes} />}
       {error && <p class="error-text">{error}</p>}
       {closed && !error && <p class="faint add-agent-closed">{closed}</p>}
@@ -310,9 +310,10 @@ const modesOf = (adapter: string) => {
  * The fields of what runs an agent, as the dialog that adds one asks them
  * and an agent's setup in the drawer changes them (`agentedit.tsx`).
  * `closed` says why none of it may be changed, and `fullClosed` why it may
- * not be let do anything unasked.
+ * not be let do anything unasked. `fresh` is where no model is chosen yet
+ * (`ModelPicker`).
  */
-export function ProgramFields({ value, onChange, onClose, closed, fullClosed }: { value: Program; onChange: (next: Program) => void; onClose?: () => void; closed?: string | null; fullClosed?: string | null }) {
+export function ProgramFields({ value, onChange, onClose, closed, fullClosed, fresh }: { value: Program; onChange: (next: Program) => void; onClose?: () => void; closed?: string | null; fullClosed?: string | null; fresh?: boolean }) {
   const { adapter, model, instructions } = value;
   const chosen = providers.value.find((provider) => provider.name === adapter);
   const modes = modesOf(adapter);
@@ -349,7 +350,7 @@ export function ProgramFields({ value, onChange, onClose, closed, fullClosed }: 
           </button>
         </p>
       )}
-      {chosen && chosen.kind !== 'builtin' && <ModelPicker provider={chosen} value={model} onChange={(next) => onChange({ ...value, model: next })} closed={closed} />}
+      {chosen && chosen.kind !== 'builtin' && <ModelPicker provider={chosen} value={model} onChange={(next) => onChange({ ...value, model: next })} closed={closed} fresh={fresh} />}
       {chosen && chosen.kind !== 'builtin' && modes.length > 0 && (
         <label>
           May do, unasked
@@ -427,8 +428,12 @@ export function InvitedInto({ made, channel }: { made: InvitedHere; channel: str
  * Choosing a model the way the provider's own tool offers them: its list,
  * with its usual one first. Typing a name stays possible, for a model the
  * list does not have yet, and is all there is for a provider that lists none.
+ * `fresh` is where nothing is chosen yet (an agent being added, or put on
+ * another program): its list's first line is then what is chosen, as it is
+ * what the closed list shows, and it names the model it shows (`choices`).
+ * Elsewhere an empty value is an agent given no model, shown as Default.
  */
-function ModelPicker({ provider, value, onChange, closed }: { provider: Provider; value: string; onChange: (model: string) => void; closed?: string | null }) {
+export function ModelPicker({ provider, value, onChange, closed, fresh }: { provider: Provider; value: string; onChange: (model: string) => void; closed?: string | null; fresh?: boolean }) {
   const shut = !!closed;
   const [models, setModels] = useState<Model[] | null>(null);
   const [trouble, setTrouble] = useState('');
@@ -447,6 +452,11 @@ function ModelPicker({ provider, value, onChange, closed }: { provider: Provider
     setTyping(false);
     if (lists) ask(false);
   }, [provider.name, lists]);
+  // Once its list is read: chosen again after, Default stays chosen.
+  useEffect(() => {
+    const first = models && choices(models)[0];
+    if (fresh && value === '' && first && first.value !== '') onChange(first.value);
+  }, [models]);
 
   if (!lists || trouble || typing) {
     return (
@@ -479,7 +489,7 @@ function ModelPicker({ provider, value, onChange, closed }: { provider: Provider
       </label>
     );
   }
-  const options = choices(models, value);
+  const options = choices(models);
   const note = options.find((option) => option.value === value)?.note;
   return (
     <label>

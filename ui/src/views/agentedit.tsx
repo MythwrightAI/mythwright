@@ -163,6 +163,7 @@ function ByHand({ slot, closed }: { slot: Listed; closed: Closed }) {
         onChange={(next) => write({ ...form, adapter: next.adapter, model: next.model, permission: next.mode, instructions: next.instructions })}
         closed={all}
         fullClosed={closed.full}
+        fresh={form.adapter !== start.adapter}
       />
       <Check
         quiet={!!all}
