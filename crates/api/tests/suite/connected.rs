@@ -280,6 +280,30 @@ async fn with_no_agent_the_factorys_own_guess_is_offered_and_declined_nothing_is
 }
 
 #[tokio::test]
+async fn an_agent_that_cannot_answer_leaves_the_factorys_own_guess_offered_and_says_why() {
+    let rig = Rig::with("api-connect-signed-out", |config, _| {
+        config.adapters.push((
+            "signed-out".into(),
+            crate::standin::argv(&["swallow", "err", "You are signed out.", "exit", "1"]),
+        ));
+    })
+    .await;
+    let rig = Rig::owned(rig).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "bare": true })).await;
+    let dir = rig.node().app.studio.projects.dir_of("shop").unwrap();
+    std::fs::write(dir.join("customers.csv"), CUSTOMERS).unwrap();
+    rig.send("/api/agents", json!({ "name": "scout", "adapter": "signed-out", "project": "shop" })).await;
+    let asked = rig.send("/api/connect", json!({ "project": "shop", "path": "customers.csv" })).await;
+    let id = asked["instance"].as_str().unwrap().to_string();
+    let shown = waiting(&rig, &id).await;
+    assert_eq!(shown["floor"], true, "{shown}");
+    let wrong = shown["wrong"].to_string();
+    assert!(wrong.contains("the agent could not answer") && wrong.contains("signed out"), "{wrong}");
+    rig.send(&format!("/api/connect/{id}"), json!({ "approve": true })).await;
+    assert_eq!(ended(&rig, &id).await.data["ended"], "loaded");
+}
+
+#[tokio::test]
 async fn what_cannot_be_connected_is_refused_at_the_door_in_a_sentence() {
     let rig = shop("api-connect-refused", false).await;
     let dir = rig.node().app.studio.projects.dir_of("shop").unwrap();
