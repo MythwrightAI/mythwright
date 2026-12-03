@@ -631,13 +631,6 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
         "the run a search names whole, read as the latest are, for its id and what it is a run of alone",
     ),
     (
-        "crates/api/src/routes/begun.rs",
-        "let Ok(run) = app.engine.run(&run).await else { continue };",
-        1,
-        "the run an asking began, read to ask whether whoever asks may be told what set it off (`tells_of`), \
-         and handed to nobody: only its id is answered, which its page then reads through `handed::run`",
-    ),
-    (
         "crates/api/src/routes/work.rs",
         "(Some(instance), _) => app.engine.runs(&instance, limit).await?,",
         1,
