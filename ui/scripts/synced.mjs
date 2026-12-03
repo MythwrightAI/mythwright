@@ -208,6 +208,8 @@ try {
   });
   await file(head + ada(41) + grace + edsger + barbara);
   await row.locator('.cell-opens').click();
+  // Once quiet, the round it began has written Ada's age: two changed today.
+  await writes.filter({ hasText: '~2 changed' }).waitFor();
   await about.getByRole('button', { name: 'Runs', exact: true }).click();
   await drawn.getByText(/As the file changed/).first().waitFor();
   await page.screenshot({ path: `${out}/synced-2-watched.png` });
@@ -224,7 +226,7 @@ try {
   await about.locator('.pipeline-next', { hasText: 'next' }).waitFor();
 
   // ── Half the table gone from the file: the round waits, and the rows go once approved ──
-  await file(head + ada(40) + edsger);
+  await file(head + ada(41) + edsger);
   await row.locator('.cell-opens').click();
   await about.getByRole('button', { name: 'Sync now', exact: true }).click();
   await about.getByRole('button', { name: 'A round waits for you ›', exact: true }).click();
