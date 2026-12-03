@@ -131,7 +131,10 @@ each point and restarted, then compared with a run never stopped.
 - To count the newest N events (pruning), the journal records each gap with
   the first event after it (`numbered::keep_gap`) and counts over them
   (`numbered::floor`). A journal with events removed from its middle records
-  that it has holes (`numbered::HOLES`) and counts from its rows.
+  that it has holes (`numbered::HOLES`) and counts from its rows: a move
+  (`moved`), letting go (`let_go_of`) and forgetting what was said in
+  something taken away (`forget_events`) each record it in the same
+  transaction as they remove (card 797).
 - The giver's mark (`giver::DRAWN` in the `kv` of the journal that keeps it)
   is stored before any number at or below it is used: raised in the
   transaction that writes a run's first event (`Giver::draw_here`). A journal

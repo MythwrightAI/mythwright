@@ -37,5 +37,9 @@ pub fn events() -> Vec<EventSpec> {
             .field("reference", String, "what the search knew it by, or how all that went begins")
             .field("went", Int, "how many went"),
     ];
-    behaviour::events::heard(all, &[("search", "search")])
+    // How far the index has come counts everything there is, whoever may read it: whoever manages the factory's (card 781).
+    behaviour::events::heard(
+        all,
+        &[("search", "search"), ("search.progress", "admin"), ("search.indexed", "admin")],
+    )
 }

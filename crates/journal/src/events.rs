@@ -566,6 +566,12 @@ impl Journal {
     /// and a copy of the factory with it. Returns how many went. Whoever
     /// has read an event already has read it; nothing that follows the
     /// journal is told of what is no longer there.
+    ///
+    /// They are taken from anywhere in the journal, its middle too, so it
+    /// keeps that its events have holes the gaps do not say
+    /// ([`crate::numbered::HOLES`]), as letting go does: the newest so many
+    /// are then counted from its rows, and not over the gaps, which would
+    /// count what went here as there (card 797).
     pub async fn forget_events(&self, topic: &str, key: &str, value: &str) -> Result<usize> {
         // As it is written in the data: a text inside another text has its
         // quotes escaped, so this is only ever the field itself.
@@ -584,6 +590,7 @@ impl Journal {
                 // is not given again.
                 if gone > 0 {
                     crate::numbered::keep_said(&transaction, inner.given.load(Ordering::SeqCst) as i64)?;
+                    crate::numbered::keep_holes(&transaction, "main")?;
                 }
                 transaction.commit()?;
                 Ok(gone)

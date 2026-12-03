@@ -283,7 +283,7 @@ async fn search(
     }
     Ok(Json(json!({
         "hits": found,
-        "index": app.studio.search.status().await,
+        "index": app.studio.search.status_to(&who).await,
         "instead": instead,
         "unread": query.unread,
     })))
@@ -310,7 +310,7 @@ async fn search_tune(
 
 async fn search_status(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> {
     who.require("search")?;
-    Ok(Json(json!(app.studio.search.status().await)))
+    Ok(Json(app.studio.search.status_to(&who).await))
 }
 
 /// Starts a full indexing pass and returns at once; progress arrives on the
