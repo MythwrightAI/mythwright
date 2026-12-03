@@ -8,6 +8,7 @@ use kernel::Error;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use studio::Changes;
+use studio::kept::Over;
 
 use super::{required, text};
 use crate::http::ApiResult;
@@ -138,14 +139,17 @@ fn fields_of(body: &Value) -> Result<serde_json::Map<String, Value>, Error> {
 }
 
 /// Adds a record to a collection. A board's cards are added to the board.
+/// `?override=true` here, of a change and of a removal, mends a row of a
+/// table written by what keeps it, by hand (`typed::kept`).
 async fn record_add(
     State(app): State<App>,
     Auth(who): Auth,
     Path((project, name)): Path<(String, String)>,
+    Query(over): Query<Over>,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     let before = crate::taken::mark(&app, &project);
-    let added = app.studio.records.add(&project, &name, fields_of(&body)?, &who, None).await;
+    let added = app.studio.records.mending(over.on).add(&project, &name, fields_of(&body)?, &who, None).await;
     // A table the project has not got, which a project may start with:
     // whoever asked is told how it is given.
     let added = added.map_err(|refused| {
@@ -167,12 +171,13 @@ async fn record_change(
     State(app): State<App>,
     Auth(who): Auth,
     Path(id): Path<String>,
+    Query(over): Query<Over>,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     let fields = fields_of(&body)?;
     let (collection, _) = app.studio.collections.record(&id).await?;
     let before = crate::taken::mark(&app, &collection.project);
-    let mut answer = json!(app.studio.records.update(&id, fields, &who, None).await?);
+    let mut answer = json!(app.studio.records.mending(over.on).update(&id, fields, &who, None).await?);
     crate::taken::said(&app, (&collection.project, &collection.name), before, &mut answer).await;
     Ok(Json(answer))
 }
@@ -181,12 +186,13 @@ async fn record_remove(
     State(app): State<App>,
     Auth(who): Auth,
     Path(id): Path<String>,
+    Query(over): Query<Over>,
 ) -> ApiResult<Json<Value>> {
     // What it is in the Trash, where it is kept to be given back, and how
     // many records went with it there (the pages under a page).
     let (collection, _) = app.studio.collections.record(&id).await?;
     let before = crate::taken::mark(&app, &collection.project);
-    let gone = app.studio.records.removing(&id, &who, None).await?;
+    let gone = app.studio.records.mending(over.on).removing(&id, &who, None).await?;
     let mut answer = crate::trash::moved(&app, gone.trash).await;
     if gone.with > 0 {
         answer["with"] = json!(gone.with);

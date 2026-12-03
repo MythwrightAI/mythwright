@@ -577,6 +577,14 @@ session. So whoever could have a command run could be the owner.
 
 ## Fields, rows and deputies
 
+- A table whose rows are written by what keeps it (`by_hand: false`,
+  `typed::kept`) refuses a row added, changed or taken away by a person,
+  an agent or a key, whatever else they hold: only what keeps it writes
+  it. Mending a wrong one by hand (`?override=true`, `--override`) takes
+  `columns`, which no agent holds unless somebody gave it that, and is
+  recorded as whoever did it (`mended`, and their name on the line). A
+  new path that writes a row goes through `Records::add`, `keep`,
+  `write_also` or `removing`, which ask it (API suite `keptrows.rs`).
 - Naming a record takes being able to read it (`Collections::may_name`,
   checked before `pointed` wherever a record is added or changed),
   because whatever reads the row follows the reference with its own

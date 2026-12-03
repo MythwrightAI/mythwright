@@ -292,10 +292,32 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 ## Tables whose rows are not written by hand
 
 - `by_hand: false` of `collection.ensure` (kept like `beside`; `studio::shown`; `true` is stored
-  as nothing said) marks a table whose rows are written by commands and blueprints (a row per
-  script run, simulation scenario, deploy). It is presentation only: the daemon refuses no
-  write, and every door that writes a record works as before. Board, library and mockups are
-  refused it.
+  as nothing said) marks a table whose rows are written by what keeps it (a row per command run,
+  simulation scenario, deploy). Board, library and mockups are refused it.
+- **The daemon holds it** (card 785, `typed::kept`, `studio::keeping`): a row is added, changed
+  or taken away only by a step of the instance that declared the table, of one it started
+  (`Engine::within`), of another instance of the same blueprint (each run of `std/run`), or of a
+  blueprint that ships (`std/…`, `kept::SHIPPED`: a pipeline, `std/fill` or `std/connect`, fills a
+  table made before it; an A/B test's entries are written by the stage it lays, `std/contended`;
+  a council's sessions by `std/council-session`); by the factory's own doing that no step asked
+  (`Principal::system()`); and by the door of a table with a page of its own, for whoever acts
+  there (`Records::keeping`: a pin put on a design, resolved or moved, through `POST
+  /api/projects/{id}/design/pins`). Anybody else (a person, an agent, a key, a script, a
+  project's own blueprint that does not keep it, a form of a site, an approved ask, a press) is
+  refused (409) at every way a row is written (`Records::add`, `keep`, `write_also`,
+  `removing`), in a sentence naming the pipeline or blueprint that keeps it and what to do
+  instead (`kept::refused`). Something said on a row, a file attached or taken away, is no write
+  of it, and is taken as on any row.
+- **Mending a wrong row** is through what keeps it, or a deliberate act: `?override=true` of
+  `POST …/records`, `PATCH` and `DELETE /api/records/{id}` (`kept::Over`, `Records::mending`),
+  `--override` of `mw record add | set | remove`, which takes `columns` (`kept::may_mend`, as
+  saying who writes the rows does; an agent holds it only where it was given it). Its event says
+  `mended`, the row is stamped as last edited by whoever mended it, and the line of its history
+  names them with ` · by hand, over what keeps it` after it (`kept::SAID`). Moving such a row to
+  the Trash is a mending too: a kept row is taken away only so, by somebody who may change the
+  columns, and recorded as theirs; giving one back from the Trash or deleting it for good takes
+  the same (`trash::could_delete`). What keeps a table takes its own rows away as before. The
+  client offers none of it: mending is a deliberate act from `mw` or the API.
 - In the client it is one function (`offered` in `ui/src/byhand.ts`, with cases): no new row
   (head button, `+ New`, inline add); no cell or form field to change (cells are text, ticks are
   disabled, fields closed with a reason, no Save, no carrying a row to another column or day);

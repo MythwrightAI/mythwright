@@ -128,7 +128,7 @@ try {
     ['20261123-0930-c', 'passed', 12, '99999999'],
   ]) {
     const printed = `${title} ${'test result: ok. '.repeat(40)}${END}`;
-    await cli('record', 'add', 'shop', 'test-runs', `title=${title}`, `result=${result}`, `seconds=${seconds}`, `commit=${commit}`, `printed=${printed}`);
+    await cli('record', 'add', 'shop', 'test-runs', '--override', `title=${title}`, `result=${result}`, `seconds=${seconds}`, `commit=${commit}`, `printed=${printed}`);
   }
   await cli('record', 'add', 'shop', 'notes', 'title=Kept to some');
   for (let times = 0; times < 3; times += 1) await cli('apply', 'deploy', '--project', 'shop', '--key', 'deploy-dev', '--force');
@@ -236,7 +236,8 @@ try {
   await rows.first().locator('.told-row-open').click();
   const drawer = drawerAtRest(page);
   await drawer.waitFor();
-  await drawer.locator(`textarea, input, .field-text`).first().waitFor();
+  // A run of a table kept by what keeps it is read as words (`.field-read`, card 824); a table people write, in boxes.
+  await drawer.locator(`textarea, input, .field-text, .field-read`).first().waitFor();
   const inForm = await drawer.evaluate((one) => [...one.querySelectorAll('textarea, input')].map((field) => field.value).join(' ') + one.innerText);
   expect('the row opened with the whole of what it printed', inForm.includes(END));
   await page.screenshot({ path: `${out}/toldtabs-4-row.png` });

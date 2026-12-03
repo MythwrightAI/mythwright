@@ -28,6 +28,7 @@ import { keymap, mac } from '../keymapkept.ts';
 import type { Point, Rect, View } from '../canvasview.ts';
 import { bounds, centredOn, fit, mapped, onMap, panBy, placeNew, seen, stepped, toBoard, zoomAt, zoomTo } from '../canvasview.ts';
 import { CANVAS, COMPONENTS, newScreen, SCREENS, unused } from '../designlib.ts';
+import { designApi } from '../designread.ts';
 import type { Library } from '../designrender.ts';
 import { componentPage, screenPage } from '../designrender.ts';
 import type { Page, Screen } from '../designscreen.ts';
@@ -551,7 +552,7 @@ export function CanvasView({ project, library, text, texts: screenTexts, compone
       const frame = frameRect(pin.frame);
       if (at.gone || !frame || fileKeyOf(pin.frame) !== now.screen) continue;
       const [px, py] = [Math.round(at.x - frame.x), Math.round(at.y - frame.y)];
-      if (Math.abs(px - pin.px) > 2 || Math.abs(py - pin.py) > 2) void api.setRecord(pin.id, { px, py }).catch(() => undefined);
+      if (Math.abs(px - pin.px) > 2 || Math.abs(py - pin.py) > 2) void designApi.pinChanged(project, pin.id, { px, py }).catch(() => undefined);
     }
   }, [loads, pins]);
   const making = asks.filter((ask) => ask.status === 'making').map((ask) => ({ agent: ask.agent || 'designer', frames: ask.screens }));
@@ -897,7 +898,7 @@ export function CanvasView({ project, library, text, texts: screenTexts, compone
             {pinsHere
               .filter(({ pin }) => pin.id === opened)
               .map(({ pin, at }) => (
-                <PinThread key={pin.id} pin={pin} at={at} writes={writes} onClose={() => (setOpened(null), board.current?.focus())} />
+                <PinThread key={pin.id} project={project} pin={pin} at={at} writes={writes} onClose={() => (setOpened(null), board.current?.focus())} />
               ))}
             {draft && (
               <NewPin

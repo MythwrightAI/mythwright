@@ -51,8 +51,10 @@ steps:
     with: { to: applier, says: "The preview is ready to try.", why: preview, parts: "${params.parts}" }
 "#;
 
+/// A row put in by hand, as somebody who may mend a table kept by what keeps it (`?override=true`).
 async fn added(rig: &Rig, table: &str, fields: Value) -> String {
-    let row = rig.send(&format!("/api/collections/shop/{table}/records"), json!({ "fields": fields })).await;
+    let at = format!("/api/collections/shop/{table}/records?override=true");
+    let row = rig.send(&at, json!({ "fields": fields })).await;
     row["id"].as_str().unwrap_or_else(|| panic!("{row}")).to_string()
 }
 
