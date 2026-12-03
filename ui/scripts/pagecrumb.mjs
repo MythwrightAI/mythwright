@@ -9,7 +9,10 @@
 // project's library has a document. On each page the path ends in its title,
 // the page's one heading, and nothing over the text holds a title. Pressed,
 // the title is a field in the title's own box, all of it chosen: Escape leaves
-// it as it was, and a new name typed and Enter keeps it, in the path, the
+// it as it was; the keyboard taken from it by anything but her (the editor
+// given it as it joins its room) keeps nothing, the field staying open with
+// what she wrote and getting the keyboard back; a press elsewhere keeps
+// what she wrote; and a new name typed and Enter keeps it, in the path, the
 // page's tab and the daemon. Scrolled, the title stays where it is, and
 // pressed it renames: the page does not go to its top. While she writes the
 // composer's tools are a row of their own under the top row, beginning where
@@ -139,6 +142,23 @@ try {
   await field(desk).press('Escape');
   await press(desk).filter({ hasText: TITLE }).waitFor();
   expect('Escape to leave it as it was', (await titleNow(latency)) === TITLE);
+  // The keyboard taken from the field by anything but the person (the article's editor given it as it joins its room):
+  // nothing is kept, the field stays open with what was written in it, and has the keyboard back.
+  await press(desk).click();
+  await field(desk).fill('Half written');
+  await desk.evaluate(() => document.querySelector('.topic-post .ProseMirror').focus());
+  await desk.waitForFunction(() => document.activeElement?.classList.contains('topic-path-field'));
+  expect('the field open still, with what was written in it', (await field(desk).inputValue()) === 'Half written');
+  expect(`nothing kept for the keyboard taken from it, got ${await titleNow(latency)}`, (await titleNow(latency)) === TITLE);
+  await field(desk).press('Escape');
+  await press(desk).filter({ hasText: TITLE }).waitFor();
+  // Left by the person, by a press elsewhere, what was written is kept.
+  await press(desk).click();
+  await field(desk).fill('Latency and throughput, measured');
+  await desk.locator('.topic-post .ProseMirror p').first().click();
+  await press(desk).filter({ hasText: 'Latency and throughput, measured' }).waitFor();
+  for (let asked = 0; asked < 50 && (await titleNow(latency)) !== 'Latency and throughput, measured'; asked += 1) await desk.waitForTimeout(100);
+  expect(`left by a press elsewhere, the name kept, got ${await titleNow(latency)}`, (await titleNow(latency)) === 'Latency and throughput, measured');
   await press(desk).click();
   await field(desk).fill('Latency, throughput');
   await field(desk).press('Enter');

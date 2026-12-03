@@ -77,6 +77,22 @@ export interface Renaming {
 function Title({ id, title, renaming }: { id: string; title: string; renaming?: Renaming }) {
   const [naming, setNaming] = useState(false);
   const settled = useRef(false);
+  const field = useRef<HTMLInputElement>(null);
+  // Whether the person is leaving the field themselves: a press anywhere else, or Tab from it. The keyboard taken from it
+  // by anything else (the article's editor given it as it joins its room) is no leaving, and keeps nothing (card 848).
+  const leaving = useRef(false);
+  useEffect(() => {
+    if (!naming) return;
+    settled.current = false;
+    leaving.current = false;
+    field.current?.focus();
+    field.current?.select();
+    const pressed = (event: PointerEvent) => {
+      if (!(event.target instanceof Node && field.current?.contains(event.target))) leaving.current = true;
+    };
+    document.addEventListener('pointerdown', pressed, true);
+    return () => document.removeEventListener('pointerdown', pressed, true);
+  }, [naming]);
   // A page just made opens with its title chosen in its field, to be written.
   useEffect(() => {
     if (renaming && freshPages.delete(id)) setNaming(true);
@@ -112,18 +128,13 @@ function Title({ id, title, renaming }: { id: string; title: string; renaming?: 
             defaultValue={title}
             maxLength={200}
             size={1}
-            ref={(field) => {
-              if (field && document.activeElement !== field) {
-                settled.current = false;
-                field.focus();
-                field.select();
-              }
-            }}
+            ref={field}
             onInput={(event) => {
               const field = event.currentTarget;
               if (field.parentElement) field.parentElement.dataset.words = field.value;
             }}
             onKeyDown={(event) => {
+              if (event.key === 'Tab') leaving.current = true;
               if (event.key === 'Enter') {
                 event.preventDefault();
                 settled.current = true;
@@ -139,6 +150,15 @@ function Title({ id, title, renaming }: { id: string; title: string; renaming?: 
             }}
             onBlur={(event) => {
               if (settled.current) return;
+              const own = event.currentTarget;
+              // Not left by the person (the editor took the keyboard, or the window went behind another): the field stays
+              // open with what is written in it, and has the keyboard back where the window has it.
+              if (!leaving.current || !document.hasFocus()) {
+                requestAnimationFrame(() => {
+                  if (own.isConnected && !settled.current && document.hasFocus()) own.focus({ preventScroll: true });
+                });
+                return;
+              }
               settled.current = true;
               setNaming(false);
               void keep(event.currentTarget.value);

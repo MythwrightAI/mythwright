@@ -871,7 +871,10 @@ checks in `client-checks.md`.
 - Whoever may change the page renames it there: pressed, or Enter on it, its words become a field in
   the part's own box, all of it chosen, as wide as what is written in it (the field and its words,
   unseen, in one cell: `.topic-path-sized`), with no edge of its own on the pointer's grey; Enter keeps
-  it, and so does leaving the field; Escape leaves it as it was. A page just made from another's foot
+  it, and so does the person leaving the field (a press elsewhere, Tab); Escape leaves it as it was. The
+  keyboard taken from it by anything else (the article's editor given it as it joins its room, the window
+  going behind another) keeps nothing: the field stays open with what is written in it and has the
+  keyboard back. A page just made from another's foot
   opens with its field so (`freshPages`). Pressed when the page is scrolled it renames, and the page
   stays where it is: nothing takes it to its top any more.
 - A long title gives way first, its whole name its tip; under 420px of room the pages above it do, to

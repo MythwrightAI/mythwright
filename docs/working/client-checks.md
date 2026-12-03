@@ -180,7 +180,8 @@ part of itself; that one is not run alone.
   head's left as before.
 - `pagecrumb.mjs`: a page's title the end of its path, always (card 848): on a page of a wiki, its path ending
   in its title, the page's one heading, none in its head; pressed, a field in the title's own box with all of it
-  chosen, Escape leaving it and Enter keeping it in the path, the tab and the daemon; scrolled, the title where it
+  chosen, Escape leaving it, the keyboard taken from it by the editor keeping nothing (the field open with its
+  words and the keyboard back), a press elsewhere keeping it, and Enter keeping it in the path, the tab and the daemon; scrolled, the title where it
   was and pressed renaming, the page not taken to its top; while she writes, the tools a row of their own under
   the top row beginning where the text begins, no title among them; a long title cut on one line, its whole name
   its tip; a library's document the same; renamed on a phone; for somebody who may only read, the title and
