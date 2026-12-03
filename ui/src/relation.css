@@ -1,5 +1,5 @@
 /* A relation as Notion draws one (`views/relation.tsx`): what it names, each a link to it by what it is called, and
-   among a document's properties at the top of its page (`views/docprops.tsx`). */
+   among a document's properties in its Details (`views/docprops.tsx`). */
 .relation-links { display: inline-flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
 .relation-link { max-width: 100%; height: calc(22px * var(--tall)); padding: 0 6px; overflow: hidden; border: 0; border-radius: calc(4px * var(--round)); background: var(--bg3); color: var(--text); font-size: calc(13px * var(--size)); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px; white-space: nowrap; text-overflow: ellipsis; }
 .relation-link:hover { background: var(--bg2); text-decoration-color: currentColor; }
@@ -26,8 +26,7 @@
 /* Under a field in a form, what it does, in a line of its own (a card's Waits on and Fixes). */
 .field-many > .field-says { display: block; margin-top: 4px; font-size: calc(12px * var(--size)); }
 
-/* A document's properties, each its name and its value (in the panel at its page's right: `docpanel.css`). */
-.doc-props { display: grid; grid-template-columns: minmax(80px, max-content) minmax(0, 1fr); gap: calc(4px * var(--density)) 16px; margin: 0 auto; padding-bottom: calc(10px * var(--density)); border-bottom: 1px solid var(--line); }
+/* A document's properties, each its name and its value, rows of its Details' list (`views/topicdrawer.tsx`). */
 .doc-prop { display: contents; }
 .doc-prop > dt { align-self: center; font-size: calc(13px * var(--size)); }
 .doc-prop > dd { display: flex; align-items: center; min-width: 0; min-height: calc(28px * var(--tall)); margin: 0; }

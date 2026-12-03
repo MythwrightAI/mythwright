@@ -4,7 +4,7 @@
 //   DAEMON=../target/debug/factory node scripts/daypick.mjs [out-dir]
 //
 // Shop's library Days has Thursday, and declares a Day (a date) and a Note
-// (text) of each document; its table Markets has a day of each row. In the document's properties the day reads as the note does, at
+// (text) of each document; its table Markets has a day of each row. In the document's properties (its drawer's Details) the day reads as the note does, at
 // its size, weight and colour, with a calendar's mark before it. Pressed, the
 // calendar opens under it, whole in the window: six weeks of the month, the
 // day chosen lit grey (never the accent) with the keyboard on it. The arrows
@@ -23,6 +23,7 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { blueprint, loaded } from './behaved.mjs';
+import { propsOf } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { resourcesOf, unfold } from './folded.mjs';
 import { openPart } from './gear.mjs';
@@ -117,16 +118,18 @@ try {
   // ── A document's properties: the day reads as the note does ────────────
   const desk = await opened({ viewport: { width: 1280, height: 860 } }, `${url}/shop/repo/days/thursday.md`);
   await desk.locator('.topic-post p', { hasText: 'What happened.' }).waitFor();
-  const day = desk.locator('.doc-props [data-prop="day"] .day-pick');
+  // At the top of Details in its drawer (card 840).
+  await propsOf(desk);
+  const day = desk.locator('.topic-details-list > [data-prop="day"] .day-pick');
   await day.filter({ hasText: 'Dec 3, 2026' }).waitFor();
   const looks = await desk.evaluate(() => {
     const style = (el) => {
       const said = getComputedStyle(el);
       return { size: said.fontSize, weight: said.fontWeight, colour: said.color };
     };
-    const dayWords = document.querySelector('.doc-props [data-prop="day"] .day-pick-said');
-    const noteWords = document.querySelector('.doc-props [data-prop="note"] .doc-prop-value');
-    return { day: style(dayWords), note: style(noteWords), mark: document.querySelector('.doc-props [data-prop="day"] .day-pick > svg') !== null };
+    const dayWords = document.querySelector('.topic-details-list > [data-prop="day"] .day-pick-said');
+    const noteWords = document.querySelector('.topic-details-list > [data-prop="note"] .doc-prop-value');
+    return { day: style(dayWords), note: style(noteWords), mark: document.querySelector('.topic-details-list > [data-prop="day"] .day-pick > svg') !== null };
   });
   expect(`the day at the note's size, weight and colour, with a calendar's mark, ${JSON.stringify(looks)}`, looks.mark && JSON.stringify(looks.day) === JSON.stringify(looks.note));
 
@@ -244,8 +247,8 @@ try {
   // ── On a phone ──────────────────────────────────────────────────────────
   const phone = await opened({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }, `${url}/shop/repo/days/thursday.md`);
   await phone.locator('.topic-post p', { hasText: 'What happened.' }).waitFor();
-  await phone.locator('.topic-top .doc-props-toggle').tap();
-  const phoneDay = phone.locator('.doc-props [data-prop="day"] .day-pick');
+  await phone.locator('.topic-top .topic-drawer-open').tap();
+  const phoneDay = phone.locator('.topic-details-list > [data-prop="day"] .day-pick');
   await phoneDay.tap();
   await pop(phone).waitFor();
   expect('the calendar whole on the screen', await inWindow(phone));

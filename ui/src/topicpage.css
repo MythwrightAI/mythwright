@@ -86,8 +86,12 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-details { --detail-label: calc(84px * var(--size)); display: grid; gap: calc(8px * var(--density)); align-content: start; min-width: 0; }
 .topic-details-list { display: grid; grid-template-columns: var(--detail-label) minmax(0, 1fr); align-items: baseline; gap: calc(8px * var(--density)) 14px; margin: 0; min-width: 0; }
 .topic-details .doc-detail { grid-template-columns: var(--detail-label) minmax(0, 1fr); gap: 14px; }
-.topic-details :is(.topic-details-list, .doc-detail) > dt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim); font-size: calc(12px * var(--size)); }
+.topic-details :is(.topic-details-list, .doc-detail) > dt, .topic-details-list > .doc-prop > dt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim); font-size: calc(12px * var(--size)); }
 .topic-details-list dd, .topic-details .doc-detail > dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; min-width: 0; font-size: calc(13.5px * var(--size)); overflow-wrap: anywhere; }
+/* A document's properties, rows of the list (card 840): each its label beside its value, as tall as the list's other lines. */
+.topic-details-list > .doc-prop > :is(dt, dd), .topic-details-list > dt:has(+ .topic-details-discussion), .topic-details-discussion { align-self: center; }
+.topic-details-list > .doc-prop > dd { align-items: center; min-height: 0; }
+.topic-details-list > .doc-prop :is(.doc-prop-value, .doc-prop-flag) { min-height: calc(22px * var(--tall)); }
 .topic-details :is(a, button.link) { color: var(--text); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 2px; }
 .topic-details :is(a, button.link):hover { text-decoration-color: var(--text); }
 /* The switch of a page's discussion and what it says beside it, on one line (`views/topicdrawer.tsx`). */

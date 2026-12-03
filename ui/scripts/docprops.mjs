@@ -1,4 +1,5 @@
-// A document's properties in Write, as Notion has a page's: each a row of
+// A document's properties, at the top of Details in its drawer (card 840),
+// as Notion has a page's: each a row of
 // its name and its value, an empty one saying Empty; Tags set by typing a
 // new one in place, kept beside the file by a library that says so
 // (`std/docs` with `fields_kept=beside`) and nothing written into the file
@@ -18,6 +19,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
+import { propsOf } from './drawer.mjs';
 import { closeTools, openGroup } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
@@ -98,8 +100,8 @@ try {
 
   // Opened in Write: Public and Tags, each a row, Tags saying Empty, Public off.
   await line('Opening hours').locator('.rows-line').click();
-  const props = page.locator('.doc-props');
-  await props.waitFor();
+  // At the top of Details in its drawer (card 840).
+  const props = await propsOf(page);
   const prop = (name) => props.locator(`[data-prop="${name}"]`);
   expect('a Tags row whose value says Empty', (await prop('tags').locator('dt').innerText()).trim() === 'Tags' && (await prop('tags').locator('.doc-prop-empty').innerText()) === 'Empty');
   const publicSwitch = prop('public').getByRole('switch', { name: 'Public' });
@@ -136,8 +138,9 @@ try {
   await page.locator('.nav').getByRole('button', { name: 'Docs', exact: true }).first().click();
   await page.getByRole('heading', { name: 'Shop docs', level: 1 }).waitFor();
   await line('What is the shop').locator('.rows-line').click();
-  await page.locator('.doc-props [data-prop="public"]').getByRole('switch', { name: 'Public' }).waitFor();
-  expect('the guide marked public to show Public on', await page.locator('.doc-props [data-prop="public"]').getByRole('switch', { name: 'Public' }).isChecked());
+  await page.locator('.topic-page[data-file$="about.md"]').waitFor();
+  const guide = (await propsOf(page)).locator('[data-prop="public"]').getByRole('switch', { name: 'Public' });
+  expect('the guide marked public to show Public on', await guide.isChecked());
   expect('the guide unchanged on disk', (await onDisk('about.md')) === GUIDE);
 
   // The library grouped by tags: a document with two in each band.

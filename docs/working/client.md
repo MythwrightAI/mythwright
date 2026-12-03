@@ -896,7 +896,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - A switch that is on (`.switch:checked` in `table.css`, a menu's `[aria-checked="true"] > .switch` in
   `grouped.css`) is the words' colour (`--text`) with the ground's knob, as a tick is: never the accent,
   which is the bell's dot, the rail's mark and a chosen tab's line alone (the owner, 2026-12-03).
-  `docpanel.mjs` reads it by its computed colour.
+  `propsdetails.mjs` reads it by its computed colour.
 - Every link of the client is the words' colour with a quiet line under it (`--line-strong`), darker as it is
   pointed at, as Notion draws them: `a` in `links.css`, `button.link` in `style.css`, and each class of a link drawn otherwise
   (`.card-link`, `.path-link`, `.page-link`, `.page-card-open`, a document's `a` inside `#app .page`, a page's

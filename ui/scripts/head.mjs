@@ -567,8 +567,8 @@ try {
   const docTop = page.locator('.topic-page[data-file] > .topic-top:visible');
   const docActs = () => docTop.locator('.topic-head-acts > *').evaluateAll((all) => all.map((one) => one.getAttribute('aria-label') ?? one.textContent.trim()).join(' | '));
   await docTop.getByRole('button', { name: 'Share', exact: true }).waitFor();
-  // Its properties shown or hidden after Source (card 840).
-  expect(`a document's top row to have Share, Source and Properties, then Aa, its address, its pin and the gear; got ${await docActs()}`, (await docActs()) === 'Share | Source | Properties | Appearance | Copy link | Pin | Details, comments and history');
+  // Its properties are in its drawer's Details (card 840): nothing of them in the top row.
+  expect(`a document's top row to have Share and Source, then Aa, its address, its pin and the gear; got ${await docActs()}`, (await docActs()) === 'Share | Source | Appearance | Copy link | Pin | Details, comments and history');
   expect("no head of a file's page on a document", (await page.locator('.view-head .head-acts').count()) === 0);
   await page.screenshot({ path: `${out}/head-05-document.png` });
   const docGear = docTop.locator('.topic-drawer-open');
@@ -576,6 +576,8 @@ try {
   const changed = () => docDrawer.locator('.doc-detail', { hasText: /^Changed/ }).locator('dd').textContent();
   await docGear.click();
   await docDrawer.waitFor();
+  // Its properties first in Details, its tag among them (card 840).
+  await docDrawer.locator('.topic-details-list > [data-prop="tags"] .tag', { hasText: 'first' }).waitFor();
   await page.waitForFunction(() => /^Last edited by Ada/.test([...document.querySelectorAll('.topic-drawer .doc-detail')].find((one) => one.querySelector('dt')?.textContent === 'Changed')?.querySelector('dd')?.textContent ?? ''));
   // What another program does to the file is nobody's to name: when is said, and nobody.
   await writeFile(join(shop, 'docs/welcome.md'), `${await readFile(join(shop, 'docs/welcome.md'), 'utf8')}\nMore, from another program.\n`);
