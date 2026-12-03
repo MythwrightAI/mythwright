@@ -150,10 +150,13 @@ pub enum Takes {
     Free,
     /// One token of `typography`, which sets the font's family, size, weight, line height and spacing.
     Typography,
+    /// A border as CSS's shorthand says it: a width, a style and a colour, each a token or a literal ([`crate::border`]).
+    Border,
 }
 
 const COLOUR: Takes = Takes::Tokens(&[Type::Color]);
 const SIZE: Takes = Takes::Tokens(&[Type::Dimension]);
+const BORDER_STYLE: Takes = Takes::Words(crate::border::STYLES);
 const ALIGNED: Takes =
     Takes::Words(&["start", "end", "center", "stretch", "baseline", "flex-start", "flex-end"]);
 
@@ -188,6 +191,27 @@ pub const PROPERTIES: &[(&str, Takes)] = &[
     ("column-gap", SIZE),
     ("border-width", SIZE),
     ("border-radius", SIZE),
+    ("border", Takes::Border),
+    ("border-top", Takes::Border),
+    ("border-right", Takes::Border),
+    ("border-bottom", Takes::Border),
+    ("border-left", Takes::Border),
+    ("border-top-width", SIZE),
+    ("border-right-width", SIZE),
+    ("border-bottom-width", SIZE),
+    ("border-left-width", SIZE),
+    ("border-top-style", BORDER_STYLE),
+    ("border-right-style", BORDER_STYLE),
+    ("border-bottom-style", BORDER_STYLE),
+    ("border-left-style", BORDER_STYLE),
+    ("border-top-color", COLOUR),
+    ("border-right-color", COLOUR),
+    ("border-bottom-color", COLOUR),
+    ("border-left-color", COLOUR),
+    ("border-top-left-radius", SIZE),
+    ("border-top-right-radius", SIZE),
+    ("border-bottom-right-radius", SIZE),
+    ("border-bottom-left-radius", SIZE),
     ("outline-width", SIZE),
     ("outline-offset", SIZE),
     ("font-size", SIZE),
@@ -237,7 +261,7 @@ pub const PROPERTIES: &[(&str, Takes)] = &[
         ]),
     ),
     ("text-align", Takes::Words(&["left", "right", "center", "justify", "start", "end"])),
-    ("border-style", Takes::Words(&["none", "solid", "dashed", "dotted", "double"])),
+    ("border-style", BORDER_STYLE),
     ("position", Takes::Words(&["static", "relative", "absolute", "sticky", "fixed"])),
     ("overflow", Takes::Words(&["visible", "hidden", "auto", "scroll", "clip"])),
     ("cursor", Takes::Words(&["default", "pointer", "text", "not-allowed", "grab"])),
@@ -687,6 +711,7 @@ pub(crate) fn styled(id: &str, property: &str, value: &Value, against: Against) 
             };
             referred(id, property, to, &[Type::Typography], against)?;
         }
+        Takes::Border => bordered(id, property, value, against)?,
         Takes::Tokens(types) => {
             if value.is_number() {
                 let measured = types
@@ -707,6 +732,55 @@ pub(crate) fn styled(id: &str, property: &str, value: &Value, against: Against) 
         }
     }
     Ok(())
+}
+
+/// Whether `value` is a border as CSS's shorthand says one: a width, a
+/// style and a colour, each at most once and in any order, the style
+/// always ([`crate::border`]).
+fn bordered(id: &str, property: &str, value: &Value, against: Against) -> Result<(), String> {
+    use crate::border::{self, Role};
+    let shown = values::shown(value);
+    let Some(text) = value.as_str() else {
+        return Err(format!(
+            "`{id}` sets `{property}` to `{shown}`, which is no border: a border is its width, style and colour, like `1px solid {{color.border}}`."
+        ));
+    };
+    if values::references_in(text).is_none() {
+        return Err(format!(
+            "`{id}` sets `{property}` to `{shown}`, which may not hold `;`, `{{`, `}}`, `<`, `>` or `\\` outside a token."
+        ));
+    }
+    let mut said: Vec<Role> = Vec::new();
+    for part in border::parts(text) {
+        let role = if part.contains('{') {
+            let Some(to) = values::reference(part) else { return Err(unread(id, property, &shown, part)) };
+            referred(id, property, to, &[Type::Dimension, Type::Color], against)?;
+            // With no tokens known, what a token stands for is not known either.
+            against.tokens.and_then(|tokens| tokens.kind_of(to)).and_then(border::role_of_token)
+        } else {
+            Some(border::role_of_literal(part).ok_or_else(|| unread(id, property, &shown, part))?)
+        };
+        let Some(role) = role else { continue };
+        if said.contains(&role) {
+            return Err(format!(
+                "`{id}` sets `{property}` to `{shown}`, which says its {} twice: a border is one width, one style and one colour, like `1px solid {{color.border}}`.",
+                role.word()
+            ));
+        }
+        said.push(role);
+    }
+    if !said.contains(&Role::Style) {
+        return Err(format!(
+            "`{id}` sets `{property}` to `{shown}`, which says no style, and a border with none is not drawn: say `solid`, `dashed`, `dotted` or `double` in it, or `none`."
+        ));
+    }
+    Ok(())
+}
+
+fn unread(id: &str, property: &str, shown: &str, part: &str) -> String {
+    format!(
+        "`{id}` sets `{property}` to `{shown}`: `{part}` is no width, style or colour of a border, which is written like `1px solid {{color.border}}`."
+    )
 }
 
 /// Whether the token `to`, set as `property`, is one, of one of `types`.

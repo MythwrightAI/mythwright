@@ -80,6 +80,33 @@ A node is `id` (unique in its tree), `kind`, and what it says beside:
   sets the font's five properties. A number is pixels where the property
   is a measure. A literal never holds `;`, `{`, `}`, `<`, `>` or `\`, so
   that what is drawn stays one value of one declaration.
+- A border (card 812) is said as CSS says it: the whole box's
+  `border-width`, `border-style` and `border-color`; each side's own
+  longhands (`border-bottom-width`, `border-bottom-style`,
+  `border-bottom-color`, and the same of `top`, `right`, `left`); and
+  CSS's shorthand, `border` or a side's `border-bottom`, a width, a style
+  and a colour in one value (`"1px solid {color.border}"`). Each corner's
+  radius is its own too (`border-top-left-radius` and the three others).
+  Both forms, because each is best at something: the shorthand is what a
+  person or an agent writes for a separator and reads at a glance (it is
+  what the designer wrote in the storefront test, refused then); the
+  longhands are one value each, so each is checked as its type and edited
+  as one field, which is what the inspector writes. A shorthand
+  (`design::border`, `designborder.ts`) is read as parts split at spaces
+  outside brackets, each a width (a dimension, `thin`, `medium`,
+  `thick`, or a `dimension` token), a style (`none`, `solid`, `dashed`,
+  `dotted`, `double`) or a colour (a colour, a name of one, or a `color`
+  token), each at most once and in any order, and a style always, since
+  a border with none is not drawn: `1px {color.accent}` is refused in
+  that sentence, `1px 2px solid` as saying its width twice. A token of
+  another type, or one that is none, is refused as anywhere else.
+  Nothing in the form says a version: a program from before reads a
+  file that says a side's border as it reads any style property it does
+  not know, refusing a write of it through the file route and drawing
+  the frame on its canvas as the sentence (`` `line` sets
+  `border-bottom`, which is no style property here. ``); what it
+  publishes of such a file draws the side's declarations, but in plain
+  name order, where `border-color` would come after `border-bottom`.
 - `when`: a list of `{ "if": { <prop>: <value> }, "style": { … } }`,
   laid over the style in order where the component's props match: how a
   button's tone, size and disabled state are said.
@@ -160,7 +187,11 @@ The daemon draws too, for a site published or served live
 (`design::render`): the same marks and rules, held to this renderer by the
 cases of `designsitecases.json` (`drawn`, and the tokens' CSS). A node's
 declarations are written in the order of the properties' names on both
-sides, a shorthand before what it is short for.
+sides, but that a side's or a corner's border comes after the whole box's
+(`design::border::order`, `drawnOrder`: `border`, `border-color`,
+`border-radius`, `border-width`, then `border-bottom`,
+`border-bottom-color` …), so that a shorthand comes before what it is
+short for and `border-color` never undoes `border-bottom`.
 
 ## The library, and the page
 
@@ -307,7 +338,8 @@ component the component purple, and nothing is in the accent.
 ## The visual editor
 
 What is selected on a frame and what is done to it (`views/designedit.tsx`,
-`views/designinspector.tsx`, `designedit.ts`, `snapping.ts`):
+`views/designinspector.tsx` with its fields in `views/designfields.tsx`,
+`designedit.ts`, `snapping.ts`):
 
 - **Selecting.** A press on what a frame shows selects the node under the
   pointer at the level of what is selected: the root's children first,
@@ -347,6 +379,17 @@ What is selected on a frame and what is done to it (`views/designedit.tsx`,
   colour's swatch inside its field; an opacity shown and typed as a
   percentage and written as the number from 0 to 1 it is (card 811).
   Design and Prototype are pills in a holder, as the page's switch is.
+- **Border** (`views/designborderpart.tsx`) edits every side or one, as
+  Figma's per-side stroke: beside its title a row of five small marks,
+  All, Top, Right, Bottom and Left (a radio group: a press or the arrows
+  choose; each a square with its side drawn strong; a dot under each that
+  says something of its own). All edits `border-width`, `border-style`
+  and `border-color`; a side its own longhands, its fields read out whole
+  (Bottom border width), each showing what every side is where the side
+  says nothing itself (a placeholder, `solid (all sides)`). Width sits
+  beside Radius, which is the whole box's. A side said in its shorthand is
+  shown in its three fields, and the first edit of one says the side as
+  its three longhands (`sideWrites`), so the file then says each.
 - **Insert** puts a frame, a text, an image or any component of the
   library (as an instance) into what is selected where it holds others,
   else after it: a grid of small tiles, a mark and the name under it,
