@@ -1,4 +1,4 @@
-//! What one card cost, by round, as the daemon lays it out
+//! What one card cost, by round and answering on it, as the daemon lays it out
 //! (`GET /api/board/items/{id}/cost`): written down, and worked out not
 //! at all here. Counted, never scored.
 
@@ -66,9 +66,37 @@ fn decided(decided: &Value) -> String {
     }
 }
 
+/// A turn in a line of a table: who, what it did, how it stands, what it
+/// chose, what its program said it took, and how long it was at work.
+fn row(turn: &Value) -> Vec<String> {
+    let figures = if turn["says"] == true {
+        vec![
+            format!("{} sent", grouped(number(turn, "sent"))),
+            format!("{} written", grouped(number(turn, "wrote"))),
+            match turn["cost_said"] == false {
+                true => "cost not reported".to_string(),
+                false => amount(turn["cost_usd"].as_f64().unwrap_or(0.0), "usd"),
+            },
+        ]
+    } else {
+        vec!["said nothing of what it took".to_string(), String::new(), String::new()]
+    };
+    let chose = match (turn["kept_from"] == true, text(turn, "chose")) {
+        (true, _) => "(asked in a channel kept from you)".to_string(),
+        (false, chose) => chose.to_string(),
+    };
+    let at_work = turn["took_ms"].as_i64().map_or_else(|| "-".to_string(), took);
+    let who = [
+        format!("  {}", text(turn, "agent")),
+        text(turn, "does").to_string(),
+        text(turn, "status").to_string(),
+    ];
+    [who.to_vec(), vec![chose], figures, vec![at_work]].concat()
+}
+
 fn written(id: &str, laid: &Value) -> String {
-    let rounds = list(&laid["rounds"]);
-    if rounds.is_empty() {
+    let (rounds, answering) = (list(&laid["rounds"]), list(&laid["answering"]["turns"]));
+    if rounds.is_empty() && answering.is_empty() {
         return format!("no agent has taken a turn on {id}");
     }
     let mut lines = vec![format!(
@@ -77,58 +105,36 @@ fn written(id: &str, laid: &Value) -> String {
         if rounds.len() == 1 { "round" } else { "rounds" },
         spent(&laid["spent"])
     )];
+    // What answering on the card came to, told apart from the rounds, where an agent answered there.
+    if !answering.is_empty() {
+        lines.push(format!("  rounds: {}", spent(&laid["rounds_spent"])));
+        lines.push(format!("  answering on the card: {}", spent(&laid["answering"]["spent"])));
+    }
     // Turns from before that name no asking are put in rounds by the order they were written.
-    match number(laid, "by_order") {
-        0 => {}
-        placed => lines.push(format!(
-            "({placed} {} from before {} nothing of what began {}, and {} put in rounds by the order {} written)",
-            if placed == 1 { "turn" } else { "turns" },
-            if placed == 1 { "says" } else { "say" },
-            if placed == 1 { "it" } else { "them" },
-            if placed == 1 { "is" } else { "are" },
-            if placed == 1 { "it was" } else { "they were" },
-        )),
+    let placed = number(laid, "by_order");
+    let (turns, say, them, are) = match placed {
+        1 => ("turn", "says", "it", "is put in a round by the order it was"),
+        _ => ("turns", "say", "them", "are put in rounds by the order they were"),
+    };
+    if placed > 0 {
+        lines.push(format!(
+            "({placed} {turns} from before {say} nothing of what began {them}, and {are} written)"
+        ));
     }
     for round in rounds {
         lines.push(String::new());
         lines.push(format!("round {}: {}", number(round, "n"), decided(&round["decided"])));
-        let rows: Vec<Vec<String>> = list(&round["turns"])
-            .iter()
-            .map(|turn| {
-                let figures = if turn["says"] == true {
-                    vec![
-                        format!("{} sent", grouped(number(turn, "sent"))),
-                        format!("{} written", grouped(number(turn, "wrote"))),
-                        match turn["cost_said"] == false {
-                            true => "cost not reported".to_string(),
-                            false => amount(turn["cost_usd"].as_f64().unwrap_or(0.0), "usd"),
-                        },
-                    ]
-                } else {
-                    vec!["said nothing of what it took".to_string(), String::new(), String::new()]
-                };
-                let chose = match (turn["kept_from"] == true, text(turn, "chose")) {
-                    (true, _) => "(asked in a channel kept from you)".to_string(),
-                    (false, chose) => chose.to_string(),
-                };
-                let at_work = turn["took_ms"].as_i64().map_or_else(|| "-".to_string(), took);
-                [
-                    vec![
-                        format!("  {}", text(turn, "agent")),
-                        text(turn, "does").to_string(),
-                        text(turn, "status").to_string(),
-                        chose,
-                    ],
-                    figures,
-                    vec![at_work],
-                ]
-                .concat()
-            })
-            .collect();
+        let rows: Vec<Vec<String>> = list(&round["turns"]).iter().map(row).collect();
         if !rows.is_empty() {
             lines.push(table(&rows));
         }
         lines.push(format!("  {}", spent(&round["spent"])));
+    }
+    if !answering.is_empty() {
+        lines.push(String::new());
+        lines.push("answering what was said on the card, outside its rounds:".to_string());
+        lines.push(table(&answering.iter().map(row).collect::<Vec<_>>()));
+        lines.push(format!("  {}", spent(&laid["answering"]["spent"])));
     }
     lines.join("\n")
 }

@@ -1,4 +1,5 @@
-//! What one card cost, by round, for whoever may read the card.
+//! What one card cost, by round and answering what is said on it, for
+//! whoever may read the card.
 //!
 //! Laid out once here (`agents::spent`, a function of plain values with
 //! its cases) for the command line and the client to write down, as a
@@ -12,7 +13,7 @@ use serde_json::Value;
 
 use crate::state::App;
 
-/// What the card `id` cost, by round, as `who` may be told it: whoever
+/// What the card `id` cost, by round and answering, as `who` may be told it: whoever
 /// may read the board, and the card's table where it is kept private.
 /// A turn of a channel kept to its members that `who` does not read is
 /// laid out with its figures, and without what it chose.
@@ -38,5 +39,5 @@ pub(crate) async fn of(app: &App, id: &str, who: &Principal) -> Result<Value> {
         })
         .collect();
     let turns = app.agents.card_turns(id, who).await?;
-    Ok(spent::laid(id, &spent::rounds(&columns, &said, turns)))
+    Ok(spent::laid(id, &spent::rounds(&columns, &said, turns.clone()), &turns))
 }

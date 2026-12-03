@@ -4,8 +4,9 @@
 //! review, worked again and passed. What is laid out is held against
 //! what happened: each round's turns, what they took and what was
 //! decided at its end, and what all of them came to, on a clock that
-//! stands still. And it is read by whoever may read the board and by
-//! nobody else.
+//! stands still; an agent answering on the card is counted apart from
+//! its rounds and in the whole. And it is read by whoever may read the
+//! board and by nobody else.
 
 use std::path::Path;
 use std::sync::Arc;
@@ -218,4 +219,43 @@ async fn a_card_left_for_a_person_says_each_part_of_why_only_where_its_event_say
         [(&json!("left"), &json!(first), &json!(why)), (&json!("left"), &json!(second), &json!(""))],
         "{cost:#}"
     );
+}
+
+#[tokio::test]
+async fn an_agent_answering_on_a_card_is_counted_in_its_cost_apart_from_its_rounds_and_in_the_whole() {
+    let (rig, _) = factory().await;
+    let id = add(&rig, "Add a cart", &[]).await;
+    move_card(&rig, &id, "ready", None).await;
+    moved(&rig, &id, "done", 0).await;
+    history(&rig, &id, "shop-reviewer-1 approved it: It does what the card asks.").await;
+    // Named on the card once it passed: its answer is the card's, and of no round.
+    rig.send(&format!("/api/records/{id}/comments"), json!({ "body": "@shop-reviewer-1 anything left?" }))
+        .await;
+    let answered =
+        |event: &kernel::Event| event.data["slot"] == "shop-reviewer-1" && event.data["kind"] == "message";
+    rig.event("agent.turn.finished", answered).await;
+    let cost = rig.read(&format!("/api/board/items/{id}/cost")).await;
+    let rounds = cost["rounds"].as_array().unwrap();
+    assert_eq!(rounds.len(), 1, "no round is opened by it: {cost:#}");
+    assert_eq!(rounds[0]["decided"]["came"], "passed", "{cost:#}");
+    let answering = cost["answering"]["turns"].as_array().unwrap();
+    assert_eq!(answering.len(), 1, "{cost:#}");
+    assert_eq!(
+        (&answering[0]["agent"], &answering[0]["does"], &answering[0]["sent"], &answering[0]["wrote"]),
+        (&json!("shop-reviewer-1"), &json!("answers"), &json!(300), &json!(30))
+    );
+    // Each part counted apart, and the whole is both.
+    let figures = |spent: &Value| {
+        (
+            spent["turns"].as_u64().unwrap(),
+            spent["sent"].as_u64().unwrap(),
+            spent["cost_usd"].as_f64().unwrap(),
+        )
+    };
+    let (worked, talked, all) =
+        (figures(&cost["rounds_spent"]), figures(&cost["answering"]["spent"]), figures(&cost["spent"]));
+    assert_eq!((worked.0, worked.1), (2, 1300), "{cost:#}");
+    assert_eq!((talked.0, talked.1), (1, 300), "{cost:#}");
+    assert_eq!((all.0, all.1), (3, 1600), "{cost:#}");
+    assert!((talked.2 - 0.01).abs() < 1e-9 && (all.2 - (worked.2 + talked.2)).abs() < 1e-9, "{cost:#}");
 }

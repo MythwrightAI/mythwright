@@ -32,7 +32,7 @@ use crate::together::Answer;
 use crate::{Agents, Slot, TurnInfo, TurnRequest, prompts};
 
 /// What a card's conversation is called, before the card's id.
-pub const THREAD: &str = "card:";
+pub const THREAD: &str = deciding::spent::ANSWERING;
 
 /// The behaviour whose settings say whether an agent follows a card it
 /// was named on (`follows`), and which column a card is finished in
