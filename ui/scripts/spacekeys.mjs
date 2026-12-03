@@ -6,7 +6,7 @@
 //   DAEMON=../target/debug/factory node scripts/spacekeys.mjs [out-dir]
 //
 // Ada has her own workspace, holding Shop, and a second, Yard, holding Depot. Alt, Shift and W opens the menu over the
-// foot, the keyboard on Ada's workspace; Down and Enter choose Yard, and the foot says Yard and the panel lists Depot, not
+// foot, the keyboard on Ada's workspace, marked in grey; Down and Enter choose Yard, and the foot says Yard and the panel lists Depot, not
 // Shop. The palette offers Switch to workspace Ada's workspace and not Yard's (the one showing), by its name; Enter on it
 // has the foot say Ada's workspace and the panel list Shop again. With the side panel folded away, Alt, Shift and W
 // brings it back with the menu open; Escape puts the menu away. Alt, Shift and H opens the Start page once it was closed.
@@ -105,6 +105,17 @@ try {
   await until('the keyboard in the menu, on the workspace showing', () => document.activeElement?.closest('[role="menu"]') && document.activeElement.textContent.includes("Ada's workspace"));
   const [box, at] = [await menu.boundingBox(), await foot.boundingBox()];
   expect(`the menu over the foot, got the menu ${JSON.stringify(box)} and the foot ${JSON.stringify(at)}`, Math.abs(box.y + box.height - at.y) < 12 && Math.abs(box.x - at.x) < 4);
+  // The workspace showing is marked in grey, never the accent (the bell's dot, the rail's mark and a chosen tab's underline alone).
+  const marked = await menu.evaluate((root) => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--accent)';
+    document.body.append(probe);
+    const accent = getComputedStyle(probe).color;
+    probe.remove();
+    const mark = root.querySelector('[aria-checked="true"] .mark');
+    return { colour: mark ? getComputedStyle(mark).color : null, accent };
+  });
+  expect(`the workspace showing marked in grey, got ${JSON.stringify(marked)}`, marked.colour !== null && marked.colour !== marked.accent);
   await page.screenshot({ path: `${out}/spacekeys-1-menu.png` });
   let moved = 0;
   while (!(await focusedLine())?.includes('Yard') && moved < 6) {
