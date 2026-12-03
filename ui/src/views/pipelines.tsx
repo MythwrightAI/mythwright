@@ -68,7 +68,7 @@ export function PipelinesView({ project, at }: { project: string; at?: string })
   useEffect(readConnects, [readConnects]);
   useEvents(['project.connect.*'], (event) => event.data?.project === project && readConnects(), [readConnects, project]);
   // A connect, or a round of a file kept in sync, begins to wait for whoever asked: its row and drawer say so.
-  useEvents(['step.started'], (event) => WAITING_AT.includes(event.source?.step ?? '') && readConnects(), [readConnects]);
+  useEvents(['step.started'], (event) => WAITING_AT.includes(event.source?.step ?? '') && readConnects(), [readConnects], readConnects);
   const fills = useFills(project);
   const names = pipelinesOf(ran, own).map((one) => one.name);
   const others = othersOf(ran, own);
