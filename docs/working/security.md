@@ -927,7 +927,7 @@ session. So whoever could have a command run could be the owner.
   is made with `shown` and added to `served::carried::shown`, and only if it reads.
   A picture or a font the factory's own stylesheet names
   (`/api/parts/style/file`) is one: the daemon writes the `by` the page
-  asked for the sheet with into each such address it makes (`kernel::sheet`).
+  asked for the sheet with into each such address it makes (`shaped::sheet`).
   The cookie alone reads nothing. A cookie is sent to every port of the
   machine.
 - A page the browser opens at its address and then follows the links of

@@ -1,8 +1,8 @@
 //! A factory's own stylesheet's addresses as the daemon hands it over
-//! (`kernel::sheet`): a file beside it named by its path reached through
+//! (`shaped::sheet`): a file beside it named by its path reached through
 //! the daemon, and nothing else changed.
 
-use kernel::sheet::reached;
+use shaped::sheet::reached;
 
 fn to(path: &str) -> String {
     format!("/api/parts/style/file?path={path}&by=ab")

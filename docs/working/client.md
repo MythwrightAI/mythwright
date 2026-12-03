@@ -1037,7 +1037,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   (or Off in Settings › Appearance, which says a custom stylesheet is in use, with its file and the
   switch: `views/ownstyle.tsx`), and out of one window by `?nocss` in its address.
 - What it names beside it by a path from where it is (`url(hud.png)`, `url(../art/x.svg)`) is made
-  an address of the daemon's as it is served (`kernel::sheet`): `GET /api/parts/style/file`, a
+  an address of the daemon's as it is served (`shaped::sheet`): `GET /api/parts/style/file`, a
   picture or a font of the application project and nothing else, inert by itself, carrying the
   page's `by`. What it names elsewhere (an `@import`, a font, a picture, a cursor, a mask by an
   address) is refused by the page's policy (`served::client::CLIENT_POLICY`, unchanged): nothing
