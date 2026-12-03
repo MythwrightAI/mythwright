@@ -436,8 +436,8 @@ ceilings, one test binary per crate) are at the end.
   made by the crate's build script as the program is built, and the one
   function that loads it (`built`): the workspace's one `unsafe`. It
   denies `unsafe_code` where every other crate forbids it, and is kept to
-  the build script and one short file (the `unsafe` gate): nothing else
-  goes here.
+  the build script, which never says the word, and one short file, which
+  says it on one line (the `unsafe` gate): nothing else goes here.
 - **`requests`**: a project's saved requests of the API, in folders, and
   each answer they were given: rows of `requests` and `responses` (models
   `request` and `response`), declared by `std/requests`, applied as the
