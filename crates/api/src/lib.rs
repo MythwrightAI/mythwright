@@ -23,7 +23,6 @@ mod loaded;
 mod mockups;
 pub mod opened;
 mod routes;
-mod spent;
 mod state;
 mod taken;
 mod through;
@@ -474,7 +473,10 @@ impl Node {
         requests::register(&mut registry, requests_later.clone());
         automations::register(&mut registry, &studio);
         analytics::register(&mut registry);
-        registry.emits(modules::events::events()).emits(shaped::events::events());
+        registry
+            .emits(modules::events::events())
+            .emits(shaped::events::events())
+            .emits(::trash::events::events());
         let names = Arc::new(served::Names::open(journal.clone()).await);
         served::register(&mut registry, names.clone());
         let restarting = restarting::Restarting::new(data.clone(), config.kept);

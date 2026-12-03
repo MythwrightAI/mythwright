@@ -193,8 +193,8 @@ stream.on(['record.*', 'topic.*'], (event) => {
 });
 // A library's pages are its files as they are (`shelf.ts`): read again as a file of a project changes, as the project's
 // files are looked over, and as a library is declared. It is called by its project too, and is there as the project is:
-// read again as one is renamed, taken away or given back.
-stream.on(['project.file.changed', 'project.rescanned', 'project.renamed', 'project.removed', 'project.created', 'collection.ensured'], (event) => {
+// read again as one is renamed, taken away or given back; and as a library is removed into the Trash or given back.
+stream.on(['project.file.changed', 'project.rescanned', 'project.renamed', 'project.removed', 'project.created', 'collection.ensured', 'collection.removed', 'collection.restored'], (event) => {
   if (reading === null) return;
   const data = (event.data ?? {}) as Record<string, unknown>;
   if (event.topic !== 'project.file.changed' || typeof data.path !== 'string' || data.path.endsWith('.md')) changed();

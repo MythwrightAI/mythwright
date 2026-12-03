@@ -91,6 +91,12 @@ impl Collections {
         }
         Ok(tables.len())
     }
+
+    /// Forgets how many rows `name` of `project` was counted to have, once its rows were taken away for good
+    /// by whoever deleted it from the Trash (`trash::tabled`): a table made since under its name has its own.
+    pub fn let_go(&self, project: &str, name: &str) {
+        self.counted.writing(project, name).moved(None);
+    }
 }
 
 /// Who may hear that `table` went: whoever may read its records.
