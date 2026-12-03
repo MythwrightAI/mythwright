@@ -739,9 +739,11 @@ value said as `null` (`usual`) is said no more.
   under it and nothing else (card 835: `views/docadd.tsx` over `ui/src/docadding.ts`, a
   `Popover`): a search box first with the keyboard in it; before anything is typed the six
   documents the person opened last (what Recent in the side panel reads, `lately`, files of
-  projects, as a library's document by its record where it is one), less what the channel
-  keeps; as words are typed, the documents and files of projects the search finds for them
-  (`/api/search`, as Search everything does), then always New document "<words>", which makes
+  projects, as a library's document by its record where it is one) that are there still
+  (the files of their projects read once as the menu opens), less what the channel keeps; as
+  words are typed, the documents and files of projects the search finds for them
+  (`/api/search`, as Search everything does); both held to the projects of the channel's
+  workspace, as pins are, or of the person's workspaces where the channel is of none; then always New document "<words>", which makes
   a document of that title in the channel's project's library (in each library of the
   workspace's projects, said which, where the channel has none), keeps it and opens it. One
   line is lit, by the arrows and the pointer alike, and shown whole; Enter or a press acts on
