@@ -38,6 +38,7 @@ mod followed;
 mod kept;
 mod named;
 pub mod printed;
+pub mod printed_connect;
 pub mod ran;
 pub mod reports;
 pub mod versions;

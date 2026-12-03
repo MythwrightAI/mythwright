@@ -1,0 +1,158 @@
+//! The door to a file kept in sync ([`Connects::sync`], [`Connects::keep`]):
+//! a round begun by Sync now, as whoever presses it, who is asked where it
+//! waits for somebody; and a pipeline connected once kept in sync from now
+//! on, each row known by a key its table already holds once a row.
+
+use conductor::Apply;
+use kernel::{Error, Principal, PrincipalKind, Result};
+use serde_json::{Value, json};
+use studio::Record;
+use typed::contract::{self, CONTRACT, Contract, ON, TABLE};
+
+use crate::door::{BLUEPRINT, Connects};
+use crate::sync::{ROUND, redeclared};
+
+/// The scopes a round takes: it runs blueprints, writes the table's rows, and may add fields to it.
+const TAKES: [&str; 3] = ["blueprints:run", "records:write", "projects:write"];
+
+impl Connects {
+    /// The pipeline of `project` called `name`, and its contract, as `by` reads them.
+    async fn pipeline(&self, project: &str, name: &str, by: &Principal) -> Result<(Record, Contract)> {
+        self.studio.projects.get(project).await?;
+        let missing = || {
+            Error::not_found(format!(
+                "`{project}` has no pipeline called `{name}` that fills a table; `{} pipeline list {project}` lists them",
+                brand::CLI
+            ))
+        };
+        let table = self.studio.collections.find(project, TABLE).await?.ok_or_else(missing)?;
+        if table.model.as_deref() != Some(contract::MODEL) {
+            return Err(missing());
+        }
+        let rows = self.studio.records.list(project, TABLE, by).await?;
+        let row = rows
+            .into_iter()
+            .find(|row| row.data.get("title").and_then(Value::as_str).map(str::trim) == Some(name.trim()))
+            .ok_or_else(missing)?;
+        let text = row.data.get(CONTRACT).and_then(Value::as_str).unwrap_or_default();
+        let contract = contract::read(text).map_err(|wrong| {
+            Error::invalid(format!("the contract of {name} is refused: {}", wrong.join("; ")))
+        })?;
+        if contract.source.kind != "file" {
+            return Err(Error::invalid(format!(
+                "{name} fills its table as each `{}` is said: there is no file to sync",
+                contract.source.topic
+            )));
+        }
+        Ok((row, contract))
+    }
+
+    /// Begins a round of the pipeline `name` of `project`, kept in sync with
+    /// a file, as `by`: the file read again and made the table's rows by its
+    /// key, asking `by` where the round waits for somebody. Refused in a
+    /// sentence where it is paused, connected once, or a round is under way.
+    pub async fn sync(&self, project: &str, name: &str, by: &Principal) -> Result<Value> {
+        if by.kind != PrincipalKind::User {
+            return Err(Error::denied(
+                "a round of a file kept in sync may ask whoever began it to approve what it writes: Sync now as a person",
+            ));
+        }
+        for scope in TAKES {
+            by.require(scope)?;
+        }
+        let (row, contract) = self.pipeline(project, name, by).await?;
+        let cli = brand::CLI;
+        if contract.sync.when == "once" {
+            return Err(Error::conflict(format!(
+                "{name} was connected once, and is not kept in sync: keep it in sync first, each row known by a field \
+                 no two rows share (`{cli} pipeline keep {project} \"{name}\" <field>`)"
+            )));
+        }
+        if row.data.get(ON).and_then(Value::as_bool) == Some(false) {
+            return Err(Error::conflict(format!(
+                "{name} is paused: resume it to sync it (`{cli} pipeline on {project} \"{name}\"`)"
+            )));
+        }
+        let path = contract.source.path.clone();
+        self.studio.projects.may_read_path(project, &path, by).await?;
+        let mine = format!("{ROUND}{}-", row.id);
+        let rounds: Vec<_> =
+            self.going(project).await?.into_iter().filter(|one| one.key.starts_with(&mine)).collect();
+        if rounds.iter().any(|one| one.status.is_live()) {
+            return Err(Error::conflict(format!(
+                "a round of {name} is under way already: it ends first (where it waits for somebody, its line in their \
+                 inbox says so)"
+            )));
+        }
+        let private = self.studio.projects.takes_to_read(project, &path).is_some();
+        let mut asked = Apply::new(BLUEPRINT, by.clone());
+        asked.project = Some(project.to_string());
+        asked.key = Some(format!("{mine}{}", rounds.len() + 1));
+        asked.environment = Some(String::new());
+        for (param, value) in [
+            ("project", json!(project)),
+            ("path", json!(path)),
+            ("pipeline", json!(row.id)),
+            ("names_only", json!(private)),
+            ("sync", json!(true)),
+        ] {
+            asked.params.insert(param.into(), value);
+        }
+        let applied = self.engine.apply(asked).await?;
+        Ok(json!({ "instance": applied.instance, "run": applied.run, "pipeline": name, "path": path }))
+    }
+
+    /// Keeps the pipeline `name` of `project`, connected once from a file,
+    /// in sync with it from now on, each row known by the field `key`: its
+    /// next version, and its table kept by it (what a person writes there
+    /// is made what the file says by the next round). Refused in a sentence
+    /// where two rows of the table say the same of `key`, or one says nothing.
+    pub async fn keep(&self, project: &str, name: &str, key: &str, by: &Principal) -> Result<Record> {
+        for scope in TAKES {
+            by.require(scope)?;
+        }
+        let (row, mut contract) = self.pipeline(project, name, by).await?;
+        if contract.sync.when != "once" {
+            return Err(Error::conflict(format!(
+                "{name} is kept in sync already, by `{}`",
+                contract.sync.key
+            )));
+        }
+        let key = key.trim();
+        if !contract.fields.iter().any(|field| field.to == key) {
+            let fields: Vec<&str> = contract.fields.iter().map(|field| field.to.as_str()).collect();
+            return Err(Error::invalid(format!(
+                "`{key}` is none of the fields {name} writes, which a row is known by: one of {}",
+                fields.join(", ")
+            )));
+        }
+        let table = kernel::text::slug(&contract.fills);
+        let mut seen: std::collections::HashMap<String, String> = Default::default();
+        for one in self.studio.records.list(project, &table, by).await? {
+            let value = one.data.get(key).filter(|value| !value.is_null() && **value != json!(""));
+            let Some(value) = value else {
+                return Err(Error::conflict(format!(
+                    "{} says nothing of `{key}`, and a table kept in sync knows each row by it: give it one first, or \
+                     choose another field",
+                    one.id
+                )));
+            };
+            if let Some(before) = seen.insert(kernel::text::display(value), one.id.clone()) {
+                return Err(Error::conflict(format!(
+                    "{before} and {} say the same of `{key}`, and a table kept in sync knows each row by it: make each \
+                     one's its own first, or choose another field",
+                    one.id
+                )));
+            }
+        }
+        contract.sync.when = "asked".into();
+        contract.sync.key = key.to_string();
+        let wrong = contract::check(&contract);
+        if !wrong.is_empty() {
+            return Err(Error::invalid(format!("it cannot be kept in sync: {}", wrong.join("; "))));
+        }
+        redeclared(&self.studio, project, &contract, by).await?;
+        let cells = serde_json::Map::from_iter([(CONTRACT.to_string(), json!(contract::render(&contract)))]);
+        self.studio.records.update(&row.id, cells, by, None).await
+    }
+}

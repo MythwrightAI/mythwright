@@ -1,9 +1,10 @@
 //! Smart connect (`sources::Connects`): a file of a project asked to be
 //! made a table, each asked for listed and shown, and its proposal
-//! approved or declined, as whoever asks. What a body says is the door's.
+//! approved or declined, as whoever asks; a file kept in sync synced now,
+//! and one connected once kept in sync. What a body says is the door's.
 
 use axum::extract::{Path, Query, State};
-use axum::routing::get;
+use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde_json::{Value, json};
 use sources::Connects;
@@ -14,7 +15,29 @@ use crate::state::{App, Auth};
 type Said = Query<std::collections::BTreeMap<String, String>>;
 
 pub(super) fn routes() -> Router<App> {
-    Router::new().route("/connect", get(list).post(ask)).route("/connect/{instance}", get(show).post(decide))
+    Router::new()
+        .route("/connect", get(list).post(ask))
+        .route("/connect/{instance}", get(show).post(decide))
+        .route("/fills/{project}/{name}/sync", post(sync))
+        .route("/fills/{project}/{name}/keep", post(keep))
+}
+
+/// Sync now: a round of a pipeline kept in sync with a file, begun as whoever asks.
+async fn sync(State(app): State<App>, Auth(who): Auth, at: Path<(String, String)>) -> ApiResult<Json<Value>> {
+    Ok(Json(Connects::new(&app.studio, &app.engine).sync(&at.0.0, &at.0.1, &who).await?))
+}
+
+/// `{ "key": "<field>" }`: a pipeline connected once kept in sync from now on, each row known by that field.
+async fn keep(
+    State(app): State<App>,
+    Auth(who): Auth,
+    at: Path<(String, String)>,
+    body: Json<Value>,
+) -> ApiResult<Json<Value>> {
+    let key = body.get("key").and_then(Value::as_str).unwrap_or_default();
+    Ok(Json(
+        json!({ "pipeline": Connects::new(&app.studio, &app.engine).keep(&at.0.0, &at.0.1, key, &who).await? }),
+    ))
 }
 
 async fn ask(State(app): State<App>, Auth(who): Auth, body: Json<Value>) -> ApiResult<Json<Value>> {

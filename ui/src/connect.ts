@@ -44,6 +44,11 @@ export interface Read {
 export interface Came {
   came?: string;
   added?: number;
+  changed?: number;
+  removed?: number;
+  kept?: number;
+  took?: number;
+  overwritten?: string[];
   refused_count?: number;
   refused?: { row?: number; field?: string; why?: string }[];
   rows?: number;
@@ -69,11 +74,33 @@ export interface Connect {
   text?: string | null;
   changed?: string[];
   wrong?: string[];
+  /** What it waits for whoever asked to approve: a contract, a round's changes, or its removals past its guard. */
+  asks?: 'contract' | 'changes' | 'removals' | null;
+  /** Whether it is a round of a file kept in sync, and whether it keeps one in sync. */
+  round?: boolean;
+  sync?: boolean;
+  /** A round's: what changed of the file's shape, the version in force, and what it is to write. */
+  reshaped?: string[];
+  was_text?: string | null;
+  plan?: Plan | null;
+}
+
+/** What a round is to write, before it writes. */
+export interface Plan {
+  rows: number;
+  adds: number;
+  changes: number;
+  removes: number;
+  total: number;
+  guarded: boolean;
+  why: string;
+  removing: { id: string; key: unknown }[];
+  overwritten: string[];
 }
 
 /** The file of `project` at `path` asked to be made a table. */
-export function ask(project: string, path: string, namesOnly: boolean, agent = ''): Promise<{ instance: string }> {
-  return call('POST', '/connect', { project, path, names_only: namesOnly, agent });
+export function ask(project: string, path: string, namesOnly: boolean, agent = '', sync = false): Promise<{ instance: string }> {
+  return call('POST', '/connect', { project, path, names_only: namesOnly, agent, sync });
 }
 
 export function readConnect(instance: string): Promise<Connect> {
@@ -86,14 +113,20 @@ export function decide(instance: string, approve: boolean, contract: string, why
 }
 
 /** Where a stage stands, in words. */
-export function stageWords(one: Pick<Connect, 'stage' | 'error' | 'table' | 'came'>): string {
+export function stageWords(one: Pick<Connect, 'stage' | 'error' | 'table' | 'came'> & { asks?: Connect['asks'] }): string {
   switch (one.stage) {
+    case 'syncing':
+      return 'Syncing its rows';
+    case 'synced':
+      return `Synced ${one.table ?? 'the table'}: ${syncedWords(one.came)}`;
+    case 'same':
+      return 'The file is as it was when it was last synced: nothing written';
     case 'reading':
       return 'Reading the file';
     case 'proposing':
       return 'Asking an agent for a contract';
     case 'waiting':
-      return 'Waits for you to approve it';
+      return one.asks === 'removals' ? 'Waits for you: rows to take away' : one.asks === 'changes' ? 'Waits for you to approve what it writes' : 'Waits for you to approve it';
     case 'making':
       return 'Making the table';
     case 'loading':
@@ -120,6 +153,18 @@ export function madeWords(came: Came | null | undefined): string {
   const added = came?.added ?? 0;
   const left = came?.refused_count ?? came?.refused?.length ?? 0;
   return `${plural(added, 'row')} added${left ? `, ${plural(left, 'value')} left out` : ''}`;
+}
+
+/** What a round wrote, in a line: rows added, changed, removed and kept, and how long it took. */
+export function syncedWords(came: Came | null | undefined): string {
+  const kept = came?.kept ? `, ${plural(came.kept, 'row')} kept as asked` : '';
+  const took = came?.took !== undefined ? ` · took ${came.took.toLocaleString()} ms` : '';
+  return `+${came?.added ?? 0} added, ~${came?.changed ?? 0} changed, −${came?.removed ?? 0} removed${kept}${took}`;
+}
+
+/** What a round is to write, in a line. */
+export function planWords(plan: Plan): string {
+  return `${plural(plan.adds, 'row')} to add, ${plural(plan.changes, 'row')} to change and ${plural(plan.removes, 'row')} to take away, of the table's ${plan.total.toLocaleString()}`;
 }
 
 /** The file read, in a line: what it is and how much of it there is. */

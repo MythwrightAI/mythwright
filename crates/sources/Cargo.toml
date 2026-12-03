@@ -1,6 +1,6 @@
 [package]
 name = "sources"
-description = "Where a table's rows come from beside events: a file of a project read (CSV, TSV, JSON, JSON Lines; its letters, separator and header guessed), the actions smart connect's blueprint decides (read, the floor contract, the agent's contract checked, the table made, its rows loaded in windows each one write), and the door a person asks and approves at."
+description = "Where a table's rows come from beside events: a file of a project read (CSV, TSV, JSON, JSON Lines; its letters, separator and header guessed), the actions smart connect's blueprint decides (read, the floor contract, the agent's contract checked, the table made, its rows loaded in windows each one write; a round of a file kept in sync, by its key), and the door a person asks, approves and syncs at."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

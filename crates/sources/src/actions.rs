@@ -67,7 +67,7 @@ pub async fn reading(
     studio: &Studio,
     project: &str,
     path: &str,
-    names_only: bool,
+    (names_only, empty): (bool, bool),
     by: &Principal,
 ) -> kernel::Result<read::Said> {
     by.require("projects:read")?;
@@ -84,7 +84,7 @@ pub async fn reading(
     }
     let bytes = studio.projects.read_bytes(project, path).await?;
     let private = studio.projects.takes_to_read(project, path).is_some();
-    read::said(path, &bytes, names_only, private).map_err(kernel::Error::invalid)
+    read::said(path, &bytes, (names_only, empty), private).map_err(kernel::Error::invalid)
 }
 
 pub fn register(registry: &mut Registry, studio: &Studio) {
@@ -97,6 +97,7 @@ pub fn register(registry: &mut Registry, studio: &Studio) {
     .idempotent()
     .required("path", T::String, "the file, from the top of the project's folder")
     .arg("names_only", T::Bool, "send no sample: only the columns' names and what they hold")
+    .arg("empty", T::Bool, "read a file of no rows as none, as a round of one kept in sync does, rather than refuse it")
     .arg("project", T::String, "which project (default: this instance's)")
     .capability("projects:read")
     .output("path", "the file")
@@ -113,8 +114,9 @@ pub fn register(registry: &mut Registry, studio: &Studio) {
         let studio = held.clone();
         Box::pin(async move {
             let project = project_of(&cx, &args)?;
-            let names_only = args.get("names_only").and_then(Value::as_bool).unwrap_or(false);
-            let said = reading(&studio, &project, &text(&args, "path"), names_only, cx.principal()).await?;
+            let flag = |name: &str| args.get(name).and_then(Value::as_bool).unwrap_or(false);
+            let asked = (flag("names_only"), flag("empty"));
+            let said = reading(&studio, &project, &text(&args, "path"), asked, cx.principal()).await?;
             Ok(json!(said))
         })
     });
@@ -127,6 +129,7 @@ pub fn register(registry: &mut Registry, studio: &Studio) {
     .deciding()
     .idempotent()
     .required("read", T::Object, "the file, as `source.read` read it")
+    .arg("when", T::String, "`once` (the default), or `asked` to keep it in sync, each row known by a key guessed")
     .arg("project", T::String, "which project (default: this instance's)")
     .capability("records:read")
     .output("contract", "the floor contract")
@@ -138,7 +141,10 @@ pub fn register(registry: &mut Registry, studio: &Studio) {
             let project = project_of(&cx, &args)?;
             let read: Read = given(&args, "read", "file read")?;
             let (tables, pipelines) = taken(&studio, &project, Some(cx.instance()), cx.principal()).await?;
-            let floor = guessed::floor(&read, &tables, &pipelines);
+            let mut floor = guessed::floor(&read, &tables, &pipelines);
+            if text(&args, "when") == "asked" {
+                floor = typed::reshaped::kept_in_sync(floor, &read);
+            }
             let mut asked = floor.clone();
             asked.source = contract::Source { kind: "file".into(), format: floor.source.format.clone(), ..Default::default() };
             Ok(json!({ "contract": floor, "text": contract::render(&floor), "asked": contract::render(&asked) }))
@@ -156,6 +162,8 @@ pub fn register(registry: &mut Registry, studio: &Studio) {
     .required("floor", T::Object, "the floor contract, as `connect.floor` made it")
     .arg("reply", T::String, "an agent's answer, whose block of TOML is the contract")
     .arg("text", T::String, "a person's contract, as TOML")
+    .arg("when", T::String, "what an agent's contract is held to: `once` (the default), or `asked`, kept in sync")
+    .arg("was", T::Object, "the contract in force, where this is its next version: the file's shape changed")
     .arg("project", T::String, "which project (default: this instance's)")
     .capability("records:read")
     .output("wrong", "what is wrong with it, a sentence each; nothing where it is right")
@@ -168,8 +176,15 @@ pub fn register(registry: &mut Registry, studio: &Studio) {
             let project = project_of(&cx, &args)?;
             let read: Read = given(&args, "read", "file read")?;
             let floor: Contract = given(&args, "floor", "contract")?;
-            let (tables, pipelines) = taken(&studio, &project, Some(cx.instance()), cx.principal()).await?;
-            Ok(checked(&args, &read, &floor, &tables, &pipelines))
+            let was: Option<Contract> =
+                args.get("was").cloned().and_then(|was| serde_json::from_value(was).ok());
+            let Some(was) = was else {
+                let (tables, pipelines) =
+                    taken(&studio, &project, Some(cx.instance()), cx.principal()).await?;
+                return Ok(checked(&args, &read, &floor, Against::New(&tables, &pipelines)));
+            };
+            let table = studio.collections.get(&project, &kernel::text::slug(&was.fills)).await?;
+            Ok(checked(&args, &read, &floor, Against::Next(&was, &table.fields)))
         })
     });
 
@@ -183,6 +198,7 @@ pub fn register(registry: &mut Registry, studio: &Studio) {
     .required("table", T::String, "the table it is to make")
     .arg("by", T::String, "the agent that proposed it, by its name")
     .arg("floor", T::Bool, "whether it is the factory's own guess")
+    .arg("asks", T::String, "what waits: `contract` (the default), `changes` (a round's, its pipeline approving every one) or `removals` (more than its guard lets go)")
     .arg("project", T::String, "which project (default: this instance's)")
     .capability("records:read")
     .output("place", "the number of what was said, in the journal the project keeps");
@@ -193,6 +209,7 @@ pub fn register(registry: &mut Registry, studio: &Studio) {
                 "project": project, "instance": cx.instance(), "run": cx.run(), "path": text(&args, "path"),
                 "pipeline": text(&args, "pipeline"), "table": text(&args, "table"), "by": text(&args, "by"),
                 "floor": args.get("floor").and_then(Value::as_bool).unwrap_or(false),
+                "asks": Some(text(&args, "asks")).filter(|asks| !asks.is_empty()).unwrap_or_else(|| "contract".into()),
             });
             let said = cx.engine().journal().emit(PROPOSED, cx.source(), data).await?;
             Ok(json!({ "place": said.seq }))
@@ -202,7 +219,7 @@ pub fn register(registry: &mut Registry, studio: &Studio) {
     let held = studio.clone();
     let spec = ActionSpec::new(
         "connect.make",
-        "Make the table a file's approved contract fills: its fields as the contract says, written by hand afterwards, kept as private as the file.",
+        "Make the table a file's approved contract fills: its fields as the contract says, written by hand afterwards where it was connected once (kept by its pipeline where kept in sync), as private as the file.",
     )
     .idempotent()
     .required("contract", T::Object, "the contract approved")
@@ -230,40 +247,58 @@ pub fn register(registry: &mut Registry, studio: &Studio) {
     crate::load::register(registry, studio);
 }
 
+/// What a contract for a file is checked against: a new table, of none of
+/// the names the project's tables and pipelines have; or the next version
+/// of the contract in force, whose table has the fields it has.
+pub enum Against<'a> {
+    New(&'a [String], &'a [String]),
+    Next(&'a Contract, &'a [typed::Field]),
+}
+
 /// What checking `args` (an agent's `reply`, or a person's `text`) against
-/// the file `read` and its `floor` comes to.
-pub fn checked(
-    args: &Fields,
-    read: &Read,
-    floor: &Contract,
-    tables: &[String],
-    pipelines: &[String],
-) -> Value {
+/// the file `read` and its `floor` comes to. What an agent says is held to
+/// the file as read and to how it was asked to be kept (`when`: once, or in
+/// sync); a person may say either. What it changed is said from the
+/// version in force, where it is the next.
+pub fn checked(args: &Fields, read: &Read, floor: &Contract, against: Against<'_>) -> Value {
+    let when = match against {
+        Against::Next(was, _) => was.sync.when.clone(),
+        Against::New(..) => {
+            Some(text(args, "when")).filter(|when| !when.is_empty()).unwrap_or_else(|| "once".into())
+        }
+    };
     let reply = text(args, "reply");
+    let source = read.source();
     let (said, held) = match reply.is_empty() {
-        false => (guessed::in_answer(&reply), Some(read.source())),
+        false => (guessed::in_answer(&reply), Some((&source, when.as_str()))),
         true => (Some(text(args, "text")).filter(|one| !one.is_empty()), None),
     };
     let Some(said) = said else {
         return json!({ "wrong": ["it said no contract: one block of TOML, marked `toml`"] });
     };
-    let contract = match contract::read_held(&said, held.as_ref()) {
+    let contract = match contract::read_held(&said, held) {
         Ok(contract) => contract,
         Err(wrong) => return json!({ "wrong": wrong }),
     };
-    let wrong = guessed::for_file(&contract, read, tables, pipelines);
+    let (wrong, from) = match against {
+        Against::New(tables, pipelines) => (guessed::for_file(&contract, read, tables, pipelines), floor),
+        Against::Next(was, fields) => (typed::reshaped::for_next(&contract, was, read, fields), was),
+    };
     if !wrong.is_empty() {
         return json!({ "wrong": wrong });
     }
     json!({
         "wrong": [], "contract": contract, "text": contract::render(&contract),
-        "changed": guessed::changed(floor, &contract),
+        "changed": guessed::changed(from, &contract),
     })
 }
 
 /// What a file's table is declared as: its fields as the contract says
-/// them, written by people afterwards (`by_hand`), and, where the file is
-/// in a folder a table keeps private, read only by whoever holds that.
+/// them, written by people afterwards (`by_hand`) where it was connected
+/// once, and kept by its pipeline where kept in sync (the client offers no
+/// writing of its rows: what is written otherwise is made what the file
+/// says by the next round, and named in its report); and, where the file
+/// is in a folder a table keeps private, read only by whoever holds that.
 ///
 /// A row is known by the contract's first field where that is text (the
 /// file's first column, as a person reads the file): it is said to call
@@ -271,6 +306,7 @@ pub fn checked(
 /// a row is named by it wherever it is named, and not by whichever text
 /// comes first by name (`Email` before `Name`).
 pub fn declared(contract: &Contract, private: Option<&str>) -> Value {
+    let synced = contract.sync.when != "once";
     let mut fields = serde_json::Map::new();
     for (at, field) in contract.fields.iter().enumerate() {
         let mut about = json!({ "type": field.kind });
@@ -285,9 +321,12 @@ pub fn declared(contract: &Contract, private: Option<&str>) -> Value {
     let mut declared = json!({
         "name": kernel::text::slug(&contract.fills),
         "title": contract.name,
-        "description": format!("Came from {}, connected once.", contract.source.path),
+        "description": match synced {
+            true => format!("Kept in sync with {} by `{}`.", contract.source.path, contract.sync.key),
+            false => format!("Came from {}, connected once.", contract.source.path),
+        },
         "fields": fields,
-        "by_hand": true,
+        "by_hand": !synced,
         "anew": true,
         // Its columns in the order the contract says them: the fields alone are kept in the order of their letters.
         "views": { "all": { "kind": "table", "columns": contract.fields.iter().map(|field| &field.to).collect::<Vec<_>>() } },

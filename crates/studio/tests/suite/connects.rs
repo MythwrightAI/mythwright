@@ -119,7 +119,8 @@ fn the_floor_is_called_after_the_file_reads_it_once_and_names_what_the_project_h
 fn a_contract_for_a_file_is_read_once_from_a_file_of_the_project_and_names_no_other_table() {
     let base = contract::render(&floor(&customers(), &[], &[]));
     let cases: &[(&str, &str, &str)] = &[
-        ("when = \"once\"", "when = \"each\"", "a file is read once"),
+        ("when = \"once\"", "when = \"each\"", "not yet: a file is read once"),
+        ("when = \"once\"", "when = \"asked\"", "a file kept in sync knows each row by a key"),
         (
             "path = \"exports/customer_list.csv\"",
             "path = \"../secrets.csv\"",
@@ -176,7 +177,7 @@ fn an_agents_answer_is_its_block_of_toml_and_its_source_is_the_files_whatever_it
     assert_eq!(in_answer("  "), None);
     let read_as = customers();
     let answer = "name = \"Clients\"\nfills = \"clients\"\n[source]\nkind = \"event\"\ntopic = \"x.y\"\n[sync]\nwhen = \"each\"\n[[fields]]\nfrom = \"Name\"\nto = \"name\"\nkind = \"text\"\n";
-    let held: Contract = read_held(answer, Some(&read_as.source())).unwrap();
+    let held: Contract = read_held(answer, Some((&read_as.source(), "once"))).unwrap();
     assert_eq!((held.source, held.sync.when.as_str()), (read_as.source(), "once"));
 }
 

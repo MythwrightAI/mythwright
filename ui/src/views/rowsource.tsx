@@ -21,7 +21,7 @@ import { agents } from '../store.ts';
 import { heardOf, lastRan } from '../rowsource.ts';
 import type { Ran } from '../rowsource.ts';
 import { useEvents } from '../ui.tsx';
-import { fedBy, once, roundWords, saidBy } from '../fills.ts';
+import { fedBy, keptInSync, once, roundWords, saidBy, syncedWords } from '../fills.ts';
 import type { Fill } from '../fills.ts';
 import { showPipeline } from '../pipelinesheld.ts';
 import { useFills } from './fills.tsx';
@@ -85,10 +85,18 @@ function FedBy({ table, fill, now }: { table: Collection; fill: Fill; now: numbe
           {signs.on()}
         </span>
       </button>
-      <p class="faint tools-said" data-heard>
-        {fill.on ? '' : 'Paused. '}Hears {fill.contract?.source.topic ?? '?'}
-        {source.last !== null && ` · last ${ago(source.last, now)}${by ? `, said by ${by}` : ''}`}
-      </p>
+      {keptInSync(fill) ? (
+        <p class="faint tools-said rows-source-synced" data-heard>
+          {fill.on ? '' : 'Paused. '}
+          {syncedWords(fill)}
+          {source.last !== null && ` Last synced ${ago(source.last, now)}.`}
+        </p>
+      ) : (
+        <p class="faint tools-said" data-heard>
+          {fill.on ? '' : 'Paused. '}Hears {fill.contract?.source.topic ?? '?'}
+          {source.last !== null && ` · last ${ago(source.last, now)}${by ? `, said by ${by}` : ''}`}
+        </p>
+      )}
       {last && (
         <button type="button" class={classes('ghost automation-row rows-source-ran', last.status === 'failed' && 'automation-grave')} {...placing({ kind: 'run', id: last.run })} onClick={() => placeFrom({ kind: 'run', id: last.run })}>
           {ago(last.at, now)}: {roundWords(last)}

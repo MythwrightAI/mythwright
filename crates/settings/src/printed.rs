@@ -44,7 +44,7 @@ pub fn from(said: &Value) -> String {
 pub fn pipeline(one: &Value, ago: &dyn Fn(i64) -> String) -> String {
     let contract = &one["contract"];
     if text(one, "origin") == "connect" {
-        return once(one, ago);
+        return file(one, ago);
     }
     let state = if !text(one, "says").is_empty() {
         format!("refused: {}", text(one, "says"))
@@ -96,16 +96,38 @@ pub fn pipeline(one: &Value, ago: &dyn Fn(i64) -> String) -> String {
     .join("\n")
 }
 
-/// A file made a table once (smart connect): where its table came from,
-/// and what its one round laid, as `pipeline list` prints it.
-fn once(one: &Value, ago: &dyn Fn(i64) -> String) -> String {
+/// A file made a table (smart connect), once or kept in sync: where its
+/// table came from, and what its rounds wrote, as `pipeline list` prints it.
+fn file(one: &Value, ago: &dyn Fn(i64) -> String) -> String {
     let contract = &one["contract"];
     let steps = &one["steps"];
     let read = steps["source"]["last"].as_i64().map_or_else(String::new, |at| format!("; read {}", ago(at)));
     let rows = one["rounds"][0]["rows"].as_u64().unwrap_or(0);
+    let writes = &steps["writes"];
+    let (head, kept, wrote) = match text(&contract["sync"], "when") {
+        "once" => (
+            format!("made {}  once", text(contract, "fills")),
+            "connected once".to_string(),
+            format!("+{} added", count(writes, "added")),
+        ),
+        _ => (
+            format!(
+                "fills {}  {}",
+                text(contract, "fills"),
+                if one["on"] == false { "paused" } else { "on" }
+            ),
+            format!("kept in sync by `{}`, synced when asked", text(&contract["sync"], "key")),
+            format!(
+                "+{} added  ~{} changed  -{} removed",
+                count(writes, "added"),
+                count(writes, "changed"),
+                count(writes, "removed")
+            ),
+        ),
+    };
     [
-        format!("{}  made {}  once", text(one, "name"), text(contract, "fills")),
-        format!("  1 Source  file {}, connected once{read}", text(&contract["source"], "path")),
+        format!("{}  {head}", text(one, "name")),
+        format!("  1 Source  file {}, {kept}{read}", text(&contract["source"], "path")),
         format!(
             "  2 Reads   {} · {} left out",
             plural(rows, "row"),
@@ -116,19 +138,52 @@ fn once(one: &Value, ago: &dyn Fn(i64) -> String) -> String {
             count(one, "version"),
             contract["fields"].as_array().map_or(0, Vec::len)
         ),
-        format!("  4 Writes  +{} added", count(&steps["writes"], "added")),
+        format!("  4 Writes  {wrote}"),
     ]
     .join("\n")
+}
+
+/// One pipeline as `pipeline show` prints it: its steps, its contract, each
+/// version of it and its latest rounds.
+pub fn shown(one: &Value, ago: &dyn Fn(i64) -> String) -> String {
+    let versions: Vec<String> = one["versions"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|v| {
+            let at = ago(v["at"].as_i64().unwrap_or(0));
+            format!("  v{} by {}, {at} (history line {})", v["version"], text(v, "by"), v["seq"])
+        })
+        .collect();
+    let rounds: Vec<String> =
+        one["rounds"].as_array().into_iter().flatten().map(|r| format!("  {}", round(r, ago))).collect();
+    format!(
+        "{}\n\n{}\nVersions:\n{}\nRounds:\n{}",
+        pipeline(one, ago),
+        text(one, "text"),
+        versions.join("\n"),
+        rounds.join("\n")
+    )
 }
 
 /// A round in a line: when, how it went, what it came to.
 pub fn round(one: &Value, ago: &dyn Fn(i64) -> String) -> String {
     let when = ago(one["at"].as_i64().unwrap_or(0));
-    match (text(one, "status"), text(one, "none")) {
-        ("failed", _) => format!("{}  {when}  failed: {}", text(one, "run"), text(one, "error")),
-        (_, none) if !none.is_empty() => format!("{}  {when}  nothing written: {none}", text(one, "run")),
-        (status, _) => format!(
-            "{}  {when}  {status}  +{} ~{} -{} · {} refused",
+    // A file's round says what it took, and how many rows it left that the file has not got.
+    let took = one["took"].as_u64().map_or_else(String::new, |took| format!(" · took {took} ms"));
+    let kept = match count(one, "kept") {
+        0 => String::new(),
+        kept => format!(" · {kept} kept, as asked"),
+    };
+    match (text(one, "status"), text(one, "none"), text(one, "came")) {
+        ("failed", ..) => format!("{}  {when}  failed: {}", text(one, "run"), text(one, "error")),
+        ("running", ..) => format!("{}  {when}  under way", text(one, "run")),
+        (_, none, _) if !none.is_empty() => format!("{}  {when}  nothing written: {none}", text(one, "run")),
+        (_, _, came @ ("declined" | "expired")) => {
+            format!("{}  {when}  {came}: nothing written", text(one, "run"))
+        }
+        (status, ..) => format!(
+            "{}  {when}  {status}  +{} ~{} -{} · {} refused{kept}{took}",
             text(one, "run"),
             count(one, "added"),
             count(one, "changed"),
@@ -161,7 +216,8 @@ pub fn diff(run: &Value) -> String {
         }
     }
     for removed in diff["removed"].as_array().into_iter().flatten() {
-        lines.push(format!("- {} (in the Trash)", text(removed, "id")));
+        let key = removed["key"].as_str().map_or_else(String::new, |key| format!(" {key}"));
+        lines.push(format!("- {}{key} (in the Trash)", text(removed, "id")));
     }
     for refused in said["refused"].as_array().into_iter().flatten() {
         lines.push(format!("left out {}: {}", text(refused, "field"), text(refused, "why")));

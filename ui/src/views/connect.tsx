@@ -1,11 +1,13 @@
-// Smart connect in the client (card 808, `connect.ts`): a file of a project
-// made a table once. Opened from a project's New… › Table from a file…, a
+// Smart connect in the client (cards 808 and 821, `connect.ts`): a file of a
+// project made a table, once or kept in sync, and a round of one kept in
+// sync where it waits for whoever began it. Opened from a project's New… › Table from a file…, a
 // project's Pipelines page, and the line in the inbox that says a proposal
 // waits (`connect:<instance>`), in the drawer:
 //
 //   choose    a file of the project that can be connected, or one from this
-//             computer (put in the project's `imports/` first); what the agent
-//             is sent (the names and 20 rows, or the names alone); Connect
+//             computer (put in the project's `imports/` first); Once, or Keep
+//             in sync (read again by a key each time somebody asks); what the
+//             agent is sent (the names and 20 rows, or the names alone); Connect
 //   follow    where it stands, read once and again as its run says something
 //             of it (its steps, its run ending, what smart connect says),
 //             never on a timer
@@ -15,12 +17,16 @@
 //             check is refused in its sentence, nothing made) or Decline
 //   report    what it came to: rows added, what was left out and why, the
 //             table to open
+//   a round   where its file changed shape, the next version reviewed as a
+//             proposal is, with what changed of the file; where it approves
+//             every round, or would take more of the table away than its guard
+//             lets, what it is to write, approved or declined; what it wrote
 //
 // Whoever may not decide it is shown it and no buttons: the daemon says why.
 
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { ApiError, api, bringFile } from '../api.ts';
-import { IMPORTS, ask, connectable, decide, kindWords, proposedBy, readConnect, readWords, stageWords } from '../connect.ts';
+import { IMPORTS, ask, connectable, decide, kindWords, planWords, proposedBy, readConnect, readWords, stageWords, syncedWords } from '../connect.ts';
 import type { Connect } from '../connect.ts';
 import { coalesce } from '../events.ts';
 import { drawer, me, openTab } from '../store.ts';
@@ -48,6 +54,7 @@ function Choose({ project }: { project: string }) {
   const [files, setFiles] = useState<string[] | null>(null);
   const [path, setPath] = useState('');
   const [namesOnly, setNamesOnly] = useState(false);
+  const [sync, setSync] = useState(false);
   const [wrong, setWrong] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -60,7 +67,7 @@ function Choose({ project }: { project: string }) {
     setBusy(true);
     setWrong('');
     try {
-      const asked = await ask(project, chosen, namesOnly);
+      const asked = await ask(project, chosen, namesOnly, '', sync);
       showConnect(asked.instance);
     } catch (refused) {
       setWrong(sentence(refused));
@@ -85,7 +92,7 @@ function Choose({ project }: { project: string }) {
   return (
     <div class="connect-form stack">
       <p class="faint">
-        A file becomes a table, once. An agent of the project proposes how; you see what it proposes before anything is made, and the table is yours to change afterwards.
+        A file becomes a table. An agent of the project proposes how; you see what it proposes before anything is made.
       </p>
       <label>
         File
@@ -102,6 +109,17 @@ function Choose({ project }: { project: string }) {
         Or choose one from this computer
         <input type="file" accept=".csv,.tsv,.json,.jsonl,.ndjson,.txt" disabled={busy} onChange={(event) => void picked(event.currentTarget)} />
       </label>
+      <fieldset class="connect-kept">
+        <legend>How the table is kept</legend>
+        <label>
+          <input type="radio" name="connect-kept" checked={!sync} onChange={() => setSync(false)} />
+          Once: the table is yours to change afterwards
+        </label>
+        <label>
+          <input type="radio" name="connect-kept" checked={sync} onChange={() => setSync(true)} />
+          Keep in sync: Sync now reads it again, each row known by a key, and its rows are what it says
+        </label>
+      </fieldset>
       <fieldset class="connect-sent">
         <legend>What the agent is sent</legend>
         <label>
@@ -147,7 +165,15 @@ function Following({ instance }: { instance: string }) {
         </span>
       </div>
       {one.read && <p class="faint connect-read">{readWords(one.read)}</p>}
-      {one.stage === 'waiting' ? <Review one={one} again={read} /> : one.stage === 'loaded' ? <Report one={one} /> : null}
+      {one.stage === 'waiting' ? (
+        one.asks === 'contract' || !one.asks ? (
+          <Review one={one} again={read} />
+        ) : (
+          <PlanReview one={one} again={read} />
+        )
+      ) : one.stage === 'loaded' || one.stage === 'synced' ? (
+        <Report one={one} />
+      ) : null}
     </div>
   );
 }
@@ -158,6 +184,7 @@ function Review({ one, again }: { one: Connect; again: () => void }) {
   const [wrong, setWrong] = useState('');
   const [busy, setBusy] = useState(false);
   const mine = me.value?.principal ? `user:${me.value.principal.id}` === one.by : false;
+  const round = one.round === true;
   const send = async (approve: boolean) => {
     setBusy(true);
     setWrong('');
@@ -171,6 +198,17 @@ function Review({ one, again }: { one: Connect; again: () => void }) {
   };
   return (
     <div class="connect-review stack">
+      {round && (
+        <section class="connect-reshaped">
+          <h3>What changed of the file</h3>
+          <ul>
+            {(one.reshaped ?? []).map((line) => (
+              <li key={line}>{line.replaceAll('`', '')}</li>
+            ))}
+          </ul>
+          <p class="faint">Nothing is synced until you approve the contract's next version. A field the table has keeps what its rows say.</p>
+        </section>
+      )}
       <section>
         <h3>The file's columns</h3>
         <ul class="connect-columns">
@@ -184,9 +222,9 @@ function Review({ one, again }: { one: Connect; again: () => void }) {
       <section>
         <h3>The proposal</h3>
         <p class="connect-by">{proposedBy(one)}</p>
-        {!one.floor && (one.changed ?? []).length > 0 && (
+        {(round || !one.floor) && (one.changed ?? []).length > 0 && (
           <>
-            <h4>What the agent changed</h4>
+            <h4>{round ? 'What it changes of the version in force' : 'What the agent changed'}</h4>
             <ul class="connect-changed">
               {(one.changed ?? []).map((line) => (
                 <li key={line}>{line.replaceAll('`', '')}</li>
@@ -223,13 +261,74 @@ function Review({ one, again }: { one: Connect; again: () => void }) {
   );
 }
 
+/** A round that waits for whoever began it: what it is to write (or take away, past its guard), approved or declined. */
+function PlanReview({ one, again }: { one: Connect; again: () => void }) {
+  const [wrong, setWrong] = useState('');
+  const [busy, setBusy] = useState(false);
+  const mine = me.value?.principal ? `user:${me.value.principal.id}` === one.by : false;
+  const plan = one.plan;
+  const removals = one.asks === 'removals';
+  const send = async (approve: boolean) => {
+    setBusy(true);
+    setWrong('');
+    try {
+      await decide(one.instance, approve, '');
+      again();
+    } catch (refused) {
+      setWrong(sentence(refused));
+    }
+    setBusy(false);
+  };
+  return (
+    <div class="connect-plan stack">
+      {plan && <p class="connect-plan-words">{removals ? `${plan.why.replaceAll('`', '')}: the file has not got them.` : `${planWords(plan)}.`}</p>}
+      {plan && plan.removing.length > 0 && (
+        <section class="connect-removing">
+          <h4>{removals ? 'Rows to take away, into the Trash' : 'Among the rows to take away'}</h4>
+          <ul>
+            {plan.removing.map((row) => (
+              <li key={row.id}>
+                {row.id}
+                {row.key !== null && row.key !== undefined ? <span class="faint"> · {String(row.key)}</span> : null}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {plan && plan.overwritten.length > 0 && <p class="faint">Written here since the last sync, and made what the file says: {plan.overwritten.join(', ')}.</p>}
+      {wrong && (
+        <p class="pipeline-step-why" role="alert">
+          {wrong}
+        </p>
+      )}
+      {mine ? (
+        <div class="row connect-decide">
+          <button type="button" class="primary" disabled={busy} onClick={() => void send(true)}>
+            {busy ? 'Approving' : removals ? 'Take them away' : 'Approve'}
+          </button>
+          <button type="button" class="ghost" disabled={busy} onClick={() => void send(false)}>
+            {removals ? 'Keep them' : 'Decline'}
+          </button>
+        </div>
+      ) : (
+        <p class="faint">It waits for whoever began it to decide.</p>
+      )}
+    </div>
+  );
+}
+
 function Report({ one }: { one: Connect }) {
   const left = one.came?.refused ?? [];
   return (
     <div class="connect-report stack">
       <p>
-        {one.pipeline} came from {one.path}, connected once: it does not sync, and the table is yours to change.
+        {one.round
+          ? `${one.pipeline} is synced from ${one.path}: ${syncedWords(one.came)}.`
+          : one.sync
+            ? `${one.pipeline} is kept in sync with ${one.path}: Sync now reads it again, and its rows are the file's.`
+            : `${one.pipeline} came from ${one.path}, connected once: it does not sync, and the table is yours to change.`}
       </p>
+      {(one.came?.overwritten ?? []).length > 0 && <p class="faint">Written here since the last sync, and made what the file says: {(one.came?.overwritten ?? []).join(', ')}.</p>}
       {left.length > 0 && (
         <section class="connect-left">
           <h4>Left out</h4>

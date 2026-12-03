@@ -110,7 +110,22 @@ pub fn format_of(path: &str, text: &str) -> Option<&'static str> {
 /// where it is none of what can be read, holds nothing, or holds more
 /// than [`MOST_ROWS`].
 pub fn read(path: &str, bytes: &[u8]) -> Result<Rows, String> {
+    let rows = read_any(path, bytes)?;
+    match (rows.format.is_empty(), rows.rows.is_empty()) {
+        (true, _) => Err(format!("`{path}` holds nothing to read")),
+        (_, true) => Err(format!("`{path}` has no rows to make a table of")),
+        _ => Ok(rows),
+    }
+}
+
+/// Reads `bytes` as [`read`] does, but a file of no rows, or of nothing at
+/// all, is read as none: what a round of a file kept in sync is given,
+/// whose guard asks before its rows are all taken away.
+pub fn read_any(path: &str, bytes: &[u8]) -> Result<Rows, String> {
     let (text, encoding) = decoded(bytes);
+    if text.trim().is_empty() {
+        return Ok(Rows { encoding: encoding.to_string(), ..Rows::default() });
+    }
     let format = format_of(path, &text).ok_or_else(|| format!("`{path}` holds nothing to read"))?;
     let mut rows = match format {
         "json" => json(path, &text)?,
@@ -122,9 +137,6 @@ pub fn read(path: &str, bytes: &[u8]) -> Result<Rows, String> {
     };
     rows.format = format.to_string();
     rows.encoding = encoding.to_string();
-    if rows.rows.is_empty() {
-        return Err(format!("`{path}` has no rows to make a table of"));
-    }
     Ok(rows)
 }
 
@@ -317,8 +329,13 @@ pub fn sample(rows: &Rows) -> Vec<Map<String, Value>> {
 
 /// What reading `bytes`, the file at `path`, says: what it is, its
 /// columns, its sample unless only names are sent, its fingerprint.
-pub fn said(path: &str, bytes: &[u8], names_only: bool, private: bool) -> Result<Said, String> {
-    let rows = read(path, bytes)?;
+pub fn said(
+    path: &str,
+    bytes: &[u8],
+    (names_only, empty): (bool, bool),
+    private: bool,
+) -> Result<Said, String> {
+    let rows = if empty { read_any(path, bytes)? } else { read(path, bytes)? };
     let read = guessed::Read {
         path: path.to_string(),
         format: rows.format.clone(),

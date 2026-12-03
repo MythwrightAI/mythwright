@@ -27,6 +27,9 @@ pub const WORDS: &[(&str, &str)] = &[
     ("std/prompts/connect/again.md", include_str!("../../../behaviours/std/prompts/connect/again.md")),
     ("std/prompts/connect/names.md", include_str!("../../../behaviours/std/prompts/connect/names.md")),
     ("std/prompts/connect/sample.md", include_str!("../../../behaviours/std/prompts/connect/sample.md")),
+    ("std/prompts/connect/once.md", include_str!("../../../behaviours/std/prompts/connect/once.md")),
+    ("std/prompts/connect/synced.md", include_str!("../../../behaviours/std/prompts/connect/synced.md")),
+    ("std/prompts/connect-next.md", include_str!("../../../behaviours/std/prompts/connect-next.md")),
     ("std/prompts/feature-round.md", include_str!("../../../behaviours/std/prompts/feature-round.md")),
     (
         "std/prompts/feature-round/back.md",

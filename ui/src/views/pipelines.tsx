@@ -21,7 +21,8 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { tableCalled } from '../called.ts';
 import { coalesce } from '../events.ts';
-import { midnight } from '../fills.ts';
+import { keptInSync, midnight, once, switchFill, syncNow } from '../fills.ts';
+import type { Fill } from '../fills.ts';
 import { covers } from '../holds.ts';
 import { KEPT_HERE, listTable } from '../listviews.ts';
 import { othersOf, pipelinesOf } from '../pipelines.ts';
@@ -29,7 +30,7 @@ import { calledList, PIPELINE_FIELDS, PIPELINES_LIST, pipelineRows, rowIdOf, run
 import type { Connecting, Tally } from '../pipelinerows.ts';
 import { TRIGGERS_TABLE, connectsOf, marksOf, pipelineAsked, pipelineNames, talliesOf } from '../pipelinesheld.ts';
 import type { Marks } from '../pipelinesheld.ts';
-import { collections, me, projects } from '../store.ts';
+import { attempt, collections, me, projects, toast } from '../store.ts';
 import { Empty, Twist, useEvents } from '../ui.tsx';
 import { showConnect, smartConnect } from './connect.tsx';
 import { editContract, useFills } from './fills.tsx';
@@ -38,8 +39,12 @@ import { PageActs } from './pagehead.tsx';
 import { openPipeline, pipelinesNow, Strip } from './pipelinedrawer.tsx';
 import { useKept } from './returned.tsx';
 import { whatIs } from './running.tsx';
+import { listPressed } from './pressed.tsx';
 import { signs } from './signs.tsx';
 import { headWord, ThingWas } from './thingwas.tsx';
+
+/** The steps a connect, or a round of a file kept in sync, waits at for whoever asked (`sources::door`'s `WAITS`). */
+const WAITING_AT = ['decided', 'allowed', 'guarded'];
 
 /** How many of what else runs for a project are read, when that is unfolded. */
 const OTHERS = 40;
@@ -62,6 +67,8 @@ export function PipelinesView({ project, at }: { project: string; at?: string })
   const readConnects = useMemo(() => coalesce(() => void connectsOf(project).then(setConnects, () => {}), 120), [project]);
   useEffect(readConnects, [readConnects]);
   useEvents(['project.connect.*'], (event) => event.data?.project === project && readConnects(), [readConnects, project]);
+  // A connect, or a round of a file kept in sync, begins to wait for whoever asked: its row and drawer say so.
+  useEvents(['step.started'], (event) => WAITING_AT.includes(event.source?.step ?? '') && readConnects(), [readConnects]);
   const fills = useFills(project);
   const names = pipelinesOf(ran, own).map((one) => one.name);
   const others = othersOf(ran, own);
@@ -115,7 +122,13 @@ export function PipelinesView({ project, at }: { project: string; at?: string })
   const listed = useMemo(() => pipelineRows(fills ?? [], running, tallies, called, connects), [fills, running, tallies, tables, connects]);
   const applies = holds('blueprints:run');
   // What the drawer draws a pipeline of: what was read last.
-  useEffect(() => void (pipelinesNow.value = { project, fills: fills ?? [], running, tallies, called, applies }), [project, fills, running, tallies, tables, applies]);
+  useEffect(() => void (pipelinesNow.value = { project, fills: fills ?? [], running, tallies, called, applies, connects }), [project, fills, running, tallies, tables, applies, connects]);
+  // A row's Sync now, and its Pause or resume: as the drawer's, for the pipeline the row is.
+  useEffect(() => {
+    const at = `${project}/${PIPELINES_LIST}`;
+    listPressed.set(at, (field, row) => pressedRow(project, fills ?? [], field.name, String(row.data.title ?? ''), row.id));
+    return () => void listPressed.delete(at);
+  }, [project, fills]);
 
   const table = useMemo(() => listTable(project, PIPELINES_LIST, PIPELINE_FIELDS, { name: 'All pipelines', kind: 'table' }), [project]);
   const views = useViews(project, table, PIPELINES_LIST, 'table', KEPT_HERE);
@@ -195,4 +208,16 @@ export function PipelinesView({ project, at }: { project: string; at?: string })
       )}
     </div>
   );
+}
+
+/** What a row's button does: Sync now for a file kept in sync, Pause or resume for one that fills; else why not, in a toast. */
+async function pressedRow(project: string, fills: readonly Fill[], button: string, title: string, id: string): Promise<void> {
+  const fill = fills.find((one) => rowIdOf('fill', one.name) === id);
+  if (button === 'sync') {
+    if (!fill || !keptInSync(fill)) return toast(`${title} is not kept in sync with a file: there is nothing to sync now.`, true);
+    if (await attempt(() => syncNow(project, fill.name))) toast(`A round of ${fill.name} began: what it wrote is under Runs once it ends.`);
+    return;
+  }
+  if (!fill || once(fill)) return toast(`${title} is not paused or resumed here: ${fill ? 'it was connected once' : 'its triggers say when it runs'}.`, true);
+  if (await attempt(() => switchFill(project, fill.name, !fill.on))) toast(`${fill.name} is ${fill.on ? 'paused' : 'on'}.`);
 }

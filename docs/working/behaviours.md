@@ -3491,6 +3491,22 @@ it left. Nothing of the runner changed.
 
 **Not raced**: a new blueprint, with nothing before it.
 
+## As built: a file kept in sync (`std/connect` 2, card 821)
+
+`std/connect` 2 keeps a file in sync (`docs/working/projects.md`, *a file
+kept in sync*): a connect may say `sync`, and an instance whose `pipeline`
+is a row of `fills` is a round of it, its own main run of keyed decisions
+(`sync.*`, crate `sources`). The approvals a round asks for (the next
+version of its contract, every round's changes, removals past its guard)
+are each a `connect.shown` and a `wait` for `project.connect.decided`
+after it, at the steps `decided`, `allowed` and `guarded`, decided at the
+same door. Version 2 decides, for a connect with no `sync`, what version 1
+decided, step for step and with the same arguments, and its texts are
+answered by the program's own, so an instance begun under 1 is taken up by
+2 where it was. Nothing of the runner changed.
+
+**Not raced**: what it changes of a connect is a part it did not have.
+
 ## Questions the design left open, answered
 
 Each may be answered otherwise later:

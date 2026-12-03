@@ -177,6 +177,13 @@ page actions/sides.owed.md
 page actions/source.load.md
 page actions/source.read.md
 page actions/stop.md
+page actions/sync.contract.md
+page actions/sync.done.md
+page actions/sync.plan.md
+page actions/sync.remove.md
+page actions/sync.reshape.md
+page actions/sync.shape.md
+page actions/sync.write.md
 page actions/system.answer_as.md
 page actions/system.check.md
 page actions/tells.whom.md
@@ -468,6 +475,8 @@ page events/project.branch.moved.md
 page events/project.connect.decided.md
 page events/project.connect.loaded.md
 page events/project.connect.proposed.md
+page events/project.connect.removed.md
+page events/project.connect.synced.md
 page events/project.created.md
 page events/project.environment.changed.md
 page events/project.environment.down.md

@@ -21,8 +21,7 @@ Make it better where you can, from what the columns and rows say:
   (`Customers`), and `fills` the table it makes, lowercase words joined
   by `-` (`customers`). Neither may be one the project has already.
 - Leave `[source]` as it is: where the rows come from is the factory's
-  to say. Keep `[sync] when = "once"`: the file is read once. Say `[sync] key` only where one field is different in every row
-  and is what a row is known by (an id, an email).
+  to say. ${kept}
 - One `[[fields]]` for each column worth keeping, in the order a person
   would read them: `from` the column as it is named above, `to` the
   field's name (lowercase letters, digits and `_`, a letter first, none

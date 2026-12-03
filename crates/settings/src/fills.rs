@@ -300,7 +300,15 @@ impl Fills {
         by.require("records:write")?;
         self.studio.projects.get(project).await?;
         let contract = contract::read(text).map_err(|wrong| Error::invalid(wrong.join("; ")))?;
-        if contract.source.kind == "file" {
+        // A file's contract is changed only where smart connect made it: of the same file, filling the same table.
+        let rows = rows(&self.studio, project, by).await?;
+        let was = named(&rows, &contract.name).and_then(|row| contract_of(row).ok());
+        let made = was.is_some_and(|was| {
+            was.source.kind == "file"
+                && was.source.path == contract.source.path
+                && was.fills == contract.fills
+        });
+        if contract.source.kind == "file" && !made {
             return Err(Error::invalid(format!(
                 "a pipeline from a file is made by smart connect, which reads the file and asks you to approve what \
                  it makes: `{} connect {project} {}`",
@@ -312,7 +320,6 @@ impl Fills {
             return Err(Error::invalid(format!("it does not fit the table it fills: {why}")));
         }
         self.ready(project, by).await?;
-        let rows = rows(&self.studio, project, by).await?;
         let mut fields = Map::new();
         fields.insert(CONTRACT.into(), json!(text));
         let before = self.mark(project);
@@ -451,8 +458,8 @@ impl Fills {
         Ok(found)
     }
 
-    /// What ran for the pipeline of `row`: its `std/fill`, or what
-    /// connected its file where it is one connected once, the latest first.
+    /// What ran for the pipeline of `row`: its `std/fill`, or, where it is
+    /// a file's, what connected it and each round of it since, the latest first.
     async fn ran_for(
         &self,
         project: &str,
@@ -460,9 +467,7 @@ impl Fills {
         engines: &[conductor::InstanceInfo],
     ) -> Result<Vec<conductor::InstanceInfo>> {
         if let Some(path) = crate::connected::file_of(row) {
-            // Only what connected it as it was made: one before it that came to nothing is not its round.
-            let ran = crate::connected::connecting(&self.engine, project, &path).await?;
-            return Ok(ran.into_iter().take(1).collect());
+            return crate::connected::rounds_of(&self.engine, project, &row.id, &path).await;
         }
         let key = format!("fill-{}", row.id);
         Ok(engines.iter().filter(|one| one.key == key).cloned().collect())
@@ -548,9 +553,10 @@ impl Fills {
             }
         }
         runs.sort_by_key(|run| std::cmp::Reverse(run.started));
-        let once = contract.as_ref().is_some_and(|contract| contract.source.kind == "file");
-        // A file's one round is the run that connected it.
-        let round_of = if once { crate::connected::ROUND } else { ROUND };
+        let file = contract.as_ref().is_some_and(|contract| contract.source.kind == "file");
+        let once = file && contract.as_ref().is_some_and(|contract| contract.sync.when == "once");
+        // A file's rounds are the runs that connected it and synced it since.
+        let round_of = if file { crate::connected::ROUND } else { ROUND };
         // What a round gave (what it wrote, left out and why it failed) is
         // the table's rows and what set it off: said to whoever may read
         // both, and to anybody else only when it was and how it went.
@@ -587,9 +593,9 @@ impl Fills {
             None => Value::Null,
         };
         let latest: Vec<Value> = rounds.iter().take(20).map(|(run, whole)| round(run, *whole)).collect();
-        // A file connected once was read as its round began.
-        let last = match once {
-            true => rounds.first().map(|(run, _)| run.finished.unwrap_or(run.started)),
+        // A file was read as its round began.
+        let last = match file {
+            true => rounds.first().map(|(run, _)| run.started),
             false => came.and_then(|event| event["ts"].as_i64()),
         };
         Ok(json!({
@@ -601,7 +607,7 @@ impl Fills {
             "says": says,
             // Where it came from: `event` (filled as each is said) or `connect` (a file made a table once,
             // `std/connect`), so a list of pipelines can say which.
-            "origin": if once { "connect" } else { "event" },
+            "origin": if file { "connect" } else { "event" },
             "version": version,
             "contract": contract,
             "steps": {
@@ -652,8 +658,13 @@ pub fn round(run: &conductor::RunInfo, whole: bool) -> Value {
         "removed": said.get("removed").cloned().unwrap_or(json!(0)),
         "refused": crate::connected::refused(said),
         "none": said.get("none").cloned().unwrap_or(json!("")),
-        // A file's round: how many rows the file had.
+        // A file's round: how many rows the file had, what it came to, how many it wrote and kept, and how long it took.
         "rows": said.get("rows").cloned().unwrap_or(Value::Null),
+        "came": said.get("came").cloned().unwrap_or(Value::Null),
+        "written": said.get("written").cloned().unwrap_or(Value::Null),
+        "kept": said.get("kept").cloned().unwrap_or(Value::Null),
+        "took": said.get("took").cloned().unwrap_or(Value::Null),
+        "overwritten": said.get("overwritten").and_then(Value::as_array).map_or(0, Vec::len),
         "seq": run.event.get("seq").cloned().unwrap_or(Value::Null),
     })
 }

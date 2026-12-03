@@ -188,9 +188,9 @@ pub fn read(text: &str) -> Result<Contract, Vec<String>> {
 
 /// Reads a contract whose source is `held` whatever it says of where its
 /// rows come from and when (an agent's proposal for a file that was read
-/// already: its `[source]` and `[sync] when` are the file's, read once),
-/// checking every other part as [`read`] does.
-pub fn read_held(text: &str, held: Option<&Source>) -> Result<Contract, Vec<String>> {
+/// already: its `[source]` is the file's as read, and `[sync] when` what
+/// was asked, once or kept in sync), checking every other part as [`read`] does.
+pub fn read_held(text: &str, held: Option<(&Source, &str)>) -> Result<Contract, Vec<String>> {
     let table = text.parse::<toml::Table>().map_err(|error| vec![unread(&error)])?;
     let mut wrong = Vec::new();
     let mut contract = Contract::default();
@@ -208,9 +208,9 @@ pub fn read_held(text: &str, held: Option<&Source>) -> Result<Contract, Vec<Stri
             )),
         }
     }
-    if let Some(held) = held {
-        contract.source = held.clone();
-        contract.sync.when = "once".into();
+    if let Some((source, when)) = held {
+        contract.source = source.clone();
+        contract.sync.when = when.into();
     }
     wrong.extend(check(&contract));
     if wrong.is_empty() { Ok(contract) } else { Err(wrong) }
@@ -399,20 +399,31 @@ pub fn check(contract: &Contract) -> Vec<String> {
     }
     let sync = &contract.sync;
     let when = sync.when.split_whitespace().next().unwrap_or_default();
+    let file = source.kind == "file";
     match when {
-        "each" if source.kind == "file" => {
-            wrong.push("a file is read once (`when = \"once\"`): read again as it changes comes later".into())
-        }
-        "once" if source.kind == "file" => {}
+        "once" | "asked" if file => {}
+        "each" | "every" | "at" | "watch" | "called" if file => wrong.push(format!(
+            "not yet: a file is read once (`when = \"once\"`) or again each time somebody asks (`when = \"asked\"`, \
+             Sync now); `{}` comes later",
+            sync.when
+        )),
         "each" => {}
-        "once" | "every" | "at" | "watch" | "called" => wrong.push(format!(
+        "once" | "asked" | "every" | "at" | "watch" | "called" => wrong.push(format!(
             "not yet: a pipeline is filled as each event comes (`when = \"each\"`); `{}` comes later",
             sync.when
         )),
         _ => wrong.push(format!(
-            "`[sync] when` is `{}`, which is none of each, once, every 1h, at 02:00, watch and called",
+            "`[sync] when` is `{}`, which is none of each, once, asked, every 1h, at 02:00, watch and called",
             sync.when
         )),
+    }
+    // Synced again, a row of the file is found among the table's by its key; with none, a row is only ever added.
+    if file && when == "asked" && sync.key.is_empty() {
+        wrong.push(
+            "a file kept in sync knows each row by a key, and this contract says none: say `[sync] key` (a field no \
+             two rows share), or read the file once (`when = \"once\"`), which only adds rows"
+                .into(),
+        );
     }
     if !["shape", "every"].contains(&sync.approve.as_str()) {
         wrong.push(format!("`[sync] approve` is `shape` or `every`, and it is `{}`", sync.approve));

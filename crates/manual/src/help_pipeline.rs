@@ -8,6 +8,8 @@ pub fn pipeline() -> String {
 {cli} pipeline set <project> <file | ->
 {cli} pipeline on <project> <name>
 {cli} pipeline pause <project> <name>
+{cli} pipeline sync <project> <name>
+{cli} pipeline keep <project> <name> <field>
 {cli} pipeline remove <project> <name>
 {cli} pipeline round <run>
 
@@ -27,8 +29,10 @@ it) and the pipeline makes it a row. Its contract is one TOML text:
   when = \"each\"                  # as each event comes
   key = \"release\"                # a field a row is known by: said again, the row
                                  # is changed; none, and a row is added each time
-  approve = \"shape\"              # shape | every (from a later version)
-  deletes = \"trash\"              # trash | keep (from a later version)
+  approve = \"shape\"              # a file kept in sync: asked only where its shape
+                                 # changes (and past the guard), or every round
+  deletes = \"trash\"              # a file kept in sync: rows it has not got go to the
+                                 # Trash (guarded), or `keep` them
   history = true                 # each round keeps its diff
   makes = false                  # optional: only changes rows another pipeline
                                  # made, found by the key; makes none
@@ -51,9 +55,25 @@ blue, purple, pink or red); a record or records the table it names (`of = \"boar
 not written, so a later event keeps what an earlier one said. A value that does
 not fit its field, or that the table refuses (a choice it does not offer, a
 record that is not there), is left out and said with why; the rest of the row
-is written, and a round fails only where the row cannot be. A source of another kind than an event, and a time other than each,
-are refused for now (\"not yet\"), so a contract written today is read the same
-later.
+is written, and a round fails only where the row cannot be. A source of another
+kind than an event or a file, and a time other than each (for an event) or
+once and asked (for a file), are refused for now (\"not yet\"), so a contract
+written today is read the same later.
+
+A file's pipeline is made by smart connect ({cli} help connect): `when =
+\"once\"` made its table once, and nothing runs it again; `when = \"asked\"`
+keeps the table in sync with the file, by its `key` (one with none only adds
+rows, and is read once). `sync` begins a round of it, as you: the file read
+again (the same file writes nothing, and says so); a changed shape (a column
+new, gone, or of another kind) writes nothing and asks you to approve the
+contract's next version; then each row found among the table's by its key,
+added or changed (a row somebody changed in the table since the last round
+made what the file says, and named); then the rows the file has not got taken
+away into the Trash, which waits for you first where they are more than a
+fifth of the table or the file has none. A round that waits says so in your
+inbox, and is approved or declined with `{cli} connect accept|refuse <id>`.
+`keep` keeps one connected once in sync from then on, each row known by
+`field`, which no two of its rows may share; `pause` stops `sync` until `on`.
 
 `set` adds a pipeline, or makes its next version where one of its name is
 there; it is refused, a sentence for each thing wrong, where the contract is
@@ -84,17 +104,19 @@ run, and a table a pipeline fills says first in its Automations: Fed by."
     )
 }
 
-/// `help connect`: smart connect, a file of a project made a table once.
+/// `help connect`: smart connect, a file of a project made a table, once or kept in sync.
 pub fn connect() -> String {
     let cli = brand::CLI;
     format!(
-        "{cli} connect <project> <file> [--names-only] [--agent <name>]
+        "{cli} connect <project> <file> [--sync] [--names-only] [--agent <name>]
 {cli} connect list <project>
 {cli} connect show <id>
 {cli} connect accept <id> [<contract file | ->]
 {cli} connect refuse <id> [<why>]
 
-Makes a file of a project a table, once: CSV or TSV, JSON (a list of objects,
+Makes a file of a project a table, once (or with --sync, kept in sync with
+it: read again by its key each time somebody asks, `{cli} pipeline sync`,
+its rows the file's): CSV or TSV, JSON (a list of objects,
 or an object holding one) or JSON Lines, of 50,000 rows and 16 MB at most,
 from the top of the project's folder. Its letters (UTF-8, UTF-16, Latin-1),
 what parts a line and whether its first line names the columns are guessed.
@@ -116,15 +138,17 @@ what parts a line and whether its first line names the columns are guessed.
             contract file of your own instead, checked as the agent's was,
             refused in a sentence where it is wrong); `refuse` declines it and
             makes nothing. It waits seven days.
-4 Make      the table is made, and its rows are yours to change afterwards.
+4 Make      the table is made, and its rows are yours to change afterwards
+            (kept in sync, they are the file's: what is written there is made
+            what the file says by the next round, and named in its report).
             Where a table keeps the file private, the new table is kept so too.
 5 Load      its rows are laid down 1,000 at a time; a value that does not fit
             its field is left out and said, with its row; a row whose key is
             said by one before it is left out whole. A daemon stopped anywhere
             goes on where it was, and lays no row twice.
 6 Report    a line in your inbox; the contract is kept as the pipeline the table
-            came from (`{cli} pipeline show <project> <name>`), which runs nothing
-            again: the table says it came from the file, connected once.
+            came from (`{cli} pipeline show <project> <name>`): connected once,
+            nothing runs it again; kept in sync, `{cli} pipeline sync` does.
 
 Asking takes blueprints:run, records:write and projects:write, and reading the
 file; only whoever asked decides (or an owner), never an agent."

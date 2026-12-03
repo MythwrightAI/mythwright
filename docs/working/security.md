@@ -751,6 +751,11 @@ session. So whoever could have a command run could be the owner.
   The Pipelines page (`/api/fills`) says a round's counts, what it left
   out and why it failed by the same two questions, and a connect is
   neither listed nor shown (`/api/connect`) to whoever may not read it.
+  A round of a file kept in sync (card 821) is an instance of
+  `std/connect` too, of the file's path, so the same rule holds of what it
+  read, planned, wrote and took away, and of the rows it lists waiting
+  past its guard; where the table is kept private its windows' events and
+  its run say counts and ids alone.
   `/pipelines/ran` says of each run only its id, how it went and when,
   and `/pipelines/begun` only the id of a run `tells_of` lets the reader
   read, both to `blueprints:read`.

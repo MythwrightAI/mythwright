@@ -319,6 +319,7 @@ mod stopped;
 mod stopping;
 mod stores;
 mod styled;
+mod synced;
 mod tablemade;
 mod tagged;
 mod taken;

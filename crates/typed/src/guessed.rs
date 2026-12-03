@@ -1,10 +1,11 @@
-//! A file made a table once (smart connect): what kind each of its columns
+//! A file made a table (smart connect): what kind each of its columns
 //! is, guessed from its values with no agent ([`kind_of`]); the contract
 //! that guess comes to, the floor offered where no agent proposes better
-//! ([`floor`]); what a contract for a file must be beside what every
-//! contract must be ([`file_source`], [`for_file`]); and what one contract
-//! changed from another, a sentence each ([`changed`]), so that a person
-//! approving an agent's proposal sees what it did to the guess.
+//! ([`floor`], [`kept_in_sync`]); what a contract for a file must be beside
+//! what every contract must be ([`file_source`], [`for_file`]); and what one
+//! contract changed from another, a sentence each ([`changed`]), so that a
+//! person approving an agent's proposal sees what it did to the guess.
+//! A file kept in sync whose shape changed is said so ([`crate::reshaped`]).
 //!
 //! Plain values all of it, with their cases in the studio suite
 //! (`connects.rs`), as the contract's are.
@@ -334,8 +335,10 @@ pub fn for_file(contract: &Contract, read: &Read, tables: &[String], pipelines: 
             read.path, read.format
         ));
     }
-    if contract.sync.when != "once" {
-        wrong.push("a file is connected once: `[sync] when = \"once\"`".into());
+    if !["once", "asked"].contains(&contract.sync.when.as_str()) {
+        wrong.push(
+            "a file is connected once (`[sync] when = \"once\"`) or kept in sync (`when = \"asked\"`)".into(),
+        );
     }
     let columns: Vec<&str> = read.columns.iter().map(|column| column.name.as_str()).collect();
     for field in &contract.fields {
