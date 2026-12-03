@@ -739,6 +739,29 @@ session. So whoever could have a command run could be the owner.
   to whoever may be told that event, otherwise without the event's data,
   outputs and failure reasons (`kept_from`), its step logs refused as for
   a missing run.
+- A run of a pipeline that fills a table (`std/fill`) keeps the rows it
+  wrote (its diff, the row its key named), and one of a file connected
+  (`std/connect`) what it read of the file and the agent's proposal. Such
+  a run is whole only to whoever may also read the table it fills
+  (`settings::fills::reads_rounds`), or, for a file, whoever may read the
+  file and of them the person who asked and whoever may read records and
+  the table made of it (`sources::reads_whole`; a key of the asker that
+  may not read the file is not the asker): `Inner::tells_of` asks both, so a public
+  event that set a round off tells nobody what went into a private table.
+  The Pipelines page (`/api/fills`) says a round's counts, what it left
+  out and why it failed by the same two questions, and a connect is
+  neither listed nor shown (`/api/connect`) to whoever may not read it.
+  `/pipelines/ran` says of each run only its id, how it went and when,
+  and `/pipelines/begun` only the id of a run `tells_of` lets the reader
+  read, both to `blueprints:read`.
+- Every line of every crate but the runner's own (`conductor`, `runs`)
+  and of the desktop window that reads a run or a step's log from the
+  runner (`engine.run(`, `engine.runs(`, `.recent_runs(`, `.wait_run(`,
+  `.step_log(`, a run's type) hands it out through `handed::run` or
+  `handed::runs` on that line, or is listed with why nothing of it
+  leaves the daemon unasked (`READ_AND_NOT_HANDED_THERE` in
+  `crates/api/tests/suite/told.rs`). The crates are read from `crates/`,
+  so a new one is read without being named.
 - What the runner emits about such a run (started, each step's start,
   end, failure, retry, skip, each log line, a failed hook, how it ended)
   takes what the triggering event took, through `RunCx::about`
@@ -752,9 +775,11 @@ session. So whoever could have a command run could be the owner.
 - Tests read the source for readings of `takes`, for runs handed out
   past `api::handed`, and for runner sources that take nothing, each
   against a list with reasons (`crates/api/tests/suite/told.rs`); the
-  runner suite's `handlers.rs` covers resumed and left runs. What a
-  handler does with what it heard is its applier's to emit and is not
-  checked.
+  runner suite's `handlers.rs` covers resumed and left runs, and the API
+  suite's `filledkept.rs` and `connected.rs` a private table filled and a
+  private file connected. What any other handler does with what it heard
+  (a step's output of a private record it read for an open event) is its
+  applier's to have said and is not checked.
 
 ## Members of a project's environments
 
@@ -875,7 +900,7 @@ session. So whoever could have a command run could be the owner.
   library's pages and a mockup's address opened in a tab of their own)
   cannot send a header, and counts with what its address carries beside
   the cookie (`by`, `shown` in `ui/src/api.ts`): a new address of that kind
-  is made with `shown` and added to `state::shown`, and only if it reads.
+  is made with `shown` and added to `served::carried::shown`, and only if it reads.
   A picture or a font the factory's own stylesheet names
   (`/api/parts/style/file`) is one: the daemon writes the `by` the page
   asked for the sheet with into each such address it makes (`kernel::sheet`).

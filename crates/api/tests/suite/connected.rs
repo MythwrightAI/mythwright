@@ -303,6 +303,61 @@ async fn an_agent_that_cannot_answer_leaves_the_factorys_own_guess_offered_and_s
     assert_eq!(ended(&rig, &id).await.data["ended"], "loaded");
 }
 
+/// The folder the file is in, kept to those who hold `private:journal` by a
+/// table whose records are files there.
+const KEPT: &str = r#"
+blueprint: kept-data
+permissions: [projects]
+steps:
+  notes:
+    do: collection.ensure
+    with:
+      name: notes
+      store: documents
+      at: data
+      reads: private:journal
+      fields: { title: { type: text, required: true }, body: { type: text }, path: { type: text } }
+"#;
+
+#[tokio::test]
+async fn a_file_kept_private_being_connected_is_read_only_by_whoever_asked_and_whoever_may_read_the_file() {
+    let rig = shop("api-connect-kept", true).await;
+    let applied = rig.send("/api/apply", json!({ "source": KEPT, "project": "shop", "wait": true })).await;
+    assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+    let asked = rig.send("/api/connect", json!({ "project": "shop", "path": "data/customers.csv" })).await;
+    let id = asked["instance"].as_str().unwrap().to_string();
+    // Whoever asked reads all of it, the file's columns among it.
+    let shown = waiting(&rig, &id).await;
+    assert_eq!(shown["read"]["private"], true, "{shown}");
+    assert!(shown.to_string().contains("joined"), "{shown}");
+    let engine = &rig.node().app.engine;
+    let main = engine.runs(&id, 5).await.unwrap().into_iter().find(|run| run.flow == "main").unwrap();
+    let read = |path: String, token: String| {
+        let rig = &rig;
+        async move { rig.call(Method::GET, &path, Some(&token), None).await }
+    };
+
+    // A key that may read runs and not the file is shown none of it, though
+    // it is of whoever asked: not listed, not there alone, its run kept.
+    let member = crate::told::key(&rig, kernel::principal::MEMBER_SCOPES).await;
+    let (status, listed) = read("/api/connect?project=shop".into(), member.clone()).await;
+    assert_eq!((status, &listed["connects"]), (StatusCode::OK, &json!([])), "{listed}");
+    let (status, alone) = read(format!("/api/connect/{id}"), member.clone()).await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "{alone}");
+    let (status, run) = read(format!("/api/runs/{}", main.id), member.clone()).await;
+    assert_eq!((status, &run["kept_from"]), (StatusCode::OK, &json!(true)), "{run}");
+    assert!(!run.to_string().contains("joined"), "{run}");
+
+    // One who holds what the file is kept under reads it as whoever asked does.
+    let holds: Vec<&str> =
+        kernel::principal::MEMBER_SCOPES.iter().copied().chain(["private:journal"]).collect();
+    let trusted = crate::told::key(&rig, &holds).await;
+    let (_, listed) = read("/api/connect?project=shop".into(), trusted.clone()).await;
+    assert_eq!(listed["connects"].as_array().map(Vec::len), Some(1), "{listed}");
+    let (_, run) = read(format!("/api/runs/{}", main.id), trusted).await;
+    assert!(run.get("kept_from").is_none() && run.to_string().contains("joined"), "{run}");
+}
+
 #[tokio::test]
 async fn what_cannot_be_connected_is_refused_at_the_door_in_a_sentence() {
     let rig = shop("api-connect-refused", false).await;

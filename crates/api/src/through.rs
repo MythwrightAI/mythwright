@@ -2,7 +2,7 @@
 //!
 //! A browser that opens one hands it the cookie and nothing more, and the
 //! cookie, which a browser hands to every port of the machine, reads
-//! nothing by itself (`state::shown`): such a page is answered for what
+//! nothing by itself (`served::carried::shown`): such a page is answered for what
 //! the client's page says beside it in the address (`by`), and its links
 //! say the same. An address of one that says nothing beside it (typed,
 //! kept, copied before) is sent through the client, where whoever is

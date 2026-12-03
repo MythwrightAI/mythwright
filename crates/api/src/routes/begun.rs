@@ -29,5 +29,10 @@ async fn begun(State(app): State<App>, Auth(who): Auth, Query(said): Said) -> Ap
     let word =
         |key: &str| said.iter().find(|(one, _)| one == key).map(|(_, value)| value.as_str()).unwrap_or("");
     let runs = settings::ran::begun(&app.engine, word("project"), word("asked")).await?;
-    Ok(Json(json!({ "run": runs.into_iter().find(|run| app.tells_of(&who, run)).map(|run| run.id) })))
+    for run in runs {
+        if app.tells_of(&who, &run).await {
+            return Ok(Json(json!({ "run": run.id })));
+        }
+    }
+    Ok(Json(json!({ "run": null })))
 }
