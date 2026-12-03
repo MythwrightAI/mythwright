@@ -1109,7 +1109,16 @@ checks in `client-checks.md`.
     are.
   - Its runs open on their own page (`views/pipelinerun.tsx`), by their steps; there is no graph.
 - An instance's own page (`views/behaving.tsx`) says the same of one instance, with what its newest
-  run decided. One of a blueprint from before says it runs a text that is no longer shown, and
+  run decided. It reads as a page (card 857): its lead is what the blueprint says it is for (its
+  `description`, where it says one), what it is written in and what that means for changing it
+  (`writtenSaid`: Rust, the core the program ships, changed by one of your own in JavaScript; or
+  JavaScript, yours to change; from `GET /api/blueprints/{name}`), its version, and Open its file where
+  the factory keeps it as a file of its application project (`blueprints/<name>.js`, `parts.ts`). What
+  it takes is a table (Name in code, Kind, Default as a value or Must be given, What it is): those that
+  must be given and the first of the rest at once (`FIRST_SETTINGS`, `settingsShown`), the others under
+  More settings, and over eight a box that finds one by its name, kind or sentence. What it may do,
+  holds and ends with are chips, each with what it means as its tip (an action's summary from `GET
+  /api/actions`). One of a blueprint from before says it runs a text that is no longer shown, and
   lists its runs.
 - `ui/scripts/blueprints.mjs` checks it.
 

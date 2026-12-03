@@ -442,7 +442,10 @@ part of itself; that one is not run alone.
 ### Blueprints and runs
 
 - `behaving.mjs`: an instance of a behaviour, shown by what it says of itself, what its newest
-  run decided (each decision with its action) and its runs.
+  run decided (each decision with its action) and its runs; as a page (card 857): the lead saying what
+  it is written in and its version, what it takes as a table (a name in code, a default as a value, Must
+  be given), its actions as chips with their summaries as tips, and of a fleet's role the first few, More
+  settings for the rest and a box finding one.
 - `blueprints.mjs`: a project's Blueprints page, opened from its line in the side panel: a row a
   behaviour with its version, its settings as the project has them and its latest run (what it is
   written in is said in its details, not a column); one applied from a terminal listed as it begins, by what the page is told; one in
