@@ -10,8 +10,8 @@
 // over anything else, outside the panel or scrolling sideways at three
 // widths and a phone's. And the tabs as they are drawn: words on the panel
 // with no edge or ground of their own, the one showing in the text's
-// colour with the accent's line along its foot, the others dimmer, and a
-// thin line under the whole row that the accent's line lies on, in the
+// colour with a line of that colour along its foot, the others dimmer, and a
+// thin line under the whole row that the chosen tab's line lies on, in the
 // dark and the light; and every line of the Channel tab's settings with its drawing,
 // Discussions… a speech bubble. Run plainly and with `LOOK="size=largest
 // density=compact"`.
@@ -187,10 +187,10 @@ try {
    * The tabs as they are drawn (as a code-hosting site draws a
    * repository's): words on the panel, no tab with
    * an edge or a ground of its own; the one showing in the text's own
-   * colour with a line of the accent two pixels thick along its foot, as
+   * colour with a line of that colour two pixels thick along its foot, as
    * wide as the tab, and the others in the dimmer text colour with none; a
    * thin line under the whole row, from the panel's one side to its other,
-   * which every tab reaches down to, so that the accent's line lies on it.
+   * which every tab reaches down to, so that the chosen tab's line lies on it.
    * All of them as tall as one another and on one line. Held by the boxes
    * and the colours, in the dark and in the light (`scheme`).
    */
@@ -220,12 +220,12 @@ try {
       const rim = aside.getBoundingClientRect();
       const rowBox = row.getBoundingClientRect();
       const ruled = shadow(getComputedStyle(row));
-      // The line under the tab chosen is the row's one mark, which slides from tab to tab: two pixels of the accent
-      // along the tab's foot, as wide as it.
+      // The line under the tab chosen is the row's one mark, which slides from tab to tab: two pixels of the words'
+      // colour along the tab's foot, as wide as it (never the accent: the owner, card 811).
       const mark = row.querySelector('[role="tablist"] > .slide-mark');
       const markBox = mark.getBoundingClientRect();
       const markStyle = getComputedStyle(mark);
-      const marks = (box) => markStyle.display !== 'none' && markStyle.backgroundColor === accent && Math.abs(markBox.left - box.left) <= 1 && Math.abs(markBox.width - box.width) <= 1 && Math.abs(markBox.bottom - box.bottom) <= 0.5 && Math.abs(markBox.height - 2) <= 0.5;
+      const marks = (box) => markStyle.display !== 'none' && markStyle.backgroundColor === text && Math.abs(markBox.left - box.left) <= 1 && Math.abs(markBox.width - box.width) <= 1 && Math.abs(markBox.bottom - box.bottom) <= 0.5 && Math.abs(markBox.height - 2) <= 0.5;
       const tabs = [...row.querySelectorAll('[role="tab"]')].map((tab) => {
         const style = getComputedStyle(tab);
         const box = tab.getBoundingClientRect();
@@ -241,7 +241,7 @@ try {
           ground: none(style.backgroundColor),
           edged,
           colour: style.color === text ? 'text' : style.color === dim ? 'dim' : style.color,
-          // The line along its foot, as wide as it is: the accent, two pixels, the row's mark and none of the tab's own.
+          // The line along its foot, as wide as it is: the words' colour, two pixels, the row's mark and none of the tab's own.
           underlined: marks(box) && (!under || none(under.colour)),
           unlined: (!under || none(under.colour)) && !marks(box),
         };
@@ -258,14 +258,14 @@ try {
     const others = tabs.filter((one) => !one.chosen);
     expect(`one tab showing at ${at}, got ${JSON.stringify(tabs)}`, chosen.length === 1 && others.length >= 1);
     const [it] = chosen;
-    expect(`the tab showing in the text's colour with the accent's line two pixels thick along its foot, at ${at}: ${JSON.stringify(it)}`, it.colour === 'text' && it.underlined);
+    expect(`the tab showing in the text's colour with a line of it two pixels thick along its foot, at ${at}: ${JSON.stringify(it)}`, it.colour === 'text' && it.underlined);
     const marked = others.filter((one) => one.colour !== 'dim' || !one.unlined);
     expect(`every other tab in the dimmer text colour with no line under it, at ${at}: ${JSON.stringify(marked)}`, marked.length === 0);
     const boxed = tabs.filter((one) => one.edged.length > 0 || !one.ground);
     expect(`no tab with an edge or a ground of its own, at ${at}: ${JSON.stringify(boxed)}`, boxed.length === 0);
     expect(`a thin line of the theme's under the whole row, from the panel's one side to its other, at ${at}: ${JSON.stringify({ line: drawn.line, across: drawn.across, rule: drawn.rule })}`, drawn.line && drawn.across);
     const off = tabs.filter((one) => Math.abs(one.above) > 0.5);
-    expect(`every tab reaching down to the row's line, the accent's line lying on it, at ${at}: ${JSON.stringify(off)}`, off.length === 0);
+    expect(`every tab reaching down to the row's line, the chosen tab's line lying on it, at ${at}: ${JSON.stringify(off)}`, off.length === 0);
     const lined = new Set(tabs.map((one) => `${one.top}/${one.height}`));
     expect(`every tab as tall as the others and on one line, at ${at}: ${JSON.stringify(tabs.map((one) => [one.tab, one.top, one.height]))}`, lined.size === 1);
   };
