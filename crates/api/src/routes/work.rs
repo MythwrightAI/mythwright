@@ -455,6 +455,7 @@ async fn instances(
         roots_only: query.roots.unwrap_or(false),
         behaviour: query.behaviour.clone(),
         environment: query.environment.clone(),
+        supervisor: None,
         // One more than is handed, so that whether there are more is said and not guessed.
         limit: listed + 1,
     };

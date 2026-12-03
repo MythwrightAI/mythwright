@@ -56,7 +56,10 @@ impl Engine {
                 wrapper.behaviour
             );
             let said = json!({ "blueprint": wrapper.behaviour, "why": "retired" });
-            let over = json!({ "status": "stopped", "key": wrapper.key });
+            let over = crate::supervised::said(
+                json!({ "status": "stopped", "key": wrapper.key }),
+                wrapper.supervisor,
+            );
             let says = vec![
                 to_say("instance.stopped", Source::instance(&wrapper.id), said),
                 to_say("instance.finished", Source::instance(&wrapper.id), over),

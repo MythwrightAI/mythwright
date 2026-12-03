@@ -91,6 +91,15 @@ async fn of(engine: &Engine, project: Option<&str>) -> Result<Vec<Engine>> {
     })
 }
 
+/// The conductors that may keep rows of `project` ([`of`]), or this one
+/// alone where it is the only one: for what reads a project's rows.
+pub(crate) async fn keeping(engine: &Engine, project: Option<&str>) -> Result<Vec<Engine>> {
+    if engine.inner.set.alone() {
+        return Ok(vec![engine.clone()]);
+    }
+    of(engine, project).await
+}
+
 /// Which behaviours are in use where, in every conductor.
 pub(crate) async fn in_use(engine: &Engine) -> Result<Vec<(String, String)>> {
     let mut all = Vec::new();

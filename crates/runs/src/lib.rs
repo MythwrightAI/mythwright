@@ -64,6 +64,7 @@ mod schema;
 pub mod sink;
 pub mod stops;
 mod store;
+mod supervised;
 mod together;
 pub mod turns;
 pub mod unless;

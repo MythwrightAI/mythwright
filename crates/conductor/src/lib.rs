@@ -44,6 +44,7 @@ mod set;
 mod settle;
 mod state;
 mod step;
+mod supervised;
 mod taken_up;
 mod task;
 mod trigger;
@@ -94,6 +95,7 @@ pub use runs::{
     StepStatus, Version,
 };
 pub use runs::{LOOKED_UP, behaviour_kept};
+pub use supervised::Supervisors;
 pub use taken_up::HowFar;
 pub use update::Took;
 pub use why::reason;

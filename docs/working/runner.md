@@ -299,6 +299,14 @@ happens when the daemon stops in the middle of any of this is in
   kept with the definition it would go back to. Anything that writes an
   instance row or a `Definition` passes the mark on unchanged; only a text
   taken by this version sets it. Never set it in a migration.
+- `instance.finished` says `supervisor` where something looks after the
+  instance: the instance that does, from what is in hand, else from the
+  row (`instances.supervisor`, written as an instance is applied at the
+  top by what the factory installs, `Engine::set_supervisors`, or by
+  `Engine::supervise`). Where nothing does, the field is absent, never
+  null. What a supervisor does is no part of the runner: it hears this,
+  and reads the rest from the row (`crates/conductor/src/supervised.rs`),
+  so that what failed while nothing listened is found all the same.
 - A handler hears from several journals (`Engine::hears_from`: its
   project's and the factory's, or every one for `scope: fleet` and for a
   text from an earlier version), through one inbox per journal

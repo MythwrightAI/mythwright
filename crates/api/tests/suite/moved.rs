@@ -97,6 +97,19 @@ async fn a_project_from_before_is_moved_to_a_journal_of_its_own_and_goes_on_from
     let running = api::moved::look(&data, None).expect_err("a factory that is running");
     assert!(running.message.contains("is running"), "{}", running.message);
     rig.stop().await;
+    // What looks after it and what was decided of it are on its row, and go with it.
+    let looked_after = |file: &Path| {
+        let connection = journal::copy::Connection::open(file).unwrap();
+        let read = "SELECT supervisor, decided FROM instances WHERE id = ?1";
+        connection
+            .query_row(read, [&shop], |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)))
+            .unwrap()
+    };
+    {
+        let connection = journal::copy::Connection::open(&factory).unwrap();
+        let written = "UPDATE instances SET supervisor = 'watcher', decided = 'kept' WHERE id = ?1";
+        assert_eq!(connection.execute(written, [&shop]).unwrap(), 1);
+    }
 
     // Asked first, it says what there is and changes nothing.
     let asked = api::moved::look(&data, None).unwrap();
@@ -125,6 +138,7 @@ async fn a_project_from_before_is_moved_to_a_journal_of_its_own_and_goes_on_from
     // is nobody's.
     assert_eq!((rows(&factory, "instances"), rows(&own, "instances")), (1, 1));
     assert!(rows(&own, "runs") >= 2 && rows(&own, "steps") >= 2 && rows(&own, "places") >= 1);
+    assert_eq!(looked_after(&own), ("watcher".to_string(), "kept".to_string()));
     assert_eq!(
         listed(&data),
         [

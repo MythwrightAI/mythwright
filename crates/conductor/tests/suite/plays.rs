@@ -40,6 +40,8 @@ mod waits;
 mod whose;
 // Runs that take turns, each judged when its turn comes.
 mod turns;
+// Who looks after an instance, as it is made and taken up.
+pub(crate) mod supervised;
 
 use behaviour::Shipped;
 
@@ -62,6 +64,7 @@ pub(crate) fn behaviours(shipped: &mut Shipped) {
     waits::behaviours(shipped);
     whose::behaviours(shipped);
     turns::behaviours(shipped);
+    supervised::behaviours(shipped);
 }
 
 fn status(found: &Found, instance: &str) -> Value {

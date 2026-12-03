@@ -174,7 +174,11 @@ impl Engine {
             };
             Some((Settled::Active, active))
         } else {
-            let said = json!({ "status": "done", "outputs": outcome.outputs, "key": live.meta().key });
+            let meta = live.meta();
+            let said = crate::supervised::said(
+                json!({ "status": "done", "outputs": outcome.outputs, "key": meta.key }),
+                meta.supervisor,
+            );
             let says = vec![to_say("instance.finished", source, said)];
             let done = Becomes {
                 update: taken,
@@ -287,7 +291,11 @@ impl Engine {
                 self.teardown(&live.id).await;
                 // Finished is said after any ending, and last: what it
                 // started is stopped and what it held is given back.
-                let said = json!({ "status": "failed", "error": error, "key": live.meta().key });
+                let meta = live.meta();
+                let said = crate::supervised::said(
+                    json!({ "status": "failed", "error": error, "key": meta.key }),
+                    meta.supervisor,
+                );
                 let over = to_say("instance.finished", self.instance_source(live), said);
                 let _ = self.inner.store.taken_down(&live.id, vec![over]).await;
                 self.rests(live.meta().parent);
@@ -338,7 +346,11 @@ impl Engine {
                 actor: Some(info.principal.actor()),
                 ..Source::default()
             };
-            let said = json!({ "status": "failed", "error": info.error, "key": info.key });
+            // Nothing is in hand of it: who looks after it is read from its row.
+            let said = crate::supervised::said(
+                json!({ "status": "failed", "error": info.error, "key": info.key }),
+                info.supervisor,
+            );
             let _ =
                 self.inner.store.taken_down(&info.id, vec![to_say("instance.finished", source, said)]).await;
         }
@@ -452,7 +464,10 @@ impl Engine {
             let now = self.inner.own.now_ms();
             // Written as stopped and said to be, and to be over: one write.
             let stopped = json!({ "blueprint": info.behaviour, "why": why });
-            let over = json!({ "status": "stopped", "key": info.key });
+            let over = crate::supervised::said(
+                json!({ "status": "stopped", "key": info.key }),
+                self.supervisor_of(&id, info.supervisor.clone()),
+            );
             let says = vec![
                 to_say("instance.stopped", Source::instance(&id), stopped),
                 to_say("instance.finished", Source::instance(&id), over),
@@ -487,7 +502,11 @@ impl Engine {
             let turn = live.apply_lock.clone().lock_owned().await;
             let generation = live.generation.load(Ordering::SeqCst);
             // What its last run gave is filled in the write that rests it.
-            let said = json!({ "status": "done", "outputs": null, "key": live.meta().key });
+            let meta = live.meta();
+            let said = crate::supervised::said(
+                json!({ "status": "done", "outputs": null, "key": meta.key }),
+                meta.supervisor,
+            );
             let says = vec![to_say("instance.finished", self.instance_source(&live), said)];
             let (engine, here, now) = (self.clone(), live.clone(), self.inner.own.now_ms());
             let still = Box::new(move || {
