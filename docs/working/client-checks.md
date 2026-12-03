@@ -342,6 +342,7 @@ part of itself; that one is not run alone.
   card at the right of its views' row, the new card's form in the drawer from it and from the Details
   with the first column chosen and the title having the keyboard, and Escape and Cancel adding nothing.
 - `trusted.mjs`: trusting a project made from an existing folder, from its page's gear.
+- `trustmark.mjs`: the not-trusted mark in the side panel, a button that asks for whoever manages the factory and a plain mark saying who may for anybody else, and the project's menu there trusting it and taking that back.
 - `detailswitch.mjs`: what a project is given from its board's Details (A/B testing, first there): the switch
   off, pressed, on, stopped and given again once however often pressed (closed, saying so, while it is being
   given), closed with why where the fleet is lacking, told to whoever may not apply; and no Features or Card

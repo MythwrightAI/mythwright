@@ -55,6 +55,7 @@ import { AskToMake } from './views/repomade.tsx';
 import { ProjectTree } from './views/projecttree.tsx';
 import { OutlineAsked } from './views/outline.tsx';
 import { TableRemoveAsked } from './views/tableremoved.tsx';
+import { TrustAsked } from './views/trusted.tsx';
 import { LinkAsked } from './views/outlinelinks.tsx';
 import { NewProject } from './views/newproject.tsx';
 import { AskSpace, ProjectsListed, SpaceChoice } from './views/spaces.tsx';
@@ -179,6 +180,7 @@ export function App() {
       <RowMenu />
       <OutlineAsked />
       <TableRemoveAsked />
+      <TrustAsked />
       <LinkAsked />
       {/* On a phone the side panel lies over the page, and the page under it is pressed to put it away. */}
       {phone.value && side.value !== null && <div class="side-under" onClick={foldSide} />}

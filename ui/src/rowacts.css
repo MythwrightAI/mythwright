@@ -31,6 +31,9 @@ div:has(> .tree .nav-row.current) > .nav-row.current { background: transparent; 
   }
   .nav-acts > * { pointer-events: auto; }
   .nav-acts > .row-more { opacity: 1; }
+  /* A row that ends in a mark of its own (a project's not-trusted, a button for whoever may trust it: `views/trusted.tsx`)
+     keeps the room of its buttons beside it, so that neither lies over the other and each is pressed where it is seen. */
+  .nav-row:has(> .not-trusted) > .nav-acts { position: static; padding-left: 0; background: none; }
   /* Pointed at; or the keyboard on it (a name pressed with the pointer keeps the keyboard, and shows nothing then);
      or one of the buttons themselves has it, as the one pressed does while the menu it opened is there. */
   :is(.nav-row, .nav-line, .inbox-line):is(:hover, :has(:focus-visible), :has(> .nav-acts :focus)) > .nav-acts { opacity: 1; }
