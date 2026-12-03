@@ -1,6 +1,7 @@
 //! Letting the detail of runs' steps go by its age (`journal::letgo`):
 //! the events, by topic, under what is owed and what is under way; and
-//! the files, wherever they were written.
+//! the files, wherever they were written. And what pruning keeps after
+//! events were taken from the journal's middle, by either way of taking.
 
 use std::collections::HashSet;
 use std::path::Path;
@@ -88,6 +89,32 @@ async fn once_events_were_let_go_from_its_middle_the_newest_so_many_are_counted_
     journal.emit("kept", Source::default(), json!({})).await.unwrap();
     let before = journal.now_ms() - DAY.as_millis() as i64;
     assert_eq!(journal.let_go_of(&["step.finished"], before, None, &[]).await.unwrap(), 20);
+    // Four are left, and of everything old the newest three are kept:
+    // counted over the numbers, the twenty that went would have been
+    // taken for the newest, and all but the last would have gone.
+    let removed = journal.prune_events(journal.now_ms() + 1, 3).await.unwrap();
+    assert_eq!(removed, 1);
+    let seqs: Vec<u64> = journal.read(EventQuery::default()).await.unwrap().iter().map(|e| e.seq).collect();
+    assert_eq!(seqs, [2, 3, 24]);
+}
+
+/// What was said in something taken away (`forget_events`, as when a
+/// channel is removed) is taken from the journal's middle as letting go
+/// is, and pruning after keeps as many of the newest as it is asked
+/// (card 797).
+#[tokio::test]
+async fn once_what_was_said_in_something_taken_away_was_forgotten_the_newest_so_many_are_counted_from_what_is_left()
+ {
+    let (journal, clock) = journal().await;
+    for _ in 0..3 {
+        journal.emit("kept", Source::default(), json!({})).await.unwrap();
+    }
+    for _ in 0..20 {
+        journal.emit("channel.message", Source::default(), json!({ "channel": "ch_gone" })).await.unwrap();
+    }
+    clock.advance(2 * DAY);
+    journal.emit("kept", Source::default(), json!({})).await.unwrap();
+    assert_eq!(journal.forget_events("channel.message", "channel", "ch_gone").await.unwrap(), 20);
     // Four are left, and of everything old the newest three are kept:
     // counted over the numbers, the twenty that went would have been
     // taken for the newest, and all but the last would have gone.
