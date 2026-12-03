@@ -1,7 +1,8 @@
 // The Setup Guide: the first steps, each done or the next or for later, and once every one is done what is worth doing
 // next with the project they were done for. On the start page (`home.tsx`), and on the start screen a window shows with
-// no tab open (`startscreen.tsx`), where it is one section of what the factory's own file says and is drawn quietly:
-// nothing of it is in the accent there, which is kept for the bell's dot, the rail's mark and a chosen tab's underline.
+// no tab open (`startscreen.tsx`), where it is one section of what the factory's own file says. It is drawn quietly in
+// both: the step that is next is marked as the others are, in grey, and its buttons are the page's own; nothing of it is
+// in the accent, which is kept for the bell's dot, the rail's mark and a chosen tab's underline (the owner's rule).
 
 import { useState } from 'preact/hooks';
 import { api } from '../api.ts';
@@ -12,8 +13,8 @@ import { agents, asking, channels, collections, meta, openTab, projects, provide
 import { classes } from '../util.ts';
 import { giveBoard } from './giveboard.tsx';
 
-/** The Setup Guide, and What next under it once its steps are done; `quiet` draws its buttons and marks in greys. */
-export function SetupGuide({ title = 'Setup Guide', quiet = false }: { title?: string | null; quiet?: boolean }) {
+/** The Setup Guide, and What next under it once its steps are done. */
+export function SetupGuide({ title = 'Setup Guide' }: { title?: string | null }) {
   const firstChannel = channels.value.find((one) => !one.conversation);
   const anyAgent = agents.value.some((slot) => slot.active);
   // The factory's own projects (its parts, and the notes on them) are not what its first steps are about.
@@ -88,9 +89,6 @@ export function SetupGuide({ title = 'Setup Guide', quiet = false }: { title?: s
         (refused: Error) => toast(refused.message, true),
       );
   };
-  // Quiet, the step that is next is marked as the others are, in grey, and a button is one of the page's own.
-  const primary = quiet ? '' : 'primary';
-
   return (
     <>
       <div class="panel" data-guide="setup">
@@ -101,7 +99,7 @@ export function SetupGuide({ title = 'Setup Guide', quiet = false }: { title?: s
         )}
         {steps.map((step, index) => (
           <div key={step.title} class="row" data-step={step.done ? 'done' : index === next ? 'next' : 'later'} style="padding:10px 14px;border-bottom:1px solid var(--line);align-items:flex-start">
-            <span class={classes('badge', step.done ? 'ok' : index === next && !quiet && 'warning')} style="margin-top:1px">
+            <span class={classes('badge', step.done && 'ok')} style="margin-top:1px">
               {step.done ? 'done' : index === next ? 'next' : 'later'}
             </span>
             <div class="grow">
@@ -109,7 +107,7 @@ export function SetupGuide({ title = 'Setup Guide', quiet = false }: { title?: s
               <div class="muted">{step.detail}</div>
             </div>
             {step.go && index === next && (
-              <button class={primary} onClick={step.go}>
+              <button onClick={step.go}>
                 {step.action}
               </button>
             )}
@@ -132,7 +130,7 @@ export function SetupGuide({ title = 'Setup Guide', quiet = false }: { title?: s
                 <div style="font-weight:600">{line.title}</div>
                 <div class="muted">{line.detail}</div>
               </div>
-              <button class={line.done ? '' : primary} style="white-space:nowrap" onClick={() => go(line)}>
+              <button style="white-space:nowrap" onClick={() => go(line)}>
                 {line.action}
               </button>
             </div>
