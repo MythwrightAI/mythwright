@@ -181,7 +181,10 @@ export const LAYOUTS: Layout[] = [
  * the one called `title`, else its first text.
  */
 export function titleField(fields: Field[]): Field | undefined {
-  return fields.find((field) => field.calls === 1 && field.kind === 'text') ?? fields.find((field) => field.name === 'title') ?? fields.find((field) => field.kind === 'text');
+  // A text field a row is called by alone (a table made from a file, card 818) is its title; a row called by several
+  // fields together (an attempt by its card and contender) keeps the title it had.
+  const alone = fields.filter((field) => field.calls).length === 1;
+  return (alone ? fields.find((field) => field.calls === 1 && field.kind === 'text') : undefined) ?? fields.find((field) => field.name === 'title') ?? fields.find((field) => field.kind === 'text');
 }
 
 // What is glanced at comes before what is read: a choice, who, what it
