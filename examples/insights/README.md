@@ -8,7 +8,7 @@ happened outside the factory:
 | Build times | `build-times.toml` | `build.ran` | **Build-times**: a row for each build |
 | Deployments | `deployments.toml` | `release.installed` | **Deployments**: a row for each install of a release |
 | Merge trains | `merge-trains.toml` | `train.landed` | **Merge-trains**: a row for each release commit, changed as it is said again |
-| Train installs | `train-installs.toml` | `release.installed` | **Merge-trains**: the train of the commit installed is marked so |
+| Train installs | `train-installs.toml` | `release.installed` | **Merge-trains**: the train of the commit installed is marked so; it makes no rows (`makes = false`), and an install of a train not kept writes nothing |
 
 Nothing writes these rows but the pipelines. A build wrapper, a CI job, a
 deploy script or a pipeline of the factory's own only says what happened,

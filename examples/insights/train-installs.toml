@@ -9,6 +9,9 @@ topic = "release.installed"
 [sync]
 when = "each"
 key = "release"
+# It only marks the train another pipeline (Merge trains) made: an install of a
+# train not kept writes nothing.
+makes = false
 approve = "shape"
 deletes = "trash"
 history = true

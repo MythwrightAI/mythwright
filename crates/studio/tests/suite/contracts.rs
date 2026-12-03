@@ -54,8 +54,15 @@ fn a_contract_is_read_with_what_it_leaves_out_said_by_default() {
     assert_eq!((contract.source.kind.as_str(), contract.source.topic.as_str()), ("event", "build.ran"));
     let sync = &contract.sync;
     assert_eq!(
-        (sync.when.as_str(), sync.key.as_str(), sync.approve.as_str(), sync.deletes.as_str(), sync.history),
-        ("each", "", "shape", "trash", true)
+        (
+            sync.when.as_str(),
+            sync.key.as_str(),
+            sync.approve.as_str(),
+            sync.deletes.as_str(),
+            sync.history,
+            sync.makes
+        ),
+        ("each", "", "shape", "trash", true, true)
     );
     assert_eq!(contract.fields.len(), 4);
     assert_eq!(contract.fields[3].of, ["passed", "failed"]);
@@ -66,6 +73,7 @@ fn a_contract_is_read_with_what_it_leaves_out_said_by_default() {
 fn a_contract_written_back_is_read_as_the_same_and_written_the_same_again() {
     let mut contract = builds();
     contract.sync.key = "title".into();
+    contract.sync.makes = false;
     contract.shape = Some(contract::Shape {
         blueprint: "insights-shaping".into(),
         with: data(json!({ "epoch": "2026-11-22", "kinds": ["build", "check"] })),
@@ -103,6 +111,11 @@ fn what_is_wrong_is_refused_a_sentence_each() {
         ),
         ("name = \"x\"\nfills = \"t\"\n[sync]\ndeletes = \"all\"", "`[sync] deletes` is `trash` or `keep`"),
         ("name = \"x\"\nfills = \"t\"\n[sync]\nhistory = \"yes\"", "`[sync] history` is true or false"),
+        ("name = \"x\"\nfills = \"t\"\n[sync]\nmakes = \"no\"", "`[sync] makes` is true or false"),
+        (
+            "name = \"x\"\nfills = \"t\"\n[sync]\nmakes = false",
+            "`[sync] makes` is false, so its rows are found by a key",
+        ),
         ("name = \"x\"\nfills = \"t\"\n[sync]\nwhen = \"sometimes\"", "`[sync] when` is `sometimes`"),
         (
             "name = \"x\"\nfills = \"t\"\n[sync]\nkey = \"id\"",
@@ -361,4 +374,14 @@ fn a_column_the_table_needs_and_the_contract_writes_nothing_to_is_said_naming_ea
         let fields: Vec<typed::Field> = serde_json::from_value(json!(columns)).unwrap();
         assert_eq!(contract::unwritten(&builds(), &fields).as_deref(), said, "{columns:?}");
     }
+}
+
+#[test]
+fn a_contract_that_makes_no_rows_is_never_what_a_needed_column_waits_on() {
+    let fields: Vec<typed::Field> =
+        serde_json::from_value(json!([{ "name": "owner", "kind": "text", "required": true }])).unwrap();
+    let mut contract = builds();
+    contract.sync.key = "title".into();
+    contract.sync.makes = false;
+    assert_eq!(contract::unwritten(&contract, &fields), None);
 }
