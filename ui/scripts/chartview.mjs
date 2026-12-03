@@ -229,6 +229,13 @@ try {
   await settings.getByLabel('Colour by').selectOption('result');
   await chart(page).locator('.chart-legend[aria-label="Coloured by Result"]').waitFor();
   expect('Seconds up the y axis', (await settings.getByRole('button', { name: 'Seconds', exact: true }).getAttribute('aria-pressed')) === 'true');
+  // The chart takes the page's height down to its foot (the owner, 2026-12-03), not a fixed share of the window.
+  const reach = await page.evaluate(() => {
+    const plot = document.querySelector('.table-main .chart-layout .chart-plot').getBoundingClientRect();
+    const view = document.querySelector('.table-main .chart-layout').getBoundingClientRect();
+    return { plot: Math.round(plot.bottom), page: Math.round(view.bottom), height: Math.round(plot.height) };
+  });
+  expect(`the chart down to the page's foot, got ${JSON.stringify(reach)}`, reach.page - reach.plot <= 48 && reach.height >= 260);
   await page.screenshot({ path: `${out}/chartview-1-made.png` });
 
   // ---- the x axis ruled in times, every row a point placed by its time

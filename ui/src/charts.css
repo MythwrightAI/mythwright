@@ -110,7 +110,15 @@
 /* A view laid out as a chart (`views/chartlayout.tsx`): the page's width, as tall as suits a chart of many points, and no
    frame, since the page is its frame. Its settings are under Layout in the Tools panel (`views/chartpart.tsx`). */
 .chart-layout > .chart-view { padding: 4px 0 0; border: 0; background: none; }
-.chart-layout .chart-plot { height: clamp(260px, 56vh, 560px); }
+/* It takes the page's height down to its foot, a panel never under 260 px (the owner, 2026-12-03: "much closer to the
+   bottom but still extends to the top"): the page, its view, the panels and each plot fill what is left, and the drawing
+   is laid over its plot so that its own height never grows the plot. */
+.chart-layout { grid-template-rows: minmax(0, 1fr); align-content: stretch; }
+.chart-layout > .chart-view { min-height: 0; }
+.chart-layout .chart-panels { flex: 1; min-height: 0; grid-auto-rows: minmax(260px, 1fr); }
+.chart-layout .chart-panel { min-height: 0; }
+.chart-layout .chart-plot { flex: 1; min-height: 260px; }
+.chart-layout .chart-plot svg { position: absolute; inset: 0; }
 .chart-layout .chart-capped { color: var(--dim); }
 .chart-legend-head { color: var(--text); font-weight: 600; }
 .chart-tip-more { margin-top: 4px; font-size: calc(11px * var(--size)); }
