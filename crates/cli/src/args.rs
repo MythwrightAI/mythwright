@@ -150,6 +150,9 @@ const TAKES_VALUE: &[&str] = &[
     "part",
     "why",
     "in",
+    // A channel or a page shown under a project by a link, or no longer (`project outline --link`, `--unlink`).
+    "link",
+    "unlink",
     "rename",
     "set",
     "remove",

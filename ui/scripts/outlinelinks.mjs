@@ -241,6 +241,7 @@ try {
   await drawn(theirs, ['Elsewhere/', 'Elsewhere/Style guide~', 'Board', 'design~', 'Glossary~'], "Shop on Nell's page, without Pricing");
   const named = await resourcesOf(theirs).evaluate((nav) => nav.textContent.includes('Pricing'));
   expect("Pricing's name nowhere in Nell's panel", !named);
+  await theirs.mouse.move(700, 500);
   await theirs.screenshot({ path: `${out}/outlinelinks-3-member-${scheme}.png` });
 
   // ── Moved into Elsewhere by Move to…, listed on Shop's page ──────────────
