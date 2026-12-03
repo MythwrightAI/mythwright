@@ -11,22 +11,32 @@ table, and recommends one way.
    job, a deploy script) says it as an event of a topic of its own:
    `mw emit <topic> --data '<json>'`, or `POST /api/emit/<topic>`. It
    uses a key that holds `emit:<topic>` and nothing else.
-2. **Let a blueprint keep the table.** A blueprint run by the factory
-   hears that topic and writes the row. It declares the table with
-   `by_hand: false`, so people read, sort and gather the rows in the
-   client and are offered no cell to change.
+2. **Let a pipeline fill the table.** A pipeline that fills a table is a
+   contract (`mw pipeline set <project> <file>`): the topic it hears, the
+   table it fills, and what each field of a row is read from, what kind it
+   is and what it is changed by. The factory runs it (`std/fill`) and
+   writes the row, into a table kept with `by_hand: false`, so people
+   read, sort and gather the rows in the client and are offered no cell to
+   change. Where a list of changes cannot say what a row is, the contract
+   names a blueprint of the project's own to shape what came first
+   (`[shape]`). `mw help pipeline` has the whole contract.
+
+The project's Pipelines page shows each pipeline's four steps (where the
+rows came from, what was read, how they were shaped, what was written),
+what each came to today and each round's diff, and the table's
+Automations says first which pipeline feeds it.
 
 Never write the rows from a script. A script that writes rows:
 
 - needs a credential that can write records, where saying an event needs
   one that can say that topic and nothing more;
-- credits each row to whoever's credential it holds, where a blueprint's
+- credits each row to whoever's credential it holds, where a pipeline's
   rows are the factory's own doing: their history says the conductor
-  added them, through the blueprint;
+  added them, through `std/fill`;
 - keeps how a row is worded (its title, a time as a person says it) in a
   file on one machine, where nobody using the factory can see or change
-  it. In a blueprint those rules are loaded into the factory, raced and
-  changed like any other;
+  it. In a contract those rules are a setting of the project, each
+  version kept with who made it;
 - has to know the table's columns, and breaks when they change.
 
 A script keeps doing only what needs its own machine: reading git, timing
@@ -34,8 +44,8 @@ a command, knowing which checkout it ran in.
 
 ## The example: builds, deployments and merge trains
 
-[examples/insights](../examples/insights/README.md) is a blueprint that
-keeps three tables of a project from three topics:
+[examples/insights](../examples/insights/README.md) is four pipelines that
+fill three tables of a project from three topics:
 
 | Topic | Said when | The row |
 |---|---|---|
@@ -43,18 +53,21 @@ keeps three tables of a project from three topics:
 | `release.installed` | a release is installed | a row of Deployments, and its train marked installed |
 | `train.landed` | the release branch moves | the train's row of Merge-trains, added or brought up to date |
 
-Load it, apply it once, and make the key:
+Load its shaping, set its contracts, and make the key:
 
 ```sh
-mw blueprint load examples/insights/insights.js
-mw apply insights --project shop
+mw blueprint load examples/insights/shaping.js
+for one in build-times deployments merge-trains train-installs; do
+  mw pipeline set shop examples/insights/$one.toml
+done
 mw key insights --scope emit:build.ran --scope emit:release.installed --scope emit:train.landed
 ```
 
 The key is printed once. Keep it in a file only you can read
 (`chmod 600 ~/.config/insights.key`), never in a repository or on a
-command line. Its README lists the fields each event carries and every
-setting.
+command line. Its README lists the fields each event carries, and how a
+factory that runs the `insights` blueprint of before moves to the
+pipelines.
 
 ## From a build wrapper
 
@@ -67,12 +80,13 @@ began=$(date +%s); day=$(date +%F); at=$(date '+%-I:%M:%S %p %Z')
 result=passed; [ "$code" -eq 0 ] || result=failed
 data=$(printf '{"kind": "build", "built": "%s", "seconds": %d, "result": "%s", "date": "%s", "began": "%s", "worktree": "%s", "commit": "%s"}' \
   "$*" "$(( $(date +%s) - began ))" "$result" "$day" "$at" "$(basename "$PWD")" "$(git rev-parse --short HEAD)")
-MW_TOKEN=$(cat ~/.config/insights.key) mw emit build.ran --data "$data" >/dev/null 2>&1 || true
+MW_TOKEN=$(cat ~/.config/insights.key) mw emit build.ran --from build.sh --data "$data" >/dev/null 2>&1 || true
 exit $code
 ```
 
 A build is never failed for the saying: the wrapper ends with the
-build's own code. Send the mapping with `--data`: a pair such as
+build's own code. `--from` names the script; the pipeline's first step
+shows it, with the device whose key said it. Send the mapping with `--data`: a pair such as
 `commit=1e23456` is read as a number.
 
 ## From a CI job
@@ -83,7 +97,7 @@ secrets:
 ```sh
 curl -s -X POST -H "Authorization: Bearer $INSIGHTS_KEY" \
   -d '{"kind": "check", "built": "everything", "seconds": 412, "result": "passed", "worktree": "ci"}' \
-  "$FACTORY_URL/api/emit/build.ran"
+  "$FACTORY_URL/api/emit/build.ran?from=ci"
 ```
 
 The daemon listens on this machine only until it is started at an address
@@ -111,17 +125,20 @@ with an `emit` decision, and needs no key:
 { key: "said", do: "emit", with: { topic: "release.installed", commit: about.commit, result: "up", branch: "main", environment: "prod" } }
 ```
 
-The blueprint that keeps the table hears it as it hears what a script
+The pipeline that fills the table hears it as it hears what a script
 says. So the same table holds what happens outside the factory and what
 its own pipelines did.
 
 ## Changing the rules
 
-How a row is worded is the blueprint's. To change it, change the file,
-load it again (`mw blueprint load insights.js`) and apply it again
-(`mw apply insights --project shop`): what is said from then is kept the
-new way, and the rows already there stay as they were written. A rule of
-your own for another kind of thing is a blueprint of the same shape: a
-topic it `hears` with `outside: true`, a `collection.ensure` with
-`by_hand: false` as it is applied, and a `record.add` for each event
-([docs/blueprints.md](blueprints.md), *Writing your own*).
+How a row is made is the contract's. To change it, change the file and
+set it again (`mw pipeline set shop build-times.toml`), or Edit it on the
+Pipelines page: it is checked as it is set, refused in a sentence where it
+is wrong or does not fit the table, and is the pipeline's next version,
+kept with who made it. What is said from then is kept the new way, and the
+rows already there stay as they were written. `mw pipeline pause` fills
+nothing while it is paused. A rule of your own for another kind of thing
+is a contract of the same shape: a topic, a table, and its fields; with a
+blueprint of your own for what the list of changes cannot say
+(`[shape]`, which is handed what came as `data` and gives back `data`, or
+`none` with why nothing is to be written).

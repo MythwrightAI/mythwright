@@ -19,6 +19,7 @@ mod help_limits;
 mod help_more;
 mod help_notices;
 mod help_pins;
+mod help_pipeline;
 mod help_queue;
 mod help_steps;
 mod help_who;
@@ -26,6 +27,7 @@ mod help_who;
 pub mod commands;
 pub mod guides;
 pub mod pages;
+pub mod printed;
 pub mod routes;
 
 pub use commands::EVERYWHERE;

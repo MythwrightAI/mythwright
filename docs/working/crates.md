@@ -246,7 +246,8 @@ ceilings, one test binary per crate) are at the end.
   (`fields`: `Field`, `KINDS`, `check`, `may_set`), what giving a field
   a value takes (`takes`, `stood`), what is declared of a collection
   and what reading or changing one takes (`declared`: `Spec`,
-  `may_change`, `may_read`), its views (`views`) and whose each is (`whose`), how it is shown
+  `may_change`, `may_read`), its views (`views`) and whose each is (`whose`), a pipeline's
+  contract (`contract`: read, checked, written back and an event shaped by it), how it is shown
   (`shown`), the icon a field declares (`icons`), how a document or a
   mockup is known (`documents`, `mockups`), and the records this program
   itself reads, field by field (`models`). It came out of `studio` when
@@ -314,6 +315,11 @@ ceilings, one test binary per crate) are at the end.
   person's own (events `collection.viewed`, `system.views`,
   `identity.views`). Something new read from what history keeps of a
   whole table goes here.
+- **`settings`**: a project's settings as TOML files beside its rows
+  (`file`, `kept`, `followed`), and its pipelines that fill a table
+  (`fills`: the actions `fill.contract`, `fill.contracts`, `fill.shape`
+  and the door `Fills`; `printed`, what `mw pipeline` prints). A
+  contract itself is read by `typed::contract`.
 - **`topics`**: the keeper of the factory's pages (the code's topics: revisions, a page's discussion and its replies, the forum's views, the
   context an agent is given), a project's library as a wiki of pages, titled by its project and its name (`shelf`: its folders and documents, read
   from the files as they are, `inbox.md`; a document's revisions from its file's git history, `filed`; a document

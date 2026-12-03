@@ -86,6 +86,9 @@ page actions/environment.ensure.md
 page actions/factory.restart.md
 page actions/factory.snapshot.md
 page actions/fail.md
+page actions/fill.contract.md
+page actions/fill.contracts.md
+page actions/fill.shape.md
 page actions/flag.set.md
 page actions/flags.due.md
 page actions/fs.read.md
@@ -251,6 +254,7 @@ page commands/open.md
 page commands/package.md
 page commands/page.md
 page commands/part.md
+page commands/pipeline.md
 page commands/post.md
 page commands/profile.md
 page commands/profiles.md
@@ -652,6 +656,7 @@ page help/page.md
 page help/part.md
 page help/path.md
 page help/pins.md
+page help/pipeline.md
 page help/play.md
 page help/profile.md
 page help/project.md

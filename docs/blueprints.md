@@ -278,7 +278,7 @@ each with its cases:
 | `compare-agents/` | The same work given to two agents, each on a card of its own, and measured side by side by variant. |
 | `kv-cache/` | A small cache built, hosted behind a stable address and rolled out to each new version as a canary, by the slot that ships (`kv-cache.js`); and a service with a log feed attached (`logged-service.js`). |
 | `period-notes/` | A person's notes by year, quarter, month, week and day, five tables each naming the one it is in, the days kept private. |
-| `insights/` | Builds, deployments and merge trains kept as tables nobody writes by hand, from what build wrappers, CI jobs, deploy scripts and pipelines say happened (`mw emit`); [recording.md](recording.md) says why. |
+| `insights/` | Builds, deployments and merge trains kept as tables nobody writes by hand: four pipelines that fill them (contracts, and a shape blueprint) from what build wrappers, CI jobs, deploy scripts and pipelines say happened (`mw emit`); [recording.md](recording.md) says why. |
 | `councils/` | Ways of reviewing a card by several agents (a debate, a critic, a relay, a moderated panel), each a segment of the review column. |
 
 ### A table whose rows name pages

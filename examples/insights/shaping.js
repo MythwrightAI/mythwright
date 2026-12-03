@@ -1,0 +1,245 @@
+// insights-shaping: what the insights pipelines' contracts cannot say of
+// what came, said here. Each contract of examples/insights names it as
+// its shape blueprint (`[shape] blueprint = "insights-shaping"`) and says
+// which it shapes (`with = { shapes = "build" }`); it is handed what came
+// (`data`) and gives back what the contract's fields are read from, or
+// why nothing is written of it (`none`):
+//
+// - `build`: a build's title, from what it was and where it ran; its card,
+//   where that card is on the board (one that is not is left out, so a
+//   row is never refused for it); and the days since `epoch`, where one
+//   is given.
+// - `deployment`: an install's title (when it was), and what was built
+//   and why in words.
+// - `install`: the train an install marks installed, found by its release
+//   (the first eight of the commit); nothing where no train of it is kept.
+// - `train`: a train's release (its first eight), its title, its cards
+//   added to those its row has (on the board), how long it has waited for
+//   main (or that it is not there yet), and when it was installed where the
+//   Deployments table says.
+//
+//   mw blueprint load examples/insights/shaping.js
+
+var meta = {
+  name: "insights-shaping",
+  description: "Shapes what is said of a build, an install and a train for the insights pipelines' contracts.",
+  takes: [
+    { name: "pipeline", kind: "text", sentence: "The pipeline it shapes for." },
+    { name: "data", kind: "table", sentence: "What came." },
+    { name: "shapes", kind: "text", sentence: "What it shapes: build, deployment, install or train." },
+    { name: "board", kind: "text", default: "board", sentence: "The table whose records a build's `card` and a train's `cards` name." },
+    { name: "trains", kind: "text", default: "merge-trains", sentence: "The table of trains." },
+    { name: "deployments", kind: "text", default: "deployments", sentence: "The table of installs." },
+    { name: "epoch", kind: "text", default: "", sentence: "A day (`2026-11-22`) a build's `days` counts from; nothing for none." },
+  ],
+  does: ["rows.read", "board.list"],
+  ends: ["shaped"],
+  cases: [
+    {
+      name: "a build is titled by what it was and where it ran, its card kept where it is on the board",
+      view: {
+        about: given("build", { kind: "build", built: "cli", where: "compare/target/work/web713", card: "shop-7", date: "2026-11-23", began: "6:00:00 PM CET" }, { epoch: "2026-11-22" }),
+        done: [{ key: "card", do: "board.list", status: "ended", output: { ids: [] } }],
+      },
+      answer: { end: "shaped", said: { data: {
+        kind: "build", built: "cli", where: "compare/target/work/web713", date: "2026-11-23", began: "6:00:00 PM CET",
+        title: "build cli · web713", days: "1.750",
+      } } },
+    },
+    {
+      name: "an install is titled when it was, and says what was built and why",
+      view: { about: given("deployment", { commit: "abcdef0123", before: "99887766aa", subject: "Train 40", commits: ["abcdef0", "1234567"], at: "Dec 1, 6:17 PM CET" }), done: [] },
+      answer: { end: "shaped", said: { data: {
+        commit: "abcdef0123", before: "99887766aa", subject: "Train 40", commits: ["abcdef0", "1234567"], at: "Dec 1, 6:17 PM CET",
+        title: "Dec 1, 6:17 PM CET", branch: "release", built: "built from abcdef01 of release: Train 40",
+        why: "2 commits since 99887766: abcdef0 1234567",
+      } } },
+    },
+    {
+      name: "an install whose train is not kept marks nothing",
+      view: {
+        about: given("install", { commit: "abcdef0123", at: "Dec 1" }),
+        done: [{ key: "train", do: "rows.read", status: "ended", output: { chosen: [] } }],
+      },
+      answer: { end: "shaped", said: { none: "no train of abcdef01 is kept" } },
+    },
+    {
+      name: "a train kept already has its cards added to, and its install found",
+      view: {
+        about: given("train", { release: "abcdef0123", cards: ["shop-2", "shop-9"], on_main: "yes", to_main_seconds: 90000 }),
+        done: [
+          { key: "train", do: "rows.read", status: "ended", output: { chosen: [{ id: "shop-merge-trains-9", release: "abcdef01", cards: ["shop-1"] }] } },
+          { key: "installs", do: "rows.read", status: "ended", output: { rows: [{ title: "Dec 1, 6:17 PM", built: "built from abcdef01 of release" }] } },
+          { key: "cards", do: "board.list", status: "ended", output: { ids: ["shop-2"] } },
+        ],
+      },
+      answer: { end: "shaped", said: { data: {
+        release: "abcdef01", cards: ["shop-1", "shop-2"], on_main: "yes", to_main_seconds: 90000, to_main: "1 d 1 h",
+        installed: "Dec 1, 6:17 PM",
+      } } },
+    },
+    {
+      name: "a train not yet on main says so, and one of a project with no table of installs is found installed nowhere",
+      view: {
+        about: given("train", { release: "abcdef01", commits: 3, on_main: "no" }),
+        done: [
+          { key: "train", do: "rows.read", status: "ended", output: { chosen: [] } },
+          { key: "installs", do: "rows.read", status: "failed", why: "the project `shop` has no collection called `deployments`" },
+        ],
+      },
+      answer: { end: "shaped", said: { data: {
+        release: "abcdef01", commits: 3, on_main: "no", title: "Train abcdef01", to_main: "not yet on main",
+      } } },
+    },
+  ],
+};
+
+function given(shapes, data, more) {
+  var about = { pipeline: "x", data: data, shapes: shapes, board: "board", trains: "merge-trains", deployments: "deployments", epoch: "" };
+  for (var name in more || {}) about[name] = more[name];
+  return about;
+}
+
+var WAIT = {};
+
+function Steps(view) {
+  var done = (this.done = {});
+  (view.done || []).forEach(function (one) { done[one.key] = one; });
+  this.decided = [];
+}
+Steps.prototype.need = function (key, does, given) {
+  this.decided.push({ key: key, must: true, do: does, with: given });
+  var one = this.done[key];
+  if (!one || one.status !== "ended") throw WAIT;
+  return one.output || {};
+};
+
+// The same, for what it can go on without: nothing, where it failed.
+Steps.prototype.may = function (key, does, given) {
+  this.decided.push({ key: key, do: does, with: given });
+  var one = this.done[key];
+  if (!one || one.status === "in hand") throw WAIT;
+  return one.status === "ended" ? one.output || {} : {};
+};
+
+function said(value) {
+  return value !== undefined && value !== null && value !== "" && !(Array.isArray(value) && !value.length);
+}
+
+function words(value) {
+  if (!said(value)) return "";
+  return Array.isArray(value) ? value.join(" ") : String(value);
+}
+
+function list(value) {
+  if (!said(value)) return [];
+  if (Array.isArray(value)) return value.map(String);
+  return String(value).split(/[\s,]+/).filter(function (one) { return one; });
+}
+
+function copy(data) {
+  var out = {};
+  for (var name in data) out[name] = data[name];
+  return out;
+}
+
+// The cards of `ids` that are on the board: one that is not is left out.
+function onBoard(s, about, key, ids) {
+  if (!ids.length) return [];
+  return s.need(key, "board.list", { ids: ids }).ids || [];
+}
+
+// The days from `epoch` to when a build began, to three places.
+function days(epoch, date, began) {
+  var day = /^(\d{4})-(\d{2})-(\d{2})$/;
+  var from = day.exec(epoch || ""), on = day.exec(date || "");
+  var clock = /^\s*(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([AaPp][Mm])?/.exec(began || "");
+  if (!from || !on || !clock) return "";
+  var hour = Number(clock[1]) % (clock[4] ? 12 : 24) + (clock[4] && /p/i.test(clock[4]) ? 12 : 0);
+  var at = Date.UTC(+on[1], +on[2] - 1, +on[3], hour, +clock[2], +(clock[3] || 0));
+  return ((at - Date.UTC(+from[1], +from[2] - 1, +from[3])) / 86400000).toFixed(3);
+}
+
+// How long a train waited, as a person says it: 42 min, 3 h 5 min, 2 d 4 h.
+function waited(seconds) {
+  var whole = Math.floor(Number(seconds));
+  if (!isFinite(whole)) return "";
+  if (whole < 3600) return Math.floor(whole / 60) + " min";
+  if (whole < 86400) return Math.floor(whole / 3600) + " h " + Math.floor((whole % 3600) / 60) + " min";
+  return Math.floor(whole / 86400) + " d " + Math.floor((whole % 86400) / 3600) + " h";
+}
+
+function build(s, about, data) {
+  var out = copy(data);
+  var cards = onBoard(s, about, "card", list(data.card));
+  delete out.card;
+  if (cards.length) out.card = cards[0];
+  var where = words(data.where);
+  var worktree = words(data.worktree) || where.split("/").filter(function (one) { return one; }).pop() || "here";
+  out.title = [words(data.kind) || "build", words(data.built)].filter(said).join(" ") + " · " + worktree;
+  if (about.epoch) out.days = days(about.epoch, data.date, data.began);
+  return out;
+}
+
+function deployment(data) {
+  var out = copy(data);
+  var commit = words(data.commit), before = words(data.before);
+  var commits = list(data.commits);
+  out.branch = words(data.branch) || "release";
+  out.title = words(data.at) || "Installed " + commit.slice(0, 8);
+  if (commit) out.built = "built from " + commit.slice(0, 8) + " of " + out.branch + (said(data.subject) ? ": " + data.subject : "");
+  var why = before ? commits.length + " commits since " + before.slice(0, 8) + ": " : "";
+  out.why = commits.length ? why + commits.join(" ") : commit;
+  return out;
+}
+
+function install(s, about, data) {
+  var release = words(data.commit).slice(0, 8);
+  if (!release) return { none: "it says no commit" };
+  var train = (s.need("train", "rows.read", { collection: about.trains, saying: { release: release } }).chosen || [])[0];
+  if (!train) return { none: "no train of " + release + " is kept" };
+  return { data: { release: release, installed: words(data.at) || "Installed " + release } };
+}
+
+function train(s, about, data) {
+  var out = copy(data);
+  var release = words(data.release).slice(0, 8);
+  if (!release) return { none: "it says no release" };
+  out.release = release;
+  var had = (s.need("train", "rows.read", { collection: about.trains, saying: { release: release } }).chosen || [])[0];
+  // A project with no table of installs has none to find.
+  var installs = s.may("installs", "rows.read", { collection: about.deployments }).rows || [];
+  var named = onBoard(s, about, "cards", list(data.cards));
+  var cards = list(had && had.cards);
+  named.forEach(function (card) { if (cards.indexOf(card) < 0) cards.push(card); });
+  delete out.cards;
+  if (cards.length) out.cards = cards;
+  var onMain = data.on_main === true || data.on_main === "yes" ? "yes" : data.on_main === false || data.on_main === "no" ? "no" : "";
+  if (onMain) out.on_main = onMain;
+  else delete out.on_main;
+  var title = said(data.landed) ? "Train landed " + data.landed : had ? "" : "Train " + release;
+  if (title) out.title = title;
+  if (said(data.to_main_seconds)) out.to_main = waited(data.to_main_seconds);
+  else if (onMain === "no") out.to_main = "not yet on main";
+  var install = installs.filter(function (row) { return words(row.built).indexOf("built from " + release + " ") === 0; }).pop();
+  if (!said(data.installed) && install && said(install.title)) out.installed = words(install.title);
+  return { data: out };
+}
+
+function next(view) {
+  var s = new Steps(view);
+  var about = view.about || {};
+  var data = about.data || {};
+  try {
+    var made;
+    if (about.shapes === "build") made = { data: build(s, about, data) };
+    else if (about.shapes === "deployment") made = { data: deployment(data) };
+    else if (about.shapes === "install") made = install(s, about, data);
+    else if (about.shapes === "train") made = train(s, about, data);
+    else made = { none: "it shapes a build, a deployment, an install or a train, and was asked for `" + about.shapes + "`" };
+    return { end: "shaped", said: made };
+  } catch (e) {
+    if (e === WAIT) return { do: s.decided };
+    throw e;
+  }
+}

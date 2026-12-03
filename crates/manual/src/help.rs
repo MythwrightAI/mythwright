@@ -26,7 +26,7 @@ signing in
   register | login | logout [--everywhere] | whoami | elevate [<code>] [--end] | elevations [--all] [--limit N] | key <name> [--scope S]... | keys | key revoke <id> [--leave] | key roll <id> | give <email> <scope> [--not] | group list|make|add|remove|hold ... | invite [<email>] [--expires 3d] | keymap [set|unbind|reset <keys> [<command>] [--context C] | vim [on|off]]   who you are | what is held only for minutes, confirmed again, and the record of it (help elevate) | keys for scripts | more than a role holds (help key) | people and agents given scopes together (help group) | a person invited to register | the keys you bound to the client's commands yourself (help keymap)
 
 projects
-  project list | project trust|distrust <name> | project environment <project> [<env> [add|remove|set K=V...|unset K...|agents K...|deploy B|approve WHO...|branches B...|run BRANCH]] | project branches <name> [--fetch] | project git <name> [--branch B] [--parts] | git show <project> <commit> | flag list|set|unset|ways <project> ... | settings list|show|versions|export|apply|follow <project> [<kind>] [--from FILE] [--force] [--off]     whether its own files may stand in for what ships | where they are (help project) | its environments, as dev and prod, each loaded from a branch | the branches of its repository (help environments) | its repository as it stands, with what its packages show (help git) | one commit of it, with its message and what it changed (help git) | its feature flags in each environment (help flag) | its team, board, pipelines, pages and hosting as TOML files of its folder, each written from the other (help settings)
+  project list | project trust|distrust <name> | project environment <project> [<env> [add|remove|set K=V...|unset K...|agents K...|deploy B|approve WHO...|branches B...|run BRANCH]] | project branches <name> [--fetch] | project git <name> [--branch B] [--parts] | git show <project> <commit> | flag list|set|unset|ways <project> ... | settings list|show|versions|export|apply|follow <project> [<kind>] [--from FILE] [--force] [--off] | pipeline list|show|set|on|pause|remove <project> ... | pipeline round <run>     whether its own files may stand in for what ships | where they are (help project) | its environments, as dev and prod, each loaded from a branch | the branches of its repository (help environments) | its repository as it stands, with what its packages show (help git) | one commit of it, with its message and what it changed (help git) | its feature flags in each environment (help flag) | its team, board, pipelines, pages and hosting as TOML files of its folder, each written from the other (help settings) | its pipelines that fill a table, each with its steps, and what a round wrote (help pipeline)
   project create <name> [--path DIR] [--workspace W] [--channel C] [--setup NAME] [--bare | --without board|fleet|docs | --with ab|pipelines|environments|flags|design]...   a new project with a board, a fleet and a library, or an existing directory (the owner's to adopt; not trusted at first); its fleet reporting in a channel there is, and none made for it
   project tree <project> | project rename <project> <name> | project move <project> <dir> | project outline <project> [--folder F] [--put KEY... [--in F|--top]] ... | project forget <project> | workspace list|create|rename|remove|put|take     its files | what people call it | where its folder is | how its things are arranged in the side panel (help project) | take it out of the factory, its files left where they are | projects that belong together (help workspace)
   fleet init <project> | fleet channel <project> [<channel> | --own] | file write|read|remove|mkdir <project> <path> [--from FILE] | design init|ask|accept|changes|reject <project or card> [<words...>]     give the project the fleet that ships, which works its board | where its fleet reports: its own channel, or one several projects' fleets share (help fleet) | one of its files, byte for byte from standard input, to standard output, or to the Trash, or a folder made (help file) | its design library: tokens, light and dark, and components as files, and its designer asked for screens or changes, to review (help design)
@@ -436,6 +436,7 @@ Exits 1 if the run fails.",
         "group" | "groups" => crate::help_more::group(),
         "flag" | "flags" => crate::help_more::flag(),
         "settings" => crate::help_more::settings(),
+        "pipeline" | "pipelines" => crate::help_pipeline::pipeline(),
         "part" => crate::help_more::part(),
         "keymap" => crate::help_more::keymap(),
         "code" => crate::help_more::code(),
@@ -663,7 +664,7 @@ fewer than six letters is left as it is, being too short to tell from a word;
 one a program prints changed (in base64, a letter at a time) is not known.",
         ),
         "emit" => format!(
-            "{cli} emit <topic> [key=value]... [--data '{{\"key\": \"value\"}}']
+            "{cli} emit <topic> [key=value]... [--data '{{\"key\": \"value\"}}'] [--from <name>]
 
 Says an event of a topic of your own, from outside: what a blueprint that
 hears that topic then does, it does. What it carries is the pairs given, or the
@@ -681,7 +682,11 @@ at all: `{cli} help caller`. What the system says of itself (`instance.failed`,
 
 The event says who said it, in `event.source.actor`: `user:<id>` for a person
 signed in, `key:<id>` for a key (the id is in the answer that made it), and
-`caller:<name>` for a service that signed. Nothing a sender writes sets it.",
+`caller:<name>` for a service that signed. Nothing a sender writes sets it.
+`--from` says what is saying it (`--from build.sh`), kept beside who said it as
+`event.source.from`: its own word, never checked, shown as the first step of a
+pipeline that fills a table (`{cli} help pipeline`) with the device it was said
+on, the device whose key it was or this one.",
             env = brand::env_var("TOKEN"),
         ),
         "caller" | "callers" => format!(

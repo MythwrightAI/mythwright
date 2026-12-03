@@ -381,6 +381,7 @@ impl ActionCx {
     pub fn source(&self) -> Source {
         Source {
             device: None,
+            from: None,
             instance: Some(self.inner.instance.clone()).filter(|instance| !instance.is_empty()),
             run: Some(self.inner.run.clone()).filter(|run| !run.is_empty()),
             step: Some(self.inner.step.clone()).filter(|step| !step.is_empty()),
