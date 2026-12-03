@@ -1,7 +1,9 @@
 //! The factory's own parts as plain values: two texts set side by side and
 //! three put together, what a part is by where it is, what ships of each,
-//! and the client's themes said again as the client says them. What they
-//! do in a factory is the API suite's (`shaped.rs`).
+//! the client's themes said again as the client says them, and the start
+//! screen read. What they do in a factory is the API suite's (`shaped.rs`,
+//! `startscreen.rs`).
 
 mod catalog;
 mod merged;
+mod started;

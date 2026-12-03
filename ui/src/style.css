@@ -189,8 +189,8 @@ label { display: grid; gap: 4px; font-size: calc(12px * var(--size)); color: var
 }
 /* Where the rest of what a tip says only the start of is (`data-tip-more`): a last line, faint. */
 .tip-said .tip-more { display: block; margin-top: 4px; color: var(--dim); }
-/* Something unread in a channel, when the channels are not what is showing. */
-.rail-button.waiting::before { content: ""; position: absolute; right: 6px; top: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+/* Something unread in a channel, when the channels are not what is showing: grey, as the accent is the bell's dot's. */
+.rail-button.waiting::before { content: ""; position: absolute; right: 6px; top: 6px; width: 6px; height: 6px; border-radius: 50%; background: var(--dim); }
 .sidebar { display: flex; flex-direction: column; min-height: 0; background: var(--bg1); border-right: 1px solid var(--line); }
 .brand { display: flex; align-items: center; gap: 9px; padding: 12px 14px 10px; font-weight: 700; font-size: calc(14px * var(--size)); }
 /* What the panel is called gives way only where the panel is dragged as narrow as it goes: what is pressed at its head stays inside it. */
