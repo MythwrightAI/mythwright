@@ -62,6 +62,7 @@ impl Shaped {
             catalog::THEMES,
             catalog::SETTINGS,
             crate::styled::FOLDER,
+            crate::started::FOLDER,
         ]
         .iter()
         .map(|folder| (top.join(folder), 0))
@@ -83,6 +84,7 @@ impl Shaped {
     /// Looks at every part, and does what each as it is now asks.
     pub async fn look(&self) {
         self.restyled().await;
+        self.restarted().await;
         let Some(top) = self.folder() else { return };
         let Some((_, owner)) = self.owner().await else { return };
         let by = owner.within(&settings::allowed());
@@ -116,6 +118,7 @@ impl Shaped {
                 Some(Kind::Theme) => {
                     catalog::theme_of(&path).and_then(|id| crate::themes::read(id, &text).err())
                 }
+                Some(Kind::Start) => crate::started::read(&text).err(),
                 Some(Kind::Package) => package_said(&text),
                 Some(Kind::Prompt) => prompt_said(&path, &text),
                 _ => None,

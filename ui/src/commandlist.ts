@@ -233,6 +233,8 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
   },
   // In a browser, the start page in a tab of the browser's own, the browser's tabs being the tabs there.
   'tab.new': { run: () => Boolean(me.value) && newTab() },
+  // The one start page (not a new tab), brought back where it was closed; in a browser, shown in place at `/`.
+  'start.open': { run: () => Boolean(me.value) && (openTab({ kind: 'home' }), true) },
   'tab.next': { run: () => turnTabs(1) },
   'tab.prev': { run: () => turnTabs(-1) },
   'tab.close': { run: () => closeShown() },

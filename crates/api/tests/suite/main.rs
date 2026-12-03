@@ -316,6 +316,7 @@ mod spoken;
 mod staged;
 mod stamped;
 mod standin;
+mod startscreen;
 mod steering;
 mod steps;
 mod stopped;

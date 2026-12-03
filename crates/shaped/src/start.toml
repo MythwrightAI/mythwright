@@ -1,0 +1,48 @@
+# The start screen: what a window shows where no tab is open, as an editor's
+# empty window does. It is this factory's to change, for everybody using it:
+# save this file and every open window shows it at once. A file that cannot be
+# read is passed over for the screen as it ships, and the screen says why.
+#
+# [header] is what is at the top:
+#   mark = true      the product's mark, drawn quietly in grey
+#   title = "..."    a line beside it; the product's name where none is said
+#   words = "..."    a line under it
+#
+# Each [[section]] is a part of the screen, top to bottom. Remove one to take
+# it away, move it to move it. `title` is said over it. `kind` is one of:
+#   "buttons"  buttons that each run a command, by its id, shown with its keys.
+#              Show all commands lists every command; Settings > Keys shows
+#              each one's id. `label` says a button other than the command's
+#              name.
+#   "recent"   what was lately opened, `count` of it (6 unless said)
+#   "pinned"   what was pinned, `count` of it (6 unless said)
+#   "setup"    the Setup Guide: the first steps, and what is worth doing next
+
+[header]
+mark = true
+words = "Nothing is open. Open something from the side panel, or start here."
+
+[[section]]
+kind = "buttons"
+title = "Start"
+buttons = [
+  { command = "search.everything" },
+  { command = "palette.show" },
+  { command = "tab.new" },
+  { command = "start.open", label = "Open the Start page" },
+  { command = "settings.open" },
+]
+
+[[section]]
+kind = "recent"
+title = "Recent"
+count = 6
+
+[[section]]
+kind = "pinned"
+title = "Pinned"
+count = 6
+
+[[section]]
+kind = "setup"
+title = "Setup Guide"

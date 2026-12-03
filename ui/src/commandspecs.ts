@@ -35,6 +35,8 @@ export const COMMANDS: CommandSpec[] = [
   { id: 'blueprints.open', name: 'Open the blueprints of this project', context: 'anywhere' },
   // A tab at the end of the row at the start page, its search taking the keyboard, as the + after the last tab opens (`blanktab.ts`).
   { id: 'tab.new', name: 'New tab', context: 'anywhere' },
+  // The start page, which closes as any tab does (a window with none open shows the start screen, `views/startscreen.tsx`).
+  { id: 'start.open', name: 'Open the Start page', context: 'anywhere' },
   { id: 'tab.next', name: 'Next tab', context: 'anywhere' },
   { id: 'tab.prev', name: 'Tab before', context: 'anywhere' },
   { id: 'tab.close', name: 'Close tab', context: 'anywhere' },
