@@ -23,6 +23,8 @@ import type { Route } from './tryroute.ts';
 import type { Kept, SavedData, SavedRequest, SentAnswer } from './saved.ts';
 export type { SentAnswer } from './saved.ts';
 import { type Elevation, elevating } from './elevate.ts';
+import { ApiError, sentOnce } from './sent.ts';
+export { ApiError } from './sent.ts';
 export type { Diagnostic, Graph, GraphEdge, GraphHook, GraphNode, GraphParam, GraphWatch, Pos } from './graph/shapes.ts';
 
 export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
@@ -537,17 +539,6 @@ export interface FleetEvent {
   data: any;
 }
 
-/** A refusal from the daemon, in its own words. */
-export class ApiError extends Error {
-  status: number;
-  kind: string;
-  constructor(status: number, kind: string, message: string) {
-    super(message);
-    this.status = status;
-    this.kind = kind;
-  }
-}
-
 /**
  * What the daemon's refusals mean for the page as a whole: the session is no
  * longer good, or the daemon does not have a route this client expects, which
@@ -621,18 +612,15 @@ export async function call<T>(method: string, path: string, body?: unknown, how:
 }
 
 async function asked<T>(method: string, path: string, body?: unknown, how: { keepalive?: boolean } = {}): Promise<T> {
-  let response: Response;
-  try {
-    response = await fetch(`/api${path}`, {
+  const send = () =>
+    fetch(`/api${path}`, {
       method,
       keepalive: how.keepalive,
       headers: { ...pageKey(), ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
       body: body === undefined ? undefined : JSON.stringify(body),
       credentials: 'same-origin',
     });
-  } catch {
-    throw new ApiError(0, 'unavailable', 'The daemon is not answering.');
-  }
+  const response = await sentOnce(method, send);
   const text = await response.text();
   let parsed: any = null;
   try {

@@ -4,8 +4,9 @@
 // a check failed for it twice in one walk (the walkthrough on the console
 // line the browser wrote, sideslow on a card its own setup sent). Neither is
 // the client's doing: what the page opens with is loaded again by the page
-// itself, and a request made later and dropped is reported as any failure is,
-// which the check then finds in what the page shows.
+// itself, a read made later is sent once more by the client (`sentOnce`), and
+// anything else made later and dropped is reported as any failure is, which
+// the check then finds in what the page shows.
 //
 // So a check that fails on the page's console lines does not fail on that
 // one (`droppedByNetwork`), nor on the client saying the daemon did not
