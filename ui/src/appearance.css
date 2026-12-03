@@ -35,8 +35,8 @@
 }
 /* Serif is an article's and a library document's letters alone, its headings and its title in the same face, a little
    lighter than the sans's bold; what is pressed and what labels the parts stays in the page's own letters. */
-:root[data-read-face] .reading-column:is(.topic-page[data-shows="article"], .doc-body) :is(.topic-article, .topic-title-sized, .topic-title-field, .writer) { font-family: var(--read-face); }
-:root[data-read-face] .reading-column:is(.topic-page[data-shows="article"], .doc-body) :is(.prose-heading, .ProseMirror :is(h1, h2, h3), .topic-title-sized, .topic-title-field) { font-weight: 600; letter-spacing: 0.003em; }
+:root[data-read-face] .reading-column:is(.topic-page[data-shows="article"], .doc-body) :is(.topic-article, .writer) { font-family: var(--read-face); }
+:root[data-read-face] .reading-column:is(.topic-page[data-shows="article"], .doc-body) :is(.prose-heading, .ProseMirror :is(h1, h2, h3)) { font-weight: 600; letter-spacing: 0.003em; }
 :root[data-read-face] .reading-column :is(.topic-article, .writer) :is(button, .topic-part-label, .contents-title, .badge, .block-menu) { font-family: var(--sans); }
 
 .appearance-button { flex: none; min-width: calc(28px * var(--tall)); justify-content: center; padding: 0 6px; font-size: calc(13px * var(--size)); font-weight: 600; letter-spacing: 0.02em; }

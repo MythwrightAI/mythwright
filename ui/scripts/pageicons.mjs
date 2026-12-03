@@ -107,7 +107,7 @@ function DRAWN_AS(title) {
     tab: said(tab?.querySelector('.page-icon')),
     head: head ? said(head.querySelector('.topic-icon .page-icon')) : null,
     adds: head ? shown(head.querySelector('.topic-add-icon')) : null,
-    title: document.querySelector('.topic-page-head .topic-page-title')?.getBoundingClientRect().top ?? null,
+    title: document.querySelector('.topic-top .topic-page-title')?.getBoundingClientRect().top ?? null,
     // What the line says beside its title, and where it is pointed at.
     hint: row?.querySelector('.nav-hint')?.textContent ?? null,
     tip: row?.querySelector('.nav-item')?.getAttribute('title') ?? null,
@@ -233,7 +233,7 @@ try {
   await page.mouse.move(1200, 820);
   now = await until(page, 'Handbook', { adds: false, 'tab.said': 'page' }, 'Add icon unseen, and the plain page on the tab');
   const titleAt = now.title;
-  await page.locator('.topic-page-head .topic-page-title').hover();
+  await page.locator('.topic-icon-row').hover();
   now = await until(page, 'Handbook', { adds: true }, 'Add icon shown as the head is pointed at');
   expect('nothing to move as Add icon shows', now.title === titleAt);
   await page.screenshot({ path: `${out}/pageicons-01-add.png` });
@@ -255,7 +255,7 @@ try {
   await picker.waitFor({ state: 'detached' });
   now = await until(page, 'Handbook', { 'head.said': 'icon:rocket:blue', 'tree.said': 'icon:rocket:blue', 'tab.said': 'icon:rocket:blue' }, 'the blue rocket in the head, the tree and the tab');
   expect(`the rocket drawn in the theme's blue, got ${now.head.colour} for ${now.blue}`, now.head.colour === now.blue && now.tree.colour === now.blue);
-  expect(`the head's icon large, above the title: ${JSON.stringify(now.head)}`, now.head.size >= 48 && now.head.box.bottom <= now.title);
+  expect(`the head's icon large, under the top row its title is the end of: ${JSON.stringify(now.head)}`, now.head.size >= 48 && now.head.box.top >= now.title);
   expect(`the tree's icon a line's size, before the title: ${JSON.stringify(now.tree)}`, now.tree.size === 14 && now.tree.box.right <= now.name);
   expect(`the tab's icon small: ${JSON.stringify(now.tab)}`, now.tab.size <= 14);
 

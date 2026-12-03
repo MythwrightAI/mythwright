@@ -122,7 +122,7 @@ try {
   };
   /** Waits until the page's head says all it holds is saved. */
   const savedOn = (on, what) =>
-    on.waitForFunction(() => document.querySelector('.topic-page-head .topic-saved')?.textContent === 'Saved', null, { timeout: 15000 }).catch(() => {
+    on.waitForFunction(() => document.querySelector('.topic-top .topic-saved')?.textContent === 'Saved', null, { timeout: 15000 }).catch(() => {
       throw new Error(`expected ${what}: the head saying Saved`);
     });
   const shown = async (on, locator, what) => {
@@ -139,7 +139,7 @@ try {
     const field = await where.locator('.topic-page-title').first().elementHandle();
     await where
       .page()
-      .waitForFunction(([one, said]) => (one.value ?? one.innerText) === said, [field, title], { timeout: 10000 })
+      .waitForFunction(([one, said]) => (one.querySelector('input')?.value ?? one.value ?? one.innerText).trim() === said, [field, title], { timeout: 10000 })
       .catch(async () => {
         throw new Error(`expected ${what}, got ${await titleOf(where)}`);
       });
@@ -237,7 +237,7 @@ try {
   expect('Add summary offered over the title', await offered(ours, 'Add summary'));
   expect('its head to say how it stands, and no more where it is', (await ours.locator('.topic-status').innerText()) === 'open' && (await ours.locator('.topic-page-where').count()) === 0);
   // How it stands, pressed, opens its drawer at Details, which says where it is; a thread's drawer has no Comments.
-  await ours.locator('.topic-page-head .topic-status').click();
+  await ours.locator('.topic-top .topic-status').click();
   const questionDetails = await inPane(page, 'details', 'its status pressed');
   expect(`Details to say where it is, got ${await questionDetails.locator('.topic-details-where').innerText()}`, (await questionDetails.locator('.topic-details-where').innerText()).includes("Ada's workspace"));
   expect('a thread\'s drawer to have Details, Page and History alone', (await page.locator('.drawer .topic-drawer [role="tab"]').evaluateAll((all) => all.map((one) => one.dataset.tab))).join(' ') === 'details page history');
@@ -409,17 +409,17 @@ try {
   // Its status set there shows by its title; pressed, it opens Details again, where it is taken away.
   await details.getByRole('button', { name: 'Add status', exact: true }).click();
   await page.getByRole('menuitemradio', { name: 'Standing', exact: true }).click();
-  await shown(page, art.locator('.topic-page-head .topic-status', { hasText: 'standing' }), 'the status chosen in Details shown by its title');
+  await shown(page, art.locator('.topic-top .topic-status', { hasText: 'standing' }), 'the status chosen in Details shown by its title');
   await shown(page, details.locator('.topic-status', { hasText: 'standing' }), 'and in Details');
-  await shown(theirs, hersArt.locator('.topic-page-head .topic-status', { hasText: 'standing' }), "and on Nell's page");
+  await shown(theirs, hersArt.locator('.topic-top .topic-status', { hasText: 'standing' }), "and on Nell's page");
   await articled(art, 'a standing topic still an article');
   await closePane(page);
   await page.screenshot({ path: `${out}/topicpage-13-status.png` });
-  await art.locator('.topic-page-head .topic-status').click();
+  await art.locator('.topic-top .topic-status').click();
   await inPane(page, 'details', 'the status by its title pressed');
   await details.locator('.topic-status').click();
   await page.getByRole('menuitemradio', { name: 'Not tracked', exact: true }).click();
-  await art.locator('.topic-page-head .topic-status').waitFor({ state: 'detached' });
+  await art.locator('.topic-top .topic-status').waitFor({ state: 'detached' });
   await details.getByRole('button', { name: 'Add status', exact: true }).waitFor();
 
   // ── Replies two deep, and one from a terminal, in Comments ──────────────
@@ -531,12 +531,12 @@ try {
   await titledAs(fresh, 'Untitled', 'a page made at the foot of Pages in it, opened, called Untitled');
   await page.waitForFunction(() => {
     const one = document.activeElement;
-    return one?.classList.contains('topic-title-field') && one.selectionStart === 0 && one.selectionEnd === one.value.length;
+    return one?.classList.contains('topic-path-field') && one.selectionStart === 0 && one.selectionEnd === one.value.length;
   });
   await page.keyboard.type('Staging');
   await page.screenshot({ path: `${out}/topicpage-07-titled.png` });
   // As wide as what is written in it, on one line: a short title is never wrapped by its own field.
-  const lines = await fresh.locator('.topic-title-field').evaluate((one) => one.clientHeight / parseFloat(getComputedStyle(one).lineHeight));
+  const lines = await fresh.locator('.topic-path-field').evaluate((one) => one.getBoundingClientRect().height / parseFloat(getComputedStyle(one.closest('.topic-path-title')).lineHeight));
   expect(`the title on one line as it is written, got ${lines.toFixed(2)} lines`, lines < 1.8);
   await page.keyboard.press('Enter');
   await shown(theirs, hersDeep.locator('.topic-pages-line', { hasText: 'Staging' }), "the page called so in Pages in it on Nell's page, never read again");

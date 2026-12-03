@@ -860,29 +860,27 @@ checks in `client-checks.md`.
 
 ## A page's title at the end of its path
 
-- On every page the page view draws (a wiki's, a library's document, a thread), once the big title has
-  gone under the top row it is the path's last part (`PageWhere` in `views/pagewhere.tsx`,
-  `pagewhere.css`): "Systems design › Foundations › Latency and throughput". Pressed, the page goes to
-  its top (smoothly; at once under `prefers-reduced-motion`), where the head is whole and the path ends
-  where it did. A press keeps the keyboard where it is (`onMouseDown`), so whoever writes has their caret
-  and what is chosen; pressed by keys, the keyboard is given back to the document it came from, its caret
-  where it was though out of sight (`CARET_STAYS` in `write/placed.ts`), or else to the title.
-- Whether it has gone goes by boxes as the page scrolls: where the title is in the page's own flow
-  (`.topic-head-end`, after the head, says where the head would end were it not held), against the
-  row's foot. So read or written, held or not, it turns at the same place, and never twice. The turn
-  moves nothing: the path's parts stay laid out, unseen (`.topic-path-rest`), and the one line shown is
-  drawn over them, so the row stays as tall and its buttons where they are. While a page is written its
-  held line keeps the tools where they stood beside the title, with the title and status gone
-  (`data-title-away`, unseen but still reached by Shift and Tab, which brings the page back to them).
-  Where who is here and how saving stands went under the row with the title's line (a phone, a narrow
-  pane), the path says those too, after the title (`data-says-away`).
+- On every page the page view draws (`TopicPage`: a wiki's page, a library's document, a thread; card
+  848, which replaced card 789's title that came there only once scrolled past) the title is the path's
+  last part, always, and the page's one heading (`PageWhere` and `Title` in `views/pagewhere.tsx`,
+  `pagewhere.css`): "Systems design › Foundations › Latency and throughput". There is no title row over
+  the text: under the top row the composer's tools are a row of their own (`.topic-page-head`, its
+  tools beginning where the column's text begins, `useOverColumn` in `views/topicheld.tsx`), held in
+  sight while a document has the keyboard, and nothing for whoever only reads. After the title stand
+  its status where it is tracked, who is here, and how saving stands.
+- Whoever may change the page renames it there: pressed, or Enter on it, its words become a field in
+  the part's own box, all of it chosen, as wide as what is written in it (the field and its words,
+  unseen, in one cell: `.topic-path-sized`), with no edge of its own on the pointer's grey; Enter keeps
+  it, and so does leaving the field; Escape leaves it as it was. A page just made from another's foot
+  opens with its field so (`freshPages`). Pressed when the page is scrolled it renames, and the page
+  stays where it is: nothing takes it to its top any more.
 - A long title gives way first, its whole name its tip; under 420px of room the pages above it do, to
-  their icons; under 190px only the title is there (container queries). A page under no other has an
-  empty path (`.is-bare`) that takes none of the row's room.
+  their icons; under 190px only the title is there (container queries on `.topic-top > .topic-path`).
 - The view (`.view`) scrolls a page, with Contents or with none: `.topic-page` has no overflow of its
   own, which kept its row and its tools from staying in sight on a page with no Contents.
-- A page run live and a Markdown file of no library end their path in their own name already, and a
-  document seen as its source or as published draws no title. `pagecrumb.mjs` checks it.
+- A page run live and a Markdown file of no library (`views/docpage.tsx`, `Crumbs`) end their path in
+  their own name already; they have heads of their own and are not changed by this. A document seen as
+  its source or as published keeps its path and title in the top row. `pagecrumb.mjs` checks it.
 - What a table's lines open in its place (card 799) has a path of its own over its head (`Trail` in
   `views/sametab.tsx`, `.sametab-trail`): the table as people call it, each thing shown in its place
   (a blueprint by its name, the Pipelines page by the project's word for it, a run under either as Run),
