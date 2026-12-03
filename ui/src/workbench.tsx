@@ -761,7 +761,7 @@ function View({ tab }: { tab: Tab }) {
     case 'run':
       return <PipelineRun id={tab.id} />;
     case 'pipelines':
-      return <PipelinesView project={tab.project} />;
+      return <PipelinesView project={tab.project} at={tab.at} />;
     case 'design':
       return <DesignView project={tab.project} />;
     case 'blueprints':

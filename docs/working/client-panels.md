@@ -825,7 +825,8 @@ checks in `client-checks.md`.
 - A page run live and a Markdown file of no library end their path in their own name already, and a
   document seen as its source or as published draws no title. `pagecrumb.mjs` checks it.
 - What a table's lines open in its place (card 799) has a path of its own over its head (`Trail` in
-  `views/sametab.tsx`, `.sametab-trail`): the table as people call it, each thing shown in its place,
+  `views/sametab.tsx`, `.sametab-trail`): the table as people call it, each thing shown in its place
+  (a blueprint by its name, the Pipelines page by the project's word for it, a run under either as Run),
   and what shows last, unpressable; each part goes back to what it names, and the one before the last
   is the way back (`.sametab-back`, Alt and the left arrow). It is in the page's flow and scrolls with
   it, as a page's path does; on a phone its parts are as tall as a touch. While something shows so,

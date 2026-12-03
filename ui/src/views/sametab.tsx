@@ -1,12 +1,14 @@
 // What a table's lines open in its place, with a way back (card 799).
 //
-// A table's blueprint and its runs, its Analytics, and the Activity and
-// Measurements of its project are about the table: opened from it (the
+// A table's blueprint and its runs, its Analytics, the Activity and
+// Measurements of its project, and the Pipelines page of a pipeline that
+// fills it (its Fed by, card 805) are about the table: opened from it (the
 // Tools panel's Details, how its rows get here, its head's Analytics) they
 // are shown where it was, in the same tab, under a path back to it
-// (`Build-times › insights › Run`), and what is opened from them that is of
-// the same kinds (a run of the blueprint, an instance in Activity) goes on
-// along the path. Anything else (another table, a card, a page, a channel)
+// (`Build-times › insights › Run`, `Build times › Pipelines › Run`), and
+// what is opened from them that is of the same kinds (a run of the
+// blueprint, an instance in Activity, a pipeline's round) goes on along the
+// path. Anything else (another table, a card, a page, a channel)
 // opens as it always did.
 //
 // What is shown so says what it was shown in the place of (`from`, `tab.ts`),
@@ -62,12 +64,13 @@ const hosts = (tab: Tab): boolean => tab.kind === 'table' || tab.kind === 'libra
 /**
  * Opens a thing from what was pressed: in the place of the page the press was on, where that is a table or something
  * shown in one's place, and as it always opened anywhere else (the side panel, search, the palette, a page of its own).
- * With Ctrl or ⌘ held, or by the middle button, in a tab of its own.
+ * With Ctrl or ⌘ held, or by the middle button, in a tab of its own. `within` is the page, by its key, that what was
+ * pressed outside every page is of: a drawer opened from it (a pipeline's Runs).
  */
-export function placeFrom(tab: Tab): void {
+export function placeFrom(tab: Tab, within?: string | null): void {
   const pressed = pressNow();
   if (pressed && opensApart(pressed)) return apart(tab);
-  const host = openOf(pressedIn('.view')?.getAttribute('data-tab'));
+  const host = openOf(pressedIn('.view')?.getAttribute('data-tab') ?? within);
   if (!host || !hosts(host)) return openTab(tab);
   const shown = placed(bare(tab), host);
   if (inPlace) openTab(shown);
@@ -122,7 +125,7 @@ function wordOf(tab: Tab, before: Tab | undefined): string {
     case 'run': {
       // Under its blueprint it is a run of it; on its own, said with what it is of.
       const of = runsKnown.value[tab.id];
-      return before?.kind === 'instance' || !of ? 'Run' : `${nameOf(of)} run`;
+      return before?.kind === 'instance' || before?.kind === 'pipelines' || !of ? 'Run' : `${nameOf(of)} run`;
     }
     case 'analytics':
       return 'Analytics';
@@ -130,6 +133,8 @@ function wordOf(tab: Tab, before: Tab | undefined): string {
       return 'Activity';
     case 'metrics':
       return 'Measurements';
+    case 'pipelines':
+      return headWord(tab.project, 'pipelines', 'Pipelines');
     default:
       return tab.kind;
   }

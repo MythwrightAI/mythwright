@@ -44,6 +44,7 @@ import { aboutShowing, showAbout } from './aboutshown.ts';
 import { gitShowing, showGit } from './gitshown.ts';
 import { askMembers, membersShowing, membersTabOf } from './membersshown.ts';
 import { inPlace, named, opensApart } from './inplace.ts';
+import { askPipeline, pipelineAsked } from './pipelinesheld.ts';
 import { shown as narrowedNow } from './narrowed.ts';
 import { active, arriving, collections, edited, entered, leaving, narrowTo, openTab, placeKeeper, refreshCollections, showCard, tabs } from './store.ts';
 import { addressOf, tabAt, tabKey, thingOfLink } from './tab.ts';
@@ -82,6 +83,11 @@ function shownNow(tab: Tab): Shown {
     case 'members':
       // The tab that shows, where the page is drawn; and where it is not yet, the one it was kept at.
       return { part: active.value === 'members' ? membersShowing.value : tab.at };
+    case 'pipelines': {
+      // The pipeline it is at: the one asked for last on this page, and else the one it was opened at.
+      const asked = pipelineAsked.value;
+      return { part: (asked?.project === tab.project ? asked.name : undefined) ?? tab.at };
+    }
     case 'activity':
     case 'metrics': {
       // The project they are narrowed to, so that the address opens them so in a tab of the browser's own, and again.
@@ -144,6 +150,8 @@ function show(asked: Extract<Asked, { tab: Tab }>): void {
   const { tab, shown } = asked;
   if (tab.kind === 'git' && shown.part) return showGit(tab.project, shown.part);
   if (tab.kind === 'about' && shown.part) return showAbout(shown.part);
+  // A project's Pipelines page at the pipeline the address says, brought into view and marked.
+  if (tab.kind === 'pipelines' && shown.part) askPipeline(tab.project, shown.part);
   // The Members page is asked for the tab the address says, its people where it says none: Back from the agents is the people.
   if (tab.kind === 'members') askMembers(membersTabOf(shown.part ?? tab.at));
   // Activity and Measurements narrowed to the project the address says, as a press on `Activity of Shop` narrows them.
@@ -214,7 +222,9 @@ function follow(): void {
  */
 export function openApart(tab: Tab, narrowed?: string | null): void {
   const named = tab.kind === 'topic' ? topicAsNamed(tab) : tab;
-  const shown = narrowed ? { ...shownNow(named), project: narrowed } : shownNow(named);
+  // A Pipelines page opened at a pipeline (a table's Fed by) is at that one there, whatever this page was last asked.
+  const now = named.kind === 'pipelines' && named.at ? { part: named.at } : shownNow(named);
+  const shown = narrowed ? { ...now, project: narrowed } : now;
   const after = addressOf(named, known, shown);
   window.open(after === null ? `${location.origin}/` : `${location.origin}${after}`, '_blank', 'noopener');
 }

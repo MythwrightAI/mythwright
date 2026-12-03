@@ -1,7 +1,7 @@
 // How a table's rows get here, the first of its Automations part
 // (`tableparts.tsx`). A table a pipeline fills says that first, a line for
-// each (**Fed by: Build times ›**, opening it on the project's Pipelines
-// page), with the event it hears, when that last came and who said it, and
+// each (**Fed by: Build times ›**, opening the project's Pipelines page at
+// it, in the table's place under a path back, `views/sametab.tsx`), with the event it hears, when that last came and who said it, and
 // how its last round went, and nothing of the blueprint that declared it,
 // which may hear what fills other tables. Any other: the blueprint that
 // declares it, by its name and what it says of itself, pressed to open its
@@ -61,7 +61,7 @@ function FedBy({ table, fill, now }: { table: Collection; fill: Fill; now: numbe
   const last = fill.rounds[0];
   return (
     <>
-      <button type="button" class="ghost table-detail rows-source-fed" data-fed={fill.name} onClick={() => showPipeline(table.project, fill.name)}>
+      <button type="button" class="ghost table-detail rows-source-fed" data-fed={fill.name} {...placing({ kind: 'pipelines', project: table.project, at: fill.name })} onClick={() => showPipeline(table.project, fill.name, placeFrom)}>
         <span class="truncate">Fed by: {fill.name}</span>
         <span class="table-detail-more" aria-hidden="true">
           {signs.on()}

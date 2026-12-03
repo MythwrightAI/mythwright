@@ -52,7 +52,7 @@ const OTHERS = 40;
 
 const holds = (scope: string) => covers(me.value?.principal.scopes ?? [], scope);
 
-export function PipelinesView({ project }: { project: string }) {
+export function PipelinesView({ project, at }: { project: string; at?: string }) {
   const name = projects.value.find((one) => one.id === project)?.name ?? project;
   // The names of what has run here, read as runs begin: what is listed is what has run.
   const [ran, setRan] = useKept<string[]>('pipelines.ran', []);
@@ -108,8 +108,9 @@ export function PipelinesView({ project }: { project: string }) {
   // A row of its triggers added or changed may name a pipeline not listed yet.
   useEvents(['record.created', 'record.updated', 'record.removed'], (event) => event.data?.project === project && event.data?.collection === TRIGGERS_TABLE && readNames(), [readNames, project]);
   const applies = holds('blueprints:run');
-  // The pipeline somebody asked to see (its line in the side panel pressed): marked, and brought into view once listed.
-  const asked = pipelineAsked.value?.project === project ? pipelineAsked.value : null;
+  // The pipeline somebody asked to see (its line in the side panel, a table's Fed by): marked, and brought into view once
+  // listed; where nothing was asked on this page, the one its tab was opened at (a tab the window put back).
+  const asked = pipelineAsked.value?.project === project ? pipelineAsked.value : at ? { project, name: at, asked: 0 } : null;
   const list = useRef<HTMLUListElement>(null);
   const listed = asked !== null && (pipelines.some((one) => one.name === asked.name) || fills.some((one) => one.name === asked.name));
   useEffect(() => {

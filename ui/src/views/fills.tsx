@@ -16,10 +16,12 @@ import { coalesce } from '../events.ts';
 import { FILLS_TABLE, NEW_CONTRACT, diffOf, diffRound, readFills, roundWords, stepsOf, syncs } from '../fills.ts';
 import type { Diff, Fill, Round, Said } from '../fills.ts';
 import { restore } from '../trash.ts';
-import { attempt, drawer, openTab, toast } from '../store.ts';
+import { attempt, drawer, toast } from '../store.ts';
 import type { Drawer } from '../store.ts';
 import { useEvents } from '../ui.tsx';
 import { ago, classes } from '../util.ts';
+import { pressedIn } from './backline.tsx';
+import { placeFrom, placing } from './sametab.tsx';
 
 /** A project's pipelines that fill, read as the page is drawn and again as one of their rounds ends or their rows change. */
 export function useFills(project: string): Fill[] | null {
@@ -69,7 +71,15 @@ export function FillCard({ project, fill, current }: { project: string; fill: Fi
           <button type="button" class="ghost" onClick={() => editContract(project, fill.name)}>
             Edit
           </button>
-          <button type="button" class="ghost" onClick={() => open(`Runs of ${fill.name}`, () => <Rounds fill={fill} />)}>
+          <button
+            type="button"
+            class="ghost"
+            onClick={() => {
+              // Its rounds' runs are opened from the drawer as from the page it was opened over: along its path, where it is shown in a table's place.
+              const within = pressedIn('.view')?.getAttribute('data-tab');
+              open(`Runs of ${fill.name}`, () => <Rounds fill={fill} within={within} />);
+            }}
+          >
             Runs
           </button>
         </span>
@@ -96,8 +106,8 @@ export function FillCard({ project, fill, current }: { project: string; fill: Fi
   );
 }
 
-/** A pipeline's rounds, the latest first, each opening its diff or its run. */
-function Rounds({ fill }: { fill: Fill }) {
+/** A pipeline's rounds, the latest first, each opening its diff or its run: in the place of `within` where that is shown in a table's place. */
+function Rounds({ fill, within }: { fill: Fill; within: string | null | undefined }) {
   if (fill.rounds.length === 0) return <p class="faint">No rounds yet: nothing it hears has been said since it was set.</p>;
   return (
     <ul class="pipeline-rounds">
@@ -108,7 +118,7 @@ function Rounds({ fill }: { fill: Fill }) {
           <button type="button" class="link" onClick={() => showDiff(fill.name, round)}>
             Diff ›
           </button>
-          <button type="button" class="link" onClick={() => openTab({ kind: 'run', id: round.run })}>
+          <button type="button" class="link" {...placing({ kind: 'run', id: round.run })} onClick={() => placeFrom({ kind: 'run', id: round.run }, within)}>
             Run ›
           </button>
         </li>

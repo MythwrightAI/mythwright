@@ -326,11 +326,18 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - **What a table's lines open is shown in the table's place** (card 799, `ui/src/views/sametab.tsx`;
   the owner, 2026-12-02: "created on the same tab you're already on but show a breadcrumb ... just
   make it easy to go back to where you were"). Its blueprint and that blueprint's runs (How its rows
-  get here, Its blueprint), its Analytics (a board's head button too), and the Activity and
-  Measurements of its project, pressed in a table's, a library's or a board's page, are opened by
-  `placeFrom`: shown in the same tab, under a path back (`Trail`, `Build-times › insights › Run`,
-  drawn by `workbench.tsx` over the view). What is pressed in one of them of the same kinds (a run
-  of the blueprint, an instance or a run in Activity) goes on along the path; pressed anywhere else
+  get here, Its blueprint), its Analytics (a board's head button too), the Activity and
+  Measurements of its project, and the project's Pipelines page from the table's Fed by (card 805:
+  at that pipeline, marked, as `showPipeline` opens it), pressed in a table's, a library's or a
+  board's page, are opened by `placeFrom`: shown in the same tab, under a path back (`Trail`,
+  `Build-times › insights › Run`, `Build times › Pipelines › Run`, drawn by `workbench.tsx` over
+  the view). What is pressed in one of them of the same kinds (a run of the blueprint, an instance
+  or a run in Activity, a round's Run › in a pipeline's Runs) goes on along the path: a press in a
+  drawer, which is outside every page, says the page it was opened over (`placeFrom(tab, within)`,
+  the Runs press's `.view`). Which pipeline the Pipelines page is at is its tab's `at`, no part of
+  its key, said after the `#` of its address (`/shop/pipelines?from=/shop/build-times#Build%20times`)
+  and of a tab opened apart, and set as it opens (`onOpened` in `pipelinesheld.ts`, `show` in
+  `address.ts`, the tab's `at` where the window put the tab back); pressed anywhere else
   (the side panel, search, the palette, a page of its own) each opens as it always did, and so does
   anything else a table opens (another table, a card, a page, a channel). What an automation last
   acted on is a row of the same table, opened in the drawer over it, which leaves the table as it
@@ -357,6 +364,8 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   `WithinKeys`): an effect after the paint missed keys pressed as the path came, which crowding
   `sametab.mjs` found in the window now and then. A table's Analytics has an address now: `/<project>/analytics/<table>`
   (`analytics` is one of the words under a project, so a table called so is `tables/analytics`).
+  In a browser a page shown again is shown as it was left, drawer and all: the Pipelines page
+  gone back to, or opened again from Fed by, has the Runs drawer open where a run was opened from it.
   `ui/scripts/sametab.mjs` checks both ways and a phone.
 - **Split is a command, not a button** (card 706): `tab.split` (Alt, Shift and S, in the desktop
   window: `splitTab` in `commandlist.ts`) shows the tab of the group with the keyboard beside the
