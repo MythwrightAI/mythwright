@@ -2,7 +2,7 @@
 
 /* Each filter typed is a chip under the box, in the order it was typed, its × at its end. */
 .palette-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 8px; min-width: 0; }
-.palette-chip { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; height: calc(22px * var(--tall)); padding: 0 2px 0 8px; border-radius: calc(999px * var(--round)); background: var(--accent-soft); color: var(--accent); font-size: calc(12px * var(--size)); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.palette-chip { display: inline-flex; align-items: center; gap: 2px; max-width: 100%; height: calc(22px * var(--tall)); padding: 0 2px 0 8px; border-radius: calc(999px * var(--round)); background: var(--bg3); color: var(--text); font-size: calc(12px * var(--size)); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .palette-chip button { height: calc(18px * var(--tall)); min-width: calc(18px * var(--tall)); padding: 0; border-radius: calc(999px * var(--round)); color: inherit; font-size: calc(13px * var(--size)); line-height: 1; }
 .palette-chip button:hover { background: var(--bg0); }
 /* Words that found nothing were tried as near ones: said above what was found. */

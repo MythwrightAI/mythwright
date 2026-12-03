@@ -50,7 +50,7 @@
 .card .id { overflow-wrap: anywhere; }
 .ordered-note { padding: 0 12px 6px; font-size: calc(11.5px * var(--size)); line-height: 1.35; }
 .ordered-fold { width: 100%; height: auto; border: 0; background: transparent; color: inherit; font: inherit; font-weight: 650; text-align: left; cursor: pointer; padding-bottom: 10px; }
-.ordered-fold:hover { background: transparent; color: var(--accent); }
+.ordered-fold:hover { background: transparent; color: var(--text); }
 .ordered-shut { opacity: 0.75; }
 /* A column that holds none of a band's records keeps its place and says little. */
 .ordered-none { opacity: 0.55; }
@@ -71,7 +71,7 @@
 .bands { height: 100%; min-width: 0; overflow: auto; padding: 0 20px 20px; display: grid; gap: 14px; align-content: start; }
 .bands-band { display: grid; gap: 8px; min-width: 0; }
 .bands-head { display: flex; align-items: center; gap: 8px; width: max-content; max-width: min(100%, 90vw); height: auto; padding: 4px 8px 4px 2px; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; position: sticky; left: 0; }
-.bands-head:hover { background: transparent; color: var(--accent); }
+.bands-head:hover { background: transparent; color: var(--text); }
 .bands-fold { width: 14px; color: var(--faint); }
 /* Each band's columns are the same widths, so that one band's stand under another's. */
 .bands .board { height: auto; padding: 0; overflow: visible; width: 100%; min-width: min-content; }

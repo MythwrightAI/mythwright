@@ -5,7 +5,7 @@
 .try-does, .try-scope, .try-note { margin: 0; font-size: calc(12px * var(--size)); }
 .try-method { display: inline-block; min-width: 4.2em; padding: 1px 6px; border-radius: calc(4px * var(--round)); font: 600 calc(11px * var(--size)) var(--mono); text-align: center; background: var(--bg2); color: var(--dim); }
 .try-get { color: var(--ok); }
-.try-post { color: var(--accent); }
+.try-post { color: var(--info); }
 .try-put, .try-patch { color: var(--info); }
 .try-delete { color: var(--bad); }
 .try-group { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 8px 10px 10px; border: 1px solid var(--line); border-radius: calc(6px * var(--round)); min-width: 0; }
@@ -38,7 +38,7 @@
 .json-in { padding-left: 1.4em; }
 .json-turn { display: inline-block; width: 1.4em; min-width: 1.4em; padding: 0; margin-left: -1.4em; text-align: center; color: var(--dim); }
 .json-said { padding: 0 4px; font: inherit; color: var(--dim); }
-.json-key { color: var(--accent); }
+.json-key { color: var(--info); }
 .json-string { color: var(--ok); }
 .json-number, .json-boolean { color: var(--info); }
 .json-null { color: var(--faint); }

@@ -23,7 +23,7 @@
 button.headmenu-line:hover, button.headmenu-line:focus-visible { background: var(--bg3); outline: none; }
 .headmenu-line svg { flex: none; color: var(--faint); }
 .headmenu-line .faint { flex: none; font-size: calc(12px * var(--size)); }
-.headmenu-line[aria-checked="true"] > svg:last-child, .headmenu-tick svg { color: var(--accent); }
+.headmenu-line[aria-checked="true"] > svg:last-child, .headmenu-tick svg { color: var(--text); }
 /* A line that says why there is nothing to press. */
 .headmenu-said { color: var(--dim); flex-wrap: wrap; row-gap: 0; cursor: default; }
 .headmenu-said .faint { flex: 1 1 100%; padding-left: 23px; white-space: normal; }

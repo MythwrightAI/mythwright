@@ -857,6 +857,17 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   `grouped.css`) is the words' colour (`--text`) with the ground's knob, as a tick is: never the accent,
   which is the bell's dot, the rail's mark and a chosen tab's line alone (the owner, 2026-12-03).
   `docpanel.mjs` reads it by its computed colour.
+- Every link of the client is the words' colour with a quiet line under it (`--line-strong`), darker as it is
+  pointed at, as Notion draws them: `a` in `links.css`, `button.link` in `style.css`, and each class of a link drawn otherwise
+  (`.card-link`, `.path-link`, `.page-link`, `.page-card-open`, a document's `a` inside `#app .page`, a page's
+  `topic:` links, a written box's links, `.where-go`, `.inbox-page-opens`, `.toast-undo`, the threads' More). Marks
+  and pressed states that were drawn in the accent (Follow, Pin, a head's tool, a menu's tick, a chosen layout or
+  icon, Vim's modes, a waiting count, a search's found words, a system's avatar) are the words' colour or a grey, a
+  thing answered or done `--ok`, and a blueprint's or a route's words in their code `--info` (2026-12-03). Left in the
+  accent, each a ground, an edge or a caret and not words: a focused box's or a dragged-over column's edge, a
+  chosen picture's outline, the code editor's caret, the progress of a file brought in and a visual's scrub, a
+  comment's words' tint, the Contents' current line, and the product's own mark (`.brand-mark`, `.about-mark`). A
+  published page keeps its own accent (`page.css`), which is the site's and not the client's.
 - Whether a theme is readable is one rule in the daemon and the client (`unreadable`), checked
   sentence for sentence against `ui/src/themecases.json`, which also lists the shipped themes
   (`people::themes::SHIPPED`).

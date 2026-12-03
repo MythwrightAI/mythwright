@@ -5,7 +5,7 @@
 
 .run-page-link { color: inherit; text-decoration: none; }
 .run-page-link:hover code, .run-page-link:focus-visible code { text-decoration: underline; }
-a.run-page-link { color: var(--accent); }
+a.run-page-link { color: var(--text); }
 
 .pipeline-body { gap: calc(14px * var(--density)); min-width: 0; }
 .pipeline-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-width: 0; font-size: calc(13px * var(--size)); }

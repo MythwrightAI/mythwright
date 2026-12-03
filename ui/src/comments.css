@@ -100,7 +100,7 @@ button.words-thread-close { flex: none; width: calc(24px * var(--tall)); height:
    again, each as small as a comment's byline; and a long comment cut to its first lines, its foot fading where more is
    cut off, with Show more under it. */
 button.thread-more, button.thread-fold, button.comment-more-words { justify-self: start; height: auto; min-height: calc(24px * var(--tall)); padding: 0 6px; margin-left: -6px; font-size: calc(12px * var(--size)); color: var(--dim); }
-button.thread-more { color: var(--accent); }
+button.thread-more { color: var(--text); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 2px; }
 .comment-folded, .topic-reply-folded { list-style: none; margin: calc(6px * var(--density)) 0 0; }
 .clamped { max-height: calc(8 * 1.45em); overflow: hidden; }
 .clamped.cut { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 2.2em), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 2.2em), transparent); }

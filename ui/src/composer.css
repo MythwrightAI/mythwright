@@ -73,7 +73,7 @@ body > .floated { position: fixed; right: auto; bottom: auto; z-index: 30; box-s
 
 /* Pointed at, a tool is lit and nothing is put behind it; only one that is on, or whose menu is open, has a ground of its own. */
 .composer-foot button.icon:hover:not(.on) { background: transparent; color: var(--text); }
-.composer-foot button.icon.send:hover:not(.on) { color: var(--accent); }
+.composer-foot button.icon.send:hover:not(.on) { color: var(--text); }
 /* What moves the box into the panel and back: one of the tools, as quiet as they are. */
 .composer-foot .widen { align-self: flex-end; width: 28px; height: calc(30px * var(--tall)); color: var(--faint); }
 .composer-foot .widen[data-tip]::after { left: auto; right: 0; transform: none; }

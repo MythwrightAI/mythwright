@@ -11,10 +11,10 @@
 .flags-table tbody th { font-weight: 500; text-transform: none; letter-spacing: normal; color: var(--text); font-size: calc(13px * var(--size)); }
 .flags-name { overflow-wrap: anywhere; margin-right: 6px; }
 .flags-kind { font-size: calc(12px * var(--size)); }
-.flags-due { margin-left: 6px; font-size: calc(12px * var(--size)); color: var(--accent); white-space: nowrap; }
+.flags-due { margin-left: 6px; font-size: calc(12px * var(--size)); color: var(--dim); white-space: nowrap; }
 .flags-cell { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .flags-value { min-width: 3.5em; min-height: calc(26px * var(--tall)); border-radius: calc(6px * var(--round)); }
-.flags-value.on { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
+.flags-value.on { color: var(--bg0); background: var(--text); border-color: var(--text); }
 .flags-value.still { display: inline-flex; align-items: center; justify-content: center; padding: 0 8px; border: 1px solid var(--line); }
 .flags-waits { font-size: calc(12px * var(--size)); }
 .flags-typing { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }

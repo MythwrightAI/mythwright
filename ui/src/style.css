@@ -22,8 +22,6 @@ h1, h2, h3, p { margin: 0; }
 h1 { font-size: calc(20px * var(--size)); font-weight: 650; letter-spacing: -0.01em; }
 h2 { font-size: calc(15px * var(--size)); font-weight: 650; }
 h3 { font-size: calc(11px * var(--size)); font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
-a { color: var(--accent); text-decoration: none; }
-a:hover { text-decoration: underline; }
 code, pre, .mono { font-family: var(--mono); font-size: calc(12px * var(--size)); }
 pre { margin: 0; white-space: pre-wrap; word-break: break-word; }
 ::selection { background: var(--accent-soft); }
@@ -118,7 +116,7 @@ label { display: grid; gap: 4px; font-size: calc(12px * var(--size)); color: var
 /* Where a blueprint's head says how its text checks: as wide whichever it says, so that nothing after it moves as the answer comes. */
 .check-slot { display: inline-flex; min-width: calc(76px * var(--size)); }
 .badge.running::before, .badge.starting::before { animation: pulse 1.2s ease-in-out infinite; }
-.badge.warning, .badge.cancelled { background: var(--accent-soft); color: var(--accent); }
+.badge.warning, .badge.cancelled { background: var(--bg3); color: var(--text); }
 /* In the side panel it keeps to the end of its row and gives the name the room. */
 .badge.not-trusted { flex: none; white-space: nowrap; }
 .badge.not-trusted.brief { margin-left: auto; height: calc(16px * var(--tall)); padding: 0 5px; font-size: calc(10px * var(--size)); }
@@ -161,7 +159,7 @@ label { display: grid; gap: 4px; font-size: calc(12px * var(--size)); color: var
   border-bottom: 1px solid var(--accent); font-size: calc(12.5px * var(--size)); text-align: center; min-width: 0;
 }
 .across-said { min-width: 0; overflow-wrap: anywhere; }
-.across-said::before { content: "▲ "; color: var(--accent); }
+.across-said::before { content: "▲ "; color: var(--dim); }
 .across-refused { color: var(--bad); }
 .across-line .across-quiet { height: auto; padding: 1px 8px; font-size: calc(12px * var(--size)); }
 /* The rail: which view the side panel shows. One strip, always there. */
@@ -286,13 +284,13 @@ select.narrow { width: auto; max-width: 220px; height: calc(28px * var(--tall));
 /* Somebody there is nothing to open about is not lit as something to press. */
 .context-row.nobody-to-open:hover { background: transparent; }
 /* A card's id where it is written, pressed to see the card: words among the words, in the accent. */
-.card-link { display: inline; height: auto; padding: 0; border: 0; border-radius: calc(3px * var(--round)); background: transparent; color: var(--accent); font: inherit; white-space: normal; cursor: pointer; }
-.card-link:hover { background: transparent; text-decoration: underline; }
+.card-link { display: inline; height: auto; padding: 0; border: 0; border-radius: calc(3px * var(--round)); background: transparent; color: var(--text); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 2px; font: inherit; white-space: normal; cursor: pointer; }
+.card-link:hover { background: transparent; text-decoration-color: var(--text); }
 .card-link code { color: inherit; }
 /* A file of a project named in what somebody wrote (`views/pathlink.tsx`): a link on the words themselves, which may break where a path does. */
-.path-link, .commit-link { color: var(--accent); text-decoration: none; overflow-wrap: anywhere; }
-.path-link:hover, .commit-link:hover { text-decoration: underline; }
-code .path-link, .code-block-text .path-link, code .commit-link, .code-block-text .commit-link { color: inherit; text-decoration: underline; text-decoration-color: var(--accent); }
+.path-link, .commit-link { color: var(--text); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 2px; overflow-wrap: anywhere; }
+.path-link:hover, .commit-link:hover { text-decoration-color: var(--text); }
+code .path-link, .code-block-text .path-link, code .commit-link, .code-block-text .commit-link { color: inherit; text-decoration: underline; text-decoration-color: var(--line-strong); }
 /* An agent being read about in it. */
 .context-about { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .context-about h3 { margin-top: 6px; }
@@ -326,9 +324,9 @@ code .path-link, .code-block-text .path-link, code .commit-link, .code-block-tex
 .card-actions { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: calc(8px * var(--round)); background: var(--bg1); }
 .card-action { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
 .card-action-done { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.card-action-done strong::before { content: '✓ '; color: var(--accent); }
+.card-action-done strong::before { content: '✓ '; color: var(--ok); }
 /* On the board: what a card waits for to be pressed, under its name. */
-.card-waits { font-size: calc(12px * var(--size)); color: var(--accent); overflow-wrap: anywhere; }
+.card-waits { font-size: calc(12px * var(--size)); color: var(--text); overflow-wrap: anywhere; }
 .card-plan { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: calc(8px * var(--round)); background: var(--bg1); }
 .card-plan p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 /* What a card's form holds, closed as one to whoever may not change a card (`cardform.tsx`): no box of its own, its parts laid out as the form's. */
@@ -342,7 +340,7 @@ code .path-link, .code-block-text .path-link, code .commit-link, .code-block-tex
 .card-following { margin: 0; font-size: calc(12px * var(--size)); display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .say-public { display: inline-flex; align-items: center; gap: 5px; font-size: calc(12px * var(--size)); color: var(--faint); cursor: pointer; }
 .say-public input { margin: 0; }
-.journey-public { margin-left: 6px; padding: 0 5px; border: 1px solid var(--accent); border-radius: calc(8px * var(--round)); color: var(--accent); font-size: calc(10px * var(--size)); }
+.journey-public { margin-left: 6px; padding: 0 5px; border: 1px solid var(--line-strong); border-radius: calc(8px * var(--round)); color: var(--dim); font-size: calc(10px * var(--size)); }
 
 /* Someone in a channel, under it in the side panel. */
 .nav-who { display: flex; align-items: center; gap: 8px; min-height: calc(26px * var(--tall)); padding: 0 8px 0 calc(var(--mark-in, 8px) + 2.5px); border-radius: calc(6px * var(--round)); font-size: calc(12.5px * var(--size)); color: var(--dim); cursor: default; }
@@ -453,14 +451,14 @@ code .path-link, .code-block-text .path-link, code .commit-link, .code-block-tex
 .toast.bad { border-color: var(--bad); }
 /* Something that can be taken back says so at its end, and is pressed there. */
 .toast.undoable { display: flex; align-items: center; gap: 12px; }
-.toast .toast-undo { margin-left: auto; padding: 2px 8px; color: var(--accent); font-weight: 600; }
+.toast .toast-undo { margin-left: auto; padding: 2px 8px; font-weight: 600; color: var(--text); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 2px; }
 /* Its line is already as thin as a line can be drawn, so it is made lighter
    instead: the accent, most of the way back to an ordinary line. */
 .toast.notice { display: grid; gap: 8px; border-color: color-mix(in srgb, var(--accent) 40%, var(--line-strong)); }
 .toast.notice button { border-radius: calc(4px * var(--round)); }
 .toast.notice p { margin: 0; }
-button.link { padding: 0; border: 0; background: none; color: var(--accent); justify-self: start; }
-button.link:hover { background: none; text-decoration: underline; }
+button.link { padding: 0; border: 0; background: none; justify-self: start; color: var(--text); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 2px; }
+button.link:hover { background: none; text-decoration-color: var(--text); }
 
 /* ---- channel ----------------------------------------------------------- */
 
@@ -537,7 +535,7 @@ button.link:hover { background: none; text-decoration: underline; }
 .badge.plain.agent, .message .who.agent, .mentions .glyph.agent { color: var(--agent); }
 .badge.plain.bot, .message .who.bot, .mentions .glyph.bot { color: var(--info); }
 .message .when .model { font-family: var(--mono, ui-monospace, monospace); }
-.avatar.system { background: var(--accent-soft); color: var(--accent); }
+.avatar.system { background: var(--bg3); color: var(--text); }
 .message .who { font-weight: 650; }
 .message .when { font-size: calc(11px * var(--size)); color: var(--faint); margin-left: 6px; }
 .message .body { white-space: pre-wrap; word-break: break-word; }
@@ -673,9 +671,9 @@ textarea.mono { font-family: var(--mono, ui-monospace, monospace); font-size: ca
 .picture-opened img { max-width: 100%; max-height: 70vh; justify-self: center; border-radius: calc(6px * var(--round)); }
 /* Sending is a mark, not a word, and always in the accent: it is what the
    box is for. With nothing to send it only does not answer the pointer. */
-.composer-box .send { align-self: flex-end; width: 32px; height: calc(30px * var(--tall)); color: var(--accent); }
+.composer-box .send { align-self: flex-end; width: 32px; height: calc(30px * var(--tall)); color: var(--text); }
 .composer-box .send:hover:not(:disabled) { background: var(--accent-soft); }
-.composer-box .send:disabled { color: var(--accent); opacity: 1; cursor: default; }
+.composer-box .send:disabled { color: var(--faint); opacity: 1; cursor: default; }
 /* The keys the client answers to: by where, each with what it does. */
 .shortcuts-head { padding: 14px 18px; font-weight: 700; border-bottom: 1px solid var(--line); }
 .shortcuts { max-height: min(64vh, 620px); overflow: auto; padding: 4px 18px 14px; }
@@ -763,13 +761,13 @@ textarea.mono { font-family: var(--mono, ui-monospace, monospace); font-size: ca
 .bp-field { color: var(--agent); }
 .bp-name { color: var(--text); font-weight: 650; }
 .bp-key { color: var(--info); }
-.bp-action { color: var(--accent); font-weight: 600; }
+.bp-action { color: var(--info); font-weight: 600; }
 .bp-string { color: var(--ok); }
-.bp-number, .bp-atom { color: var(--accent); }
+.bp-number, .bp-atom { color: var(--info); }
 .bp-held { background: color-mix(in srgb, var(--agent) 13%, transparent); }
 .bp-hole { color: var(--agent); font-weight: 650; }
 .bp-root { color: var(--info); font-weight: 600; }
-.bp-function { color: var(--accent); }
+.bp-function { color: var(--info); }
 .bp-member { color: var(--text); }
 .bp-operator { color: var(--agent); }
 
@@ -783,14 +781,14 @@ textarea.mono { font-family: var(--mono, ui-monospace, monospace); font-size: ca
 .editor .cm-completionDetail { margin-left: auto; font: calc(11px * var(--size)) var(--sans); font-style: normal; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bp-option-field .cm-completionLabel { color: var(--agent); }
 .bp-option-argument .cm-completionLabel { color: var(--info); }
-.bp-option-action .cm-completionLabel, .bp-option-function .cm-completionLabel { color: var(--accent); }
+.bp-option-action .cm-completionLabel, .bp-option-function .cm-completionLabel { color: var(--info); }
 .editor .cm-tooltip.cm-completionInfo { padding: 0; max-width: 360px; box-shadow: var(--shadow); }
 
 /* What something is, beside a suggestion or over a word that is pointed at. */
 .bp-note { padding: 9px 12px; max-width: 360px; max-height: 340px; overflow: auto; font: calc(12px * var(--size))/1.5 var(--sans); color: var(--dim); white-space: normal; }
 .bp-note-title { font: 600 calc(12px * var(--size)) var(--mono); color: var(--text); margin-bottom: 4px; }
 .bp-note p { margin: 0; color: var(--text); }
-.bp-note code { font: calc(11.5px * var(--size)) var(--mono); color: var(--accent); }
+.bp-note code { font: calc(11.5px * var(--size)) var(--mono); color: var(--info); }
 .bp-note h4 { margin: 9px 0 3px; font-size: calc(10.5px * var(--size)); font-weight: 650; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
 .bp-note dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; }
 .bp-note dt { font: calc(11.5px * var(--size)) var(--mono); color: var(--info); }
@@ -889,7 +887,7 @@ button.tile:hover { border-color: var(--line-strong); background: var(--bg2); }
 .hit .snippet { color: var(--dim); font-size: calc(12px * var(--size)); }
 .hit .row { min-width: 0; }
 .hit .hit-where { max-width: 50%; flex-shrink: 1; }
-.hit mark { background: var(--accent-soft); color: var(--accent); border-radius: calc(3px * var(--round)); padding: 0 1px; }
+.hit mark { background: var(--bg3); color: var(--text); border-radius: calc(3px * var(--round)); padding: 0 1px; }
 .palette-foot { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-top: 1px solid var(--line); color: var(--faint); font-size: calc(12px * var(--size)); }
 
 @media (prefers-reduced-motion: reduce) {

@@ -15,7 +15,7 @@
 .people-listed .person-name { flex: 0 1 auto; min-width: 0; }
 /* The faint words beside a name (you) give way first, and the name after them. */
 .people-listed .person-said { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(12px * var(--size)); }
-.people-listed .person-line .person-waiting { flex: none; color: var(--accent); font-size: calc(12px * var(--size)); font-weight: 600; }
+.people-listed .person-line .person-waiting { flex: none; color: var(--text); font-size: calc(12px * var(--size)); font-weight: 600; }
 .people-listed .person-acts { display: flex; flex: none; align-items: center; gap: 6px; margin-left: auto; }
 /* The menu at a line's end is always there, as an agent's is on the Agents tab: never only where the pointer is. */
 .people-listed .person-line .row-more { opacity: 0.7; margin-right: 0; }

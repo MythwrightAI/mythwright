@@ -7,4 +7,4 @@
   color: inherit; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 75%, transparent);
   text-decoration-thickness: 1px; text-underline-offset: 0.2em; border-radius: calc(3px * var(--round));
 }
-.who-anchor.mention:hover { text-decoration-color: var(--accent); background: var(--accent-soft); }
+.who-anchor.mention:hover { text-decoration-color: var(--text); background: var(--bg2); }

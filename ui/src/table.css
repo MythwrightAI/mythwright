@@ -168,7 +168,7 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
 .layout-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 6px; }
 .layout-tile { display: grid; justify-items: center; gap: 5px; height: auto; padding: 10px 4px 8px; font-size: calc(12px * var(--size)); color: var(--dim); background: transparent; border: 1px solid var(--line-strong); border-radius: calc(8px * var(--round)); }
 .layout-tile:hover { background: var(--bg3); color: var(--text); }
-.layout-tile[aria-checked="true"] { color: var(--accent); border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.layout-tile[aria-checked="true"] { color: var(--text); border-color: var(--text); box-shadow: 0 0 0 1px var(--text); }
 .layout-option { display: flex; align-items: center; gap: 10px; min-height: calc(30px * var(--tall)); padding: 0 2px; font-weight: 600; }
 /* A flag of a record's form: its name, and its switch a little past it. Every flag's name is a column as
    wide as the form says (`--flag-column`, `flagColumn` in `table.ts`: one letter past the longest flag's name), so that

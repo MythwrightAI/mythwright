@@ -23,7 +23,7 @@
 .keys-id { font: calc(11.5px * var(--size)) var(--mono); }
 .keys-bound { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; }
 .keys-acts { display: inline-flex; gap: 4px; margin-left: auto; }
-.keys-pressing { border-style: dashed; color: var(--accent); }
+.keys-pressing { border-style: dashed; color: var(--text); }
 .keys-clashes { display: grid; gap: 4px; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: calc(8px * var(--round)); background: var(--bg1); }
 .keys-clash { margin: 0; color: var(--dim); }
 .keys-clash-mark { color: var(--bad); }
@@ -42,8 +42,8 @@
 /* ---- Vim mode: its status line, Normal mode's cursor, and its switch in Settings › Keys ---- */
 .vim-line { position: fixed; z-index: 60; display: inline-flex; align-items: center; gap: 8px; height: 26px; max-width: calc(100vw - 16px); padding: 0 8px; border: 1px solid var(--line-strong); border-radius: calc(6px * var(--round)); background: var(--bg1); font: calc(11.5px * var(--size)) var(--mono); pointer-events: none; }
 .vim-mode { font-weight: 600; letter-spacing: 0.04em; color: var(--dim); }
-.vim-mode[data-mode="INSERT"] { color: var(--accent); }
-.vim-mode[data-mode^="VISUAL"] { color: var(--accent); }
+.vim-mode[data-mode="INSERT"] { color: var(--text); font-weight: 650; }
+.vim-mode[data-mode^="VISUAL"] { color: var(--text); font-weight: 650; }
 .vim-keys { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Normal mode's cursor is a block on the letter, as Vim's is; the caret itself is not shown. */
 .ProseMirror[data-vim="normal"] { caret-color: transparent; }

@@ -40,7 +40,7 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-reply-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; font-size: calc(13px * var(--size)); min-width: 0; }
 .topic-reply-who { overflow-wrap: anywhere; }
 .topic-reply-head time { font-size: calc(12px * var(--size)); }
-.topic-answered-mark { color: var(--accent); font-size: calc(12px * var(--size)); }
+.topic-answered-mark { color: var(--ok); font-size: calc(12px * var(--size)); }
 /* A chain begun on a few words of the article quotes them; pressed, the page is brought to them (`topicwords.tsx`). */
 .topic-reply .topic-reply-on { display: block; max-width: 100%; margin: 4px 0 2px; padding: 0 0 0 8px; border: 0; border-left: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); border-radius: 0; color: var(--dim); font-size: calc(13px * var(--size)); text-align: left; white-space: normal; overflow-wrap: anywhere; }
 .topic-reply-on q { quotes: '“' '”'; }
@@ -52,7 +52,7 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-reply-words { margin-top: 2px; font-size: calc(14px * var(--size)); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .topic-reply-acts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
 .topic-reply-acts button, .topic-reply-more { height: calc(24px * var(--tall)); padding: 0 6px; font-size: calc(12px * var(--size)); color: var(--dim); }
-.topic-reply-more { margin: 6px 0 0 calc(14px * var(--density)); color: var(--accent); }
+.topic-reply-more { margin: 6px 0 0 calc(14px * var(--density)); color: var(--text); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 2px; }
 .topic-replies-none { margin: 8px 0 0; font-size: calc(13px * var(--size)); }
 .topic-reply-box { display: grid; gap: 6px; margin: 8px 0; min-width: 0; }
 .topic-reply-box textarea { box-sizing: border-box; width: 100%; min-height: calc(64px * var(--tall)); resize: vertical; font: inherit; font-size: calc(14px * var(--size)); }
