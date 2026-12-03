@@ -733,7 +733,8 @@ impl Agents {
             // And in a home of the same kind: what a program remembers of
             // a conversation is in the home it was held in.
             let kept = journal.kv_get(crate::removed::SESSIONS, &session_key).await.ok().flatten();
-            let (session, under, held_in) = remembered(kept.as_ref(), turn.kept.is_some(), &workdir);
+            let (session, under, held_in) =
+                remembered(kept.as_ref(), turn.kept.is_some(), &workdir, &slot.adapter);
             let drawn = match slot.signins.is_empty() {
                 true => None,
                 false => Some(self.draw(&slot, &turn.id, under.as_deref(), &cancel).await?),
@@ -869,7 +870,7 @@ impl Agents {
                         self.give_back(drawn).await;
                     }
                     if let Some(session) = &reply.session {
-                        let kept = keeping(session, held.as_deref(), own_home, &workdir);
+                        let kept = keeping(session, &slot.adapter, held.as_deref(), own_home, &workdir);
                         let _ = journal.kv_set(crate::removed::SESSIONS, &session_key, &kept).await;
                     }
                     if turn.kind == "consult"
