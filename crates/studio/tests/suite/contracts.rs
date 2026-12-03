@@ -338,3 +338,27 @@ fn a_value_the_table_refuses_is_left_out_with_why_and_of_the_key_nothing_is_writ
     assert_eq!(shaped.key, None);
     assert_eq!(shaped.none, "its `title`, which is what a row is known by, is refused: it is too long");
 }
+
+#[test]
+fn a_column_the_table_needs_and_the_contract_writes_nothing_to_is_said_naming_each() {
+    let column = |name: &str, required: bool| json!({ "name": name, "kind": "text", "required": required });
+    let cases = [
+        (vec![column("title", true), column("owner", false)], None),
+        (
+            vec![column("title", true), column("owner", true)],
+            Some(
+                "`build-times` needs `owner`, and the contract writes nothing to it, so no row of it could be written: add a field to the contract for it (its `to` the column's name), or make it not required in the table",
+            ),
+        ),
+        (
+            vec![column("owner", true), column("team", true)],
+            Some(
+                "`build-times` needs `owner`, `team`, and the contract writes nothing to them, so no row of it could be written: add a field to the contract for each (its `to` the column's name), or make them not required in the table",
+            ),
+        ),
+    ];
+    for (columns, said) in cases {
+        let fields: Vec<typed::Field> = serde_json::from_value(json!(columns)).unwrap();
+        assert_eq!(contract::unwritten(&builds(), &fields).as_deref(), said, "{columns:?}");
+    }
+}

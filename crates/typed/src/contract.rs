@@ -827,3 +827,27 @@ pub fn unoffered(contract: &Contract, fields: &[crate::Field]) -> Vec<String> {
     }
     wrong
 }
+
+/// Why `contract` can write no row of the table it fills (its fields as
+/// they are now): a column the table needs that no field of it writes, a
+/// sentence naming each; nothing where it writes them all. A shape
+/// blueprint is not asked: what it gives back is read only through the
+/// contract's fields, so it writes no column they do not name.
+pub fn unwritten(contract: &Contract, fields: &[crate::Field]) -> Option<String> {
+    let needed: Vec<String> = fields
+        .iter()
+        .filter(|one| one.required && !contract.fields.iter().any(|field| field.to == one.name))
+        .map(|one| format!("`{}`", one.name))
+        .collect();
+    let (them, each) = match needed.len() {
+        0 => return None,
+        1 => ("it", "for it"),
+        _ => ("them", "for each"),
+    };
+    Some(format!(
+        "`{}` needs {}, and the contract writes nothing to {them}, so no row of it could be written: add a field \
+         to the contract {each} (its `to` the column's name), or make {them} not required in the table",
+        contract.fills,
+        needed.join(", ")
+    ))
+}
