@@ -33,7 +33,7 @@ export type Under =
   | 'nothing';
 
 /** What a line is drawn with: one of the client's drawn signs, or a letter the tabs draw the same thing with. */
-export type Mark = { sign: 'mark' | 'folder' | 'person' | 'bin' } | { glyph: string };
+export type Mark = { sign: 'mark' | 'folder' | 'person' | 'bin' | 'pipeline' } | { glyph: string };
 
 /** A line of the panel's projects as it is drawn. */
 export interface Lined {
@@ -56,7 +56,7 @@ export const MARKS = {
   library: { glyph: '❏' },
   mockups: { glyph: '◰' },
   environments: { glyph: '◇' },
-  pipelines: { glyph: '▶' },
+  pipelines: { sign: 'pipeline' },
   design: { glyph: '◐' },
   blueprints: { glyph: '◈' },
   git: { glyph: GIT_GLYPH },

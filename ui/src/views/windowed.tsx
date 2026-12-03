@@ -93,6 +93,8 @@ interface TableProps extends Rows {
   ordered?: boolean;
   /** The words searched for among the rows, where any are: other words show other rows, and a page read a page at a time goes back to the first. */
   sought?: string;
+  /** The row marked as the one somebody asked to see (a pipeline a table's Fed by opened), by its id: brought into view once as it is asked. */
+  current?: string | null;
 }
 
 /** A choice of the reader's that is kept in this browser. */
@@ -225,7 +227,7 @@ export function TableLayout(props: TableProps) {
   // What every row is drawn from beside its own record: a row is drawn again only where this or the row changed, so that a
   // table scrolled draws the rows coming into the window and none of those already in it.
   // What colours a row is one function while the view's rules are the same (`useTint`): rules changed draw every row again.
-  const shape = [...fields, ...buttons, pressing?.fields, props.groups, ...widths, stay, ...left, title, calledBy, calls, people, props.named, props.within, props.onChange, props.onOpen, props.of, what, hand, adds, editing, opened, props.tint];
+  const shape = [...fields, ...buttons, pressing?.fields, props.groups, ...widths, stay, ...left, title, calledBy, calls, people, props.named, props.within, props.onChange, props.onOpen, props.of, what, hand, adds, editing, opened, props.tint, props.current];
   const shaped = useRef<{ was: unknown[]; turn: number }>({ was: [], turn: 0 });
   if (shape.length !== shaped.current.was.length || shape.some((one, at) => one !== shaped.current.was[at])) shaped.current = { was: shape, turn: shaped.current.turn + 1 };
   const turn = shaped.current.turn;
@@ -241,7 +243,7 @@ export function TableLayout(props: TableProps) {
     return (
       <Fragment>
         {/* A row that changed is drawn where it is: marked where it would now stand elsewhere, struck where the view no longer shows it. */}
-        <tr data-row={row.id} data-rank={rank} data-band={kept} data-live={mark} class={classes(mark && `grid-${mark === 'moved' ? 'moved' : 'struck'}`, marked && 'grid-gone-to', tintClass(tinted.row, 'row'))} title={mark ? markSaid(mark) : undefined} aria-description={tinted.row?.said}>
+        <tr data-row={row.id} data-rank={rank} data-band={kept} data-live={mark} aria-current={props.current === row.id || undefined} class={classes(mark && `grid-${mark === 'moved' ? 'moved' : 'struck'}`, marked && 'grid-gone-to', tintClass(tinted.row, 'row'))} title={mark ? markSaid(mark) : undefined} aria-description={tinted.row?.said}>
           {fields.map((field, nth) => {
             // What every row has is read from the row, and is nobody's to change (`stamps.ts`).
             const value = valueOf(row, field);
@@ -286,7 +288,8 @@ export function TableLayout(props: TableProps) {
                     </span>
                   </button>
                 ) : (
-                  <div class="cell read" tabIndex={-1}>
+                  // A row nobody writes by hand is opened by its title, as its Open is pressed: there is nothing to change in it.
+                  <div class={classes('cell read', field === title && !hand && 'cell-opens')} tabIndex={-1} onClick={field === title && !hand ? () => props.onOpen(row) : undefined}>
                     <span class="cell-words">
                       {isScopes(field) ? <ScopesSaid field={field} value={value} /> : shownIn(row, field, value)}
                     </span>
@@ -344,6 +347,10 @@ export function TableLayout(props: TableProps) {
   const windowed = useWindowed(drawing, reads?.reading, place, props, wide, line, (most) => setLeast((was) => (Object.entries(most).every(([name, width]) => (was[name] ?? 0) >= width) ? was : { ...was, ...Object.fromEntries(Object.entries(most).map(([name, width]) => [name, Math.max(width, was[name] ?? 0)])) })));
   // A cell left by Enter or Escape has the keyboard back once it is drawn again (`gridkeys.ts`).
   useEffect(() => (windowed.scroller.current ? keepGrid(windowed.scroller.current) : undefined), []);
+  // The row somebody asked to see is brought into view once it is drawn, each time it is asked.
+  useEffect(() => {
+    if (props.current) windowed.scroller.current?.querySelector(`tr[data-row="${CSS.escape(props.current)}"]`)?.scrollIntoView({ block: 'nearest' });
+  }, [props.current, props.rows.length > 0]);
   const count = counted ? counted.count : props.rows.length;
   return (
     <div

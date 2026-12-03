@@ -9,6 +9,9 @@
 // Clients, makes its plan a choice and knows a customer by their email.
 // Held here, on one page that is never read again:
 //
+//   - while it waits, the Pipelines page has a row of it saying Waits for
+//     you and the file, which opens the drawer where it is approved; once
+//     made, that row is the pipeline, a file connected once;
 //   - the Pipelines page's Smart connect… opens the drawer; a CSV chosen from
 //     this computer is put in the project (`imports/`) and chosen;
 //   - Connect follows it as it goes, to "Waits for you to approve it": the
@@ -152,6 +155,28 @@ try {
   expect(`the contract as text, its source the file's, got "${contract}"`, contract.includes('path = "imports/customers.csv"') && contract.includes('name = "Clients"'));
   await page.screenshot({ path: `${out}/connect-2-review.png` });
 
+  // ── It waits on the Pipelines page too, a row of its table, which opens where it is approved ──
+  /** What the Pipelines table says in `column` of the row `id`, as its head stands over it. */
+  const cellOf = (id, column) =>
+    list.evaluate(
+      (at, [id, column]) => {
+        const heads = [...at.querySelectorAll('table.grid thead tr:last-child th')];
+        const nth = heads.findIndex((th) => th.dataset.column === column);
+        const tr = at.querySelector(`tr[data-row="${CSS.escape(id)}"]`);
+        return nth < 0 || !tr ? null : (tr.children[nth]?.textContent ?? '').trim();
+      },
+      [id, column],
+    );
+  const waiting = list.locator('tr[data-row^="connect:"]');
+  await waiting.waitFor();
+  const waitingId = await waiting.getAttribute('data-row');
+  expect(`its row to say it waits for you, got "${await cellOf(waitingId, 'state')}"`, (await cellOf(waitingId, 'state')) === 'Waits for you');
+  expect(`its row to say the file, got "${await cellOf(waitingId, 'source')}"`, (await cellOf(waitingId, 'source')) === 'imports/customers.csv');
+  await drawn.getByRole('button', { name: 'Close', exact: true }).first().click();
+  await drawn.waitFor({ state: 'hidden' });
+  await waiting.locator('.cell-opens').click();
+  await view.locator('.connect-stage', { hasText: 'Waits for you to approve it' }).waitFor();
+
   // ── A change that does not check is refused, nothing made ──
   await text.fill(contract.replace('kind = "number"', 'kind = "amount"'));
   await view.getByRole('button', { name: 'Approve', exact: true }).click();
@@ -168,6 +193,12 @@ try {
   const left = await view.locator('.connect-left').innerText();
   expect(`each left out with its row and why, got "${left}"`, left.includes('Row 2, age: n/a is no number') && left.includes('Row 4, email:'));
   await page.screenshot({ path: `${out}/connect-4-made.png` });
+  // The row that waited is the pipeline that filled the table now, connected once.
+  await page.waitForFunction(() => {
+    const page = document.querySelector('.view:not([hidden]) .pipelines-page');
+    return !!page?.querySelector('tr[data-row="fill:Clients"]') && !page.querySelector('tr[data-row^="connect:"]');
+  });
+  expect(`its row a file connected once, got "${await cellOf('fill:Clients', 'kind')}" and "${await cellOf('fill:Clients', 'state')}"`, (await cellOf('fill:Clients', 'kind')) === 'File, connected once' && (await cellOf('fill:Clients', 'state')) === 'Once');
   await view.getByRole('button', { name: 'Open clients', exact: true }).click();
   await page.getByText('Edsger', { exact: true }).first().waitFor();
   // Its columns in the order the contract says them, after what a row is known by (its first text by name, as any table's).

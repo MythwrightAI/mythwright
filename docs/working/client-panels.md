@@ -316,6 +316,13 @@ checks in `client-checks.md`.
   projects on the disk, each thing a project lists (Board, a table, a library, mockups, Design
   where it has `design/tokens.json`, Environments, Pipelines, Blueprints, Git, Repo), a folder of its files, a tree of tables and its
   rows, and the Factory's lines.
+- The line showing (`.nav-row.current`, a line's `aria-current`) is the client's grey of a thing chosen
+  (`--bg3`, as a chosen line of a list is), and so is the rail's sliding mark (the words' colour): never the
+  accent, which the owner keeps out of the chrome but for the bell's dot (card 809).
+- A mark is a letter its tab is drawn with too (`MARKS`), or one of the client's drawn signs where a
+  letter says the wrong thing: Pipelines is `signs.pipeline` (two steps joined by the way work goes
+  from one to the next, card 809; it was ▶, which read as Play), on its line, its tab, its page's
+  head and the project page's list.
 - A line that can hold anything folds, whether or not it holds anything now; unfolded with nothing
   in it, it says **Nothing inside** in the panel's quiet note (`NOTHING_INSIDE`), where the mark of
   what would be in it would stand. A library unfolds into its pages, as the Pages panel draws them
@@ -333,7 +340,7 @@ checks in `client-checks.md`.
   page; its pipelines (`pipelinesheld.ts`, shared with the Pipelines page: what its triggers' rows
   name and its own blueprints, and each one's latest runs, again as a run of the project begins or
   ends and as a triggers row changes), each saying how its newest run went (`succeeded`, `failed`,
-  `running`, `never run`), pressed opening the Pipelines page with it marked and in view
+  `running`, `never run`), pressed opening the Pipelines page with its row marked and in view
   (`showPipeline`, `pipelineAsked`); the blueprints it runs (`blueprintsheld.ts`, shared with the Blueprints page), each saying
   whether it runs and on how many instances, pressed opening its details in the drawer beside that
   page (`openBlueprint`); its own branches (`githeld.ts`, `GET /api/projects/{id}/git` as the Git

@@ -1,26 +1,22 @@
-// A project's pipelines that fill a table, as its Pipelines page draws
-// them (`fills.ts`): each a card with what it fills and whether it is on,
-// its four steps (Source, Reads, Shapes, Writes), each with what it came to
-// today and a step that failed in red with why, and Pause or Resume, Sync
-// now where the source is pulled from, Edit (its contract, as TOML,
-// checked as it is saved), Runs (its rounds) and Diff › (what a round
-// wrote: rows added, changed with each field's was and now, and removed,
-// each with Restore where it is in the Trash). Read once, and again as a
-// round of one ends or a row of the project's `fills` changes, never on a
-// timer (`useFills`).
+// A project's pipelines that fill a table (`fills.ts`), read once and
+// again as a round of one ends or a row of the project's `fills` changes,
+// never on a timer (`useFills`); and what their drawer opens
+// (`pipelinedrawer.tsx`): Edit (its contract, as TOML, checked as it is
+// saved), Runs (its rounds) and Diff › (what a round wrote: rows added,
+// changed with each field's was and now, and removed, each with Restore
+// where it is in the Trash).
 
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { ApiError, call } from '../api.ts';
 import { coalesce } from '../events.ts';
-import { FILLS_TABLE, NEW_CONTRACT, diffOf, diffRound, once, readFills, roundWords, stepsOf, syncs } from '../fills.ts';
+import { FILLS_TABLE, NEW_CONTRACT, diffOf, readFills, roundWords } from '../fills.ts';
 import type { Diff, Fill, Round, Said } from '../fills.ts';
 import { restore } from '../trash.ts';
 import { attempt, drawer, toast } from '../store.ts';
 import type { Drawer } from '../store.ts';
 import { useEvents } from '../ui.tsx';
 import { ago, classes } from '../util.ts';
-import { pressedIn } from './backline.tsx';
 import { placeFrom, placing } from './sametab.tsx';
 
 /** A project's pipelines that fill, read as the page is drawn and again as one of their rounds ends or their rows change. */
@@ -40,84 +36,8 @@ function open(title: string, body: () => ComponentChildren): Drawer {
   return mine;
 }
 
-/** One pipeline that fills a table, with its steps and what can be done with it. */
-export function FillCard({ project, fill, current }: { project: string; fill: Fill; current: boolean }) {
-  const [busy, setBusy] = useState(false);
-  const now = Date.now();
-  const steps = stepsOf(fill, (at) => ago(at, now));
-  const switched = async () => {
-    setBusy(true);
-    await attempt(() => call('PUT', `/fills/${encodeURIComponent(project)}/${encodeURIComponent(fill.name)}/on`, { on: !fill.on }));
-    setBusy(false);
-  };
-  const round = diffRound(fill);
-  return (
-    <li class={classes('pipeline-card', current && 'current')} data-fill={fill.name} aria-current={current || undefined}>
-      <div class="pipeline-card-head">
-        <span class="pipeline-name">{fill.name}</span>
-        <span class="faint pipeline-fills">fills {fill.contract?.fills ?? '?'}</span>
-        {once(fill) ? (
-          <span class="pipeline-state" data-state="once">
-            Once
-          </span>
-        ) : (
-          <span class={classes('pipeline-state', !fill.on && 'paused')} data-state={fill.on ? 'on' : 'paused'}>
-            {fill.on ? 'On' : 'Paused'}
-          </span>
-        )}
-        <span class="pipeline-acts">
-          {!once(fill) && (
-            <button type="button" class="ghost" disabled={busy} onClick={() => void switched()}>
-              {fill.on ? 'Pause' : 'Resume'}
-            </button>
-          )}
-          {syncs(fill) && (
-            <button type="button" class="ghost" disabled>
-              Sync now
-            </button>
-          )}
-          {!once(fill) && (
-            <button type="button" class="ghost" onClick={() => editContract(project, fill.name)}>
-              Edit
-            </button>
-          )}
-          <button
-            type="button"
-            class="ghost"
-            onClick={() => {
-              // Its rounds' runs are opened from the drawer as from the page it was opened over: along its path, where it is shown in a table's place.
-              const within = pressedIn('.view')?.getAttribute('data-tab');
-              open(`Runs of ${fill.name}`, () => <Rounds fill={fill} within={within} />);
-            }}
-          >
-            Runs
-          </button>
-        </span>
-      </div>
-      <ol class="pipeline-steps">
-        {steps.map((step) => (
-          <li key={step.n} class={classes('pipeline-step', step.failed && 'failed')} data-step={step.name}>
-            <span class="pipeline-step-n">{step.n}</span>
-            <span class="pipeline-step-name">{step.name}</span>
-            <span class="pipeline-step-words">
-              {step.words}
-              {step.more && <span class="faint"> · {step.more}</span>}
-              {step.failed && <span class="pipeline-step-why">{step.failed}</span>}
-            </span>
-            {step.name === 'Writes' && round && (
-              <button type="button" class="link pipeline-diff" onClick={() => showDiff(fill.name, round)}>
-                Diff ›
-              </button>
-            )}
-          </li>
-        ))}
-      </ol>
-    </li>
-  );
-}
-
 /** A pipeline's rounds, the latest first, each opening its diff or its run: in the place of `within` where that is shown in a table's place. */
-function Rounds({ fill, within }: { fill: Fill; within: string | null | undefined }) {
+export function Rounds({ fill, within }: { fill: Fill; within: string | null | undefined }) {
   if (fill.rounds.length === 0) return <p class="faint">No rounds yet: nothing it hears has been said since it was set.</p>;
   return (
     <ul class="pipeline-rounds">
@@ -137,7 +57,7 @@ function Rounds({ fill, within }: { fill: Fill; within: string | null | undefine
   );
 }
 
-function showDiff(name: string, round: Round): void {
+export function showDiff(name: string, round: Round): void {
   open(`What ${name} wrote, ${ago(round.at)}`, () => <RoundDiff round={round} />);
 }
 

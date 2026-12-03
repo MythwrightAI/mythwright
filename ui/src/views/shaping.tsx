@@ -44,7 +44,7 @@ const tableOf = (of: Choosing) => (collections.value[of.project] ?? []).find((on
 
 /** Whether whoever is signed in may add a column to the table, retype one and take one away: never of a table whose rows are not written by hand (`byhand.ts`). */
 export function useShaping(of: Choosing | undefined): boolean {
-  if (!of) return false;
+  if (!of || of.list) return false;
   const table = tableOf(of);
   return useColumnsChanged(of) && mayShape(me.value?.principal.scopes ?? [], table ?? { name: of.name });
 }
@@ -54,7 +54,7 @@ export function useShaping(of: Choosing | undefined): boolean {
  * by hand (`byhand.ts`), since a button changes no row by being there, by whoever may change the table's columns.
  */
 export function useButtonsAdded(of: Choosing | undefined): boolean {
-  if (!of) return false;
+  if (!of || of.list) return false;
   return !useColumnsChanged(of) && mayShape(me.value?.principal.scopes ?? [], tableOf(of) ?? { name: of.name });
 }
 

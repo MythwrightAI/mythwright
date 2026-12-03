@@ -38,7 +38,7 @@ test('each thing is drawn with the mark its tab is drawn with', () => {
     'library:docs': { glyph: '❏' },
     'mockups:screens': { glyph: '◰' },
     environments: { glyph: '◇' },
-    pipelines: { glyph: '▶' },
+    pipelines: { sign: 'pipeline' },
     blueprints: { glyph: '◈' },
     git: { glyph: '⎇' },
     repo: { glyph: '▤' },

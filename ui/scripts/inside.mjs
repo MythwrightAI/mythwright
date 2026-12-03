@@ -183,7 +183,7 @@ try {
 
   // ── Pressing each opens the right place ───────────────────────────────
   await under('Pipelines').locator('[data-held="shop-check"]').click();
-  await page.locator('.pipelines-page .pipeline-row[data-pipeline="shop-check"][aria-current="true"]').waitFor();
+  await page.locator('.pipelines-page tr[data-row="runs:shop-check"][aria-current="true"]').waitFor();
   await under('Environments').locator('[data-held="production"]').click();
   await page.locator('.envs-page tr[data-environment="production"][aria-selected="true"]').waitFor();
   await drawerAtRest(page).locator('.drawer-head h2', { hasText: 'production' }).waitFor();

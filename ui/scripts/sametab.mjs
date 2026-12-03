@@ -173,13 +173,16 @@ try {
   /** The line of the pipeline that fills the table, in its Automations. */
   const fedBy = (page) => partOf(page).locator('.rows-source [data-fed="Build times"]');
   /** The Pipelines page showing, with the pipeline that fills the table marked. */
-  const pipelineMarked = (page) => page.locator('.view .pipelines-page .pipeline-card.current[data-fill="Build times"]').waitFor();
+  const pipelineMarked = (page) => page.locator('.view .pipelines-page tr[data-row="fill:Build times"][aria-current="true"]').waitFor();
   /**
    * Opens the latest round's run of the pipeline from its Runs, in the drawer over the Pipelines page: where the page is
    * shown again as it was left (a browser's), the drawer is there already, as it was left.
    */
   const roundRun = async (page) => {
-    if ((await page.locator('.drawer .pipeline-rounds').count()) === 0) await page.locator('.view .pipeline-card[data-fill="Build times"]').getByRole('button', { name: 'Runs', exact: true }).click();
+    if ((await page.locator('.drawer .pipeline-rounds').count()) === 0) {
+      await page.locator('.view .pipelines-page tr[data-row="fill:Build times"] .cell-opens').click();
+      await drawerAtRest(page).locator('.pipeline-about').getByRole('button', { name: 'Runs', exact: true }).click();
+    }
     await drawerAtRest(page).locator('.pipeline-round').first().getByRole('button', { name: 'Run ›' }).click();
     await page.locator('.view .pipeline-run').waitFor();
   };
