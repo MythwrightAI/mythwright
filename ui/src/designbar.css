@@ -7,7 +7,9 @@
 .design-page { container: design / inline-size; display: flex; flex-direction: column; min-height: 100%; }
 .design-on-canvas { position: absolute; inset: 0; min-height: 0; overflow: hidden; }
 .design-on-canvas > .canvas { flex: 1; min-height: 0; }
-.design-bar { position: sticky; top: 0; z-index: 6; box-sizing: border-box; display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); align-items: center; gap: 8px; min-height: calc(44px * var(--tall)); padding: 0 10px; background: var(--bg1); border-bottom: 1px solid var(--line); }
+/* Under the drawer (5): a card opened from the bar (its designer's work to review) is drawn whole over it, its own head
+   included (the owner, 2026-12-03: the top of the card was cut off). */
+.design-bar { position: sticky; top: 0; z-index: 4; box-sizing: border-box; display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); align-items: center; gap: 8px; min-height: calc(44px * var(--tall)); padding: 0 10px; background: var(--bg1); border-bottom: 1px solid var(--line); }
 .design-bar-start { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .design-bar-title { min-width: 0; max-width: 16rem; display: flex; }
 .design-title { margin: 0; min-width: 0; font-size: calc(13px * var(--size)); font-weight: 600; color: var(--text); }
