@@ -15,6 +15,7 @@ mod bot;
 mod bots;
 mod called;
 mod cardtalk;
+mod columned;
 mod committed;
 mod compared;
 mod connected;

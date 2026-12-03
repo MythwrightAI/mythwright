@@ -20,6 +20,10 @@ use std::sync::{Arc, Mutex};
 /// a switch.
 const TAKES_VALUE: &[&str] = &[
     "url",
+    // What `table column` asks of a column: whether a relation shows on what it names, a dependency's start, a button's press.
+    "show-on",
+    "blocked-start",
+    "button",
     // A kind of notice: of which events, to whom, in what words, opening what (`notices kind`).
     "fits",
     "opens",
