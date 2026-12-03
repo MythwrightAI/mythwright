@@ -310,6 +310,11 @@ part of itself; that one is not run alone.
   board shown as Roadmap (panel, head, tab, kept, cleared),
   forget.
 - `outlinedrag.mjs`: outline lines carried to another place by pointer and by Alt plus arrows.
+- `outlinelinks.mjs`: a channel and a page linked under a project from its New… (the picker, by
+  Enter and by pointer) and from a channel's and a page's own menu (Show in a project…), each drawn
+  with its mark and a link mark inside its line and opening where it is; a private one never drawn
+  nor named on a member's page who is not in it; moved into a folder, listed on the project's page,
+  and removed with the channel where it was. `SCHEME=light` for the light pictures.
 - `tablemade.mjs`: a table made from the side panel's New… menu, in a project or a folder.
 - `study.mjs`: a table of cards made as a person makes one, studied in a Study view (its answer
   read under the Tools panel's Layout line) held to one page by its Filter's dropdown (Page is tests):

@@ -125,6 +125,8 @@ export interface ProjectHas {
   pipelines?: boolean;
   /** How its things are arranged, where somebody arranged them (`outline.ts`). */
   outline?: Outline | null;
+  /** The links its outline names that are drawn, each by its key and what it links to is called (`outlinelinks.ts`). */
+  links?: { key: string; label: string }[];
 }
 
 /** What each line of a project's tree is known by, in what is found. */
@@ -182,6 +184,7 @@ export function projectItem(has: ProjectHas): Item {
   if (has.blueprints) lines.set('blueprints', { id: ofProject.blueprints(id), says: ['Blueprints'] });
   if (has.git) lines.set('git', { id: ofProject.git(id), says: ['Git'] });
   if (has.files) lines.set('repo', { id: ofProject.files(id), says: ['Repo'], under: filesUnder(id, has.files, '') });
+  for (const one of has.links ?? []) lines.set(one.key, { id: ofProject.thing(id, one.key), says: [one.label.replace(/^#/, ''), one.label] });
   const listed = keysOf({
     board: lines.has('board'),
     tables: has.tables.map((one) => one.name),
@@ -193,6 +196,7 @@ export function projectItem(has: ProjectHas): Item {
     blueprints: lines.has('blueprints'),
     git: lines.has('git'),
     repo: lines.has('repo'),
+    links: (has.links ?? []).map((one) => one.key),
   });
   const items = (laid: Laid[]): Item[] =>
     laid.map((one) =>

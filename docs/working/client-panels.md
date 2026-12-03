@@ -118,7 +118,7 @@ checks in `client-checks.md`.
   the keeper, `ui/src/outline.ts` for the client).
 - A thing is one line the panel draws for a project, keyed by its search-id suffix (`board`,
   `table:<name>`, `library:<name>`, `mockups:<name>`, `design`, `environments`, `pipelines`, `blueprints`,
-  `git`, `repo`, and `entry:<path>` reserved for a file). A folder is the outline's own: an id the
+  `git`, `repo`, `entry:<path>` reserved for a file, and links: below). A folder is the outline's own: an id the
   factory gives (`f1`, never reused while kept), a name, and contents. It is on no disk.
 - **It only says where a thing is shown.** Nothing a thing is known by changes, nothing moves on
   disk, and nothing in the daemon reads a folder to decide anything.
@@ -127,7 +127,7 @@ checks in `client-checks.md`.
   with a project in the Trash, gone with one deleted for good; a project made anew under the same id
   starts with none. A project nobody arranged has none and is drawn as before (`laidOut`).
 - **It is changed by operations, never written back whole** (`make`, `put`, `rename`, `remove`,
-  `restore`, `name`, `forget`; `POST /api/projects/{id}/outline`, `mw project outline`), by whoever holds
+  `restore`, `name`, `unlink`, `forget`; `POST /api/projects/{id}/outline`, `mw project outline`), by whoever holds
   `projects:write`, each one write emitting `project.arranged` (on `journal::HERE`), which carries
   no outline.
 - It is read as the reader may see it (unreadable tables, libraries and mockups removed, folders
@@ -165,6 +165,32 @@ checks in `client-checks.md`.
   at once by the same `apply`, sent with `seenOf`. A line with a menu is in a `.nav-line`, so a
   check finds a line's button by `:scope > button.nav-item` or `:scope > .nav-line >
   button.nav-item`. `arranged-tree.mjs` checks the menus.
+- **A link shows a channel or a page under a project without its being the project's** (card 810, the
+  owner, 2026-12-02: "a page/channel shouldn't have to be owned by a particular project"). It is a
+  thing of the outline, `link:channel:<id>` or `link:page:<id>` (a page of the factory's wikis; a
+  library's page is its project's and is linked nowhere), put, carried and moved as anything is, and
+  taken out only by `unlink` (Remove link on its menu, with Undo; `mw project outline <id> --link
+  channel:<name> | page:<title> [--in <path>]`, `--unlink`). What it links to stays where it belongs
+  (its workspace, its group, its wiki) and who may read it is as it was; nothing is added under the
+  project but the line. It is never renamed: it is called what it links to is called (`name` of a
+  link is refused).
+- **Read as its reader may read what it links to** (`outline::Outlines::read`): a link to a private
+  channel they are not in, or to a channel archived, a conversation, a page in the Trash or one they
+  may not read, is left out of what they are handed, so that neither its id nor its name reaches them;
+  it is kept, and handed again as it comes back. Naming one (to put, move before, or unlink) is
+  refused in the words said of one that is not there. API suite `outlinelinks.rs`.
+- Client: `ui/src/outlinelinks.ts` (plain values, with tests) and `ui/src/linksheld.ts` (what is drawn
+  of a project's links from its outline and the channels and pages the page has now; Listing's
+  `links`, drawn in the outline's order and never seen unplaced). A channel the page did not have
+  before, or a page it had and lost, has every project's outline read again, since the outline it was
+  handed left that link out and nothing else says so. `views/outlinelinks.tsx` draws a link's line
+  (`LinkLine`: the channel's `#` or lock, the page's own icon, its name, and a small link mark
+  `.link-mark` after the name, in the panel's faint ink; it opens the channel or page as a tab where it
+  is), the picker New… offers on a project's or folder's line (Link a channel…, Link a page…: what the
+  reader may read and is not linked here yet, found by typing, Enter or the pointer choosing), Show in
+  a project… on a channel's menu (`grouped.tsx`) and a page's (`wikitree.tsx`), and *Linked here* on
+  the project's page, each marked as a link. The panel's box finds a link by what it links to is
+  called. `outlinelinks.mjs` checks it.
 - **A blueprint places a thing in a folder** with `outline.put` (as whoever applied it,
   `projects:write`): `things` into the folder `folder` names by path (`Insights/Runs`,
   case-insensitive), creating missing folders at the end (`kernel::outline::placed_in`); idempotent;

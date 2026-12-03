@@ -29,7 +29,7 @@ async fn read(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>) -
 }
 
 /// One change: `{ "op": "make" | "put" | "rename" | "remove" | "restore" |
-/// "forget", ..., "seen": [<what the page drew at the top that the outline
+/// "name" | "unlink" | "forget", ..., "seen": [<what the page drew at the top that the outline
 /// does not name, in order>] }`. Answers with the outline as it is now,
 /// as the asker may see it, and what was done.
 async fn change(

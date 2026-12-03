@@ -28,6 +28,14 @@
 //! thing is shown as goes with the thing: nobody who may not read it is
 //! handed it.
 //!
+//! **A link** (`link:channel:<id>`, `link:page:<id>`) shows a channel or
+//! a page of the factory's wikis under a project without its being the
+//! project's: it stays where it belongs, and who may read it is as it
+//! was. It is read the same way: a link to a channel or page the reader
+//! may not read (kept to others, archived, gone, in the Trash) is left out of what
+//! they are handed, and kept, so that it is back as the page is; naming
+//! one is refused in the words said of one that is not there.
+//!
 //! **One write with what is said**: the outline as it is is read inside
 //! the write that changes it, the change is worked out from that, and
 //! `project.arranged` is said in it ([`events`]), saying which project and
@@ -37,10 +45,14 @@
 
 pub mod actions;
 pub mod events;
+pub mod placed;
+
+use std::collections::HashSet;
 
 use journal::Journal;
-use kernel::outline::{Applied, NAMESPACE, Op, Outline, apply, checked, is_folder, placed_in};
+use kernel::outline::{Applied, NAMESPACE, Op, Outline, apply, checked, is_folder};
 use kernel::{Error, Principal, Result, Source};
+use placed::placed_in;
 use serde_json::{Value, json};
 use studio::Studio;
 
@@ -80,14 +92,40 @@ struct Seen {
     project: String,
     /// The tables, libraries and mockups of the project that `who` may read, by name.
     readable: Vec<String>,
+    /// The channels `who` may read, by id: none where they may read no channel.
+    channels: HashSet<String>,
+    /// Of the pages a link names, those `who` may read, by id.
+    pages: HashSet<String>,
 }
+
+const CHANNEL: &str = "link:channel:";
+const PAGE: &str = "link:page:";
 
 impl Outlines {
     pub fn new(journal: Journal, studio: Studio) -> Outlines {
         Outlines { journal, studio }
     }
 
-    async fn seen_by(&self, project: &str, who: &Principal) -> Result<Seen> {
+    /// What `who` may see of `project`, and of the pages that the links
+    /// among `named` name.
+    async fn seen_by(&self, project: &str, who: &Principal, named: &[String]) -> Result<Seen> {
+        // A conversation is listed in its members' inboxes, and is linked nowhere; an archived channel is
+        // linked as it is given back.
+        let channels = match self.studio.channels.readable(who).await {
+            Ok(read) => read
+                .into_iter()
+                .filter(|one| !one.conversation && one.archived.is_none())
+                .map(|one| one.id)
+                .collect(),
+            Err(_) => HashSet::new(),
+        };
+        let mut pages = HashSet::new();
+        let wiki = format!("{}-{}-", kernel::place::FACTORY, kernel::topics::TOPICS);
+        for id in named.iter().filter_map(|key| key.strip_prefix(PAGE)).filter(|id| id.starts_with(&wiki)) {
+            if !pages.contains(id) && self.studio.records.get(id, who).await.is_ok() {
+                pages.insert(id.to_string());
+            }
+        }
         let readable = self
             .studio
             .collections
@@ -97,7 +135,7 @@ impl Outlines {
             .filter(|collection| collection.may_read(who).is_ok())
             .map(|collection| collection.name)
             .collect();
-        Ok(Seen { project: project.to_string(), readable })
+        Ok(Seen { project: project.to_string(), readable, channels, pages })
     }
 
     /// Whether `who` may see the thing `key` names: a table, a library
@@ -112,6 +150,12 @@ impl Outlines {
             if let Some(name) = key.strip_prefix(begins) {
                 return seen.readable.iter().any(|one| one == name);
             }
+        }
+        if let Some(id) = key.strip_prefix(CHANNEL) {
+            return seen.channels.contains(id);
+        }
+        if let Some(id) = key.strip_prefix(PAGE) {
+            return seen.pages.contains(id);
         }
         if let Some(path) = key.strip_prefix("entry:") {
             return !self.studio.projects.is_kept_from(&seen.project, path, who);
@@ -131,8 +175,9 @@ impl Outlines {
     pub async fn read(&self, project: &str, who: &Principal) -> Result<Option<Outline>> {
         who.require(READ)?;
         let project = self.studio.projects.get(project).await?.id;
-        let seen = self.seen_by(&project, who).await?;
-        Ok(self.kept(&project).await?.map(|kept| kept.kept_to(&|key| self.may_see(&seen, key, who))))
+        let Some(kept) = self.kept(&project).await? else { return Ok(None) };
+        let seen = self.seen_by(&project, who, &kept.things()).await?;
+        Ok(Some(kept.kept_to(&|key| self.may_see(&seen, key, who))))
     }
 
     /// Does `op` to `project`'s outline as `who`, with `seen` (what the
@@ -142,7 +187,6 @@ impl Outlines {
     pub async fn change(&self, project: &str, op: Op, seen: Vec<String>, who: &Principal) -> Result<Changed> {
         who.require(WRITE)?;
         let project = self.studio.projects.get(project).await?.id;
-        let sees = self.seen_by(&project, who).await?;
         let mut named: Vec<&str> = Vec::new();
         match &op {
             Op::Make { at, .. } => named.extend(at.before.as_deref()),
@@ -154,9 +198,12 @@ impl Outlines {
                 named.extend(removed.items.iter().map(String::as_str));
                 named.extend(removed.before.as_deref());
             }
-            Op::Name { thing, .. } => named.push(thing),
+            Op::Name { thing, .. } | Op::Unlink { thing } => named.push(thing),
             _ => {}
         }
+        let mut links = self.kept(&project).await?.map(|kept| kept.things()).unwrap_or_default();
+        links.extend(named.iter().map(|key| key.to_string()));
+        let sees = self.seen_by(&project, who, &links).await?;
         if let Some(hidden) = named.into_iter().find(|key| !is_folder(key) && !self.may_see(&sees, key, who))
         {
             return Err(self.unseen(&project, hidden, who));
@@ -180,7 +227,9 @@ impl Outlines {
     ) -> Result<Changed> {
         who.require(WRITE)?;
         let project = self.studio.projects.get(project).await?.id;
-        let sees = self.seen_by(&project, who).await?;
+        let mut links = self.kept(&project).await?.map(|kept| kept.things()).unwrap_or_default();
+        links.extend(things.iter().cloned());
+        let sees = self.seen_by(&project, who, &links).await?;
         if let Some(hidden) = things.iter().find(|key| !self.may_see(&sees, key, who)) {
             return Err(self.unseen(&project, hidden, who));
         }
@@ -188,6 +237,14 @@ impl Outlines {
     }
 
     fn unseen(&self, project: &str, key: &str, who: &Principal) -> Error {
+        if key.starts_with("link:") {
+            return Error::not_found(format!(
+                "`{key}` links to no channel or page that {} may read: say one that `{cli} channel list` or `{cli} \
+                 page list` lists",
+                who.name,
+                cli = brand::CLI
+            ));
+        }
         Error::not_found(format!(
             "`{key}` is nothing of `{project}`'s that {} may read, and nothing is put where it is not: say a \
              thing the project has, as `{} project outline {project}` lists",

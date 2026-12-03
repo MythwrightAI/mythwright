@@ -310,7 +310,9 @@ member views. Channels themselves are in `docs/working/channels.md`.
 - A topic belongs to a workspace or a project, exactly one
   (`kernel::topics::Place`), and is moved somewhere that exists when a node
   starts and when a project or workspace is removed (`Topics::settle`,
-  `routes::topics::follow_places`).
+  `routes::topics::follow_places`). A page of a wiki may also be shown under
+  any project by a link in that project's outline (`link:page:<id>`, *A
+  project's outline* in client-panels.md), staying in its wiki.
 
 ### Pages and the tree
 

@@ -8,7 +8,9 @@
 // table, and any other thing (its board, a library, the Repo…) called
 // something else for people, by a small dialog, each by what everything
 // knows it by staying as it was. A table is called something else by its
-// title; anything else by what the outline shows it as (`name`).
+// title; anything else by what the outline shows it as (`name`); a link
+// (`outlinelinks.tsx`) by what it links to, and is taken out by Remove
+// link, with Undo, what it links to staying as it is.
 //
 // Offered only to whoever holds `projects:write`, which the daemon asks of
 // each: anybody else sees the tree as arranged and no line that changes
@@ -25,7 +27,9 @@ import { namesOf } from '../envsheld.ts';
 import { outlineFold, projectFold } from '../folds.ts';
 import { gitListed } from '../gitpage.ts';
 import { covers } from '../holds.ts';
-import { folderNamed, foldersLaid, keysOf, laidOut, namesIn, placesFor, shownName, usualOf, whatIs } from '../outline.ts';
+import { folderNamed, foldersLaid, isLink, keysOf, laidOut, namesIn, placesFor, shownName, usualOf, whatIs } from '../outline.ts';
+import { linkAsked, linksNow } from '../linksheld.ts';
+import { linkedBy, whereIs } from '../outlinelinks.ts';
 import type { Laid, Listing, Op } from '../outline.ts';
 import { changeOutline, outlineOf, thingShown } from '../outlined.ts';
 import { hasPipelines } from '../pipelines.ts';
@@ -60,6 +64,8 @@ export function listingOf(project: Project): Listing {
     git: gitListed(project),
     // Where its folder is one whoever added it said; a daemon from before says nothing, and its files are listed.
     repo: project.folder !== 'own',
+    // The channels and pages its outline links that its reader has now (`linksheld.ts`).
+    links: linksNow(id).map((link) => link.key),
   };
 }
 
@@ -134,6 +140,9 @@ const newLine = (drawn: Drawn, into: string | null): Offered => {
   const sub: Offered[] = [{ label: 'Folder…', act: () => (asking.value = { kind: 'folder', drawn, into }) }];
   if (mayMakeTable()) sub.push({ label: 'Table…', mark: signs.sheets(), act: () => (asking.value = { kind: 'newTable', drawn, into }) });
   if (mayMakeTable()) sub.push({ label: 'Table from a file…', mark: signs.sheets(), act: () => smartConnect(drawn.project.id) });
+  // A channel or a page that belongs elsewhere, shown here too (`outlinelinks.tsx`).
+  const linking = (kind: 'channel' | 'page') => () => (linkAsked.value = { project: drawn.project.id, into, kind });
+  sub.push({ label: 'Link a channel…', mark: signs.link(), apart: true, act: linking('channel') }, { label: 'Link a page…', mark: signs.link(), act: linking('page') });
   return { label: 'New…', mark: signs.plus(), sub, act: () => {} };
 };
 
@@ -189,10 +198,25 @@ export function thingLines(project: Project, thing: string): Offered[] {
   const lines: Offered[] = [];
   const drawn = drawnOf(project);
   if (thing.startsWith('table:')) lines.push(...tableLines(project.id, thing.slice('table:'.length)));
-  else lines.push({ label: 'Rename…', mark: signs.pencil(), act: () => (asking.value = { kind: 'thing', drawn, thing }) });
+  // A link is called what it links to is called, where that belongs.
+  else if (!isLink(thing)) lines.push({ label: 'Rename…', mark: signs.pencil(), act: () => (asking.value = { kind: 'thing', drawn, thing }) });
   lines.push(moveLine(drawn, thing));
   const tab = thingTab(project.id, thing);
-  return tab ? [...lines, ...newTabLines(tab)] : lines;
+  const all = tab ? [...lines, ...newTabLines(tab)] : lines;
+  return isLink(thing) ? [...all, unlinkLine(project, thing)] : all;
+}
+
+/** The line of a link's menu that takes it out of the project's tree, what it links to staying as it is; Undo puts it back where it was. */
+function unlinkLine(project: Project, thing: string): Offered {
+  const unlink = async () => {
+    const drawn = drawnOf(project);
+    const was = whereIs(drawn.laid, thing);
+    const called = linksNow(project.id).find((one) => one.key === thing)?.label ?? 'The link';
+    if (!(await changed(drawn, { op: 'unlink', thing }))) return;
+    const undo = () => void changed(drawnOf(project), { op: 'put', node: thing, into: was?.into ?? null, before: was?.before ?? null });
+    toast(`${called} is no longer shown under ${project.name}: it is where it belongs, as it was.`, false, undo);
+  };
+  return { label: 'Remove link', mark: signs.cross(), apart: true, act: () => void unlink() };
 }
 
 /**
@@ -225,6 +249,8 @@ function thingTab(project: string, thing: string): Tab | null {
   const [kind, name] = [thing.slice(0, thing.indexOf(':')), thing.slice(thing.indexOf(':') + 1)];
   if (kind === 'table' || kind === 'library' || kind === 'mockups') return { kind, project, name };
   if (thing === 'board' || thing === 'design' || thing === 'environments' || thing === 'pipelines' || thing === 'git' || thing === 'repo') return { kind: thing, project };
+  const linked = linkedBy(thing);
+  if (linked) return linked.kind === 'channel' ? { kind: 'channel', id: linked.id } : { kind: 'topic', id: linked.id };
   return null;
 }
 
