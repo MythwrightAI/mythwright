@@ -59,6 +59,8 @@ const ARCHIVE = 'M2.4 3h11.2v2.8H2.4zM3.4 5.8v7.2h9.2V5.8M6.4 8.4h3.2';
 // Two bars, for pausing something; a wedge, for letting it go on.
 const PAUSE = 'M5.8 3.6v8.8M10.2 3.6v8.8';
 const PLAY = 'M5.2 3.4v9.2L12.6 8z';
+// A pipeline: one step and the next, joined by the way work goes from it to the next; read as one at 12px beside a table's mark.
+const PIPELINE = 'M3.3 2h2.7a1.3 1.3 0 0 1 1.3 1.3v2.7a1.3 1.3 0 0 1-1.3 1.3H3.3A1.3 1.3 0 0 1 2 6V3.3A1.3 1.3 0 0 1 3.3 2zM4.7 7.3v2.7a1.3 1.3 0 0 0 1.3 1.3h2.7M10 8.7h2.7a1.3 1.3 0 0 1 1.3 1.3v2.7a1.3 1.3 0 0 1-1.3 1.3H10a1.3 1.3 0 0 1-1.3-1.3V10A1.3 1.3 0 0 1 10 8.7z';
 const STOP = 'M8 2.4a5.6 5.6 0 1 0 0 11.2a5.6 5.6 0 1 0 0-11.2zM6.2 6.2h3.6v3.6H6.2z';
 const MOVE = 'M2.6 8h7.2M7.4 5.4L10 8l-2.6 2.6M8.8 3.2h4.6v9.6H8.8';
 const SHIELD = 'M8 1.9l5.2 1.9v3.9c0 3.1-2.2 5.4-5.2 6.4-3-1-5.2-3.3-5.2-6.4V3.8z';
@@ -165,6 +167,7 @@ export const signs = {
   stop: () => <Sign d={STOP} />,
   pause: () => <Sign d={PAUSE} />,
   play: () => <Sign d={PLAY} />,
+  pipeline: (size = 15) => <Sign d={PIPELINE} size={size} />,
   frame: () => <Sign d={FRAME} />,
   prototype: () => <Sign d={PROTOTYPE} />,
   minimap: () => <Sign d={MINIMAP} />,

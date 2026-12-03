@@ -69,6 +69,7 @@ import type { Detail } from './tabledetails.tsx';
 import { signs } from './signs.tsx';
 import { CalendarLayout, GalleryLayout, ListLayout } from './table.tsx';
 import { TableLayout } from './windowed.tsx';
+import { RowGraph } from './rowgraph.tsx';
 import { AT_FIRST, stampsOf, stampsShown, turned } from '../stamps.ts';
 import { isStamped } from './stamped.tsx';
 import { useKept } from './returned.tsx';
@@ -435,7 +436,7 @@ export function BoardView({ project }: { project: string }) {
   wanted.current = layout !== 'board' || narrowed ? null : { first: size ?? LONG, sort: whole ?? 'placed', lanes };
   // What is in hand says how it was read; narrowed, what is counted is what the view holds, read whole a moment later.
   const windowed = board.windows !== undefined && !narrowed;
-  const partial = layout === 'order' && board.windows !== undefined;
+  const partial = (layout === 'order' || layout === 'graph') && board.windows !== undefined;
   const paging = { said: view.pages ?? null, as: 'board' as const, onPages: (pages: number | null) => void save((view) => ({ name: view.name, kind: view.kind, pages })) };
   const paged = columnPages({ sizes: paging, size: layout === 'board' ? size : null, windowed, shows: JSON.stringify([view.name, size, sorts, filter, lanes, words, banded?.name ?? null]) });
   const cardsAll = windowed ? board.columns.reduce((sum, column) => sum + totalOf(board, column), 0) : board.items.length;
@@ -725,6 +726,10 @@ export function BoardView({ project }: { project: string }) {
           {/* Sorted for the whole view, a list and a gallery are in its order; as placed, by number as they always were. */}
           {layout === 'list' ? <ListLayout {...laid} fields={inOrder} inOrder={sorts.length > 0} /> : <GalleryLayout {...laid} fields={inOrder} inOrder={sorts.length > 0} />}
         </div>
+      )}
+      {/* Cards as things and what each waits on or names as lines (`rowgraph.tsx`), of every card the view holds. */}
+      {layout === 'graph' && !partial && (
+        <RowGraph of={{ project, name: 'board' }} at={at} rows={rows} fields={table.fields} named={laid.named} group={table.fields.find((field) => field.name === view.group)} what="card" onOpen={open} />
       )}
       {layout === 'order' && !partial && (
         <OrderLayout fields={table.fields} rows={rows} every={every} named={laid.named} by={view.by} doneBy={view.done ?? null} group={banded?.name ?? null} at={at} what="card" onOpen={open} opened={words.length > 0} above={adding && <NewCard onDone={addFirst} />} marks={(row) => (

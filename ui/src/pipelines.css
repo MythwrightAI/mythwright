@@ -97,24 +97,27 @@ button.pipelines-fold { display: flex; align-items: center; gap: 6px; width: 100
   .pipeline-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; }
   .pipeline-strip { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; }
 }
-/* The pipeline its line in the side panel was pressed for. */
-.pipeline-row.current { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); }
 
-/* Both kinds of pipeline drawn the same way: a card with its name, what it is, its acts, and its steps numbered. */
-.pipeline-card { display: grid; gap: calc(6px * var(--density)); padding: calc(10px * var(--density)) 14px; border-top: 1px solid var(--line); min-width: 0; }
-.pipeline-card:first-child { border-top: 0; }
-.pipeline-card.pipeline-row { grid-template-columns: minmax(0, 1fr); }
-.pipeline-card.current { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); }
-.pipeline-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-width: 0; }
-.pipeline-card-head .pipeline-name { font-weight: 600; overflow-wrap: anywhere; }
+/* A project's pipelines as one table (`views/pipelines.tsx`), with what else runs folded under it. */
+.pipelines-page.split { grid-template-rows: auto minmax(0, 1fr) auto; }
+/* The mark stands before the words, which are cut short where the head is narrow and never pushed out of it. */
+.pipelines-title { min-width: 8em; }
+.pipelines-mark { display: inline-flex; margin-right: 8px; vertical-align: -1px; color: var(--dim); }
+.pipelines-page .pipelines-others { margin: 0 20px 16px; }
+
+/* One pipeline in the drawer (`views/pipelinedrawer.tsx`): what it is, what can be done, and its steps as a quiet list. */
+.pipeline-about { gap: calc(12px * var(--density)); min-width: 0; }
+.pipeline-about .pipeline-facts { margin: 0; }
+.pipeline-about .pipeline-acts { display: flex; flex-wrap: wrap; gap: 4px; }
+.pipeline-about .pipeline-acts button { display: inline-flex; align-items: center; gap: 6px; }
+button.link.pipeline-table { height: auto; padding: 0; color: var(--text); text-decoration: underline; text-decoration-color: var(--line-strong); }
+.pipeline-blueprint { font-size: calc(12px * var(--size)); overflow-wrap: anywhere; }
 .pipeline-fills { font-size: calc(12.5px * var(--size)); }
 .pipeline-state { font-size: calc(12px * var(--size)); padding: 0 8px; border-radius: calc(999px * var(--round)); background: var(--bg2); color: var(--text); }
 .pipeline-state.paused { color: var(--dim); }
-.pipeline-acts { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: auto; }
-.pipeline-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; min-width: 0; }
-.pipeline-step { display: grid; grid-template-columns: 1.4em 5.2em minmax(0, 1fr) auto; align-items: baseline; column-gap: 8px; font-size: calc(13px * var(--size)); min-width: 0; }
-.pipeline-step-n { color: var(--dim); font-variant-numeric: tabular-nums; }
-.pipeline-step-name { font-weight: 600; }
+.pipeline-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: calc(6px * var(--density)); min-width: 0; border-top: 1px solid var(--line); padding-top: calc(10px * var(--density)); }
+.pipeline-step { display: grid; grid-template-columns: 4.6em minmax(0, 1fr) auto; align-items: baseline; column-gap: 10px; font-size: calc(13px * var(--size)); min-width: 0; }
+.pipeline-step-name { color: var(--dim); }
 .pipeline-step-words { min-width: 0; overflow-wrap: anywhere; }
 .pipeline-step .pipeline-strip { justify-content: flex-start; }
 .pipeline-step.failed .pipeline-step-name, .pipeline-step-why { color: var(--bad); }
@@ -134,9 +137,8 @@ button.link.pipeline-diff { height: auto; white-space: nowrap; }
 textarea.contract-text { width: 100%; font-family: var(--mono, monospace); font-size: calc(12.5px * var(--size)); min-height: 18em; }
 
 @media (max-width: 640px) {
-  .pipeline-step { grid-template-columns: 1.4em minmax(0, 1fr); row-gap: 2px; }
-  .pipeline-step-words, button.link.pipeline-diff { grid-column: 2; }
-  .pipeline-acts { margin-left: 0; }
+  .pipeline-step { grid-template-columns: minmax(0, 1fr); row-gap: 2px; }
+  .pipelines-page .pipelines-others { margin: 0 8px 8px; }
 }
 /* What opens a round is words, never the accent. */
-.pipeline-card button.link, .pipeline-rounds button.link { color: var(--text); text-decoration: underline; text-decoration-color: var(--line-strong); }
+.pipeline-about button.link, .pipeline-rounds button.link { color: var(--text); text-decoration: underline; text-decoration-color: var(--line-strong); }

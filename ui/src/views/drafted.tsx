@@ -13,6 +13,7 @@ import { classes } from '../util.ts';
 import { changed } from '../table.ts';
 import type { Carried, Change, Saved, View } from '../table.ts';
 import { signs } from './signs.tsx';
+import type { ViewsDoor } from '../listviews.ts';
 
 /**
  * Sends a change to the views of `of` (`views`, with the look it is drawn
@@ -21,10 +22,12 @@ import { signs } from './signs.tsx';
  * none where it comes back to the view as it is saved; else saved. What
  * was sent, and what the table then is (nothing, where it was refused).
  * `asSeen` saves a new view from the one looked at as the reader has it.
+ * A list that is no table (`door`, `listviews.ts`) saves every change as it is made: it has no drafts.
  */
-export async function sendChange(project: string, of: Collection, views: View[], looking: string | null, change: Change, asSeen = false): Promise<{ next: Saved & Carried; done: Collection | undefined }> {
+export async function sendChange(project: string, of: Collection, views: View[], looking: string | null, change: Change, asSeen = false, door?: ViewsDoor): Promise<{ next: Saved & Carried; done: Collection | undefined }> {
   const drawn = asDrafted(views, of.drafts);
   const next = changed(of.fields, drawn, looking, change);
+  if (door) return { next, done: await attempt(() => door.save(of, next)) };
   if (goesTo(of.views, drawn, next) === 'save') {
     // Renamed, a view everybody sees keeps what it is saved as: what the reader changed of it stays theirs, and follows
     // it. A new view carries what the one looked at is saved as, not what the reader changed of it, but for a copy of

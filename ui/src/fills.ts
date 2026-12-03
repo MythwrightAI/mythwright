@@ -18,6 +18,8 @@ export interface SaidBy {
 
 export interface Round {
   run: string;
+  /** Of a pipeline connected once from a file (`origin: connect`), the rows its file was read as. */
+  rows?: number;
   at: number;
   status: string;
   error?: string | null;
@@ -31,7 +33,7 @@ export interface Round {
 export interface Contract {
   name: string;
   fills: string;
-  source: { kind: string; topic?: string; path?: string };
+  source: { kind: string; topic?: string; path?: string; format?: string };
   sync: { when: string; key?: string; history?: boolean };
   fields: { from: string; to: string; kind: string; change?: string }[];
   shape?: { blueprint: string };
@@ -41,6 +43,8 @@ export interface Contract {
 export interface Fill {
   id: string;
   name: string;
+  /** How it came to be: `event`, set to hear what a script says; `connect`, a table filled once from a file (card 808). A daemon from before says nothing: `event`. */
+  origin?: string;
   on: boolean;
   runs: boolean;
   instance: string | null;

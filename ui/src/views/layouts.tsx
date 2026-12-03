@@ -230,6 +230,7 @@ export function LayoutMark({ kind }: { kind: Layout['kind'] }) {
     order: 'M2 3h3.5v3H2zM2 10h3.5v3H2zM6.8 6.5h3v3h-3zM11 6.5h3v3h-3zM5.5 4.5h1.3v2M5.5 11.5h1.3v-2M9.8 8H11',
     study: 'M4.5 2.5h9v8h-9zM2.5 5v8.5h9M7 5.5h4M7 7.5h3',
     chart: 'M2.5 2.5v11h11M5 10.5l2.6-3.2 2.3 1.7 3.6-4.5',
+    graph: 'M4 3.2a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2zM12 5.2a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2zM6.6 10.6a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2zM5.6 5.2l4.8 1.2M4.6 6.4l1.4 4.3M10.8 7.9l-2.9 3.1',
   }[kind];
   return (
     <svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true" {...stroke}>
@@ -296,8 +297,8 @@ export function calledIn(thing: string, field: Field, named: Named | undefined):
   return named && (field.kind === 'record' || field.kind === 'records') ? bandCalled(thing, field, named).name : thing;
 }
 
-/** What a view laid out so can gather its records by a field that names something: a board, an order, a table and a list. */
-export const GROUPED = ['board', 'order', 'table', 'list'];
+/** What a view laid out so can gather its records by a field that names something: a board, an order, a table and a list; a graph colours them by it. */
+export const GROUPED = ['board', 'order', 'table', 'list', 'graph'];
 
 /** Which columns a view laid out as `kind` shows and leaves out by a switch: a table's, a list's lines and a gallery's cards. */
 export const COLUMNED = ['table', 'list', 'gallery'];

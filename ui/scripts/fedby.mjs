@@ -8,20 +8,24 @@
 // a build and two moves of a train said by a script (`--from gate.sh`).
 // Held here, on one page that is never read again:
 //
-//   - the Pipelines page lists both, each a card with what it fills, On, and
-//     its four steps: Source saying the event, the key that said it, the
-//     script and the device, when it last came and how many today; Reads;
-//     Shapes with the contract's version and fields; Writes with what was
-//     added and changed; no Sync now for an event;
+//   - the Pipelines page lists both as rows of one table: its kind, its
+//     source saying the event, the key that said it, the script and the
+//     device, the table it fills, On, how many today and its contract's
+//     version; a row opened, the drawer has its four steps: Source with
+//     when it last came and how many today; Reads; Shapes with the
+//     contract's version and fields; Writes with what was added and
+//     changed; no Sync now for an event;
 //   - Merge trains' Diff › shows the latest round: its row changed, each
 //     field with what it was and is now; Runs lists both rounds, the first
 //     opening what it added;
-//   - Pause says Paused, a build said meanwhile writes nothing; Resume;
+//   - Pause says Paused in the drawer and the row, a build said meanwhile
+//     writes nothing; Resume;
 //   - Edit opens its contract, a wrong one is refused in a sentence in the
-//     drawer and nothing changes, Save of a right one makes version 2;
+//     drawer and nothing changes, Save of a right one makes version 2,
+//     which its row says;
 //   - Build-times' Automations says Fed by: Build times first, with what it
 //     hears and who said it last, and nothing of other tables; pressed, it
-//     opens the Pipelines page with that pipeline marked;
+//     opens the Pipelines page with that pipeline's row marked;
 //   - and nothing over anything else nor scrolling sideways at three widths
 //     and a phone's.
 //
@@ -96,38 +100,73 @@ try {
   let loads = 0;
   page.on('load', () => (loads += 1));
 
-  // ── The Pipelines page: both kinds drawn the same way, each with its steps ──
+  // ── The Pipelines page: one table, a row each, and each opened in the drawer with its steps ──
   await page.evaluate(() => (location.hash = '/pipelines/shop'));
   const list = page.locator('.pipelines-page');
   await list.locator('h1', { hasText: 'Shop pipelines' }).waitFor();
-  const card = (name) => list.locator(`.pipeline-card[data-fill="${name}"]`);
-  const step = (name, which) => card(name).locator(`.pipeline-step[data-step="${which}"]`);
-  // What the script said is filled as its rounds end, and the page follows them as they do.
-  await step('Merge trains', 'Writes').filter({ hasText: '+1 added  ~1 changed  −0 removed' }).waitFor();
-  await step('Build times', 'Writes').filter({ hasText: '+1 added' }).waitFor();
-  const builds = card('Build times');
-  expect('it to say what it fills and that it is on', (await builds.locator('.pipeline-card-head').innerText()).includes('fills build-times') && (await builds.locator('[data-state]').getAttribute('data-state')) === 'on');
-  const source = await step('Build times', 'Source').innerText();
-  expect(`its source to say the event, the key, the script and the device, got "${source}"`, /Event build\.ran, said by the key ci, from gate\.sh on .+ · Last .+ · 1 today/.test(source));
-  expect(`its reads, got "${await step('Build times', 'Reads').innerText()}"`, (await step('Build times', 'Reads').innerText()).includes('1 event · 0 values refused'));
-  expect(`its shapes, got "${await step('Build times', 'Shapes').innerText()}"`, /Contract v1 · 18 fields · shaped by insights-shaping/.test(await step('Build times', 'Shapes').innerText()));
-  expect('no Sync now for an event', (await list.getByRole('button', { name: 'Sync now' }).count()) === 0);
+  const row = (name) => list.locator(`tr[data-row="fill:${name}"]`);
+  /** What the cell of `column` says in the row of `name`, as its head stands over it (`pipelinetable.mjs` reads cells so too). */
+  const cellIn = ([id, column]) => {
+    const heads = [...document.querySelectorAll('.view:not([hidden]) .pipelines-page table.grid thead tr:last-child th')];
+    const nth = heads.findIndex((th) => th.dataset.column === column);
+    const tr = document.querySelector(`.view:not([hidden]) .pipelines-page tr[data-row="${CSS.escape(id)}"]`);
+    return nth < 0 || !tr ? null : (tr.children[nth]?.textContent ?? '').trim();
+  };
+  const cell = (name, column) => page.evaluate(cellIn, [`fill:${name}`, column]);
+  /** Waits until that cell says `words`: the table follows what the daemon says. */
+  const cellSays = (name, column, words) =>
+    page.waitForFunction(
+      ([id, column, words]) => {
+        const heads = [...document.querySelectorAll('.view:not([hidden]) .pipelines-page table.grid thead tr:last-child th')];
+        const nth = heads.findIndex((th) => th.dataset.column === column);
+        const tr = document.querySelector(`.view:not([hidden]) .pipelines-page tr[data-row="${CSS.escape(id)}"]`);
+        return nth >= 0 && !!tr && (tr.children[nth]?.textContent ?? '').trim() === words;
+      },
+      [`fill:${name}`, column, words],
+    );
+  // What the script said is filled as its rounds end, and the table follows them as they do.
+  await row('Merge trains').waitFor();
+  await cellSays('Build times', 'today', '1');
+  expect(`its kind, got "${await cell('Build times', 'kind')}"`, (await cell('Build times', 'kind')) === 'Fills');
+  expect(`what it fills, got "${await cell('Build times', 'fills')}"`, (await cell('Build times', 'fills')) === 'Build times');
+  expect(`that it is on, got "${await cell('Build times', 'state')}"`, (await cell('Build times', 'state')) === 'On');
+  expect(`its contract's version, got "${await cell('Build times', 'contract')}"`, (await cell('Build times', 'contract')) === '1');
+  const source = await cell('Build times', 'source');
+  expect(`its source to say the event, the key, the script and the device, got "${source}"`, /build\.ran, said by the key ci, from gate\.sh on .+/.test(source ?? ''));
   await page.screenshot({ path: `${out}/fedby-1-page.png` });
+  const drawn = page.locator('.drawer');
+  const about = drawn.locator('.pipeline-about');
+  const step = (which) => about.locator(`.pipeline-step[data-step="${which}"]`);
+  const open = async (name) => {
+    await row(name).locator('.cell-opens').click();
+    await drawn.locator(`.pipeline-about[data-fill="${name}"]`).waitFor();
+  };
+  await open('Build times');
+  await step('Writes').filter({ hasText: '+1 added' }).waitFor();
+  const sourceStep = await step('Source').innerText();
+  expect(`its source step to say the event, the key, the script and the device, got "${sourceStep}"`, /Event build\.ran, said by the key ci, from gate\.sh on .+ · Last .+ · 1 today/.test(sourceStep));
+  expect(`its reads, got "${await step('Reads').innerText()}"`, (await step('Reads').innerText()).includes('1 event · 0 values refused'));
+  expect(`its shapes, got "${await step('Shapes').innerText()}"`, /Contract v1 · 18 fields · shaped by insights-shaping/.test(await step('Shapes').innerText()));
+  expect('no Sync now for an event', (await about.getByRole('button', { name: 'Sync now' }).count()) === 0);
+  await drawerAtRest(page).waitFor();
+  await page.screenshot({ path: `${out}/fedby-1-drawer.png` });
 
   // ── A round's diff, and its rounds ──
-  await step('Merge trains', 'Writes').getByRole('button', { name: 'Diff ›' }).click();
-  const drawn = page.locator('.drawer');
+  await open('Merge trains');
+  await step('Writes').filter({ hasText: '+1 added  ~1 changed  −0 removed' }).waitFor();
+  await step('Writes').getByRole('button', { name: 'Diff ›' }).click();
   await drawn.locator('[data-diff="changed"]').waitFor();
   const changed = await drawn.locator('[data-diff="changed"]').innerText();
   expect(`the train's row changed, each field with was and now, got "${changed}"`, /on_main\s*no → yes/.test(changed) && /to_main\s*not yet on main → 1 d 1 h/.test(changed));
-  await drawerAtRest(page);
+  await drawerAtRest(page).waitFor();
   await page.screenshot({ path: `${out}/fedby-2-diff.png` });
   const shut = async () => {
     await drawn.getByRole('button', { name: 'Close', exact: true }).first().click();
     await drawn.waitFor({ state: 'hidden' });
   };
   await shut();
-  await card('Merge trains').getByRole('button', { name: 'Runs', exact: true }).click();
+  await open('Merge trains');
+  await about.getByRole('button', { name: 'Runs', exact: true }).click();
   await drawn.locator('.pipeline-round').nth(1).waitFor();
   expect('both rounds, the latest first', (await drawn.locator('.pipeline-round').count()) === 2 && (await drawn.locator('.pipeline-round').first().innerText()).includes('~1 changed'));
   await drawn.locator('.pipeline-round').nth(1).getByRole('button', { name: 'Diff ›' }).click();
@@ -135,16 +174,18 @@ try {
   await shut();
 
   // ── Paused, nothing is filled; resumed ──
-  await builds.getByRole('button', { name: 'Pause', exact: true }).click();
-  await builds.locator('[data-state="paused"]').waitFor();
+  await open('Build times');
+  await about.getByRole('button', { name: 'Pause', exact: true }).click();
+  await about.locator('[data-state="paused"]').waitFor();
+  await cellSays('Build times', 'state', 'Paused');
   await said('build.ran', { kind: 'check', built: 'gate', worktree: 'w2', seconds: 30, result: 'passed' });
-  await builds.getByRole('button', { name: 'Resume', exact: true }).click();
-  await builds.locator('[data-state="on"]').waitFor();
+  await about.getByRole('button', { name: 'Resume', exact: true }).click();
+  await about.locator('[data-state="on"]').waitFor();
   const rows = JSON.parse((await cli('record', 'list', 'shop', 'build-times', '--json')).stdout);
   expect(`one build kept, the one said while paused not, got ${JSON.stringify(rows).slice(0, 200)}`, (rows.records ?? rows).length === 1);
 
   // ── Edit: refused in a sentence, then its next version ──
-  await builds.getByRole('button', { name: 'Edit', exact: true }).click();
+  await about.getByRole('button', { name: 'Edit', exact: true }).click();
   const text = drawn.getByLabel('Contract', { exact: true });
   await text.waitFor();
   const contract = await text.inputValue();
@@ -155,8 +196,8 @@ try {
   await page.screenshot({ path: `${out}/fedby-3-refused.png` });
   await text.fill(contract.replace('change = "first:200"', 'change = "first:100"'));
   await drawn.getByRole('button', { name: 'Save', exact: true }).click();
-  await step('Build times', 'Shapes').filter({ hasText: 'Contract v2' }).waitFor();
   await drawn.waitFor({ state: 'hidden' });
+  await cellSays('Build times', 'contract', '2');
 
   // ── The table's Automations: Fed by first, and nothing of other tables ──
   await sideSettled(page);
@@ -178,7 +219,7 @@ try {
   expect(`nothing of what fills other tables, got "${panel}"`, !panel.includes('train.landed') && !panel.includes('release.installed'));
   await page.screenshot({ path: `${out}/fedby-4-fed.png` });
   await fed.click();
-  await list.locator('.pipeline-card.current[data-fill="Build times"]').waitFor();
+  await list.locator('tr[data-row="fill:Build times"][aria-current="true"]').waitFor();
 
   // ── Its boxes ──
   for (const [width, height] of [

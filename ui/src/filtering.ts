@@ -204,7 +204,8 @@ export function testOf(field: Pick<Field, 'kind' | 'stamp'>, condition: Conditio
   const value = condition.value ?? null;
   const words = value === null ? '' : folded(said(value).trim());
   const mine = (all: string[]) => all.map((one) => (one === ME && reader.me ? reader.me : one));
-  const moment = field.stamp === true && field.kind === 'time';
+  // A moment, as what every row has and a list's own times are (a pipeline's last run): never a day a row was given.
+  const moment = field.kind === 'time';
   const days = (): [string, string] | null => (typeof value === 'string' ? span(value, todayIn(reader.now, reader.zone)) : null);
   const bounds = (from: string | null, below: string | null): Test => (moment ? { moments: [from === null ? null : dayBegins(from, reader.zone), below === null ? null : dayBegins(below, reader.zone)] } : { days: [from, below] });
   switch (condition.is) {

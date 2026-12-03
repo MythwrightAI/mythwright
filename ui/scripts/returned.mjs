@@ -323,7 +323,7 @@ try {
       key: 'pipelines:shop',
       open: () => at('#/pipelines/shop'),
       // The long run is the project's own, so one of its pipelines; what else runs here is under it.
-      ready: '.pipeline-row[data-pipeline="long"] a.run-mark',
+      ready: '.pipelines-page tr[data-row="runs:long"]',
       make: async () => {
         await view.getByRole('button', { name: /Everything else that runs here/ }).click();
         await view.locator('.pipelines-others .pipeline-row').first().waitFor();

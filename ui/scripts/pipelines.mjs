@@ -7,8 +7,9 @@
 // three hundred lines, a command that fails and is let fail, two after it
 // (one writing twenty thousand lines), and a `call` of another pipeline;
 // and beside it something else applied for the project. Each run once
-// from a terminal, its page (opened by its address) lists both pipelines,
-// each with Run and a mark of its run, and under them, folded, everything
+// from a terminal, its page (opened by its address) lists both pipelines
+// as rows of its table, each opened in the drawer with Run and a mark of
+// its run, and under them, folded, everything
 // else that has run there; Run pressed, the run's page opened as a tab
 // called what it is a run of, its stages in the order they began, each
 // said by its key, its status and how long it took, every one of the
@@ -165,11 +166,19 @@ try {
   await page.evaluate(() => (location.hash = '/pipelines/shop'));
   const list = page.locator('.pipelines-page');
   await list.locator('h1', { hasText: 'Shop pipelines' }).waitFor();
-  const row = (name) => list.locator(`.pipeline-row[data-pipeline="${pipeline(name)}"]`);
+  const row = (name) => list.locator(`tr[data-row="runs:${pipeline(name)}"]`);
+  /** Opens a pipeline's row in the drawer, on `one` page: what it is, its latest runs and Run. */
+  const openRow = async (name, one = page) => {
+    await one.locator(`.view:not([hidden]) .pipelines-page tr[data-row="runs:${pipeline(name)}"] .cell-opens`).click();
+    const about = one.locator(`.drawer .pipeline-about[data-pipeline="${pipeline(name)}"]`);
+    await about.waitFor();
+    return about;
+  };
   for (const name of ['check', 'deploy']) {
     await row(name).waitFor();
-    await row(name).locator('.pipeline-strip .run-mark').first().waitFor();
-    expect(`a Run on ${name}`, (await row(name).getByRole('button', { name: 'Run', exact: true }).count()) === 1);
+    const about = await openRow(name);
+    await about.locator('.pipeline-strip .run-mark').first().waitFor();
+    expect(`a Run on ${name}`, (await about.getByRole('button', { name: 'Run', exact: true }).count()) === 1);
   }
   const others = list.locator('.pipelines-others');
   await others.getByRole('button', { name: /Everything else that runs here/ }).click();
@@ -177,7 +186,7 @@ try {
   await page.screenshot({ path: `${out}/pipelines-0-list${look}.png` });
 
   // ---- Run: the run's page, as a tab called what it is a run of
-  await row('check').getByRole('button', { name: 'Run', exact: true }).click();
+  await (await openRow('check')).getByRole('button', { name: 'Run', exact: true }).click();
   const runPage = page.locator('.pipeline-run');
   await runPage.waitFor();
   await runPage.locator('.pipeline-facts[data-status="ok"]').waitFor({ timeout: 30_000 });
@@ -272,10 +281,7 @@ try {
 
   // ---- the pipeline's row with a mark of that run, which opens its page
   await page.locator('.tabs .tab', { hasText: 'Shop pipelines' }).first().click();
-  const mark = row('check').locator('a.run-mark').first();
-  await mark.waitFor();
-  const href = await mark.getAttribute('href');
-  expect(`the mark leading to the run's page, got ${href}`, href?.startsWith('/run/run_'));
+  await row('check').waitFor();
   for (const [width, height] of [
     [1280, 860],
     [1000, 860],
@@ -286,6 +292,10 @@ try {
     await boxes(`on the Pipelines page at ${width} wide${look ? ` with ${process.env.LOOK}` : ''}`, '.view:not([hidden])');
   }
   await page.setViewportSize({ width: 1280, height: 860 });
+  const mark = (await openRow('check')).locator('a.run-mark').first();
+  await mark.waitFor();
+  const href = await mark.getAttribute('href');
+  expect(`the mark leading to the run's page, got ${href}`, href?.startsWith('/run/run_'));
   await mark.click();
   await runPage.waitFor();
   await page.waitForFunction((to) => location.pathname === to, href);
@@ -345,9 +355,10 @@ try {
   await page.reload();
   await page.locator('.rail').waitFor();
   await page.locator('.tabs .tab', { hasText: 'Shop pipelines' }).first().click();
-  await row('quick').locator('.pipeline-strip', { hasText: 'never run' }).waitFor();
+  const quickAbout = await openRow('quick');
+  await quickAbout.locator('.pipeline-strip', { hasText: 'never run' }).waitFor();
   const before = await page.locator('.tabs .tab[data-key^="run:"]').count();
-  await row('quick').getByRole('button', { name: 'Run', exact: true }).click();
+  await quickAbout.getByRole('button', { name: 'Run', exact: true }).click();
   await page.locator('.toast', { hasText: 'Asked for a run of quick' }).waitFor();
   const asked = page.locator('.pipeline-run .pipeline-stage[data-stage="look"]');
   await asked.waitFor({ timeout: 30_000 });
@@ -356,7 +367,7 @@ try {
   expect(`the run under the row's key, the pipeline's name, got ${JSON.stringify(quick)}`, quick?.key === pipeline('quick'));
   // The deploy's row hands it what it takes no param for, so the triggers refuse it: whoever pressed is told why, on the page and in their inbox.
   await page.locator('.tabs .tab', { hasText: 'Shop pipelines' }).first().click();
-  await row('deploy').getByRole('button', { name: 'Run', exact: true }).click();
+  await (await openRow('deploy')).getByRole('button', { name: 'Run', exact: true }).click();
   await page.locator('.toast.bad', { hasText: `${pipeline('deploy')} was not run: the row of ${pipeline('deploy')} says colour in with` }).waitFor();
   const inbox = JSON.parse((await cli('inbox', '--json')).stdout).lines.map((line) => line.says ?? '');
   expect(`whoever pressed told why in their inbox, got ${JSON.stringify(inbox)}`, inbox.some((says) => says.includes(`\`${pipeline('deploy')}\` was not run`) && says.includes('takes no param called that')));
@@ -367,11 +378,12 @@ try {
   other.on('pageerror', (err) => problems.push(err.message));
   await other.goto(url);
   await other.locator('.rail').waitFor();
-  const quickOf = (one) => one.locator(`.pipelines-page .pipeline-row[data-pipeline="${pipeline('quick')}"]`);
+  const quickOf = (one) => one.locator(`.drawer .pipeline-about[data-pipeline="${pipeline('quick')}"]`);
   const runTabs = async (one) => one.locator('.tabs .tab[data-key^="run:"]').evaluateAll((tabs) => tabs.map((tab) => tab.dataset.key));
   const pressed = [];
   for (const one of [page, other]) {
     await one.locator('.tabs .tab', { hasText: 'Shop pipelines' }).first().click();
+    await openRow('quick', one);
     await quickOf(one).getByRole('button', { name: 'Run', exact: true }).waitFor();
     pressed.push(await runTabs(one));
   }
