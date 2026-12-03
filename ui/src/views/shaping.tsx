@@ -33,6 +33,9 @@ import { heading } from '../table.ts';
 import type { Field, Group, Row } from '../table.ts';
 import { classes } from '../util.ts';
 import { PAGES } from '../pagerelation.ts';
+import { USUAL } from '../buttons.ts';
+import type { Button } from '../buttons.ts';
+import { ButtonSettings } from './buttonform.tsx';
 import type { Choosing } from './iconpicker.tsx';
 import { KindMark, stroke } from './mark.tsx';
 
@@ -44,6 +47,15 @@ export function useShaping(of: Choosing | undefined): boolean {
   if (!of) return false;
   const table = tableOf(of);
   return useColumnsChanged(of) && mayShape(me.value?.principal.scopes ?? [], table ?? { name: of.name });
+}
+
+/**
+ * Whether whoever is signed in may add a button to the table and no other column: of a table whose rows are not written
+ * by hand (`byhand.ts`), since a button changes no row by being there, by whoever may change the table's columns.
+ */
+export function useButtonsAdded(of: Choosing | undefined): boolean {
+  if (!of) return false;
+  return !useColumnsChanged(of) && mayShape(me.value?.principal.scopes ?? [], tableOf(of) ?? { name: of.name });
 }
 
 /** Whether the table's columns are changed here at all, by anybody: called something else, what a choice offers, added and taken away. Not of a table whose rows are not written by hand. */
@@ -75,6 +87,7 @@ const MARKS: Record<string, string> = {
   off: 'M4 4l8 8M12 4l-8 8',
   rename: 'M3 13l.6-2.6L10.8 3.2l2 2L5.6 12.4zM9.6 4.4l2 2',
   file: 'M4 2.5h5.5L12.5 5.5v8h-8.5zM9.5 2.5v3h3M6 8.5h4.5M6 11h4.5',
+  button: 'M2.5 4.5h11v7h-11zM6 8h4',
 };
 export const ShapeMark = ({ of }: { of: string }) => (
   <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" {...stroke}>
@@ -356,11 +369,11 @@ function KindNeeds({ label, kind, said, tables, onSay }: { label: string; kind: 
 /** Whether a kind has been told what it needs. */
 const told = (kind: string, said: string[]) => (kind === 'choice' || kind === 'record' || kind === 'records' ? said.length > 0 : true);
 
-/** The kinds to choose from, one line each. */
-function KindLines({ chosen, onChoose }: { chosen: string; onChoose: (kind: string) => void }) {
+/** The kinds to choose from, one line each: every kind somebody may add, or only those `only` says. */
+function KindLines({ chosen, onChoose, only }: { chosen: string; onChoose: (kind: string) => void; only?: string[] }) {
   return (
     <div class="headmenu-list" role="radiogroup" aria-label="What it holds">
-      {KINDS.map((one) => (
+      {KINDS.filter((one) => !only || only.includes(one.kind)).map((one) => (
         <button key={one.kind} type="button" class="headmenu-line" role="menuitemradio" aria-checked={chosen === one.kind} title={one.says} onClick={() => onChoose(one.kind)}>
           <KindMark kind={one.kind} />
           <span class="grow">{one.name}</span>
@@ -487,6 +500,8 @@ interface AddProps {
   /** What opened it, which it is put under and gives the caret back to. */
   opener: { current: HTMLElement | null };
   onClose: () => void;
+  /** The kinds it offers, where not every kind: a kept table is given buttons only. */
+  only?: string[];
 }
 
 /**
@@ -496,13 +511,14 @@ interface AddProps {
  * as a column's menu is; it moves nothing, and is put away by Escape and
  * by a press outside it.
  */
-export function AddColumn({ of, fields, groups, view, beside, side, opener, onClose }: AddProps) {
+export function AddColumn({ of, fields, groups, view, beside, side, opener, onClose, only }: AddProps) {
   const panel = useRef<HTMLDivElement>(null);
   const name = useRef<HTMLInputElement>(null);
   const [place, setPlace] = useState<{ left: number; top: number } | null>(null);
   const [label, setLabel] = useState('');
-  const [kind, setKind] = useState('text');
+  const [kind, setKind] = useState(only?.[0] ?? 'text');
   const [said, setSaid] = useState<string[]>([]);
+  const [button, setButton] = useState<Button>(USUAL);
   const [asking, setAsking] = useState(false);
   const refused = label.trim() === '' ? null : refusedLabel(fields, label);
   const ready = labelled(label) !== null && refused === null && told(kind, said) && !asking;
@@ -515,7 +531,7 @@ export function AddColumn({ of, fields, groups, view, beside, side, opener, onCl
     const at = opener.current?.getBoundingClientRect() ?? { left: 8, top: 8, bottom: 8 };
     return placed(at, { width: box?.offsetWidth ?? 252, height: box?.offsetHeight ?? 0 }, { width: window.innerWidth, height: window.innerHeight });
   };
-  useLayoutEffect(() => setPlace(where()), [kind, said.length, refused]);
+  useLayoutEffect(() => setPlace(where()), [kind, said.length, refused, JSON.stringify(button)]);
   useEffect(() => name.current?.focus({ preventScroll: true }), [place === null]);
   useEffect(() => {
     const away = (event: Event) => {
@@ -544,7 +560,8 @@ export function AddColumn({ of, fields, groups, view, beside, side, opener, onCl
     const called = labelled(label);
     if (!ready || !called) return;
     setAsking(true);
-    const done = await asked(of, () => addColumn(of.project, of.name, { label: called, kind, of: said, place: placing({ fields, groups }, view, beside, side) }));
+    const pressing = kind === 'button' ? { button } : {};
+    const done = await asked(of, () => addColumn(of.project, of.name, { label: called, kind, of: said, place: placing({ fields, groups }, view, beside, side), ...pressing }));
     setAsking(false);
     if (done !== undefined) close(true);
   };
@@ -568,12 +585,14 @@ export function AddColumn({ of, fields, groups, view, beside, side, opener, onCl
       <div class="headmenu-rule" role="separator" />
       <KindLines
         chosen={kind}
+        only={only}
         onChoose={(next) => {
           setKind(next);
           setSaid([]);
         }}
       />
       <KindNeeds label={label.trim() || 'it'} kind={kind} said={said} tables={tablesOf(of)} onSay={setSaid} />
+      {kind === 'button' && <ButtonSettings of={of} value={button} onChange={setButton} />}
       <div class="colform-foot">
         <span class="grow faint">For everybody who opens this table.</span>
         <button type="button" class="primary" disabled={!ready} onClick={() => void add()}>
@@ -586,7 +605,7 @@ export function AddColumn({ of, fields, groups, view, beside, side, opener, onCl
 }
 
 /** The `+` after a table's last head, for whoever may add a column: pressed, the form is under it. */
-export function AddHead({ of, fields, groups, view }: Omit<AddProps, 'beside' | 'side' | 'opener' | 'onClose'>) {
+export function AddHead({ of, fields, groups, view, only }: Omit<AddProps, 'beside' | 'side' | 'opener' | 'onClose'>) {
   const button = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   return (
@@ -594,7 +613,7 @@ export function AddHead({ of, fields, groups, view }: Omit<AddProps, 'beside' | 
       <button ref={button} type="button" class="grid-add" aria-label="Add a column" aria-haspopup="dialog" aria-expanded={open} title="Add a column to this table, for everybody who opens it" onClick={() => setOpen(!open)}>
         +
       </button>
-      {open && <AddColumn of={of} fields={fields} groups={groups} view={view} beside={null} side={1} opener={button} onClose={() => setOpen(false)} />}
+      {open && <AddColumn of={of} fields={fields} groups={groups} view={view} beside={null} side={1} opener={button} only={only} onClose={() => setOpen(false)} />}
     </>
   );
 }

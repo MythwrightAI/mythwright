@@ -10,11 +10,12 @@
 import { fromOnly, sortsOf } from './viewfilter.ts';
 import type { Condition } from './viewfilter.ts';
 import type { Colouring } from './tinting.ts';
+import type { Button } from './buttons.ts';
 
 /** A field as its collection declares it. */
 export interface Field {
   name: string;
-  /** `text`, `choice`, `actor`, `list`, `number`, `flag`, `date`, `record` or `records`. */
+  /** `text`, `choice`, `actor`, `list`, `number`, `flag`, `date`, `record`, `records`, `document` or `button`, which holds nothing. */
   kind: string;
   /** For a choice: what can be chosen, in order. For a record, or records: the one collection whose records it names. */
   of: string[];
@@ -54,6 +55,8 @@ export interface Field {
   depends?: boolean;
   /** Of a board's dependency, what moving a blocked card to Doing does: `warn` or `refuse`; nothing for `allow`. */
   blocked_start?: string;
+  /** Of a button, what a press of it does (`buttons.ts`); a button with nothing said opens its row in the drawer. */
+  button?: Button | null;
 }
 
 /** What a table says of how it is shown, as its blueprint declared it (`sits.ts`). */

@@ -13,8 +13,10 @@
 .grid th { position: sticky; top: 0; z-index: 3; background: var(--bg0); }
 /* Where what scrolls begins a part of a pixel down, it is clipped at the pixel line that part is in and its head drawn from
    the next: the rows scrolled under it would show in that line. The page's ground lies over it from outside what scrolls,
-   where no clip takes it away, and a pixel over the head, which may be drawn over a part of that line only. */
-.table-body:has(> .grid-scroll) { position: relative; }
+   where no clip takes it away, and a pixel over the head, which may be drawn over a part of that line only. The table
+   is a stacking of its own (`z-index: 0`), so that the line, its sticky heads and the buttons held at its right edge
+   are over its rows and never over the drawer, which a button's press opens over it. */
+.table-body:has(> .grid-scroll) { position: relative; z-index: 0; }
 .table-body:has(> .grid-scroll)::before { content: ""; position: absolute; z-index: 7; top: -2px; left: 0; right: 0; height: 3px; background: var(--bg0); pointer-events: none; }
 /* Each cell after the first, said as not the first (`:not(:first-child)`) and not as one after another (`td + td`): a
    rule of one cell after another had every row drawn worked out again each time a row was put in or taken out, which a

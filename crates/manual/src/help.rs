@@ -208,6 +208,7 @@ described in docs/extensions.md."
 {cli} record earlier <record> <number>
 {cli} record title <project> <collection> <words...> | --usual
 {cli} record kept <project> <collection> by-hand|kept
+{cli} record press <record> <button>
 {cli} record views <project> <collection>
 {cli} record share <project> <collection> <view>
 
@@ -288,6 +289,19 @@ changing the table's columns. A table its blueprint declares
 `by_hand: false` stays kept for as long as it is declared so, and is
 refused `by-hand` in a sentence naming that blueprint. A board, a
 library and mockups have pages of their own and are neither.
+
+A column may be a button, which holds nothing and is pressed from each
+row: it opens the file a column of the row says, the row or page a column
+names, a web address made from the row's cells, or the row (in the
+drawer, in place of the page, or in a new tab), or it does one of the
+things an automation does, for that row, as whoever presses it and with
+what they may do. `press` presses one that does something; one that
+opens something is opened in the client. A button is added, as any
+column is, in the client (Add a property, kind Button) or with `{cli} api
+POST /api/collections/<project>/<collection>/fields` and a body that says
+its `label`, `kind` `button` and `button` (what a press does, as
+docs/api/routes.md says), by whoever may change the table's columns, to a
+kept table too: it changes no row by being there.
 
 `views` lists the ways of looking at a table that you see, each shared or
 private, and whether you changed it and kept that to yourself. A view you

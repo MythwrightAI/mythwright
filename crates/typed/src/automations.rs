@@ -85,7 +85,7 @@ impl When {
 }
 
 /// One thing an automation does.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "do", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Step {
     /// Tells somebody, in their inbox.

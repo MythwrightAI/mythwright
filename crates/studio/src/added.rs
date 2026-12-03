@@ -49,7 +49,7 @@ use crate::board::{BOARD, COLUMN};
 use crate::collections::{COLLECTION, Collection, Collections, Store, View, missing, read_collection};
 use crate::fields::Field;
 pub use typed::chosen::{added_to, beside, heading};
-use typed::chosen::{given_back, options};
+use typed::chosen::{alike, given_back, moved_on, no_field, options};
 
 /// A column somebody adds.
 #[derive(Clone, Debug, Default)]
@@ -65,6 +65,8 @@ pub struct New {
     pub like: Option<String>,
     /// Where it stands in a view, said in the same write.
     pub place: Option<Place>,
+    /// Of a button, what a press does (`typed::button::read`).
+    pub button: Option<serde_json::Value>,
 }
 
 /// Where an added column stands in one view of its table.
@@ -99,6 +101,8 @@ pub enum Change {
     /// What moving a card it says is blocked to where cards are begun does
     /// (`blocked_start`, `typed::depends::Start`): of a table's dependency.
     BlockedStart(String),
+    /// What a press of a button somebody added does (`typed::button::read`).
+    Button(serde_json::Value),
 }
 
 /// Gives a table that is being written, as it was just declared, what
@@ -178,18 +182,6 @@ impl Done {
     }
 }
 
-fn no_field(table: &Collection, field: &str) -> Error {
-    Error::not_found(format!("`{}` in `{}` has no field called `{field}`", table.name, table.project))
-}
-
-/// What is said where the column is no longer as it was when the change was asked.
-fn moved_on(table: &Collection) -> Error {
-    Error::conflict(format!(
-        "the columns of `{}` were changed by somebody else as this was asked: look at them as they are now, and ask again",
-        table.name
-    ))
-}
-
 /// The field called `field`, where somebody added it: what is declared
 /// is changed where the table is declared.
 fn theirs<'a>(table: &'a Collection, field: &str, what: &str) -> Result<&'a Field> {
@@ -213,20 +205,6 @@ fn theirs<'a>(table: &'a Collection, field: &str, what: &str) -> Result<&'a Fiel
          only of a column somebody added",
         table.name
     )))
-}
-
-/// Refuses a label that another column of the table is already headed by.
-fn alike(table: &Collection, label: &str, but: Option<&str>) -> Result<()> {
-    let other = table.fields.iter().filter(|field| Some(field.name.as_str()) != but);
-    match other.into_iter().find(|field| heading(field).eq_ignore_ascii_case(label)) {
-        None => Ok(()),
-        Some(field) => Err(Error::conflict(format!(
-            "`{}` has a column called {} already (`{}`); call this one something else",
-            table.name,
-            heading(field),
-            field.name
-        ))),
-    }
 }
 
 impl Collections {
@@ -433,8 +411,11 @@ impl Collections {
         let names: Vec<&str> = table.fields.iter().map(|field| field.name.as_str()).collect();
         let called = plain::free(&plain::name(&label), &names);
         let (kind, of) = self.kind_of(&table, &called, &kind, &of, by).await?;
+        let like = new.like.as_deref().and_then(|like| table.field(like));
+        let button = typed::button::given(&called, &kind, new.button.as_ref(), like, &table.fields)?;
         let field = Field {
             added: true,
+            button,
             label_chosen: Some(label.clone()).filter(|label| *label != plain::reads(&called)),
             ..Field::plain(called.clone(), kind, of)
         };
@@ -720,6 +701,28 @@ impl Collections {
                     one.blocked_start =
                         (start != typed::depends::Start::Allow).then(|| start.word().to_string());
                     Ok(Done::of(&of, "started"))
+                })
+                .await
+            }
+            // A button gives nothing: what it does is done as whoever presses it, with what they may do.
+            Change::Button(said) => {
+                Self::shapes(&table, by)?;
+                theirs(&table, field, "What its button does")?;
+                if was.kind != typed::button::KIND {
+                    let kind = &was.kind;
+                    return Err(Error::invalid(format!(
+                        "`{field}` is a `{kind}`, and only a button says what a press does"
+                    )));
+                }
+                let button = Some(typed::button::read(field, &said, &table.fields)?);
+                self.reshape(&table, by, move |table| {
+                    let Some(one) =
+                        table.fields.iter_mut().find(|one| one.name == of && one.kind == "button")
+                    else {
+                        return Err(moved_on(table));
+                    };
+                    one.button = button;
+                    Ok(Done::of(&of, "button"))
                 })
                 .await
             }

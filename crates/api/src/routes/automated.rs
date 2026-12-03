@@ -20,6 +20,16 @@ pub(super) fn routes() -> Router<App> {
         .route("/projects/{id}/automations", get(list).post(make))
         .route("/projects/{id}/automations/try", post(tried))
         .route("/automations/{automation}", patch(change))
+        .route("/records/{id}/press/{field}", post(pressed))
+}
+
+/// A button of a row pressed: what it does, done as whoever pressed it (`automations::pressed`).
+async fn pressed(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path((id, field)): Path<(String, String)>,
+) -> ApiResult<Json<Value>> {
+    Ok(Json(keeper(&app).press(&id, &field, &who).await?))
 }
 
 fn keeper(app: &App) -> Automations {

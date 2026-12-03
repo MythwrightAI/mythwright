@@ -88,3 +88,26 @@ its columns and the pipelines a column sets off.
 The factory's bot, read about on the Members page or beside a channel,
 lists the automations it does on tables you may read; each opens its
 table's panel.
+
+## A button on each row
+
+What an automation does by itself can be pressed for one row instead. A
+column of kind **Button** (Add a property, the `+` after the last
+column) holds nothing: each row has the button, held at the table's
+right edge so that it is in reach however wide the table is. Pressed, it
+**opens** something (the file a column says, such as a build's log; the
+row or page a relation names; a web address made from the row; or the
+row itself), in the drawer, in this tab or in a new tab; or it **does**
+one of the things above (set a property, tell or ring somebody, say it
+in a channel, ask an agent) for that row, now, as you and with what you
+may do. Whoever may change the table's columns adds one, to a table its
+blueprint keeps too, and changes what it does from its column's menu
+(*What a press does*).
+
+A log opened in the drawer is read as it is written: at its end, found
+in, wrapped or not, copied, and followed while the build still writes;
+one gone from the disk says so. It is read only from the folders the
+factory's owner allowed (Settings, *Files of this machine*, or `mw
+folders add <folder>`); anywhere else the drawer says that and how, and
+reads nothing.
+

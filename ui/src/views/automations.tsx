@@ -49,7 +49,7 @@ const drafts = new Map<string, Making>();
 const rowCalled = (what: string) => (what === 'card' ? 'card' : 'row');
 
 /** How one is said: the columns' headings, a value's words, people and channels by name. */
-function useSaying({ table, tune, what }: Pick<Of, 'table' | 'tune' | 'what'>): Saying {
+export function useSaying({ table, tune, what }: Pick<Of, 'table' | 'tune' | 'what'>): Saying {
   const people = usePeople();
   const mine = me.value ? { actor: me.value.actor, name: me.value.account?.name ?? null } : null;
   return {
@@ -318,7 +318,7 @@ function titleFor(made: Making, as: Saying): string {
 }
 
 /** What a thing added to do starts with. */
-function usual(table: Collection, conditions: Making['conditions']) {
+export function usual(table: Collection, conditions: Making['conditions']) {
   const own = channels.value.find((one) => one.project === table.project && one.name === table.project) ?? channels.value.find((one) => one.project === table.project);
   return {
     me: me.value?.actor ?? '',
@@ -357,7 +357,7 @@ interface StepProps {
 }
 
 /** One thing done: what, to whom or where, and the words. */
-function StepEditor({ step, table, as, conditions, rest, onChange, onRemove }: StepProps) {
+export function StepEditor({ step, table, as, conditions, rest, onChange, onRemove }: StepProps) {
   const set = settable(table);
   const offered = DOINGS.filter((one) => one.do !== 'set' || set.length > 0 || step.do === 'set');
   const field = step.do === 'set' ? set.find((one) => one.name === step.field) : undefined;

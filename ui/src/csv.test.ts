@@ -24,6 +24,8 @@ const ROWS: Row[] = [
 
 test('a file has a column for each field somebody fills in, what a record is known by first', () => {
   assert.deepEqual(written(FIELDS).map((one) => one.name), ['title', 'state', 'owner', 'after', 'tags', 'points', 'urgent', 'notes']);
+  // A button holds nothing, and has no column.
+  assert.deepEqual(written([...FIELDS, field('logs', 'button')]).map((one) => one.name), ['title', 'state', 'owner', 'after', 'tags', 'points', 'urgent', 'notes']);
 });
 
 test('a table is written out a line a record, each cell as its field holds it', () => {

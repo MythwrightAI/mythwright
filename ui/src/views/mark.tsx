@@ -23,6 +23,14 @@ const Mark = ({ children }: { children: ComponentChildren }) => (
 
 /** What kind of thing a column holds, as a mark before its name. */
 export function KindMark({ kind }: { kind: string }) {
+  if (kind === 'button') {
+    return (
+      <Mark>
+        <rect x="2.5" y="4.5" width="11" height="7" rx="2" />
+        <path d="M6 8h4" />
+      </Mark>
+    );
+  }
   if (kind === 'choice') {
     return (
       <Mark>

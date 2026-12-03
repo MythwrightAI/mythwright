@@ -27,6 +27,7 @@
 pub mod actions;
 pub mod doing;
 pub mod events;
+pub mod pressed;
 
 use std::collections::BTreeMap;
 

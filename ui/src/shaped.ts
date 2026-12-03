@@ -3,6 +3,7 @@
 // it). Each answers with the table as it then is.
 
 import type { Place } from './added.ts';
+import type { Button } from './buttons.ts';
 import { call } from './api.ts';
 import type { Collection } from './api.ts';
 
@@ -16,6 +17,8 @@ export interface Asked {
   of?: string[];
   like?: string;
   place?: Place;
+  /** Of a button, what a press does (`buttons.ts`). */
+  button?: Button;
 }
 
 /** Adds a column. What it is called by everything that reads it comes back with the table. */
@@ -61,4 +64,9 @@ export function turnOnDependencies(project: string, table: string): Promise<{ ta
 /** Says what moving a blocked card to Doing does, of a board's dependency `field`. */
 export function startBlocked(project: string, table: string, field: string, start: string): Promise<Collection> {
   return call('PATCH', at(project, table, field), { blocked_start: start });
+}
+
+/** Says what a press of a button somebody added does. */
+export function pressButton(project: string, table: string, field: string, button: Button): Promise<Collection> {
+  return call('PATCH', at(project, table, field), { button });
 }
