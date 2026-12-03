@@ -21,10 +21,11 @@ import { agents } from '../store.ts';
 import { heardOf, lastRan } from '../rowsource.ts';
 import type { Ran } from '../rowsource.ts';
 import { useEvents } from '../ui.tsx';
-import { fedBy, roundWords, saidBy } from '../fills.ts';
+import { fedBy, once, roundWords, saidBy } from '../fills.ts';
 import type { Fill } from '../fills.ts';
 import { showPipeline } from '../pipelinesheld.ts';
 import { useFills } from './fills.tsx';
+import { showConnect } from './connect.tsx';
 import { ago, classes } from '../util.ts';
 import { blueprintLine } from './tabledetails.tsx';
 import { signs } from './signs.tsx';
@@ -57,6 +58,23 @@ function useKeys(): Record<string, string> {
 /** A pipeline that fills the table: by its name, opening it; what it hears and when that last came; how its last round went. */
 function FedBy({ table, fill, now }: { table: Collection; fill: Fill; now: number }) {
   const source = fill.steps.source;
+  // A file made the table once (smart connect): where it came from, opening what connected it, and not a pipeline that feeds it.
+  if (once(fill)) {
+    const came = fill.contract?.source.path ?? '';
+    return (
+      <>
+        <button type="button" class="ghost table-detail rows-source-came" data-came={came} onClick={() => fill.instance && showConnect(fill.instance)}>
+          <span class="truncate">Came from: {came}</span>
+          <span class="table-detail-more" aria-hidden="true">
+            {signs.on()}
+          </span>
+        </button>
+        <p class="faint tools-said" data-heard>
+          Connected once{source.last !== null ? `, ${ago(source.last, now)}` : ''}: it does not sync.
+        </p>
+      </>
+    );
+  }
   const by = saidBy(source.from);
   const last = fill.rounds[0];
   return (

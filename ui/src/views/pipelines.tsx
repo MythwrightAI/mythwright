@@ -42,6 +42,7 @@ import { Badge, Empty, Twist, useEvents } from '../ui.tsx';
 import { ago, classes } from '../util.ts';
 import { Applying } from './applying.tsx';
 import { FillCard, editContract, useFills } from './fills.tsx';
+import { smartConnect } from './connect.tsx';
 import { PageActs } from './pagehead.tsx';
 import { useKept } from './returned.tsx';
 import { whatIs } from './running.tsx';
@@ -127,6 +128,11 @@ export function PipelinesView({ project, at }: { project: string; at?: string })
         {applies && (
           <button type="button" class="ghost" onClick={() => editContract(project, null)}>
             New pipeline that fills a table
+          </button>
+        )}
+        {applies && (
+          <button type="button" class="ghost" onClick={() => smartConnect(project)}>
+            Smart connect…
           </button>
         )}
         <PageActs tab={{ kind: 'pipelines', project }} last />
