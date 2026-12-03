@@ -373,6 +373,17 @@ try {
   await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 });
   expect('the menu to stay as the pointer crosses to it', (await menu(page).count()) === 1);
   expect('the line in force to be marked as on', (await line(page, 'Sort descending').getAttribute('aria-checked')) === 'true' && (await line(page, 'Sort ascending').getAttribute('aria-checked')) === 'false');
+  // Its tick in grey, never the accent.
+  const ticked = await line(page, 'Sort descending').evaluate((one) => {
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--accent)';
+    document.body.append(probe);
+    const accent = getComputedStyle(probe).color;
+    probe.remove();
+    const tick = one.querySelector(':scope > svg:last-child, .headmenu-tick svg');
+    return { tick: tick ? getComputedStyle(tick).color : null, accent };
+  });
+  expect(`the tick of the line in force in grey, got ${JSON.stringify(ticked)}`, ticked.tick !== null && ticked.tick !== ticked.accent);
   await page.getByRole('heading', { name: 'Shop stock', level: 1 }).click();
   await menu(page).waitFor({ state: 'detached' });
   await open(page, 'Points');
