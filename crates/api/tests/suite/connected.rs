@@ -207,6 +207,15 @@ async fn a_file_is_made_a_table_from_the_agents_contract_once_the_person_who_ask
         .unwrap()
         .clone();
     assert_ne!(table["by_hand"], false, "a table connected once is its people's to write: {table}");
+    // A row is known by the file's first column, `name`, and not by the first text by name, `email`.
+    let calling: Vec<(&str, &Value)> = table["fields"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|field| !field["calls"].is_null())
+        .map(|field| (field["name"].as_str().unwrap(), &field["calls"]))
+        .collect();
+    assert_eq!(calling, [("name", &json!(1))], "{table}");
 
     let shown = rig.read(&format!("/api/connect/{id}")).await;
     assert_eq!(

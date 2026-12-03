@@ -111,6 +111,15 @@
 .inspect-sides button:hover { color: var(--text); }
 .inspect-sides button[aria-checked='true'] { background: var(--bg0); color: var(--text); box-shadow: 0 0 0 1px var(--line); }
 .inspect-sides button[data-said='true']::after { content: ''; position: absolute; bottom: 1px; left: 50%; width: 3px; height: 3px; margin-left: -1.5px; border-radius: 50%; background: currentColor; }
+/* Figma's independent corners: a small toggle at the end of Width and Radius's row, and, pressed, the four corners two by
+   two in the rows every field has, a corner's mark where a label's word is. */
+.inspect-radius { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto; }
+.inspect-corners-toggle { align-self: center; display: grid; place-items: center; width: var(--field); height: var(--field); padding: 0; border: 1px solid transparent; border-radius: calc(5px * var(--round)); background: transparent; color: var(--dim); cursor: pointer; }
+.inspect-corners-toggle:hover { color: var(--text); background: var(--bg2); }
+.inspect-corners-toggle[aria-pressed='true'] { color: var(--text); background: var(--bg0); border-color: var(--line); }
+.inspect-corners { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 8px; }
+.inspect-corners .inspect-field label { grid-template-columns: 14px minmax(0, 1fr); }
+.inspect-corners .inspect-label { display: grid; place-items: center; color: var(--dim); }
 .canvas-ask { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); max-width: calc(100% - 32px); padding: 12px; background: var(--bg1); border: 1px solid var(--line-strong); border-radius: calc(10px * var(--round)); box-shadow: var(--shadow, 0 4px 16px #0004); }
 .canvas-ask p { margin: 0 0 8px; }
 .canvas-ask-acts { display: flex; flex-wrap: wrap; gap: 6px; }

@@ -542,7 +542,13 @@ environment holds.
   under `project.`, so nobody says one from outside.
 - **Approved**: checked again (`connect.check` with the text),
   `connect.make` (the table declared anew by the instance, `by_hand`
-  true, as private as the file: `reads` of the folder's table), and
+  true, as private as the file: `reads` of the folder's table; its
+  columns in the contract's order, and a row known by the contract's
+  first field where that is text, declared `calls: 1`, so that its bold
+  first column is the file's first and a row is named by it wherever it
+  is named: `sources::actions::declared`, sources suite `declared.rs`;
+  the client's `titleField` takes a text field that calls a row first),
+  and
   `source.load`: windows of 1,000 rows or 4 MB, each `Records::lay` with
   `project.connect.loaded` said in the same write (`whole::Also`); a value
   the contract or the table refuses is left out and said with its row, a

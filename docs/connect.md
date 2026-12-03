@@ -39,7 +39,9 @@ like any other.
    change. **Approve** makes it (a change that does not check is refused
    in a sentence, and nothing is made); **Decline** makes nothing. It waits
    seven days.
-5. The table is made and its rows loaded, a thousand at a time. A value
+5. The table is made and its rows loaded, a thousand at a time. Its
+   columns are in the order the contract says them, and its first column,
+   which a row is known by, is the file's first where that is text. A value
    that does not fit its field is left out and said, with its row; a row
    whose key a row before it said is left out whole. A line in your inbox
    says what came of it.

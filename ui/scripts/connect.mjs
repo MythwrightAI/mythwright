@@ -23,6 +23,8 @@
 //     with its three rows;
 //   - the table's Automations say Came from: imports/customers.csv, connected
 //     once, which does not sync, and pressed opens what connected it;
+//   - the table's columns in the contract's order, its title column (bold)
+//     the file's first, Name, and not the first text by name;
 //   - on a phone, the line in the inbox opens what came of it;
 //   - and nothing over anything else nor scrolling sideways at three widths
 //     and a phone's. No agent's real program is run.
@@ -201,9 +203,13 @@ try {
   expect(`its row a file connected once, got "${await cellOf('fill:Clients', 'kind')}" and "${await cellOf('fill:Clients', 'state')}"`, (await cellOf('fill:Clients', 'kind')) === 'File, connected once' && (await cellOf('fill:Clients', 'state')) === 'Once');
   await view.getByRole('button', { name: 'Open clients', exact: true }).click();
   await page.getByText('Edsger', { exact: true }).first().waitFor();
-  // Its columns in the order the contract says them, after what a row is known by (its first text by name, as any table's).
+  // Its columns in the order the contract says them, the first what a row is known by: the file's first, not the first text by name.
   const heads = await page.locator('.table-main table.grid thead th[data-column] .grid-head .truncate').allInnerTexts();
-  expect(`its columns in the contract's order, got ${JSON.stringify(heads)}`, heads.join(',') === 'Email,Name,Joined,Plan,Age');
+  expect(`its columns in the contract's order, got ${JSON.stringify(heads)}`, heads.join(',') === 'Name,Email,Joined,Plan,Age');
+  const titled = await page.locator('.table-main table.grid thead th.grid-title').evaluateAll((all) => all.map((one) => one.dataset.column));
+  expect(`the title column the file's first, name, got ${JSON.stringify(titled)}`, titled.join() === 'name');
+  const bold = await page.locator('.table-main table.grid tbody td.grid-title').evaluateAll((all) => all.map((one) => [(one.querySelector('.cell') ?? one).textContent.trim(), Number(getComputedStyle(one.querySelector('.cell') ?? one).fontWeight)]));
+  expect(`each row's title cell its name, drawn bold, got ${JSON.stringify(bold)}`, bold.map(([name]) => name).sort().join() === 'Ada,Edsger,Grace' && bold.every(([, weight]) => weight >= 600));
   await drawn.waitFor({ state: 'hidden' }).catch(() => {});
 
   // ── The table's Automations: where it came from ──

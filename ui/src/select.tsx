@@ -40,8 +40,10 @@ export interface SelectProps {
   placeholder?: string;
   /** The colour each option is drawn in, where its field says one (`hues.ts`); else the one its word comes to. */
   hueOf?: (item: Item) => Hue | null;
-  /** Each option's colour is chosen from beside it, as Notion's option menu has it, and said here. */
-  onHue?: (item: Item, hue: Hue) => void;
+  /** The colour an option's table declares, where somebody chose another: offered as As declared (`hues.ts`, `declaredUnder`). */
+  declaredOf?: (item: Item) => Hue | null;
+  /** Each option's colour is chosen from beside it, as Notion's option menu has it, and said here (`null`: as declared). */
+  onHue?: (item: Item, hue: Hue | null) => void;
   onChange: (chosen: Item[]) => void;
 }
 
@@ -231,6 +233,7 @@ export function Select(props: SelectProps) {
           <HuePick
             option={String(huing)}
             hue={hueOf(huing)}
+            declared={props.declaredOf?.(huing) ?? null}
             held
             onPick={(hue) => {
               props.onHue?.(huing, hue);

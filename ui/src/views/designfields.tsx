@@ -5,11 +5,12 @@
 // written; a size as Hug, Fill or Fixed; a prop of the node. Each says
 // its whole name to what reads the page out and in its Reset.
 
+import type { ComponentChildren } from 'preact';
 import { useRef, useState } from 'preact/hooks';
 import { withName, withStyleThere } from '../designedit.ts';
 import { withPropAt, withStyleAt } from '../designinstance.ts';
 import { resolved } from '../designlib.ts';
-import { ROLES, SIDES } from '../designborder.ts';
+import { CORNERS, ROLES, SIDES } from '../designborder.ts';
 import type { Tokens } from '../designtokens.ts';
 import type { Takes } from '../designtree.ts';
 import { PROPERTIES, styleWrong } from '../designtree.ts';
@@ -23,6 +24,8 @@ const WORDS: Record<string, [string, string]> = {
   ...Object.fromEntries(
     SIDES.flatMap((side) => ROLES.map((role) => [`border-${side}-${role}`, [role === 'color' ? 'Colour' : role === 'width' ? 'Width' : 'Style', `${side[0]!.toUpperCase()}${side.slice(1)} border ${role === 'color' ? 'colour' : role}`]])),
   ),
+  // A corner's radius, whole as the corner's (Top left corner radius); beside it a mark of the corner (`designborderpart.tsx`).
+  ...Object.fromEntries(CORNERS.map((corner) => [`border-${corner}-radius`, [corner.replace('-', ' '), `${corner[0]!.toUpperCase()}${corner.slice(1).replace('-', ' ')} corner radius`]])),
   display: ['Layout', 'Layout'],
   'flex-direction': ['Direction', 'Direction'],
   'flex-wrap': ['Wrap', 'Wrap'],
@@ -85,6 +88,8 @@ export interface FieldProps {
   put?: (value: Json | null) => void;
   /** What it comes to where it says nothing itself: a side's border as every side's is. */
   fallback?: string;
+  /** What stands where its label's word is: a corner's mark. */
+  mark?: ComponentChildren;
 }
 
 /** `property` of the node `id` set (null: taken away) where it is edited: at a breakpoint, or as its own style or an override. */
@@ -92,7 +97,7 @@ export const styled = (editor: Editor, screen: string, id: string, at: string | 
   editor.apply(screen, (was) => (at ? withStyleThere(was, id, at, property, value) : withStyleAt(was, id, property, value)), [id]);
 
 /** One style property's field: words to choose from, or a value with the tokens of its type offered. */
-export function StyleField({ editor, screen, id, property, value, tokens, writes, overridden, at, put, fallback }: FieldProps) {
+export function StyleField({ editor, screen, id, property, value, tokens, writes, overridden, at, put, fallback, mark }: FieldProps) {
   const takes = PROPERTIES[property];
   // An opacity is shown and typed as a percentage, and written as the number from 0 to 1 it is.
   const percent = property === 'opacity';
@@ -166,7 +171,7 @@ export function StyleField({ editor, screen, id, property, value, tokens, writes
   return (
     <div class="inspect-field" data-property={property} data-overridden={overridden ? 'true' : undefined}>
       <label>
-        <span class="inspect-label">{word}</span>
+        <span class="inspect-label">{mark ?? word}</span>
         <span class={`inspect-control${colour ? ' inspect-coloured' : ''}${percent ? ' inspect-percent' : ''}`}>
           {colour && <span class="inspect-swatch" style={{ background: String((reference(shown || (fallback ?? '')) && tokens ? resolved(tokens, reference(shown || (fallback ?? ''))!, 'light') : shown || fallback) ?? '') }} />}
           {input}

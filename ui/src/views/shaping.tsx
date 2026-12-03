@@ -27,7 +27,7 @@ import { offered } from '../byhand.ts';
 import { placed } from '../icons.ts';
 import { colour } from '../pills.ts';
 import { addColumn, callColumn, colourOptions, markFile, offerOptions, removeColumn, renameOption, retypeColumn } from '../shaped.ts';
-import { hueOf } from '../hues.ts';
+import { declaredUnder, hueOf } from '../hues.ts';
 import type { Hue } from '../hues.ts';
 import { HueOpen, HuePick } from './huepick.tsx';
 import { opensFile } from '../machinefile.ts';
@@ -70,7 +70,7 @@ export function useColumnsChanged(of: Choosing | undefined): boolean {
  * How whoever is signed in gives an option of one of the table's choices a colour (`hues.ts`): where they may change the
  * table's columns, of a table whose rows are not written by hand too, since a colour gives nothing; nothing where not.
  */
-export function huesBy(of: Choosing | undefined): ((field: string, option: string, hue: Hue) => void) | undefined {
+export function huesBy(of: Choosing | undefined): ((field: string, option: string, hue: Hue | null) => void) | undefined {
   if (!of || !mayShape(me.value?.principal.scopes ?? [], tableOf(of) ?? { name: of.name })) return undefined;
   return (field, option, hue) => void asked(of, () => colourOptions(of.project, of.name, field, { [option]: hue }));
 }
@@ -202,7 +202,7 @@ export function FileLine({ of, field }: { of: Choosing; field: Field }) {
  * (`huepick.tsx`). It keeps nothing: each change is handed over whole,
  * and it draws what it is handed.
  */
-export function OptionsList({ label, options, edits, hued, onOffer, onRename, onHue }: { label: string; options: string[]; edits: boolean; hued?: Field; onOffer: (next: string[]) => void; onRename: (from: string, to: string) => void; onHue?: (option: string, hue: Hue) => void }) {
+export function OptionsList({ label, options, edits, hued, onOffer, onRename, onHue }: { label: string; options: string[]; edits: boolean; hued?: Field; onOffer: (next: string[]) => void; onRename: (from: string, to: string) => void; onHue?: (option: string, hue: Hue | null) => void }) {
   const list = useRef<HTMLDivElement>(null);
   // The option whose colours are shown in the list's place, while they are.
   const [huing, setHuing] = useState<string | null>(null);
@@ -269,6 +269,7 @@ export function OptionsList({ label, options, edits, hued, onOffer, onRename, on
         <HuePick
           option={huing}
           hue={hueOf(hued, huing)}
+          declared={declaredUnder(hued, huing)}
           onPick={(hue) => {
             onHue(huing, hue);
             setHuing(null);
