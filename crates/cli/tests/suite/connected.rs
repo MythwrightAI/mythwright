@@ -72,7 +72,12 @@ async fn a_file_connected_once_is_kept_in_sync_from_the_terminal_synced_and_paus
     let kept = rig.run(&["pipeline", "keep", "shop", "People", "name"]).await.ok();
     assert!(kept.starts_with("People is kept in sync from now on"), "{kept}");
     let listed = rig.run(&["pipeline", "list", "shop"]).await.ok();
-    assert!(listed.contains("1 Source  file people.csv, kept in sync by `name`"), "{listed}");
+    assert!(
+        listed.contains(
+            "1 Source  file people.csv, kept in sync by `name`, synced each time somebody presses Sync now"
+        ),
+        "{listed}"
+    );
 
     std::fs::write(dir.join("people.csv"), "name,joined\nAda,30/11/2026\nGrace,02/12/2026\n").unwrap();
     let begun = rig.run(&["pipeline", "sync", "shop", "People"]).await.ok();
@@ -91,4 +96,7 @@ async fn a_file_connected_once_is_kept_in_sync_from_the_terminal_synced_and_paus
     rig.run(&["pipeline", "pause", "shop", "People"]).await.ok();
     let paused = rig.run(&["pipeline", "sync", "shop", "People"]).await;
     assert!(paused.code != 0 && paused.err.contains("is paused"), "{}", paused.err);
+    // Synced by itself no more often than once a minute (card 822): refused before anything is read.
+    let often = rig.run(&["connect", "shop", "people.csv", "--when", "every 10s"]).await;
+    assert!(often.code != 0 && often.err.contains("more often than once a minute"), "{}", often.err);
 }

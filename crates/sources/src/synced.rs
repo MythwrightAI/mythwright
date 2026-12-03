@@ -13,7 +13,14 @@ use crate::door::{BLUEPRINT, Connects};
 use crate::sync::{ROUND, redeclared};
 
 /// The scopes a round takes: it runs blueprints, writes the table's rows, and may add fields to it.
-const TAKES: [&str; 3] = ["blueprints:run", "records:write", "projects:write"];
+pub(crate) const TAKES: [&str; 3] = ["blueprints:run", "records:write", "projects:write"];
+
+/// What came of asking for a round: begun (its instance and run), or not,
+/// one being under way already (its instance's id and key).
+pub enum Began {
+    Round(Value),
+    Busy(String, String),
+}
 
 impl Connects {
     /// The pipeline of `project` called `name`, and its contract, as `by` reads them.
@@ -75,19 +82,47 @@ impl Connects {
         }
         let path = contract.source.path.clone();
         self.studio.projects.may_read_path(project, &path, by).await?;
-        let mine = format!("{ROUND}{}-", row.id);
-        let rounds: Vec<_> =
-            self.going(project).await?.into_iter().filter(|one| one.key.starts_with(&mine)).collect();
-        if rounds.iter().any(|one| one.status.is_live()) {
-            return Err(Error::conflict(format!(
+        match self.begin(project, &row, &contract, by, ("asked", "")).await? {
+            Began::Round(round) => Ok(json!({
+                "instance": round["instance"], "run": round["run"], "pipeline": name, "path": path,
+            })),
+            Began::Busy(..) => Err(Error::conflict(format!(
                 "a round of {name} is under way already: it ends first (where it waits for somebody, its line in their \
                  inbox says so)"
-            )));
+            ))),
         }
+    }
+
+    /// Each round of the pipeline of row `id` of `project` (`sync-<id>-<n>`),
+    /// those under way and those that ended.
+    pub(crate) async fn rounds(&self, project: &str, id: &str) -> Result<Vec<conductor::InstanceInfo>> {
+        let mine = format!("{ROUND}{id}-");
+        Ok(self.going(project).await?.into_iter().filter(|one| one.key.starts_with(&mine)).collect())
+    }
+
+    /// Begins a round of the pipeline of `row`, as `by`, begun for `began`
+    /// (`asked`: Sync now; `every`, `at` or `watch`: by itself) and saying
+    /// `late` where it was due while the factory was stopped; or nothing,
+    /// a round of it being under way. The row's turn is held from the look
+    /// to the begun, so that a Sync now and a time come at once begin one.
+    pub(crate) async fn begin(
+        &self,
+        project: &str,
+        row: &Record,
+        contract: &Contract,
+        by: &Principal,
+        (began, late): (&str, &str),
+    ) -> Result<Began> {
+        let _turn = self.studio.collections.changing(&row.id).await;
+        let rounds = self.rounds(project, &row.id).await?;
+        if let Some(busy) = rounds.iter().find(|one| one.status.is_live()) {
+            return Ok(Began::Busy(busy.id.clone(), busy.key.clone()));
+        }
+        let path = contract.source.path.clone();
         let private = self.studio.projects.takes_to_read(project, &path).is_some();
         let mut asked = Apply::new(BLUEPRINT, by.clone());
         asked.project = Some(project.to_string());
-        asked.key = Some(format!("{mine}{}", rounds.len() + 1));
+        asked.key = Some(format!("{ROUND}{}-{}", row.id, rounds.len() + 1));
         asked.environment = Some(String::new());
         for (param, value) in [
             ("project", json!(project)),
@@ -95,11 +130,13 @@ impl Connects {
             ("pipeline", json!(row.id)),
             ("names_only", json!(private)),
             ("sync", json!(true)),
+            ("began", json!(began)),
+            ("late", json!(late)),
         ] {
             asked.params.insert(param.into(), value);
         }
         let applied = self.engine.apply(asked).await?;
-        Ok(json!({ "instance": applied.instance, "run": applied.run, "pipeline": name, "path": path }))
+        Ok(Began::Round(json!({ "instance": applied.instance, "run": applied.run })))
     }
 
     /// Keeps the pipeline `name` of `project`, connected once from a file,

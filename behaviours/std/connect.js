@@ -1,12 +1,15 @@
-// std/connect: smart connect (cards 808 and 821). A file of a project
-// (CSV, TSV, JSON, JSON Lines) is made a table, from a contract an agent
-// proposes and the person who asked approves, read once or kept in sync;
-// and a file kept in sync is read again, a round at a time, each time
-// somebody asks (Sync now). Applied as that person by the door: to
-// connect (`POST /api/connect`, `mw connect <project> <file> [--sync]`),
+// std/connect: smart connect (cards 808, 821 and 822). A file of a
+// project (CSV, TSV, JSON, JSON Lines) is made a table, from a contract an
+// agent proposes and the person who asked approves, read once or kept in
+// sync; and a file kept in sync is read again, a round at a time, each
+// time somebody asks (Sync now), and where its contract says so by
+// itself: on a timer, at a time of day or as it changes (`std/synced`
+// asks for those). Applied as that person by the door: to connect (`POST
+// /api/connect`, `mw connect <project> <file> [--sync [--when ...]]`),
 // one a file (`connect-<path>`); for a round (`POST
-// /api/fills/<project>/<name>/sync`, `mw pipeline sync`), one a round
-// (`sync-<row>-<n>`), its `pipeline` the row of the project's `fills`.
+// /api/fills/<project>/<name>/sync`, `mw pipeline sync`; by itself, as
+// whoever last set the pipeline), one a round (`sync-<row>-<n>`), its
+// `pipeline` the row of the project's `fills`.
 // Each stage is one keyed decision, so a daemon stopped anywhere takes it
 // up where it was.
 //
@@ -73,7 +76,7 @@ var WROTE = {
 
 var meta = {
   name: "std/connect",
-  version: "2",
+  version: "3",
   description: "Makes a file of the project a table, once or kept in sync: the file read, a contract proposed by an agent (or guessed with none), approved by whoever asked, the table made and its rows loaded; and syncs one kept in sync a round at a time, by its key, a changed shape asked about again and its rows taken away guarded.",
   takes: [
     { name: "project", kind: "text", says: "The project whose file it is." },
@@ -84,6 +87,9 @@ var meta = {
     { name: "waits", kind: "text", default: "7d", says: "How long a proposal, or a round's changes, waits for the person who asked." },
     { name: "sync", kind: "flag", default: false, says: "Whether the table is kept in sync with the file, read again by its key each time somebody asks, rather than made once." },
     { name: "pipeline", kind: "text", default: "", says: "For a round of a file kept in sync: its pipeline, by the row of the project's `fills` that holds it." },
+    { name: "when", kind: "text", default: "asked", says: "Kept in sync, when it is read again: each time somebody asks (`asked`), `every 1h`, `at 02:00 Europe/Zagreb` or as it changes (`watch`)." },
+    { name: "began", kind: "text", default: "asked", says: "For a round: what began it, somebody asking (`asked`, Sync now) or the pipeline by itself (`every`, `at`, `watch`)." },
+    { name: "late", kind: "text", default: "", says: "For a round begun by itself: why it began late, where it was due while the factory was stopped, in a sentence." },
   ],
   does: [
     "source.read", "connect.floor", "text.put", "agent.task", "connect.check", "connect.shown", "inbox.tell",
@@ -113,6 +119,18 @@ var meta = {
       name: "kept in sync, the floor guesses a key and the agent is asked to keep the file in sync by it",
       view: view({ sync: true }, [done("read", "source.read", READ), done("floor", "connect.floor", FLOOR)]),
       answer: { do: [readStep(), floorStep(true), asksStep(1, [], true)] },
+    },
+    {
+      name: "kept in sync on a timer, the floor guesses a key and the agent's answer is held to when it is read again",
+      view: view({ sync: true, when: "every 1h" }, [
+        done("read", "source.read", READ), done("floor", "connect.floor", FLOOR), done("asks", "text.put", { text: "Propose." }),
+        done("turn", "agent.task", { available: true, slot: "scout", reply: "```toml\n...\n```" }),
+      ]),
+      answer: { do: [
+        readStep(), { key: "floor", must: true, do: "connect.floor", with: { project: "shop", read: READ, when: "every 1h" } },
+        asksStep(1, [], true), turnStep(1),
+        { key: "checked", must: true, do: "connect.check", with: { project: "shop", read: READ, floor: FLOOR.contract, when: "every 1h", reply: "```toml\n...\n```" } },
+      ] },
     },
     {
       name: "with no agent the floor is offered, said so, and the asker told it waits for them",
@@ -271,6 +289,22 @@ var meta = {
       ]) },
     },
     {
+      name: "a round begun by itself tells whoever set it in its pipeline's one line, with what began it and why it was late",
+      view: itselfView(sameShape().concat([done("plan", "sync.plan", PLAN), done("wrote", "sync.write", WROTE), done("done", "sync.done", { took: 12 })])),
+      answer: { do: sameShapeSteps().concat([
+        planStep(), writeStep(), { key: "done", must: true, do: "sync.done", with: { project: "shop", written: 2 } },
+        { key: "told", must: true, do: "inbox.tell", with: {
+          to: "applier", why: "connected", once: "connect in_r1 synced", about: "shop-fills-1", place: "connect:in_r1",
+          says: "Customers is synced from data/customers.csv on its timer: 1 added, 1 changed, 0 removed. 1 row written here since the last sync was made what the file says. It was due while the factory was stopped, and began as it started again.",
+        } },
+      ]) },
+    },
+    {
+      name: "a round begun by itself says what began it as it ends, and why it was late",
+      view: itselfView([done("contract", "sync.contract", GOT), done("read", "source.read", READ)]),
+      answer: { end: "same", said: itselfSaid() },
+    },
+    {
       name: "a pipeline that approves every round waits before it writes anything",
       view: roundView(everyRound()),
       answer: { do: everySteps() },
@@ -287,6 +321,18 @@ function roundView(steps) {
   var one = view({ pipeline: "shop-fills-1" }, steps);
   one.instance = { id: "in_r1" };
   return one;
+}
+function itselfView(steps) {
+  var one = roundView(steps);
+  one.about.began = "every";
+  one.about.late = "It was due while the factory was stopped, and began as it started again.";
+  return one;
+}
+function itselfSaid() {
+  var said = sameSaid();
+  said.began = "every";
+  said.late = "It was due while the factory was stopped, and began as it started again.";
+  return said;
 }
 function done(key, does, output) {
   return { key: key, do: does, status: "ended", output: output };
@@ -571,7 +617,7 @@ function asking(about, read, floor, wrong, next) {
 // What a contract is checked with: held to the file, how it is kept, and the version in force where it is the next.
 function checking(about, read, floor, said, next) {
   var given = { project: about.project, read: read, floor: floor };
-  if (about.sync && !next) given.when = "asked";
+  if (about.sync && !next) given.when = about.when || "asked";
   for (var key in said) given[key] = said[key];
   if (next) given.was = next.contract;
   return given;
@@ -630,7 +676,7 @@ function connect(s, about, me) {
   var read = s.need("read", "source.read", { project: about.project, path: about.path, names_only: !!about.names_only });
   if (!read) return s.answer();
   var floorWith = { project: about.project, read: read };
-  if (about.sync) floorWith.when = "asked";
+  if (about.sync) floorWith.when = about.when || "asked";
   var floor = s.need("floor", "connect.floor", floorWith);
   if (!floor) return s.answer();
   var offered = chosen(s, about, read, floor, null);
@@ -666,7 +712,9 @@ function connect(s, about, me) {
   });
   if (!kept) return s.answer();
   var left = rows.refused ? " (" + rows.refused + (rows.refused === 1 ? " value" : " values") + " left out)" : "";
-  var synced = (contract.sync || {}).when === "asked" ? " It is kept in sync with the file: Sync now reads it again." : "";
+  var when = (contract.sync || {}).when || "once";
+  var synced = when === "asked" ? " It is kept in sync with the file: Sync now reads it again."
+    : when !== "once" ? " It is kept in sync with the file, read again " + whenSaid(when) + ", and each time you press Sync now." : "";
   var told = contract.name + " is made: " + rows.added + (rows.added === 1 ? " row" : " rows") + " from " + about.path + left + "." + synced;
   if (!s.need("told", "inbox.tell", { to: "applier", why: "connected", says: told, once: "connect " + me + " loaded", about: me, place: place })) {
     return s.answer();
@@ -779,11 +827,15 @@ function round(s, about, me) {
   var took = s.need("done", "sync.done", { project: about.project, written: written });
   if (!took) return s.answer();
   var over = (wrote.overwritten || []).length;
-  var told = contract.name + " is synced from " + path + ": " + wrote.added + " added, " + wrote.changed + " changed, " + removed.removed + " removed"
+  var itself = BEGAN[about.began || "asked"];
+  var told = contract.name + " is synced from " + path + (itself ? " " + itself : "") + ": " + wrote.added + " added, " + wrote.changed + " changed, " + removed.removed + " removed"
     + (wrote.refused ? ", " + plural(wrote.refused, "value") + " left out" : "") + "."
     + (over ? " " + plural(over, "row") + " written here since the last sync " + (over === 1 ? "was" : "were") + " made what the file says." : "")
-    + (kept ? " " + plural(kept, "row") + " the file has not got " + (kept === 1 ? "stays" : "stay") + ", as you asked." : "");
-  if (!s.need("told", "inbox.tell", { to: "applier", why: "connected", says: told, once: "connect " + me + " synced", about: me, place: "connect:" + me })) {
+    + (kept ? " " + plural(kept, "row") + " the file has not got " + (kept === 1 ? "stays" : "stay") + ", as you asked." : "")
+    + (about.late ? " " + about.late : "");
+  // A round begun by itself is told in one line of its pipeline's, raised each round and saying the latest.
+  var of = itself ? about.pipeline : me;
+  if (!s.need("told", "inbox.tell", { to: "applier", why: "connected", says: told, once: "connect " + me + " synced", about: of, place: "connect:" + me })) {
     return s.answer();
   }
   var said = {
@@ -795,9 +847,22 @@ function round(s, about, me) {
   return { end: "synced", said: said };
 }
 
+// What began a round by itself, as its line says it.
+var BEGAN = { every: "on its timer", at: "at its time of day", watch: "as the file changed" };
+
+// When a file kept in sync by itself is read again, in words: `every 1h`, `at 02:00 Europe/Zagreb`, `as it changes`.
+function whenSaid(when) {
+  return when === "watch" ? "as it changes" : when;
+}
+
 function next(view) {
   var about = view.about || {};
   var me = (view.instance || {}).id || "";
   var s = new Steps(view);
-  return about.pipeline ? round(s, about, me) : connect(s, about, me);
+  if (!about.pipeline) return connect(s, about, me);
+  var answer = round(s, about, me);
+  // A round begun by itself says what began it, and why late where it was.
+  if (answer.end && BEGAN[about.began || "asked"]) answer.said.began = about.began;
+  if (answer.end && about.late) answer.said.late = about.late;
+  return answer;
 }

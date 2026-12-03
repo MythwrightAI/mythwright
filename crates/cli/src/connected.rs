@@ -2,7 +2,7 @@
 //! agent proposes and the person who asked approves (`help connect`):
 //!
 //! ```text
-//! connect <project> <file> [--sync] [--names-only] [--agent <name>]   asked for, once or kept in sync
+//! connect <project> <file> [--sync [--when <when>]] [--names-only] [--agent <name>]   once or kept in sync
 //! connect list <project>                 each being connected, and each that ended today
 //! connect show <id>                      what it read, what was proposed and what changed
 //! connect accept <id> [<file | ->]       approved, as it is or as the file says
@@ -56,9 +56,12 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
         }
         project => {
             let path = args.need(2, "the file, from the top of the project's folder")?;
-            let (names_only, sync) = (args.has("names-only"), args.has("sync"));
+            let (names_only, when) = (args.has("names-only"), args.value("when").unwrap_or_default());
             let agent = args.value("agent").unwrap_or_default().to_string();
-            let body = json!({ "project": project, "path": path, "names_only": names_only, "agent": agent, "sync": sync });
+            let sync = args.has("sync") || !when.is_empty();
+            let body = json!({
+                "project": project, "path": path, "names_only": names_only, "agent": agent, "sync": sync, "when": when,
+            });
             let asked = client.call(Method::POST, "/api/connect", Some(body)).await?;
             show(client, &asked, || {
                 format!(
