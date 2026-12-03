@@ -123,7 +123,7 @@ effect(() => {
 export function channelsToPinTo(most = 6, project?: string): Channel[] {
   const who = me.value?.actor;
   // What is pinned is pinned among its own: a project's thing only to a channel of the project's workspace (the owner,
-  // 2026-12-03: a Mythwright table offered #bigleagues).
+  // 2026-12-03: a table of one workspace offered a channel of another).
   const space = project ? spaceOf(project, workspaces.value)?.id : undefined;
   const ours = (channel: Channel) => !space || spaceOfChannel(channel, workspaces.value, projects.value)?.id === space;
   const mine = channels.value.filter((channel) => !channel.conversation && !channel.archived && channel.members.some((member) => member.actor === who) && ours(channel));
