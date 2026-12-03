@@ -209,6 +209,7 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
    and the accent's line under the one showing is drawn over it, being the tab's own and the tab drawn after the row. */
 .tabs-ruled { box-shadow: inset 0 -1px 0 var(--line); }
 .view-add { left: 0; right: auto; }
+.view-add.view-add-leftward { left: auto; right: 0; }
 .layout-name { width: 100%; margin-bottom: 8px; font-weight: 600; }
 /* The columns a view shows, under what else is said of a table: a switch each, and no taller than leaves the rest in reach, in a short window too. */
 .layout-columns { margin-top: 4px; padding-top: 6px; border-top: 1px solid var(--line); }
