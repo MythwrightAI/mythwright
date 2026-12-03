@@ -17,7 +17,8 @@
 //! not, that too is said once. Which tables are whose is the behaviours'
 //! (`behaviours::tables::declared`): a table is grown only where the
 //! instance that declared it runs the behaviour that ships under that
-//! name.
+//! name. A table a pipeline made is given the rules of its history a
+//! pipeline's table now keeps (`typed::through::HISTORY`), the same way.
 
 use conductor::{Engine, InstanceFilter};
 use deciding::setups::FLEET_SHIPS;
@@ -59,9 +60,38 @@ pub async fn take_up(engine: &Engine, studio: &Studio, journal: &Journal) {
                 Err(why) => refused(engine, studio, journal, id, name, &why.to_string()).await,
             }
         }
+        piped(engine, studio, journal, id).await;
         // What is owed is said even where this start grew nothing: a
         // start stopped after the write and before the saying owes it.
         say_owed(engine, studio, id).await;
+    }
+}
+
+/// Gives each table of `project` a pipeline made (`typed::through::PIPED`)
+/// the rules of its history it lacks: one made before kept nothing of what
+/// people do on a row, and refused something said on one. Only a table
+/// that keeps a history, lacks something said on a row, and whose
+/// declaring instance runs such a pipeline is asked; nothing it has, and
+/// no row, is changed.
+async fn piped(engine: &Engine, studio: &Studio, journal: &Journal, project: &str) {
+    let Ok(tables) = studio.collections.list(Some(project)).await else { return };
+    let history = typed::through::history();
+    for table in tables {
+        let said = kernel::worded::rule_for(&table.history, "record.commented").is_some();
+        let Some(owner) = table.owner.as_deref().filter(|_| !table.history.is_empty() && !said) else {
+            continue;
+        };
+        let Ok(instance) = engine.instance(owner).await else { continue };
+        let Some(behaviour) =
+            instance.behaviour.split('@').next().filter(|one| typed::through::PIPED.contains(one))
+        else {
+            continue;
+        };
+        // No field: only the rules of its history it lacks.
+        let grown = studio.collections.grow(project, &table.name, (&Value::Null, &history), behaviour);
+        if let Err(why) = grown.await {
+            refused(engine, studio, journal, project, &table.name, &why.to_string()).await;
+        }
     }
 }
 

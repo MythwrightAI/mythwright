@@ -309,7 +309,9 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   file's path with the way to open it, a tick as Yes or No, nothing as Empty; no box, no
   toolbar, no Save and no Remove (`removes`: what happened is not taken away here, and what keeps
   the table takes away what it no longer has), the sentence that says why under the fields.
-  Comments, History and Attachments are as any row's. Its head says so (`keptSaid`).
+  Comments, History and Attachments are as any row's: a table a pipeline fills keeps what is said
+  on a row and what is attached to it (`typed::through::HISTORY`; one made before is given it as
+  the daemon starts, `setup::grown`). Its head says so (`keptSaid`).
 - Who made and last edited such a row is the factory's bot for what wrote it where the factory
   wrote it for a pipeline or the blueprint that keeps the table (`system:Build times`, said
   `conductor · Build times` by `whoSaid` with the bot's name as it is now, `calling`; its history

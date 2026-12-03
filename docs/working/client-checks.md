@@ -494,7 +494,7 @@ part of itself; that one is not run alone.
   `conductor · Build times` in its cells and its drawer's foot, never who set the pipeline up; its
   drawer reads every field as words (a choice its chip, the log's address a link, the long command
   as wrapped text) with nothing to write in, no toolbar, Save or Remove; its history says
-  `conductor (Build times)`; a note of a table people write is a
+  `conductor (Build times)`, and something said on it is kept; a note of a table people write is a
   form as it always was; a phone (`credited-*.png`, `SCHEME` dark or light).
 - `bigtable.mjs`: a table of many rows read a window at a time, sorted, held to one thing of a
   column from its menu's Filter (a chip, whose × shows every row again), searched, gathered, and

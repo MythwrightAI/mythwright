@@ -17,7 +17,7 @@
 //     address as a link to it, the long command as text, wrapped, with no
 //     box to write in, no toolbar, no Save and no Remove, and the note that
 //     says why under them; its history says the bot added it for the
-//     pipeline (`conductor (Build times)`);
+//     pipeline (`conductor (Build times)`); something said on it is kept;
 //   - the note's drawer is a form as it always was: boxes to write in, Save
 //     and Remove, and Created by its writer;
 //   - nothing in the drawer lies over anything else or past the window, at
@@ -170,6 +170,13 @@ try {
   const history = drawer.getByText(/conductor \(Build times\)/).first();
   await history.waitFor();
   await page.screenshot({ path: `${out}/credited-2-history-${scheme}.png` });
+  // Something said on it is kept, as on any row: what happened is talked about.
+  await drawer.getByRole('tab', { name: /^Comments/ }).click();
+  await drawer.getByLabel(/^Say something on this/).click();
+  await page.keyboard.type('Slower than yesterday.');
+  await drawer.getByRole('button', { name: 'Say', exact: true }).click();
+  await drawer.locator('.journey-spoken', { hasText: 'Slower than yesterday.' }).waitFor();
+  await page.screenshot({ path: `${out}/credited-2-said-${scheme}.png` });
   await drawer.getByRole('button', { name: 'Close', exact: true }).first().click();
   await drawer.waitFor({ state: 'hidden' });
 
