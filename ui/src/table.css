@@ -56,7 +56,7 @@
 /* The cell being changed is drawn over its neighbours, not cut off by them. */
 .grid td.editing { z-index: 4; }
 .cell-edit { padding: 2px; }
-.cell-edit > input, .cell-edit > select { width: 100%; height: calc(29px * var(--tall)); border: 0; background: transparent; box-shadow: none !important; }
+.cell-edit > input, .cell-edit > select { width: 100%; height: calc(29px * var(--tall)); border: 0; background-color: transparent; box-shadow: none !important; }
 .cell-edit .select-field { border: 0; background: transparent; box-shadow: none; min-height: calc(29px * var(--tall)); }
 /* A cell being filled in has no frame: it is told from the rest by its
    ground. Where its value is chosen, what is chosen and what there is to

@@ -934,6 +934,12 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   chosen, going back however the form is left.
 - A check is told a look by one variable (`LOOK="size=largest density=compact"`, see
   `client-checks.md`). Where a layout breaks at a look, fix the layout, not the look.
+- **A select is a field** (card 854, `select` in `style.css`): the same box as the text field beside it (height,
+  border, corners, background, padding, text size), its own small caret drawn by the page in the muted text's grey,
+  the menu still the browser's. A field's text is its own size (13px times `--size`), never the smaller size of the
+  label it sits in. A rule that gives a select another background says `background-color`, or the caret goes; one
+  that gives it less padding at its end gives the caret room again (`design.css`, `designlibrary.css`). No select is
+  given a height of its own beside fields of another. Checked by `ui/scripts/selectlook.mjs`.
 
 ## Appearance: what is read, and light or dark
 
