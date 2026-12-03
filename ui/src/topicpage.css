@@ -79,9 +79,17 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
    sides but the drawer's own. */
 .topic-drawer { display: grid; gap: 12px; align-content: start; min-width: 0; }
 .topic-drawer .topic-parts > section, .topic-drawer .topic-history { max-width: none; margin: 0 0 calc(14px * var(--density)); padding: 0; }
-.topic-details-list { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: calc(8px * var(--density)) 14px; margin: 0; min-width: 0; }
-.topic-details-list dt { color: var(--dim); font-size: calc(12px * var(--size)); }
-.topic-details-list dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; min-width: 0; font-size: calc(13.5px * var(--size)); overflow-wrap: anywhere; }
+/* A page's Details, and a library document's file's after them (`Details` of views/doctools.tsx), are one list (card
+   842): one column of labels, each the same size, cut where it is long with its whole name its tip, and every value
+   starting at one point; the two groups as far apart as any two lines. Its links (the page it is under, Its history)
+   are text links in the theme's colours: orange is the bell's dot, the rail's mark and a chosen tab's line alone. */
+.topic-details { --detail-label: calc(84px * var(--size)); display: grid; gap: calc(8px * var(--density)); align-content: start; min-width: 0; }
+.topic-details-list { display: grid; grid-template-columns: var(--detail-label) minmax(0, 1fr); align-items: baseline; gap: calc(8px * var(--density)) 14px; margin: 0; min-width: 0; }
+.topic-details .doc-detail { grid-template-columns: var(--detail-label) minmax(0, 1fr); gap: 14px; }
+.topic-details :is(.topic-details-list, .doc-detail) > dt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim); font-size: calc(12px * var(--size)); }
+.topic-details-list dd, .topic-details .doc-detail > dd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0; min-width: 0; font-size: calc(13.5px * var(--size)); overflow-wrap: anywhere; }
+.topic-details :is(a, button.link) { color: var(--text); text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 2px; }
+.topic-details :is(a, button.link):hover { text-decoration-color: var(--text); }
 /* The switch of a page's discussion and what it says beside it, on one line (`views/topicdrawer.tsx`). */
 .topic-details-discussion label { display: inline-flex; align-items: center; gap: 8px; }
 .topic-details-move { height: calc(24px * var(--tall)); padding: 0 6px; font-size: calc(12.5px * var(--size)); color: var(--dim); }
