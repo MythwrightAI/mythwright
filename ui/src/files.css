@@ -3,7 +3,7 @@
 /* A picture fitted to its room or drawn at a size of its own, with what changes that over it. */
 .picture-stage { display: flex; flex-direction: column; min-height: 0; flex: 1; }
 .picture-stage-bar { flex-shrink: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 6px 10px; border-bottom: 1px solid var(--line); background: var(--bg1); }
-.picture-stage-bar button[aria-pressed='true'] { color: var(--accent); background: var(--accent-soft); }
+.picture-stage-bar button[aria-pressed='true'] { color: var(--text); background: var(--bg3); }
 .picture-stage-count, .picture-stage-scale, .picture-stage-size { font-size: calc(12px * var(--size)); font-variant-numeric: tabular-nums; }
 .picture-stage-scale { min-width: 3.5em; text-align: center; }
 .picture-stage-room { flex: 1; min-height: 0; overflow: auto; background: var(--bg0); display: grid; }

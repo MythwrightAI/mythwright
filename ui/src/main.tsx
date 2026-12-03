@@ -21,6 +21,7 @@ import './watching.ts';
 import { sayTitles } from './tips.ts';
 import './themes.css';
 import './style.css';
+import './links.css';
 import './docwith.css';
 import './keys.css';
 import './edges.css';

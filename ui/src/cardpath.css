@@ -43,4 +43,4 @@
 .card-times-columns { border-collapse: collapse; font-variant-numeric: tabular-nums; max-width: 100%; }
 .card-times-columns th { text-align: left; font-weight: 500; color: var(--dim); padding: 2px 16px 2px 0; }
 .card-times-columns td { padding: 2px 0; }
-.card-times-columns tr.here th, .card-times-columns tr.here td { color: var(--accent); }
+.card-times-columns tr.here th, .card-times-columns tr.here td { color: var(--text); font-weight: 650; }

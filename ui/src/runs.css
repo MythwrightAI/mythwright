@@ -23,7 +23,7 @@ code.run-called { font-size: calc(11px * var(--size)); color: inherit; }
 .running-id { display: inline; font: inherit; }
 button.running-id { height: auto; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; text-align: left; white-space: inherit; vertical-align: baseline; cursor: pointer; }
 button.running-id:hover { background: none; }
-button.running-id code { color: var(--accent); }
+button.running-id code { color: var(--text); }
 button.running-id:hover code, button.running-id:focus-visible code { text-decoration: underline; }
 .running-is { font-family: var(--sans); font-size: calc(12px * var(--size)); color: var(--dim); }
 .running-id.gone code { color: var(--faint); text-decoration: line-through; }
