@@ -256,8 +256,9 @@ select.narrow { width: auto; max-width: 220px; height: calc(28px * var(--tall));
 .panel-edge { position: absolute; z-index: 5; left: -5px; top: 0; bottom: 0; width: 10px; cursor: col-resize; touch-action: none; }
 /* Its tabs are on the line of the channel's own buttons beside them: the head of the channel and the head of the panel read as one row.
    They are a page's tabs (`.view-tab`, as the About page's and the Git page's are): words on the panel, the one showing in the text's
-   own colour with the accent's line under it, the others dimmer. Under the whole row is a thin line
-   (`.tabs-ruled`), and the tabs reach down to it, so that the accent's line under the one showing lies on it. */
+   own colour with the accent's line under it, the others dimmer. Beside a channel there is no line across under the
+   row (card 837): the one showing has its own line, and that is all. A table's Tools panel has one (`.tabs-ruled`), on
+   which that line lies; the tabs reach down to the row's foot either way. */
 .context-tabs { display: flex; align-items: center; gap: 6px; padding: calc(14px * var(--density)) 10px 0; }
 /* At least as tall as the line of the channel's name beside it (a heading's 20px, on its 1.45), so that the two are level whatever
    size text is; its tabs are as tall as it is, down to the line. */
