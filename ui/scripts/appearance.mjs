@@ -317,30 +317,12 @@ try {
   // A library's document is a page as every page is (card 735).
   const DOC = '.topic-page.reading-column[data-file] .topic-post .ProseMirror[contenteditable="true"]';
   await page.locator(DOC, { hasText: 'quinces' }).waitFor();
-  // Wide is as wide as the room, less what stands beside it: the document's properties, in a panel at the page's right
-  // (card 840), which the article ends before. Hidden, the text has the room whole.
-  const docAt = () =>
-    page.evaluate(() => {
-      const box = (selector) => document.querySelector(selector)?.getBoundingClientRect() ?? null;
-      const text = box('.topic-page[data-file] .topic-post .ProseMirror');
-      const article = box('.topic-page[data-file] .topic-article');
-      const panel = document.querySelector('.doc-props-dock.beside') ? box('.doc-props-panel') : null;
-      return { text: text && { left: text.left, right: text.right, width: text.width }, article: article && { width: article.width }, panel: panel && { left: panel.left } };
-    });
-  const beside = await docAt();
-  expect(`the document wide to the room less its properties beside it, got ${JSON.stringify(beside)}`, beside.panel !== null && beside.text.right <= beside.panel.left + 0.5 && beside.text.width >= beside.article.width - 41);
-  const toggle = page.locator('.topic-page[data-file] > .topic-top:visible').getByRole('button', { name: 'Properties', exact: true });
-  await toggle.click();
-  await page.locator('.doc-props-dock.beside').waitFor({ state: 'detached' });
+  // Wide is the room whole: nothing stands beside the text, the document's properties being in its drawer (card 840).
+  expect('nothing of the properties beside the text', (await page.locator('.topic-page[data-file] .doc-prop').count()) === 0);
   const docWide = await widthOf(page, DOC);
-  expect(`the document wide too, its properties hidden, got ${docWide}`, docWide > 800);
+  expect(`the document wide, got ${docWide}`, docWide > 800);
   await laid(page, 'on a document, wide');
   await page.screenshot({ path: `${out}/appearance-3-document-wide${looked}.png` });
-  // Its properties shown again, as she had them.
-  await toggle.click();
-  // The dock is of no height in the page's flow (`docpanel.css`): it is there, and its panel shows.
-  await page.locator('.doc-props-dock.beside').waitFor({ state: 'attached' });
-  await page.locator('.doc-props-dock.beside .doc-props-panel').waitFor();
   await button(page).click();
   await line(page, 'Standard').click();
   await page.waitForFunction(() => !document.documentElement.dataset.readWidth);

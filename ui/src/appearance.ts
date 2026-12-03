@@ -8,9 +8,10 @@
 // reading column stands in the room the page has: at its left, in its
 // middle, or across all of it, as Notion offers a page full width (`page`),
 // and how many rows a page of a table shows where its view says nothing of
-// its pages (`rows`, `paging.ts`), and whether a document's properties
-// stand in a panel at its right or are hidden until asked for (`properties`,
-// `views/docpanel.tsx`).
+// its pages (`rows`, `paging.ts`). Whether a document's properties stood in
+// a panel at its right (`properties`) went with the panel (card 840: they are
+// at the top of its Details): the daemon still keeps the word, so it is read
+// and kept as the rest are, and offered nowhere.
 // Reading sites offer these from the page itself; here they are offered
 // from the head of a page that is read (`views/appearance.tsx`) and in
 // Settings, and both change the one setting.
@@ -51,7 +52,7 @@ export interface AppearanceWord {
 export const UNCHOSEN = '';
 
 /** Each thing a setting says, what it is called and its words in the order they are offered: the first said is the usual. */
-export const APPEARANCE: { setting: AppearanceSetting; label: string; usual: string; words: AppearanceWord[]; settingsOnly?: boolean }[] = [
+export const APPEARANCE: { setting: AppearanceSetting; label: string; usual: string; words: AppearanceWord[]; settingsOnly?: boolean; offered?: false }[] = [
   {
     setting: 'text',
     label: 'Text',
@@ -134,9 +135,9 @@ export const APPEARANCE: { setting: AppearanceSetting; label: string; usual: str
     ],
   },
   {
-    // Shown or hidden from the toggle at a document's head and its command (`views/docpanel.tsx`); offered in Settings
-    // too, and not again in the head's menu, which has the toggle beside it.
+    // What a document's properties' panel was kept as, which went with it (card 840): kept, and offered nowhere.
     setting: 'properties',
+    offered: false,
     label: 'Properties',
     usual: 'shown',
     settingsOnly: true,

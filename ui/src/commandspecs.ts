@@ -55,8 +55,8 @@ export const COMMANDS: CommandSpec[] = [
   { id: 'tools.back', name: 'Back to what the Tools panel showed before', context: 'anywhere' },
   // A table's, a library's or a board's Details, which its head's gear held (`views/tabledetails.tsx`).
   { id: 'tools.details', name: 'Details of this page, in its Tools panel', context: 'anywhere' },
-  // The panel of a document's properties at its page's right (`views/docpanel.tsx`), as its head's toggle does.
-  { id: 'page.properties', name: 'Show or hide the properties of this document', context: 'anywhere' },
+  // A document's properties, at the top of Details in its tool window (`propsasked.ts`): opened there, or closed.
+  { id: 'page.properties', name: 'Properties of this document, in its Details', context: 'anywhere' },
   // The Filter and Sort under a table's, a library's or a board's views (`views/viewtune.tsx`), dropped down by the keys.
   { id: 'view.filter', name: 'Filter this view', context: 'anywhere' },
   { id: 'view.sort', name: 'Sort this view', context: 'anywhere' },
