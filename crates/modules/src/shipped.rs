@@ -109,4 +109,11 @@ impl Behaviour for Was {
     fn next(&self, view: &serde_json::Value) -> Result<serde_json::Value, behaviour::Failed> {
         self.now.next(view)
     }
+
+    fn next_spending(
+        &self,
+        view: &serde_json::Value,
+    ) -> (Result<serde_json::Value, behaviour::Failed>, Option<u64>) {
+        self.now.next_spending(view)
+    }
 }

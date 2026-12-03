@@ -9,6 +9,7 @@
 head public version
 
 page actions/actor.holds.md
+page actions/agent.answer.md
 page actions/agent.assign.md
 page actions/agent.consult.md
 page actions/agent.counted.md

@@ -14,6 +14,13 @@
 //! A refusal is no failure of the step: it is said in its output
 //! (`ok: false`, the file and the sentence), for the blueprint to tell the
 //! designer and ask again.
+//!
+//! What is big (the designer's answer, the files it made, the files shown
+//! to it again) goes from one of these to the next as text the blueprint
+//! passes on by naming it (`behaviour::passed`), never through the
+//! blueprint itself: `check` reads the answer whole (`reply`) and says the
+//! files as the card holds them (`held`), which `land` and `brief` take as
+//! that text (`held`, `earlier`).
 
 use behaviour::ActionSpec;
 use behaviour::ValueType as T;
@@ -22,6 +29,7 @@ use kernel::BoxFut;
 use projects::Projects;
 use serde_json::{Map, Value, json};
 
+use crate::answered;
 use crate::asked::{self, Picked};
 use crate::library::{Library, order};
 use crate::merged;
@@ -70,7 +78,9 @@ pub fn register(registry: &mut Registry, projects: Projects) {
         .arg("project", T::String, "which project (default: this instance's)")
         .arg("files", T::List, "the files the request is about, each from the top of the project")
         .arg("selection", T::List, "the nodes selected, each `<file>#<path>` (`design/screens/sign-in.json#submit`)")
+        .arg("earlier", T::String, "the files a designer made before, as its card holds them (JSON), for changes to them: each is among those the request is about, and is shown again (`again`)")
         .capability("projects:read")
+        .output("again", "the files of `earlier` as the designer made them, each in a block of code marked `json` and its path")
         .output("components", "each component, a line each")
         .output("screens", "each screen by its name, title and device, a line each")
         .output("tokens", "the tokens file as it is")
@@ -87,7 +97,13 @@ pub fn register(registry: &mut Registry, projects: Projects) {
                 for one in words(&args, "selection") {
                     picks.push(asked::picked(&one).map_err(ActionError::new)?);
                 }
+                let earlier = args.get("earlier").and_then(Value::as_str).map(answered::held_in).unwrap_or_default();
                 let mut involved = words(&args, "files");
+                for file in &earlier {
+                    if !involved.contains(&file.path) {
+                        involved.push(file.path.clone());
+                    }
+                }
                 for pick in &picks {
                     if !involved.contains(&pick.file) {
                         involved.push(pick.file.clone());
@@ -113,6 +129,7 @@ pub fn register(registry: &mut Registry, projects: Projects) {
                 }
                 let canvas = projects.read(&project, crate::CANVAS).await.unwrap_or_default();
                 Ok(json!({
+                    "again": answered::shown_again(&earlier),
                     "components": asked::components(&library.components),
                     "screens": asked::screens(&screens),
                     "tokens": library.tokens.unwrap_or_default(),
@@ -133,38 +150,63 @@ pub fn register(registry: &mut Registry, projects: Projects) {
              write, with all of them laid over the project's library; and what each is now.",
         )
         .arg("project", T::String, "which project (default: this instance's)")
-        .required("files", T::List, "the files, each a mapping of its `path` and its `text`")
+        .arg("reply", T::String, "the designer's answer whole, its files read from it (each a block of code marked `json` and its path)")
+        .arg("files", T::List, "or the files, each a mapping of its `path` and its `text`")
+        .arg("earlier", T::String, "the files a designer made before, as its card holds them (JSON), where changes to them were asked for: what each of those was when the designer was first asked is its `before` in `held`")
         .capability("projects:read")
         .output("ok", "whether every one may be written")
+        .output("said", "what the answer said beside its files, at most 2,000 characters")
         .output("path", "the first that may not, where one may not")
         .output("why", "why not, in the sentence the file route says")
-        .output("files", "each, in the order they would be written: its `path`, what it is now (`before`, nothing where it is new) and what it would be (`after`)")
+        .output("paths", "each file, in the order they would be written")
+        .output("held", "with `reply`: the files as a card holds them until they land (JSON): each its `path`, what it was when the designer was asked (`before`, nothing where it is new) and what it would be (`after`)")
+        .output("files", "with `files`: each, in the order they would be written: its `path`, what it is now (`before`, nothing where it is new) and what it would be (`after`)")
         .idempotent(),
         move |cx, args| -> BoxFut<'static, conductor::ActionResult> {
             let projects = checking.clone();
             Box::pin(async move {
                 let project = project_of(&cx, &args)?;
-                let given: Vec<(String, String)> = files(&args, "files")
-                    .iter()
-                    .filter_map(|file| Some((said(file, "path")?.to_string(), said(file, "text")?.to_string())))
-                    .collect();
+                let reply = args.get("reply").and_then(Value::as_str);
+                let words = reply.map(answered::words_of).unwrap_or_default();
+                let given: Vec<(String, String)> = match reply {
+                    Some(reply) => answered::files_in(reply),
+                    None => files(&args, "files")
+                        .iter()
+                        .filter_map(|file| Some((said(file, "path")?.to_string(), said(file, "text")?.to_string())))
+                        .collect(),
+                };
+                // Answered with `reply`, what is big is said once, as the card holds it, and not again as a list.
+                let shown = |mut said: Value, listed: Vec<Value>, held: &[answered::Held]| {
+                    match reply {
+                        Some(_) => said["held"] = json!(answered::held_text(held)),
+                        None => said["files"] = Value::Array(listed),
+                    }
+                    said
+                };
                 if given.is_empty() {
                     let why = "The answer held no file of the design: answer with each screen, component or the \
                                canvas in a block of code marked `json` and its path.";
-                    return Ok(json!({ "ok": false, "path": "", "why": why, "files": [] }));
+                    let said = json!({ "ok": false, "path": "", "why": why, "said": words, "paths": [] });
+                    return Ok(shown(said, Vec::new(), &[]));
                 }
                 let library = Library::of(&projects, &project).await;
                 let mut sorted = given.clone();
                 sorted.sort_by_key(|(path, _)| order(path));
                 let mut listed = Vec::new();
+                let mut checked = Vec::new();
                 for (path, text) in &sorted {
                     let before = projects.read(&project, path).await.ok();
                     listed.push(json!({ "path": path, "before": before, "after": text }));
+                    checked.push(answered::Held { path: path.clone(), before, after: text.clone() });
                 }
-                Ok(match library.check_all(&given) {
-                    Ok(()) => json!({ "ok": true, "path": "", "why": "", "files": listed }),
-                    Err((path, why)) => json!({ "ok": false, "path": path, "why": why, "files": listed }),
-                })
+                let earlier = args.get("earlier").and_then(Value::as_str).map(answered::held_in).unwrap_or_default();
+                let held = answered::held_over(checked, &earlier);
+                let paths: Vec<&str> = sorted.iter().map(|(path, _)| path.as_str()).collect();
+                let said = match library.check_all(&given) {
+                    Ok(()) => json!({ "ok": true, "path": "", "why": "", "said": words, "paths": paths }),
+                    Err((path, why)) => json!({ "ok": false, "path": path, "why": why, "said": words, "paths": paths }),
+                };
+                Ok(shown(said, listed, &held))
             })
         },
     );
@@ -177,7 +219,8 @@ pub fn register(registry: &mut Registry, projects: Projects) {
              route checks a write, and written.",
         )
         .arg("project", T::String, "which project (default: this instance's)")
-        .required("files", T::List, "the files, each a mapping of its `path`, what it was when the designer was asked (`before`, nothing for a new one) and what the designer made of it (`after`)")
+        .arg("files", T::List, "the files, each a mapping of its `path`, what it was when the designer was asked (`before`, nothing for a new one) and what the designer made of it (`after`)")
+        .arg("held", T::String, "or the files as a card holds them (JSON), each so")
         .capability("projects:write")
         .output("ok", "whether they were written")
         .output("path", "the first that could not be, where one could not")
@@ -192,10 +235,27 @@ pub fn register(registry: &mut Registry, projects: Projects) {
                 let library = Library::of(&projects, &project).await;
                 let mut landing: Vec<(String, String)> = Vec::new();
                 let mut kept = Vec::new();
-                for file in files(&args, "files") {
-                    let (Some(path), Some(after)) = (said(&file, "path"), said(&file, "after")) else { continue };
+                let mut given: Vec<answered::Held> = files(&args, "files")
+                    .iter()
+                    .filter_map(|file| {
+                        Some(answered::Held {
+                            path: said(file, "path")?.to_string(),
+                            before: said(file, "before").map(str::to_string),
+                            after: said(file, "after")?.to_string(),
+                        })
+                    })
+                    .collect();
+                match args.get("held").and_then(Value::as_str) {
+                    Some(held) => given.extend(answered::held_in(held)),
+                    None if !args.contains_key("files") => {
+                        return Err(ActionError::new("which files? give `files`, or `held` as a card holds them"));
+                    }
+                    None => {}
+                }
+                for file in &given {
+                    let (path, after) = (file.path.as_str(), file.after.as_str());
                     let mine = projects.read(&project, path).await.ok();
-                    let came = merged::merge(path, said(&file, "before"), mine.as_deref(), after);
+                    let came = merged::merge(path, file.before.as_deref(), mine.as_deref(), after);
                     kept.extend(came.kept.iter().map(|what| json!({ "path": path, "what": what })));
                     if let Some(text) = came.text.filter(|text| Some(text) != mine.as_ref()) {
                         landing.push((path.to_string(), text));

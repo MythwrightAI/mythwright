@@ -22,6 +22,7 @@
 mod actions;
 mod again;
 pub mod allowed;
+mod answer;
 pub mod apart;
 mod asked;
 mod assign;
@@ -69,7 +70,6 @@ pub mod real;
 pub mod removed;
 pub mod repository;
 pub mod rule;
-mod rules;
 mod schema;
 pub mod shown;
 pub mod signins;
@@ -827,6 +827,7 @@ impl Agents {
     /// language for editors lists the actions in the order they are added.
     pub fn register(&self, registry: &mut Registry) {
         actions::register(registry, self);
+        answer::register(registry, self);
         assign::register(registry, self);
         letgo::register(registry, self);
         lead::register(registry, self);
