@@ -33,6 +33,7 @@ use serde_json::{Map, Value, json};
 use crate::board::{BOARD, Through, told};
 use crate::collections::{Collection, Collections, Record, Say};
 use crate::history::rule_for;
+use ::typed::changed::{carry, now_says};
 
 /// What is said when something is said on a record.
 pub const COMMENTED: &str = "record.commented";
@@ -405,7 +406,7 @@ impl Records {
         let updated = |record: &Record| {
             let mut data = Self::about(record);
             now_says(&collection, &changed, &record.data, &mut data);
-            crate::became::carry(&collection, &changed, &was, &record.data, &mut data);
+            carry(&collection, &changed, &was, &record.data, &mut data);
             data["changed"] = json!(changed);
             for (key, value) in more.as_object().into_iter().flatten() {
                 data[key] = value.clone();
@@ -768,7 +769,7 @@ impl Records {
         now_says(&collection, &changed, &holds, &mut data);
         // What it held before, read as the library reads a document.
         let held = crate::documents::read(&collection, &path, was, (0, 0), 0).data;
-        crate::became::carry(&collection, &changed, &held, &holds, &mut data);
+        carry(&collection, &changed, &held, &holds, &mut data);
         data["changed"] = json!(changed);
         let (source, data) =
             crate::fieldsaid::onto(&collection, &holds, said_of(&collection, by, None, data));
@@ -796,36 +797,6 @@ impl Records {
         let data = json!({ "id": id, "project": project, "collection": collection.name });
         let (source, data) = said_of(&collection, by, None, data);
         let _ = self.journal.emit("record.removed", source, data).await;
-    }
-}
-
-/// What each changed cell now says, for the two kinds of cell that say
-/// one of a few things: a choice (`chose`) and a flag (`flags`), each by
-/// the field's name, and each left out where no such cell changed.
-/// Whatever does something for a record having been changed (a
-/// feature's plan accepted by its being moved on, somebody told that a
-/// document was marked public) goes by these, which are of the change
-/// itself: the record as it is when the event is heard may have been
-/// changed again, by somebody else, and what that one did would be
-/// taken for this one's doing. Both ways a record's change is said ask
-/// it: a record changed, and a document's file written through the
-/// daemon, which said neither before.
-pub(crate) fn now_says(
-    collection: &Collection,
-    changed: &[String],
-    holds: &Map<String, Value>,
-    said: &mut Value,
-) {
-    for (word, kind) in [("chose", "choice"), ("flags", "flag")] {
-        let now: Map<String, Value> = collection
-            .fields
-            .iter()
-            .filter(|field| field.kind == kind && changed.contains(&field.name))
-            .map(|field| (field.name.clone(), holds.get(&field.name).cloned().unwrap_or(Value::Null)))
-            .collect();
-        if !now.is_empty() {
-            said[word] = Value::Object(now);
-        }
     }
 }
 

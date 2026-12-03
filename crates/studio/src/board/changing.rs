@@ -221,7 +221,7 @@ impl Board {
                 // through the names.
                 "reworded": changed.iter().any(|name| name == "title" || name == "body"),
             });
-            crate::became::carry(&board, &changed, &before, &record.data, &mut data);
+            typed::changed::carry(&board, &changed, &before, &record.data, &mut data);
             let (source, mut data) = told_as(said_as, through, said, data);
             for (key, value) in more.as_object().into_iter().flatten().chain(beside.iter()) {
                 data[key] = value.clone();

@@ -238,6 +238,24 @@ the rows of its tables. `{kind}` is `team`, `board`, `pipelines` or
 | `GET /api/history` | none of its own; each table's lines are read only where reading its records is held (`board:read`, `records:read`, a private table's own) | Everything's history in one place: every line of every record's history the asker may read, of every project and the factory's pages, newest first, a window at a time (`lines`: `seq`, `ts`, `record`, its `title`, `project`, `table` and its `table_title`, `thing` (one of `things`: `cards`, `rows`, `documents`, `pages`, `settings`, `agents`, `environments`), `change` (the kind of change, as a table's activity says it), a document's `path`, `topic`, `actor` it is credited to, `who`, `said`; `next`, given back as `before`), held to `project` (one, or several by commas), `workspace` (its projects, and the pages in it or in them), `by` (an actor, a person's name, an agent's or `me`), `kind` (a thing), `q` (words in what a line says or whom it says did it), `since` and `until` (milliseconds, or how far back, as `7d`), `limit` (50 unless said, 200 at most). Each table is read by its own index; looking for words reads at most 400 lines of each a window, so a window may be short, or empty, and still say `next`. Followed by `collection.history`. |
 | `POST /api/collections/{project}/{name}/viewed` | as reading its records | Keeps that the asker was shown it, or its `record`, once a half hour, where views are kept. Reading a board or a record whole keeps that too. |
 
+### Automations
+
+What is done by itself when a row of a table is added, changed or comes to
+match ([automations](../automations.md)): each a row of its project's
+`automations`, which `/records` reads and writes as any row. These read
+them with what each came to, and check one against what whoever makes it
+may do. In a body, `if` is a list of conditions as a view's filter has
+them and `then` a list of what is done, each written as JSON in a string,
+as the row keeps it.
+
+| Route | Scope | What it does |
+|---|---|---|
+| `GET /api/automations` | `records:read` | Every project's automations on tables you may read, each as below, with what its project is called. |
+| `GET /api/projects/{id}/automations` | `records:read` | A project's, or of one `table`: each with `when`, `if`, `then`, `on`, who wrote it, what is `wrong` with it now, the `last` time it acted and on what, and how often it was `held` back in the last hour; and whether what does them is `running`. |
+| `POST /api/projects/{id}/automations` | `records:write`, and what each thing it does takes; `projects:write` for the first, which makes the table | Makes one: `table`, `when` (`matches`, `added`, `changed`), `if`, `then`, `title`, `limit` (times an hour at most). It is on. |
+| `POST /api/projects/{id}/automations/try` | as making it takes | What one would say for `record`, or for the newest row, and whether it matches: nothing is done. |
+| `PATCH /api/automations/{automation}` | `records:write`, and what each thing it does takes where those change | Changes what one says, or switches it (`on`). |
+
 ### Saved requests
 
 A project's requests of this API, saved to be sent again, each a row of

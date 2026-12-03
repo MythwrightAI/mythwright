@@ -34,7 +34,7 @@ import { sendsOn } from './senton.ts';
 import { isLibrary } from './library.ts';
 import { isUnder } from './related.ts';
 import { isMockups } from './mockups.ts';
-import { sitsBeside } from './sits.ts';
+import { sitsApart } from './sits.ts';
 import { switched } from './byhand.ts';
 import { reportedNow } from './modelsaid.ts';
 import { waiting, waitingAfter, waitingFrom, workingAfter, workingFrom, type Handed, type Working } from './athand.ts';
@@ -106,7 +106,7 @@ export function hasBoard(project: string): boolean {
  */
 export function listedOf(project: string): Collection[] {
   const all = collections.value[project] ?? [];
-  return all.filter((one) => isLibrary(one) || (one.name !== 'board' && !isMockups(one) && !sitsBeside(one, all)));
+  return all.filter((one) => isLibrary(one) || (one.name !== 'board' && !isMockups(one) && !sitsApart(one, all)));
 }
 /** A project's libraries, by name: the collections whose records are documents, but for one drawn under another in its tree (`related.ts`). None has one until a blueprint makes it one. */
 export function librariesOf(project: string): string[] {

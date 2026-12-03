@@ -23,6 +23,7 @@ import { type Bot, type Bots, HEARD, pressOf, runsSaid, whereSaid } from '../bot
 import { coalesce, stream } from '../events.ts';
 import { attempt, channels, me, openTab, projectName, refreshSpeaker, toast } from '../store.ts';
 import { Empty, useFocus } from '../ui.tsx';
+import { BotAutomations } from './botautomations.tsx';
 import { BotDone } from './botdone.tsx';
 import { BotHolds } from './botholds.tsx';
 import { Face } from './participants.tsx';
@@ -117,6 +118,7 @@ function OwnBot({ speaker }: { speaker: Bots['speaker'] }) {
         <p class="muted bots-own-about">
           What the factory's blueprints say in a channel is said by it, and it takes commands: write @{speaker.name} in a channel. It is in {within}.
         </p>
+        <BotAutomations />
         {/* Side by side where there is room, so that the bots of channels are not pushed far under its ceiling. */}
         <div class="bots-own-holds">
           <BotHolds />

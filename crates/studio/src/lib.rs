@@ -11,6 +11,7 @@ pub use actions::declared;
 pub mod added;
 pub mod apart;
 pub mod attaching;
+pub mod automated;
 mod became;
 pub mod board;
 mod byhand;

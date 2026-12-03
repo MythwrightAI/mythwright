@@ -310,6 +310,7 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
                 parts: kernel::parts::read(args.get("parts").unwrap_or(&Value::Null), cx.project())
                     .map_err(ActionError::new)?,
                 agent: text(&args, "agent").unwrap_or_default(),
+                bell: None,
             };
             let came = channels.tell(cx.principal(), asked).await?;
             Ok(json!({ "told": came.told, "passed": came.passed }))

@@ -73,25 +73,6 @@ pub fn about(collection: &Collection, data: &Value) -> Option<String> {
         .map(str::to_string)
 }
 
-/// Whether an event says only that something changed which is not news of
-/// the record: where it sits among the others, or a field its collection
-/// declared `quiet`, which is there to show what an event of its own has
-/// already said; but one the door that changed it said in words of its own
-/// (`crate::became::said_by_door`), which is the news.
-pub(crate) fn not_news(collection: &Collection, data: &Value) -> bool {
-    let Some(changed) = data.get("changed").and_then(Value::as_array) else {
-        return false;
-    };
-    !changed.is_empty()
-        && changed.iter().all(|name| {
-            name.as_str().is_some_and(|name| {
-                name == "position"
-                    || (collection.field(name).is_some_and(|field| field.quiet)
-                        && crate::became::said_by_door(data, name).is_none())
-            })
-        })
-}
-
 /// What is said of something said on a record that whoever said it marked
 /// public: the same, and that it was. A line is kept for good and is read
 /// by itself (in a channel, from a terminal), so it says so whatever words
@@ -214,7 +195,7 @@ impl Collections {
     async fn line(&self, collection: &Collection, event: &Event, identity: &Identity) -> Option<Noted> {
         let rule = rule_for(&collection.history, &event.topic)?;
         let record = about(collection, &event.data)?;
-        if not_news(collection, &event.data) {
+        if typed::changed::not_news(collection, &event.data) {
             return None;
         }
         // What a behaviour's step did is the factory's doing, said as its

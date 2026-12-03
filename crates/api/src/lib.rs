@@ -22,7 +22,6 @@ mod letgo;
 mod loaded;
 mod mockups;
 pub mod opened;
-mod packaged;
 mod routes;
 mod spent;
 mod state;
@@ -468,6 +467,7 @@ impl Node {
         // Its steps find the keeper of saved requests once the routes it sends through are there (below).
         let requests_later = requests::actions::Later::default();
         requests::register(&mut registry, requests_later.clone());
+        automations::register(&mut registry, &studio);
         analytics::register(&mut registry);
         registry.emits(modules::events::events()).emits(shaped::events::events());
         let names = Arc::new(served::Names::open(journal.clone()).await);
@@ -562,7 +562,7 @@ impl Node {
         // What the program has of its own to ask in place of a text's steps (Rust, then
         // JavaScript), what the packages installed bring, and then what the factory keeps,
         // loaded while it runs: found by the runner before it takes anything up.
-        let brought = crate::packaged::found_by(&engine, &journal, loads, &agents, &behaviours).await?;
+        let brought = shaped::packaged::found_by(&engine, &journal, loads, &agents, &behaviours).await?;
         // And where the words they read are found: what ships, what each
         // was loaded or brought with, and a project's own.
         // The factory's own parts first (`shaped`), read from its application project.

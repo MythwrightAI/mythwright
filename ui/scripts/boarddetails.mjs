@@ -106,7 +106,7 @@ export async function boardDetails({ page, out, expect }) {
       groups[at('Board')] === 'Board: Add a card to backlog | Add a column after done | Arrange the columns | Change their order, or take one away.' &&
       groups[at('Activity')] === 'Activity: Activity of Shop | Measurements of Shop' &&
       /^Last edited: /.test(groups.at(-1)) &&
-      /^Board settings: (Card types \| )?Source \S+ \| Edit properties \d+ properties \| Automations \| View archived cards$/.test(groups[at('Board settings')]) &&
+      /^Board settings: (Card types \| )?Edit properties \d+ properties \| Automations \| View archived cards$/.test(groups[at('Board settings')]) &&
       !groups.some((one) => /Copy link(?! to view)/.test(one)),
   );
   // Every line that is pressed has a drawing before it.

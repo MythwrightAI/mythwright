@@ -81,6 +81,7 @@ version = "0.3.0"
 dependencies = [
  "agents",
  "analytics",
+ "automations",
  "axum",
  "base64",
  "behaviour",
@@ -192,6 +193,21 @@ name = "autocfg"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
+
+[[package]]
+name = "automations"
+version = "0.3.0"
+dependencies = [
+ "behaviour",
+ "brand",
+ "conductor",
+ "kernel",
+ "serde_json",
+ "studio",
+ "talk",
+ "typed",
+ "windowed",
+]
 
 [[package]]
 name = "axum"

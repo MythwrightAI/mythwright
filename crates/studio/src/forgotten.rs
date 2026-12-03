@@ -33,7 +33,8 @@ pub const FORGOTTEN: &str = "collection.forgotten";
 /// a line of history is told apart by its record and the tables there
 /// are, so it goes before either. What is attached to a record goes with
 /// its files, before this.
-const TAKEN: &[&str] = &["record_history", "record_earlier", "asked", "records", "collections"];
+const TAKEN: &[&str] =
+    &["record_history", "record_earlier", "asked", "automation_acts", "records", "collections"];
 
 impl Collections {
     /// Takes away every table of `project`, with its records and what was

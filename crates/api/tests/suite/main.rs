@@ -63,6 +63,7 @@ mod assigned;
 mod athand;
 mod atonce;
 mod authority;
+mod automations;
 mod awaited;
 mod away;
 mod became;

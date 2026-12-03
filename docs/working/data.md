@@ -129,6 +129,17 @@ record, or anything that deletes.
   version is given the rules its behaviour now declares and it has none of
   for their event as the daemon starts (`worded` of `collection.grown`,
   below), never one it holds. A line written is never said again.
+- What a table's automations did is `automation_acts` (`windowed::acts`, card
+  158): a row an acting, written in the write of the row that set it off with
+  `automation.due` (the ticket the acting is done by, and what came of it
+  once it is), and one for each automation held back in the last hour. It
+  is its project's, goes with it when it is forgotten and into a copy, and
+  is told apart by its `project`. The tables that keep automations are found
+  by a partial index of their own (`collections_automated`), so a write of a
+  row of a project with none costs a look that finds none (some ten steps of
+  the database in 350); one beside ten automations it does not set off, some
+  240 more; each judged by the code a view's filter is
+  (`typed::automations`, `studio::automated`).
 - The earlier text of a field of words (`text`, `document`) is kept, as a
   wiki's page keeps its revisions: what it held before a change, in a row
   of `record_earlier` written in the write of the change (`studio::earlier`,

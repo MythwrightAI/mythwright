@@ -83,6 +83,7 @@ async fn offer(shaped: &Shaped) {
         said_by: "once the workspace offered".to_string(),
         parts: Vec::new(),
         agent: String::new(),
+        bell: None,
     };
     let _ = shaped.studio().channels.tell(&Principal::system(), telling).await;
 }

@@ -92,6 +92,15 @@ pub const KINDS: &[Kind] = &[
         channel: false,
     },
     Kind {
+        name: "automations",
+        folder: "automations",
+        tables: &["automations"],
+        about: "What is done by itself when a row of one of the project's tables is added, changed or comes to match: \
+                `if` and `then` as JSON, as `mw help automations` says.",
+        columns: false,
+        channel: false,
+    },
+    Kind {
         name: "hosting",
         folder: "hosting",
         tables: &["flags"],
