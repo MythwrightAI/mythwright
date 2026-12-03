@@ -205,7 +205,14 @@ try {
   // ---- The Site tab: pages at their routes, and a post page bound to the posts table.
   await page.getByRole('tablist', { name: 'Design' }).getByRole('tab', { name: 'Site', exact: true }).click();
   const site = page.getByRole('region', { name: 'Site' });
-  await site.getByRole('button', { name: 'Make a site', exact: true }).click();
+  // No site yet: a line of what is not here, one of what it would be, and a button sized to its words, not the row's width.
+  const none = site.locator('.design-site-none');
+  await none.getByText('No site yet', { exact: true }).waitFor();
+  const make = site.getByRole('button', { name: 'Make a site', exact: true });
+  const [made, held] = [await make.boundingBox(), await none.boundingBox()];
+  expect(`Make a site sized to its words, got ${made.width} of ${held.width}`, made.width < held.width / 3);
+  await page.screenshot({ path: join(out, `designsite-none-${scheme}.png`) });
+  await make.click();
   await saved(SITE, (value) => value.pages?.length === 1, 'with its first page');
   const firstPage = site.locator('.site-page[data-route="/"]');
   await firstPage.getByLabel('Screen', { exact: true }).fill('home');

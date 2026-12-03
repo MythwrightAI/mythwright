@@ -220,6 +220,8 @@
 /* The Site tab: pages, navigation, live preview and publishing. */
 .design-site { display: flex; flex-direction: column; gap: 10px; }
 .design-site h3 { margin: 8px 0 0; font-size: calc(13px * var(--size)); }
+.design-site-none > span { max-width: 460px; line-height: 1.5; }
+.design-site-none > button { margin-top: 4px; }
 .site-about, .site-page, .site-add, .site-nav-links li { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
 .site-pages, .site-nav-links { display: flex; flex-direction: column; gap: 10px; list-style: none; margin: 0; padding: 0; }
 .site-page { padding: 8px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); }
