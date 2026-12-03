@@ -641,3 +641,46 @@ fn the_gates_of_a_train_end_with_what_they_came_to_or_that_the_train_was_cancell
     let answer = asked(&gates, &view(vec![ended("cancel", "wait", heard)]));
     assert_eq!(answer, json!({ "end": "on", "said": { "cancelled": true, "by": "ada", "why": "now" } }));
 }
+
+#[test]
+fn a_cards_merge_is_followed_up_from_where_the_branch_was_before_its_work_went_in() {
+    // What `place.follows` is asked, the last thing decided.
+    let follows = |behaviour: &dyn Behaviour, done: Vec<Done>| {
+        let answer = asked(behaviour, &View { about: card_about(), done, ..View::default() });
+        let last = answer["do"].as_array().unwrap().last().unwrap().clone();
+        assert_eq!((last["key"].clone(), last["do"].clone()), (json!("follows"), json!("place.follows")));
+        last["with"].clone()
+    };
+    let verdict_on =
+        ended("then", "review.verdict", json!({ "word": "on", "says": "merged", "behind": false }));
+    let each = MergeEach::default();
+    let merged = |output: Value| {
+        vec![
+            ended("row", "record.list", stages(json!({}))),
+            ended("merged", "place.merge", output),
+            verdict_on.clone(),
+        ]
+    };
+    let with = follows(&each, merged(json!({ "came": "merged", "was": "1f2e3d4c" })));
+    assert_eq!(with, json!({ "item": "shop-1", "within": 14, "since": "1f2e3d4c" }));
+    // A merge that said nothing of it (a program from before): looked for as it always was.
+    let with = follows(&each, merged(json!({ "came": "merged" })));
+    assert_eq!(with, json!({ "item": "shop-1", "within": 14 }));
+
+    let train = MergeTrain::default();
+    let landed = |data: Value| {
+        let mut data = data;
+        data["card"] = json!("shop-1");
+        vec![
+            ended("row", "record.list", stages(json!({}))),
+            ended("train", "instance.start", json!({})),
+            ended("joined", "wait", json!({ "event": { "topic": "train.landed", "data": data } })),
+            verdict_on.clone(),
+        ]
+    };
+    let with = follows(&train, landed(json!({ "was": "abc1234" })));
+    assert_eq!(with["since"], "abc1234");
+    // Said from outside with something that is no commit, nothing is handed.
+    let with = follows(&train, landed(json!({ "was": "--all" })));
+    assert!(with.get("since").is_none(), "{with}");
+}

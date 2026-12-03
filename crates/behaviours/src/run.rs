@@ -71,7 +71,7 @@ fn ran(steps: &mut Steps) -> Option<Value> {
     let (item, project, command) = (steps.text("item"), steps.text("project"), steps.text("command"));
     let (title, warn_after, record_to) =
         (steps.text("title"), steps.text("warn_after"), steps.text("record_to"));
-    let place = steps.step("where", "place.changed", json!({ "item": item }))?;
+    let place = steps.step("where", "place.changed", json!({ "item": item, "stat": false }))?;
     let at = steps.must(
         "at",
         "segments.where",

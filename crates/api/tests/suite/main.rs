@@ -145,6 +145,7 @@ mod flags;
 mod fleets;
 mod folders;
 mod followed;
+mod followedup;
 mod followers;
 mod following;
 mod forgotten;
