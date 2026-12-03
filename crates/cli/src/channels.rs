@@ -9,11 +9,7 @@ use serde_json::{Value, json};
 
 use crate::args::Args;
 use crate::client::{Client, encode, table};
-use crate::work::{show, text};
-
-fn list(value: &Value) -> &[Value] {
-    value.as_array().map_or(&[], Vec::as_slice)
-}
+use crate::work::{list, show, text};
 
 pub async fn channel(client: &Client, args: &Args) -> Result<(), String> {
     match args.word(1) {
