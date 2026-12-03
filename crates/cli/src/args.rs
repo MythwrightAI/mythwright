@@ -176,6 +176,8 @@ const TAKES_VALUE: &[&str] = &[
     "queue",
     // Who reads the files of a folder of this machine (`folders add --reader`).
     "reader",
+    // When a file kept in sync is read again by itself (`connect --when every 1h`).
+    "when",
 ];
 
 /// The flags every command takes: which daemon, as whom, how it is said,

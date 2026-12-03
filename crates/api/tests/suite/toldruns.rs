@@ -304,6 +304,13 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
         1,
         "the same: what a step of that run gave, read by the round",
     ),
+    (
+        "crates/sources/src/sync.rs",
+        "fn complete(run: &conductor::RunInfo) -> Option<Value> {",
+        1,
+        "the same: the fingerprint a round that left nothing undone read, read by the round that begins and by \
+         what begins one as the file it follows changed while the daemon was stopped (card 822); handed to nobody",
+    ),
 ];
 
 /// The runner's own crates, which keep runs and run them: `conductor`,

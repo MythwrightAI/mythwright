@@ -25,6 +25,8 @@ use typed::contract::{self, CONTRACT, Contract, ON, TABLE};
 /// The project's keeper of its pipelines that fill, and what runs each.
 pub const KEEPER: &str = "std/fills";
 pub const ENGINE: &str = "std/fill";
+/// What syncs a file kept in sync by itself, one a pipeline.
+pub const SYNCED: &str = "std/synced";
 /// What each round's run is called by: the handler of `std/fill`.
 pub const ROUND: &str = "on.heard";
 /// The longest a write of `fills` waits for the keeper to take it.
@@ -222,7 +224,7 @@ pub fn register(registry: &mut Registry, studio: &Studio) {
         .idempotent()
     .arg("project", T::String, "which project (default: this instance's)")
     .capability("records:read")
-    .output("contracts", "each: its row's id, its name, whether it runs, the topic it hears, why not");
+    .output("contracts", "each: its row's id, its name, whether it runs, the topic it hears, why not; a file's, when it is read again by itself (`synced`, empty where it is not)");
     registry.add_fn(spec, move |cx, args| -> BoxFut<'static, conductor::ActionResult> {
         let studio = held.clone();
         Box::pin(async move {
@@ -235,13 +237,22 @@ pub fn register(registry: &mut Registry, studio: &Studio) {
                     Ok(contract) => (contract.source.topic, String::new(), contract.source.kind == "file"),
                     Err(why) => (String::new(), why, false),
                 };
+                // A file's: when it is read again by itself, where it is on and is (`std/synced` syncs it).
+                let synced = contract_of(&row).ok().filter(|contract| contract.source.kind == "file").map(|contract| {
+                    let itself = typed::when::of_file(&contract.sync.when).is_ok_and(|when| when.by_itself());
+                    if itself && on(&row) { contract.sync.when } else { String::new() }
+                });
                 // A file connected once (`std/connect`) is where its table came from, and nothing runs it.
                 let says = match behaviour::outside::sayable(&topic) {
                     Err(error) if says.is_empty() && !once => error.message,
                     _ => says,
                 };
                 let runs = on(&row) && says.is_empty() && !once;
-                said.push(json!({ "id": row.id, "pipeline": title, "on": on(&row), "runs": runs, "topic": topic, "says": says }));
+                let mut one = json!({ "id": row.id, "pipeline": title, "on": on(&row), "runs": runs, "topic": topic, "says": says });
+                if let Some(synced) = synced {
+                    one["synced"] = json!(synced);
+                }
+                said.push(one);
             }
             Ok(json!({ "contracts": said }))
         })
@@ -303,7 +314,7 @@ impl Fills {
         // A file's contract is changed only where smart connect made it: of the same file, filling the same table.
         let rows = rows(&self.studio, project, by).await?;
         let was = named(&rows, &contract.name).and_then(|row| contract_of(row).ok());
-        let made = was.is_some_and(|was| {
+        let made = was.as_ref().is_some_and(|was| {
             was.source.kind == "file"
                 && was.source.path == contract.source.path
                 && was.fills == contract.fills
@@ -315,6 +326,25 @@ impl Fills {
                 brand::CLI,
                 contract.source.path
             )));
+        }
+        // Kept in sync, its table is the file's, and connected once the person's: which it is, is not changed here.
+        let once = |contract: &Contract| contract.sync.when == "once";
+        if let Some(was) =
+            was.as_ref().filter(|was| was.source.kind == "file" && once(was) != once(&contract))
+        {
+            let cli = brand::CLI;
+            return Err(Error::invalid(match once(was) {
+                true => format!(
+                    "{} was connected once, and its table is yours: keep it in sync first, each row known by a field \
+                     no two rows share (`{cli} pipeline keep {project} \"{}\" <field>`), then say when",
+                    was.name, was.name
+                ),
+                false => format!(
+                    "{} is kept in sync with {}, and stays so: say when it is read again (`asked`, `every 1h`, `at \
+                     02:00 Europe/Zagreb` or `watch`), or remove it",
+                    was.name, was.source.path
+                ),
+            }));
         }
         if let Some(why) = unfit(&self.studio, project, &contract, true).await? {
             return Err(Error::invalid(format!("it does not fit the table it fills: {why}")));
@@ -353,21 +383,25 @@ impl Fills {
                 () = &mut over => return,
             }
             // And what fills for it has begun to listen: its first run,
-            // which reads the contract and makes the table, has ended.
+            // which reads the contract and makes the table (or sets a
+            // file's timer going, or follows it), has ended.
             let Some(id) = event.data["id"].as_str() else { continue };
-            let key = format!("fill-{id}");
-            let engines = self.engines(project).await.unwrap_or_default();
-            let Some(filling) = engines.iter().find(|one| one.key == key && one.status.is_live()) else {
-                continue;
-            };
-            let runs = self.engine.runs(&filling.id, 5).await.unwrap_or_default();
-            let Some(first) = runs.iter().find(|run| run.flow == "main" && run.status == RunStatus::Running)
-            else {
-                continue;
-            };
-            tokio::select! {
-                _ = self.engine.wait_run(&first.id) => {}
-                () = &mut over => return,
+            for (behaviour, kind) in [(ENGINE, "fill"), (SYNCED, "synced")] {
+                let key = format!("{kind}-{id}");
+                let engines = self.engines(project, behaviour).await.unwrap_or_default();
+                let Some(filling) = engines.iter().find(|one| one.key == key && one.status.is_live()) else {
+                    continue;
+                };
+                let runs = self.engine.runs(&filling.id, 5).await.unwrap_or_default();
+                let Some(first) =
+                    runs.iter().find(|run| run.flow == "main" && run.status == RunStatus::Running)
+                else {
+                    continue;
+                };
+                tokio::select! {
+                    _ = self.engine.wait_run(&first.id) => {}
+                    () = &mut over => return,
+                }
             }
         }
     }
@@ -445,11 +479,11 @@ impl Fills {
         Ok(self.engine.instances(filter).await?.into_iter().next())
     }
 
-    /// What runs each pipeline, by its row's id: the latest instance of `std/fill` under the keeper.
-    async fn engines(&self, project: &str) -> Result<Vec<conductor::InstanceInfo>> {
+    /// What runs each pipeline, by its row's id: the latest instances of `behaviour` (`std/fill`) under the keeper.
+    async fn engines(&self, project: &str, behaviour: &str) -> Result<Vec<conductor::InstanceInfo>> {
         let filter = InstanceFilter {
             project: Some(project.to_string()),
-            behaviour: Some(ENGINE.into()),
+            behaviour: Some(behaviour.into()),
             limit: 1000,
             ..Default::default()
         };
@@ -484,7 +518,7 @@ impl Fills {
         told: &Told<'_>,
     ) -> Result<Vec<Value>> {
         let rows = rows(&self.studio, project, by).await?;
-        let engines = self.engines(project).await?;
+        let engines = self.engines(project, ENGINE).await?;
         let mut listed = Vec::new();
         for row in &rows {
             let ran = self.ran_for(project, row, &engines).await?;
@@ -498,7 +532,7 @@ impl Fills {
     /// contract as text, each version of it and its latest rounds.
     pub async fn show(&self, project: &str, name: &str, by: &Principal, told: &Told<'_>) -> Result<Value> {
         let row = self.row(project, name, by).await?;
-        let engines = self.engines(project).await?;
+        let engines = self.engines(project, ENGINE).await?;
         let ran = self.ran_for(project, &row, &engines).await?;
         let ran: Vec<&conductor::InstanceInfo> = ran.iter().collect();
         let mut shown = self.shown(project, &row, &ran, 0, (by, told)).await?;
@@ -593,6 +627,13 @@ impl Fills {
             None => Value::Null,
         };
         let latest: Vec<Value> = rounds.iter().take(20).map(|(run, whole)| round(run, *whole)).collect();
+        // A file kept in sync by itself: when its next round begins, where that can be said.
+        let next = match contract.as_ref().filter(|_| file) {
+            Some(kept) => {
+                crate::connected::next_round(&self.engine, project, &row.id, &kept.sync.when, on(row)).await
+            }
+            None => None,
+        };
         // A file was read as its round began.
         let last = match file {
             true => rounds.first().map(|(run, _)| run.started),
@@ -618,6 +659,7 @@ impl Fills {
             },
             "failed": failed,
             "rounds": latest,
+            "next": next,
         }))
     }
 
@@ -665,6 +707,9 @@ pub fn round(run: &conductor::RunInfo, whole: bool) -> Value {
         "kept": said.get("kept").cloned().unwrap_or(Value::Null),
         "took": said.get("took").cloned().unwrap_or(Value::Null),
         "overwritten": said.get("overwritten").and_then(Value::as_array).map_or(0, Vec::len),
+        // A file's round begun by itself: what began it, and why late where it was.
+        "began": said.get("began").cloned().unwrap_or(Value::Null),
+        "late": said.get("late").cloned().unwrap_or(Value::Null),
         "seq": run.event.get("seq").cloned().unwrap_or(Value::Null),
     })
 }

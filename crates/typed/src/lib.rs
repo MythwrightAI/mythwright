@@ -10,7 +10,8 @@
 //! how it is shown (`shown`), what somebody chose of its columns
 //! (`chosen`), what acts on its rows by itself (`automations`), what a
 //! column that is pressed does (`button`), what fills its rows from
-//! elsewhere (`contract`), a file's columns guessed (`guessed`) and the
+//! elsewhere (`contract`) and when a file of them is read again (`when`),
+//! a file's columns guessed (`guessed`) and the
 //! columns a filter is asked of (`held`), the icon a field declares (`icons`), the
 //! colours of a choice's options (`hues`), how a
 //! record kept as a file is known (`documents`, `mockups`), and the
@@ -48,6 +49,7 @@ pub mod shown;
 pub mod stood;
 pub mod takes;
 pub mod views;
+pub mod when;
 pub mod whose;
 
 pub use collection::{Collection, FieldsKept, LAYOUTS, STAMPS, Store};
