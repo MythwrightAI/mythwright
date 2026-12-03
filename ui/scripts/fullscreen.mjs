@@ -10,8 +10,9 @@
 // Full screen puts the view's box (the client's, never the page in it)
 // into the browser's full screen: the frame is the screen's size and so is
 // the page inside it, the page's background is the client's, and a small
-// Exit full screen stands in its corner. Exit full screen and Escape each
-// leave it, and the view is where and as tall as it was. Across all of it
+// Exit full screen stands in its corner, with the keyboard. Exit full
+// screen and Escape each leave it, none is shown from the moment it is
+// left, and the view is where and as tall as it was. Across all of it
 // the frame is the one it was: its page was not made again, and its count
 // went on. The frame's box allows scripts and nothing more. A diagram's
 // Full screen fills the screen with it the same way. In a channel a view's
@@ -119,17 +120,43 @@ try {
       return { classes: full.className, box: box(full), frame: box(full.querySelector('iframe')), svg: box(full.querySelector('svg')), exit: box(full.querySelector('.full-exit')), background: getComputedStyle(full).backgroundColor };
     });
   const pageBackground = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  /** Waits until the page is in full screen with a box of `kind`, and says what is. */
+  /** The page's full screen as it is and as the client shows it, for a wait that ran out. */
+  const fullState = () =>
+    page.evaluate(() => ({
+      full: document.fullscreenElement?.className ?? null,
+      exits: [...document.querySelectorAll('.full-exit')].map((one) => ({ shown: one.checkVisibility(), focused: one === document.activeElement })),
+      told: document.querySelectorAll('.full-box[data-full]').length,
+      keyboard: document.activeElement?.className ?? null,
+    }));
+  /** Waits, for at most ten seconds, until `fn` holds in the page; if it never does, says `what` was waited for and how the page was. */
+  const until = async (what, fn, arg) => {
+    const timedOut = await page.waitForFunction(fn, arg, { timeout: 10_000 }).then(() => null, (err) => err);
+    if (timedOut) throw new Error(`waited ten seconds for ${what}, and the page was ${JSON.stringify(await fullState())}: ${timedOut.message}`);
+  };
+  /** Waits until the page is in full screen with a box of `kind`, filling the screen, its Exit full screen shown and given the keyboard, and says what is. */
   const entered = async (kind) => {
-    await page.waitForFunction((kind) => document.fullscreenElement?.classList.contains(kind) === true, kind);
-    // The box is laid out at the screen's size a frame after it is put there.
-    await page.waitForFunction(() => {
-      const full = document.fullscreenElement?.getBoundingClientRect();
-      return full && Math.abs(full.width - innerWidth) <= 1 && Math.abs(full.height - innerHeight) <= 1;
+    await until(`a ${kind} in full screen, filling it`, (kind) => {
+      const full = document.fullscreenElement;
+      const box = full?.classList.contains(kind) && full.getBoundingClientRect();
+      return !!box && Math.abs(box.width - innerWidth) <= 1 && Math.abs(box.height - innerHeight) <= 1;
+    }, kind);
+    // Shown as the box goes in; the keyboard is given to it once the client is told (`fullscreenchange`), a frame or more later.
+    await until(`the ${kind}'s Exit full screen shown and given the keyboard`, () => {
+      const exit = document.fullscreenElement?.querySelector(':scope > .full-exit');
+      return !!exit && exit.checkVisibility() && document.activeElement === exit && document.fullscreenElement.hasAttribute('data-full');
     });
     return fullNow();
   };
-  const left = () => page.waitForFunction(() => document.fullscreenElement === null);
+  /** Waits until the page has left full screen: no Exit full screen shown from the moment it has, and the client told of it. */
+  const left = async () => {
+    await until('full screen left, with no Exit full screen shown', () => {
+      if (document.fullscreenElement !== null) return false;
+      const shown = [...document.querySelectorAll('.full-exit')].filter((one) => one.checkVisibility());
+      if (shown.length) throw new Error(`Exit full screen still shown out of full screen, ${shown.length} of them`);
+      return true;
+    });
+    await until('the client told full screen was left', () => document.querySelector('.full-box[data-full]') === null);
+  };
   /** The count a view's page has reached, and which page it is. */
   const counted = (frame) => frame.evaluate(() => ({ ticks: Number(document.getElementById('ticks').textContent), born: window.born }));
   /** Waits until the view's page has counted past `from`: it is running. */
@@ -141,7 +168,13 @@ try {
     const before = await counted(frame);
     const was = await iframe.boundingBox();
     await button.click();
-    const full = await entered('view-box');
+    await entered('view-box');
+    // The frame is told to fill the box a render after the client is told the box fills the screen.
+    await until(`${what}'s frame filling the screen`, () => {
+      const one = document.fullscreenElement?.querySelector('iframe')?.getBoundingClientRect();
+      return !!one && Math.abs(one.width - innerWidth) <= 1 && Math.abs(one.height - innerHeight) <= 1;
+    });
+    const full = await fullNow();
     const background = await pageBackground();
     expect(`${what}'s box in full screen, filled by its frame, the page's background behind it, got ${JSON.stringify({ full, background })}`, full.frame && Math.abs(full.frame.width - VIEWPORT.width) <= 1 && Math.abs(full.frame.height - VIEWPORT.height) <= 1 && full.background === background);
     expect(`${what}'s Exit full screen in a corner, small`, full.exit && full.exit.right >= VIEWPORT.width - 40 && full.exit.top <= 40 && full.exit.width < 200);
@@ -153,7 +186,7 @@ try {
     if (how === 'Escape') await page.keyboard.press('Escape');
     else await page.getByRole('button', { name: 'Exit full screen' }).click();
     await left();
-    expect(`${what}'s Exit full screen gone with full screen`, (await page.locator('.full-exit').count()) === 0);
+    expect(`${what}'s Exit full screen gone with full screen`, (await page.getByRole('button', { name: 'Exit full screen' }).count()) === 0);
     const after = await counted(frame);
     expect(`${what}'s page the one it was, its count gone on, got ${JSON.stringify({ before, after })}`, after.born === before.born && after.ticks > before.ticks + 3);
     await countsOn(frame, after);
