@@ -37,6 +37,7 @@ mod followed;
 mod kept;
 mod named;
 pub mod printed;
+pub mod ran;
 pub mod reports;
 pub mod versions;
 

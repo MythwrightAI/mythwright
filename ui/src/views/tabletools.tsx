@@ -254,7 +254,7 @@ export function ViewsTools({ tools, views, rows, what, chart, details, counted, 
     <TableTools
       tools={tools}
       // A list is drawn from every row in hand, so what two of them share is offered to gather it by, as the popover does.
-      layout={{ ...views.menu, groups: rows && views.layout === 'list' ? groupable(views.fields, views.of.name, null, views.group, rows) : views.menu.groups }}
+      layout={{ ...views.menu, groups: rows && (views.layout === 'list' || views.layout === 'graph') ? groupable(views.fields, views.of.name, null, views.group, rows) : views.menu.groups }}
       // A layout the page draws itself (a library's list by folder) colours nothing by rules, and offers none.
       tune={own.includes(views.layout) ? { ...tune, onColours: undefined } : tune}
       view={views.view}

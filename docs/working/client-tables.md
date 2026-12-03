@@ -660,7 +660,7 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 ## A view laid out as a chart
 
 - **A chart is a layout of a view** (card 728, after Notion's chart views), beside Table, List,
-  Gallery, Calendar and Study: `chart` in `typed::LAYOUTS` and `LAYOUTS` of `ui/src/table.ts`, offered
+  Gallery, Calendar, Graph and Study: `chart` in `typed::LAYOUTS` and `LAYOUTS` of `ui/src/table.ts`, offered
   wherever a table's views are (`Laid`) but on a board's page, whose cards a table of them draws.
   What it draws is the view's `chart` (`typed::charted::Chart`, `ChartSaid` in `table.ts`): its
   `kind` (bars, lines, scatter, stacked), `x` (a column, or `created` or `edited`), `time` (where `x`
@@ -709,6 +709,46 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   library, each kind's Details, the command, and a phone; `toolslist.mjs` walks the list by keys and
   by pointer, opens Layout, Filter, Sort, Group and Edit properties from it, makes a draft there,
   and does it on a phone.
+
+## A view laid out as a graph
+
+- **A graph is a layout of a view** (card 809, the owner's word: a table "able to be translated
+  into a node graph"), beside Chart: `graph` in `typed::LAYOUTS` and `LAYOUTS` of `ui/src/table.ts`,
+  offered where a table has a field that names records (`record`, `records`) or a view is one
+  already (`layouts`), wherever a table's views are (`Laid`) and on a board's page (cards that wait
+  on cards). The rows the view shows, filtered and searched as any layout, are things; what each
+  names is a line: a row of its own table the view shows, else a thing of another table drawn once
+  beside the rows (`rowgraph.ts`, with cases; a thing beside is known by `~<table>:<id>`).
+- **Gathered by a field** (`GROUPED` holds `graph`, `goes` carries `group`), each row is drawn in
+  the colour of the first thing it is gathered under, and what is beside the rows in a colour of its
+  table's; there are the four colours of things the workspace's graph has (`KIND_INK`), and a legend
+  over the stage says which is which, with how many.
+- **It is drawn by the one stage** (`views/graphstage.tsx`, out of the workspace's Graph page:
+  the worker's layout, the flat painter, the names, pointer and keys), so a table's graph and the
+  workspace's are laid out and drawn alike: dragged to move it, the wheel or a pinch to zoom, and
+  − / + / Fit beside the legend (`graph.zoom-*`, `graph.fit` of `graphcommands.ts`, as their keys
+  do); the arrows go from thing to thing and Enter opens it. A row pressed opens as a row of the
+  table does (`onOpen`), a thing of another table as its relation's link does (`openNamed`). Where
+  each stood is kept by the tab under the view (`rowgraph.<at>`), as is the thing chosen; a row the
+  page was asked to show (`current`) is the one chosen. Flat only: 3D is the workspace graph's.
+- `pipelinetable.mjs` checks it on the Pipelines page.
+
+## Lists that are no table
+
+- A list of things the daemon keeps no table of is laid out by the one table view all the same
+  (card 809, the first: a project's pipelines; card 784's plan for the rest). It is handed to
+  `useViews` as a table with fields and rows of its own making (`listTable` of `ui/src/listviews.ts`)
+  with a door its views are kept by (`KEPT_HERE`): this browser, the reader's own, every change
+  saved as it is made (`sendChange` with a door: no drafts), nothing shared, nothing every row has
+  and nobody writes (no stamps). Its `of` says `list`, so nothing of its columns is chosen or changed
+  (`useChoosing`, `useShaping`, `useButtonsAdded` give nothing), and it is drawn with `byHand:
+  false`: a row's title opens it (`cell-opens`, as in any table whose rows are not written by hand).
+- What its rows name is a relation to things of its own (`@sources`, `@tables` of the pipelines,
+  `pipelinerows.ts`), so a cell says each by name, a filter offers them and the graph links them;
+  `openNamed` opens a `@tables` thing as that table's tab (`tableTab`) and nothing for a source.
+- A row a page was asked to show is marked (`current` of `Laid` and `TableLayout`: `aria-current`,
+  the gone-to colour, brought into view once).
+- Views of a list kept by the daemon, for everybody, wait for card 784 (a small crate of list views).
 
 ## A table studied as flashcards
 

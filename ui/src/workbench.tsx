@@ -862,7 +862,7 @@ export function tabTitle(tab: Tab): { glyph: ComponentChildren; title: string } 
     case 'design':
       return { glyph: '◐', title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${headWord(tab.project, 'design', 'design')}` };
     case 'pipelines':
-      return { glyph: '▶', title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${headWord(tab.project, 'pipelines', 'pipelines')}` };
+      return { glyph: signs.pipeline(12), title: `${projects.value.find((p) => p.id === tab.project)?.name ?? tab.project} ${headWord(tab.project, 'pipelines', 'pipelines')}` };
     case 'activity':
       return { glyph: '↻', title: 'Activity' };
     case 'metrics':

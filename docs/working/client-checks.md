@@ -217,7 +217,7 @@ part of itself; that one is not run alone.
   environments, the pipeline its triggers name, its running blueprints and its two branches, each
   saying how it stands (a branch ahead of what it follows); an environment's state and the
   pipeline's last run changed from a terminal shown without reading the page again; each pressed
-  opening its place (the Environments page, the Pipelines page with the pipeline marked, the
+  opening its place (the Environments page, the Pipelines page with the pipeline's row marked, the
   blueprint's drawer, the Git page at the branch's commits); Blueprints hidden by its menu, kept hidden after a reload and by Expand all,
   and shown again from the project's menu. `SHOTS=<dir>` puts its pictures there too.
 - `lately.mjs`: Pinned and Recents at the top of Resources, holding still under the pointer.
@@ -392,8 +392,21 @@ part of itself; that one is not run alone.
   keys, replacing, Escape order.
 - `scrolled.mjs`: a long file scrolled fast is numbered and coloured on every frame.
 - `pipelines.mjs`: a run's own page as a pipeline run, and a project's Pipelines page (its own
-  behaviours that ran there and what its triggers name) with Run, asked of the triggers where
-  they are kept, and a refusal of theirs said.
+  behaviours that ran there and what its triggers name, rows of its table, each opened in the
+  drawer) with Run, asked of the triggers where they are kept, and a refusal of theirs said.
+- `pipelinetable.mjs` (card 809): the Pipelines page as one table and a view of it laid out as a
+  graph: headed with the pipelines mark, as its side panel line is (not ▶); Build times, Merge
+  trains and a pipeline of the project's own as rows with their kinds; a row's title opening it in
+  the drawer; the view's search holding it to one row and back; a Graph view added: eight things
+  (three pipelines, three sources, two tables) and five links said by the stage, each thing said
+  where it is seen inside the stage's box, none over another, most names written, the legend
+  saying Pipelines 3, Sources 3, Tables 2; gathered by kind, the legend Runs 1, Fills 2 and a
+  pipeline drawn in its kind's colour (read off the canvas where it is seen); a pipeline pressed
+  where it is drawn opening its drawer and chosen, a table pressed opening that table; searched,
+  the graph holding what is found and what it names; at a phone's width (a phone of its own) the
+  table and the graph with nothing scrolling sideways, the stage in the window and a pipeline
+  tapped opening it; nothing thrown, the page never read again. `SCHEME=light` for the light
+  (`pipelinetable-*.png`).
 - `testruns.mjs`: a segment's command runs recorded into a table named by `record_to`.
 - `logtab.mjs`: a table's column said to name a file from its menu; Open in a cell and in the row's
   form opens the file in a tab of its own once its folder is added in Settings: its last part,
@@ -836,7 +849,7 @@ part of itself; that one is not run alone.
   opening Settings at Notifications, what rings as it ships listed apart from what else she may
   choose, a kind turned off there (said so in the terminal) ringing nothing and another still
   ringing; the log and Settings at a phone's width.
-- `fedby.mjs` (card 805): a project's pipelines that fill a table: the insights example's Build times and Merge trains set from a terminal and filled by a script (`--from gate.sh`); the Pipelines page listing both as cards with their four steps (the event, the key, the script and the device; reads; the contract's version and fields; rows added and changed), no Sync now for an event; Merge trains' Diff › with each field's was and now, Runs listing both rounds and the first's diff; Pause (a build said meanwhile writes nothing) and Resume; Edit refused in a sentence, then saved as version 2; the table's Automations saying Fed by: Build times first and nothing of other tables, pressed to open the page with it marked (in the table's place, `sametab.mjs` holds the path); the page never read again; its boxes at three widths and a phone's (`fedby-*.png`).
+- `fedby.mjs` (card 805): a project's pipelines that fill a table: the insights example's Build times and Merge trains set from a terminal and filled by a script (`--from gate.sh`); the Pipelines page listing both as rows of its table (kind, source with the event, the key, the script and the device, what it fills, On, today, the contract's version), a row opened in the drawer with its four steps (the event, the key, the script and the device; reads; the contract's version and fields; rows added and changed), no Sync now for an event; Merge trains' Diff › with each field's was and now, Runs listing both rounds and the first's diff; Pause (said in the drawer and the row; a build said meanwhile writes nothing) and Resume; Edit refused in a sentence, then saved as version 2, which the row says; the table's Automations saying Fed by: Build times first and nothing of other tables, pressed to open the page with its row marked (in the table's place, `sametab.mjs` holds the path); the page never read again; its boxes at three widths and a phone's (`fedby-*.png`).
 - `automations.mjs` (card 158): an automation made by hand from an empty Automations panel, as the owner's example: a table the insights example's Build times pipeline fills from a script's `build.ran` said with a key (its panel saying Fed by: Build times, what it hears and who said it, and what its last round wrote), New automation (When comes to match, an inbox message to me), a condition Seconds > 1200 by the filter's editor with the sentence and the words following it, nothing to set on a table a blueprint keeps, Try it on a row (the newest does not match, another chosen does, nobody told), saved and on; a build over it told once in the inbox, from the bot, opening the row; one under it none; a second one more; when it last acted opening that row; switched off none; Edit as made, Escape losing nothing, Duplicate, Delete; another made by keys alone; the page never read again; its boxes at three widths; the bot's page listing them and opening the table's panel; a member who may not change records reading them with no switch, Edit or New automation (`automations-*.png`).
 - `told.mjs`: what a fleet tells whoever applied it, a told line's page, links in its words.
 - `toldreport.mjs`: a card left blocked with an agent's report in Markdown, on its line's page: the box saying the words short with no marks, the page headed by the card's id and title with its state as a badge and its tab called by title and state, the bot telling what the agent said, the report's headings, bold, list, inline code and block of code drawn, what it needs in a box of its own with its heading, the card moved, given to nobody and back, answered on (a comment in its history and drawer) and opened from the page, the words a document's reading width and wider when read Wide, nothing over anything else at three widths and a phone's.

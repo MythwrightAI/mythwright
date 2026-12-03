@@ -4,6 +4,7 @@
 //! that calls the pipeline (`pipeline.fired`), and the run that call
 //! begins keeps which step asked for it (`runs.asked_by`), so that two
 //! presses at one moment each open their own run and never the other's.
+//! And what each pipeline that runs came to today, for the page's table.
 
 use axum::extract::{Query, State};
 use axum::routing::get;
@@ -19,7 +20,22 @@ use crate::state::{App, Auth};
 const TRIGGERS: &str = "std/pipeline";
 
 pub fn routes() -> Router<App> {
-    Router::new().route("/pipelines/begun", get(begun))
+    Router::new().route("/pipelines/begun", get(begun)).route("/pipelines/ran", get(ran))
+}
+
+/// `?project=shop&since=<ms>&name=a&name=b`: what each pipeline that runs came to since then (`settings::ran`).
+async fn ran(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Query(said): Query<Vec<(String, String)>>,
+) -> ApiResult<Json<Value>> {
+    who.require("blueprints:read")?;
+    let word = |key: &str| said.iter().find(|(one, _)| one == key).map(|(_, value)| value.clone());
+    let project = word("project").unwrap_or_default();
+    let since = word("since").and_then(|since| since.parse().ok()).unwrap_or(0);
+    let names: Vec<String> =
+        said.iter().filter(|(one, _)| one == "name").map(|(_, name)| name.clone()).collect();
+    Ok(Json(json!({ "pipelines": settings::ran::tallies(&app.engine, &project, &names, since).await? })))
 }
 
 #[derive(Deserialize)]

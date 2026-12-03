@@ -81,6 +81,7 @@
 /* What opens a record, at the end of what it is known by, when its row is pointed at. It is always laid out and only
    shown then (`visibility`): shown by `display` instead, the pointer moving down the rows laid the whole table out again
    at each row it crossed. */
+.grid .cell-opens { cursor: pointer; }
 .grid-open { position: absolute; right: 6px; top: 6px; display: inline-flex; visibility: hidden; height: calc(22px * var(--tall)); padding: 0 7px; font-size: calc(11px * var(--size)); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--dim); background: var(--bg2); }
 .grid tr:hover .grid-open, .grid-open:focus-visible { visibility: visible; }
 /* A relation's own way to what it names (`views/relation.tsx`): drawn as a row's, shown only while its cell is pointed at. */

@@ -134,7 +134,7 @@ export interface Row {
 }
 
 export interface Layout {
-  kind: 'table' | 'board' | 'list' | 'gallery' | 'calendar' | 'order' | 'study' | 'chart';
+  kind: 'table' | 'board' | 'list' | 'gallery' | 'calendar' | 'order' | 'study' | 'chart' | 'graph';
   name: string;
   says: string;
 }
@@ -167,6 +167,7 @@ export const LAYOUTS: Layout[] = [
   { kind: 'gallery', name: 'Gallery', says: 'A card a record.' },
   { kind: 'calendar', name: 'Calendar', says: 'On the days one of their dates says.' },
   { kind: 'chart', name: 'Chart', says: 'Drawn as bars, lines or points: over time where a date is along it.' },
+  { kind: 'graph', name: 'Graph', says: 'A thing a row, and a line for each row or thing it names.' },
   { kind: 'study', name: 'Study', says: 'The ones due, one at a time, as flashcards: asked, answered and graded.' },
   { kind: 'order', name: 'Order', says: 'What can be begun now, and what waits on what.' },
 ];
@@ -199,12 +200,15 @@ export function columns(fields: Field[]): Field[] {
  * for a view moved it to the front under the pointer.) A board needs a
  * choice to make columns of, and an order a field in which a record says
  * which others come before it: one that names records of some table, or
- * the one a view of the table already goes by. The rest can be drawn of
- * anything.
+ * the one a view of the table already goes by. A graph needs a field that
+ * names records, or a view laid out as one already. The rest can be drawn
+ * of anything.
  */
 export function layouts(fields: Field[], views: { kind: string }[] = [], order: boolean = orderOffered()): Layout[] {
   const ordered = order && (views.some((view) => view.kind === 'order') || fields.some((field) => field.kind === 'records'));
-  return LAYOUTS.filter((layout) => (layout.kind !== 'board' || fields.some((field) => field.kind === 'choice')) && (layout.kind !== 'order' || ordered));
+  // A graph draws rows and what they name: offered where a row can name something, or where a view is one already.
+  const linked = fields.some((field) => field.kind === 'record' || field.kind === 'records') || views.some((view) => view.kind === 'graph');
+  return LAYOUTS.filter((layout) => (layout.kind !== 'board' || fields.some((field) => field.kind === 'choice')) && (layout.kind !== 'order' || ordered) && (layout.kind !== 'graph' || linked));
 }
 
 /**
@@ -657,7 +661,7 @@ export function goesBy(kind: string, fields: Field[], asked?: string | null): st
  */
 export function goes(kind: string, fields: Field[], view: View, all: View[] = []): Carried {
   const has = (name: string | null | undefined, ...kinds: string[]) => fields.find((field) => field.name === name && kinds.includes(field.kind))?.name ?? null;
-  const banded = kind === 'board' || kind === 'order' || kind === 'table' || kind === 'list';
+  const banded = kind === 'board' || kind === 'order' || kind === 'table' || kind === 'list' || kind === 'graph';
   const group = banded ? has(view.group, 'record', 'records', 'choice', 'actor', 'text', 'list') : null;
   // What it is held to goes with it however it is laid out, less what names a field that is gone.
   const stampHeld = (name: string) => STAMPED.includes(name) && !fields.some((field) => field.name === name);
