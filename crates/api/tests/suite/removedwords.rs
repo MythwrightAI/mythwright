@@ -209,7 +209,7 @@ async fn answers(it: &Said, token: &str, words: &str) -> Vec<String> {
 /// the owner is answered, once the search has heard of it.
 async fn gone(it: &Said, words: &str) {
     let app = &it.rig.node().app;
-    let removed = Removed::of(&app.journal, &app.studio, &app.agents, app.engine.logs());
+    let removed = Removed::of(&app.journal, &app.studio, &app.agents, &app.engine);
     loop {
         let mark = it.rig.mark();
         let look = removed.look(false, &mut Stop::default()).await.unwrap();
@@ -331,7 +331,7 @@ async fn words_removed_are_gone_wherever_the_factory_was_stopped_on_the_way() {
             assert_eq!(status, StatusCode::OK, "{redacted}");
         }
         let app = &it.rig.node().app;
-        let removed = Removed::of(&app.journal, &app.studio, &app.agents, app.engine.logs());
+        let removed = Removed::of(&app.journal, &app.studio, &app.agents, &app.engine);
         let look = removed.look(false, &mut Stop::before(part)).await.unwrap();
         // Let go before the node is stopped: it holds what the node holds.
         drop(removed);
@@ -558,4 +558,44 @@ fn only_what_removes_a_comments_words_clears_an_event_and_nothing_else_rewrites_
     clears.sort();
     assert_eq!(clears, ["served/src/removed.rs", "topics/src/comments.rs"]);
     assert_eq!(rewrites, ["journal/src/together.rs"]);
+}
+
+#[tokio::test]
+async fn words_removed_are_gone_and_owed_no_more_with_no_restart_once_nothing_is_behind_them() {
+    let it = rig("api-removedwords-settled", true).await;
+    let owner = it.rig.token.clone();
+    let mark = it.rig.mark();
+    let answer = seq(&said(&it.rig, &it.card, 2).await[1]);
+    let (status, _) = delete(&it.rig, &owner, &it.page, it.answered, "").await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, _) =
+        change(&it.rig, &owner, &it.card, it.on_card, json!({ "body": "now", "redact": true })).await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, _) = delete(&it.rig, &owner, &it.card, answer, "").await;
+    assert_eq!(status, StatusCode::OK);
+    // Each is said to be owed no more by the daemon as it runs, once every handler is past what carried its words.
+    for comment in [it.answered, it.on_card, answer] {
+        it.rig
+            .event("comment.settled", move |event| event.seq > mark && event.data["comment"] == comment)
+            .await;
+    }
+    for words in [ANSWER, "CARDSECRETQ"] {
+        for token in [&owner, &it.nell.token] {
+            assert_eq!(answers(&it, token, words).await, Vec::<String>::new(), "{words}");
+        }
+    }
+    let app = &it.rig.node().app;
+    let mut owed = 0;
+    for journal in app.journal.every() {
+        owed += journal
+            .db()
+            .call(|connection| {
+                connection.query_row("SELECT count(*) FROM kv WHERE namespace = 'comments.owed'", [], |row| {
+                    row.get::<_, i64>(0)
+                })
+            })
+            .await
+            .unwrap();
+    }
+    assert_eq!(owed, 0, "nothing is owed any more");
 }

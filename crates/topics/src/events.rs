@@ -49,6 +49,15 @@ pub fn events() -> Vec<EventSpec> {
             "A comment was deleted by a person who manages the factory: its place stays, and its words are removed.",
         )
         .maybe("note", String, "why, as they said it"),
+        EventSpec::new(
+            "comment.settled",
+            "Nothing more is owed of a comment whose words were removed: they are gone from everything the factory \
+             holds and can change, and nothing at work holds them.",
+        )
+        .field("record", String, "the record it was said on")
+        .field("project", String, "the project of that record")
+        .field("collection", String, "the table the record is of")
+        .field("comment", Int, "the number it was said at"),
         topic(
             "topic.revised",
             "What a page says was changed (its title, its body or its summary): a revision of it, kept whole, \

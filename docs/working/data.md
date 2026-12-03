@@ -600,9 +600,14 @@ record, or anything that deletes.
   (the comment, or what a run that heard it said, kept as owed by number
   before it is cleared) in its event or in what a `wait` gave it, and the
   words by what its copy holds that the event, cleared, no longer does: so
-  each run is cleared by itself, in any order. It is settled at the next
-  start, since a handler that is behind may begin a run with the event it
-  holds.
+  each run is cleared by itself, in any order. A removal found done is owed
+  no more (`comment.settled`) once every handler listening for what carried
+  the words has done with it (`Engine::handled`, waited for), the agents'
+  dispatch has come past the comment, and no run under way as it was removed
+  is at a step that may be a `wait`; until then each run and turn that ends
+  has it looked at again, and a start settles what a stop left. The admin is
+  told that whatever is still at work with the words is cleared as that work
+  ends.
 - Left, and said to whoever removes (`topics::comments::STAYS`): copies made
   before, an agent program's own memory, a page already open, a turn already
   asked, files attached, and what was passed on outside those runs: a

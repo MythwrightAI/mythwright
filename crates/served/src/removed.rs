@@ -22,10 +22,15 @@
 //!   whole, and what the turn that said it answered. One not over is left
 //!   until it is.
 //!
-//! A run may still be begun by the comment while the daemon that heard it
-//! is up (a handler that is behind holds what it heard), so what is owed
-//! is settled by the next start's look, which finds nothing left, and
-//! looked at again as each run and turn it waits for ends.
+//! A run may still be begun with what carried the words while a handler
+//! that heard it holds it, and a turn while the agents' dispatch is behind
+//! it, so a removal found done is owed no longer once every handler
+//! listening for those events has done with them (`Engine::handled`,
+//! waited for, not looked for), the dispatch has come past the comment, and
+//! no run that was under way as it was removed is at a step that may be a
+//! `wait`; it is then said (`comment.settled`). What is still under way is
+//! looked at again as each run and turn ends, and a start settles whatever
+//! a stop left.
 //!
 //! The index of search is put right by the change being heard
 //! (`search::rows`), and holds its own stamp of it for a start.
@@ -35,7 +40,7 @@ use std::sync::{Arc, Mutex};
 
 use agents::Agents;
 use journal::logs::RUNS;
-use journal::{Journal, optional};
+use journal::{EventQuery, Journal, optional};
 use kernel::Result;
 use rusqlite::{Connection, params};
 use serde_json::{Value, json};
@@ -74,7 +79,7 @@ struct Removal {
 }
 
 /// What a look found.
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Default)]
 pub struct Look {
     /// What is still owed, by its record and number.
     pub owed: Vec<(String, u64)>,
@@ -82,13 +87,19 @@ pub struct Look {
     pub waiting: bool,
     /// Whether it was stopped where a test had it stop.
     pub stopped: bool,
+    /// The numbers whose words are still owed: each comment's, and what
+    /// runs that heard it said.
+    pub said: Vec<u64>,
+    /// The removals found done, each by its key and when it was made, with
+    /// the events whose handlers are to be waited for before it is owed no more.
+    pub handling: Vec<(String, Vec<(Journal, kernel::Event)>)>,
 }
 
 impl Look {
     /// One that could not be made: something may be owed, and the next run
     /// or turn that ends has it looked for again.
     fn again() -> Look {
-        Look { owed: vec![(String::new(), 0)], waiting: true, stopped: false }
+        Look { owed: vec![(String::new(), 0)], waiting: true, ..Look::default() }
     }
 }
 
@@ -98,9 +109,11 @@ pub struct Removed {
     journal: Journal,
     studio: Studio,
     agents: Agents,
+    engine: conductor::Engine,
     logs: journal::Logs,
-    /// What this daemon found done, and need not look at again.
-    settled: Arc<Mutex<HashSet<String>>>,
+    /// The removals every handler listening for what carried their words
+    /// has done with, by their key and when they were made.
+    handled: Arc<Mutex<HashSet<String>>>,
 }
 
 /// Where a test has it stop, as a daemon that went there would: before its
@@ -126,31 +139,53 @@ impl Stop {
 }
 
 impl Removed {
-    pub fn of(journal: &Journal, studio: &Studio, agents: &Agents, logs: &journal::Logs) -> Removed {
+    pub fn of(journal: &Journal, studio: &Studio, agents: &Agents, engine: &conductor::Engine) -> Removed {
         Removed {
             journal: journal.clone(),
             studio: studio.clone(),
             agents: agents.clone(),
-            logs: logs.clone(),
-            settled: Arc::default(),
+            engine: engine.clone(),
+            logs: engine.logs().clone(),
+            handled: Arc::default(),
         }
     }
 
     /// Does what is owed, as the daemon starts and from then on as
-    /// comments are changed and what was waited for ends.
+    /// comments are changed, what was waited for ends, and the handlers
+    /// that hear what carried the words have done with it.
     pub async fn keep(self) {
         let topics = "comment.*,run.finished,agent.turn.finished";
         let mut follow = self.journal.follow_every(self.journal.now(), topics);
         let mut last = self.look(true, &mut Stop::default()).await.unwrap_or_else(|_| Look::again());
-        while let Ok(event) = follow.next().await {
-            // Nothing is asked of a run or a turn that ends while nothing is owed.
-            let again = match event.topic.as_str() {
-                "run.finished" if !last.owed.is_empty() => {
-                    last.waiting || self.heard_one(&event, &last).await
+        let mut handling = futures_util::stream::FuturesUnordered::new();
+        let mut asked: HashSet<String> = HashSet::new();
+        loop {
+            for (which, events) in std::mem::take(&mut last.handling) {
+                if asked.insert(which.clone()) {
+                    let engine = self.engine.clone();
+                    handling.push(async move {
+                        for (journal, event) in events {
+                            engine.handled(&journal, &event).await;
+                        }
+                        which
+                    });
                 }
-                "run.finished" => false,
-                "agent.turn.finished" => !last.owed.is_empty(),
-                _ => true,
+            }
+            let again = tokio::select! {
+                event = follow.next() => {
+                    let Ok(event) = event else { return };
+                    // Nothing is asked of a run or a turn that ends while nothing is owed.
+                    match event.topic.as_str() {
+                        "run.finished" if !last.owed.is_empty() => last.waiting || self.heard_one(&event, &last).await,
+                        "run.finished" => false,
+                        "agent.turn.finished" => !last.owed.is_empty(),
+                        _ => true,
+                    }
+                }
+                Some(which) = futures_util::StreamExt::next(&mut handling) => {
+                    self.handled.lock().expect("removed lock").insert(which);
+                    true
+                }
             };
             if again {
                 last = self.look(false, &mut Stop::default()).await.unwrap_or_else(|_| Look::again());
@@ -158,28 +193,30 @@ impl Removed {
         }
     }
 
-    /// Whether the run that ended was set off by a comment whose words are
-    /// still owed: one begun since the last look, by a handler that was behind.
+    /// Whether the run that ended kept something said at a number whose
+    /// words are still owed: one begun since the last look, by a handler
+    /// that was behind, or one a `wait` of was handed it.
     async fn heard_one(&self, event: &kernel::Event, last: &Look) -> bool {
         let Some(run) = event.source.run.clone() else { return false };
-        let named: Vec<String> = last.owed.iter().map(|(_, seq)| format!("\"seq\":{seq}")).collect();
+        let named: Vec<String> = last.said.iter().map(|seq| format!("\"seq\":{seq},")).collect();
+        let named = json!(named).to_string();
         for journal in self.journal.every() {
-            let run = run.clone();
-            let kept =
-                journal.db().call(move |connection| {
-                    if !connection.table_exists(None, "runs")? {
-                        return Ok(None);
-                    }
-                    optional(connection.query_row("SELECT event FROM runs WHERE id = ?1", [&run], |row| {
-                        row.get::<_, String>(0)
-                    }))
-                });
-            if let Ok(Some(kept)) = kept.await {
-                let one = named.iter().any(|named| kept.contains(named.as_str()));
-                if one {
-                    self.settled.lock().expect("removed lock").clear();
+            let (run, named) = (run.clone(), named.clone());
+            let kept = journal.db().call(move |connection| {
+                if !connection.table_exists(None, "runs")? {
+                    return Ok(None);
                 }
-                return one;
+                optional(connection.query_row(
+                    "SELECT EXISTS (SELECT 1 FROM json_each(?2) seq, runs WHERE runs.id = ?1
+                       AND (instr(runs.event, seq.value) > 0
+                            OR EXISTS (SELECT 1 FROM steps WHERE steps.run = runs.id AND instr(steps.output, seq.value) > 0)))
+                     FROM runs WHERE id = ?1",
+                    [&run, &named],
+                    |row| row.get::<_, bool>(0),
+                ))
+            });
+            if let Ok(Some(kept)) = kept.await {
+                return kept;
             }
         }
         false
@@ -187,7 +224,11 @@ impl Removed {
 
     /// Looks at everything owed and does what can be done of it. `starting`
     /// is whether nothing can hold a comment it heard any more: what is
-    /// then found done is owed no longer.
+    /// then found done is owed no longer. Otherwise one found done is owed
+    /// no longer once nothing can still begin a run or a turn with what
+    /// carried its words ([`Removed::behind`]), and every handler listening
+    /// for that has done with it (`conductor::Engine::handled`, asked for
+    /// in [`Look::handling`] and waited for by [`Removed::keep`]).
     pub async fn look(&self, starting: bool, stop: &mut Stop) -> Result<Look> {
         let mut look = Look::default();
         for journal in self.journal.every() {
@@ -212,28 +253,102 @@ impl Removed {
                 }
                 let Some(removal) = Removal::read(&journal, &key, value) else { continue };
                 let which = format!("{key}@{}", removal.at);
-                if !starting && self.settled.lock().expect("removed lock").contains(&which) {
-                    look.owed.push((removal.record.clone(), removal.seq));
-                    continue;
-                }
-                match self.remove(&removal, stop).await? {
+                let done = match self.remove(&removal, stop).await? {
                     None => {
                         look.stopped = true;
                         return Ok(look);
                     }
-                    Some(true) if starting => self.forget(&removal.journal, &removal.key).await?,
-                    Some(done) => {
-                        look.waiting |= !done;
-                        // Looked at again until nothing it was shown to a moment after can be queued any more.
-                        if done && self.journal.now_ms() > removal.at + A_MOMENT_MS {
-                            self.settled.lock().expect("removed lock").insert(which);
-                        }
-                        look.owed.push((removal.record.clone(), removal.seq));
-                    }
+                    Some(done) => done,
+                };
+                let handled = self.handled.lock().expect("removed lock").contains(&which);
+                if done && (starting || (handled && !self.behind(&removal).await?)) {
+                    self.settle(&removal).await?;
+                    continue;
                 }
+                if done && !handled {
+                    look.handling.push((which, self.carried_by(&removal).await?));
+                }
+                look.waiting |= !done;
+                look.owed.push((removal.record.clone(), removal.seq));
+                look.said.push(removal.seq);
+                look.said.extend(removal.said.iter().copied());
             }
         }
         Ok(look)
+    }
+
+    /// Whether anything may still begin a run or a turn with the words: the
+    /// agents' dispatch has not yet come past the comment, or a run that was
+    /// under way as the words were removed is at a step that may be a
+    /// `wait`, which may have been handed it as it was said. Each of those
+    /// is looked at again as such a run or turn ends.
+    async fn behind(&self, removal: &Removal) -> Result<bool> {
+        if !self.dispatched(removal).await? {
+            return Ok(true);
+        }
+        let at = removal.at;
+        for journal in self.journal.every() {
+            let waiting = journal.db().call(move |connection| {
+                if !connection.table_exists(None, "under_way")? {
+                    return Ok(false);
+                }
+                connection.query_row(
+                    "SELECT EXISTS (SELECT 1 FROM under_way u JOIN runs r ON r.id = u.run JOIN steps s ON s.run = u.run
+                     WHERE r.started <= ?1 AND s.status = 'running'
+                       AND (s.decided IS NULL OR instr(s.decided, '\"wait\"') > 0))",
+                    [at],
+                    |row| row.get(0),
+                )
+            });
+            if waiting.await? {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
+    /// Whether the agents' dispatch has come past the comment: no turn is
+    /// asked from it after.
+    async fn dispatched(&self, removal: &Removal) -> Result<bool> {
+        let events = self.journal.of(Some(&removal.project));
+        let kept = self.journal.kv_get("agents", "cursor").await?;
+        let places = kept.and_then(|kept| journal::Places::from_kept(&kept));
+        Ok(places.is_some_and(|places| self.journal.place_in(&places, &events) >= removal.seq))
+    }
+
+    /// The events that carried the words, each with the journal it is in:
+    /// the comment's, and what runs that heard it said.
+    async fn carried_by(&self, removal: &Removal) -> Result<Vec<(Journal, kernel::Event)>> {
+        let mut found = Vec::new();
+        for seq in std::iter::once(removal.seq).chain(removal.said.iter().copied()) {
+            for journal in self.journal.every() {
+                let query = EventQuery { after: seq.saturating_sub(1), limit: 1, ..EventQuery::default() };
+                let said = journal.read(query).await?.into_iter().find(|event| event.seq == seq);
+                if let Some(event) = said {
+                    found.push((journal.clone(), event));
+                    break;
+                }
+            }
+        }
+        Ok(found)
+    }
+
+    /// Owes a removal no longer, and says so in the write that forgets it.
+    async fn settle(&self, removal: &Removal) -> Result<()> {
+        let (key, seq) = (removal.key.clone(), removal.seq);
+        let data = json!({
+            "record": removal.record, "project": removal.project, "collection": removal.collection, "comment": seq,
+        });
+        let reads = self.studio.collections.get(&removal.project, &removal.collection).await.ok();
+        let source = kernel::Source::actor("system").taking(reads.and_then(|table| table.reads).as_deref());
+        removal
+            .journal
+            .write(move |writing| {
+                writing.forget(OWED, &key)?;
+                writing.say(topics::comments::SETTLED, source, data)
+            })
+            .await?;
+        Ok(())
     }
 
     /// Clears what a removal can clear now: whether nothing is left, and
@@ -306,10 +421,16 @@ impl Removed {
     /// them: whether each is over and blanked.
     async fn turns(&self, removal: &Removal) -> Result<bool> {
         let threads = self.threads(removal).await?;
+        // A turn is asked with the words as they were for as long as the dispatch is behind the comment.
+        let upto = match self.dispatched(removal).await? {
+            true => removal.at + A_MOMENT_MS,
+            false => i64::MAX,
+        };
         let mut done = true;
         for journal in self.agents.every_turns() {
             let (removal, threads) = (removal.clone(), threads.clone());
-            let found = journal.db().call(move |connection| turns_of(connection, &removal, &threads)).await?;
+            let found =
+                journal.db().call(move |connection| turns_of(connection, &removal, &threads, upto)).await?;
             for Turn { id, over, prompt, reply } in found {
                 if !over {
                     done = false;
@@ -479,6 +600,7 @@ fn turns_of(
     connection: &mut Connection,
     removal: &Removal,
     threads: &[String],
+    upto: i64,
 ) -> rusqlite::Result<Vec<Turn>> {
     let mut found: BTreeMap<String, Turn> = BTreeMap::new();
     let slot = removal.author.strip_prefix("agent:").unwrap_or_default();
@@ -493,9 +615,7 @@ fn turns_of(
              WHERE (thread = ?1 OR (thread > ?1 || ':' AND thread < ?1 || ';'))
                AND created >= ?2 AND created <= ?3 AND prompt <> ?4",
         )?;
-        for turn in
-            later.query_map(params![thread, removal.said_at, removal.at + A_MOMENT_MS, BLANK], read)?
-        {
+        for turn in later.query_map(params![thread, removal.said_at, upto, BLANK], read)? {
             let (id, over) = turn?;
             found.insert(id.clone(), Turn { id, over, prompt: true, reply: false });
         }

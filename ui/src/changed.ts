@@ -69,4 +69,4 @@ export function mayChange(of: Pick<Changed, 'actor' | 'through' | 'deleted'>, me
 
 /** What is said to whoever removes words, as they do it (`topics::comments::STAYS`). */
 export const STAYS =
-  "Removed from this factory. Copies already made, what an agent's own program remembers and pages already open may still show it. So may anything a blueprint, a channel or a question on a card passed it on to, an agent already asked, and a file attached with it.";
+  "Removed from this factory. Anything still at work with it, a blueprint's run or an agent's turn, is cleared as soon as that work ends. Copies already made, what an agent's own program remembers and pages already open may still show it. So may anything a blueprint, a channel or a question on a card passed it on to, an agent already asked, and a file attached with it.";

@@ -691,7 +691,7 @@ impl Node {
         tasks.push(tokio::spawn(followers::told(&app).followers()).abort_handle());
         tasks.push(tokio::spawn(followers::told(&app).digests()).abort_handle());
         tasks.push(tokio::spawn(followers::told(&app).notices()).abort_handle());
-        let removed = served::removed::Removed::of(&app.journal, &studio, &app.agents, app.engine.logs());
+        let removed = served::removed::Removed::of(&app.journal, &studio, &app.agents, &app.engine);
         if config.removes {
             tasks.push(tokio::spawn(removed.keep()).abort_handle());
         }
