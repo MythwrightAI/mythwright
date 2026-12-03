@@ -237,7 +237,9 @@ async fn still_running(app: &App, project: &str, who: &kernel::Principal) -> Val
         };
         let applied = app.engine.instances(filter).await.unwrap_or_default();
         let one = |one: &conductor::InstanceInfo| json!({ "id": one.id, "blueprint": one.behaviour, "key": one.key });
-        still["instances"] = json!(applied.iter().map(one).collect::<Vec<_>>());
+        // But its conductor, which nobody applied and which the factory's stops as the project goes.
+        let applied = applied.iter().filter(|one| one.key != behaviours::conducts::KEY);
+        still["instances"] = json!(applied.map(one).collect::<Vec<_>>());
     }
     if who.can("agents:read") {
         let slots = app.agents.slots().await.unwrap_or_default();

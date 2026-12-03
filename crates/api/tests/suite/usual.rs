@@ -22,7 +22,7 @@ fn unversioned(named: &str) -> String {
 
 async fn running(rig: &Rig, project: &str) -> Vec<String> {
     let live = rig.read(&format!("/api/instances?live=true&project={project}")).await;
-    let mut names: Vec<String> = live["instances"]
+    let mut names: Vec<String> = crate::but_conductors(&live["instances"])
         .as_array()
         .unwrap()
         .iter()
@@ -765,12 +765,13 @@ async fn a_project_forgotten_with_its_fleet_up_says_what_still_runs_for_it_to_wh
     // One that reads what is running, and no agent or channel, is told that and no more.
     let running = forget("depot", key(&["projects", "blueprints:read"]).await).await;
     assert!(running["agents"].is_null() && running["channels"].is_null(), "{running}");
-    assert_eq!(running["instances"].as_array().map(Vec::len), Some(3), "{running}");
+    assert_eq!(crate::but_conductors(&running["instances"]).as_array().map(Vec::len), Some(3), "{running}");
 
     // The owner is told all of it, and only this project's: what was
     // applied for it, by its id, its agents and its channel.
     let running = forget("shop", rig.token.clone()).await;
-    let applied = running["instances"].as_array().expect("what was applied for it");
+    let applied = crate::but_conductors(&running["instances"]);
+    let applied = applied.as_array().expect("what was applied for it");
     let mut blueprints: Vec<String> =
         applied.iter().map(|one| unversioned(one["blueprint"].as_str().unwrap())).collect();
     blueprints.sort_unstable();

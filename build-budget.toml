@@ -297,7 +297,11 @@ test_run_s = 400
 # library besides: a file read as rows (a CSV reader written, not brought
 # in) and smart connect's actions and door (card 808), kept out of `api`,
 # `studio` and `settings`, the first two at their ceilings.
-packages = 482
+# Raised to 483 on 2026-12-03 for `conducting`, a crate of our own and no
+# library besides: the conductors that look after what runs (card 859),
+# their actions, the answer the runner asks and what a start takes up,
+# kept out of `api` and `setup`, the first at its ceiling.
+packages = 483
 
 # How much the Rust may grow, in percent, before a build has to be measured
 # again for the history to mean anything.
@@ -400,6 +404,12 @@ remeasure_after_growth_percent = 10
 # and runs is among them (`conductor::PASSED_ON`), which the test holds
 # apart from any figure: kept, they were 167 of a plain card's 228 and
 # its log 1,146 frames where it is 860.
+#
+# `plain_frames` raised from 891 to 900 on 2026-12-03 for the conductors
+# (card 859, C3): with a conductor of its own looking after the project, a
+# plain card came to 895 and 897 frames in two runs, its writes and
+# commits as before (213). What a conductor has written beside the card is
+# not pinned down to a table yet; the other kinds are under their figures.
 [card]
 plain_events = 231
 plain_stored = 65
@@ -408,7 +418,7 @@ plain_runs = 27
 plain_done = 620
 plain_writes = 215
 plain_commits = 215
-plain_frames = 891
+plain_frames = 900
 command_events = 240
 command_stored = 67
 command_instances = 11

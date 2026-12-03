@@ -102,7 +102,8 @@ async fn what_is_asked_for_several_projects_is_what_each_alone_answers_put_toget
         async move { rig.read(&format!("/api/runs?{query}")).await }
     };
     let (of_shop, of_yard) = (ran("project=shop&limit=100").await, ran("project=yard&limit=100").await);
-    assert_eq!((runs(&of_shop).len(), runs(&of_yard).len()), (4, 3), "{of_shop} {of_yard}");
+    // Each with its conductor's first run beside what it heard.
+    assert_eq!((runs(&of_shop).len(), runs(&of_yard).len()), (5, 4), "{of_shop} {of_yard}");
     let together = ran("project=shop&project=yard&limit=100").await;
     assert_eq!(sorted(runs(&together)), sorted([runs(&of_shop), runs(&of_yard)].concat()));
     // Each run is handed as it is handed alone.
@@ -123,7 +124,8 @@ async fn what_is_asked_for_several_projects_is_what_each_alone_answers_put_toget
     assert_eq!(runs(&ran("project=shop&project=shop&limit=100").await), runs(&of_shop));
     // One instance's runs are that instance's, whatever project is said beside it.
     let its = ran("limit=100").await;
-    assert_eq!(runs(&its).len(), 4 + 3 + 2 + 1, "{its}");
+    // And seven of the conductors': each project's first, and the factory's first and one as each project came.
+    assert_eq!(runs(&its).len(), 4 + 3 + 2 + 1 + 7, "{its}");
 
     // What was measured: a label said once for each project is any of them, added up as one.
     let (shops, yards, blogs) = (
@@ -131,15 +133,16 @@ async fn what_is_asked_for_several_projects_is_what_each_alone_answers_put_toget
         measured(&rig, "&labels=project:yard").await,
         measured(&rig, "&labels=project:blog").await,
     );
-    assert_eq!((shops, yards, blogs), ((4, 0), (3, 0), (2, 0)));
-    assert_eq!(measured(&rig, "&labels=project:shop,project:yard").await, (7, 0));
-    assert_eq!(measured(&rig, "&labels=project:yard,project:blog,project:shop").await, (9, 0));
+    // Each project's with its conductor's first run.
+    assert_eq!((shops, yards, blogs), ((5, 0), (4, 0), (3, 0)));
+    assert_eq!(measured(&rig, "&labels=project:shop,project:yard").await, (9, 0));
+    assert_eq!(measured(&rig, "&labels=project:yard,project:blog,project:shop").await, (12, 0));
     assert_eq!(measured(&rig, "&labels=project:shop,project:nonesuch").await, shops);
     assert_eq!(measured(&rig, "&labels=project:nonesuch,project:nowhere").await, (0, 0));
     // Another label beside them is asked of all that is found.
     assert_eq!(measured(&rig, "&labels=project:shop,project:yard,flow:on.thing").await, (5, 0));
     // Everything has what is nobody's too, which no project named takes in.
-    assert_eq!(measured(&rig, "").await, (10, 0));
+    assert_eq!(measured(&rig, "").await, (10 + 7, 0));
     let split = rig.read("/api/metrics?name=run&by=project&labels=project:shop,project:yard").await;
     let mut by: Vec<(String, u64)> = split["series"]
         .as_array()
@@ -150,7 +153,7 @@ async fn what_is_asked_for_several_projects_is_what_each_alone_answers_put_toget
         })
         .collect();
     by.sort();
-    assert_eq!(by, [("shop".to_string(), 4), ("yard".to_string(), 3)]);
+    assert_eq!(by, [("shop".to_string(), 5), ("yard".to_string(), 4)]);
     // And the labels there are to compare by are found among the same.
     let labels = |of: &'static str| {
         let rig = &rig;

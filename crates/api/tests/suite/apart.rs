@@ -34,9 +34,13 @@ pub(crate) async fn rig(label: &str) -> (Rig, PathBuf) {
 
 /// How many rows `table` has in the database `file`, read while the
 /// daemon runs: none, where the file has no such table.
+///
+/// Of `instances`, what is run for somebody: each place's conductor, which
+/// every factory has beside what is applied in it, is left out.
 pub(crate) fn rows(file: &Path, table: &str) -> i64 {
     let connection = journal::copy::Connection::open(file).unwrap();
-    connection.query_row(&format!("SELECT count(*) FROM {table}"), [], |row| row.get(0)).unwrap_or(0)
+    let but = if table == "instances" { " WHERE key IS NOT 'conductor'" } else { "" };
+    connection.query_row(&format!("SELECT count(*) FROM {table}{but}"), [], |row| row.get(0)).unwrap_or(0)
 }
 
 /// Applies the counter for `project` and gives its instance and the run
@@ -62,9 +66,13 @@ pub(crate) async fn heard(rig: &Rig, id: &str) -> Value {
     rig.read(&format!("/api/instances/{id}")).await["instance"]["state"]["heard"].clone()
 }
 
+/// The ids of what is listed, but each place's conductor.
 pub(crate) fn ids(listed: &Value) -> Vec<String> {
     let all = listed["instances"].as_array().unwrap();
-    all.iter().map(|one| one["id"].as_str().unwrap().to_string()).collect()
+    all.iter()
+        .filter(|one| one["key"] != "conductor")
+        .map(|one| one["id"].as_str().unwrap().to_string())
+        .collect()
 }
 
 #[tokio::test]
@@ -95,7 +103,9 @@ async fn what_is_run_for_a_project_is_kept_in_its_own_journal_and_is_asked_for_a
         let started = started.clone();
         async move {
             let all = journal.read(started).await.unwrap();
-            all.into_iter().filter_map(|event| event.source.instance).collect::<Vec<_>>()
+            // But each place's conductor, which every journal that runs anything has.
+            let theirs = all.into_iter().filter(|event| event.data["key"] != "conductor");
+            theirs.filter_map(|event| event.source.instance).collect::<Vec<_>>()
         }
     };
     assert_eq!(said(journal.of_project("shop").unwrap()).await, std::slice::from_ref(&shop));
@@ -199,8 +209,11 @@ async fn a_project_given_such_a_journal_while_something_of_it_runs_is_not_run_by
     assert_eq!((rows(&factory, "instances"), rows(&own, "instances")), (1, 0));
 
     // Once nothing of it is alive there as the daemon starts, what is
-    // applied for it is run by its own; what ran before is still read.
+    // applied for it is run by its own; what ran before is still read. Its
+    // conductor is alive there too, and is stopped with it.
     rig.send(&format!("/api/instances/{shop}/stop"), json!({})).await;
+    let conductor = rig.read("/api/conductors/shop").await["process"]["id"].as_str().unwrap().to_string();
+    rig.send(&format!("/api/instances/{conductor}/stop"), json!({})).await;
     rig.restart().await;
     let now = rig.send("/api/apply", asked).await["instance"].as_str().unwrap().to_string();
     assert_ne!(now, shop);
