@@ -4,6 +4,9 @@
 //! declines it. What is done is `std/connect`'s, applied as whoever asked;
 //! the door checks who may and says the decision, which that run waits for.
 
+use std::collections::HashMap;
+use std::sync::Arc;
+
 use conductor::{Apply, Engine, InstanceFilter, RunStatus};
 use journal::EventQuery;
 use kernel::{Error, Principal, PrincipalKind, Result, Source};
@@ -34,6 +37,28 @@ fn stage_of(step: &str) -> &'static str {
         "decided" => "waiting",
         "approved" | "table" => "making",
         _ => "loading",
+    }
+}
+
+/// What holds each connect while a decision of it is checked and said, so
+/// that two sent at once are taken one after the other: the second finds
+/// the first said ([`Connects::decide`]) and is refused, where both would
+/// have found none and both been said. Kept by the daemon for as long as
+/// it runs; a connect's lock is let go of once nobody holds or waits for it.
+#[derive(Default)]
+pub struct Deciding {
+    held: std::sync::Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
+}
+
+impl Deciding {
+    /// Holds `instance` until what is given back is let go of.
+    pub async fn hold(&self, instance: &str) -> tokio::sync::OwnedMutexGuard<()> {
+        let one = {
+            let mut held = self.held.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+            held.retain(|_, one| Arc::strong_count(one) > 1);
+            held.entry(instance.to_string()).or_default().clone()
+        };
+        one.lock_owned().await
     }
 }
 
@@ -291,7 +316,8 @@ impl Connects {
     /// the person who asked (or one who holds `admin`), and only while it
     /// waits, which it does not once a decision of it has been said. The
     /// text is checked as a proposal is, and refused in a sentence. Nothing
-    /// is said until it is ([`Connects::say`]).
+    /// is said until it is ([`Connects::say`]); whoever decides holds the
+    /// connect ([`Deciding::hold`]) from here until it is said.
     pub async fn decide(
         &self,
         instance: &str,

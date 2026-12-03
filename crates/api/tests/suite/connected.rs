@@ -290,6 +290,46 @@ async fn with_no_agent_the_factorys_own_guess_is_offered_and_declined_nothing_is
     assert_eq!(status, StatusCode::CONFLICT, "{late}");
 }
 
+/// Approved and declined at the same instant, one decision is said and the
+/// other refused in a sentence: each is checked and said with the connect
+/// held, so the second finds the first said (card 820).
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn two_decisions_sent_at_once_are_said_once_and_the_other_refused() {
+    let rig = shop("api-connect-at-once", false).await;
+    let asked = rig.send("/api/connect", json!({ "project": "shop", "path": "data/customers.csv" })).await;
+    let id = asked["instance"].as_str().unwrap().to_string();
+    waiting(&rig, &id).await;
+
+    let at = format!("/api/connect/{id}");
+    let (approved, declined) = tokio::join!(
+        rig.post(&at, json!({ "approve": true })),
+        rig.post(&at, json!({ "decline": true, "why": "the wrong export" })),
+    );
+    let answers = [approved, declined];
+    let said: Vec<&Value> =
+        answers.iter().filter(|(status, _)| *status == StatusCode::OK).map(|(_, body)| body).collect();
+    let refused: Vec<&Value> =
+        answers.iter().filter(|(status, _)| *status == StatusCode::CONFLICT).map(|(_, body)| body).collect();
+    assert_eq!((said.len(), refused.len()), (1, 1), "{answers:?}");
+    let sentence = refused[0]["error"]["message"].as_str().unwrap_or_default();
+    let first = if said[0]["approved"] == json!(true) { "approved" } else { "declined" };
+    assert_eq!(sentence, format!("`data/customers.csv` was {first} already: a decision is made once"));
+
+    // Kept once, and what the run came to is the decision that was.
+    let query =
+        journal::EventQuery { topics: "project.connect.decided".into(), limit: 10, ..Default::default() };
+    let kept = rig.node().app.journal.read_every(query).await.unwrap();
+    let kept: Vec<_> = kept.iter().filter(|event| event.data["instance"] == json!(id)).collect();
+    assert_eq!(kept.len(), 1, "{kept:?}");
+    let finished = ended(&rig, &id).await;
+    assert_eq!(
+        finished.data["ended"],
+        if first == "approved" { "loaded" } else { "declined" },
+        "{:?}",
+        finished.data
+    );
+}
+
 #[tokio::test]
 async fn an_agent_that_cannot_answer_leaves_the_factorys_own_guess_offered_and_says_why() {
     let rig = Rig::with("api-connect-signed-out", |config, _| {
