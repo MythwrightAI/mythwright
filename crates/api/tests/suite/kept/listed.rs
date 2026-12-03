@@ -96,6 +96,14 @@ pub(super) const READS_AS_THE_DAEMON: &[(&str, &str, usize, &str)] = &[
          that are open are named",
     ),
     (
+        "crates/outline/src/gone.rs",
+        "studio::Channels::daemon(\"whether a channel a project links to is there at all\")",
+        1,
+        "whether a project's link names a channel deleted for good: read to say only whether there is such a \
+         channel, private or not, and handed to nobody; a link to one that is there stays hidden from whoever \
+         may not read it",
+    ),
+    (
         "crates/agents/src/picking.rs",
         "let own = studio::Channels::daemon(",
         1,

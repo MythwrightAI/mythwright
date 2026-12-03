@@ -34,7 +34,9 @@
 //! was. It is read the same way: a link to a channel or page the reader
 //! may not read (kept to others, archived, gone, in the Trash) is left out of what
 //! they are handed, and kept, so that it is back as the page is; naming
-//! one is refused in the words said of one that is not there.
+//! one is refused in the words said of one that is not there. A link
+//! whose channel or page is gone for good ([`gone`]) is told, by its key
+//! alone, to whoever may arrange the project, who may unlink it.
 //!
 //! **One write with what is said**: the outline as it is is read inside
 //! the write that changes it, the change is worked out from that, and
@@ -45,6 +47,7 @@
 
 pub mod actions;
 pub mod events;
+mod gone;
 pub mod placed;
 
 use std::collections::HashSet;
@@ -66,6 +69,17 @@ pub const WRITE: &str = "projects:write";
 pub fn register(registry: &mut conductor::Registry, outlines: Outlines) {
     actions::register(registry, outlines);
     registry.emits(events::events());
+}
+
+/// An outline as whoever reads it may see it, and the links it has to
+/// what is gone for good, told to whoever may arrange the project.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Read {
+    /// Nothing where nobody arranged the project.
+    pub outline: Option<Outline>,
+    /// The keys of its links to a channel or page gone for good, in the
+    /// outline's order: none for whoever may not arrange it.
+    pub gone: Vec<String>,
 }
 
 /// What a change came to, as whoever asked may see it.
@@ -173,11 +187,31 @@ impl Outlines {
 
     /// `project`'s outline as `who` may see it: nothing where nobody arranged it.
     pub async fn read(&self, project: &str, who: &Principal) -> Result<Option<Outline>> {
+        Ok(self.reading(project, who).await?.outline)
+    }
+
+    /// The same, with its links to what is gone for good where `who` may
+    /// arrange the project.
+    pub async fn reading(&self, project: &str, who: &Principal) -> Result<Read> {
         who.require(READ)?;
         let project = self.studio.projects.get(project).await?.id;
-        let Some(kept) = self.kept(&project).await? else { return Ok(None) };
-        let seen = self.seen_by(&project, who, &kept.things()).await?;
-        Ok(Some(kept.kept_to(&|key| self.may_see(&seen, key, who))))
+        let Some(kept) = self.kept(&project).await? else {
+            return Ok(Read { outline: None, gone: Vec::new() });
+        };
+        let things = kept.things();
+        let seen = self.seen_by(&project, who, &things).await?;
+        let unseen: Vec<String> = things
+            .into_iter()
+            .filter(|key| key.starts_with("link:") && !self.may_see(&seen, key, who))
+            .collect();
+        let gone = match who.can(WRITE) && !unseen.is_empty() {
+            true => {
+                let gone = self.gone_for_good(&unseen).await?;
+                unseen.into_iter().filter(|key| gone.contains(key)).collect()
+            }
+            false => Vec::new(),
+        };
+        Ok(Read { outline: Some(kept.kept_to(&|key| self.may_see(&seen, key, who))), gone })
     }
 
     /// Does `op` to `project`'s outline as `who`, with `seen` (what the
@@ -201,10 +235,21 @@ impl Outlines {
             Op::Name { thing, .. } | Op::Unlink { thing } => named.push(thing),
             _ => {}
         }
-        let mut links = self.kept(&project).await?.map(|kept| kept.things()).unwrap_or_default();
+        let kept = self.kept(&project).await?.map(|kept| kept.things()).unwrap_or_default();
+        let mut links = kept.clone();
         links.extend(named.iter().map(|key| key.to_string()));
         let sees = self.seen_by(&project, who, &links).await?;
-        if let Some(hidden) = named.into_iter().find(|key| !is_folder(key) && !self.may_see(&sees, key, who))
+        // A link the outline has to what is gone for good is unlinked by whoever may arrange the project: it
+        // names nothing anybody may read. One it has not is refused as any they may not read.
+        let unlinked = match &op {
+            Op::Unlink { thing } if kept.contains(thing) && !self.may_see(&sees, thing, who) => {
+                self.gone_for_good(std::slice::from_ref(thing)).await?
+            }
+            _ => HashSet::new(),
+        };
+        if let Some(hidden) = named
+            .into_iter()
+            .find(|key| !is_folder(key) && !self.may_see(&sees, key, who) && !unlinked.contains(*key))
         {
             return Err(self.unseen(&project, hidden, who));
         }

@@ -107,7 +107,7 @@ with the kind `elevate`.
 | `PUT /api/projects/{id}/raw` | `projects:write`, and the table's own | Writes the request's bytes as the file at `path`. |
 | `POST /api/projects/{id}/files` | `projects:write`, and the table's own | Puts the request's bytes in `folder` under `name` made safe, numbered where it is taken, never over anything; answers its `path`, `name`, `size`, `media` and how it is `shown`. At most `most_file_bytes` of `/api/meta`. |
 | `POST /api/projects/{id}/folders` | `projects:write` | Makes a folder at `path`, with what it is in. |
-| `GET /api/projects/{id}/outline` | `projects:read` (what one may see) | How the project's things are arranged in the side panel. |
+| `GET /api/projects/{id}/outline` | `projects:read` (what one may see) | How the project's things are arranged in the side panel; `gone`, for whoever may arrange it, the keys of its links to what is deleted for good. |
 | `POST /api/projects/{id}/outline` | `projects:write` | One change of that arrangement: `op`. |
 | `PUT /api/projects/{id}/workspace` | `projects:write` | Moves a project to another workspace: `workspace`. |
 | `GET /api/projects/{id}/git` | `projects:read` | The project's repository: branches, commits of `branch`, remotes. |

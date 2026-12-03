@@ -13,6 +13,12 @@
 // outline <id> --link channel:<name>`; the daemon refuses one its asker may
 // not read in the words it says of one that is not there. Offered only to
 // whoever may arrange projects (`projects:write`).
+//
+// A link to a channel or page deleted for good names nothing anybody may
+// read, and is drawn nowhere in the side panel; whoever may arrange the
+// project is shown each under Linked here, as what it was (A channel
+// deleted for good), with Remove link (`unlinkGone`). The project's outline
+// is read again as its page opens and as something is deleted for good.
 
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
@@ -20,13 +26,13 @@ import type { Project } from '../api.ts';
 import { outlineFold, projectFold } from '../folds.ts';
 import { linkAsked, linksNow } from '../linksheld.ts';
 import { thingsOf } from '../outline.ts';
-import { changeOutline, outlineOf } from '../outlined.ts';
-import { channelOffers, linkKey, offered, pageOffers } from '../outlinelinks.ts';
+import { changeOutline, linksGone, outlineOf, readOutline, unlinkGone } from '../outlined.ts';
+import { channelOffers, linkedBy, linkKey, offered, pageOffers } from '../outlinelinks.ts';
 import type { LinkDrawn, Linked, Offer } from '../outlinelinks.ts';
 import { channels, openTab, projects, toast } from '../store.ts';
 import type { Tab } from '../store.ts';
 import { topics, wantTopics } from '../topicsread.ts';
-import { Modal, useFocus } from '../ui.tsx';
+import { Modal, useEvents, useFocus } from '../ui.tsx';
 import { classes } from '../util.ts';
 import type { Offered } from './grouped.tsx';
 import { Line } from './navtree.tsx';
@@ -228,10 +234,26 @@ function findFolderName(project: Project, id: string): string | null {
   return walk(drawnOf(project).laid);
 }
 
-/** The links of a project on its page, under its tiles, each marked as a link and opening where it is: nothing where it has none. */
+/** The links of a project on its page, under its tiles, each marked as a link and opening where it is, and those to what was deleted for good with Remove link: nothing where it has none. */
 export function LinkedHere({ project }: { project: string }) {
+  // Read as the page opens, and again as something is deleted for good: nothing says which projects linked it.
+  useEffect(() => void readOutline(project), [project]);
+  useEvents(['trash.gone', 'channel.removed'], () => void readOutline(project), [project]);
+  const [removing, setRemoving] = useState<string | null>(null);
   const links = linksNow(project);
-  if (links.length === 0) return null;
+  const gone = mayArrange() ? (linksGone.value[project] ?? []) : [];
+  if (links.length === 0 && gone.length === 0) return null;
+  const remove = async (key: string) => {
+    setRemoving(key);
+    try {
+      await unlinkGone(project, key);
+      toast('The link is removed.');
+    } catch (refused) {
+      toast(said(refused), true);
+    } finally {
+      setRemoving(null);
+    }
+  };
   return (
     <div class="panel linked-here">
       <div class="panel-head">
@@ -247,6 +269,17 @@ export function LinkedHere({ project }: { project: string }) {
             <span class="truncate">{lineSaid(link)}</span>
             <LinkMark />
           </button>
+        ))}
+        {gone.map((key) => (
+          <span key={key} class="linked-line linked-gone" data-link={key} title="What it linked to was deleted for good: the link shows nothing, and is yours to remove">
+            <span class="glyph" aria-hidden="true">
+              {linkedBy(key)?.kind === 'page' ? <FieldIcon said={null} size={14} /> : '#'}
+            </span>
+            <span class="truncate faint">{linkedBy(key)?.kind === 'page' ? 'A page deleted for good' : 'A channel deleted for good'}</span>
+            <button type="button" class="ghost linked-remove" disabled={removing !== null} onClick={() => void remove(key)}>
+              Remove link
+            </button>
+          </span>
         ))}
       </div>
     </div>
