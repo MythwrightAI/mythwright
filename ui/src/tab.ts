@@ -53,8 +53,13 @@ export type Tab =
   | { kind: 'git'; project: string; at?: string }
   /** A project's environments (`dev`, `staging`, `prod`), each with its variables and secrets. */
   | { kind: 'environments'; project: string }
-  /** A project's pipelines (its own blueprints under `pipelines/`), each with its latest runs and Run, and what else runs there. */
-  | { kind: 'pipelines'; project: string }
+  /**
+   * A project's pipelines (its own blueprints under `pipelines/`, and those that fill a table), each with its latest runs
+   * and Run, and what else runs there. `at` is the pipeline it is opened at, brought into view and marked
+   * (`pipelinesheld.ts`), said after the `#` of its address and no part of what the tab is known by. Shown in a table's
+   * place from the table's Fed by (card 805).
+   */
+  | ({ kind: 'pipelines'; project: string; at?: string } & ShownFrom)
   /** A project's design library: its tokens and its components, each drawn in every variant in light and dark (`designlib.ts`). */
   | { kind: 'design'; project: string }
   /** The blueprints a project runs, each with its version, what it is written in, its settings and its runs. */
@@ -120,8 +125,8 @@ export function tabKey(tab: Tab): string {
   return from ? `${keyOf(tab)} \u2039 ${tabKey(from)}` : keyOf(tab);
 }
 
-/** The kinds of thing shown in a table's place, from one of its lines (card 799): its blueprint and its runs, its Analytics, Activity and Measurements. */
-export const WITHIN = ['instance', 'run', 'analytics', 'activity', 'metrics'] as const;
+/** The kinds of thing shown in a table's place, from one of its lines (card 799): its blueprint and its runs, its Analytics, Activity and Measurements, and the Pipelines page of a pipeline that fills it. */
+export const WITHIN = ['instance', 'run', 'analytics', 'activity', 'metrics', 'pipelines'] as const;
 
 /** One of the kinds shown in a table's place. */
 export type Placed = Extract<Tab, { kind: (typeof WITHIN)[number] }>;
@@ -374,7 +379,8 @@ export interface Shown {
   at?: number;
   /**
    * Of a project's Git page, and of the page about the program: the tab it shows, by what the tab is known by
-   * (`gittabs.ts`, `about.ts`); of a topic, the tab its drawer is open at (`comments`, `history`, `details`).
+   * (`gittabs.ts`, `about.ts`); of a topic, the tab its drawer is open at (`comments`, `history`, `details`); of a
+   * project's Pipelines page, the pipeline it is at, by its name.
    */
   part?: string;
   /** Of a topic's article, the heading it is read at, by its slug. */
@@ -476,6 +482,8 @@ function shownOf(tab: Tab, shown: Shown): string {
   if ((tab.kind === 'board' || tab.kind === 'table' || tab.kind === 'library' || tab.kind === 'mockups') && shown.view) return way(shown.view);
   // A commit's view is said as it is written (`#commit:8f340d97…`), its colon kept.
   if (tab.kind === 'git' && shown.part) return way(shown.part).replace(/^commit%3A/, 'commit:');
+  // The pipeline a project's Pipelines page is at, by its name: `#Build%20times`.
+  if (tab.kind === 'pipelines' && shown.part) return way(shown.part);
   // A guide is under the docs of the page about the program, with its `/` kept: `#docs/blueprints`.
   if (tab.kind === 'about' && shown.part) return part(shown.part);
   if (tab.kind === 'topic' && shown.part === 'comments') return shown.at !== undefined ? `comments/r-${shown.at}` : 'comments';
@@ -603,7 +611,7 @@ function shownAt(tab: Tab, after: string): Shown {
     if (text === 'comments') return { comments: true };
     return {};
   }
-  if (tab.kind === 'git' || tab.kind === 'about') return { part: text };
+  if (tab.kind === 'git' || tab.kind === 'about' || tab.kind === 'pipelines') return { part: text };
   if (tab.kind === 'topic') {
     // Its comments were called its talk before, and an address of then still opens them.
     const comments = /^(?:comments|talk)(?:\/r-([0-9]+))?$/.exec(text);

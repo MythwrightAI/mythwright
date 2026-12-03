@@ -5,7 +5,8 @@
 // which keeps what it read for the page (`pipelinesOf` here) and follows
 // it while it is unfolded: as a run of the project begins or ends, and as
 // a row of its triggers changes, never on a timer. Which pipeline the page
-// is asked to show is `pipelineAsked`. What a line says is `inside.ts`.
+// is asked to show is `pipelineAsked`, which a tab of the page opened at
+// one says too (`at`). What a line says is `inside.ts`.
 
 import { signal } from '@preact/signals';
 import { api, call } from './api.ts';
@@ -15,7 +16,8 @@ import { coalesce, stream } from './events.ts';
 import { latestOf, pipelinesOf as named, startsOf, triggered } from './pipelines.ts';
 import type { Mark } from './pipelines.ts';
 import { ranAs, runsOf } from './runread.ts';
-import { openTab } from './store.ts';
+import { onOpened, openTab } from './store.ts';
+import type { Tab } from './tab.ts';
 
 /** The table whose rows say what runs a project's pipelines. */
 export const TRIGGERS_TABLE = 'triggers';
@@ -86,8 +88,20 @@ export function followPipelines(project: string, ours: (instance: string | undef
 /** The pipeline a project's Pipelines page is asked to show, and which asking it was. */
 export const pipelineAsked = signal<{ project: string; name: string; asked: number } | null>(null);
 
-/** Opens a project's Pipelines page with one pipeline shown: brought into view and marked. */
-export function showPipeline(project: string, name: string): void {
+/** Asks `project`'s Pipelines page to show the pipeline `name`: brought into view and marked. */
+export function askPipeline(project: string, name: string): void {
   pipelineAsked.value = { project, name, asked: (pipelineAsked.peek()?.asked ?? 0) + 1 };
-  openTab({ kind: 'pipelines', project });
 }
+
+/**
+ * Opens a project's Pipelines page with one pipeline shown: brought into view and marked. `open` is how: as a tab, or
+ * (the table's Fed by, `views/rowsource.tsx`) in the table's place, by `placeFrom`.
+ */
+export function showPipeline(project: string, name: string, open: (tab: Tab) => void = openTab): void {
+  askPipeline(project, name);
+  open({ kind: 'pipelines', project, at: name });
+}
+
+// A Pipelines page opened at a pipeline however it is opened (by its address, in a tab of its own by the middle button)
+// shows it so.
+onOpened((tab) => tab.kind === 'pipelines' && tab.at && askPipeline(tab.project, tab.at));

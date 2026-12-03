@@ -17,8 +17,10 @@ test('a thing shown in a table’s place is another tab than the same thing open
   assert.deepEqual(bare(run), { kind: 'run', id: 'r_9' });
 });
 
-test('only a blueprint, a run, Analytics, Activity and Measurements are shown in a table’s place', () => {
+test('only a blueprint, a run, Analytics, Activity, Measurements and the Pipelines page are shown in a table’s place', () => {
   assert.deepEqual(placed({ kind: 'board', project: 'shop' }, table), { kind: 'board', project: 'shop' });
+  assert.deepEqual(placed({ kind: 'environments', project: 'shop' }, table), { kind: 'environments', project: 'shop' });
+  assert.deepEqual(placed({ kind: 'pipelines', project: 'shop' }, table), { kind: 'pipelines', project: 'shop', from: table });
   assert.deepEqual(placed({ kind: 'activity' }, table), { kind: 'activity', from: table });
   assert.deepEqual(placed({ kind: 'metrics' }, table), { kind: 'metrics', from: table });
 });
@@ -80,4 +82,24 @@ test('Activity and Measurements say the project they are narrowed to, in a tab o
     const plain = tabAt(address, known);
     assert.deepEqual(plain && 'tab' in plain ? plain.shown : null, {}, address);
   }
+});
+
+test('the Pipelines page of a pipeline that fills a table is shown in its place at that pipeline, and a run from it goes on along the path', () => {
+  const pipelines = placed({ kind: 'pipelines', project: 'shop', at: 'Build times' }, table);
+  const round = placed({ kind: 'run', id: 'r_7' }, pipelines);
+  // Which pipeline it is at is no part of what it is known by.
+  assert.equal(tabKey(pipelines), 'pipelines:shop ‹ table:shop:build-times');
+  assert.equal(tabKey(round), 'run:r_7 ‹ pipelines:shop ‹ table:shop:build-times');
+  assert.equal(addressOf(pipelines, known, { part: 'Build times' }), '/shop/pipelines?from=/shop/build-times#Build%20times');
+  assert.equal(addressOf(round, known), '/run/r_7?from=/shop/build-times&from=/shop/pipelines');
+  const at = tabAt('/shop/pipelines?from=/shop/build-times#Build%20times', known);
+  assert.ok(at && 'tab' in at);
+  assert.equal(tabKey(at.tab), tabKey(pipelines));
+  assert.equal(at.shown.part, 'Build times');
+  const again = tabAt('/run/r_7?from=/shop/build-times&from=/shop/pipelines', known);
+  assert.ok(again && 'tab' in again);
+  assert.equal(tabKey(again.tab), tabKey(round));
+  // Opened as itself, it is the page it always was, at its pipeline where one is said.
+  assert.equal(addressOf({ kind: 'pipelines', project: 'shop' }, known), '/shop/pipelines');
+  assert.deepEqual(bare(pipelines), { kind: 'pipelines', project: 'shop', at: 'Build times' });
 });
