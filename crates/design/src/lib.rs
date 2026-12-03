@@ -26,6 +26,7 @@ pub mod actions;
 pub mod answered;
 pub mod asked;
 pub mod blocks;
+pub mod border;
 pub mod bound;
 pub mod breakpoints;
 pub mod canvas;
