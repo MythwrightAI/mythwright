@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addable, boardsShown, DEFAULT_TABS, DEFAULT_WIDTH, firstOf, fitWidth, frontOf, keptOf, LEAST_WIDTH, mediaKind, shown, tabsOf, threadsOf, widthOf, writtenOf } from './context.ts';
+import { addable, boardsShown, DEFAULT_TABS, DEFAULT_WIDTH, firstOf, fitWidth, foldsOf, frontOf, groupOf, keptOf, LEAST_WIDTH, mediaKind, shown, tabsOf, threadsOf, widthOf, writtenOf } from './context.ts';
 
 test('the panel has its usual tabs until the reader chooses their own', () => {
   assert.deepEqual(tabsOf(null), DEFAULT_TABS);
@@ -8,22 +8,29 @@ test('the panel has its usual tabs until the reader chooses their own', () => {
 });
 
 test('the tabs the reader left are the tabs it comes back with, even none', () => {
-  assert.deepEqual(tabsOf(keptOf(['board', 'media'])), ['board', 'media']);
+  assert.deepEqual(tabsOf(keptOf(['board', 'docs'])), ['board', 'docs']);
   assert.deepEqual(tabsOf(keptOf([])), []);
 });
 
-test('the usual tabs begin with Docs beside the others', () => {
-  assert.deepEqual(DEFAULT_TABS, ['media', 'channel', 'board', 'docs']);
+test('the usual tabs begin with Docs, which holds what Media did', () => {
+  assert.deepEqual(DEFAULT_TABS, ['docs', 'channel', 'board']);
+});
+
+test('a reader who kept Media has Docs where it was, once (card 850)', () => {
+  assert.deepEqual(tabsOf(keptOf(['media', 'channel', 'board', 'docs'])), ['docs', 'channel', 'board']);
+  assert.deepEqual(tabsOf(keptOf(['board', 'media'])), ['board', 'docs']);
+  assert.deepEqual(tabsOf('["media","board"]'), ['docs', 'board']);
+  assert.equal(shown(['docs', 'board'], 'media'), 'docs', 'the tab last shown as Media is shown as Docs');
 });
 
 test('a reader who kept tabs before Docs was usual is given it once, at the end, and not again once it is taken away', () => {
   // Kept as a list, before what was given was kept with it.
-  assert.deepEqual(tabsOf('["board","media"]'), ['board', 'media', 'docs']);
+  assert.deepEqual(tabsOf('["board","channel"]'), ['board', 'channel', 'docs']);
   assert.deepEqual(tabsOf('[]'), ['docs']);
   // Already there, it is where the reader put it.
   assert.deepEqual(tabsOf('["docs","board"]'), ['docs', 'board']);
   // Given, then taken away, and kept so: it stays away.
-  assert.deepEqual(tabsOf(keptOf(['board', 'media'])), ['board', 'media']);
+  assert.deepEqual(tabsOf(keptOf(['board', 'channel'])), ['board', 'channel']);
   // Kept with what was given, though by a page that gave nothing yet.
   assert.deepEqual(tabsOf(JSON.stringify({ tabs: ['board'], offered: [] })), ['board', 'docs']);
   // What makes no sense is the usual tabs.
@@ -33,23 +40,23 @@ test('a reader who kept tabs before Docs was usual is given it once, at the end,
 test('a tab that is no longer something a tab can be is left out, and none is there twice', () => {
   assert.deepEqual(tabsOf(keptOf(['board', 'weather', 'board'])), ['board']);
   // The fleet's drawing was a tab until it was taken out of the application.
-  assert.deepEqual(tabsOf(keptOf(['media', 'fleet', 'board'])), ['media', 'board']);
+  assert.deepEqual(tabsOf(keptOf(['channel', 'fleet', 'board'])), ['channel', 'board']);
   assert.deepEqual(tabsOf('["board","weather","board"]'), ['board', 'docs']);
 });
 
 test('what can be added is what is not a tab already', () => {
-  assert.deepEqual(addable(['media', 'board']).map((panel) => panel.id), ['channel', 'docs']);
+  assert.deepEqual(addable(['docs', 'board']).map((panel) => panel.id), ['channel']);
 });
 
 test('a browser that kept the tab of the channel as Channel members has it as Channel, where it was, once', () => {
-  assert.deepEqual(tabsOf(keptOf(['media', 'members', 'board', 'docs'])), ['media', 'channel', 'board', 'docs']);
+  assert.deepEqual(tabsOf(keptOf(['docs', 'members', 'board'])), ['docs', 'channel', 'board']);
   assert.deepEqual(tabsOf(keptOf(['members', 'channel'])), ['channel']);
   assert.deepEqual(tabsOf('["agents","members"]'), ['channel', 'docs']);
 });
 
 test('the tab shown is the one asked for while it is there, and the first otherwise', () => {
-  assert.equal(shown(['media', 'board'], 'board'), 'board');
-  assert.equal(shown(['media', 'board'], 'docs'), 'media');
+  assert.equal(shown(['docs', 'board'], 'board'), 'board');
+  assert.equal(shown(['channel', 'board'], 'docs'), 'channel');
   assert.equal(shown([], 'docs'), null);
 });
 
@@ -58,6 +65,20 @@ test('an attachment is a picture, a page or a file', () => {
   assert.equal(mediaKind('text/html'), 'page');
   assert.equal(mediaKind('application/pdf'), 'file');
   assert.equal(mediaKind('image/svg+xml'), 'file', 'not drawn in the client, so not shown as one');
+  assert.equal(mediaKind('video/mp4'), 'video');
+  assert.equal(mediaKind('audio/mpeg'), 'sound');
+});
+
+test('an attachment is listed in Docs among the media, the files or the artifacts, and folds are kept by name', () => {
+  assert.equal(groupOf('image/png'), 'media');
+  assert.equal(groupOf('video/webm'), 'media');
+  assert.equal(groupOf('audio/ogg'), 'media');
+  assert.equal(groupOf('text/html'), 'artifacts', 'a page attached: a visual, a mockup, a page an agent made');
+  assert.equal(groupOf('text/markdown'), 'files');
+  assert.equal(groupOf('application/pdf'), 'files');
+  assert.deepEqual(foldsOf('["files","media","files","weather"]'), ['files', 'media']);
+  assert.deepEqual(foldsOf('not json'), []);
+  assert.deepEqual(foldsOf(null), []);
 });
 
 test('the panel is as wide as it was dragged to, within what can be read and what leaves the channel room', () => {

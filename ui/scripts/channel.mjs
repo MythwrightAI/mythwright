@@ -183,7 +183,7 @@ try {
   expect(`Everyone in the channel to open the list of everybody in it beside it, and not one of them, got ${everybodyListed.join()}`, (await beside.getByRole('tab', { name: /^Channel\b/ }).getAttribute('aria-selected')) === 'true' && (await beside.locator('.context-crumbs').count()) === 0 && ['builder', 'Parrot'].every((one) => everybodyListed.includes(one)));
   await page.screenshot({ path: `${out}/channel-3-everyone.png` });
   // Left as the panel is first opened, on its first tab, for what is held of it further on.
-  await beside.getByRole('tab', { name: /^Media/ }).click();
+  await beside.getByRole('tab', { name: /^Docs/ }).click();
   await page.getByRole('button', { name: 'Collapse the tools panel' }).click();
   await beside.waitFor({ state: 'detached' });
   const everyone = page.getByRole('button', { name: /participants?$/ });
@@ -620,7 +620,7 @@ try {
     await toolsAtRest(page).waitFor();
     const panel = page.getByRole('complementary', { name: 'Tools' });
     const tabs = async () => (await panel.getByRole('tab').allInnerTexts()).map((one) => one.replace('×', '').trim());
-    expect(`the panel to start with its usual tabs, got ${await tabs()}`, (await tabs()).join() === 'Media,Channel,Board,Docs');
+    expect(`the panel to start with its usual tabs, got ${await tabs()}`, (await tabs()).join() === 'Docs,Channel,Board');
     // They are more than the panel is wide as it starts: their row scrolls sideways inside the panel, and the tab
     // showing is in sight; turned by the wheel to its end, the last of them is in sight (Docs is one
     // of the usual tabs). They are every tab there is, so there is no `+` to add one.
@@ -633,14 +633,14 @@ try {
     // The + is there with every one of the panel's own tabs: any page of the factory is pinned from it (`pinned.mjs`).
     const plusOf = await panel.getByRole('button', { name: 'Add a tab' }).boundingBox();
     expect(`the + to add a tab while every one of the panel's own is one, and the row of tabs and the + to end inside a panel that ends at ${rimOf.x + rimOf.width}; the row ends at ${rowOf.x + rowOf.width}`, plusOf && plusOf.x + plusOf.width <= rimOf.x + rimOf.width + 0.5 && rowOf.x + rowOf.width <= rimOf.x + rimOf.width + 0.5);
-    expect('the tab showing to be in sight as the panel starts', await inSight('Media'));
+    expect('the tab showing to be in sight as the panel starts', await inSight('Docs'));
     await page.mouse.move(rowOf.x + 20, rowOf.y + rowOf.height / 2);
     await page.mouse.wheel(0, 600);
-    await panel.getByRole('tab', { name: 'Docs' }).evaluate((tab) => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-    expect('the last of the usual tabs in sight, the row turned to its end by the wheel', await inSight('Docs'));
+    await panel.getByRole('tab', { name: 'Board' }).evaluate((tab) => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    expect('the last of the usual tabs in sight, the row turned to its end by the wheel', await inSight('Board'));
     await page.mouse.wheel(0, -600);
-    await panel.getByRole('tab', { name: 'Docs' }).evaluate((tab) => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
-    expect('the first tab in sight again, the row turned back', await inSight('Media'));
+    await panel.getByRole('tab', { name: 'Board' }).evaluate((tab) => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    expect('the first tab in sight again, the row turned back', await inSight('Docs'));
     expect('the channel still to be there beside it', (await message.boundingBox()).width > 200 && (await message.boundingBox()).width <= wide);
     // Its tabs are on the line of the channel's buttons beside them.
     const middle = async (locator) => {
@@ -650,7 +650,7 @@ try {
     const buttons = await middle(page.locator('.channel > .split > .view-head').getByRole('button', { name: /participants?$/ }));
     const tabsAt = await middle(panel.getByRole('tab').first());
     expect(`the panel's tabs to be level with the channel's buttons, which are at ${buttons}; they are at ${tabsAt}`, Math.abs(buttons - tabsAt) <= 1);
-    // What was attached in the channel is in the first of them.
+    // What was attached in the channel is in the first of them, Docs, in its groups (card 850).
     await panel.locator('.context-pictures img').first().waitFor();
     const listed = (await panel.locator('.context-row').allInnerTexts()).map((one) => one.split('\n')[0].trim());
     expect(`the pages and files attached here to be listed, got ${listed.join()}`, listed.includes('build-times.html') && listed.includes('notes.txt'));
@@ -669,7 +669,7 @@ try {
       boxed.x + boxed.width <= edgeOf.x + edgeOf.width - 8 && save.x + save.width <= edgeOf.x + edgeOf.width - 8,
     );
     await page.screenshot({ path: `${out}/channel-16-context-page.png` });
-    await panel.getByRole('button', { name: 'Back to the media' }).click();
+    await panel.getByRole('button', { name: 'Back to the docs' }).click();
     await panel.locator('.context-pictures img').first().waitFor();
     // Everybody of the channel is one tab: people, agents and bots in one
     // list, each saying its kind, and an agent how it stands and what it is at.
@@ -686,10 +686,10 @@ try {
     await page.screenshot({ path: `${out}/channel-17-tools-members.png` });
     // A tab is taken away, and added again: the panel is as the reader left it, when it is opened again.
     await panel.getByRole('button', { name: 'Remove the Channel tab' }).click();
-    expect(`the tab to be gone, got ${await tabs()}`, (await tabs()).join() === 'Media,Board,Docs');
+    expect(`the tab to be gone, got ${await tabs()}`, (await tabs()).join() === 'Docs,Board');
     await panel.getByRole('button', { name: 'Add a tab' }).click();
     await panel.getByRole('dialog', { name: 'Add a tab' }).getByRole('option', { name: /^Channel(?! members)/ }).click();
-    expect(`the new tab to be there and showing, got ${await tabs()}`, (await tabs()).join() === 'Media,Board,Docs,Channel' && (await panel.getByRole('tab', { name: /^Channel\b/ }).getAttribute('aria-selected')) === 'true');
+    expect(`the new tab to be there and showing, got ${await tabs()}`, (await tabs()).join() === 'Docs,Board,Channel' && (await panel.getByRole('tab', { name: /^Channel\b/ }).getAttribute('aria-selected')) === 'true');
     // Who is in the channel is a list of plain rows: nobody has a card shown
     // over the list while they are pointed at, which is for where they are
     // named in what was said. An agent there is pressed to be read about.
@@ -703,7 +703,7 @@ try {
     await named.click();
     await crumbs.getByText('reviewer', { exact: true }).waitFor();
     expect('an agent pressed in the list to be read about under Channel, which stays the tab', (await panel.locator('.context-facts').count()) === 1 && (await panel.getByRole('tab', { name: /^Channel\b/ }).getAttribute('aria-selected')) === 'true');
-    expect(`nobody read about to be a tab of their own, got ${await tabs()}`, (await tabs()).join() === 'Media,Board,Docs,Channel');
+    expect(`nobody read about to be a tab of their own, got ${await tabs()}`, (await tabs()).join() === 'Docs,Board,Channel');
     await page.screenshot({ path: `${out}/channel-17-tools-profile.png` });
     await backToEverybody.click();
     await panel.locator('.context-agent', { hasText: 'reviewer' }).waitFor();
@@ -717,7 +717,7 @@ try {
     await page.reload();
     await page.getByRole('button', { name: 'Expand the tools panel' }).click();
     await toolsAtRest(page).waitFor();
-    expect(`the panel to come back with the tabs it was left with, got ${await tabs()}`, (await tabs()).join() === 'Media,Board,Docs,Channel');
+    expect(`the panel to come back with the tabs it was left with, got ${await tabs()}`, (await tabs()).join() === 'Docs,Board,Channel');
     // Its left edge is dragged to make it wider or narrower, within what
     // can be read and what leaves the channel room; and it stays as left.
     const across = async () => Math.round((await panel.boundingBox()).width);
@@ -747,10 +747,10 @@ try {
     // Channel, which is brought to the front, with what it runs on, what it
     // may do, what it was told and what it was last asked.
     const where = panel.getByRole('navigation', { name: 'Where this is' });
-    await panel.getByRole('tab', { name: 'Media' }).click();
+    await panel.getByRole('tab', { name: 'Docs' }).click();
     await inChannel.filter({ has: page.locator('.who.agent', { hasText: 'reviewer' }) }).first().locator('.avatar').click();
     await where.getByText('reviewer', { exact: true }).waitFor();
-    expect(`the agent to be read about under Channel, in front, got ${await tabs()}`, (await tabs()).join() === 'Media,Board,Docs,Channel' && (await panel.getByRole('tab', { name: /^Channel\b/ }).getAttribute('aria-selected')) === 'true');
+    expect(`the agent to be read about under Channel, in front, got ${await tabs()}`, (await tabs()).join() === 'Docs,Board,Channel' && (await panel.getByRole('tab', { name: /^Channel\b/ }).getAttribute('aria-selected')) === 'true');
     const facts = (await panel.locator('.context-facts').innerText()).replace(/\s+/g, ' ');
     // What it holds, by area: said in words while it is not yet known whether the agent is one of a fleet's rows, and
     // a moment later as what is chosen in a box, since whoever may change an agent in no row changes it here. It is
@@ -775,27 +775,27 @@ try {
     );
     await page.screenshot({ path: `${out}/channel-18-context-agent.png` });
     // Another pressed takes its place, from whichever tab was showing; the way back over it leads to everyone.
-    await panel.getByRole('tab', { name: 'Media' }).click();
+    await panel.getByRole('tab', { name: 'Docs' }).click();
     await inChannel.filter({ has: page.locator('.who.agent', { hasText: 'reviewer' }) }).first().locator('.avatar').click();
     await where.getByText('reviewer', { exact: true }).waitFor();
     expect('pressing somebody again to bring Channel to the front', (await panel.getByRole('tab', { name: /^Channel\b/ }).getAttribute('aria-selected')) === 'true');
     await where.getByRole('button', { name: 'Channel', exact: true }).click();
     await panel.locator('.context-agent', { hasText: 'reviewer' }).waitFor();
-    expect(`going back to leave the reader's tabs as they were, got ${await tabs()}`, (await tabs()).join() === 'Media,Board,Docs,Channel');
+    expect(`going back to leave the reader's tabs as they were, got ${await tabs()}`, (await tabs()).join() === 'Docs,Board,Channel');
     // A thread is read in the panel, as its first tab: opening one shows
     // it there, the reader's own tabs stay beside it, and closing it puts
     // the panel back as it was.
     await inChannel.filter({ hasText: 'thanks. @reviewer hello' }).getByRole('button', { name: /repl/ }).first().click();
     await panel.locator('.thread .message', { hasText: 'and once more, without your name' }).waitFor();
-    expect(`an open thread to be the first tab, and showing, got ${await tabs()}`, (await tabs()).join() === 'Thread,Media,Board,Docs,Channel' && (await panel.getByRole('tab', { name: 'Thread' }).getAttribute('aria-selected')) === 'true');
+    expect(`an open thread to be the first tab, and showing, got ${await tabs()}`, (await tabs()).join() === 'Thread,Docs,Board,Channel' && (await panel.getByRole('tab', { name: 'Thread' }).getAttribute('aria-selected')) === 'true');
     expect('one panel at the right of the channel, not two', (await page.locator('.channel > aside').count()) === 1);
-    await panel.getByRole('tab', { name: 'Media' }).click();
+    await panel.getByRole('tab', { name: 'Docs' }).click();
     await panel.locator('.context-pictures img').first().waitFor();
     await panel.getByRole('tab', { name: 'Thread' }).click();
     await panel.getByLabel('Reply').waitFor();
     await page.screenshot({ path: `${out}/channel-19-thread-in-context.png` });
     await page.getByRole('button', { name: 'Close the thread' }).click();
-    expect(`closing the thread to leave the reader's tabs, got ${await tabs()}`, (await tabs()).join() === 'Media,Board,Docs,Channel');
+    expect(`closing the thread to leave the reader's tabs, got ${await tabs()}`, (await tabs()).join() === 'Docs,Board,Channel');
     // With the panel folded away, opening a thread opens it; closing the
     // thread closes the thread, and the panel stays with the reader's tabs.
     await page.getByRole('button', { name: 'Collapse the tools panel' }).click();
@@ -803,7 +803,7 @@ try {
     await inChannel.filter({ hasText: 'thanks. @reviewer hello' }).getByRole('button', { name: /repl/ }).first().click();
     await panel.locator('.thread').waitFor();
     await page.getByRole('button', { name: 'Close the thread' }).click();
-    expect(`closing a thread to leave the panel open with the reader's tabs, got ${(await panel.count()) === 1 ? await tabs() : 'no panel'}`, (await panel.count()) === 1 && (await tabs()).join() === 'Media,Board,Docs,Channel');
+    expect(`closing a thread to leave the panel open with the reader's tabs, got ${(await panel.count()) === 1 ? await tabs() : 'no panel'}`, (await panel.count()) === 1 && (await tabs()).join() === 'Docs,Board,Channel');
     // Folding the panel away takes an open thread with it.
     await inChannel.filter({ hasText: 'thanks. @reviewer hello' }).getByRole('button', { name: /repl/ }).first().click();
     await panel.locator('.thread').waitFor();
@@ -811,7 +811,7 @@ try {
     expect('folding the panel away to close the thread in it', (await panel.count()) === 0 && (await page.locator('.thread').count()) === 0);
     await page.getByRole('button', { name: 'Expand the tools panel' }).click();
     await toolsAtRest(page).waitFor();
-    expect(`the panel to come back without the thread, got ${await tabs()}`, (await tabs()).join() === 'Media,Board,Docs,Channel');
+    expect(`the panel to come back without the thread, got ${await tabs()}`, (await tabs()).join() === 'Docs,Board,Channel');
     // The board tab says there is none where no project of the workspace has one.
     await panel.getByRole('tab', { name: 'Board' }).click();
     await panel.getByText('No project of this workspace has a board yet').waitFor();

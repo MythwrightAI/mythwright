@@ -130,7 +130,7 @@ try {
 
   const page = await opened('ada@example.com', process.env.SCHEME ?? 'dark');
   // ── The + is there while every tab of the panel's own is ───────────────────────────────
-  await tabsAre(page, ['Media', 'Channel', 'Board', 'Docs'], "Ada's");
+  await tabsAre(page, ['Docs', 'Channel', 'Board'], "Ada's");
   expect('the + while every one of its own tabs shows', (await plus(page).count()) === 1);
 
   // ── Ada pins Activity for herself, by the keyboard ─────────────────────────────────────
@@ -148,7 +148,7 @@ try {
   await first.filter({ hasText: 'Activity' }).waitFor();
   expect('the first offer, chosen, to be Activity', (await first.getAttribute('aria-selected')) === 'true');
   await page.keyboard.press('Enter');
-  await tabsAre(page, ['Media', 'Channel', 'Board', 'Docs', 'Activity'], "Ada's");
+  await tabsAre(page, ['Docs', 'Channel', 'Board', 'Activity'], "Ada's");
   expect('the + to have the keyboard back', await plus(page).evaluate((button) => document.activeElement === button));
   const activity = tabsOf(page).filter({ hasText: 'Activity' });
   expect('Activity to be showing', (await activity.getAttribute('aria-selected')) === 'true');
@@ -159,7 +159,7 @@ try {
 
   // Kept with her account: a page of hers in another browser has it.
   const again = await opened('ada@example.com', process.env.SCHEME ?? 'dark');
-  await tabsAre(again, ['Media', 'Channel', 'Board', 'Docs', 'Activity'], "Ada's second");
+  await tabsAre(again, ['Docs', 'Channel', 'Board', 'Activity'], "Ada's second");
   await again.context().close();
 
   // ── Ada pins the shop's board for everybody in the channel ───────────────────────────
@@ -167,7 +167,7 @@ try {
   await picker(page).getByRole('radio', { name: 'For everyone in #general' }).click();
   await picker(page).getByRole('combobox').fill('shop board');
   await picker(page).getByRole('option').filter({ hasText: /^.*Shop board/ }).first().click();
-  await tabsAre(page, ['Media', 'Channel', 'Board', 'Docs', 'Shop board', 'Activity'], "Ada's");
+  await tabsAre(page, ['Docs', 'Channel', 'Board', 'Shop board', 'Activity'], "Ada's");
   const shared = tabsOf(page).filter({ hasText: 'Shop board' });
   const mark = shared.locator('.context-everyone');
   expect('the channel\'s to be marked as the channel\'s', (await mark.count()) === 1);
@@ -178,7 +178,7 @@ try {
 
   // ── Nell has the channel's, not Ada's own; she hides it for herself and brings it back ───────
   const theirs = await opened('nell@example.com', 'light');
-  await tabsAre(theirs, ['Media', 'Channel', 'Board', 'Docs', 'Shop board'], "Nell's");
+  await tabsAre(theirs, ['Docs', 'Channel', 'Board', 'Shop board'], "Nell's");
   await tabsOf(theirs).filter({ hasText: 'Shop board' }).click();
   await panel(theirs).locator('.context-pinned-board .plan-column').first().waitFor();
   expect('no Unpin for everyone for one who manages nothing', (await panel(theirs).getByRole('button', { name: 'Unpin for everyone' }).count()) === 0);
@@ -188,23 +188,23 @@ try {
   await theirs.keyboard.press('Escape');
   await picker(theirs).waitFor({ state: 'detached' });
   await panel(theirs).getByRole('button', { name: 'Hide the Shop board tab' }).click();
-  await tabsAre(theirs, ['Media', 'Channel', 'Board', 'Docs'], "Nell's");
+  await tabsAre(theirs, ['Docs', 'Channel', 'Board'], "Nell's");
   await plus(theirs).click();
   await picker(theirs).getByText('Hidden from you', { exact: true }).waitFor();
   const hidden = picker(theirs).getByRole('option').filter({ hasText: 'hidden from you' });
   expect('the board to be offered back', (await hidden.count()) === 1);
   await theirs.screenshot({ path: `${out}/pinned-5-hidden.png` });
   await hidden.click();
-  await tabsAre(theirs, ['Media', 'Channel', 'Board', 'Docs', 'Shop board'], "Nell's");
+  await tabsAre(theirs, ['Docs', 'Channel', 'Board', 'Shop board'], "Nell's");
   await panel(theirs).getByRole('button', { name: 'Hide the Shop board tab' }).click();
-  await tabsAre(theirs, ['Media', 'Channel', 'Board', 'Docs'], "Nell's");
+  await tabsAre(theirs, ['Docs', 'Channel', 'Board'], "Nell's");
   // Hidden for her alone: Ada still has it.
-  await tabsAre(page, ['Media', 'Channel', 'Board', 'Docs', 'Shop board', 'Activity'], "Ada's");
+  await tabsAre(page, ['Docs', 'Channel', 'Board', 'Shop board', 'Activity'], "Ada's");
 
   // ── Ada unpins it for everybody ───────────────────────────────────────────────────────
   await shared.click();
   await panel(page).getByRole('button', { name: 'Unpin for everyone' }).click();
-  await tabsAre(page, ['Media', 'Channel', 'Board', 'Docs', 'Activity'], "Ada's");
+  await tabsAre(page, ['Docs', 'Channel', 'Board', 'Activity'], "Ada's");
   await plus(theirs).click();
   expect('nothing hidden left to bring back once it is unpinned', await picker(theirs).getByText('Hidden from you', { exact: true }).waitFor({ state: 'detached', timeout: 5000 }).then(() => true, () => false));
   await theirs.keyboard.press('Escape');

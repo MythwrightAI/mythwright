@@ -1,5 +1,9 @@
-// The Docs tab of the Tools panel beside a channel: the documents the
-// channel keeps to hand, the same for everybody in it (`channeldocs.ts`).
+// The Docs tab of the Tools panel beside a channel (card 850, which made
+// Media and Docs one tab), in groups, each folded or open as the reader
+// left it and shown only where it holds something: Documents, those the
+// channel keeps to hand, the same for everybody in it (`channeldocs.ts`),
+// always there for the way to add one; Media, Files and Artifacts, what was
+// attached in the channel (`channelattached.tsx`, `groupOf` in `context.ts`).
 //
 // Each is a line that says what it is called and where it is, or what has
 // become of it; pressed, it is read here in place, as a page is among the
@@ -14,7 +18,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api, shown } from '../api.ts';
-import type { Channel, Entry } from '../api.ts';
+import type { Attachment, Channel, Entry, Message } from '../api.ts';
 import { addDoc, lineOf, mayChange, offered, readDocs, removeDoc } from '../channeldocs.ts';
 import { docAsked } from '../docshown.ts';
 import type { ChannelDoc } from '../channeldocs.ts';
@@ -22,7 +26,53 @@ import { workspaces } from '../spaces.ts';
 import { collections, me, openTab, projects } from '../store.ts';
 import { useEvents, useFocus } from '../ui.tsx';
 import { holdsProject, spaceOfChannel } from '../workspaces.ts';
+import type { ComponentChildren } from 'preact';
+import { signal } from '@preact/signals';
+import { DOC_GROUPS, foldsOf } from '../context.ts';
+import type { DocGroup } from '../context.ts';
+import { Modal, Twist } from '../ui.tsx';
+import { fileSize } from '../util.ts';
+import { AttachedList, AttachedPage, attachedOf } from './channelattached.tsx';
 import { PagePreview } from './file.tsx';
+
+/** Where the browser keeps which groups of Docs the reader folded: theirs alone, and for every channel. */
+const FOLDS = 'client.docs-folds';
+const folded = signal<DocGroup[]>(
+  (() => {
+    try {
+      return foldsOf(localStorage.getItem(FOLDS));
+    } catch {
+      return [];
+    }
+  })(),
+);
+function fold(group: DocGroup) {
+  folded.value = folded.value.includes(group) ? folded.value.filter((one) => one !== group) : [...folded.value, group];
+  try {
+    localStorage.setItem(FOLDS, JSON.stringify(folded.value));
+  } catch {
+    /* not remembered */
+  }
+}
+
+/** A group of Docs: its head, pressed to fold or open it, with how many it holds and what more it offers, and its lines. */
+function Group({ id, count, acts, children }: { id: DocGroup; count: number | null; acts?: ComponentChildren; children: ComponentChildren }) {
+  const group = DOC_GROUPS.find((one) => one.id === id)!;
+  const open = !folded.value.includes(id);
+  return (
+    <section class="docs-group" data-group={id} aria-label={group.name}>
+      <div class="docs-group-head">
+        <button type="button" class="ghost docs-group-fold" aria-expanded={open} title={group.says} onClick={() => fold(id)}>
+          <Twist open={open} />
+          <span>{group.name}</span>
+          {count !== null && <span class="faint">{count}</span>}
+        </button>
+        {acts}
+      </div>
+      {open && children}
+    </section>
+  );
+}
 
 /** Who is signed in, as changing the list goes by. */
 function writer() {
@@ -32,8 +82,12 @@ function writer() {
 
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
-export function Docs({ channel }: { channel: Channel }) {
+export function Docs({ channel, messages }: { channel: Channel; messages: Message[] }) {
   const [docs, setDocs] = useState<ChannelDoc[] | null>(null);
+  // What was attached, looked at or played in place of the list; a picture opened over the page.
+  const [looking, setLooking] = useState<Attachment | null>(null);
+  const [picture, setPicture] = useState<Attachment | null>(null);
+  const attached = attachedOf(messages);
   const [wrong, setWrong] = useState('');
   const [open, setOpen] = useState<ChannelDoc | null>(null);
   const [adding, setAdding] = useState(false);
@@ -71,16 +125,22 @@ export function Docs({ channel }: { channel: Channel }) {
   }, [pressed, channel.id]);
 
   if (open) return <Opened one={open} onBack={() => setOpen(null)} />;
+  if (looking) return <AttachedPage one={looking} onBack={() => setLooking(null)} />;
   return (
     <div class="channel-docs">
-      <div class="row">
-        <span class="faint grow">Kept to hand for everybody in this channel, and told to its agents.</span>
-        {changes && !adding && (
-          <button class="ghost" onClick={() => setAdding(true)}>
-            Add a document
-          </button>
-        )}
-      </div>
+      <Group
+        id="documents"
+        count={docs?.length ?? null}
+        acts={
+          changes &&
+          !adding && (
+            <button class="ghost docs-add" onClick={() => setAdding(true)}>
+              Add a document
+            </button>
+          )
+        }
+      >
+      <p class="faint docs-group-says">Kept to hand for everybody in this channel, and told to its agents.</p>
       {wrong && <p class="error-text">{wrong}</p>}
       {adding && (
         <Adding
@@ -119,6 +179,26 @@ export function Docs({ channel }: { channel: Channel }) {
           </div>
         );
       })}
+      </Group>
+      {(['media', 'files', 'artifacts'] as const).map(
+        (group) =>
+          attached[group].length > 0 && (
+            <Group key={group} id={group} count={attached[group].length}>
+              <AttachedList group={group} lines={attached[group]} onLook={setLooking} onPicture={setPicture} />
+            </Group>
+          ),
+      )}
+      {picture && (
+        <Modal wide onClose={() => setPicture(null)}>
+          <div class="picture-opened">
+            <img src={api.attachmentUrl(picture.id)} alt={picture.name} />
+            <div class="row">
+              <strong class="truncate">{picture.name}</strong>
+              <span class="faint">{fileSize(picture.size)}</span>
+            </div>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }

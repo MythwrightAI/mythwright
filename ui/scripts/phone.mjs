@@ -445,16 +445,15 @@ async function walk(browser, url, width, whole, problems) {
   await beside.waitFor();
   await covers(beside, 'the tools panel');
   // Its tabs are one row that scrolls within itself: the last of them is reached by scrolling it, as a finger does.
-  for (const tab of ['Media', 'Channel', 'Board', 'Docs']) {
+  for (const tab of ['Docs', 'Channel', 'Board']) {
     await beside.getByRole('tab', { name: tab }).scrollIntoViewIfNeeded();
     await touchable(beside.getByRole('tab', { name: tab }), `the ${tab} tab of the tools panel`, 36);
     // Touched on its name, as a finger does: the cross that takes a tab away is at its end, a finger's size too, and
     // the middle of a short tab is near it.
     await beside.getByRole('tab', { name: tab }).tap({ position: { x: 20, y: 18 } });
-    if (tab === 'Media') await beside.locator('.context-pictures img').first().waitFor();
     if (tab === 'Channel') await beside.locator('.context-agent').first().waitFor();
     if (tab === 'Board') await beside.getByText('Choose a payment provider').waitFor();
-    if (tab === 'Docs') await beside.locator('.channel-docs').waitFor();
+    if (tab === 'Docs') await beside.locator('.channel-docs .context-pictures img').first().waitFor();
     await seen(`context-${tab.toLowerCase().replace(' ', '-')}`);
   }
   // A card is read there, and left by its own way back: on the Board tab, which is not the last of the usual tabs.

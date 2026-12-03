@@ -254,7 +254,7 @@ the bot, or the client's channel views. How agents behave in channels is in
 
 ## Tabs pinned to the Tools panel
 
-- The Tools panel's tabs are, in order: its own (Media, Channel, Board, Docs, as the reader keeps
+- The Tools panel's tabs are, in order: its own (Docs, Channel, Board, as the reader keeps
   them), the tabs the channel pinned for everybody in it, then those the reader pinned there for
   themselves (`panelTabs` in `ui/src/pinned.ts`). A tab shows any page of the factory a workbench tab
   shows that makes sense beside a channel (`kernel::pinned::KINDS`: Activity, Measurements, the API,
@@ -722,9 +722,19 @@ value said as `null` (`usual`) is said no more.
 - Nothing restricts entries to the channel's workspace; the client offers its
   projects (`ui/src/channeldocs.ts`, `views/channeldocs.tsx`). New entry kinds
   are cases of `Doc` and `Agents::look_at`.
-- The Docs tab is a default Tools tab (`DEFAULT_TABS`); a newly default tab is
-  given once to readers with saved tab lists (`GIVEN_ONCE`, `keptOf`,
+- The Docs tab is a default Tools tab (`DEFAULT_TABS`), the first since it took in
+  what was the Media tab (card 850): a tab list kept with `media` has Docs there,
+  once (`tabNow`), and a tab last shown as Media is shown as Docs (`shown`). A newly
+  default tab is given once to readers with saved tab lists (`GIVEN_ONCE`, `keptOf`,
   `tabsOf`). Checked by `docsed.mjs`, `channel.mjs`.
+- Docs is in groups (`DOC_GROUPS` in `ui/src/context.ts`), each a head pressed to fold
+  or open it, kept by the browser for every channel (`client.docs-folds`, `foldsOf`):
+  Documents, those kept to hand with Add a document at its head, always there; then what
+  was attached in the channel, newest first, each only where it holds something
+  (`groupOf`, `views/channelattached.tsx`): Media (pictures in a grid, opened over the
+  page; videos and sounds, played in place), Files (anything else, saved as a copy) and
+  Artifacts (pages attached, looked at in place: the visuals, mockups and pages its
+  agents made, and any page somebody attached). Checked by `docsgroups.mjs`.
 
 ## Removing a channel into the Trash
 
