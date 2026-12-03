@@ -84,6 +84,12 @@ pub(crate) struct Comment {
     /// The agents a behaviour's step named, saying it for the agent whose
     /// words it is, to ask them (`record.ask` with `naming`).
     pub naming: Vec<String>,
+    /// Whom it asked as it was said, and whether it said to stop, where it
+    /// was changed since.
+    pub as_said: Option<(Vec<String>, bool)>,
+    /// Whether words of it were removed, and whether it was deleted.
+    pub removed: bool,
+    pub gone: bool,
 }
 
 impl Comment {
@@ -96,7 +102,14 @@ impl Comment {
             Some(Value::Array(names)) => names.iter().filter_map(Value::as_str).map(str::to_string).collect(),
             _ => Vec::new(),
         };
-        Comment { seq, by, who, body: text("body"), through: !text("through").is_empty(), parent, naming }
+        let as_said = data.get(kernel::talked::AS_SAID).map(|said| {
+            let agents = said["agents"].as_array().into_iter().flatten();
+            (agents.filter_map(Value::as_str).map(str::to_string).collect(), said["stop"] == true)
+        });
+        let (removed, gone) =
+            (kernel::talked::removed(data), data.get(kernel::talked::GONE).is_some_and(|gone| gone == true));
+        let through = !text("through").is_empty();
+        Comment { seq, by, who, body: text("body"), through, parent, naming, as_said, removed, gone }
     }
 
     fn person(&self) -> bool {
@@ -117,12 +130,19 @@ impl Comment {
             Speaker::Asking(_) => {
                 self.naming.iter().filter(|name| can_be_asked.contains(name)).cloned().collect()
             }
-            _ => studio::channels::mentions(&self.body)
+            _ => self
+                .as_said
+                .as_ref()
+                .map_or_else(|| studio::channels::mentions(&self.body), |(agents, _)| agents.clone())
                 .into_iter()
                 .filter(|name| can_be_asked.contains(name))
                 .collect(),
         };
-        Said { by: self.speaker(), named, stop: says_stop(&self.body) }
+        Said {
+            by: self.speaker(),
+            named,
+            stop: self.as_said.as_ref().map_or_else(|| says_stop(&self.body), |(_, stop)| *stop),
+        }
     }
 }
 
@@ -455,11 +475,9 @@ impl Agents {
         let records = &self.inner.studio.records;
         if unless_said {
             let project = self.inner.studio.board.get(card).await?.project;
-            let there = self
-                .comments(card, &project, u64::MAX)
-                .await
-                .iter()
-                .any(|one| one.seq > asking && one.by == by.actor() && one.body.trim() == words.trim());
+            let there = self.comments(card, &project, u64::MAX).await.iter().any(|one| {
+                one.seq > asking && one.by == by.actor() && (one.removed || one.body.trim() == words.trim())
+            });
             if there {
                 return Ok(());
             }
@@ -530,7 +548,8 @@ impl Agents {
             .collect();
         let happened = happened[happened.len().saturating_sub(followed.history)..].join("\n");
         let shown = &said[said.len().saturating_sub(followed.comments)..];
-        let comments: Vec<String> = shown.iter().map(|one| format!("[{}] {}", one.who, one.body)).collect();
+        let comments: Vec<String> =
+            shown.iter().filter(|one| !one.gone).map(|one| format!("[{}] {}", one.who, one.body)).collect();
         let changed = match studio.projects.dir_of(&card.project) {
             Some(dir) => match places::worked::worked(&dir, &card.id, false).await {
                 Ok(Some(worked)) => {

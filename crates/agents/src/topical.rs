@@ -117,7 +117,8 @@ impl Agents {
         };
         let said = |seq: &u64| {
             let (_, _, who, body) = replies.iter().find(|reply| reply.0 == *seq)?;
-            Some(Said { who: who.clone(), body: body.clone() })
+            // One that was deleted keeps its place and says nothing.
+            (!body.is_empty()).then(|| Said { who: who.clone(), body: body.clone() })
         };
         let earlier: Vec<Said> = chain.iter().filter(|seq| **seq != event.seq).filter_map(said).collect();
         let who = event.source.actor.clone().unwrap_or(author);
@@ -214,8 +215,10 @@ impl Agents {
             let read = keeper.read(topic, &Principal::system()).await.unwrap_or_default();
             // What is said is kept trimmed, so it is found so.
             let there = read["replies"].as_array().into_iter().flatten().any(|reply| {
+                // One whose words were removed since is said all the same.
                 reply["by"].as_str() == Some(by.actor().as_str())
-                    && reply["body"].as_str().map(str::trim) == Some(words.trim())
+                    && (reply["body"].as_str().map(str::trim) == Some(words.trim())
+                        || kernel::talked::removed(reply))
                     && reply["parent"].as_u64() == Some(parent)
             });
             if there {

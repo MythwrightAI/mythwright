@@ -23,6 +23,7 @@ pub fn routes() -> Router<App> {
         .route("/records/{id}/history", get(record_history))
         .route("/records/{id}/earlier/{seq}", get(record_earlier))
         .route("/records/{id}/comments", post(record_comment))
+        .route("/records/{id}/comments/{seq}", patch(comment_change).delete(comment_change))
         .route("/collections/{project}/{name}/fields/{field}/icon", put(icon_choose).delete(icon_remove))
         .route("/collections/{project}/{name}/title", put(title_choose).delete(title_remove))
         .route("/collections/{project}/{name}/fields", post(column_add))
@@ -208,46 +209,24 @@ async fn record_comment(
     Path(id): Path<String>,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
-    let public = match body.get("public") {
-        None | Some(Value::Null) => false,
-        Some(Value::Bool(public)) => *public,
-        Some(other) => {
-            return Err(Error::invalid(format!(
-                "`public` says whether what is said is marked public, and is `true` or `false`; it is {other}.                  Left out, it is private."
-            ))
-            .into());
-        }
-    };
-    // What it is about, where it is a few words of a document: each part checked here, before anything is kept.
-    let anchor = kernel::anchor::read(body.get("anchor"))?;
-    // What it answers, where it is a reply: the number that was said at (`seq` of its line of the history).
-    let parent = match body.get("parent") {
-        None | Some(Value::Null) => None,
-        Some(parent) => Some(parent.as_u64().or_else(|| parent.as_str().and_then(|said| said.parse().ok())).ok_or_else(
-            || Error::invalid("`parent` is the number what the reply answers was said at, its `seq` in the record's history"),
-        )?),
-    };
-    // Whether it marks what was said on its words resolved, or open again; it may then say nothing else.
-    let resolved = match body.get("resolved") {
-        None | Some(Value::Null) => None,
-        Some(Value::Bool(resolved)) => Some(*resolved),
-        Some(other) => {
-            return Err(Error::invalid(format!(
-                "`resolved` says whether it marks what was said on its words resolved (`true`) or open again \
-                 (`false`); it is {other}"
-            ))
-            .into());
-        }
-    };
-    let words = match (text(&body, "body").filter(|said| !said.trim().is_empty()), resolved) {
-        (Some(said), _) => said,
-        (None, Some(true)) => "Resolved.",
-        (None, Some(false)) => "Opened again.",
-        (None, None) => required(&body, "body")?,
-    };
-    let marked = (public, anchor.as_ref(), resolved);
-    let said = app.studio.records.comment_under(&id, words, marked, parent, &who, None);
+    let said = topics::comments::Saying::read(&body)?;
+    let marked = (said.public, said.anchor.as_ref(), said.resolved);
+    let said = app.studio.records.comment_under(&id, &said.body, marked, said.parent, &who, None);
     Ok(Json(json!(said.await?.0)))
+}
+
+/// Edits, redacts or deletes what was said on a record at that number, as
+/// whoever asks may (`topics::comments`): with words, and with none, deletes.
+async fn comment_change(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path((id, seq)): Path<(String, u64)>,
+    method: axum::http::Method,
+    Json(body): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    let asked = topics::comments::Asked::read(&body, method == axum::http::Method::DELETE)?;
+    let comments = topics::comments::Comments::new(app.journal.clone(), app.studio.clone());
+    Ok(Json(comments.change(&id, seq, asked, &who).await?))
 }
 
 /// What has happened to a record, oldest first. It is there whether or not the record still is.

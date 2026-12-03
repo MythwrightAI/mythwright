@@ -886,6 +886,33 @@ impl Inbox {
         Ok(found.len())
     }
 
+    /// Takes away the lines of the comment said on `record` at `seq`, which
+    /// was deleted: those of whom it named, that of whoever follows the
+    /// record where it is all the line was raised for, and what waits for a
+    /// digest of it. Each owner is told which of theirs went. How many lines.
+    pub async fn forget_comment(&self, record: &str, seq: u64) -> Result<usize> {
+        let (inbox, record, seq) = (self.clone(), record.to_string(), seq as i64);
+        let wrote = self.journal.write(move |writing| {
+            let transaction = writing.transaction();
+            let found: Vec<(String, String)> = transaction
+                .prepare(
+                    "SELECT owner, id FROM inbox WHERE place = ?1
+                       AND ((kind = 'commented' AND about = CAST(?2 AS TEXT))
+                            OR (kind = 'followed' AND said_by = CAST(?2 AS TEXT) AND count = 1))",
+                )?
+                .query_map(params![record, seq], |row| Ok((row.get(0)?, row.get(1)?)))?
+                .collect::<rusqlite::Result<_>>()?;
+            transaction
+                .execute("DELETE FROM follow_changes WHERE record = ?1 AND seq = ?2", params![record, seq])?;
+            for (owner, id) in &found {
+                transaction.execute("DELETE FROM inbox WHERE id = ?1", [id])?;
+                inbox.said_of(writing, "inbox.away", owner, std::slice::from_ref(id), Some(&record))?;
+            }
+            Ok(found.len())
+        });
+        Ok(wrote.await?.0)
+    }
+
     /// Takes away the box that was `owner`'s, in the write that takes
     /// its owner away for good, so that nobody later called the same
     /// finds it. Nobody is told: whose it was is gone. How many lines

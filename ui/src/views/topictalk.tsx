@@ -70,7 +70,7 @@ export function Talk(props: Props) {
       )}
       {props.between}
       <section class="topic-replies-part" aria-label="Replies">
-        <h2 class="topic-part-label">{repliesSaid(replies.length)}</h2>
+        <h2 class="topic-part-label">{repliesSaid(replies.filter((reply) => !reply.deleted).length)}</h2>
         {quiet && (
           <p class="faint topic-discussion-off" role="note">
             Its discussion is off: comments on its words are here, and it takes no reply as a whole until the discussion is switched on in Details.

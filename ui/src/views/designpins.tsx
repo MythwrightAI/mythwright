@@ -88,7 +88,7 @@ export function placeOf(pin: Pin, tree: unknown, frame: { x: number; y: number }
 /** How many comments a pin has, as its record's history says. */
 function useCount(id: string): number {
   const lines = useJourney(id);
-  return comments(lines ?? []).length;
+  return comments(lines ?? []).filter(({ line }) => line.data?.deleted !== true).length;
 }
 
 /** A pin on the board, its count in it; a press opens it. */

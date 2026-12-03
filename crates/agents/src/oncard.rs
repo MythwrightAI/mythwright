@@ -78,7 +78,7 @@ impl Agents {
         let Ok(item) = self.inner.studio.board.get(card).await else { return };
         let system = Principal::system();
         let said = self.comments(card, &item.project, u64::MAX).await;
-        if said.iter().any(|one| one.by == system.actor() && one.body.trim() == why.trim()) {
+        if said.iter().any(|one| one.by == system.actor() && (one.removed || one.body.trim() == why.trim())) {
             return;
         }
         let _ = self.inner.studio.records.reply(card, why, None, &system, None).await;

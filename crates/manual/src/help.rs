@@ -200,6 +200,9 @@ described in docs/extensions.md."
 {cli} record show <record>
 {cli} record set <record> <field=value>...
 {cli} record comment <record> [--public] [--reply-to <seq>] [--on <quote> [--before W] [--after W] [--under H]... [--resolve | --reopen]] <words...>
+{cli} record comment edit <record> <number> <words...>
+{cli} record comment redact <record> <number> [--note <why>] <words...>
+{cli} record comment delete <record> <number> [--note <why>]
 {cli} record attach <record> <file>...
 {cli} record attachments <record>
 {cli} record detach <record> <id>
@@ -317,6 +320,18 @@ replied to. `--resolve` with `--on` marks what was said on those words
 resolved, and `--reopen` open again, the words then needing saying no
 more: the last that says either is how they stand, the page marks resolved
 words no more, and nothing said before is changed.
+
+`comment edit` changes the words of a comment you said, by its number: it
+is then marked edited, asks no agent, and tells only a person it newly
+names. `comment redact` writes anybody's comment again, an agent's among
+them, and `comment delete` deletes it, its place staying with who said it,
+that it was deleted, by whom and why (`--note`): both take `admin` and are
+done elevated, and take what it said before out of everything the factory
+holds and can change (its history, events, search, inboxes, what runs and
+agents' turns kept). Copies already made, what an agent's own program
+remembers and pages already open may still show it, and so may what a
+blueprint, a channel or a question on a card passed it on to, and a file
+attached with it. No agent does any of the three, whatever it holds.
 
 Naming an agent the factory starts in a comment on a card (`@assistant
 what is left here?`) asks it there: it is given the card, what happened

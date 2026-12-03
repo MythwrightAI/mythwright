@@ -139,6 +139,8 @@ pub const KEPT: &[&str] = &[
     // (`settings::NAMESPACE`, which `studio` names by its word): the files
     // are the projects', which the copy has.
     "settings",
+    // What is owed of comments changed (`topics::comments::OWED`, named here by its word): whose words are still to go.
+    "comments.owed",
     // Whether who looks at what is kept, and whose is not
     // (`analytics::NAMESPACE`, which `studio` names by its word).
     "views",
@@ -190,8 +192,14 @@ pub fn leave_out(connection: &Connection) -> rusqlite::Result<Removed> {
 /// is run for the project is ([`KEPT`]); what each of its tables has had of
 /// the rows that ship for it ([`crate::defaults`]); and which of its
 /// features were carried into cards of its board.
-pub const KEPT_BESIDE: &[&str] =
-    &["history", conductor::environs::NAMESPACE, BRANCHES, crate::defaults::NAMESPACE, CARRIED];
+pub const KEPT_BESIDE: &[&str] = &[
+    "history",
+    conductor::environs::NAMESPACE,
+    BRANCHES,
+    crate::defaults::NAMESPACE,
+    CARRIED,
+    "comments.owed",
+];
 
 /// Which features of a project became which cards of its board as the
 /// daemon started (`setup::featured::NAMESPACE`, named here as setup

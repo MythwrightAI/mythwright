@@ -225,3 +225,44 @@ async fn a_small_value_kept_in_a_write_is_kept_with_what_is_written_there_or_not
     assert_eq!(journal.kv_get("reader", "place").await.unwrap(), Some(json!({ "at": 7 })));
     assert_eq!(things(&journal).await, ["door"]);
 }
+
+#[tokio::test]
+async fn the_words_of_one_event_are_cleared_where_it_stands_and_everything_else_of_it_is_as_it_was() {
+    let dir = crate::scratch("cleared");
+    let path = dir.join("journal.db");
+    {
+        let db = journal::Db::open(&path).unwrap();
+        let journal =
+            journal::Journal::open(db, std::sync::Arc::new(kernel::ManualClock::new()), "dev").await.unwrap();
+        let said = |words: &str| json!({ "room": "r_1", "words": words, "count": 2 });
+        let first = journal.emit("room.said", Source::actor("ada"), said("PHRASEONE here")).await.unwrap();
+        let seq = first.seq;
+        let other = journal.emit("room.said", Source::actor("ada"), said("another")).await.unwrap();
+
+        // Another topic's event, and a field it does not say or that is no text, are left alone.
+        let none = journal.write(move |writing| writing.clear_words(seq, "room.opened", &["words"]));
+        assert!(!none.await.unwrap().0);
+        let none = journal.write(move |writing| writing.clear_words(seq, "room.said", &["count", "nothing"]));
+        assert!(!none.await.unwrap().0);
+        let did = journal.write(move |writing| {
+            let cleared = writing.clear_words(seq, "room.said", &["words"])?;
+            writing.say("room.cleared", Source::actor("ada"), json!({}))?;
+            Ok(cleared)
+        });
+        assert!(did.await.unwrap().0);
+        let again = journal.write(move |writing| writing.clear_words(seq, "room.said", &["words"]));
+        assert!(!again.await.unwrap().0, "cleared once");
+
+        let kept = journal.read(EventQuery::default()).await.unwrap();
+        assert_eq!(kept.iter().map(|event| event.seq).collect::<Vec<_>>(), [1, 2, 3]);
+        assert_eq!(kept[0].data, json!({ "room": "r_1", "words": "", "count": 2 }));
+        assert_eq!((kept[0].ts, &kept[0].source), (first.ts, &first.source));
+        assert_eq!(kept[1].data, other.data);
+        journal.db().close();
+        journal.db().closed().await;
+    }
+    for file in std::fs::read_dir(&dir).unwrap().flatten() {
+        let bytes = std::fs::read(file.path()).unwrap();
+        assert!(!bytes.windows(9).any(|part| part == b"PHRASEONE"), "{:?} still has the words", file.path());
+    }
+}

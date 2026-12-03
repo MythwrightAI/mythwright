@@ -145,7 +145,7 @@ function TopicDrawer({ id }: { id: string }) {
   const visual = (now.visuals?.all.length ?? 0) > 0;
   const shown = paneShown(now.pane, article, visual);
   // With its discussion off, Comments holds what was said on its words alone, and counts that.
-  const comments = topic.discussion === false ? onWordsOnly(now.replies).length : now.replies.length;
+  const comments = (topic.discussion === false ? onWordsOnly(now.replies) : now.replies).filter((reply) => !reply.deleted).length;
   const counts: Record<TopicPane, number | null> = { details: null, page: null, comments, history: revisions?.length ?? null, visual: now.visuals?.all.length ?? null };
   const panes = panesOf(article, visual).map((pane) => ({ id: pane, name: PANE_NAMES[pane], count: counts[pane] }));
   return (

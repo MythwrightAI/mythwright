@@ -48,6 +48,7 @@ pub mod named;
 pub mod pages;
 pub mod plain;
 pub mod ran;
+pub mod removed;
 pub mod resuming;
 pub mod sent;
 pub mod sites;
