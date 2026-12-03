@@ -16,6 +16,7 @@ import './appearancekept.ts';
 import './envsheld.ts';
 // What reads and follows the factory's own stylesheet, worn after every style of the client's.
 import './ownstylekept.ts';
+import './startscreenkept.ts';
 // What follows the turns that make visuals from the first, for the drawer that shows one being made.
 import './watching.ts';
 import { sayTitles } from './tips.ts';
@@ -155,6 +156,7 @@ import './receipt.css';
 import './bell.css';
 import './marked.css';
 import './startsearch.css';
+import './startscreen.css';
 
 // In the desktop app the client draws the top of the window, and everything
 // else starts below it.

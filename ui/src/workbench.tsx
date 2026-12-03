@@ -80,6 +80,7 @@ import { ExtensionView } from './views/extensions.tsx';
 import { FileView } from './views/file.tsx';
 import { PageView } from './views/livepage.tsx';
 import { Home } from './views/home.tsx';
+import { StartScreen } from './views/startscreen.tsx';
 import { InstanceView } from './views/instance.tsx';
 import { PipelineRun } from './views/pipelinerun.tsx';
 import { PipelinesView } from './views/pipelines.tsx';
@@ -306,6 +307,9 @@ export function Workbench() {
       return tab ? [{ key: entry.active!, tab, box: placed.groups.find((box) => box.id === entry.id)! }] : [];
     })
     .sort((a, b) => (a.key < b.key ? -1 : 1));
+  // A window with no tab open (Start closed too) shows the start screen in the one group there is then, as an editor's
+  // empty window does. In a browser something always shows: the start page at `/`.
+  const bare = !inPlace && tabs.value.length === 0 ? placed.groups[0] : undefined;
 
   // In a browser the bar over what is shown is drawn only where it holds something (`barShown`); where it is not, nothing is over it.
   // Help and the bell are always at its right, so it is always drawn.
@@ -346,6 +350,17 @@ export function Workbench() {
           </Returned>
         </div>
       ))}
+      {bare && (
+        <div
+          class="view view-bare"
+          data-group={bare.id}
+          data-focused={focused.value === bare.id}
+          style={{ left: percent(bare.x), width: percent(bare.w), top: `calc(${percent(bare.y)} + var(--strip))`, height: `calc(${percent(bare.h)} - var(--strip))` }}
+          onPointerDownCapture={() => focusGroup(bare.id)}
+        >
+          <StartScreen />
+        </div>
+      )}
       {placed.dividers.map((divider) => (
         <Between key={divider.path} divider={divider} />
       ))}

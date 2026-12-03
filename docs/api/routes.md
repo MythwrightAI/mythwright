@@ -351,6 +351,7 @@ secret is filled by the daemon and is never in what is kept or answered.
 | `GET /api/parts/style/file` | `themes:read` | A picture or a font of the application project that the stylesheet names, by `path`; inert opened by itself (`sandbox`). Any other kind of file is not found. |
 | `GET /api/parts/css` | `themes:read` | How the factory's own stylesheet stands: its `path`, the application `project`, whether it is `there` and `on`, and its `version` (a hash of its text). |
 | `PUT /api/parts/css` | `admin` | Switches the factory's own stylesheet `on` (true) or off (false) for every page; says `part.style`, and answers how it then stands. |
+| `GET /api/parts/start` | `themes:read` | The start screen a window of the client shows where no tab is open (`start/screen.toml` of the application project): its `path`, the application `project`, its `standing` (`shipped`, `own`, or `refused` where the file cannot be read), `why` it is not shown where it is not (a sentence), its `version`, and the `screen` shown: its `header` (`mark`, `title`, `words`) and its `sections`, each of a `kind` (`buttons`, each a `command` and a `label`; `recent` or `pinned`, with a `count`; `setup`). Where the file is not shown, the screen as it ships. |
 
 ## Environments, deploys and flags
 

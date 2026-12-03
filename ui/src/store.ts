@@ -581,9 +581,9 @@ export function closeTab(key: string, sure = false): void {
   forgetBehind(key);
   const rest = tabs.value.filter((tab) => tabKey(tab) !== key);
   if (rest.length === 0) {
-    // Nothing open is the start page, not an empty window.
-    tabs.value = [{ kind: 'home' }];
-    arrange(group(focused.value, ['home']));
+    // Nothing open is a window of no tab, which shows the start screen (`views/startscreen.tsx`); Start is closed as any tab is.
+    tabs.value = [];
+    arrange(group(focused.value, []));
     return;
   }
   tabs.value = rest;
