@@ -115,6 +115,22 @@ jobs:
         working-directory: ui
         run: npm ci
 
+      # What was built before, kept, under the keys the tags' packages read
+      # (`package.yml`): saved here on main, the cache a tag's run finds.
+      - name: What was built before
+        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+            !target/package/
+          key: package-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}-${{ github.sha }}
+          restore-keys: |
+            package-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}-
+            package-${{ runner.os }}-
+
       - name: The package
         run: cargo xtask package --nightly ${{ needs.moved.outputs.day }}
 
@@ -183,6 +199,22 @@ jobs:
         working-directory: ui
         run: npm ci
 
+      # What was built before, kept, under the keys the tags' packages read
+      # (`package.yml`): saved here on main, the cache a tag's run finds.
+      - name: What was built before
+        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+            !target/package/
+          key: package-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}-${{ github.sha }}
+          restore-keys: |
+            package-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}-
+            package-${{ runner.os }}-
+
       - name: The package
         run: cargo xtask package --nightly ${{ needs.moved.outputs.day }}
 
@@ -215,6 +247,22 @@ jobs:
       - name: The client's packages
         working-directory: ui
         run: npm ci
+
+      # What was built before, kept, under the keys the tags' packages read
+      # (`package.yml`): saved here on main, the cache a tag's run finds.
+      - name: What was built before
+        uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+            !target/package/
+          key: package-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}-${{ github.sha }}
+          restore-keys: |
+            package-${{ runner.os }}-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}-
+            package-${{ runner.os }}-
 
       - name: The package
         run: cargo xtask package --nightly ${{ needs.moved.outputs.day }}
