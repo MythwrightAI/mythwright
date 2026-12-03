@@ -131,6 +131,7 @@ pub fn check(condition: &Condition, kind: &str) -> Result<(), String> {
         Some("reach") => {
             value.as_str().is_some_and(|word| kernel::stamped::reach(&[word.to_string()]).is_some())
         }
+        Some("length") => value.as_str().is_some_and(|said| said.trim().is_empty() || length(said).is_some()),
         Some(_) => false,
     };
     if fits {
@@ -144,6 +145,7 @@ pub fn check(condition: &Condition, kind: &str) -> Result<(), String> {
         }
         Some("things") => "a list of what the column holds".to_string(),
         Some("reach") => "hour, day, week or month".to_string(),
+        Some("length") => "a length of time, like 2h, 90m or 1d 4h".to_string(),
         _ => "words".to_string(),
     };
     Err(format!("`{field}` {} is given {value}, which is not {wanted}", one.says))
@@ -156,6 +158,12 @@ fn number(value: &Value) -> Option<f64> {
         Value::String(text) => text.trim().parse().ok(),
         _ => None,
     }
+}
+
+/// A length of time as people write it (`2h`, `1d 4h`, `90m`), in
+/// milliseconds: what a length is compared to, as a number of them.
+fn length(said: &str) -> Option<f64> {
+    kernel::duration::parse(said).ok().map(|ms| ms as f64)
 }
 
 /// Things given as a list, or one alone, each trimmed and none empty.
@@ -377,6 +385,7 @@ pub fn test(column: &Column, condition: &Condition, reader: &Reader) -> Option<T
         "after" => bounds(after(days()?.1), None),
         "on_or_before" => bounds(None, after(days()?.1)),
         "on_or_after" => bounds(Some(days()?.0), None),
+        is if family(&column.kind) == Some("length") => Test::Number(Cmp::of(is)?, length(&said(value))?),
         is => Test::Number(Cmp::of(is)?, number(value?)?),
     };
     match &test {

@@ -22,6 +22,7 @@
 import { holds } from './ordered.ts';
 import type { Field, Row } from './table.ts';
 import { said } from './table.ts';
+import { took } from './util.ts';
 
 /** Every figure there is, in the order they are offered. */
 export const FIGURES = ['filled', 'empty', 'sum', 'mean', 'least', 'greatest', 'ticked', 'different'] as const;
@@ -30,9 +31,9 @@ export type Figure = (typeof FIGURES)[number];
 /** Whether a column of this kind can say this figure. */
 export function fits(kind: string, figure: string): boolean {
   if (figure === 'filled' || figure === 'empty') return true;
-  if (figure === 'sum' || figure === 'mean' || figure === 'least' || figure === 'greatest') return kind === 'number';
+  if (figure === 'sum' || figure === 'mean' || figure === 'least' || figure === 'greatest') return kind === 'number' || kind === 'duration';
   if (figure === 'ticked') return kind === 'flag';
-  return figure === 'different' && kind !== 'number' && kind !== 'flag';
+  return figure === 'different' && kind !== 'number' && kind !== 'duration' && kind !== 'flag';
 }
 
 /** The figures a column can say, in the order they are offered. */
@@ -94,9 +95,11 @@ export function figure(rows: Row[], field: Field, which: string): number | null 
   return which === 'least' ? Math.min(...all) : Math.max(...all);
 }
 
-/** A figure as it is written: a plain number, to two places where it has more; a dash where there is none. */
-export function written(value: number | null): string {
-  return value === null ? '–' : String(Math.round(value * 100) / 100);
+/** A figure as it is written: a plain number, to two places where it has more; a dash where there is none. A sum, mean, least or greatest of lengths of time (`duration`), as a length; a count of them, as a number. */
+export function written(value: number | null, kind = '', which = ''): string {
+  if (value === null) return '–';
+  if (kind === 'duration' && ['sum', 'mean', 'least', 'greatest'].includes(which)) return took(value);
+  return String(Math.round(value * 100) / 100);
 }
 
 /** The figures a view says, less what names a column that is gone or a figure its column cannot say: what is saved with the view. */

@@ -189,6 +189,27 @@ function numberOf(value: unknown): number | null {
   return null;
 }
 
+const UNITS: [string[], number][] = [
+  [['ms', 'msec', 'millis', 'millisecond', 'milliseconds'], 1],
+  [['s', 'sec', 'secs', 'second', 'seconds'], 1_000],
+  [['m', 'min', 'mins', 'minute', 'minutes'], 60_000],
+  [['h', 'hr', 'hrs', 'hour', 'hours'], 3_600_000],
+  [['d', 'day', 'days'], 86_400_000],
+];
+
+/** A length of time as people write it (`2h`, `90m`, `1d 4h`), in milliseconds, as the daemon reads one (`kernel::duration`); null for anything else. */
+export function lengthOf(written: string): number | null {
+  const parts = [...written.trim().matchAll(/(\d+(?:\.\d*)?|\.\d+)\s*([A-Za-z]+)\s*/gy)];
+  if (parts.length === 0 || parts.map((part) => part[0]).join('').trim() !== written.trim()) return null;
+  let total = 0;
+  for (const [, amount, unit] of parts) {
+    const scale = UNITS.find(([names]) => names.includes(unit!.toLowerCase()))?.[1];
+    if (scale === undefined) return null;
+    total += Number(amount) * scale;
+  }
+  return Math.round(total);
+}
+
 /** Letters folded as the daemon folds them: A to Z alone. */
 const folded = (text: string) => text.replace(/[A-Z]+/g, (upper) => upper.toLowerCase());
 const BLANKS = /^[ \t\n\r]+|[ \t\n\r]+$/g;
@@ -249,7 +270,8 @@ export function testOf(field: Pick<Field, 'kind' | 'stamp'>, condition: Conditio
       return range && bounds(range[0], null);
   }
   const cmp = ['eq', 'ne', 'gt', 'lt', 'ge', 'le'].includes(condition.is) ? condition.is : null;
-  const than = numberOf(value);
+  // A length is given as people write one, and compared as the milliseconds the column holds.
+  const than = familyOf(field.kind) === 'length' ? (typeof value === 'string' ? lengthOf(value) : null) : numberOf(value);
   return cmp && than !== null ? { cmp, than } : null;
 }
 

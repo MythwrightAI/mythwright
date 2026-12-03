@@ -483,7 +483,7 @@ function sortKey(row: Row, field: Field): [number, number | string] {
   const words = said(value) || (field.kind === 'choice' ? (field.unsaid?.[0] ?? '') : '');
   if (words === '') return [1, ''];
   if (field.kind === 'choice') return [0, field.of.indexOf(words)];
-  if (field.kind === 'number' || field.kind === 'time') return [0, Number(value)];
+  if (field.kind === 'number' || field.kind === 'time' || field.kind === 'duration') return [0, Number(value)];
   return [0, words.toLowerCase()];
 }
 

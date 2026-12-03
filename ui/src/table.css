@@ -291,3 +291,5 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
 .cards-pages { display: flex; justify-content: center; padding: 4px 0; }
 /* In a narrow column its size goes under its pages. */
 .cards-pages > .pager { margin-left: 0; max-width: 100%; flex-wrap: wrap; justify-content: center; }
+/* A length of time a list's column holds (`duration`: how long a card was in a column), as a card's times say one. */
+.cell-length { font-variant-numeric: tabular-nums; white-space: nowrap; }

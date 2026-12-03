@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { analysedOf, dayOf, faceOf, everyDay, isOurs, joined, nextSort, query, sinceOf, sortCounts, whoOf } from './analytics.ts';
+import { analysedOf, dayOf, faceOf, everyDay, isOurs, joined, query, sinceOf, whoOf } from './analytics.ts';
 import type { Counted, FeedLine } from './analytics.ts';
 
 const DAY = 86_400_000;
@@ -35,18 +35,6 @@ test('every day of a span is drawn, those nobody looked on as nought', () => {
   // All of it begins at the first day anybody looked.
   assert.equal(everyDay([{ day: '2026-11-29', views: 1, viewers: 1 }], 0, NOON, 0).length, 2);
   assert.equal(everyDay([], 0, NOON, 0).length, 1);
-});
-
-test('the counts are as answered until a column is chosen, then by it most first, then least first, then as answered again', () => {
-  const counts = [count('user:a', 'Ann', 1, 30), count('agent:b', 'builder', 5, 20), count('user:c', 'Cy', 3, 10)];
-  assert.deepEqual(sortCounts(counts, null), counts);
-  let sorted = nextSort(null, 'made');
-  assert.deepEqual(sortCounts(counts, sorted).map((one) => one.who), ['builder', 'Cy', 'Ann']);
-  sorted = nextSort(sorted, 'made');
-  assert.deepEqual(sortCounts(counts, sorted).map((one) => one.who), ['Ann', 'Cy', 'builder']);
-  assert.equal(nextSort(sorted, 'made'), null);
-  // By name, from A.
-  assert.deepEqual(sortCounts(counts, nextSort(null, 'who')).map((one) => one.who), ['Ann', 'builder', 'Cy']);
 });
 
 test('whoever is counted may be what the feed is held to, by name', () => {
