@@ -27,6 +27,7 @@
 //! Topics are open to whoever may read records for now: who may
 //! view one (its access, groups) is still to be built.
 
+pub mod asked;
 mod carried;
 pub mod comments;
 pub mod context;

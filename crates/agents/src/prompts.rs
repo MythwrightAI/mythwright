@@ -152,6 +152,10 @@ pub const PROMPTS: &[Prompt] = &[
     UNSAID,
     UNHAPPENED,
     UNCOMMENTED,
+    // Told on a page (`topical`), kept with the page's other words.
+    topics::asked::VISUALISE,
+    topics::asked::ON_SECTION,
+    topics::asked::ON_PAGE,
 ];
 
 impl Agents {

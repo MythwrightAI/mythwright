@@ -20,6 +20,7 @@ fn about(body: &str) -> About {
         body: body.into(),
         path: Vec::new(),
         pages: Vec::new(),
+        asks: String::new(),
     }
 }
 
