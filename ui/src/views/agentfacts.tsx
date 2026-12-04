@@ -1,5 +1,5 @@
 // An agent's details as the Tools panel beside a channel reads them (Runs
-// on, May do, Sees, Works on, The web, Added), each changed where it is
+// on, May do, Sees, Works on, The web, Made from, Added), each changed where it is
 // shown by whoever may change it (`changeable` in `agentchanged.ts`): its
 // line is pressed, what it is to be is chosen in its place, and the change
 // asks once, in a dialog that says what it does (`runsOnSaid` and the rest),
@@ -25,6 +25,7 @@ import { isExternal } from '../external.ts';
 import { agents, collections, me, permissionModes, projectName, providers, refreshAgents, toast } from '../store.ts';
 import { Modal } from '../ui.tsx';
 import { when } from '../util.ts';
+import type { MadeFrom } from '../templates.ts';
 import { ModelPicker, modeOf, modesOf } from './addagent.tsx';
 import { offeredProjects, showSetup } from './agentedit.tsx';
 import type { Listed } from './agentedit.tsx';
@@ -243,6 +244,12 @@ export function AgentFacts({ slot: kept }: { slot: Slot }) {
                 )
               )}
             </dd>
+          </>
+        )}
+        {(slot as Slot & MadeFrom).template && (
+          <>
+            <dt>Made from</dt>
+            <dd class="agent-made-from">{(slot as Slot & MadeFrom).template}</dd>
           </>
         )}
         <dt>Added</dt>

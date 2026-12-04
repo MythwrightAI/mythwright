@@ -63,6 +63,7 @@ impl Shaped {
             catalog::SETTINGS,
             crate::styled::FOLDER,
             crate::started::FOLDER,
+            crate::templates::FOLDER,
         ]
         .iter()
         .map(|folder| (top.join(folder), 0))
@@ -98,8 +99,10 @@ impl Shaped {
                 others.push(part.path);
             }
         }
-        for entry in std::fs::read_dir(top.join(catalog::THEMES)).into_iter().flatten().flatten() {
-            others.push(format!("{}/{}", catalog::THEMES, entry.file_name().to_string_lossy()));
+        for folder in [catalog::THEMES, crate::templates::FOLDER] {
+            for entry in std::fs::read_dir(top.join(folder)).into_iter().flatten().flatten() {
+                others.push(format!("{folder}/{}", entry.file_name().to_string_lossy()));
+            }
         }
         others.sort();
         others.dedup();
@@ -119,6 +122,8 @@ impl Shaped {
                     catalog::theme_of(&path).and_then(|id| crate::themes::read(id, &text).err())
                 }
                 Some(Kind::Start) => crate::started::read(&text).err(),
+                Some(Kind::Template) => crate::templates::name_of(&path)
+                    .and_then(|name| crate::templates::read(name, &text).err()),
                 Some(Kind::Package) => package_said(&text),
                 Some(Kind::Prompt) => prompt_said(&path, &text),
                 _ => None,

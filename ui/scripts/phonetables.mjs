@@ -100,7 +100,7 @@ try {
     await cli('record', 'add', 'shop', 'builds', `title=Build ${nth + 1}`, `seconds=${60 + nth * 30}`, `kind=${nth % 2 ? 'check' : 'build'}`, `result=${result}`, `log=${join(runs, 'nightly.log')}`);
   }
   await cli('channel', 'create', 'shop', '--project', 'shop');
-  for (const agent of ['ann', 'bo']) await cli('agent', 'add', agent, '--project', 'shop', '--channel', 'shop');
+  for (const agent of ['ann', 'bo']) await cli('agent', 'add', agent, '--project', 'shop', '--channel', 'shop', '--template', 'helper', '--yes');
   const agents = JSON.parse((await cli('agent', 'list', '--json')).stdout);
   const seats = (agents.agents ?? agents).filter((one) => ['ann', 'bo'].includes(one.name)).map((one) => `agent:${one.id ?? one.name}`);
   await cli('apply', 'std/council', '--key', 'council-shop-review', '--param', 'channel=shop', '--param', 'name=review', '--param', `seats=${JSON.stringify(seats)}`);

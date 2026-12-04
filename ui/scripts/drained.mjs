@@ -80,7 +80,7 @@ try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', '--bare', 'Shop');
   await cli('channel', 'create', 'shop', '--project', 'shop');
-  await cli('agent', 'add', 'builder', '--adapter', 'writer', '--project', 'shop', '--channel', 'shop', '--no-wall');
+  await cli('agent', 'add', 'builder', '--adapter', 'writer', '--project', 'shop', '--channel', 'shop', '--no-wall', '--template', 'helper', '--yes');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();

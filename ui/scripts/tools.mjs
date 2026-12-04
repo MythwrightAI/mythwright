@@ -374,7 +374,7 @@ try {
   await page.screenshot({ path: `${out}/tools-4-holds-changed.png` });
 
   // An agent that is in no row of a fleet, added by hand: what it holds is its own, and whoever may change agents changes a line of it here too.
-  await cli('agent', 'add', 'helper', '--channel', PROJECT, '--instructions', 'Be brief.');
+  await cli('agent', 'add', 'helper', '--channel', PROJECT, '--instructions', 'Be brief.', '--template', 'helper', '--yes');
   const helper = async () => {
     const listed = JSON.parse((await cli('agent', 'list', '--json')).stdout);
     return (listed.agents ?? listed).find((one) => one.name === 'helper');

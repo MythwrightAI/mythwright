@@ -44,7 +44,11 @@ async fn shop(rig: &Rig) {
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
     rig.board("shop").await;
     for agent in ["ada", "grace"] {
-        rig.send("/api/agents", json!({ "name": agent, "adapter": "builtin", "project": "shop" })).await;
+        rig.send(
+            "/api/agents",
+            json!({ "name": agent, "adapter": "builtin", "project": "shop", "template": "helper" }),
+        )
+        .await;
     }
     for (name, content) in [("lane", LANE), ("trial", TRIAL)] {
         let path = format!("@blueprints/{}", brand::text_file(name));
@@ -67,7 +71,7 @@ async fn the_turns_two_agents_take_for_the_same_work_are_measured_side_by_side()
     shop(&rig).await;
     // A turn that is for nobody's experiment, to be told from the others.
     rig.send("/api/channels", json!({ "name": "general" })).await;
-    rig.send("/api/channels/general/agents", json!({ "name": "ada" })).await;
+    rig.send("/api/channels/general/agents", json!({ "name": "ada" , "template": "helper" })).await;
     rig.send("/api/channels/general/messages", json!({ "body": "hello" })).await;
     rig.count("agent.turn.finished", 1).await;
 

@@ -1,0 +1,18 @@
+# An agent template: where a new agent starts. The door that adds one
+# fills its form from this file, and what is said there goes over it.
+# Nothing follows the template once the agent is made.
+#
+# A template never says what lets a program past its wall, at a secret or
+# beyond the factory (`wall`, `reads`, `changes`, `outlives`, `web`,
+# `secrets`, `signins`, `permission = "full"`), nor its name, program,
+# model or channel, which the door asks each time. `holds` names only what
+# a file heard saved may be applied with, and nothing is held that it does
+# not name.
+
+title = "Project worker"
+says = "Works the cards of one project's board, one at a time."
+project = "ask"  # its resource group: "ask" (the door asks, beginning on the one in view) or "none"
+role = "worker"
+holds = ["projects", "channels", "board", "records", "blueprints:read", "agents:read", "fleet:read", "search"]
+permission = "edit"
+told = "You work the cards of this project's board, one at a time. Do what the card asks and no more, and say plainly what you did and what is left."

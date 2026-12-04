@@ -52,7 +52,8 @@ async fn an_agent_asked_on_a_page_to_show_something_asks_for_a_simulation_and_it
     let page = page["id"].as_str().unwrap().to_string();
     assert_eq!(page, "@-topics-1");
     for (name, role) in [("helper", ""), ("tutor", "tutor")] {
-        let agent = json!({ "name": name, "adapter": name, "project": "learn", "role": role });
+        let agent =
+            json!({ "name": name, "adapter": name, "project": "learn", "role": role, "template": "helper" });
         rig.send("/api/agents", agent).await;
     }
     let visuals = format!("/api/pages/{page}/visuals");

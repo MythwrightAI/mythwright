@@ -100,7 +100,7 @@ import { offer, offeredBy, putAway } from './rowmenu.tsx';
 import type { Offered } from './rowmenu.tsx';
 
 /** The button at the end of a row that opens what can be done with it. */
-export function More(props: { label: string; items: () => Offered[] }) {
+export function More(props: { label: string; items: () => Offered[]; fit?: boolean }) {
   return (
     <button
       class="ghost icon row-more"
@@ -117,7 +117,8 @@ export function More(props: { label: string; items: () => Offered[] }) {
         const by = event.detail > 0 || from === document.activeElement;
         if (by && offeredBy(from)) return putAway();
         const at = from.getBoundingClientRect();
-        offer({ x: at.left, y: at.bottom + 2 }, props.items(), by ? { from, label: props.label } : { label: props.label });
+        const how = { label: props.label, fit: props.fit };
+        offer({ x: at.left, y: at.bottom + 2 }, props.items(), by ? { from, ...how } : how);
       }}
     >
       ⋯

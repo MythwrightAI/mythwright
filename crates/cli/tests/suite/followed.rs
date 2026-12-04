@@ -87,7 +87,7 @@ async fn an_inbox_followed_prints_each_line_as_it_is_told_once_and_nothing_of_an
     rig.run(&["channel", "create", "general"]).await.ok();
     // An agent this factory does not start, joined from a home of its own.
     let home = scratch("walls");
-    let invited = invitation(&rig.run(&["agent", "invite", "walls"]).await.ok());
+    let invited = invitation(&rig.run(&["agent", "invite", "walls", "--template", "helper"]).await.ok());
     handed(&home, &rig.url, &["agent", "join"], &invited).await.ok();
 
     // What waits before it is followed is printed first.
@@ -191,7 +191,7 @@ async fn an_inbox_followed_across_a_restart_prints_what_was_told_meanwhile_once_
         .ok();
     daemon.run(&["channel", "create", "general"]).await.ok();
     let home = scratch("walls-again");
-    let invited = invitation(&daemon.run(&["agent", "invite", "walls"]).await.ok());
+    let invited = invitation(&daemon.run(&["agent", "invite", "walls", "--template", "helper"]).await.ok());
     handed(&home, &daemon.url, &["agent", "join"], &invited).await.ok();
     let mut walls = Following::start(&home, &daemon.url, &["--as", "walls", "inbox", "--follow", "--json"]);
     daemon.run(&["post", "general", "@walls", "before", "it", "stopped"]).await.ok();

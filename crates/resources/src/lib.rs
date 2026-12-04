@@ -27,12 +27,16 @@
 //! **Resource types** (card 865, G4; [`types`]) are tables with a shape people make: kept by name, mirrored as files
 //! of the application project ([`typefile`]), read and written under `/api/types` ([`type_routes`]), and used in a
 //! group through one door that declares the table as its type and applies its blueprint (`used`).
+//!
+//! **Agent templates** (card 870) are read and written under `/api/agent/templates` ([`template_routes`]) by the same
+//! layer: what they are and who may use one is `shaped::templated`'s.
 
 pub mod addresses;
 mod arranged;
 pub mod events;
 mod http;
 mod resolved;
+mod templateroutes;
 pub mod tree;
 pub mod typefile;
 mod typekept;
@@ -43,4 +47,5 @@ mod used;
 pub use addresses::Address;
 pub use http::{Caller, Handles, Refused, routes, trees};
 pub use resolved::{Resolved, resolve};
+pub use templateroutes::templates as template_routes;
 pub use typeroutes::types as type_routes;

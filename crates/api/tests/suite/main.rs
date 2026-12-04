@@ -359,6 +359,7 @@ mod taken;
 mod talkedon;
 mod tasklists;
 mod tells;
+mod templated;
 mod texted;
 mod texts;
 mod themed;

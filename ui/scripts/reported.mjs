@@ -47,7 +47,7 @@ try {
   await cli('apply', 'fleet', '--project', 'shop');
   // One who reviews too: the fleet's row says none until it is given a count.
   await cli('record', 'set', 'shop-agents-3', 'count=1');
-  await cli('agent', 'add', 'helper');
+  await cli('agent', 'add', 'helper', '--template', 'helper', '--yes');
   // The fleet follows its row by itself: what is in the channel is read until the reviewer is there.
   const inShop = async () => {
     const listed = JSON.parse((await cli('channel', 'list', '--json')).stdout).channels;

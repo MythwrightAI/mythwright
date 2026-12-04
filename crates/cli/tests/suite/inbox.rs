@@ -26,7 +26,7 @@ async fn a_person_and_an_agent_from_outside_each_read_their_own_inbox_from_a_ter
     assert!(empty.starts_with("nothing waits in your inbox"), "{empty}");
     // An agent this factory does not start, joined from this home: it
     // holds what an agent usually does and its own inbox.
-    let invited = invitation(&rig.run(&["agent", "invite", "walls"]).await.ok());
+    let invited = invitation(&rig.run(&["agent", "invite", "walls", "--template", "helper"]).await.ok());
     handed(&rig.dir, &rig.url, &["agent", "join"], &invited).await.ok();
     let as_walls =
         async |args: &[&str]| run_in(&rig.dir, &rig.url, &[], &[&["--as", "walls"], args].concat()).await;

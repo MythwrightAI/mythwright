@@ -682,7 +682,11 @@ async fn agents(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value
         match brought.get(&slot.name) {
             Some(agents::Brought::By(by)) => described["held_by"] = json!(by.key),
             // One added by hand, with the text of its own it was applied as.
-            Some(agents::Brought::Own(own)) => described["instance"] = json!(own.id),
+            Some(agents::Brought::Own(own)) => {
+                described["instance"] = json!(own.id);
+                // The template it was made from, for reading only (`Made from`).
+                described["template"] = own.params.get("template").cloned().unwrap_or(Value::Null);
+            }
             _ => {}
         }
         // Of one this factory does not start: whether it has joined, and
@@ -834,8 +838,8 @@ async fn agent_add(
     Auth(who): Auth,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
-    let spec = slot_asked(&body)?;
-    let more = crate::byhand::more_of(&body);
+    let (spec, more) = (slot_asked(&body)?, crate::byhand::more_of(&body));
+    let (spec, more) = app.shaped.from_template(text(&body, "template"), spec, more).await?;
     let before = app.agents.find(&kernel::text::slug(&spec.name)).await?;
     let slot = crate::byhand::add(&app.engine, &app.agents, spec, more, &who).await?;
     Ok(Json(seen(&app, crate::byhand::answered(before.as_ref(), &slot), &slot)))

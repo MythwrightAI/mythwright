@@ -65,7 +65,7 @@ try {
   // Its board as a project is given one, with the order beside it.
   await cli('project', 'create', 'Shop', '--without', 'fleet', '--without', 'docs');
   await cli('channel', 'create', 'yard', '--project', 'shop');
-  await cli('agent', 'add', 'helper', '--project', 'shop', '--channel', 'yard');
+  await cli('agent', 'add', 'helper', '--project', 'shop', '--channel', 'yard', '--template', 'helper', '--yes');
   // An agent the factory does not start: invited, which is enough for it to be one.
   await cli('agent', 'invite', 'walls', '--project', 'shop');
   const add = async (title) => JSON.parse((await cli('board', 'add', 'shop', title, '--json')).stdout).id;

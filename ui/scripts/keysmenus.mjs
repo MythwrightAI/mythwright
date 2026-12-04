@@ -27,7 +27,7 @@ const OPENED = '.row-menu, [role="dialog"], [role="menu"], [role="listbox"], .ic
 try {
   await cli('project', 'create', 'Shop', '--without', 'fleet', '--without', 'docs');
   await cli('board', 'add', 'shop', 'Paint the door');
-  await cli('agent', 'add', 'helper');
+  await cli('agent', 'add', 'helper', '--template', 'helper', '--yes');
   await cli('channel', 'create', 'general');
   await cli('page', 'make', '--discussion', 'Opening hours', '--body', 'Nine to five.');
   const chrome = await browser();

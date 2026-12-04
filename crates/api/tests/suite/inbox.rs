@@ -371,7 +371,8 @@ async fn somebody_named_in_a_channel_finds_it_on_their_bell_which_nobody_else_re
     // 10: an agent the factory does not start is told the same way, by
     // whoever hears what is said for agents: named where it may read,
     // it finds the message in its own box, which it reads as itself.
-    let invited = does(rig, &rig.token, "/api/agent/invite", json!({ "name": "scout" })).await;
+    let invited =
+        does(rig, &rig.token, "/api/agent/invite", json!({ "name": "scout" , "template": "helper" })).await;
     let (status, joined) = rig
         .call(Method::POST, "/api/agent/join", None, Some(json!({ "invitation": invited["invitation"] })))
         .await;
@@ -422,7 +423,8 @@ async fn somebody_named_in_a_channel_finds_it_on_their_bell_which_nobody_else_re
     say(rig, &mira.token, &general, json!({ "body": "@scout and the latch" })).await;
     rig.event("inbox.told", |event| event.seq > mark && event.data["owner"] == "agent:scout").await;
     does(rig, &rig.token, "/api/agents/scout/remove", json!({})).await;
-    let again = does(rig, &rig.token, "/api/agent/invite", json!({ "name": "scout" })).await;
+    let again =
+        does(rig, &rig.token, "/api/agent/invite", json!({ "name": "scout" , "template": "helper" })).await;
     let (_, joined) = rig
         .call(Method::POST, "/api/agent/join", None, Some(json!({ "invitation": again["invitation"] })))
         .await;

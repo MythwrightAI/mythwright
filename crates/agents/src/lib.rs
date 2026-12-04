@@ -28,7 +28,6 @@ mod asked;
 mod assign;
 pub mod assigned;
 mod athand;
-mod builtin;
 pub mod carded;
 /// What the package that came differs by from an installed copy, which
 /// is `kernel::came`: a function of two manifests, with no agent in it.
@@ -105,8 +104,8 @@ pub use deciding::{
 };
 
 pub use athand::{Hand, Held};
-pub use builtin::FleetUp;
 pub use deciding::picks::Order;
+pub use extensions::builtin::FleetUp;
 pub use external::{Invitation, Invite, Joined, Standing};
 pub use filed::{TURN_LOOKED_UP, TURN_WAITED};
 pub use installed::Taken;
@@ -350,7 +349,7 @@ struct Inner {
     adapters: Mutex<HashMap<String, Arc<dyn Adapter>>>,
     /// What the built-in assistant gives a project its fleet by, once the
     /// daemon has handed it in.
-    fleet_up: Arc<OnceLock<builtin::FleetUp>>,
+    fleet_up: Arc<OnceLock<FleetUp>>,
     extensions: Mutex<BTreeMap<String, Arc<Extension>>>,
     /// What the factory keeps of its own of the manifests of the packages
     /// that came with it, by their folders, once handed in ([`Agents::came_with`]).
@@ -450,7 +449,7 @@ impl Agents {
         config: Config,
     ) -> Result<Agents> {
         apart::make(journal.db()).await?;
-        let pool = signins::Pool::open(&journal).await?;
+        let pool = signins::open(&journal).await?;
         std::fs::create_dir_all(&config.home)?;
         std::fs::create_dir_all(&config.extensions)?;
         // A project's journal that keeps its agents' turns has the same
@@ -550,7 +549,10 @@ impl Agents {
             }),
         };
         let fleet_up = agents.inner.fleet_up.clone();
-        agents.add_adapter("builtin", Arc::new(builtin::Builtin::new(studio, fleet_up)));
+        agents.add_adapter(
+            "builtin",
+            Arc::new(extensions::builtin::Builtin::new(studio, fleet_up, deciding::chosen::DECISION)),
+        );
         for extension in extensions.values() {
             agents.say_retired(extension, Source::actor("system")).await;
         }

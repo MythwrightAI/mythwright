@@ -47,9 +47,22 @@ async fn an_agent_asks_with_the_command_a_person_approves_it_and_the_agent_is_to
     rig.run(&["apply", file.to_str().unwrap(), "--project", "shop"]).await.ok();
     rig.run(&["record", "add", "shop", "settings", "title=one"]).await.ok();
     rig.run(&["channel", "create", "talk", "--project", "shop"]).await.ok();
-    rig.run(&["agent", "add", "helper", "--adapter", "poster", "--project", "shop", "--channel", "talk"])
-        .await
-        .ok();
+    rig.run(&[
+        "agent",
+        "add",
+        "helper",
+        "--adapter",
+        "poster",
+        "--project",
+        "shop",
+        "--channel",
+        "talk",
+        "--template",
+        "helper",
+        "--yes",
+    ])
+    .await
+    .ok();
 
     let before = crate::fleets::now(&rig);
     rig.run(&["post", "talk", "@helper", "make", "it", "louder"]).await.ok();

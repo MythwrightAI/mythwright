@@ -100,7 +100,7 @@ try {
   await cli('project', 'create', '--bare', 'Shop');
   await cli('project', 'create', '--bare', 'Cafe');
   await cli('channel', 'create', 'studio', '--project', 'shop');
-  await cli('agent', 'add', 'maker', '--adapter', 'stand', '--model', 'otter-5-5', '--project', 'shop', '--channel', 'studio');
+  await cli('agent', 'add', 'maker', '--adapter', 'stand', '--model', 'otter-5-5', '--project', 'shop', '--channel', 'studio', '--template', 'helper', '--yes');
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
   const browser = await chromium.launch({
@@ -171,6 +171,8 @@ try {
   const pressable = await facts(page).locator('button.fact-line').evaluateAll((all) => all.map((one) => one.dataset.fact));
   expect(`Runs on, May do, Sees, Works on and The web to be pressed to change them, got ${pressable}`, pressable.join() === 'runs,may,sees,works,web');
   expect(`Runs on to say the model by its name, got ${await lineOf(page, 'runs').innerText()}`, (await lineOf(page, 'runs').innerText()) === 'Stand · Otter 5.5');
+  // The template it was made from, for reading only: nothing follows it (card 870).
+  expect(`Made from to name its template, got "${await facts(page).locator('.agent-made-from').innerText()}"`, (await facts(page).locator('.agent-made-from').innerText()) === 'helper');
   await page.screenshot({ path: `${out}/agentfacts-1-lines-${scheme}.png` });
 
   // ---- its model, changed in its place, asked once -----------------------------------------------------

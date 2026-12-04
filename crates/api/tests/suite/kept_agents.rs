@@ -92,6 +92,12 @@ async fn bring(rig: &Rig, name: &str, adapter: &str, to: &str, by: &str) -> (Sta
     rig.call(Method::POST, &format!("/api/channels/{to}/agents"), Some(by), Some(body)).await
 }
 
+/// The same for a new agent, made from the template that gives what an agent usually holds.
+async fn bring_new(rig: &Rig, name: &str, adapter: &str, to: &str, by: &str) -> (StatusCode, Value) {
+    let body = json!({ "name": name, "adapter": adapter, "template": "helper" });
+    rig.call(Method::POST, &format!("/api/channels/{to}/agents"), Some(by), Some(body)).await
+}
+
 /// The turns of the agent in the kept channel, as `token` is shown them.
 async fn turns(rig: &Rig, token: &str) -> String {
     asked(rig, token, Method::GET, "/api/agents/scribe/turns", None).await.1
@@ -138,11 +144,11 @@ async fn an_agent_in_a_kept_channel_reads_it_only_while_asked_there_and_what_it_
     assert_eq!(status, StatusCode::OK, "{kept}");
     let channel = kept["id"].as_str().unwrap().to_string();
     let first = say(&rig, &mira.token, &channel, json!({ "body": "the medlar ledger" })).await;
-    let (status, brought) = bring(&rig, "scribe", "waiter", &channel, &mira.token).await;
+    let (status, brought) = bring_new(&rig, "scribe", "waiter", &channel, &mira.token).await;
     assert_eq!(status, StatusCode::OK, "{brought}");
     assert!(brought["channel"]["members"].to_string().contains("agent:scribe"), "{brought}");
     for (name, adapter) in [("scribe", "waiter"), ("clerk", "builtin")] {
-        let (status, brought) = bring(&rig, name, adapter, "general", &rig.token).await;
+        let (status, brought) = bring_new(&rig, name, adapter, "general", &rig.token).await;
         assert_eq!(status, StatusCode::OK, "{brought}");
     }
     let (scribe, clerk) = (token(&rig, "scribe"), token(&rig, "clerk"));
@@ -339,7 +345,7 @@ async fn an_agent_in_a_kept_channel_reads_it_only_while_asked_there_and_what_it_
     // is said there; what it kept of it goes; and it is asked nothing
     // there from then.
     let before = rig.mark();
-    rig.send("/api/agents", json!({ "name": "scribe", "wall": "off" })).await;
+    rig.send("/api/agents", json!({ "name": "scribe", "wall": "off" , "template": "helper" })).await;
     rig.event("channel.left", |event| event.seq > before && event.data["member"] == "agent:scribe").await;
     assert!(!its_own.exists(), "{}", its_own.display());
     let (_, there) =

@@ -104,6 +104,8 @@ export function AgentList({ only = null, none = null, called = 'Agents' }: { onl
           <span />
         </div>
       )}
+      {/* Narrowed to projects with none of their own, the factory's own are shown all the same (card 870), under what is said of them. */}
+      {none && bands.length > 0 && bands.every((band) => band.project === null) && <p class="muted agents-none-here">{none}</p>}
       {bands.length === 0 ? (
         <Empty title={none ? 'No agents here' : 'No agents yet'}>{none && <span>{none}</span>}</Empty>
       ) : (
@@ -134,7 +136,8 @@ export function AgentList({ only = null, none = null, called = 'Agents' }: { onl
                     </span>
                     <MayAsk slot={slot} />
                     <span class="agent-acts">
-                      <More label={`More that can be done with ${slot.name}`} items={() => items} />
+                      {/* Kept on the page by how tall it is drawn: on a phone its lines are a finger's height. */}
+                      <More label={`More that can be done with ${slot.name}`} items={() => items} fit />
                     </span>
                   </li>
                 );

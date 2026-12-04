@@ -201,7 +201,11 @@ async fn settings(rig: &Rig) {
 async fn a_change_is_not_made_as_an_agent_that_is_stopped_and_one_taken_away_has_its_asks_withdrawn() {
     let rig = Rig::new().await;
     settings(&rig).await;
-    rig.send("/api/agents", json!({ "name": "helper", "adapter": "builtin", "project": "shop" })).await;
+    rig.send(
+        "/api/agents",
+        json!({ "name": "helper", "adapter": "builtin", "project": "shop" , "template": "helper" }),
+    )
+    .await;
     let token = token_of(&rig, "helper");
     let ask = |value: &'static str| {
         let (rig, token) = (&rig, token.clone());

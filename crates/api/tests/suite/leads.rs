@@ -81,7 +81,7 @@ async fn all_waiting(rig: &Rig, clock: &ManualClock, wait: Duration, count: usiz
 
 /// The factory's own assistant, of no project, run on `adapter`.
 async fn assistant(rig: &Rig, adapter: &str) {
-    rig.send("/api/agents", json!({ "name": "assistant", "adapter": adapter })).await;
+    rig.send("/api/agents", json!({ "name": "assistant", "adapter": adapter, "template": "helper" })).await;
 }
 
 async fn say(rig: &Rig, card: &str, words: &str) {

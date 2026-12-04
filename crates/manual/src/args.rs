@@ -23,6 +23,9 @@ use std::sync::{Arc, Mutex};
 /// a switch.
 const TAKES_VALUE: &[&str] = &[
     "url",
+    // The template an agent is made from, and what one saved is offered as (`agent add --template`, `agent template save --title`).
+    "template",
+    "title",
     // What `table column` asks of a column: whether a relation shows on what it names, a dependency's start, a button's press.
     "show-on",
     "show-chart",

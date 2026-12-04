@@ -106,7 +106,7 @@ let last = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', '--bare', 'Shop');
-  await cli('agent', 'add', 'scout', '--adapter', 'proposer', '--project', 'shop');
+  await cli('agent', 'add', 'scout', '--adapter', 'proposer', '--project', 'shop', '--template', 'helper', '--yes');
   await mkdir(join(data, 'projects', 'shop', 'data'), { recursive: true });
   await file(head + ada(36) + grace + edsger);
 

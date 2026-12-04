@@ -24,7 +24,9 @@ async fn shop(rig: &Rig) -> String {
     rig.board("shop").await;
     rig.send("/api/board/shop/items", json!({ "title": "Quay", "labels": ["ui"] })).await;
     rig.send("/api/board/shop/items", json!({ "title": "Jetty" })).await;
-    let invited = rig.send("/api/agent/invite", json!({ "name": "walls", "project": "shop" })).await;
+    let invited = rig
+        .send("/api/agent/invite", json!({ "name": "walls", "project": "shop", "template": "helper" }))
+        .await;
     let body = json!({ "invitation": invited["invitation"] });
     let (status, joined) = rig.call(Method::POST, "/api/agent/join", None, Some(body)).await;
     assert_eq!(status, StatusCode::OK, "{joined}");
