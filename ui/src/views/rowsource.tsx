@@ -109,7 +109,10 @@ function FedBy({ table, fill, now }: { table: Collection; fill: Fill; now: numbe
 export function RowSource({ table, what }: { table: Collection; what: string }) {
   const fills = useFills(table.project);
   const fed = fedBy(fills ?? [], table.name);
-  const declares = useDeclares(fed.length > 0 ? null : table.owner);
+  // Until the pipelines are read, nothing is said of where the rows come from: the blueprint that declared the table
+  // shown for a moment and then replaced by the pipeline that fills it read as a flash of the wrong source.
+  const read = fills !== null;
+  const declares = useDeclares(!read || fed.length > 0 ? null : table.owner);
   const keys = useKeys();
   const people = usePeople();
   const line = blueprintLine(table);
@@ -137,7 +140,7 @@ export function RowSource({ table, what }: { table: Collection; what: string }) 
         {fed.map((fill) => (
           <FedBy key={fill.id} table={table} fill={fill} now={now} />
         ))}
-        {fed.length > 0 ? null : line ? (
+        {!read || fed.length > 0 ? null : line ? (
           <button type="button" class="ghost table-detail rows-source-blueprint" data-source {...(line.places ? placing(line.places) : {})} onClick={line.act}>
             <span class="table-detail-mark" aria-hidden="true">
               {line.mark}
