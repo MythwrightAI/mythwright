@@ -6,6 +6,7 @@ import { useState } from 'preact/hooks';
 import { collections, openTab, projects } from '../store.ts';
 import { typesKept, typesOnce } from '../typeskept.ts';
 import { fieldsOf, typeOf } from '../typesof.ts';
+import type { Typed } from '../typesof.ts';
 import { Empty } from '../ui.tsx';
 import { mayUse, TYPE_MARK, useTypeIn } from './typeused.tsx';
 
@@ -59,7 +60,7 @@ export function TypePage({ name }: { name: string }) {
                   <button type="button" class="ghost" onClick={() => openTab({ kind: 'table', project: table.project, name: table.name })}>
                     {projects.value.find((project) => project.id === table.project)?.name ?? table.project}
                   </button>{' '}
-                  <span class="faint">version {table.type_version ?? '?'}</span>
+                  <span class="faint">version {(table as Typed).type_version ?? '?'}</span>
                 </li>
               ))}
             </ul>

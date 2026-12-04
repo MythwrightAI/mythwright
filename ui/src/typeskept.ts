@@ -3,10 +3,23 @@
 // and as the stream comes back. Whoever may not read the factory's groups is answered no list, and holds none.
 
 import { effect, signal } from '@preact/signals';
-import { api } from './api.ts';
+import { call } from './api.ts';
 import { stream } from './events.ts';
 import { me } from './store.ts';
-import type { KeptType } from './typesof.ts';
+import type { KeptType, TypePlan } from './typesof.ts';
+
+const at = (name: string, more = '') => `/types/${encodeURIComponent(name)}${more}`;
+
+/** The routes of the resource types (`/api/types`, `crates/resources/src/typeroutes.rs`). */
+export const typesApi = {
+  list: () => call<{ types: KeptType[] }>('GET', '/types').then((r) => r.types),
+  /** A type saved: whole, or from a group's table as it is declared now (`{ from: { group, table }, says }`). */
+  save: (name: string, body: unknown) => call<{ type: KeptType; changed: boolean }>('PUT', at(name), body),
+  /** What using or updating a type in a group comes to, with nothing written. */
+  plan: (name: string, group: string) => call<TypePlan>('GET', at(name, `/plan?group=${encodeURIComponent(group)}`)),
+  /** Uses a type in a group, or updates it there. */
+  use: (name: string, group: string, doing: 'use' | 'update') => call<{ process?: string | null }>('POST', at(name, `/${doing}`), { group }),
+};
 
 /** The types kept, by name; `null` until they are read. */
 export const typesKept = signal<KeptType[] | null>(null);
@@ -14,7 +27,7 @@ export const typesKept = signal<KeptType[] | null>(null);
 let asked = false;
 
 async function readTypes(): Promise<void> {
-  const all = await api.types();
+  const all = await typesApi.list();
   typesKept.value = [...all].sort((one, other) => one.name.localeCompare(other.name));
 }
 

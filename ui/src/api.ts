@@ -260,9 +260,6 @@ export interface Collection extends Sits, Guarded {
   at?: string | null;
   /** The instance whose blueprint declared it; or the type it is of, as `type:<name>` (`typesof.ts`), which is no instance. */
   owner: string | null;
-  /** The type it is of, and at which version, where a type made it (card 865, G4). */
-  type?: string;
-  type_version?: number;
   /** For a library: `beside` where its documents' own fields are kept in the factory's own data and not written into the files. */
   fields_kept?: 'beside';
   /** What the reader changed of its views and keeps to themselves until saved for everybody, each as the view would be (`drafts.ts`). */
@@ -799,15 +796,6 @@ export const api = {
   /** Applies the conductor of a project again now (`@` for the factory's). */
   applyConductor: (project: string) => call<{ project: string; process: string; created: boolean }>('POST', `/conductors/${id(project)}/apply`, {}),
   instance: (instance: string) => call<InstanceDetail>('GET', `/processes/${id(instance)}`),
-  /** The resource types kept (card 865, G4). */
-  types: () => call<{ types: import('./typesof.ts').KeptType[] }>('GET', '/types').then((r) => r.types),
-  /** A type saved: whole, or from a group's table as it is declared now (`{ from: { group, table }, says }`). */
-  saveType: (name: string, body: unknown) => call<{ type: import('./typesof.ts').KeptType; changed: boolean }>('PUT', `/types/${id(name)}`, body),
-  removeType: (name: string) => call<unknown>('DELETE', `/types/${id(name)}`),
-  /** What using or updating a type in a group comes to, with nothing written. */
-  typePlan: (name: string, group: string) => call<import('./typesof.ts').TypePlan>('GET', `/types/${id(name)}/plan${query({ group })}`),
-  /** Uses a type in a group, or updates it there. */
-  useType: (name: string, group: string, doing: 'use' | 'update') => call<{ process?: string | null }>('POST', `/types/${id(name)}/${doing}`, { group }),
   stopInstance: (instance: string) => call<unknown>('POST', `/processes/${id(instance)}/stop`, {}),
   /** The comparisons there are, the oldest first; of one project where one is given. */
   comparisons: (project?: string) =>

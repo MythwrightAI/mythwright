@@ -12,7 +12,7 @@ import type { Collection } from '../api.ts';
 import { coalesce } from '../events.ts';
 import { covers } from '../holds.ts';
 import { me, openTab, projectName, toast } from '../store.ts';
-import { typesKept, typesOnce } from '../typeskept.ts';
+import { typesApi, typesKept, typesOnce } from '../typeskept.ts';
 import { behind, planWords, processKey, typeNamed, typeOf } from '../typesof.ts';
 import type { KeptType, TypePlan } from '../typesof.ts';
 import { Modal, useEvents, useFocus } from '../ui.tsx';
@@ -140,7 +140,7 @@ function SaveAsType({ table, onClose }: { table: Collection; onClose: () => void
     if (!('name' in named) || busy) return;
     setBusy(true);
     try {
-      const saved = await api.saveType(named.name, { from: { group: table.project, table: table.name }, says });
+      const saved = await typesApi.save(named.name, { from: { group: table.project, table: table.name }, says });
       onClose();
       toast(`The type ${named.name} is kept, at version ${saved.type.version}.`);
       openTab({ kind: 'type', name: named.name });
@@ -195,14 +195,14 @@ function UseType({ group, named, doing, onClose }: { group: string; named?: stri
   useEffect(() => {
     setPlan(null);
     setWrong(null);
-    if (name) api.typePlan(name, group).then(setPlan, (refused: unknown) => setWrong(said(refused)));
+    if (name) typesApi.plan(name, group).then(setPlan, (refused: unknown) => setWrong(said(refused)));
   }, [name, group]);
   const go = async (event: Event) => {
     event.preventDefault();
     if (!plan || busy) return;
     setBusy(true);
     try {
-      await api.useType(name, group, doing);
+      await typesApi.use(name, group, doing);
       onClose();
       toast(doing === 'use' ? `${projectName(group)} has the table ${name}, of its type.` : `${projectName(group)}'s table ${name} is updated to its type.`);
       openTab({ kind: 'table', project: group, name });
