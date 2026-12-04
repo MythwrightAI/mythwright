@@ -222,14 +222,8 @@ async fn gone(it: &Said, words: &str) {
             _ = it.rig.event("agent.turn.finished", ended) => {}
         }
     }
-    // What the search is told comes as it hears it.
-    let search = format!("/api/search?q={words}");
-    for _ in 0..5000 {
-        if it.rig.read(&search).await["hits"].as_array().is_none_or(Vec::is_empty) {
-            break;
-        }
-        tokio::task::yield_now().await;
-    }
+    // What the search is told comes as it hears it: it is brought up to what was said, not asked a number of times.
+    it.rig.node().app.studio.search.catch_up().await.unwrap();
     let left = answers(it, &it.rig.token, words).await;
     if left.is_empty() {
         return;
@@ -291,14 +285,9 @@ async fn a_comment_redacted_or_deleted_is_found_nowhere_the_factory_answers_and_
 
     // It is not counted, not said to anybody again, and no agent is asked again.
     // A redacted one is found by what it says now.
-    let mut found = json!(null);
-    for _ in 0..2000 {
-        found = it.rig.read("/api/search?q=which%20one").await;
-        if found["hits"].as_array().is_some_and(|hits| !hits.is_empty()) {
-            break;
-        }
-        tokio::task::yield_now().await;
-    }
+    // The search is brought up to what was said, not asked a number of times.
+    it.rig.node().app.studio.search.catch_up().await.unwrap();
+    let found = it.rig.read("/api/search?q=which%20one").await;
     assert_eq!(found["hits"][0]["link"]["reply"], json!(it.asked), "{found}");
     let counted = it.rig.read("/api/collections/@/topics/commented").await;
     assert_eq!(counted["commented"][it.page.as_str()], json!(1), "{counted}");
@@ -424,14 +413,9 @@ async fn whoever_said_a_comment_edits_it_and_it_is_marked_edited_and_asks_no_age
     let hers = box_["lines"].as_array().unwrap().iter().filter(|line| line["kind"] == "commented").count();
     assert_eq!(hers, 1, "{box_}");
     // What is found is what it says now.
-    let mut found = rig.read("/api/search?q=zanzibar").await;
-    for _ in 0..2000 {
-        if found["hits"].as_array().is_some_and(|hits| !hits.is_empty()) {
-            break;
-        }
-        tokio::task::yield_now().await;
-        found = rig.read("/api/search?q=zanzibar").await;
-    }
+    // The search is brought up to what was said, not asked a number of times.
+    rig.node().app.studio.search.catch_up().await.unwrap();
+    let found = rig.read("/api/search?q=zanzibar").await;
     assert!(found["hits"].to_string().contains("zanzibar"), "{found}");
     // An edit that newly names the agent asks it nothing.
     rig.send(&format!("/api/pages/{}/replies", it.page), json!({ "body": "nobody is asked this" })).await;
