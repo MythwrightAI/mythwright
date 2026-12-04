@@ -147,6 +147,9 @@ impl Held {
 pub const HERE: &[&str] = &[
     "channel.",
     "project.placed",
+    // A project's making and going are written with its row, which is the factory's (`projects`).
+    "project.created",
+    "project.removed",
     "project.arranged",
     "project.renamed",
     "project.moving",
