@@ -210,6 +210,13 @@ try {
 
   // ── A thing pressed opens it ──
   const press = async (id) => {
+    // Where it is said to be once drawn for the stage as it is now: a drawer gone widens the stage, and its graph is
+    // drawn again for that a frame later, its middle kept in the middle (`graphdraw.ts`), so each thing moves.
+    await page.waitForFunction(() => {
+      const stage = document.querySelector('.view:not([hidden]) .pipelines-page .graph-stage');
+      const canvas = stage?.querySelector('canvas.graph-canvas');
+      return stage && canvas && stage.dataset.settled === 'yes' && Math.abs(canvas.width - Math.round(canvas.getBoundingClientRect().width * (window.devicePixelRatio || 1))) <= 1;
+    });
     const at = await stage.locator(`.graph-name[data-node="${id}"]`).evaluate((one) => [Number(one.dataset.cx), Number(one.dataset.cy)]);
     const now = await stage.boundingBox();
     await page.mouse.click(now.x + at[0], now.y + at[1]);
