@@ -6,6 +6,7 @@
 
 var meta = {
   name: "std/pipeline-at",
+  process_name: "At ${params.at}",
   version: "3",
   description: "Says that a row of a project's triggers is due at the time of day it names, for its pipeline to run.",
   takes: [

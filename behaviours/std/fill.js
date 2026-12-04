@@ -24,6 +24,8 @@ var meta = {
   name: "std/fill",
   version: "1",
   labels: ["pipeline"],
+  // Called by its pipeline's name (Build times), not by what runs it (card 901).
+  process_name: "${params.pipeline}",
   description: "Fills a table as its pipeline's contract says: each event heard made into a row, written by its key.",
   takes: [
     { name: "project", kind: "text", sentence: "The project whose table it fills." },

@@ -677,6 +677,8 @@ pub async fn instances(client: &Client, args: &Args) -> Result<(), String> {
                 };
                 vec![
                     text(i, "id").into(),
+                    // What it is called for what it does (Build times), then the blueprint that does it (card 901).
+                    text(i, "process_name").into(),
                     text(i, "blueprint").into(),
                     text(i, "key").into(),
                     text(i, "status").into(),
@@ -721,8 +723,9 @@ pub async fn instance(client: &Client, args: &Args) -> Result<(), String> {
     show(client, &found, || {
         let i = &found["instance"];
         let mut lines = vec![format!(
-            "{} {} ({}) {}",
+            "{} {}: {} ({}) {}",
             text(i, "id"),
+            text(i, "process_name"),
             text(i, "blueprint"),
             text(i, "key"),
             text(i, "status")

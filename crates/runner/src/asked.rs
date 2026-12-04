@@ -289,6 +289,10 @@ impl Engine {
                 "`{name}` is to `{does}` as it stops, which is not among what it may decide"
             ));
         }
+        // What its processes are called is filled as each is read: a hole that cannot be read is said now.
+        if let Err(unread) = runs::holes::holes(&meta.process_name) {
+            return Err(format!("`{name}`'s `process_name` cannot be read: {unread}"));
+        }
         needs.sort();
         needs.dedup();
         Ok(needs)

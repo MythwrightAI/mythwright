@@ -78,6 +78,8 @@ var meta = {
   name: "std/connect",
   version: "3",
   labels: ["pipeline"],
+  // Called by the file it makes a table of: its pipeline is named only once its contract is approved (card 901).
+  process_name: "${params.path}",
   description: "Makes a file of the project a table, once or kept in sync: the file read, a contract proposed by an agent (or guessed with none), approved by whoever asked, the table made and its rows loaded; and syncs one kept in sync a round at a time, by its key, a changed shape asked about again and its rows taken away guarded.",
   takes: [
     { name: "project", kind: "text", says: "The project whose file it is." },

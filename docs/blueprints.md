@@ -199,6 +199,8 @@ refused, saying which.
 | `env` | What every program it runs is handed, a secret named by a setting (`{ secret: "${params.key}" }`). |
 | `stops` | What is done as its instance is stopped, each an action of `does`. |
 | `carried` | `true`: applied again with other settings, it takes them where it stands, keeping what it keeps and its runs, and is not begun again. |
+| `labels` | What each of its processes is labelled, to be found by in Processes (`mw processes --label`): `pipeline` for a process that is one pipeline's, `keeper` for one that only keeps others going (a list of processes leaves those out unless asked), `conductor`. A person may add and take labels of one process. |
+| `process_name` | What each of its processes is called where a person sees it (its Name in Processes, `mw processes`), from what it was started with: `"${params.pipeline}"`, `"At ${params.at}"`. Read as the process is shown, so a process already running is called what its blueprint says now. None said, a process is called by its blueprint and its key. |
 | `cases` | Views and the answer each must give, run as it is loaded. |
 | `words` | Words files it reads, by name (`["ask.md"]`): the `.md` files of `prompts/` beside its file, handed with it by `mw blueprint load` and kept with its version (a package's are in its `blueprints/prompts/`). Each is `view.words["ask.md"]`, and `text.put` fills one: `{ from: "ask.md", with: { item: … } }`. |
 
