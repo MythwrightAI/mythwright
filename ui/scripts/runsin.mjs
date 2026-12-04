@@ -10,7 +10,7 @@
 // factory's own opens a form made from what it takes in the drawer, with
 // the channel it is listed by not asked;
 // a setting is changed and applied, and the same thing runs with it and
-// the labels it was applied with. The
+// what it was applied to measure by (`measured`). The
 // bot's form is the same kind of form. Stop… asks first what stops,
 // Cancel leaving it, and Stop it ending it, which a second page that is
 // never read again and is told Ada holds nothing that applies sees go,
@@ -185,8 +185,8 @@ try {
   await page.locator('.drawer').waitFor({ state: 'detached' });
   const after = (await runningNow(page)).find((one) => one.blueprint === UPDATING);
   expect(
-    `the same thing to run with what was set and the labels it was applied with, got ${JSON.stringify(after)}`,
-    after.id === before.id && after.params.every === '5m' && after.params.channel === 'project-updates' && after.labels.experiment === 'weekly',
+    `the same thing to run with what was set and what it was applied to measure by, got ${JSON.stringify(after)}`,
+    after.id === before.id && after.params.every === '5m' && after.params.channel === 'project-updates' && after.measured?.experiment === 'weekly',
   );
 
   // ── The bot that ships: the same kind of form ─────────────────────────────────────────────────────
