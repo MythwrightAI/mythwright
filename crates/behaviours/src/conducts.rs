@@ -27,9 +27,15 @@ use crate::stepped::{Stands, Steps, ended, takes};
 pub mod policy;
 
 pub const NAME: &str = "std/conductor";
-pub const VERSION: &str = "2";
-/// The version before it, which took up what nothing looked after and decided nothing of a failure.
+pub const VERSION: &str = "3";
+/// The version before it, which said nothing once ever and offered nothing.
+pub const BEFORE: &str = "2";
+/// The first version, which took up what nothing looked after and decided nothing of a failure.
 pub const WAS: &str = "1";
+/// The words the factory's says once ever in its own channel: the greeting
+/// on a new factory, and the note on one from before.
+pub const GREETING: &str = "conductor/greeting.md";
+pub const NOTE: &str = "conductor/note.md";
 /// The key every conductor is applied under, and nothing else.
 pub const KEY: &str = "conductor";
 
@@ -69,17 +75,56 @@ fn heard_failing() -> Handler {
     Handler { scope: Some("fleet"), ..handler("failed", "instance.finished", addressed) }
 }
 
-/// Version 2: as version 1, and what it looks after that failed is decided
-/// and, where it had stood, told ([`policy`]).
+/// What the factory's offers to begin where its settings say nothing else:
+/// the tour, and a project begun with a board, a library and a fleet. In
+/// what an offer is applied `with`, `{channel}`, `{message}` and `{taker}`
+/// are the channel and message it was offered in and whoever takes it.
+pub fn offers() -> Value {
+    json!([
+        {
+            "key": "tutorial", "title": "Take the tour", "blueprint": "std/tutorial",
+            "says": "Channels, pages, a table, a board and an agent, each done for real and checked off.",
+            "with": { "channel": "{channel}", "thread": "{message}", "person": "{taker}" },
+        },
+        {
+            "key": "template", "title": "Start a project", "blueprint": "std/starter",
+            "says": "A project with a board, a library and a fleet, ready for a first card.",
+            "with": { "set_up": ["board", "docs", "fleet"] },
+        },
+    ])
+}
+
+/// Version 3: as version 2, and the factory's says once ever in its own
+/// channel what it is and what it offers to begin: the greeting on a new
+/// factory, the note on one from before ([`greet`]).
 pub fn behaviour() -> Stands {
+    let mut stands = before();
+    stands.meta.version = VERSION.into();
+    stands.meta.takes.extend(takes(&[(
+        "offers",
+        "list",
+        Some(offers()),
+        "What the factory's conductor offers to begin, as it first speaks in its own channel: each a `key`, a \
+         `title`, what it `says`, the `blueprint` it applies as whoever presses it, and what `with`.",
+    )]));
+    stands.meta.words = vec![GREETING.into(), NOTE.into()];
+    stands.meta.cases.extend(cases_v3());
+    stands.next = next;
+    stands
+}
+
+/// Version 2: as version 1, and what it looks after that failed is decided
+/// and, where it had stood, told ([`policy`]). Registered for as long as
+/// instances may be on it.
+pub fn before() -> Stands {
     let mut heard = heard_by();
     heard.push(heard_failing());
     let mut stands = was();
-    stands.meta.version = VERSION.into();
+    stands.meta.version = BEFORE.into();
     stands.meta.hears = heard.iter().map(Handler::hears).collect();
     stands.meta.does = DOES.iter().map(|one| one.to_string()).collect();
     stands.meta.cases = cases_v2();
-    stands.next = next;
+    stands.next = next_before;
     stands
 }
 
@@ -115,13 +160,28 @@ pub fn was() -> Stands {
     Stands { meta, next: next_was }
 }
 
+/// What is next for `view`, in version 3: as in version 2, and the
+/// factory's first says what it owes saying once ever, at its first run and
+/// at each start (a factory from before is given its note at the first
+/// start of this version, whose conductor was running already).
+pub fn next(view: &View) -> Value {
+    next_greeting(view, true)
+}
+
 /// What is next for `view`, in version 2: as in version 1, and what it
 /// looks after that failed decided once it has swept.
-pub fn next(view: &View) -> Value {
+pub fn next_before(view: &View) -> Value {
+    next_greeting(view, false)
+}
+
+fn next_greeting(view: &View, greets: bool) -> Value {
     let mut steps = Steps::new(view);
     let factory = steps.text("project").is_empty();
     let came = match view.by.as_str() {
         "" => owed(&mut steps).and_then(|owed| {
+            if factory && greets {
+                greet(&mut steps, &owed)?;
+            }
             if factory {
                 for_each(&mut steps, &owed, "/projects", "ensure", "conductor.ensure", "project")?;
             }
@@ -129,6 +189,9 @@ pub fn next(view: &View) -> Value {
             decide(&mut steps, &owed)
         }),
         "started" => owed(&mut steps).and_then(|owed| {
+            if factory && greets {
+                greet(&mut steps, &owed)?;
+            }
             if factory {
                 reconciled(&mut steps, &owed)?;
             }
@@ -144,6 +207,22 @@ pub fn next(view: &View) -> Value {
         Some(()) => ended(json!({})),
         None => steps.answer(),
     }
+}
+
+/// What the factory's owes saying once ever, said: the greeting or the
+/// note (`process.owed`'s `greet`), in its words, with what it offers. A
+/// decision that may fail: one that cannot be said is owed again at the
+/// next start, and keeps nothing else from being done.
+fn greet(steps: &mut Steps, owed: &Value) -> Option<()> {
+    let once = owed["greet"].as_str().unwrap_or_default().to_string();
+    if once.is_empty() {
+        return Some(());
+    }
+    let file = if once == "greeting" { GREETING } else { NOTE };
+    let body = steps.view.words.get(file).and_then(Value::as_str).unwrap_or_default().to_string();
+    let with = json!({ "once": once, "body": body, "offers": steps.about("offers") });
+    steps.step("greet", "conductor.say", with)?;
+    Some(())
 }
 
 /// Each failure it owes a decision, one after another: what had stood is
@@ -263,6 +342,42 @@ fn cases_v2() -> Vec<Case> {
         ] }),
     ));
     cases
+}
+
+/// Version 3's: the factory's says the greeting or the note first, in its
+/// words and with its offers, and nothing where neither is owed.
+fn cases_v3() -> Vec<Case> {
+    let factory = json!({ "project": "", "offers": [{ "key": "tutorial", "title": "Take the tour", "blueprint": "std/tutorial" }] });
+    let greeting = json!({ "projects": [], "adopt": [], "owed": [], "unconducted": [], "gone": [], "greet": "greeting" });
+    let note =
+        json!({ "projects": [], "adopt": [], "owed": [], "unconducted": [], "gone": [], "greet": "note" });
+    let read = json!({ "key": "owed", "do": "process.owed", "with": {}, "must": true });
+    let words = json!({ GREETING: "Welcome, {owner}.", NOTE: "This is the factory's conductor." });
+    let said = |once: &str, body: &str| {
+        json!({ "key": "greet", "do": "conductor.say", "with": {
+            "once": once, "body": body, "offers": [{ "key": "tutorial", "title": "Take the tour", "blueprint": "std/tutorial" }],
+        } })
+    };
+    vec![
+        case(
+            "a new factory's first says its greeting, with what it offers, before anything else",
+            json!({ "about": factory, "words": words, "done": [done("owed", "process.owed", greeting.clone())] }),
+            json!({ "do": [read, said("greeting", "Welcome, {owner}.")] }),
+        ),
+        case(
+            "a factory from before is given its note as it starts",
+            json!({ "about": factory, "words": words, "by": "started", "done": [done("owed", "process.owed", note)] }),
+            json!({ "do": [read, said("note", "This is the factory's conductor.")] }),
+        ),
+        case(
+            "a greeting that cannot be said keeps nothing else from being done",
+            json!({ "about": factory, "words": words, "done": [
+                done("owed", "process.owed", greeting),
+                { "key": "greet", "do": "conductor.say", "status": "failed", "why": "no channel" },
+            ] }),
+            json!({ "end": "on", "said": {} }),
+        ),
+    ]
 }
 
 fn cases() -> Vec<Case> {

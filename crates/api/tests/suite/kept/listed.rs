@@ -43,11 +43,20 @@ pub(super) const READS_AS_THE_DAEMON: &[(&str, &str, usize, &str)] = &[
     ),
     (
         "crates/conducting/src/told.rs",
-        "talk::Channels::daemon(\"a project's conductor says in its project's channel what of it failed\");",
+        "talk::Channels::daemon(\"a conductor says in its project's channel, or its own, what failed\");",
         1,
-        "a conductor saying a failure of its own in its project's channel: it finds the channel named after the \
-         project where the conductor is a member and says there its name and that it failed, never why; nothing \
-         of any channel is handed to whoever asked",
+        "a conductor saying a failure of its own in its project's channel, or the factory's in its own: it finds \
+         the channel named after the project where the conductor is a member, or the factory's conductor's own \
+         by the id kept for it, and says there its name and that it failed, never why; nothing of any channel is \
+         handed to whoever asked",
+    ),
+    (
+        "crates/conducting/src/greeted.rs",
+        "talk::Channels::daemon(\"the factory's conductor says once what it offers, in its own channel\");",
+        1,
+        "the factory's conductor saying once what it offers in its own channel, which the daemon made as the \
+         owner with the two of them in it: the channel's id is kept by the daemon, what is said is the words that \
+         ship or the factory's own, and nothing of the channel is handed to anybody",
     ),
     (
         "crates/talk/src/channels.rs",

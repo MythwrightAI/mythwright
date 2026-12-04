@@ -135,6 +135,7 @@ page actions/process.adopt.md
 page actions/process.decided.md
 page actions/process.owed.md
 page actions/profile.set.md
+page actions/project.begin.md
 page actions/project.create.md
 page actions/project.scan.md
 page actions/project.set_up.md
@@ -232,6 +233,7 @@ page commands/approve.md
 page commands/ask.md
 page commands/asked.md
 page commands/attachment.md
+page commands/begin.md
 page commands/blueprint.md
 page commands/board.md
 page commands/bots.md
@@ -275,6 +277,7 @@ page commands/mcp.md
 page commands/metrics.md
 page commands/names.md
 page commands/notices.md
+page commands/offer.md
 page commands/open.md
 page commands/package.md
 page commands/page.md
@@ -309,6 +312,7 @@ page commands/study.md
 page commands/table.md
 page commands/tier.md
 page commands/to.md
+page commands/tour.md
 page commands/trash.md
 page commands/tree.md
 page commands/type.md
@@ -473,6 +477,7 @@ page events/instance.update_failed.md
 page events/instance.updated.md
 page events/keymap.kept.md
 page events/log.line.md
+page events/message.offer.taken.md
 page events/package.added.md
 page events/package.broken.md
 page events/package.removed.md

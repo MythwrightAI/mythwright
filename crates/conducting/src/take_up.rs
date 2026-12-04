@@ -1,9 +1,10 @@
 //! What a start takes up for the conductors, last before the door opens:
-//! when conductors first ran here, kept once ever; the answer installed;
-//! and the factory's conductor applied, not waited for. What it then does
+//! when conductors first ran here, kept once ever; the factory's
+//! conductor's own channel made (`greeted`); the answer installed; and the
+//! factory's conductor applied, not waited for. What it then does
 //! (each project's conductor, the sweeps) is its runs', as the factory runs.
 
-use behaviours::conducts::{KEY, NAME};
+use behaviours::conducts::KEY;
 use conductor::{Apply, Engine};
 use journal::Journal;
 use kernel::{Principal, Result};
@@ -40,6 +41,15 @@ pub async fn take_up(
     if let Some(kept) = self::since(journal).await {
         let _ = conducting.since.set(kept);
     }
+    if let Some(born) = journal.kv_get(KEPT, BORN).await?.and_then(|born| born.as_str().map(str::to_string)) {
+        let _ = conducting.born.set(born);
+    }
+    // The factory's conductor's own channel, made as the owner before the factory's conductor runs to speak in it.
+    // One that cannot be made is no reason for the daemon not to start: it is made at the next, and until then
+    // nothing is said there.
+    if conducting.greeting.get().is_some() {
+        let _ = conducting.make_own().await;
+    }
     // What is said from here is followed, and what the rows say now is read after: nothing falls between.
     let after = journal.now();
     conducting.named().await?;
@@ -59,7 +69,7 @@ pub async fn take_up(
 /// Applies the factory's conductor, as itself and looked after by nobody:
 /// found where it runs, applied with its settings as they stand.
 pub async fn factorys(engine: &Engine, conducting: &Conducting) -> Result<conductor::Applied> {
-    let mut apply = Apply::new(NAME, Principal::conductor(None));
+    let mut apply = Apply::new(conducting.blueprint(), Principal::conductor(None));
     apply.key = Some(KEY.to_string());
     apply.params.insert("project".into(), json!(""));
     let applied = engine.apply(apply).await?;

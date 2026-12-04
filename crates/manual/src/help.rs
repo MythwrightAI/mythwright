@@ -40,7 +40,7 @@ what runs
 
 working together
   channel list | channel create <name> [--project P | --workspace W] [--kept] | channel keep|open|add|leave|alone|from|archive|unarchive|rename|docs|end|limits <channel> ... | channel belongs <name> ... | channel remove <name> [--force] | channel speaker [name]     (help channel)
-  bots | conductor [<project>|@] | conductor apply [<project>|@]     every bot: the factory's own, and each bot of a channel you read, where it is, what it answers to, whether it runs, and its blueprint (help bots) | what looks after what runs, each project's and the factory's (help conductor)
+  bots | conductor [<project>|@] | conductor apply [<project>|@] | offer [show] <message>|@ | offer take <message>|@ <key> | tour | begin a project     every bot: the factory's own, and each bot of a channel you read, where it is, what it answers to, whether it runs, and its blueprint (help bots) | what looks after what runs, each project's and the factory's (help conductor) | what a conductor's message offers to begin, and one taken as you | the tour, and a project begun, that the factory's conductor offers (help conductor)
   read <channel> [--limit N] | read <channel> --thread <message> | inbox [--all] | inbox read <line>|--all | inbox away <line> | inbox parts|pass|fail <line> ... | to <who>[,<who>...] [--subject S] <words...> | notices [--after <notice>] | notices read <notice>|--all | notices kinds | notices on|off|usual <kind> [--project P] [--everybody] | notices kind <kind> ... | saved [--after <message>] | save <message> | unsave <message>     recent messages | a message and what was said under it | what was addressed to you | a conversation written to somebody (help inbox) | what happened, on your bell, and which of it you are told (help notices) | messages you saved to come back to (help saved) | page list|make|show|discussion|reply|answer|move|follow|icon|cover ...: pages beside the channels, each a wiki's, each with a discussion or without (help page) | follow <kind>:<thing> [--with-pages] [--often once|hourly|daily|off] [--at HH:MM] | unfollow <kind>:<thing> | following: be told when a page, a wiki, a board, a table, a library, a channel or a project changes, and how often (help follow)
   post <channel> <message...> [--thread <message> | --top] [--attach FILE]... [--copy] | attachment <id> [--out FILE]     say it, under a message or in the channel itself; a project's file attached is posted as that file (help channel) | what is attached to a message or a record, as you may read it
   board <project> | board columns <project> [<column>...] | board add <project> <title...> [--body TEXT] [--status COLUMN] [--label L]... [--field name=value]...
@@ -138,7 +138,7 @@ A pipeline runs a folder of them with the step `requests.run`.
         "blueprint" | "blueprints" => crate::help_more::behaviours(),
         "follow" | "unfollow" | "following" => crate::help_more::following(),
         "bots" | "bot" => crate::help_more::bots(),
-        "conductor" | "conductors" => crate::help_conducted::conductor(),
+        "conductor" | "conductors" | "offer" | "offers" | "tour" | "begin" => crate::help_conducted::conductor(),
         "resource" | "resources" => crate::help_resource::resource(),
         "tree" => crate::help_resource::tree(),
         "type" | "types" => crate::help_resource::types(),

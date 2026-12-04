@@ -108,6 +108,8 @@ pub const TAKES: &[(&str, &str)] = &[
     ("compare end <name> [--goes <way>]", "end a comparison"),
     ("search <words...> [--kind KIND] [--project P]", "find anything you may read, of one kind where said"),
     ("emit <topic> [k=v]...", "say an event"),
+    ("tour", "the tour of the factory, as you: each step said here and checked off as you do it"),
+    ("begin a project", "a project with a board, a library and a fleet, begun as you"),
     ("help", "what it takes, said in the channel"),
 ];
 

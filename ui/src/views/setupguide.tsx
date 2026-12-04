@@ -15,7 +15,9 @@ import { giveBoard } from './giveboard.tsx';
 
 /** The Setup Guide, and What next under it once its steps are done. */
 export function SetupGuide({ title = 'Setup Guide' }: { title?: string | null }) {
-  const firstChannel = channels.value.find((one) => !one.conversation);
+  // The factory's conductor's own channel is where a new factory is greeted, and no channel of the person's making.
+  const conducting = channels.value.find((one) => one.id === meta.value?.conductor_channel);
+  const firstChannel = channels.value.find((one) => !one.conversation && one.id !== conducting?.id);
   const anyAgent = agents.value.some((slot) => slot.active);
   // The factory's own projects (its parts, and the notes on them) are not what its first steps are about.
   const own = meta.value?.own_projects ?? [];
@@ -24,6 +26,17 @@ export function SetupGuide({ title = 'Setup Guide' }: { title?: string | null })
   const runs = new Set(firstProject ? (used.value[firstProject.id]?.applied ?? []) : []);
   const [giving, setGiving] = useState(false);
   const steps: { done: boolean; title: string; detail: string; go?: () => void; action?: string }[] = [
+    ...(conducting
+      ? [
+          {
+            done: Boolean(firstChannel || firstProject),
+            title: 'Meet your conductor',
+            detail: 'It looks after everything that runs here, and says hello in its own channel, with a tour and a way to start a project.',
+            go: () => openTab({ kind: 'channel', id: conducting.id }),
+            action: 'Open its channel',
+          },
+        ]
+      : []),
     {
       done: Boolean(firstChannel),
       title: 'Create a channel',

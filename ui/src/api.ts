@@ -42,8 +42,8 @@ export interface Meta {
   /** The build of the client the daemon is serving now; it changes without the daemon restarting. */
   client_build: string | null;
   device: string;
-  /** What this factory's profile is called, when it has one; a daemon from before profiles says nothing. */
-  profile?: string | null;
+  profile?: string | null; // what this factory's profile is called, when it has one; nothing from a daemon from before
+  conductor_channel?: string | null; // the factory's conductor's own channel, where it greets a new factory
   needs_setup: boolean;
   /** The factory's own projects, its parts and the person's notes on them, which its first steps are not about: nothing where it has none, or a daemon from before. */
   own_projects?: (string | null)[];
@@ -162,8 +162,8 @@ export interface Message {
   model?: string | null;
   /** The message this one is said under, when it is part of a thread. */
   thread?: string | null;
-  /** How many messages have been said under this one. */
-  replies?: number;
+  replies?: number; // how many messages have been said under this one
+  offers?: { key: string; title: string; says?: string; blueprint: string }[] | null; // a conductor's, each a button (`views/offers.tsx`)
   /** What is attached to it. */
   attachments?: Attachment[];
   /** For one a blueprint's step said: which, and in which run. The name on it is the bot's it was said as. */
