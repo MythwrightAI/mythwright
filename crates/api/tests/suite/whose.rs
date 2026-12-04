@@ -30,7 +30,12 @@ async fn whose(rig: &Rig) -> BTreeMap<String, BTreeSet<String>> {
     let app = &rig.node().app;
     let query = journal::EventQuery { limit: 100_000, ..Default::default() };
     let mut all: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    // What the factory's conductor says of its own runs is the factory's own: it looks after what is nobody's.
+    let factorys = rig.read("/api/conductors/@").await["process"]["id"].as_str().map(str::to_string);
     for event in rig.said(query).await {
+        if factorys.is_some() && event.source.instance == factorys {
+            continue;
+        }
         let whose = app.engine.whose(&event).await.unwrap_or_else(|| "nobody".to_string());
         all.entry(event.topic.clone()).or_default().insert(whose);
     }

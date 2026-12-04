@@ -189,13 +189,6 @@ pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
          channel's, and nothing handed on",
     ),
     (
-        "crates/api/src/loaded.rs",
-        "let mut heard = app.journal.follow_every(app.journal.now(), topics);",
-        1,
-        "what an environment's load comes to: that Run began one, and that an instance ended, as a sign to look \
-         at the environment it was loaded as, and nothing handed on",
-    ),
-    (
         "crates/served/src/drain.rs",
         "let mut ended = app.journal().follow_every(app.journal().now(), ENDINGS);",
         1,

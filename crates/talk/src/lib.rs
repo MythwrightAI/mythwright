@@ -16,7 +16,7 @@
 //! `studio::speaker`, `Studio::channels`). Its actions are added to a
 //! registry by the studio, among its own and where they always were
 //! ([`register`], [`answered::register`]), and its tables are still
-//! listed with the studio's (`studio::copy`, `studio::apart`), which is
+//! listed with the studio's (`folders::studio_copy`, `studio::apart`), which is
 //! where a copy of a factory and the move of a project read them.
 
 mod actions;
@@ -72,7 +72,7 @@ pub use kept::Reader;
 pub use speaker::{SaidBy, Speaker};
 
 /// The names the tables kept here are migrated under, each with how
-/// many steps this build knows of it: four lines of `studio::copy::KNOWS`,
+/// many steps this build knows of it: four lines of `folders::studio_copy::KNOWS`,
 /// which is what a copy of a factory is held to.
 pub const KNOWS: [(&str, usize); 4] = [
     ("attachments", attachments::SCHEMA.len()),

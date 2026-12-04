@@ -88,6 +88,7 @@ async fn holding(
                 roots_only: false,
                 behaviour: Some(name.to_string()),
                 environment: None,
+                supervisor: None,
                 limit: 500,
             };
             for instance in app.engine.instances(filter).await? {

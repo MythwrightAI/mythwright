@@ -221,7 +221,10 @@ impl Engine {
             return;
         }
         self.teardown(&live.id).await;
-        let said = json!({ "status": "failed", "error": error, "key": key });
+        let said = crate::supervised::said(
+            json!({ "status": "failed", "error": error, "key": key }),
+            live.meta().supervisor,
+        );
         let _ = store.taken_down(&live.id, vec![to_say("instance.finished", source, said)]).await;
     }
 }

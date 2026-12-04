@@ -11,6 +11,9 @@
 //! switch was answered as though all were well, having done what it was
 //! asked without it. So a command reads every flag it takes before it
 //! sends anything, and a program built to be tested holds it to that.
+//!
+//! It came out of `cli`, its one user, when that was at its ceiling, and
+//! is offered there under the name it had (`cli`'s `args`).
 
 use std::collections::BTreeSet;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -187,7 +190,7 @@ const TAKES_VALUE: &[&str] = &[
 /// old spelling of `--profile`, and is taken without being said.
 /// They are said once, with the rest of what the command line says of
 /// itself (`manual`), so that `help --json` says the same.
-pub use manual::EVERYWHERE;
+pub use crate::EVERYWHERE;
 
 #[derive(Debug, Default)]
 pub struct Args {

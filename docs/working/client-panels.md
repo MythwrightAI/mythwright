@@ -123,7 +123,7 @@ checks in `client-checks.md`.
 - **It only says where a thing is shown.** Nothing a thing is known by changes, nothing moves on
   disk, and nothing in the daemon reads a folder to decide anything.
 - It is kept in the factory's small durable state (`kernel::outline::NAMESPACE`, by project): taken
-  into a copy (`studio::copy::KEPT`), left in place when a project moves to its own journal, kept
+  into a copy (`folders::studio_copy::KEPT`), left in place when a project moves to its own journal, kept
   with a project in the Trash, gone with one deleted for good; a project made anew under the same id
   starts with none. A project nobody arranged has none and is drawn as before (`laidOut`).
 - **It is changed by operations, never written back whole** (`make`, `put`, `rename`, `remove`,

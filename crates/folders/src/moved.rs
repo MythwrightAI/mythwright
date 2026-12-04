@@ -18,7 +18,7 @@
 //! the number it had, where its journal had kept nothing said until
 //! then (`runs::moved::said`); its tables, their records, each record's
 //! history and what a scan last saw of its files
-//! (`studio::moved::tables`); and what its agents were asked
+//! (`crate::studio_moved::tables`); and what its agents were asked
 //! (`agents::moved::tables`). It is one list ([`tables`]), and how much
 //! of it there is to move is what the project's journal does not keep
 //! yet: a project whose journal an earlier program made, or that was
@@ -208,7 +208,7 @@ fn tables(keeps: i64) -> Vec<Kept> {
     if keeps < journal::keeps::RUNS {
         tables.push(runs::moved::said());
     }
-    let above = studio::moved::tables().into_iter().chain(agents::moved::tables());
+    let above = crate::studio_moved::tables().into_iter().chain(agents::moved::tables());
     // (And a table some rows of which may be there all the same.)
     tables.extend(above.filter(|(level, kept)| keeps < *level || kept.strays).map(|(_, kept)| kept));
     tables
@@ -311,7 +311,7 @@ fn held_in(file: &Path) -> Vec<Counted> {
 /// does as it starts and nothing here does.
 fn current(connection: &journal::copy::Connection) -> Result<()> {
     let has = journal::copy::versions(connection).map_err(wrong)?;
-    let (above, turns) = (studio::moved::knows(), agents::copy::KNOWS);
+    let (above, turns) = (crate::studio_moved::knows(), agents::copy::KNOWS);
     for (namespace, version) in
         journal::copy::KNOWS.iter().chain(runs::copy::KNOWS).chain(&above).chain(turns)
     {

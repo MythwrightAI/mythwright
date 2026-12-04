@@ -228,6 +228,7 @@ async fn apply(
         params.insert(param.clone(), json!(project));
     }
     let request = Apply {
+        supervisor: None,
         behaviour: behaviour.clone(),
         source: None,
         params,
