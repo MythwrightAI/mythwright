@@ -94,12 +94,14 @@ fn end_of(said: &Value) -> Option<End> {
     };
     let mut parts = day.split('-');
     let dated = matches!((parts.next(), parts.next(), parts.next(), parts.next()), (Some(y), Some(m), Some(d), None) if digits(y, 4) && digits(m, 2) && digits(d, 2));
+    // `09:30` or `09:30:15`: two figures, and a colon before each two after.
     let timed = clock.is_none_or(|clock| {
-        let mut parts = clock.split(':');
-        let (hour, minute, second, more) = (parts.next(), parts.next(), parts.next(), parts.next());
-        matches!((hour, minute), (Some(h), Some(m)) if digits(h, 2) && digits(m, 2))
-            && second.is_none_or(|s| digits(s, 2))
-            && more.is_none()
+        let bytes = clock.as_bytes();
+        (bytes.len() == 5 || bytes.len() == 8)
+            && bytes
+                .iter()
+                .enumerate()
+                .all(|(at, byte)| if at % 3 == 2 { *byte == b':' } else { byte.is_ascii_digit() })
     });
     (dated && timed).then_some(End::Time)
 }
