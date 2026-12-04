@@ -78,14 +78,17 @@ impl Followed {
     }
 }
 
-/// How a file looks, in short: whether it is there, its size and when it was written.
-fn looks(path: &Path) -> Option<(u64, Option<std::time::SystemTime>)> {
-    std::fs::metadata(path).ok().map(|meta| (meta.len(), meta.modified().ok()))
+/// What a file holds, in short: its fingerprint, or none where it is not
+/// there. Its size and when it was written were not enough: a second
+/// write of the same size within one tick of the system's coarse clock
+/// keeps the time the first gave it, and was taken for no change.
+async fn looks(path: &Path) -> Option<String> {
+    tokio::fs::read(path).await.ok().map(|bytes| crate::read::fingerprint(&bytes))
 }
 
 /// Follows the file at `path` (`said`, as the contract names it) for the
 /// pipeline of `row` until `stop`: each change, once the file has been
-/// quiet for [`SETTLE`], said (`project.connect.changed`) where it looks
+/// quiet for [`SETTLE`], said (`project.connect.changed`) where it holds
 /// other than it did; each wait for quiet said as it begins, in passing.
 async fn follow(
     (watch, journal): (hosting::Watch, Journal),
@@ -95,7 +98,7 @@ async fn follow(
 ) {
     let clock = journal.clock().clone();
     let mut changes = watch.files(&[&path]).or_looking_slowly();
-    let mut was = looks(&path);
+    let mut was = looks(&path).await;
     let about = json!({ "project": project, "pipeline": row, "path": said });
     loop {
         tokio::select! {
@@ -104,17 +107,19 @@ async fn follow(
         }
         // Quiet for so long, from the last change: a file written in bursts is read once it settles.
         'settling: loop {
+            // The wait is begun before it is said, so that a clock moved by whoever heard it wakes it.
+            let until = clock.now_ms() + SETTLE.as_millis() as i64;
+            let quiet = clock.sleep_until(until);
             let mut settling = about.clone();
-            settling["until"] = json!(clock.now_ms() + SETTLE.as_millis() as i64);
+            settling["until"] = json!(until);
             journal.emit_ephemeral(CHANGING, Source::actor("system"), settling);
-            let quiet = clock.sleep(SETTLE);
             tokio::select! {
                 () = quiet => break 'settling,
                 () = changes.next() => {}
                 () = stop.notified() => return,
             }
         }
-        let now = looks(&path);
+        let now = looks(&path).await;
         if now == was {
             continue;
         }
