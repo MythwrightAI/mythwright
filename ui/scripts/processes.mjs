@@ -18,6 +18,14 @@
 //     place as each other); Shop's watcher and its pipeline are under
 //     Shop's conductor, set in by one step more; every row set in stands
 //     below a row one step out, which is what it is under;
+//   - its first view is Processes, its columns begin Name, Does and
+//     Blueprint; each row is called for what it does: Shop's pipeline by
+//     the pipeline's name (Build times), saying what it does as the
+//     project's Pipelines page says it (build.ran → …), its blueprint
+//     std/fill (card 901);
+//   - what keeps Shop's pipelines going (`std/fills`, a keeper) is out of
+//     the way in Processes, the pipeline under Shop's conductor; in All
+//     processes it is there, called by its role, the pipeline under it;
 //   - the conductors' Labels say conductor and the pipeline's pipeline,
 //     and the view Pipelines holds the table to what is labelled pipeline;
 //   - Shop's watcher's Details… opens its details in the drawer, where a
@@ -130,6 +138,8 @@ try {
         return {
           id: row.getAttribute('data-row'),
           name: words.textContent.trim(),
+          does: cell('does'),
+          blueprint: cell('blueprint'),
           project: cell('project'),
           labels: [...(at('labels') < 0 ? [] : cells[at('labels')].querySelectorAll('.tag'))].map((one) => one.textContent.trim()),
           depth: Number(title.getAttribute('data-depth') ?? 0),
@@ -144,7 +154,7 @@ try {
   await page
     .waitForFunction(() => {
       const rows = window.processRows();
-      return rows[0]?.name === 'std/conductor' && rows.some((one) => one.name === 'watcher' && one.project === 'Shop' && one.depth === 2);
+      return rows[0]?.labels.includes('conductor') && rows.some((one) => one.name === 'watcher' && one.project === 'Shop' && one.depth === 2) && rows.some((one) => one.name === 'Build times' && one.does !== '');
     }, null, { timeout: 20_000 })
     .catch(async () => {
       throw new Error(`expected Shop's watcher two steps under the factory's conductor, got ${JSON.stringify(await drawn())}`);
@@ -156,11 +166,13 @@ try {
     return found;
   };
   const root = rows[0];
-  const shopConductor = find("Shop's conductor", (one) => one.name === 'std/conductor' && one.project === 'Shop');
-  const loose = find('the watcher of no project', (one) => one.name === 'watcher' && one.project === '');
+  const shopConductor = find("Shop's conductor", (one) => one.labels.includes('conductor') && one.project === 'Shop');
+  // One whose blueprint says nothing of what it is called is called by its blueprint and its key.
+  const loose = find('the watcher of no project', (one) => one.blueprint === 'watcher' && one.project === '');
+  expect(`the watcher of no project called by its blueprint and key, got ${loose.name}`, loose.name === 'watcher (everywhere)');
   const watcher = find("Shop's watcher", (one) => one.name === 'watcher' && one.project === 'Shop');
   const fill = find("Shop's pipeline", (one) => one.labels.includes('pipeline') && one.project === 'Shop');
-  expect(`the factory's conductor at the root, of no project, got ${JSON.stringify(root)}`, root.name === 'std/conductor' && root.project === '' && root.depth === 0);
+  expect(`the factory's conductor at the root, of no project, got ${JSON.stringify(root)}`, root.labels.includes('conductor') && root.blueprint === 'std/conductor' && root.project === '' && root.depth === 0);
   expect(`Shop's conductor and the watcher of no project one step under it, got ${shopConductor.depth} and ${loose.depth}`, shopConductor.depth === 1 && loose.depth === 1);
   expect(`Shop's watcher and pipeline under Shop's conductor, got ${watcher.depth} and ${fill.depth}`, watcher.depth === 2 && fill.depth >= 2);
   expect(`the names set in step by step, got ${root.left}, ${shopConductor.left}, ${loose.left}, ${watcher.left}`, shopConductor.left > root.left + 8 && Math.abs(loose.left - shopConductor.left) <= 1 && watcher.left > shopConductor.left + 8);
@@ -170,6 +182,14 @@ try {
     expect(`${row.name} (${row.id}) to stand below a row one step out, got ${JSON.stringify(above)}`, above && above.depth === row.depth - 1 && above.top < row.top);
   }
   expect(`the conductors labelled conductor, got ${root.labels.join(', ')} and ${shopConductor.labels.join(', ')}`, root.labels.includes('conductor') && shopConductor.labels.includes('conductor'));
+  // Called for what each does: the pipeline by its name, what it does as its page says it, the blueprint beside.
+  const heads = await table.locator('thead tr').last().locator('th').evaluateAll((all) => all.map((one) => one.getAttribute('data-column')));
+  expect(`its columns to begin Name, Does and Blueprint, got ${heads.join(', ')}`, heads.slice(0, 3).join() === 'title,does,blueprint');
+  expect(`the first view to be Processes`, (await panel.getByRole('tablist', { name: 'Views' }).getByRole('tab', { selected: true }).innerText()).trim() === 'Processes');
+  expect(`Shop's pipeline called by its name, saying what it does, got ${JSON.stringify(fill)}`, fill.name === 'Build times' && fill.does.startsWith('build.ran → ') && fill.blueprint === 'std/fill');
+  // What keeps it going is out of the way, and the pipeline is under Shop's conductor.
+  expect(`no keeper in Processes, got ${JSON.stringify(rows.filter((one) => one.labels.includes('keeper')))}`, !rows.some((one) => one.labels.includes('keeper') || one.blueprint === 'std/fills'));
+  expect(`Shop's pipeline right under Shop's conductor, got ${fill.depth}`, fill.depth === 2);
   await page.screenshot({ path: `${out}/processes-0-tree.png` });
 
   // ── The Pipelines view: what is labelled pipeline, and nothing else ────────
@@ -190,6 +210,20 @@ try {
       });
     return drawn();
   };
+  // All processes: the keeper there, called by its role, what it keeps under it.
+  await view('All processes');
+  await page
+    .waitForFunction(() => window.processRows().some((one) => one.labels.includes('keeper')), null, { timeout: 10_000 })
+    .catch(async () => {
+      throw new Error(`expected the keeper in All processes, got ${JSON.stringify(await drawn())}`);
+    });
+  const everything = await drawn();
+  const keeper = everything.find((one) => one.labels.includes('keeper'));
+  const keptFill = everything.find((one) => one.id === fill.id);
+  expect(`the keeper called by its role, under Shop's conductor, got ${JSON.stringify(keeper)}`, keeper.name === 'Keeps the pipelines that fill' && keeper.blueprint === 'std/fills' && keeper.depth === 2);
+  expect(`the pipeline under its keeper there, got ${JSON.stringify(keptFill)}`, keptFill.depth === 3 && keptFill.top > keeper.top);
+  await page.screenshot({ path: `${out}/processes-0-all.png` });
+  await view('Pipelines');
   const piped = await onlyPipelines('in the Pipelines view');
   expect('the Pipelines view to hold Shop’s pipeline and not its watcher', piped.some((one) => one.id === fill.id) && !piped.some((one) => one.id === watcher.id));
   await page.screenshot({ path: `${out}/processes-1-pipelines.png` });

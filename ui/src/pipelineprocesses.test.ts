@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Instance } from './api.ts';
 import { filtered } from './filtering.ts';
-import { heldToPipelines, noPipelines, pipelinesAmong, PAGE_VIEWS, pageFields, pageRows, processOf } from './pipelineprocesses.ts';
+import { heldToPipelines, noPipelines, pipelinesAmong, PAGE_VIEWS, pageFields, pageRows, processOf, withPipelines } from './pipelineprocesses.ts';
 import { PIPELINES_LIST, SOURCES, TABLES } from './pipelinerows.ts';
 import { ALL_PROCESSES, PIPELINES_VIEW, processRows } from './processrows.ts';
 import { rowGraph } from './rowgraph.ts';
@@ -42,9 +42,9 @@ const thing = (id: string, title: string): Row => row(id, { title });
 const title = [{ name: 'title', kind: 'text', of: [], required: true }];
 const pipelines = {
   rows: [
-    row('fill:Build times', { title: 'Build times', kind: 'Fills', source: ['event:build.ran'], fills: 'builds', state: 'On' }),
-    row('runs:nightly', { title: 'nightly', kind: 'Runs', source: ['starts:by hand'], fills: null, state: null }),
-    row('runs:weekly', { title: 'weekly', kind: 'Runs', source: ['starts:by hand'], fills: null, state: 'Paused' }),
+    row('fill:Build times', { title: 'Build times', does: 'build.ran → Builds', source: ['event:build.ran'], fills: 'builds', state: 'On' }),
+    row('runs:nightly', { title: 'nightly', does: 'by hand → nightly', source: ['starts:by hand'], fills: null, state: null }),
+    row('runs:weekly', { title: 'weekly', does: 'by hand → weekly', source: ['starts:by hand'], fills: null, state: 'Paused' }),
   ],
   named: { [SOURCES]: { fields: title, rows: [thing('event:build.ran', 'build.ran'), thing('starts:by hand', 'By hand')] }, [TABLES]: { fields: title, rows: [thing('builds', 'Builds')] } } as Named,
 };
@@ -68,7 +68,7 @@ test('a pipeline is said on the row of its process, one nothing has run is a row
   // Called by what it does for the project, with how it stands as its process.
   assert.deepEqual([built.data.title, built.data.status, built.data.state, built.data.fills, built.data.labels], ['Build times', 'active', 'On', 'builds', ['pipeline']]);
   // One that runs is labelled a pipeline where it is said, though its blueprint says no label.
-  assert.deepEqual([page.rows[4]!.data.title, page.rows[4]!.data.kind, page.rows[4]!.data.labels], ['nightly', 'Runs', ['pipeline']]);
+  assert.deepEqual([page.rows[4]!.data.title, page.rows[4]!.data.does, page.rows[4]!.data.blueprint, page.rows[4]!.data.labels], ['nightly', 'by hand → nightly', 'nightly', ['pipeline']]);
   assert.deepEqual(page.rows[3]!.data.labels, []);
   const weekly = page.rows[6]!;
   assert.deepEqual([weekly.number, weekly.data.status, weekly.data.under, weekly.data.labels], [7, null, null, ['pipeline']]);
@@ -85,7 +85,9 @@ test('its views are Pipelines, held to the label, and All processes, each withou
   const [first, second] = PAGE_VIEWS;
   assert.deepEqual([first!.name, second!.name], [PIPELINES_VIEW, ALL_PROCESSES]);
   const fields = pageFields();
-  assert.equal(fields[0]!.label_chosen, 'Name');
+  // Its name, what it does and the blueprint that does it first, as Activity's Processes says them.
+  assert.deepEqual(fields.slice(0, 4).map((one) => one.label_chosen ?? one.name), ['Name', 'Does', 'Blueprint', 'status']);
+  assert.equal(fields.filter((one) => one.name === 'does').length, 1);
   assert.ok(!fields.some((one) => one.name === 'project'));
   assert.deepEqual(fields.find((one) => one.name === 'under')!.of, [PIPELINES_LIST]);
   const shown = filtered(page.rows, first!.filter ?? [], fields, reader);
@@ -113,4 +115,17 @@ test('it says it has no pipelines where the view is held to them and none is, it
   assert.equal(noPipelines(PAGE_VIEWS[0]!, one.rows), false);
   // A view held to them is handed them alone, so that it counts pipelines and not some of every process.
   assert.deepEqual(pipelinesAmong(one.rows).map((row) => row.id), ['fill:Build times', 'runs:nightly', 'runs:weekly']);
+});
+
+test('Activity says the process that runs a pipeline as the page does: by its name, what it does, labelled a pipeline, by its own id', () => {
+  const rows = withPipelines(processRows(all, calling).rows, all, { shop: { rows: pipelines.rows, by } });
+  const of = (id: string) => rows.find((one) => one.id === id)!.data;
+  assert.deepEqual([of('in_fill').title, of('in_fill').does, of('in_fill').blueprint, of('in_fill').labels], ['Build times', 'build.ran → Builds', 'std/fill', ['pipeline']]);
+  assert.deepEqual([of('in_n2').title, of('in_n2').does, of('in_n2').labels], ['nightly', 'by hand → nightly', ['pipeline']]);
+  // An earlier run of it, and what is no pipeline's, as they are.
+  assert.deepEqual([of('in_n1').does, of('in_n1').labels, of('in_d').does], [null, [], null]);
+  assert.deepEqual(rows.map((one) => one.id), processRows(all, calling).rows.map((one) => one.id));
+  // Another project's pipelines say nothing of this one's processes.
+  const elsewhere = withPipelines(processRows(all, calling).rows, all, { other: { rows: pipelines.rows, by } });
+  assert.equal(elsewhere.find((one) => one.id === 'in_fill')!.data.does, null);
 });

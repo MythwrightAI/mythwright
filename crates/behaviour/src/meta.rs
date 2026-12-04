@@ -19,6 +19,14 @@ pub struct Meta {
     /// `conductor`): beside what a person adds to one or takes from it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub labels: Vec<String>,
+    /// What each of its processes is called where a person sees it (a
+    /// process's Name), from what it was applied with: a text whose holes
+    /// name its settings (`${params.pipeline}`), filled as it is read, so
+    /// that a process running is named as its blueprint says now. Where
+    /// it says none, or what it says comes to nothing, a process is called
+    /// by its blueprint and its key.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub process_name: String,
     /// Its settings, each with a kind, a default and a sentence.
     #[serde(default)]
     pub takes: Vec<Setting>,

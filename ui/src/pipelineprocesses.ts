@@ -9,6 +9,10 @@
 // a pipeline, after the tree. What was the folded "Everything else that
 // runs here" under the table is the All processes view.
 //
+// Activity's Processes says a pipeline's process as this page says it, from
+// the same rows joined the same way (`withPipelines`, card 901): called by
+// the pipeline's name, saying what it does, labelled a pipeline.
+//
 // These are functions of plain values, with their cases in
 // `pipelineprocesses.test.ts`.
 
@@ -22,7 +26,7 @@ import type { Field, Named, Row, View } from './table.ts';
 const PROCESS_ONLY = ['decided', 'key', 'environment', 'looked', 'under', 'holds', 'labels', 'details'];
 
 /** What only a pipeline says: hidden in the All processes view, where most rows are no pipeline. */
-const PIPELINE_ONLY = ['kind', 'source', 'fills', 'state', 'last', 'today', 'refused', 'failed', 'contract', 'syncs', 'next', 'actions'];
+const PIPELINE_ONLY = ['source', 'fills', 'state', 'last', 'today', 'refused', 'failed', 'contract', 'syncs', 'next', 'actions'];
 
 /**
  * The page's columns: a process's, with a pipeline's after its status; a project's own page says no project. What a
@@ -32,10 +36,10 @@ export function pageFields(labels?: readonly string[]): Field[] {
   const process = processFields(labels)
     .filter((one) => one.name !== 'project')
     .map((one) => (one.name === 'under' ? { ...one, of: [PIPELINES_LIST] } : one));
-  const pipeline = PIPELINE_FIELDS.filter((one) => one.name !== 'title');
+  // Its name and what it does are the process's own columns, which a pipeline's row fills (`pageRows`).
+  const pipeline = PIPELINE_FIELDS.filter((one) => !process.some((own) => own.name === one.name));
   const at = process.findIndex((one) => one.name === 'status') + 1;
-  const [title, ...rest] = process.slice(0, at);
-  return [...(title ? [{ ...title, label_chosen: 'Name' }] : []), ...rest, ...pipeline, ...process.slice(at)];
+  return [...process.slice(0, at), ...pipeline, ...process.slice(at)];
 }
 
 /** The views the page begins with, before its reader keeps any of their own: its pipelines, and every process. */
@@ -77,6 +81,38 @@ export interface PageRows {
   processes: Record<string, string>;
 }
 
+/** A row's labels with `pipeline` first where it has not got it: a process that runs a pipeline is one pipeline's. */
+function labelled(labels: unknown): string[] {
+  const all = Array.isArray(labels) ? labels.filter((one): one is string => typeof one === 'string') : [];
+  return all.includes(PIPELINE) ? all : [PIPELINE, ...all];
+}
+
+/** What is read of one project's pipelines to say each on the process that runs it: its rows (`pipelineRows`), and what runs each. */
+export interface PipelinesRead {
+  rows: readonly Row[];
+  by: RunBy;
+}
+
+/**
+ * Activity's rows (`processRows`), each process that runs a pipeline said as the project's Pipelines page says it: called
+ * by the pipeline's name, what it does, and labelled a pipeline; found by `processOf`, as the page finds it. A row keeps
+ * its process's id, since Activity lists the processes of many projects, whose pipelines may share a name.
+ */
+export function withPipelines(rows: readonly Row[], instances: readonly Instance[], read: Readonly<Record<string, PipelinesRead>>): Row[] {
+  const said = new Map<string, Row>();
+  for (const [project, one] of Object.entries(read)) {
+    const own = instances.filter((process) => process.project === project);
+    for (const pipeline of one.rows) {
+      const process = processOf(pipeline, own, one.by);
+      if (process && !said.has(process.id)) said.set(process.id, pipeline);
+    }
+  }
+  return rows.map((row) => {
+    const pipeline = said.get(row.id);
+    return pipeline ? { ...row, data: { ...row.data, title: pipeline.data.title, does: pipeline.data.does, labels: labelled(row.data.labels) } } : row;
+  });
+}
+
 /** The processes' rows (`processRows`) and the pipelines' (`pipelineRows`) made one table. */
 export function pageRows(
   processes: { rows: Row[]; named: Named },
@@ -93,10 +129,6 @@ export function pageRows(
   }
   // Each process's row by the id it is known by on the page: its pipeline's where it runs one.
   const idOf = (process: string) => said.get(process)?.id ?? process;
-  const labelled = (labels: unknown): string[] => {
-    const all = Array.isArray(labels) ? labels.filter((one): one is string => typeof one === 'string') : [];
-    return all.includes(PIPELINE) ? all : [PIPELINE, ...all];
-  };
   const opened: Record<string, string> = {};
   const ran: Record<string, string> = {};
   const rows: Row[] = processes.rows.map((row) => {
@@ -111,7 +143,7 @@ export function pageRows(
   const after = rows.length;
   for (const [at, pipeline] of alone.entries()) {
     opened[pipeline.id] = pipeline.id;
-    rows.push({ ...pipeline, number: after + at + 1, position: after + at, data: { ...pipeline.data, labels: [PIPELINE], status: null, under: null } });
+    rows.push({ ...pipeline, number: after + at + 1, position: after + at, data: { ...pipeline.data, blueprint: null, labels: [PIPELINE], status: null, under: null } });
   }
   // Its rows are named as the page's own, what they are under among them.
   const { [PROCESSES_LIST]: own, ...beside } = processes.named;

@@ -23,6 +23,36 @@ impl Engine {
         info.labelled.of(&shipped)
     }
 
+    /// What `info` is called where a person sees it (card 901): what its
+    /// blueprint says its processes are called (`Meta::process_name`),
+    /// filled from the settings it was applied with. Read from the version
+    /// it runs, and where that says none, from the one its name finds now,
+    /// so that a process begun before its blueprint said one is named with
+    /// nothing run again. Where neither says one, or what is said comes to
+    /// nothing or cannot be filled, it is called by its blueprint and key.
+    pub fn process_name_of(&self, info: &InstanceInfo) -> String {
+        let said = |meta: Option<behaviour::Meta>| {
+            meta.map(|meta| meta.process_name).filter(|said| !said.is_empty())
+        };
+        let named = info.behaviour.split('@').next().unwrap_or(&info.behaviour);
+        let written = said(self.behaviour_meta(&info.source)).or_else(|| {
+            info.source.starts_with(behaviour::SOURCE).then(|| said(self.behaviour_meta(named))).flatten()
+        });
+        let scope = serde_json::Map::from_iter([(
+            "params".to_string(),
+            serde_json::Value::Object(info.params.clone()),
+        )]);
+        let filled = written
+            .and_then(|written| runs::holes::render(&serde_json::Value::String(written), &scope).ok())
+            .map(|value| kernel::text::display(&value).trim().to_string())
+            .filter(|filled| !filled.is_empty());
+        filled.unwrap_or_else(|| match info.key.as_str() {
+            "" => named.to_string(),
+            key if key == named => named.to_string(),
+            key => format!("{named} ({key})"),
+        })
+    }
+
     /// Adds `add` to the labels of `id` and takes `remove` from them, for
     /// `by`, in one write with what is said of it: its labels now.
     pub async fn label(

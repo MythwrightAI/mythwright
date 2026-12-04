@@ -44,6 +44,10 @@ pub struct Shown {
     /// Its labels: its blueprint's, with what a person added and without
     /// what they took ([`Engine::labels_of`]).
     pub labels: Vec<String>,
+    /// What it is called where a person sees it: what its blueprint says
+    /// its processes are called, filled from its settings, else its
+    /// blueprint and its key ([`Engine::process_name_of`]).
+    pub process_name: String,
 }
 
 impl Live {
@@ -76,6 +80,7 @@ impl Engine {
             .map(|instance| Shown {
                 version: version(&instance),
                 labels: self.labels_of(&instance),
+                process_name: self.process_name_of(&instance),
                 instance,
             })
             .collect()

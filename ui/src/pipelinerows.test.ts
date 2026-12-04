@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { facing } from './buttons.ts';
 import type { Fill } from './fills.ts';
-import { CONNECTED, CONNECTING, FILLS, ON, ONCE, PAUSED, PIPELINE_FIELDS, WAITS, actionOf, RUNS, SOURCES, SYNCED, SYNCING, TABLES, fillSource, pausedOf, pipelineRows, rowIdOf, runningOf } from './pipelinerows.ts';
+import { CONNECTING, ON, ONCE, PAUSED, PIPELINE_FIELDS, WAITS, actionOf, SOURCES, SYNCING, TABLES, fillSource, pausedOf, pipelineRows, rowIdOf, runningOf } from './pipelinerows.ts';
 import { rowGraph } from './rowgraph.ts';
 
 function builds(more: Partial<Fill> = {}): Fill {
@@ -35,7 +35,7 @@ test('a pipeline that fills is a row with its source said by who said it, the ta
   const row = rows[0]!;
   assert.equal(row.id, rowIdOf('fill', 'Build times'));
   const source = 'event:build.ran|the key ci, from gate.sh on box';
-  assert.deepEqual(row.data, { title: 'Build times', kind: FILLS, source: [source], fills: 'build-times', state: ON, last: 1000, today: 3, refused: 1, failed: 1, contract: 2, syncs: null, next: null });
+  assert.deepEqual(row.data, { title: 'Build times', does: 'build.ran → Build times', source: [source], fills: 'build-times', state: ON, last: 1000, today: 3, refused: 1, failed: 1, contract: 2, syncs: null, next: null });
   assert.deepEqual(
     named[SOURCES]!.rows.map((one) => [one.id, one.data.title]),
     [[source, 'build.ran, said by the key ci, from gate.sh on box']],
@@ -56,10 +56,10 @@ test('a pipeline that runs is a row with what starts it, and what its runs came 
   const running = runningOf(['pipelines/check', 'deploy'], { 'pipelines/check': 'by hand; every 1h' }, { 'pipelines/check': false, deploy: null });
   const { rows, named } = pipelineRows([], running, { 'pipelines/check': { last: 50, today: 4, failed: 1, latest: [] } }, called);
   assert.deepEqual(
-    rows.map((one) => [one.id, one.data.title, one.data.kind, one.data.source, one.data.state, one.data.last, one.data.today, one.data.failed]),
+    rows.map((one) => [one.id, one.data.title, one.data.does, one.data.source, one.data.state, one.data.last, one.data.today, one.data.failed]),
     [
-      [rowIdOf('runs', 'pipelines/check'), 'check', RUNS, ['starts:by hand', 'starts:every 1h'], ON, 50, 4, 1],
-      [rowIdOf('runs', 'deploy'), 'deploy', RUNS, ['starts:by hand'], null, null, 0, 0],
+      [rowIdOf('runs', 'pipelines/check'), 'check', 'by hand; every 1h → check', ['starts:by hand', 'starts:every 1h'], ON, 50, 4, 1],
+      [rowIdOf('runs', 'deploy'), 'deploy', 'by hand → deploy', ['starts:by hand'], null, null, 0, 0],
     ],
   );
   assert.deepEqual(
@@ -94,14 +94,14 @@ test('laid out as a graph, a source feeds its pipelines and each pipeline its ta
   );
 });
 
-test('a table filled once from a file is a row of its own kind: its file and format, Once, and the rows its file was read as', () => {
+test('a table filled once from a file is a row that does its file into its table: its file and format, Once, and the rows its file was read as', () => {
   const connected = builds({
     origin: 'connect',
     contract: { name: 'Orders', fills: 'orders', source: { kind: 'file', path: 'data/orders.csv', format: 'csv' }, sync: { when: 'once' }, fields: [] },
     rounds: [{ run: 'r1', at: 5, status: 'ok', added: 40, changed: 0, removed: 0, refused: 0, rows: 42 }],
   });
   const { rows, named } = pipelineRows([connected], [], {}, called);
-  assert.deepEqual([rows[0]!.data.kind, rows[0]!.data.state, rows[0]!.data.today, rows[0]!.data.source], [CONNECTED, ONCE, 42, ['file:data/orders.csv']]);
+  assert.deepEqual([rows[0]!.data.does, rows[0]!.data.state, rows[0]!.data.today, rows[0]!.data.source], ['data/orders.csv → orders', ONCE, 42, ['file:data/orders.csv']]);
   assert.equal(named[SOURCES]!.rows[0]!.data.title, 'data/orders.csv (csv)');
 });
 
@@ -109,10 +109,10 @@ test('a file being connected is a row until it is a pipeline that filled its tab
   const asked = (stage: string, more = {}) => ({ instance: `in_${stage}`, path: 'imports/customers.csv', stage, waits: stage === 'waiting', asked: 7, pipeline: 'Clients', table: 'clients', ...more });
   const { rows, named } = pipelineRows([], [], {}, called, [asked('waiting'), asked('reading', { pipeline: null, table: null }), asked('loaded'), asked('declined')]);
   assert.deepEqual(
-    rows.map((one) => [one.id, one.data.title, one.data.kind, one.data.state, one.data.fills, one.data.source]),
+    rows.map((one) => [one.id, one.data.title, one.data.does, one.data.state, one.data.fills, one.data.source]),
     [
-      [rowIdOf('connect', 'in_waiting'), 'Clients', CONNECTED, WAITS, 'clients', ['file:imports/customers.csv']],
-      [rowIdOf('connect', 'in_reading'), 'customers.csv', CONNECTED, CONNECTING, null, ['file:imports/customers.csv']],
+      [rowIdOf('connect', 'in_waiting'), 'Clients', 'imports/customers.csv → clients', WAITS, 'clients', ['file:imports/customers.csv']],
+      [rowIdOf('connect', 'in_reading'), 'customers.csv', 'imports/customers.csv → …', CONNECTING, null, ['file:imports/customers.csv']],
     ],
   );
   assert.deepEqual(
@@ -127,12 +127,12 @@ test('a file being connected is a row until it is a pipeline that filled its tab
   );
 });
 
-test('a file kept in sync is its file, a row of its own kind, and says where a round of it waits for you or is under way', () => {
+test('a file kept in sync is its file into its table, and says where a round of it waits for you or is under way', () => {
   const kept = builds({ name: 'Clients', origin: 'connect', contract: { name: 'Clients', fills: 'clients', source: { kind: 'file', path: 'data/c.csv', format: 'csv' }, sync: { when: 'asked', key: 'email' }, fields: [] } });
   const round = (stage: string, waits: boolean) => ({ instance: 'in_r', path: 'data/c.csv', stage, waits, asked: 1, pipeline: 'Clients', table: 'clients', round: true });
   const drawn = (connects: Parameters<typeof pipelineRows>[4]) => pipelineRows([kept], [], {}, called, connects).rows;
   const [row] = drawn([]);
-  assert.deepEqual([row!.data.kind, row!.data.state, row!.data.source], [SYNCED, ON, ['file:data/c.csv']]);
+  assert.deepEqual([row!.data.does, row!.data.state, row!.data.source], ['data/c.csv → clients', ON, ['file:data/c.csv']]);
   assert.equal(drawn([round('waiting', true)])[0]!.data.state, WAITS);
   assert.equal(drawn([round('syncing', false)])[0]!.data.state, SYNCING);
   // A round that ended is the pipeline's state again; and a round is never a row of its own.

@@ -11,8 +11,10 @@
 //
 //   - the page is headed with the pipelines mark, as its line in the side
 //     panel is (a drawing, not the play triangle), and lists the three as
-//     rows of a table, each with its kind; a row's title opens it in the
-//     drawer;
+//     rows of a table, each saying what it does, what sets it off and
+//     what it writes or runs (`build.ran → Build times`, card 901: no kind
+//     beside), its name, Does and Blueprint its first columns; a row's
+//     title opens it in the drawer;
 //   - the view's search holds the table to Merge trains alone, and to all
 //     three again once it is emptied;
 //   - its Pipelines view laid out as a graph draws three pipelines, their three sources and
@@ -20,7 +22,7 @@
 //     thing named where it is drawn (every name written, shortened where it
 //     must be, whole where the pointer is over it), inside the stage's box; its legend
 //     says the rows, the sources and the tables;
-//   - gathered by kind, the legend says Fills 2 and Runs 1;
+//   - gathered by its state, the legend says how many are on;
 //   - a pipeline pressed where it is drawn opens it in the drawer, as its
 //     row does; a table pressed opens that table;
 //   - searched, the graph holds what the search finds and what it names;
@@ -116,12 +118,14 @@ try {
   expect('the page headed with the pipelines mark, a drawing', (await list.locator('h1 .pipelines-mark svg').count()) === 1);
   const rows = ['fill:Build times', 'fill:Merge trains', 'runs:nightly'];
   for (const id of rows) await list.locator(`tr[data-row="${id}"]`).waitFor();
-  const kinds = await list.evaluate((at) => {
-    const heads = [...at.querySelectorAll('table.grid thead tr:last-child th')];
-    const nth = heads.findIndex((th) => th.dataset.column === 'kind');
-    return Object.fromEntries([...at.querySelectorAll('tbody tr[data-row]')].map((tr) => [tr.dataset.row, tr.children[nth]?.textContent?.trim()]));
+  const columns = await list.evaluate((at) => {
+    const heads = [...at.querySelectorAll('table.grid thead tr:last-child th')].map((th) => th.dataset.column);
+    const nth = heads.indexOf('does');
+    return { heads: heads.slice(0, 3), does: Object.fromEntries([...at.querySelectorAll('tbody tr[data-row]')].map((tr) => [tr.dataset.row, tr.children[nth]?.textContent?.trim()])) };
   });
-  expect(`each row its kind, got ${JSON.stringify(kinds)}`, kinds['fill:Build times'] === 'Fills' && kinds['fill:Merge trains'] === 'Fills' && kinds['runs:nightly'] === 'Runs');
+  expect(`its first columns Name, Does and Blueprint, got ${columns.heads.join(', ')}`, columns.heads.join() === 'title,does,blueprint');
+  const does = columns.does;
+  expect(`each row what it does, got ${JSON.stringify(does)}`, does['fill:Build times'] === 'build.ran → Build times' && does['fill:Merge trains'] === 'train.landed → Merge trains' && does['runs:nightly'] === 'by hand → nightly');
   // Its line in the side panel is drawn with the same mark, and not the play triangle.
   const resources = page.locator('.rail').getByRole('button', { name: 'Resources', exact: true });
   if ((await resources.getAttribute('aria-pressed')) !== 'true') await resources.click();
@@ -197,17 +201,22 @@ try {
   await page.screenshot({ path: `${out}/pipelinetable-3-graph-pointed-${scheme}.png` });
   await page.mouse.move(box.x + 4, box.y + 4);
 
-  // ── Gathered by kind: a colour each ──
+  // ── Gathered by its state: a colour each ──
   const group = await openGroup(page);
-  await group.getByRole('radio', { name: /^Kind/ }).click();
+  await group.getByRole('radio', { name: /^State/ }).click();
   await closeTools(page);
-  await page.waitForFunction(() => [...document.querySelectorAll('.view:not([hidden]) .rowgraph-legend li')].map((one) => one.textContent.trim()).join('|') === 'Runs1|Fills2|Sources3|Tables2');
-  // Each pipeline drawn in the colour its kind has in the legend: read off the canvas where it is seen.
+  const legendSays = () => page.evaluate(() => [...document.querySelectorAll('.view:not([hidden]) .rowgraph-legend li')].map((one) => one.textContent.trim()).join('|'));
+  await page
+    .waitForFunction(() => [...document.querySelectorAll('.view:not([hidden]) .rowgraph-legend li')].map((one) => one.textContent.trim()).join('|').startsWith('On2|'), null, { timeout: 10_000 })
+    .catch(async () => {
+      throw new Error(`expected the legend to say two on, got ${await legendSays()}`);
+    });
+  // Each pipeline drawn in the colour its state has in the legend: read off the canvas where it is seen.
   await settled();
   await page.waitForFunction(() => {
     const stage = document.querySelector('.view:not([hidden]) .pipelines-page .graph-stage');
     const mark = stage?.querySelector('.graph-name[data-node="fill:Build times"]');
-    const dot = [...document.querySelectorAll('.view:not([hidden]) .rowgraph-legend li')].find((one) => one.textContent.startsWith('Fills'))?.querySelector('.graph-dot');
+    const dot = [...document.querySelectorAll('.view:not([hidden]) .rowgraph-legend li')].find((one) => one.textContent.startsWith('On'))?.querySelector('.graph-dot');
     const canvas = stage?.querySelector('canvas.graph-canvas');
     if (!mark || !dot || !canvas || mark.dataset.cx === undefined) return false;
     const ratio = canvas.width / canvas.getBoundingClientRect().width;

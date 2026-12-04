@@ -76,7 +76,8 @@ export function InstanceView({ id }: { id: string }) {
   );
 }
 
-const titleOf = (instance: Instance) => `${instance.blueprint} (${instance.id})`;
+// Called for what it does (card 901), then the blueprint it runs and its id.
+const titleOf = (instance: Instance) => `${instance.process_name ? `${instance.process_name} · ` : ''}${instance.blueprint} (${instance.id})`;
 
 /** What is said of a process in the drawer: how it stands, the whole of what its row says, and what it was given and holds. */
 function Details({ instance, children }: { instance: Instance; children: Instance[] }) {
