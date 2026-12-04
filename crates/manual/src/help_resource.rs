@@ -31,3 +31,36 @@ you hold no scope for is refused whether or not anything is there. `--json`
 has it as the API hands it (`GET /api/resources/<address>`)."
     )
 }
+
+/// The help of `tree`.
+pub fn tree() -> String {
+    let cli = brand::CLI;
+    format!(
+        "{cli} tree <workspace>
+{cli} tree <workspace> folder <name...> [--in <folder>] [--before <node>]
+{cli} tree <workspace> name <folder> <name...>
+{cli} tree <workspace> move <node>... [--in <folder>] [--before <node>]
+{cli} tree <workspace> link <address> [--in <folder>] [--before <node>]
+{cli} tree <workspace> unlink <address>
+
+How a workspace is arranged in the side panel, above each resource group's
+own outline: its resource groups (`project:<id>`), its own pages
+(`page:<id>`) and channels (`channel:<id>`), folders of its own (`w1`,
+`w2`, ...) and links to any resource by its address (`link:<address>`,
+`{cli} help resource`). A tree nobody arranged is drawn as the panel always
+was; what is moved stays where it was put, and a group moved to another
+workspace is drawn there.
+
+With nothing after it, it prints the tree as you may see it: a link to
+what you may not read is left out, and naming one is answered as nothing
+there. Each change is one operation, made against what the tree drew at
+its top: `folder` makes one (its id said back), `name` calls a folder
+something else, `move` puts nodes into a folder (`--in`) or at the top,
+before another (`--before`) or at the end, `link` puts a link to a
+resource of anywhere, and `unlink` takes one out, leaving what it named as
+it was. A link to something gone for good is said under the tree, to
+unlink. Changing it takes what placing a project in a workspace takes
+(`projects:write`). `--json` has it as the API hands it (`GET` and `POST
+/api/workspaces/<id>/tree`)."
+    )
+}

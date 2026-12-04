@@ -78,6 +78,7 @@ mod studied;
 mod tabled;
 mod topics;
 mod trash;
+mod treed;
 mod work;
 mod workspaces;
 
@@ -312,6 +313,7 @@ async fn act(args: &Args) -> ExitCode {
         "code" => coded::run(&client, args).await,
         // The door over standard input and output is a crate of its own (`mcp`), handed what it needs of this program.
         "resource" | "resources" => resourced::resource(&client, args).await,
+        "tree" => treed::tree(&client, args).await,
         "mcp" => match args.heed().check() {
             Ok(()) => {
                 mcp::serve(mcp::Asked {

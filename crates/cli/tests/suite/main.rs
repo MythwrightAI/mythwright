@@ -86,6 +86,7 @@ mod texted;
 mod threads;
 mod topics;
 mod trashed;
+mod tree;
 mod unsaid;
 mod updated;
 mod usage;
