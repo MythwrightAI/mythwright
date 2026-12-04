@@ -15,6 +15,7 @@ import { DrawerBack, useDrawerSteps } from './views/drawerback.tsx';
 import { sideWidth } from './side.ts';
 import { saidOf } from './standing.ts';
 import { DRAWER_WIDTH, DrawerEdge } from './views/draweredge.tsx';
+import { PanelHead } from './views/panelhead.tsx';
 import { SideEdge } from './views/sideedge.tsx';
 import { Draining } from './views/draining.tsx';
 import { Restarting } from './views/restarting.tsx';
@@ -199,21 +200,21 @@ export function App() {
           // Given back to its tab, it is simply there: it does not come in again.
           <aside class={back.value ? 'drawer drawer-back' : 'drawer'} ref={drawn} aria-label={drawer.value.title}>
             {!phone.value && <DrawerEdge />}
-            <div class="drawer-head">
-              {/* A page's own drawer, beside the page that says its name, does not say it again (the owner): its Details have its
-                  Title. On a phone it lies over the whole page, and says what it is of. */}
-              {(pageOfDrawer(drawer.value) && !phone.value) || drawer.value.untitled ? <span class="grow" /> : <h2 class="grow truncate">{drawer.value.title}</h2>}
-              {/* What it holds opened on its own page, in a tab, where it has one that is not the page showing (`drawerpage.ts`). */}
-              {opensOut(drawer.value.page, active.value) && (
-                <button class="ghost icon drawer-out" aria-label="Open in new tab" title="Open in new tab" onClick={() => openedOut(drawer.value?.page)}>
-                  {signs.openOut()}
-                </button>
-              )}
-              {/* Put away to the right, the way it came. */}
-              <button class="ghost icon drawer-fold" aria-label="Close" title="Close (Esc)" onClick={() => (drawer.value = null)}>
-                {signs.foldRight()}
-              </button>
-            </div>
+            {/* A page's own drawer, beside the page that says its name, does not say it again (the owner): its Details have its
+                Title. On a phone it lies over the whole page, and says what it is of. Its head is every right panel's (card 881). */}
+            <PanelHead
+              class="drawer-head"
+              title={(pageOfDrawer(drawer.value) && !phone.value) || drawer.value.untitled ? null : drawer.value.title}
+              acts={
+                // What it holds opened on its own page, in a tab, where it has one that is not the page showing (`drawerpage.ts`).
+                opensOut(drawer.value.page, active.value) && (
+                  <button class="ghost icon drawer-out" aria-label="Open in new tab" title="Open in new tab" onClick={() => openedOut(drawer.value?.page)}>
+                    {signs.openOut()}
+                  </button>
+                )
+              }
+              away={{ class: 'drawer-fold', label: 'Close', title: 'Close (Esc)', onPress: () => (drawer.value = null) }}
+            />
             {/* What it held before something in it was pressed, to go back to (`drawerback.tsx`). */}
             <DrawerBack now={drawer.value} />
             <div class="drawer-body">

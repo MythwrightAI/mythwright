@@ -40,9 +40,11 @@ import { tuneOf } from './laid.tsx';
 import type { Views } from './laid.tsx';
 import type { LayoutMenuProps } from './layouts.tsx';
 import type { Tool } from './pagehead.tsx';
+import { useOneAtATime } from './oneside.ts';
 import { useScope } from './returned.tsx';
 import type { Slides } from './toolsslide.ts';
 import { useSlid } from './toolsslide.ts';
+import { PanelHead } from './panelhead.tsx';
 import { signs } from './signs.tsx';
 import { TableDetails } from './tabledetails.tsx';
 import type { DetailsOf, ToolLine } from './tabledetails.tsx';
@@ -85,6 +87,14 @@ export function useTableTools(chart = false, off = false): Tools {
   const at = atOf(kept?.at, (part) => part !== 'chart' || chart);
   const slid = useSlid(beside, TABLE_SLIDES);
   const put = (open: boolean, at: ToolsAt) => key !== null && keepTools(key, { open, at });
+  // One thing at a time at the right of the page (card 881): opened, it puts away a drawer; a drawer opened puts it away,
+  // and it comes back where it was as that drawer is put away.
+  const keptAt = () => (key === null ? '' : atOf(toolsKept.peek()[key]?.at, () => true));
+  useOneAtATime(
+    beside,
+    () => key !== null && keepTools(key, { open: false, at: keptAt() }),
+    () => key !== null && keepTools(key, { open: true, at: keptAt() }),
+  );
   const said = toolSaid(beside);
   return {
     beside,
@@ -217,26 +227,25 @@ export function TableTools({ tools, layout, tune, view, of, chart, details, then
     // It says when it is where it will be, as the other panels do: at once where nothing slides it in.
     <aside class={tools.coming ? `table-tools ${TABLE_SLIDES.coming}` : 'table-tools'} aria-label="Table tools" ref={drawn} onKeyDown={onKeyDown}>
       <Edge what="tools panel" usual={DEFAULT_WIDTH} onWidth={toolsWidth.set} />
-      <div class="context-tabs tabs-ruled tools-head" data-at={at}>
-        {/* On a phone it lies over the page: at the list the way back is to the table; in a part, to the list. */}
-        {phone.value && at === '' && (
-          <button class="ghost icon context-away" aria-label="Back to the table" onClick={tools.away}>
-            {signs.back(20)}
-          </button>
-        )}
-        {at !== '' && (
-          <button type="button" class="ghost icon tools-back" aria-label={`Back to ${headOf(backOf(at))}`} title={`Back to ${headOf(backOf(at))}: Escape`} onClick={() => go(backOf(at))}>
-            {signs.back(phone.value ? 20 : 16)}
-          </button>
-        )}
-        <h2 class="tools-title truncate">{named}</h2>
-        {!phone.value && (
-          // Put away to the right, the way it came, by the drawing the drawer's has.
-          <button class="ghost icon context-away" aria-label="Close the tools panel" title="Close the tools panel" onClick={tools.away}>
-            {signs.foldRight()}
-          </button>
-        )}
-      </div>
+      {/* Its head is every right panel's, the drawer's too (card 881): the way back where a part shows, what shows (Details, or
+          the part's name), and the » that puts it away; on a phone, where it lies over the page, the way back at the list is to the table. */}
+      <PanelHead
+        class="tools-head"
+        first={
+          phone.value && at === '' ? (
+            <button class="ghost icon context-away" aria-label="Back to the table" onClick={tools.away}>
+              {signs.back(20)}
+            </button>
+          ) : at !== '' ? (
+            <button type="button" class="ghost icon tools-back" aria-label={`Back to ${headOf(backOf(at))}`} title={`Back to ${headOf(backOf(at))}: Escape`} onClick={() => go(backOf(at))}>
+              {signs.back(phone.value ? 20 : 16)}
+            </button>
+          ) : null
+        }
+        title={named}
+        titleClass="tools-title"
+        away={phone.value ? null : { class: 'context-away', label: 'Close the tools panel', title: 'Close the tools panel', onPress: tools.away }}
+      />
       <div class={`context-body table-tools-body${at === '' ? ' tools-at-list' : ' tools-at-part'}`} role="group" aria-label={named} data-part={first || undefined} ref={body}>
         {part}
       </div>

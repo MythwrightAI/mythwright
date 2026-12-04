@@ -26,6 +26,7 @@ import { AgentsPill } from './agentspill.tsx';
 import { AddChannelMember, Participants } from './participants.tsx';
 import { Context } from './context.tsx';
 import { useSlid } from './toolsslide.ts';
+import { useOneAtATime } from './oneside.ts';
 import { calledOf, hashed } from '../kept.ts';
 import { signs } from './signs.tsx';
 import { FollowButton } from './followbutton.tsx';
@@ -199,6 +200,9 @@ export function ChannelView({ id }: { id: string }) {
   const beside = contextOpen.value || !!root || wide;
   // Coming in, it slides into the room it takes; going, a copy of it slides out over the room it gave back (`toolsslide.ts`).
   const slid = useSlid(beside);
+  // One thing at a time at the right of the page (card 881): the panel coming puts away a drawer open there, and a
+  // drawer opened beside the channel puts the panel away, which comes back as that drawer is put away.
+  useOneAtATime(beside, () => foldBeside(), () => !contextOpen.value && foldContext());
   // Writing at length is asked for and given up from the composer: with the
   // panel as it was before, gone again if it was only there for this.
   // It is written there only while its tab is in front in the panel. With

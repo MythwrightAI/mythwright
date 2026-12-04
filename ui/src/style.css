@@ -437,7 +437,6 @@ code .path-link, .code-block-text .path-link, code .commit-link, .code-block-tex
 .drawer-edge::after { content: ""; position: absolute; top: 12px; bottom: 12px; left: 0; width: 2px; border-radius: calc(2px * var(--round)); background: transparent; transition: background 0.12s; }
 .drawer-edge:focus-visible::after { background: var(--line-strong); }
 .drawer-edge:focus-visible { outline: none; }
-.drawer-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
 /* Its body scrolls. Its grid's rows are as tall as their content may be made (auto): what scrolls in a box of its own
    (a file's log, `.machinefile-text`) is held to the drawer's height and scrolls itself. So whatever stands above a
    record's tabs keeps the height of what is in it (`.row-acts`, `sits.css`): an auto row of something that may be as

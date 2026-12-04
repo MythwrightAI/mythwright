@@ -227,8 +227,9 @@
     position: fixed; z-index: 12; inset: 0; width: auto; border: 0; border-radius: 0;
     padding: var(--top) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
   }
-  .drawer-head { padding: 6px 8px 6px 14px; }
-  .drawer-head button.icon { width: calc(40px * var(--tall)); height: calc(40px * var(--tall)); font-size: calc(16px * var(--size)); }
+  .panel-top { padding: 6px 8px 6px 14px; }
+  .panel-top button.icon { width: calc(40px * var(--tall)); height: calc(40px * var(--tall)); font-size: calc(16px * var(--size)); }
+  .panel-top > .context-away { color: var(--text); }
   .drawer-body { overscroll-behavior: contain; }
 
   .toasts { left: 12px; right: 12px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }

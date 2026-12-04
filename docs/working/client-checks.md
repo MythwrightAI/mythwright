@@ -700,6 +700,9 @@ part of itself; that one is not run alone.
   `Close the tools panel (Ctrl Shift \)`; pressed, the panel folded away and the head's Tools button not pressed; the
   keys bringing it back with the » where it was; on a phone the way back at the row's start and no »
   (`toolsaway-1-row-<scheme>.png`).
+- `oneside.mjs` (card 881): one thing at a time at the right: a table's Tools panel put away by a row opened, the drawer
+  by the gear, by the boxes; the panel's head and the drawer's one head (as tall, the title in one size and weight on
+  the page title's line, the » as big and as far in); a channel's gear (`oneside-*-<scheme>.png`).
 - `panefade.mjs` (card 871): a drawer's and a Tools panel's tabs giving way softly, read by every `animate` asked for,
   every still copy put on the page and every frame drawn: a page's drawer opening at rest with nothing fading; Comments
   pressed, and History by Enter, fading in by opacity alone over 120 to 160 ms while a fixed, unpressable copy of what
