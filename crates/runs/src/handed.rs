@@ -1,7 +1,8 @@
 //! A run as it is handed to somebody, given whether they may be told
 //! what set it off (`api::handed`, which asks that as an event is asked):
 //! whole, or without what it kept of that event, what the run and each
-//! step gave and why any of them failed, with a word that says the rest
+//! step gave and why any of them failed, and what a step still in hand
+//! was handed (its decision's `with`), with a word that says the rest
 //! is kept from them ([`KEPT_FROM`]). A function of the run alone; it came
 //! out of the daemon (`api`) when that crate was at its ceiling.
 
@@ -54,6 +55,9 @@ pub fn handed(mut run: RunInfo, whole: bool) -> Value {
     (run.outputs, run.error) = (Value::Null, None);
     for step in &mut run.steps {
         (step.output, step.error) = (Value::Null, None);
+        // A step in hand keeps what it was handed, which is made of what
+        // set the run off: cut to what it is cut to as it ends.
+        step.decided = step.decided.as_ref().map(crate::asked::key_and_action);
     }
     let mut handed = json!(run);
     handed[KEPT_FROM] = json!(true);

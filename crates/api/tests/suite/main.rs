@@ -370,6 +370,7 @@ mod timedplayed;
 mod timeline;
 mod together;
 mod told;
+mod toldinhand;
 mod toldruns;
 mod toldtabs;
 mod topiccovers;

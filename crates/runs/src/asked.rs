@@ -107,6 +107,15 @@ fn done(step: &StepInfo) -> Option<Done> {
     Some(Done { key: step.step.clone(), does, status, output, why, attempts: step.attempt, duration_ms })
 }
 
+/// What is kept and shown of what a step was decided as once it has
+/// ended, and all that is handed of it while it is in hand to whoever its
+/// run is kept from (`handed`): its key and action. Its `with` is made of
+/// what the run heard (a record of a table kept private, a prompt), and is
+/// what it is taken up as while it is in hand, and nothing after.
+pub fn key_and_action(decided: &Value) -> Value {
+    serde_json::json!({ "key": decided["key"], "do": decided["do"] })
+}
+
 /// What a step's row says it was decided as, where a behaviour decided it.
 pub fn decided(step: &StepInfo) -> Option<Decision> {
     serde_json::from_value(step.decided.clone()?).ok()
