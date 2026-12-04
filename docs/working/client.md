@@ -1174,10 +1174,24 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   at the start of its row of tabs, the drawer's own in the same grey, its tip saying its keys as
   the keymap has them (`tools.fold`); on a phone, where the panel lies over the channel, the way
   back stands there instead.
-- It slides in from the right (`ui/src/drawer.css`): `transform` only, about a quarter of a
-  second, by the style sheet's animation, no timer, no relayout of the page under it, not kept
-  after it ends, not done where reduced motion is asked for. It stays the same element while
-  open, so new contents do not slide in again: nothing may key it by its contents.
+- **It comes in lightly** (`ui/src/drawer.css`, card 874; the owner, 2026-12-03: "i just want the transition to feel
+  light and flowery", after backtracking on the page following its edge): a short way from the right (`--peek-from`,
+  40 px; the whole way on a phone, where it has the screen) and faded in, by `transform` and `opacity` alone, about a
+  fifth of a second eased softly (`--peek`), going out a little quicker (`--peek-out`), by the style sheet's animation, no
+  timer, not kept after it ends, not done where reduced motion is asked for. The page beside it is laid out once, at its
+  new width, and never follows the drawer's edge; it settles as it is laid out, faded a little and back by its opacity
+  alone (`settle`), over before the drawer is at rest, only where the drawer takes room beside it. The Tools panels come
+  and go the same, the table's page and the channel's text settling beside them. `lightly.mjs` reads every frame. It
+  stays the same element while open, so new contents do not slide in again: nothing may key it by its contents.
+- **One thing at a time at the right** (card 881; the owner: "I'd prefer just one active at a time"): the drawer and a
+  Tools panel beside a channel or a table are one place, the last opened the one there (`views/oneside.ts`,
+  `useOneAtATime`): a panel coming puts away the drawer, and a drawer opened afresh beside the tab a panel is of
+  (`drawerOpened` in `drawerkept.ts`, never one given back to its tab) puts the panel away, each going as it goes when
+  somebody puts it away. `oneside.mjs` checks it.
+- **Every one has one head** (`PanelHead` in `views/panelhead.tsx`, `.panel-top` in `drawer.css`, card 881): the drawer
+  and a table's, a library's, a board's and the Pipelines page's Tools panel, as tall, the title in one size and weight
+  on the line of the page's own title beside it, what it holds to press at its right and then the », as far in. A
+  channel's Tools panel has no title: its head is its row of tabs, the » first in it (card 873).
 - Put away, it leaves the page at once. What slides out is a still copy
   (`ui/src/drawerleaves.ts`; `stillOf` and `goesOut` in `ui/src/still.ts`): same boxes and
   words, each field showing what it held (`holdsAsItStands`; never a password), inert, removed
@@ -1226,7 +1240,8 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   put away, or another tab shown, starts afresh. Alt+Left goes back in the drawer before the panel.
 - A drawer of something that can be removed says how to check (`gone` of `Drawer`, `goneBy`);
   brought back, it is checked, and discarded if gone.
-- The slide's time and easing is one style-sheet measure (`--slide` in `drawer.css`).
+- The drawer's and the Tools panels' time and easing are style-sheet measures (`--peek`, `--peek-out`, `--peek-from` in
+  `drawer.css`); the side panel and a card moving slide in `--slide`.
 - Something that asks for many things beside a text is asked in the drawer (`Compare` in
   `ui/src/views/compared.tsx`, `Applying` in `ui/src/views/applying.tsx`). Each field is a
   label, a box, and its help, with an explicit width (`.comparing-field`; a `<select>` otherwise

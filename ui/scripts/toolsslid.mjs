@@ -1,7 +1,8 @@
 // The Tools panel beside a channel comes in and goes out as the drawer does (`views/toolsslide.ts`), which
 // `tools.mjs` runs with a channel open beside its panel: opened by its button, the room taken at once (the
-// channel laid out once and not again as the panel moves) and the panel sliding into it by where it is drawn
-// alone, in the drawer's time and easing, held part of the way to be looked at, nothing scrolled sideways,
+// channel laid out once and not again as the panel moves) and the panel coming into it lightly (card 874), a
+// short way from the right and faded in, by where it is drawn and its opacity alone, in the drawer's time and
+// easing, held part of the way to be looked at, nothing scrolled sideways,
 // and at rest only once it is; closed, the room given back at once and a still copy of it going out the way
 // it came over the channel's right edge, nothing to press or reach; a channel shown again with its panel, as
 // its tab is shown again, having it there at once and not coming in again; the same on a phone, where it has
@@ -51,8 +52,8 @@ export async function toolsSlid({ page, out, expect, cli, channel }) {
     await panel.waitFor();
     const slid = await page.evaluate(() => window.toolsSlid);
     expect(
-      `${where}: the panel to come in by where it is drawn and nothing else, in the drawer's time and easing, got ${JSON.stringify(slid)}`,
-      slid.name === 'drawer-in' && slid.took >= 240 && slid.took <= 280 && slid.moved.join() === 'transform' && slid.eased === 'cubic-bezier(0.22, 0.61, 0.36, 1)',
+      `${where}: the panel to come in by where it is drawn and how clearly it is seen and nothing else, in the drawer's time and easing, got ${JSON.stringify(slid)}`,
+      slid.name === 'drawer-in' && slid.took >= 200 && slid.took <= 240 && slid.moved.join() === 'opacity,transform' && slid.eased === 'cubic-bezier(0.2, 0.8, 0.2, 1)',
     );
     expect(`${where}: a panel on its way not to say that it is at rest`, !slid.rested && (await toolsAtRest(page).count()) === 0);
     return was;
@@ -67,7 +68,7 @@ export async function toolsSlid({ page, out, expect, cli, channel }) {
   const was = await opened('opened');
   const taken = await page.evaluate(() => window.toolsBehind);
   const onItsWay = await boxes(page);
-  expect(`the panel to be part of the way out of the channel's right edge, at ${JSON.stringify(onItsWay)}`, onItsWay.panel.x < onItsWay.channel.right - 40 && onItsWay.panel.right > onItsWay.channel.right + 40);
+  expect(`the panel to be a little of the way out of the channel's right edge, no more than the short way it comes, at ${JSON.stringify(onItsWay)}`, onItsWay.panel.x < onItsWay.channel.right - 40 && onItsWay.panel.right > onItsWay.channel.right + 2 && onItsWay.panel.right <= onItsWay.channel.right + 41);
   expect(`the room to be taken at once, the channel narrower as the panel is put there, got ${taken} from ${wide}`, taken !== wide && (await behind(page)) === taken);
   expect(`nothing to be scrolled sideways while it comes, got ${await sideways(page)}`, (await sideways(page)).length === 0);
   await page.screenshot({ path: `${out}/tools-0a-coming.png` });
@@ -102,12 +103,12 @@ export async function toolsSlid({ page, out, expect, cli, channel }) {
   await page.locator('.context-leaving').waitFor();
   const went = await page.evaluate(() => window.toolsLeft);
   expect(
-    `a still copy of the panel that is closed to go out the way it came, in the drawer's time, as nothing to press or reach, got ${JSON.stringify(went)}`,
-    went.name === 'drawer-in' && went.backwards && went.took >= 240 && went.took <= 280 && went.eased === 'cubic-bezier(0.22, 0.61, 0.36, 1)' && went.inert && went.hidden === 'true' && went.pressed === 'none' && went.found === 0,
+    `a still copy of the panel that is closed to go out the way it came, a little quicker than it came, as nothing to press or reach, got ${JSON.stringify(went)}`,
+    went.name === 'drawer-in' && went.backwards && went.took >= 160 && went.took <= 200 && went.eased === 'cubic-bezier(0.2, 0.8, 0.2, 1)' && went.inert && went.hidden === 'true' && went.pressed === 'none' && went.found === 0,
   );
   expect('no panel to be found while its copy goes out', (await panel.count()) === 0 && (await page.locator('.context').count()) === 0);
   const going = await boxes(page);
-  expect(`the copy to be part of the way out of the channel's right edge, the size the panel was, at ${JSON.stringify(going)} from ${JSON.stringify(heldAt)}`, going.panel.x > heldAt.x + 40 && Math.abs(going.panel.width - heldAt.width) < 1 && Math.abs(going.panel.y - heldAt.y) < 1 && Math.abs(going.panel.height - heldAt.height) < 1);
+  expect(`the copy to be part of the way out of the channel's right edge, the size the panel was, at ${JSON.stringify(going)} from ${JSON.stringify(heldAt)}`, going.panel.x > heldAt.x + 0.5 && going.panel.x <= heldAt.x + 41 && Math.abs(going.panel.width - heldAt.width) < 1 && Math.abs(going.panel.y - heldAt.y) < 1 && Math.abs(going.panel.height - heldAt.height) < 1);
   expect(`the room to be given back at once, got ${await behind(page)} where it was ${wide} before the panel was opened`, (await behind(page)) === wide);
   expect(`nothing to be scrolled sideways while it goes, got ${await sideways(page)}`, (await sideways(page)).length === 0);
   await page.screenshot({ path: `${out}/tools-0c-going.png` });
@@ -134,7 +135,7 @@ export async function toolsSlid({ page, out, expect, cli, channel }) {
   await page.locator('.context-leaving').waitFor();
   const phoneGoing = await page.locator('.context-leaving').boundingBox();
   const phoneWent = await page.evaluate(() => window.toolsLeft);
-  expect(`on a phone a copy to go out the way it came over the screen, at ${JSON.stringify(phoneGoing)}, got ${JSON.stringify(phoneWent)}`, phoneWent.backwards && phoneGoing.x > 40 && Math.round(phoneGoing.width) === 390);
+  expect(`on a phone a copy to go out the way it came over the screen, at ${JSON.stringify(phoneGoing)}, got ${JSON.stringify(phoneWent)}`, phoneWent.backwards && phoneGoing.x > 4 && Math.round(phoneGoing.width) === 390);
   await page.screenshot({ path: `${out}/tools-0e-phone-going.png` });
   await playOn(page);
   await page.locator('.context-leaving').waitFor({ state: 'detached' });

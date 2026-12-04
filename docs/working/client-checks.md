@@ -700,6 +700,11 @@ part of itself; that one is not run alone.
   `Close the tools panel (Ctrl Shift \)`; pressed, the panel folded away and the head's Tools button not pressed; the
   keys bringing it back with the » where it was; on a phone the way back at the row's start and no »
   (`toolsaway-1-row-<scheme>.png`).
+- `lightly.mjs` (card 874): a row's drawer, a table's Tools panel and a channel's coming and going lightly, read off the
+  animations asked for and every frame drawn: a short way (40 px at most) and faded, by transform and opacity alone, in
+  about a fifth of a second coming and a little less going, clearer and nearer frame by frame, the page beside laid out
+  once and not following the edge, settling by its opacity alone; nothing moving where less movement is asked for
+  (`lightly-*-<scheme>.png`, each held a third of its way). Run it with `SCHEME=light` too.
 - `oneside.mjs` (card 881): one thing at a time at the right: a table's Tools panel put away by a row opened, the drawer
   by the gear, by the boxes; the panel's head and the drawer's one head (as tall, the title in one size and weight on
   the page title's line, the » as big and as far in); a channel's gear (`oneside-*-<scheme>.png`).
