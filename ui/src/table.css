@@ -326,6 +326,13 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
 .pager > .ghost.icon { width: calc(26px * var(--tall)); height: calc(26px * var(--tall)); padding: 0; color: var(--dim); }
 .pager > .ghost.icon:disabled { opacity: 0.4; }
 .pager-said { font-size: calc(12px * var(--size)); font-variant-numeric: tabular-nums; }
+/* The page's number, a field to type the page to go to: as quiet as the words beside it, an edge only while pointed at or
+   typed in. */
+.pager input.pager-at { box-sizing: border-box; min-width: calc(28px * var(--size)); height: calc(22px * var(--tall)); margin: 0 2px; padding: 0 5px; border: 1px solid transparent; border-radius: calc(5px * var(--round)); background: transparent; color: var(--text); font-size: calc(12px * var(--size)); font-variant-numeric: tabular-nums; text-align: center; }
+.pager input.pager-at:hover { border-color: var(--line); }
+.pager input.pager-at:focus { border-color: var(--dim); background: var(--bg0); }
+/* On a phone a field's text is never under 16 px, or the browser zooms the page as it is typed in. */
+@media (max-width: 760px) { .pager input.pager-at { height: calc(32px * var(--tall)); font-size: max(16px, calc(16px * var(--size))); } }
 .pager-size { height: calc(26px * var(--tall)); padding: 0 6px; gap: 4px; color: var(--dim); font-size: calc(12px * var(--size)); }
 .band-paged { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .band-paged > .pager { margin-left: auto; }

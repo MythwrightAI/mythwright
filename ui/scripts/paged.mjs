@@ -30,6 +30,10 @@
 //   - Next and Previous by their buttons and by Alt and Page Down or Page Up
 //     turn a page: its rows the page's, from its top, and what is asked
 //     inside the page alone; words searched for go back to the first page;
+//   - the page's number is a small field with no edge at rest: 37 typed and
+//     Enter goes to page 37, read inside its ends; 500, 0, "ten" and 2.5
+//     go nowhere and the field says 37 again; Escape lets a half typed
+//     number go; 120 is the last page, Next closed there (card 878);
 //   - saved for everyone, the size survives the page read again, at page one;
 //   - the board laid out in columns with 25 a page: the board read with each
 //     column's first 25, the long column's pager at its foot, its next page
@@ -192,12 +196,16 @@ try {
         const ids = await page.locator('.split table.grid tbody tr[data-row]').evaluateAll((all) => all.map((one) => one.dataset.row));
         expect(`${what}: runs ${first} to ${last}, got ${ids[0]} to ${ids.at(-1)} (${ids.length} rows)`, false);
       });
+  // What the pager says, its page's number being a field (card 878): the words, with what the field holds where it stands.
+  const pagerSaid = (said) => [...said.childNodes].map((one) => (one.tagName === 'INPUT' ? one.value : one.textContent)).join('').replace(/\s+/g, ' ').trim();
   const pagerSays = (page, words, of = '*') =>
     page
-      .locator(`.split [data-pager="${of}"] .pager-said`)
-      .filter({ hasText: new RegExp(`^${words}$`) })
-      .waitFor({ timeout: 15_000 })
-      .catch(async () => expect(`the pager to say ${words}, it says ${await page.locator(`.split [data-pager="${of}"] .pager-said`).first().textContent().catch(() => 'nothing')}`, false));
+      .waitForFunction(
+        ([of, words, said]) => [...document.querySelectorAll(`.split [data-pager="${of}"] .pager-said`)].some((one) => new RegExp(`^${words}$`).test(new Function('said', `return (${said})(said)`)(one))),
+        [of, words, pagerSaid.toString()],
+        { timeout: 15_000 },
+      )
+      .catch(async () => expect(`the pager to say ${words}, it says ${await page.locator(`.split [data-pager="${of}"] .pager-said`).first().evaluate((one, said) => new Function('said', `return (${said})(said)`)(one), pagerSaid.toString()).catch(() => 'nothing')}`, false));
   /** Every window asked since `from` held inside `[start, end)`, at most `size` each. */
   const heldTo = (from, start, end, size, what) => {
     const got = readings(from);
@@ -378,6 +386,39 @@ try {
   await pageIs(page, 1, 50, 'the first page again, by Previous');
   expect('Previous closed on the first page', await page.locator('.split [data-pager="*"] .pager-prev').isDisabled());
 
+  // ---- the page's number typed (card 878): Enter goes there, a page there is not is let go of quietly
+  const typedAt = page.locator('.split [data-pager="*"] input.pager-at');
+  const atRest = await typedAt.evaluate((one) => ({ border: getComputedStyle(one).borderTopColor, width: one.getBoundingClientRect().width }));
+  expect(`the page's number a small field with no edge at rest, got ${JSON.stringify(atRest)}`, atRest.border === 'rgba(0, 0, 0, 0)' && atRest.width < 60);
+  from = asked.length;
+  await typedAt.click();
+  await typedAt.fill('37');
+  const foot = await page.locator('.split table.grid tfoot tr').first().boundingBox();
+  await page.screenshot({ path: `${out}/paged-2-typed-${scheme}.png`, clip: { x: foot.x, y: foot.y - 40, width: foot.width, height: foot.height + 48 } });
+  await typedAt.press('Enter');
+  await pagerSays(page, 'Page 37 of 120');
+  await pageIs(page, 1801, 1850, 'page 37, typed');
+  expect('page 37 from its top', (await page.locator('.split .grid-scroll').evaluate((box) => box.scrollTop)) === 0);
+  heldTo(from, 1800, 1850, 50, 'page 37, typed');
+  for (const wrong of ['500', '0', 'ten', '2.5']) {
+    await typedAt.fill(wrong);
+    await typedAt.press('Enter');
+    await pagerSays(page, 'Page 37 of 120');
+  }
+  await pageIs(page, 1801, 1850, 'still page 37 after pages there are not');
+  // Half typed and let go of (Escape, or the keyboard elsewhere), the field shows the page it is on.
+  await typedAt.fill('9');
+  await typedAt.press('Escape');
+  await pagerSays(page, 'Page 37 of 120');
+  await typedAt.fill('120');
+  await typedAt.press('Enter');
+  await pagerSays(page, 'Page 120 of 120');
+  expect('Next closed on the last page', await page.locator('.split [data-pager="*"] .pager-next').isDisabled());
+  await typedAt.fill('1');
+  await typedAt.press('Enter');
+  await pagerSays(page, 'Page 1 of 120');
+  await pageIs(page, 1, 50, 'the first page, typed');
+
   // ---- saved for everyone: the view says 50 a page when it is read again
   await page.getByRole('button', { name: 'Save for everyone' }).click();
   await page.locator('.view-drafted').waitFor({ state: 'detached' });
@@ -400,7 +441,7 @@ try {
   // Words searched for show other rows: the first page of them, as another filter or sort would.
   await page.locator('.split .view-tools .rows-find .view-find-button').click();
   await page.getByRole('searchbox', { name: 'Search this table' }).fill('Run 0059');
-  await page.locator('.split [data-pager="*"] .pager-said').filter({ hasText: /^Page 1 of [1-9]$/ }).waitFor({ timeout: 15_000 });
+  await pagerSays(page, 'Page 1 of [1-9]');
   await page.getByRole('searchbox', { name: 'Search this table' }).press('Escape');
   await pagerSays(page, 'Page 1 of 120');
   await pageIs(page, 1, 50, 'the first page once the words are gone');
