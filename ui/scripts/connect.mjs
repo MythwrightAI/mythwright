@@ -138,7 +138,16 @@ try {
   await form.waitFor();
   await form.locator('input[type="file"]').setInputFiles(csv);
   const chosen = form.getByLabel('File');
-  await page.waitForFunction(() => document.querySelector('.connect-form select')?.value === 'imports/customers.csv');
+  // Named, and said with what the form's file list held when it was given up on.
+  const fileList = () => page.evaluate(() => {
+    const select = document.querySelector('.connect-form select');
+    return { value: select?.value ?? null, options: [...(select?.options ?? [])].map((one) => one.value), busy: document.querySelector('.connect-form input[type="file"]')?.disabled ?? null };
+  });
+  await page
+    .waitForFunction(() => document.querySelector('.connect-form select')?.value === 'imports/customers.csv', null, { timeout: 30_000 })
+    .catch(async () => {
+      throw new Error(`expected the file it was given chosen in the form's list, got ${JSON.stringify(await fileList())}`);
+    });
   expect('the file it was given chosen', (await chosen.inputValue()) === 'imports/customers.csv');
   await page.screenshot({ path: `${out}/connect-1-chosen.png` });
   await form.getByRole('button', { name: 'Connect', exact: true }).click();
