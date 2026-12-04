@@ -38,7 +38,7 @@ export function FolderField(props: { value: string; onChange: (folder: string) =
       </label>
       {/* Beside the field and not part of what it is called: a field is found by its label. */}
       <span id="ask-folder-says" class="faint" style="font-size:calc(12px * var(--size));line-height:1.4">
-        Its whole path; one that is not there yet is made. Left empty, the factory keeps the resource group's documents itself, and no Repo is listed under it.
+        Its whole path; one that is not there yet is made. Left empty, the factory keeps the project's documents itself, and no Repo is listed under it.
       </span>
     </div>
   );

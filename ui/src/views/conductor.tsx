@@ -77,8 +77,8 @@ export function ConductorSeen({ place, name }: { place: string; name: string }) 
       </div>
       <p class="muted">
         {factory
-          ? "The factory's conductor: it looks after each resource group's conductor and what was applied for no resource group, and tells of what of those fails."
-          : `${projectName(place)}'s conductor: it looks after what runs for the resource group, and tells of what of it fails in its channel and to whoever applied it.`}
+          ? "The factory's conductor: it looks after each project's conductor and what was applied for no project, and tells of what of those fails."
+          : `${projectName(place)}'s conductor: it looks after what runs for the project, and tells of what of it fails in its channel and to whoever applied it.`}
       </p>
       {speaks.length > 0 && (
         <p class="conductor-channels">

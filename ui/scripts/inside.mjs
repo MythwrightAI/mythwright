@@ -210,7 +210,7 @@ try {
     await rowMenu.waitFor();
   };
   await menuOf('Pipelines: more');
-  await rowMenu.getByRole('menuitem', { name: "Hide from this resource group's tree", exact: true }).click();
+  await rowMenu.getByRole('menuitem', { name: "Hide from this project's tree", exact: true }).click();
   await line('Pipelines').waitFor({ state: 'detached' });
   for (const name of ['Environments', 'Git']) await line(name).waitFor();
   await page.reload();

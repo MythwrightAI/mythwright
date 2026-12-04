@@ -69,7 +69,7 @@ const FROM: Record<Listed['from'], string> = {
   program: 'Comes with the program',
   package: 'Comes with an installed package',
   factory: 'Loaded into this factory',
-  project: "This resource group's own",
+  project: "This project's own",
 };
 
 /** Where it comes from, in a few words. */
@@ -81,7 +81,7 @@ const WHOSE: Record<Listed['from'], string> = {
   program: 'the one that comes with the program',
   package: 'the one its package brings',
   factory: "the factory's own",
-  project: "this resource group's own",
+  project: "this project's own",
 };
 
 /**

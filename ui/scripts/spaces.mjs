@@ -578,7 +578,7 @@ try {
   await page.screenshot({ path: `${out}/spaces-07-the-usual-workspace.png` });
   await cli('workspace', 'put', 'annex', 'shed');
   await listed(projects, '', 'a project put in another workspace from a terminal to leave the list');
-  await resources.getByText('no resource group in this workspace yet').waitFor();
+  await resources.getByText('no project in this workspace yet').waitFor();
   expect(`the panel to be of the workspace it was of, with nothing in it, got "${await showing(resources)}"`, (await showing(resources)) === 'Works');
   await listed(() => offers(resources), `Annex | Shop front | Works* || ${done()}`, 'each workspace to be offered, one with nothing in it among them, and nothing else to choose');
   // Taken out of its workspace it would be in none: refused, and it is where it was.
@@ -601,7 +601,7 @@ try {
   // ---- in Settings, opened from the foot's menu: the workspace showing called something else in place
   await settingsOf(resources, 'Yard works');
   const about = (await part.innerText()).replace(/\s+/g, ' ');
-  expect(`the part to say what the workspace holds, got "${about}"`, about.includes('It holds 1 resource group and 0 channels of its own'));
+  expect(`the part to say what the workspace holds, got "${about}"`, about.includes('It holds 1 project and 0 channels of its own'));
   expect('the part itself to offer nothing that takes it away', (await part.getByRole('button', { name: /^Remove/ }).count()) === 0);
   expect('the foot of Settings to offer taking it away by its name', (await removal.getByRole('button', { name: 'Remove Yard works…', exact: true }).count()) === 1);
   // By the boxes, at three widths: the part, and taking it away at the very foot.
@@ -662,10 +662,10 @@ try {
   await page.getByRole('dialog').waitFor({ state: 'detached' });
   await listed(() => showing(resources), 'Spare', 'a workspace made from the foot to be what the panel is of');
   await listed(projects, '', 'nothing in a workspace just made');
-  await resources.getByText('no resource group in this workspace yet').waitFor();
+  await resources.getByText('no project in this workspace yet').waitFor();
   await listed(keptChoice, kept('spare'), 'the workspace just made to be kept as the choice');
   // A project added while it is showing is made in it, which the dialog says; one added in it is listed.
-  await resources.getByRole('button', { name: 'New resource group' }).click();
+  await resources.getByRole('button', { name: 'New project' }).click();
   const adding = page.getByRole('dialog');
   await adding.getByLabel('Name').fill('Till');
   // It asks no workspace: its head says the one showing, which is where it is made.
@@ -684,7 +684,7 @@ try {
   const going = page.getByRole('dialog');
   await going.getByText('Remove Spare?', { exact: true }).waitFor();
   const empty = (await going.innerText()).replace(/\s+/g, ' ');
-  expect(`to be told that one with nothing in it has nothing to go anywhere, got "${empty}"`, empty.includes('It has no resource group and no channel of its own') && (await going.getByLabel('They go to').count()) === 0);
+  expect(`to be told that one with nothing in it has nothing to go anywhere, got "${empty}"`, empty.includes('It has no project and no channel of its own') && (await going.getByLabel('They go to').count()) === 0);
   // Its button is closed until its name is typed as it is written, and says why.
   await typedName(going, 'Spare', { closely: true });
   await page.screenshot({ path: `${out}/spaces-08e-its-name-typed.png` });
@@ -740,7 +740,7 @@ try {
   await removal.getByRole('button', { name: 'Remove Shop front…', exact: true }).click();
   await going.getByText('Remove Shop front?', { exact: true }).waitFor();
   const said = (await going.innerText()).replace(/\s+/g, ' ');
-  expect(`to be told what becomes of what is in it, got "${said}"`, said.includes('Its 2 resource groups and 1 channel are put in another workspace, and nothing of them is removed') && !/no workspace/i.test(said));
+  expect(`to be told what becomes of what is in it, got "${said}"`, said.includes('Its 2 projects and 1 channel are put in another workspace, and nothing of them is removed') && !/no workspace/i.test(said));
   // Where they go is chosen there: every other workspace, the usual one first and chosen.
   const goes = going.getByLabel('They go to');
   const others = (await goes.locator('option').allInnerTexts()).join(' | ');

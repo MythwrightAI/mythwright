@@ -120,7 +120,7 @@ export function Activity() {
             live={scope === 'live'}
             over={!projects ? 'factory' : one && of.kind === 'projects' && of.project ? 'project' : 'workspace'}
             // Said, so that an empty list is not taken for an empty factory.
-            more={projects ? "What was applied for no resource group of this workspace, and the factory's own log, are under All workspaces." : undefined}
+            more={projects ? "What was applied for no project of this workspace, and the factory's own log, are under All workspaces." : undefined}
           />
         )}
 

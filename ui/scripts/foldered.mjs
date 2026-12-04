@@ -1,4 +1,4 @@
-// Resource groups listed in the side panel as their folders are arranged on the
+// Projects listed in the side panel as their folders are arranged on the
 // disk (`src/foldered.ts`): those put together in a folder of the
 // factory's place for projects are under a line named after it.
 //
@@ -93,9 +93,9 @@ try {
     await resourcesOf(page).locator('[data-project="checkout"]').waitFor();
     return page;
   };
-  /** What the Resource groups part draws, line by line: a project by its name, a folder of them as `name/`, each said with the folders it is in; read in the page. */
+  /** What the Projects part draws, line by line: a project by its name, a folder of them as `name/`, each said with the folders it is in; read in the page. */
   const LINES = () => {
-    const heading = [...document.querySelectorAll('nav[aria-label="Resources"] h3.nav-section')].find((one) => one.textContent.trim().startsWith('Resource groups'));
+    const heading = [...document.querySelectorAll('nav[aria-label="Resources"] h3.nav-section')].find((one) => one.textContent.trim().startsWith('Projects'));
     const part = heading?.nextElementSibling;
     if (!part?.matches('.tree')) return [];
     const said = [];

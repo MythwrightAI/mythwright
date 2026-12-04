@@ -85,7 +85,7 @@ try {
   await page.goto(`${url}/settings`);
   const panel = page.locator('.parts-panel');
   await panel.getByRole('heading', { name: `The ${product} workspace` }).waitFor();
-  const chooser = panel.getByLabel(/^Internal resource group/);
+  const chooser = panel.getByLabel(/^Internal project/);
   const says = panel.locator('.parts-makes');
   const saying = async (wanted) => {
     await says.filter({ hasText: wanted }).waitFor().catch(async () => {
@@ -93,16 +93,16 @@ try {
     });
   };
   expect(`${internalName} chosen at first, got ${await chooser.inputValue()}`, (await chooser.inputValue()) === kept);
-  await saying(`Setting it up makes the resource group ${product}, and takes ${internalName} as its internal resource group.`);
+  await saying(`Setting it up makes the project ${product}, and takes ${internalName} as its internal project.`);
   const crowded = await pageCrowded(page, '.view:not([hidden])');
   expect(`nothing of Settings over anything else: ${crowded.join('; ')}`, crowded.length === 0);
   await page.screenshot({ path: `${out}/partsoffered-1-offered.png` });
 
   // ---- a new one chosen: both are said, the second with a number after it
   await chooser.selectOption('');
-  await saying(`Setting it up makes the resource groups ${product} and ${internalName} 2.`);
+  await saying(`Setting it up makes the projects ${product} and ${internalName} 2.`);
   await chooser.selectOption(kept);
-  await saying(`takes ${internalName} as its internal resource group.`);
+  await saying(`takes ${internalName} as its internal project.`);
 
   // ---- set up: the project is the internal one, and no second is made
   await panel.getByRole('button', { name: 'Set up', exact: true }).click();

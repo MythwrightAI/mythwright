@@ -68,7 +68,7 @@ export function whyNotYet(starts: Start[], start: Start, has: string[]): string 
   if (missing.length === 0) return null;
   const called = missing.map((need) => saidOf(starts.find((each) => each.name === need)) ?? need);
   const reason = start.why ? `${start.why[0]!.toUpperCase()}${start.why.slice(1)}` : `${start.title} needs it`;
-  return `${reason}: ${called.join(' and ')} ${called.length === 1 ? 'is' : 'are'} not running for this resource group.`;
+  return `${reason}: ${called.join(' and ')} ${called.length === 1 ? 'is' : 'are'} not running for this project.`;
 }
 
 /** How a thing is said in a sentence: what the daemon says, else its title in small letters. */

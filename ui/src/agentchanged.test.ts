@@ -51,7 +51,7 @@ test('leave to do anything, no wall and the web are said with what they let its 
   const walled = maySaid('full', 'anything, unasked', true);
   assert.equal(walled.length, 3);
   assert.match(walled[2] ?? '', /^Behind its wall that is its work and a home of its own/);
-  assert.match(maySaid('full', 'anything, unasked', false)[2] ?? '', /their keys, the sign-in of the person at the client, the factory’s own secret, every other resource group\.$/);
+  assert.match(maySaid('full', 'anything, unasked', false)[2] ?? '', /their keys, the sign-in of the person at the client, the factory’s own secret, every other project\.$/);
   const off = wallSaid(false, true, true);
   assert.match(off[0] ?? '', /^From its next turn its program is started with no wall, seeing this device as whoever runs the daemon does: it could read what they can, their keys.*, and, let do anything unasked, change it\.$/);
   assert.match(off[1] ?? '', /each conversation begins afresh/);
@@ -67,6 +67,6 @@ test('a move to another project is said with what becomes of its conversations h
     'What its program remembers of a conversation is kept with the folder it was held in, so the conversations held in Shop’s folder begin afresh where it works now.',
     'Nothing else of it changes: it holds what it held. One with work in hand is not moved until that is over.',
   ]);
-  assert.match(worksOnSaid(null, null, false)[0] ?? '', /a home of its own and no resource group’s folder/);
+  assert.match(worksOnSaid(null, null, false)[0] ?? '', /a home of its own and no project’s folder/);
   assert.match(worksOnSaid('Shop', null, false)[2] ?? '', /and it stays stopped\./);
 });

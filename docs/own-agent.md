@@ -195,7 +195,7 @@ What to look at when it does not answer:
 A package may hold examples (lines your program really printed, and what
 they should come to), which keep it honest as your program changes
 (*Examples keep a package honest* in [extensions.md](extensions.md)). To
-have a fleet's agents run on it, install it before the resource group is made
+have a fleet's agents run on it, install it before the project is made
 (an agent that says nothing runs on the first package installed whose
 program is on the device), or say it in the fleet's row: `mw record set shop-agents-2
 adapter=answerer` (`mw record list shop agents` lists the rows).

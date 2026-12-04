@@ -139,7 +139,7 @@ try {
     expect(`the page not to scroll sideways ${where}`, got.sideways <= 0);
   };
   const SAYS = "A card worked several ways at once, each contender in a place of its own, judged as its test says, and the winner's work taken on to review.";
-  const ON = 'On for this resource group. Stopping what runs it, under Activity, ends what it does and keeps what it made.';
+  const ON = 'On for this project. Stopping what runs it, under Activity, ends what it does and keeps what it made.';
 
   // Somebody who may not apply a blueprint, on a page of their own: what they hold, as the daemon says it, without that.
   const reader = await browser.newContext({ viewport: { width: 1500, height: 900 }, colorScheme: process.env.SCHEME ?? 'dark' });
@@ -207,7 +207,7 @@ try {
   await testsThere('works');
   await stateOf(theirUses, 'std/ab').filter({ hasText: /^Running/ }).waitFor();
   await lesser.waitForFunction(() => [...document.querySelectorAll('.table-details .tools-heading')].some((one) => one.textContent === 'A/B testing'));
-  expect(`somebody who may not apply to be told the project has A/B testing and offered no switch; got ${(await theirs.lines()).join(' | ')}`, (await theirs.line.count()) === 0 && (await theirs.lines())[1] === 'A/B testing: On for this resource group.');
+  expect(`somebody who may not apply to be told the project has A/B testing and offered no switch; got ${(await theirs.lines()).join(' | ')}`, (await theirs.line.count()) === 0 && (await theirs.lines())[1] === 'A/B testing: On for this project.');
   await framed('for somebody who may not apply', lesser);
   await lesser.screenshot({ path: `${out}/detailswitch-7-told.png` });
   await reader.close();
@@ -260,7 +260,7 @@ try {
   await board('ledger', 'Ledger');
   await open();
   await line.waitFor();
-  const why = "A test's contenders are the fleet's agents, and what it comes to goes on to the board's review: a fleet is not running for this resource group.";
+  const why = "A test's contenders are the fleet's agents, and what it comes to goes on to the board's review: a fleet is not running for this project.";
   expect('the switch of a project with no fleet to be off and closed', !(await line.isChecked()) && (await line.isDisabled()));
   expect(`it to say why, to whoever points at it and in the Details; got ${await line.getAttribute('title')} and ${(await lines()).join(' | ')}`, (await line.getAttribute('title')) === why && (await lines())[1] === `A/B testing: Off | ${why}`);
   await line.click({ force: true });

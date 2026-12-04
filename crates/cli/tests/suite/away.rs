@@ -94,12 +94,9 @@ nothing was changed\n",
     let help = rig.run(&["help"]).await.ok();
     assert!(help.contains("| agent remove <name> [--look]"), "{help}");
     let topic = rig.run(&["help", "agent"]).await.ok();
-    for said in [
-        "takes it\naway for good",
-        "what goes",
-        "what stays",
-        "its row of the resource group's `agents` table",
-    ] {
+    for said in
+        ["takes it\naway for good", "what goes", "what stays", "its row of the project's `agents` table"]
+    {
         assert!(topic.contains(said), "`{said}` in:\n{topic}");
     }
 }

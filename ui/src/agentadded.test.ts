@@ -63,7 +63,7 @@ test('what is sent says the project and an environment only where there are any,
 });
 
 test('what is said once it is added names where it works', () => {
-  assert.equal(addedSaid('builder', null, null), 'builder is added, and works in no resource group.');
+  assert.equal(addedSaid('builder', null, null), 'builder is added, and works in no project.');
   assert.equal(addedSaid('builder', 'Shop', null), 'builder is added, and works in Shop.');
   assert.equal(addedSaid('builder', 'Cafe', 'prod'), 'builder is added, and works in Cafe under prod.');
 });

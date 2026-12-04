@@ -89,7 +89,7 @@ export function ProjectEnvironments({ project }: { project: string }) {
             <p class="muted envs-pad">Reading its environments…</p>
           ) : rows.length === 0 ? (
             <Empty title="No environments yet">
-              <p class="muted">A resource group with none runs everything as it always did. Once it has one, everything applied for it says which it runs under.</p>
+              <p class="muted">A project with none runs everything as it always did. Once it has one, everything applied for it says which it runs under.</p>
             </Empty>
           ) : (
             <table class="envs-table">

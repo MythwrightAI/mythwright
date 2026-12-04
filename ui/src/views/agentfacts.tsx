@@ -206,8 +206,8 @@ export function AgentFacts({ slot: kept }: { slot: Slot }) {
             <dd>
               {editing === 'works' ? (
                 <Editing fact="works" changed={changed} asking={asking} onAsk={() => setAsking(true)} onCancel={done}>
-                  <select aria-label="The resource group it works in" value={draft.project} onChange={(event) => setDraft({ ...draft, project: event.currentTarget.value })}>
-                    <option value="">No resource group</option>
+                  <select aria-label="The project it works in" value={draft.project} onChange={(event) => setDraft({ ...draft, project: event.currentTarget.value })}>
+                    <option value="">No project</option>
                     {offeredProjects(slot.project).map((one) => (
                       <option key={one.id} value={one.id}>
                         {one.name}
@@ -216,7 +216,7 @@ export function AgentFacts({ slot: kept }: { slot: Slot }) {
                   </select>
                 </Editing>
               ) : (
-                line('works', slot.project ? projectName(slot.project) : <span class="muted">no resource group</span>)
+                line('works', slot.project ? projectName(slot.project) : <span class="muted">no project</span>)
               )}
             </dd>
           </>

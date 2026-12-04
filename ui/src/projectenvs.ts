@@ -134,7 +134,7 @@ export function asked(names: string[], under: string | null | undefined): string
 /** Why Apply is closed in a drawer that asks an environment, where it is; nothing where it is open. */
 export function applyClosed(names: string[] | null, chosen: string): string | null {
   if (!names || names.length === 0) return null;
-  return names.includes(chosen) ? null : 'Choose the environment it runs under: this resource group runs everything under one of them.';
+  return names.includes(chosen) ? null : 'Choose the environment it runs under: this project runs everything under one of them.';
 }
 
 /** What something running is said to run under, where its project has environments or it runs under one. */

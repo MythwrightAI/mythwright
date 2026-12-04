@@ -349,8 +349,8 @@ try {
   }
   expect(`her own menu to be who she is and what she holds, got "${offers.Ada}"`, offers.Ada === 'Details Permissions…');
   expect(`Nell's to be who she is, a message and what she holds, got "${offers.Nell}"`, offers.Nell === 'Details Message… Permissions…');
-  expect(`helper's to be who it is, a message and its line's menu on the Agents tab, got "${offers.helper}"`, offers.helper === 'Details Message… /Edit… History Stop Move to resource group… Save as template… /Remove…');
-  expect(`a stopped agent's to offer no message and no Stop, got "${offers.idle}"`, offers.idle === 'Details /Edit… History Move to resource group… Save as template… /Remove…');
+  expect(`helper's to be who it is, a message and its line's menu on the Agents tab, got "${offers.helper}"`, offers.helper === 'Details Message… /Edit… History Stop Move to project… Save as template… /Remove…');
+  expect(`a stopped agent's to offer no message and no Stop, got "${offers.idle}"`, offers.idle === 'Details /Edit… History Move to project… Save as template… /Remove…');
   expect(`one from outside's to have its line's, got "${offers.scout}"`, offers.scout.startsWith('Details Message… /Edit… History'));
   await opened(page, 'Nell');
   await page.screenshot({ path: `${out}/members-2-menu.png` });

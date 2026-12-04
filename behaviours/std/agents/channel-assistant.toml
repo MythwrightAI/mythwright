@@ -3,7 +3,7 @@
 # Nothing follows the template once the agent is made.
 
 title = "Channel assistant"
-says = "Answers in the channels it is brought into, reading what it needs to; changes nothing. Of no resource group."
+says = "Answers in the channels it is brought into, reading what it needs to; changes nothing. Of no project."
 project = "none"  # its resource group: "ask" or "none"
 works = "asked"   # where an agent of no project works: "asked" or "own"
 holds = ["projects:read", "channels:read", "board:read", "records:read", "search"]

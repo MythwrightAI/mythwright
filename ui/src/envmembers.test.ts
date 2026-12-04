@@ -35,7 +35,7 @@ test('who manages them holds what changing their secrets takes', () => {
 });
 
 test('what members come to is said in a sentence', () => {
-  assert.match(pageSaid([]), /^Open: whoever may read the resource group/);
+  assert.match(pageSaid([]), /^Open: whoever may read the project/);
   assert.match(pageSaid(['user:ada']), /^Kept to one member/);
   assert.match(oneSaid('prod', ['user:ada', 'agent:scout']), /^Kept to 2 members .* run it\.$/);
   assert.match(oneSaid('prod', undefined), /sees prod/);

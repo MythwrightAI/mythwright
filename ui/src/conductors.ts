@@ -224,7 +224,7 @@ export function conductedLine(event: Pick<FleetEvent, 'topic' | 'data' | 'source
     case 'process.adopted':
       return { what: 'Looked after', more: `${by} looks after ${process} from now.` };
     case 'process.told':
-      return { what: 'A failure told', more: `${process} failed, and ${by} told its resource group's channel and whoever applied it.` };
+      return { what: 'A failure told', more: `${process} failed, and ${by} told its project's channel and whoever applied it.` };
     case 'process.let_be':
       return { what: 'A failure let be', more: `${process} failed, and ${by} did nothing more: it never stood, or a newer one stands in its place.` };
     case 'process.taken_over':

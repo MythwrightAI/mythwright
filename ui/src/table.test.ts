@@ -115,7 +115,7 @@ test('a table says where it is kept when that is not the installation itself', (
   assert.equal(keptIn({ name: 'board', store: 'local' }), null);
   assert.deepEqual(keptIn({ name: 'board', store: 'files' }, 'card'), {
     words: 'kept as files in board/',
-    more: "Each card is a file in the resource group's board folder",
+    more: "Each card is a file in the project's board folder",
   });
   assert.deepEqual(keptIn({ name: 'board', store: 'service', at: 'http://127.0.0.1:7801' }, 'card'), {
     words: 'kept in a database at 127.0.0.1:7801',

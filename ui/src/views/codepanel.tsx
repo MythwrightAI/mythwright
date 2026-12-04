@@ -52,8 +52,8 @@ export function CodePanel() {
             </ul>
             <div class="row code-panel-shown">
               <span class="muted">Last runs in</span>
-              <select aria-label="Resource group" value={project} onChange={(event) => setProject(event.currentTarget.value)}>
-                <option value="">a resource group…</option>
+              <select aria-label="Project" value={project} onChange={(event) => setProject(event.currentTarget.value)}>
+                <option value="">a project…</option>
                 {projects.value.map((one) => (
                   <option key={one.id} value={one.id}>
                     {one.name}

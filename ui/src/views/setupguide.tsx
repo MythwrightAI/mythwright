@@ -31,7 +31,7 @@ export function SetupGuide({ title = 'Setup Guide' }: { title?: string | null })
           {
             done: Boolean(firstChannel || firstProject),
             title: 'Meet your conductor',
-            detail: 'It looks after everything that runs here, and says hello in its own channel, with a tour and a way to start a resource group.',
+            detail: 'It looks after everything that runs here, and says hello in its own channel, with a tour and a way to start a project.',
             go: () => openTab({ kind: 'channel', id: conducting.id }),
             action: 'Open its channel',
           },
@@ -53,23 +53,23 @@ export function SetupGuide({ title = 'Setup Guide' }: { title?: string | null })
     },
     {
       done: Boolean(firstProject),
-      title: 'Ask the agent to set up a resource group',
+      title: 'Ask the agent to set up a project',
       detail:
-        'For example: "set up a new project called Shop", as agents and commands still call one. It appears under Resource groups, with its files on its own page. One you add yourself, with the + beside Resource groups, starts with a board, a fleet and a library unless you turn one off, and the steps below are then done.',
+        'For example: "set up a new project called Shop". It appears under Resources, with its files on its own page. One you add yourself, with the + beside Resources, starts with a board, a fleet and a library unless you turn one off, and the steps below are then done.',
       go: firstChannel && (() => openTab({ kind: 'channel', id: firstChannel.id })),
       action: 'Open the channel',
     },
     {
       done: runs.has('std/board'),
       title: 'Give it a board',
-      detail: 'Its columns, and the cards in them. A resource group you add yourself starts with one, and this step is then done.',
+      detail: 'Its columns, and the cards in them. A project you add yourself starts with one, and this step is then done.',
       go: firstProject && !giving ? () => (setGiving(true), void giveBoard(firstProject.id).finally(() => setGiving(false))) : undefined,
       action: 'Give it a board',
     },
     {
       done: runs.has('std/fleet'),
       title: 'Ask the agent to set up the fleet',
-      detail: `For example: "set up the fleet for ${firstProject?.name ?? 'Shop'}". The fleet is an architect to talk a change over with in the resource group's channel and an agent that works the cards. It starts at once, and the resource group's Blueprints page shows it running.`,
+      detail: `For example: "set up the fleet for ${firstProject?.name ?? 'Shop'}". The fleet is an architect to talk a change over with in the project's channel and an agent that works the cards. It starts at once, and the project's Blueprints page shows it running.`,
       go: firstChannel && (() => openTab({ kind: 'channel', id: firstChannel.id })),
       action: 'Open the channel',
     },

@@ -138,7 +138,7 @@ try {
   const head = page.getByRole('heading', { name: 'Shop environments', level: 1 });
   await head.waitFor();
   const panel = page.locator('.envs-page');
-  await panel.getByText('A resource group with none runs everything as it always did').waitFor();
+  await panel.getByText('A project with none runs everything as it always did').waitFor();
   await page.screenshot({ path: `${out}/projectenvs-0-none.png` });
 
   // ---- one added, and opened in the drawer beside the page -----------------------------------

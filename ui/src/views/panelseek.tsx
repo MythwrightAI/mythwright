@@ -102,7 +102,7 @@ export function PanelSeek({ panel }: { panel: Panel }) {
           type="search"
           aria-label={LOOKS[panel]}
           placeholder={LOOKS[panel]}
-          title="Narrows what this panel lists to what says every word typed. Nothing more is read for it: a resource group's files are looked in as far as they were read. Enter searches everything for it."
+          title="Narrows what this panel lists to what says every word typed. Nothing more is read for it: a project's files are looked in as far as they were read. Enter searches everything for it."
           value={text}
           onInput={(event) => type(panel, event.currentTarget.value)}
           onKeyDown={(event) => {
@@ -143,7 +143,7 @@ export function NothingFound({ text, files }: { text: string; files?: boolean })
   return (
     <p class="nav-note panel-none" role="status">
       {nothingFound(text)}
-      {files && " A resource group's files are looked in as far as the page has read them."}
+      {files && " A project's files are looked in as far as the page has read them."}
     </p>
   );
 }

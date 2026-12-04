@@ -85,10 +85,10 @@ test('a project has what of the list is alive in it, by the blueprint each is', 
 
 test('what a project cannot be given yet says why, by what is not running for it', () => {
   const clerk = STARTS[1]!;
-  assert.equal(whyNotYet(STARTS, clerk, ['shelf']), 'A clerk keeps a ledger: a ledger is not running for this resource group.');
+  assert.equal(whyNotYet(STARTS, clerk, ['shelf']), 'A clerk keeps a ledger: a ledger is not running for this project.');
   assert.equal(whyNotYet(STARTS, clerk, ['ledger']), null);
   assert.equal(whyNotYet(STARTS, STARTS[0]!, []), null);
   const both = start('desk', { needs: ['ledger', 'shelf'] });
-  assert.equal(whyNotYet(STARTS, both, []), 'A desk needs it: a ledger and a shelf are not running for this resource group.');
-  assert.equal(whyNotYet(STARTS, both, ['ledger']), 'A desk needs it: a shelf is not running for this resource group.');
+  assert.equal(whyNotYet(STARTS, both, []), 'A desk needs it: a ledger and a shelf are not running for this project.');
+  assert.equal(whyNotYet(STARTS, both, ['ledger']), 'A desk needs it: a shelf is not running for this project.');
 });

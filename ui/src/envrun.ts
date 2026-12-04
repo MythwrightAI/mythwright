@@ -84,7 +84,7 @@ export function runClosed(said: { deploy: string | null | undefined; missing?: b
   if (!said.deploy) return 'Choose a builder first.';
   if (said.missing) return `Its builder ${said.deploy} is not here: make one with New…, or choose another.`;
   if (!said.branches) return 'Reading the branches…';
-  if (!said.branches.repository) return said.branches.said ?? 'The resource group is no repository, so it has no branch to run.';
+  if (!said.branches.repository) return said.branches.said ?? 'The project is no repository, so it has no branch to run.';
   if (said.branches.branches.length === 0) return 'The repository has no branch yet: nothing is committed.';
   if (!said.branches.branches.some((branch) => branch.name === said.branch)) return 'Choose the branch to load it from.';
   return null;

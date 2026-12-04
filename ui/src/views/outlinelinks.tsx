@@ -112,7 +112,7 @@ export function showInProject(linked: Linked, called: string): Offered[] {
         ),
     }),
   );
-  return [{ label: 'Show in a resource group…', mark: signs.link(), sub, act: () => {} }];
+  return [{ label: 'Show in a project…', mark: signs.link(), sub, act: () => {} }];
 }
 
 /** What the daemon said, as a page says it: without the marks a terminal reads commands by. */

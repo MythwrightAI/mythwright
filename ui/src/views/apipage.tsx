@@ -131,7 +131,7 @@ function ApiDrawer() {
 
 /** Which project's saved requests the page shows. */
 function ApiSettings() {
-  if (projects.value.length === 0) return <p class="faint">No resource group yet: requests are saved in a resource group.</p>;
+  if (projects.value.length === 0) return <p class="faint">No project yet: requests are saved in a project.</p>;
   return (
     <dl class="topic-details-list api-settings">
       <dt id="api-saved-in">Saved requests from</dt>

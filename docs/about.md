@@ -24,11 +24,11 @@ of while it runs.
   how a winner is chosen are settings you can change, and a person can
   always decide instead.
 - **Changing how it works while it runs.** A setting is a row, or a line
-  of a TOML file in the resource group's folder; a blueprint of your own is a
+  of a TOML file in the project's folder; a blueprint of your own is a
   short JavaScript file, loaded and raced against the one that ships on
   real work before it is trusted. Nothing is rebuilt for either.
 - **A place for what the work needs.** Tables, documents, mockups, a
-  resource group's files, its environments and pipelines, an inbox, and a search
+  project's files, its environments and pipelines, an inbox, and a search
   over all of it.
 
 ## What it is not

@@ -4928,7 +4928,7 @@ one is open its project's folders are followed (`served::pages::follow`,
 told by the system, no timer), so a page is drawn again when a file of it
 is written by another program. The client draws a page in a tab of its
 own and among the words of a document or a topic where a line is nothing
-but a link to it ([mockups.md](mockups.md#any-page-of-a-resource-group)).
+but a link to it ([mockups.md](mockups.md#any-page-of-a-project)).
 
 A library is also **written out as plain files** (`studio::site`, the
 action `library.export`, the blueprint `std/site`). A page is made one

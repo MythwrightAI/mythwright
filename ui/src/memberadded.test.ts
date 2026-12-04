@@ -58,8 +58,8 @@ test('a line of the list says where an agent works, what it runs on or that it i
   assert.deepEqual(agentLine(helper, { project: 'Shop', on: 'model-one', here: true }), { name: 'helper', said: ['Shop', 'model-one', 'in this channel'] });
   // One the factory does not start says external, and never what it runs on.
   const walls = { name: 'walls', adapter: 'external', active: true, project: null };
-  assert.deepEqual(agentLine(walls, { project: null, on: 'model-one', here: false }), { name: 'walls', said: ['no resource group', 'external'] });
-  assert.deepEqual(agentLine({ ...walls, active: false }, { project: null, on: null, here: true }), { name: 'walls', said: ['no resource group', 'external', 'stopped', 'in this channel'] });
+  assert.deepEqual(agentLine(walls, { project: null, on: 'model-one', here: false }), { name: 'walls', said: ['no project', 'external'] });
+  assert.deepEqual(agentLine({ ...walls, active: false }, { project: null, on: null, here: true }), { name: 'walls', said: ['no project', 'external', 'stopped', 'in this channel'] });
   // A project the page does not know of is said by its id.
   assert.deepEqual(agentLine({ ...helper, project: 'gone' }, { project: null, on: null, here: false }), { name: 'helper', said: ['gone'] });
 });
@@ -68,7 +68,7 @@ test('typing narrows the list by name and by what is said beside it, those stopp
   const lines = [
     { name: 'night', said: ['Shop', 'stopped'] },
     { name: 'helper', said: ['Shop', 'model-one'] },
-    { name: 'walls', said: ['no resource group', 'external'] },
+    { name: 'walls', said: ['no project', 'external'] },
     { name: 'builder', said: ['Cafe', 'model-one', 'in this channel'] },
   ];
   const names = (typed: string) => agentsFound(lines, typed).map((line) => line.name).join();

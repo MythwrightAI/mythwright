@@ -82,7 +82,7 @@ export async function offeredUnder(page, { out, expect, inChannel, widths }) {
   const said = Object.fromEntries(await list.getByRole('option').evaluateAll((all) => all.map((one) => [one.dataset.agent, one.querySelector('.asked-under').textContent])));
   expect(
     `each agent to be said with where it works and what runs it, one from outside as external, got ${JSON.stringify(said)}`,
-    said.walls === 'Shop · external' && said.helper === 'Shop' && said.rover === 'no resource group' && /^Quarry\b/.test(said['quarry-hand'] ?? ''),
+    said.walls === 'Shop · external' && said.helper === 'Shop' && said.rover === 'no project' && /^Quarry\b/.test(said['quarry-hand'] ?? ''),
   );
   expect(`its last line to say what a name no agent has comes to, got "${await last()}"`, (await last()) === 'A name no agent has makes a new one, run by this factory.');
   await page.screenshot({ path: `${out}/external-12-agents-offered.png` });
@@ -90,7 +90,7 @@ export async function offeredUnder(page, { out, expect, inChannel, widths }) {
   await field.fill('ext');
   expect(`only the one from outside for "ext", got ${await names()}`, (await names()).join() === 'walls');
   expect(`a new one to be said for it, got "${await last()}"`, (await last()) === 'No agent is called ext: a new one is made.');
-  await field.fill('no resource group');
+  await field.fill('no project');
   expect(`only the one of no project, got ${await names()}`, (await names()).join() === 'rover');
   // The arrows mark a line, round the list; Enter takes it; Escape puts the list away and leaves the dialog.
   await field.fill('shop');
@@ -233,9 +233,9 @@ export async function addMember({ browser, page, url, out, cli, expect, until, s
   expect(`the dialog to begin on None, got "${await startFrom.inputValue()}"`, (await startFrom.inputValue()) === '');
   expect('None to say it holds nothing', (await dialog.locator('.start-from-said').innerText()).startsWith('Holds nothing'));
   expect(`it to begin on nothing, got "${await boardNow()}"`, (await boardNow()) === 'nothing');
-  await startFrom.selectOption({ label: 'Resource group worker' });
+  await startFrom.selectOption({ label: 'Project worker' });
   await dialog.locator('.start-from-said').getByText('from the template').waitFor();
-  expect(`Resource group worker to fill what it holds, got "${await boardNow()}"`, (await boardNow()) === 'read and change');
+  expect(`Project worker to fill what it holds, got "${await boardNow()}"`, (await boardNow()) === 'read and change');
   await startFrom.selectOption({ label: 'None' });
   expect(`None to empty it again, got "${await boardNow()}"`, (await boardNow()) === 'nothing');
   await table.getByLabel('What it may do with board').selectOption({ label: 'read' });

@@ -6,7 +6,7 @@
 // Ada owns the factory, with a page of a wiki and a project, Shop, whose
 // library holds an overview, a guide in a folder of its own, and a how-to
 // with a page under it in the folder called what it is. The Pages panel has
-// the wiki first and Resource group documents after it, its one line called Shop
+// the wiki first and Project documents after it, its one line called Shop
 // (`projectdocs.mjs` checks the section); unfolded, its folders and documents
 // by name, the how-to holding its page. A document opens as its file, drawn as every page is (card 735). A folder's menu makes a page under
 // it, asking its title first, which is a document of the library named by
@@ -91,12 +91,12 @@ try {
   await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
   await page.locator('.rail').waitFor();
 
-  // ── The library is its project's line of Resource group documents, after the wiki ──
+  // ── The library is its project's line of Project documents, after the wiki ──
   await side(page, 'Pages');
   const panel = page.getByRole('navigation', { name: 'Pages', exact: true });
   const line = (id, within = panel) => within.locator(`.topic-line[data-topic="${id}"]`);
   const named = (id, within = panel) => line(id, within).locator(':scope > .nav-row .nav-item').first();
-  await panel.locator('.nav-item[aria-expanded="false"]', { hasText: 'Resource group documents' }).click();
+  await panel.locator('.nav-item[aria-expanded="false"]', { hasText: 'Project documents' }).click();
   await shown(line('shop-docs'), 'the library among the projects\' documents');
   const wikis = await panel.locator('.wikis > .topic-line').evaluateAll((all) => all.map((one) => one.dataset.topic));
   expect(`the wiki of pages alone among the wikis, got ${wikis.join(', ')}`, wikis.length === 1 && wikis[0].startsWith('@-topics-'));

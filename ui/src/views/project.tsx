@@ -98,7 +98,7 @@ export function ProjectHome({ id }: { id: string }) {
     };
   }, [id, about?.path, version]);
 
-  if (!project) return <Empty title="This resource group is gone" />;
+  if (!project) return <Empty title="This project is gone" />;
   const blueprint = new Map(applied.map((one) => [one.id, one.blueprint]));
   const working = agents.value.filter((slot) => slot.project === id && slot.active);
   const cards = board?.items ?? [];
@@ -243,7 +243,7 @@ export function ProjectHome({ id }: { id: string }) {
             )}
           </div>
           {!about ? (
-            <Empty title="This resource group has no README.md">
+            <Empty title="This project has no README.md">
               <span>What a resource group is for is best said in one. Ask an agent to write it, or add the file to its folder.</span>
             </Empty>
           ) : readme == null ? (

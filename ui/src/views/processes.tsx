@@ -37,7 +37,7 @@ export type Over = 'factory' | 'workspace' | 'project';
 const OVER: Record<Over, string> = {
   factory: 'every process of the factory, what it holds and what it started',
   workspace: 'every process of this workspace, what it holds and what it started',
-  project: 'every process of this resource group, what it holds and what it started',
+  project: 'every process of this project, what it holds and what it started',
 };
 
 /** Opens a process: a conductor its page, anything else in the page's place. */
@@ -79,7 +79,7 @@ export function ProcessesPanel({ instances, live, over, more }: { instances: Ins
       {none ? (
         <Empty title={live ? 'Nothing is running' : 'Nothing has been applied yet'}>
           <span>
-            Add a resource group with what it starts with, or ask an agent to set up a fleet.
+            Add a project with what it starts with, or ask an agent to set up a fleet.
             {more && ` ${more}`}
           </span>
         </Empty>

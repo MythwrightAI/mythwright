@@ -37,7 +37,7 @@ it listens at http://127.0.0.1:7700, on this machine only.
                               parts it runs, nor one from before offered it
                               (`{cli} help part`), nor its conductor's channel
                               (`{cli} help conductor`)
-  --way-lasts SECONDS         how long a way in to a resource group's page or a mockup
+  --way-lasts SECONDS         how long a way in to a project's page or a mockup
                               lasts, in place of an hour; a page left open asks
                               for a new one before its own runs out
   --command NAME=PROGRAM      a program that reads a prompt on standard input and
@@ -124,11 +124,11 @@ signed in to, and that is where its commands go until it is told another
 An external agent is one this factory does not start: a program somebody
 runs for themselves, here or on another machine, that works with this
 command. It has a slot like any agent: a name, listed with the others, a
-resource group, what it may ask. So what it does says `agent:<name>` did it,
-and a card can be given to it. The factory starts nothing for it and gives
-it no work: nothing is asked of it by a blueprint, a role or a message that
-names it. What names it, and a conversation written to it, is put in its
-inbox (`{cli} help inbox`), and in a channel kept to its members it is as a
+project, what it may ask. So what it does says `agent:<name>` did it, and a
+card can be given to it. The factory starts nothing for it and gives it no
+work: nothing is asked of it by a blueprint, a role or a message that names
+it. What names it, and a conversation written to it, is put in its inbox
+(`{cli} help inbox`), and in a channel kept to its members it is as a
 person is: it reads what it is in. It takes work up itself:
 
   {cli} --as walls board give shop-4 walls     the card is its own
@@ -216,23 +216,23 @@ later is not offered until it is listed."
 {cli} file remove <project> <path>
 {cli} file mkdir <project> <path>
 
-A file of a resource group, as the client writes, reads and deletes one. `write`
+A file of a project, as the client writes, reads and deletes one. `write`
 takes the file from `--from`, or else from standard input
 (`{cli} file write shop docs/logo.png < logo.png`), byte for byte: a
 picture arrives as it was. It makes the folders the path needs and writes
-over a file that is there; a document of the resource group's library is
-changed as it is from its page. `read` writes the file to standard output as
-it is (`{cli} file read shop docs/logo.png > logo.png`), or with `--json`
-the daemon's answer for a file of text. `remove` moves it to the Trash,
-which says how long it is kept there; `{cli} trash restore <id>` gives it
-back. `mkdir` makes an empty folder, with the folders it is in, and is
-refused where anything is there under its name already.
+over a file that is there; a document of the project's library is changed as
+it is from its page. `read` writes the file to standard output as it is
+(`{cli} file read shop docs/logo.png > logo.png`), or with `--json` the
+daemon's answer for a file of text. `remove` moves it to the Trash, which
+says how long it is kept there; `{cli} trash restore <id>` gives it back.
+`mkdir` makes an empty folder, with the folders it is in, and is refused
+where anything is there under its name already.
 
 Each is done as whoever is signed in, or as an agent with `--as <name>`:
-writing, making a folder and removing take what writing a resource group's
-files takes (`projects:write`), reading what reading them takes, and a file
-a table keeps private is refused to whoever may not read that table, in the
-same words for each. `{cli} project tree <project>` lists what there is."
+writing, making a folder and removing take what writing a project's files takes
+(`projects:write`), reading what reading them takes, and a file a table
+keeps private is refused to whoever may not read that table, in the same
+words for each. `{cli} project tree <project>` lists what there is."
         ),
         "design" => format!(
             "\
@@ -248,17 +248,17 @@ same words for each. `{cli} project tree <project>` lists what there is."
 {cli} design name <project> <name>
 {cli} design restore <project> <name>
 
-Gives a resource group a design library: tokens with light and dark; a button,
+Gives a project a design library: tokens with light and dark; a button,
 an input, a card and a nav bar drawn with them; a sign-in screen made of
 those; and a canvas with the screen on it. Each is a file of its `design`
 folder (`design/tokens.json`, `design/components/<name>.json`,
 `design/screens/<name>.json`, `design/canvas.json`), written only where it
 is not there. Asked again, it writes back only what
 was taken away. It is what `{cli} project create <name> --with design`
-gives as the resource group is made, and `{cli} apply std/design-library
+gives as the project is made, and `{cli} apply std/design-library
 --project <project>` the same.
 
-The files are the resource group's, changed on its Design page or as any file is
+The files are the project's, changed on its Design page or as any file is
 (`{cli} file write`). Each is checked as it is written: the tokens are in
 the W3C design-tokens form, every reference names a token of its type and
 none comes back to itself; a component's or a screen's tree names only
@@ -269,13 +269,13 @@ are.
 What does not check is refused in a sentence that names what is wrong, and
 the file is left as it was.
 
-`ask` asks the resource group's designer (its agent in the role `designer`, or
+`ask` asks the project's designer (its agent in the role `designer`, or
 the role or agent named) for screens and flows (\"a sign-in flow, phone
 and desktop\"), or, with `--select`, for a change to the nodes named
 (`design/screens/sign-in.json#submit`). It is shown the library and
 answers with files, each checked as above; a file refused goes back to it
 with the sentence, twice at most. What it makes is held on a card of the
-resource group's `designs` table, waiting for review, and nothing is written
+project's `designs` table, waiting for review, and nothing is written
 until it is accepted. `accept` lands the files, each merged by node id
 over what a person changed meanwhile: where both changed the same node,
 the person's change is kept and the card says so. `changes` asks the
@@ -292,13 +292,13 @@ designer is asked again as `ask` would, twice at most, or as many times
 as `--retries` says (`--retries 0`: the card fails with the sentence and
 nobody is asked).
 
-`publish` writes the resource group's site (`design/site.json`: its pages,
-each a route and the screen it draws, or a topic or a wiki of the factory's
-drawn in a template of the library, its navigation and its not-found screen)
+`publish` writes the project's site (`design/site.json`: its pages, each a
+route and the screen it draws, or a topic or a wiki of the factory's drawn
+in a template of the library, its navigation and its not-found screen)
 as plain files: each page's HTML, one style sheet of the tokens with each
 breakpoint a media query, the pictures it shows, a sitemap and
 `robots.txt`; a page bound to a table once for each record, drawn from
-what you may read. By default into the resource group's `site/`, what was there
+what you may read. By default into the project's `site/`, what was there
 from before and is gone put in the Trash; with `--to`, into that folder
 here. What is not right (a heading that skips a level, a picture with no
 words, a form sent nowhere) is said after. A pipeline publishes with the

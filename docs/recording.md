@@ -24,10 +24,10 @@ table, and recommends one way.
    what happened instead. A wrong row is mended by a person who may
    change the table's columns, deliberately (`mw record set <row>
    --override`), and its history says it was theirs, by hand. Where a list of changes cannot say what a row is, the contract
-   names a blueprint of the resource group's own to shape what came first
+   names a blueprint of the project's own to shape what came first
    (`[shape]`). `mw help pipeline` has the whole contract.
 
-The resource group's Pipelines page shows each pipeline's four steps (where the
+The project's Pipelines page shows each pipeline's four steps (where the
 rows came from, what was read, how they were shaped, what was written),
 what each came to today and each round's diff, and the table's
 Automations says first which pipeline feeds it.
@@ -43,7 +43,7 @@ Never write the rows from a script. A script that writes rows:
   whoever set the pipeline up, which the pipeline's own history keeps;
 - keeps how a row is worded (its title, a time as a person says it) in a
   file on one machine, where nobody using the factory can see or change
-  it. In a contract those rules are a setting of the resource group, each
+  it. In a contract those rules are a setting of the project, each
   version kept with who made it;
 - has to know the table's columns, and breaks when they change.
 
@@ -53,7 +53,7 @@ a command, knowing which checkout it ran in.
 ## The example: builds, deployments and merge trains
 
 [examples/insights](../examples/insights/README.md) is four pipelines that
-fill three tables of a resource group from three topics:
+fill three tables of a project from three topics:
 
 | Topic | Said when | The row |
 |---|---|---|
@@ -126,7 +126,7 @@ MW_TOKEN=$(cat ~/.config/insights.key) mw emit release.installed --data "$(print
 
 ## From the factory's own pipelines
 
-A resource group's pipeline is a blueprint of its own, so it says the same topic
+A project's pipeline is a blueprint of its own, so it says the same topic
 with an `emit` decision, and needs no key:
 
 ```js

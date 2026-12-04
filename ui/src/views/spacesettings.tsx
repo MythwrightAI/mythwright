@@ -30,7 +30,7 @@ export function SpaceSettings({ at }: { at: RefObject<HTMLDivElement | null> }) 
   const workspace = now.kind === 'space' ? workspaces.value.find((one) => one.id === now.id) : undefined;
   if (!workspace) return null;
   const may = covers(me.value?.principal.scopes ?? [], 'projects:write');
-  const inside = `${counted(workspace.projects.length, 'resource group', 'resource groups')} and ${counted(workspace.channels.length, 'channel', 'channels')} of its own`;
+  const inside = `${counted(workspace.projects.length, 'project', 'projects')} and ${counted(workspace.channels.length, 'channel', 'channels')} of its own`;
   const others = workspaces.value.some((one) => one.id !== workspace.id);
   return (
     <div class="panel space-settings" ref={at} role="region" aria-label="Workspace">
@@ -41,7 +41,7 @@ export function SpaceSettings({ at }: { at: RefObject<HTMLDivElement | null> }) 
         {/* Another workspace is another field: what was being written of one is not carried to the next. */}
         {may ? <SpaceNamed key={workspace.id} workspace={workspace} /> : <SpaceSaid workspace={workspace} />}
         <p class="faint space-settings-about">
-          It holds {inside}. A workspace is where resource groups are listed, for everybody here; it changes nothing of who may read them. This is the workspace the side panel shows, and another is chosen at its foot.
+          It holds {inside}. A workspace is where projects are listed, for everybody here; it changes nothing of who may read them. This is the workspace the side panel shows, and another is chosen at its foot.
         </p>
         {/* With no other, the foot of Settings offers nothing that would take it away, and the part says why. */}
         {may && !others && <p class="faint space-settings-about">The last workspace stays: a factory always has one. Call it something else instead.</p>}

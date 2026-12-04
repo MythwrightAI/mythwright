@@ -24,13 +24,13 @@ question or a thread that gathers what is known.
 **Pages** has a place of its own on the rail at the left, just after the
 channels (Alt and 2 shows it). Its panel lists the pages of the workspace the
 side panel is of, each with how it stands where its discussion is answered,
-closed or standing; pointed at, a line says the resource group a wiki is of. Those
+closed or standing; pointed at, a line says the project a wiki is of. Those
 that are closed are folded under **Closed**, which says how many there are.
 The box at the panel's head finds a page by its title, by the first line of
-its summary, by how it stands and by its resource group.
+its summary, by how it stands and by its project.
 
-A page is a workspace's or a resource group's, as a channel is: it is listed with
-the workspace's things, or under its resource group. That is where it is listed and
+A page is a workspace's or a project's, as a channel is: it is listed with
+the workspace's things, or under its project. That is where it is listed and
 nothing more (the next part says who may read it).
 
 ## Starting one
@@ -50,7 +50,7 @@ mw page list
 ```
 
 A page made with nowhere said is the usual workspace's own; `--workspace
-<id>` names another, and `--project <name>` puts it in a resource group. A page is
+<id>` names another, and `--project <name>` puts it in a project. A page is
 named afterwards by its title, whatever its capitals, or by its id
 (`@-topics-3`, which `mw page list` prints: the code still calls pages
 topics). A page is made without a discussion unless `--discussion` or a
@@ -86,7 +86,7 @@ in the inbox's Following, is the pages whose discussion is on.
 A page may hold pages under it, to any depth, and a page with no page above
 it is a **wiki**. A topic a factory had before wikis is a wiki of its own,
 with nothing under it. A page under another keeps everything a page has (its
-post, summary, discussion and revisions), and is where its wiki is: a page under a resource group's wiki is the resource group's.
+post, summary, discussion and revisions), and is where its wiki is: a page under a project's wiki is the project's.
 
 ```sh
 mw page make "Handbook"
@@ -105,19 +105,19 @@ own workspace: a whole wiki is put in another with `mw page move <wiki>
 --workspace W`. `mw page show` says where a page is and the pages under
 it. In this version the Pages panel still lists every page flat.
 
-## A resource group's library: documents as pages
+## A project's library: documents as pages
 
-A resource group's library (its documents, the Markdown files of a folder, see
+A project's library (its documents, the Markdown files of a folder, see
 [A library](library.md)) is a wiki in the same tree. The Pages panel has
-the libraries under **Resource group documents**, after the wikis of pages: a line a
-resource group, by the resource group's name, folded until you open it. A resource group with one
+the libraries under **Project documents**, after the wikis of pages: a line a
+project, by the project's name, folded until you open it. A project with one
 library has its folders and documents directly under its line, which opens
 the library; one with several has a line for each library under its own. A
-library you may not read has no line, and neither has a resource group that has no
+library you may not read has no line, and neither has a project that has no
 other. Wherever else a library is named (over a document's title, in the
 pages offered for a link, in what links to a page, by `mw page list`) it is
-called by its resource group and its name (**Shop Docs**), so that no two read the
-same; a resource group's **Docs** line under Resources unfolds into the same pages.
+called by its project and its name (**Shop Docs**), so that no two read the
+same; a project's **Docs** line under Resources unfolds into the same pages.
 
 - **Its folders and documents are the pages under it**, by name. A folder is
   the page of what is in it, unless a document beside it is called what it is:
@@ -151,10 +151,10 @@ same; a resource group's **Docs** line under Resources unfolds into the same pag
   discussion of their own: each of their documents has one, and `mw page
   discussion shop-docs on` says so.
 - **Its history is its file's.** History in its drawer lists each commit of
-  its resource group's git repository that changed its file, by who wrote it and
+  its project's git repository that changed its file, by who wrote it and
   its first line, with what the file says now where that is not committed
   yet; Compare and Restore work on them as on any page's revisions. A
-  resource group that is no repository has only what the file says now.
+  project that is no repository has only what the file says now.
 - **New page** in a library's page's menu asks the title first and makes a
   document named by it in that page's folder (`guides/first-steps.md`, the
   next free name where that is taken), the title its heading;
@@ -167,7 +167,7 @@ same; a resource group's **Docs** line under Resources unfolds into the same pag
   every program see the move. Its id is its new place's, and what was the
   old id's goes with it: what was said on it, what it has of a page, and
   every link to it, by its id in any page or document and by where it is in
-  a document of its resource group (and its own links to other files, from where it
+  a document of its project (and its own links to other files, from where it
   is now), written as any change of those pages is. A document goes under a
   page of its own library only, never to the top or into a wiki of pages,
   and among those beside it it stands by its name. A library and its folders
@@ -180,7 +180,7 @@ prints each with its file, and `mw page show shop-docs:guides:install` reads
 it. Links are where they are written: a document linking to a page
 (`[the rule](topic:@-topics-3)`) or to another document by where it is
 (`guides/install.md`) is among what links to it, and nothing is rewritten.
-A resource group's site names a document in a route as it names any page
+A project's site names a document in a route as it names any page
 (`"page": "shop-docs:guides:install"`), and the library as a wiki (`"wiki":
 "shop-docs"`), its folders and documents the pages under it; the pictures
 kept beside a document's file are put out with it. The library's own page (its list of documents, its views) and the pages
@@ -230,7 +230,7 @@ beside Add icon: the picker has three tabs.
 - **Upload**: a picture chosen from the computer, pasted or dropped. It is
   attached to the page, so whoever may read the page reads it, and nobody
   else.
-- **Library**: the pictures of the page's resource group's libraries, each read as
+- **Library**: the pictures of the page's project's libraries, each read as
   its library is: whoever may not read the library sees a plain band. A
   page of a workspace has no library.
 
@@ -266,7 +266,7 @@ each:
 
 - **Details**: its status, which whoever may change it chooses there, or
   **Not tracked** for none (**Add status** where it has none); where it is
-  (its resource group, or its workspace); the page it is under in its wiki, and
+  (its project, or its workspace); the page it is under in its wiki, and
   **Move to…**, which moves it as the Pages panel does; who made it and
   when; who follows it.
 - **Comments**, with how many replies it has (`Comments (3)`): the reply
@@ -691,9 +691,9 @@ it did.
 
 ## Laying a page out
 
-A page shown on a resource group's site can be laid out with blocks, typed with
+A page shown on a project's site can be laid out with blocks, typed with
 `/` as every other block is: **Two columns**, **Three columns**,
-**Section** (a band on a colour of the resource group's design library),
+**Section** (a band on a colour of the project's design library),
 **Cards**, **Button**, **Gallery**, **Component** (one of the design
 library's, as the Design page draws it) and **Form**. Each is a block of
 code in a language of its own, so the page stays text an agent writes
@@ -714,13 +714,13 @@ to: /guide
 ````
 `````
 
-What the menu offers, and what each puts in, is the resource group's
+What the menu offers, and what each puts in, is the project's
 `design/blocks.json` (a new design library has the ones above), so a
-resource group can offer its own. In the factory they are drawn as the site
+project can offer its own. In the factory they are drawn as the site
 draws them; a button leads somewhere only on the site.
 
 **How the page is drawn on the site** is said in its drawer's **Page**
-tab: the template (a component of the resource group's design library with a
+tab: the template (a component of the project's design library with a
 slot), how wide its words are (a width of the library, or the whole
 width), how its cover is shown (a band over the words, its title over
 it, or none), and a colour of the library for each part of the template.
@@ -797,7 +797,7 @@ mw page follow "Why the build is slow" --not
 Where a wiki is (`--workspace` or `--project`, which takes every page
 under it along), the page a page is under, and who follows it, are
 written by these commands (and the routes under them) and by nothing
-else; a page under another is where its wiki is. A topic of a resource group
+else; a page under another is where its wiki is. A topic of a project
 that is taken out of the factory goes to the usual workspace, and one of
 a workspace that is taken away goes where that workspace's things went.
 
@@ -806,7 +806,7 @@ somebody replies on it, changes its title, body or summary, marks it
 answered, closes it, opens it again, marks it standing or takes its
 status away, or moves it
 under another page, to the top, or (a wiki) to another workspace or
-resource group. Putting it in another order among the pages beside it tells
+project. Putting it in another order among the pages beside it tells
 nobody. Nobody is told of what they did themselves. A page has one line
 in each follower's inbox, which each change raises again (unread, and
 counted), saying who changed it last and what that did, and opening the
@@ -818,7 +818,7 @@ button): then a change of any page under it, and a page made under it
 later, raises its line, which opens the page that changed. Somebody who
 follows a page and a page above it is told by the line of the nearest.
 How often you are told (at once, hourly, daily or not at all), and
-following boards, tables, libraries, channels and resource groups, are in
+following boards, tables, libraries, channels and projects, are in
 [Following](following.md). A follower who is named in a reply
 is told by their line of the page, not named besides. Somebody who may
 no longer read the topics is told nothing of them, and the lines they
@@ -830,7 +830,7 @@ have are not shown while that lasts.
 the lines between them), or *Open the graph of the workspace* from the
 commands (Ctrl, Shift and P), opens a tab that draws the workspace the
 panel is of as a graph, as Obsidian draws a vault: every page of its
-wikis, every document of its resource groups' libraries, every card and every
+wikis, every document of its projects' libraries, every card and every
 record of its other tables, a dot each, and a line for each link between
 them. A page or a document links to what it links to in its words
 (*Links and sources*, above; a document also to another of its library
@@ -840,7 +840,7 @@ names. Each kind has a colour of the theme's, said in the filters, and a
 dot is larger the more it is linked; the names of the most linked are
 drawn, and in a small graph every name.
 
-At its head the graph can be narrowed to one resource group (which leaves out
+At its head the graph can be narrowed to one project (which leaves out
 the workspace's own wikis), to some kinds, and to the things whose titles
 hold some words; **2D** and **3D** draw it flat or in depth. Flat, it is
 moved by a drag and zoomed by the wheel (or two fingers); in 3D it is
@@ -850,7 +850,7 @@ the rest. A browser that cannot draw in 3D (no WebGL 2, or it turned off)
 says so in a sentence, with a way back to the flat graph.
 
 Pressed, a dot opens the drawer with what is known of it: what it is and
-where it lives (its workspace, resource group and table or file), the first
+where it lives (its workspace, project and table or file), the first
 lines of what it says, when it was last edited and by whom, **Open** (its
 page, its card on its board, its row over its table, its document), and
 what it links to and what links to it. Each of those goes to that thing
@@ -876,9 +876,9 @@ some four and a half thousand links) takes the daemon about 80 ms.
 
 ## Who sees what
 
-Topics are the factory's own, not one resource group's. Every topic is read by
+Topics are the factory's own, not one project's. Every topic is read by
 whoever may read records, and written by whoever may write them: a
-workspace or a resource group a topic is in lets nobody in and keeps nobody
+workspace or a project a topic is in lets nobody in and keeps nobody
 out, and no topic can be kept from somebody who may read records yet.
 Write nothing in a topic that is not for everybody here.
 

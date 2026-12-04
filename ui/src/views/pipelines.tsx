@@ -204,7 +204,7 @@ export function PipelinesView({ project, at }: { project: string; at?: string })
         <div class="view-body">
           <Empty title="No pipelines yet">
             <p class="muted">
-              A pipeline runs something (a blueprint of the resource group's own, started as a row of its triggers says) or fills a table (from what a script or a pipeline says happened, as its contract says). Each run has a page of its own.
+              A pipeline runs something (a blueprint of the project's own, started as a row of its triggers says) or fills a table (from what a script or a pipeline says happened, as its contract says). Each run has a page of its own.
             </p>
           </Empty>
         </div>

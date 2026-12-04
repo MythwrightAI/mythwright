@@ -13,7 +13,7 @@
 // row with it. Suppliers is refused by the daemon in its own sentence (parts
 // names it), and the question stays. A table's settings end with Remove
 // table…, which closes its tab. The library's menu in the Pages panel's
-// Resource group documents ends with Remove…, which says its files leave the
+// Project documents ends with Remove…, which says its files leave the
 // project's folder: they do, and come back with Undo. Somebody who may not
 // change a table's columns is offered none of it. The question by its boxes
 // at three widths and a phone's. The environment variables are those of
@@ -224,7 +224,7 @@ try {
   // ── A library's menu in the Pages panel ──────────────────────────────────
   await page.locator('.rail').getByRole('button', { name: 'Pages', exact: true }).click();
   const pages = page.getByRole('navigation', { name: 'Pages', exact: true });
-  await pages.locator('.nav-item[aria-expanded="false"]', { hasText: 'Resource group documents' }).click();
+  await pages.locator('.nav-item[aria-expanded="false"]', { hasText: 'Project documents' }).click();
   const lines = await menuOf(page, pages, 'Shop: more');
   expect(`the library's menu to offer New page and New discussion and end with Remove…, got ${lines.join(', ')}`, lines[0] === 'New page' && lines[1] === 'New discussion' && lines.at(-1) === 'Remove…');
   await press(page, rowMenu(page).getByRole('menuitem', { name: 'Remove…', exact: true }));

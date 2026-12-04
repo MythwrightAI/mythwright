@@ -551,7 +551,7 @@ try {
   await share.click();
   await menu.waitFor();
   shared = await lines();
-  expect(`Share to say then what writes it out, and where; got ${shared.join(' | ')}`, shared.length === 4 && shared[2] === 'What writes it out site/' && /^It is written out to site\/ in the resource group .* the documents marked public/.test(shared[3]));
+  expect(`Share to say then what writes it out, and where; got ${shared.join(' | ')}`, shared.length === 4 && shared[2] === 'What writes it out site/' && /^It is written out to site\/ in the project .* the documents marked public/.test(shared[3]));
   await menu.getByRole('menuitem', { name: /^What writes it out/ }).click();
   await page.locator('.blueprint-page[data-blueprint="std/site"]').waitFor();
 
@@ -674,7 +674,7 @@ try {
   const asks = page.getByRole('dialog');
   await asks.getByRole('heading', { name: 'Move welcome-copy.md to the Trash?' }).waitFor();
   const question = (await asks.innerText()).replace(/\s+/g, ' ');
-  expect(`the question to name the file and say it goes to the Trash, got "${question}"`, question.includes("docs/welcome-copy.md leaves the resource group's folder") && question.includes('is given back from there'));
+  expect(`the question to name the file and say it goes to the Trash, got "${question}"`, question.includes("docs/welcome-copy.md leaves the project's folder") && question.includes('is given back from there'));
   await page.screenshot({ path: `${out}/head-16-delete-asked.png` });
   await asks.getByRole('button', { name: 'Cancel', exact: true }).click();
   await asks.waitFor({ state: 'detached' });

@@ -165,8 +165,8 @@ export function GraphView() {
           ]}
           onChange={(next) => setDims(next === '3' ? 3 : 2)}
         />
-        <select class="graph-project" aria-label="Resource group" value={narrowed ?? ''} onChange={(event) => setProject((event.target as HTMLSelectElement).value || null)}>
-          <option value="">Every resource group</option>
+        <select class="graph-project" aria-label="Project" value={narrowed ?? ''} onChange={(event) => setProject((event.target as HTMLSelectElement).value || null)}>
+          <option value="">Every project</option>
           {space.projects.map((id) => (
             <option key={id} value={id}>
               {projects.value.find((one) => one.id === id)?.name ?? id}

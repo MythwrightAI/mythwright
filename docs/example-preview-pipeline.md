@@ -13,7 +13,7 @@ blueprint or a row of a table that you can read and change.
 The shape:
 
 1. A branch is pushed (by you, or by the agents' merge of their cards).
-2. The resource group's `dev` environment is **run** for that branch. Its
+2. The project's `dev` environment is **run** for that branch. Its
    blueprint builds the branch and starts what was built at an address of
    its own.
 3. The cards the branch holds move to a `staging` column and are given to
@@ -180,7 +180,7 @@ it with your board.
   saying where they can be tried.
 - **The `deployments` table**: a row for each run, up or failed and why,
   so the recent history of an environment is read in one place.
-- **The environment's row** in the resource group's environments: its last run in
+- **The environment's row** in the project's environments: its last run in
   one sentence, and **Run** again for another branch.
 
 ## Going further

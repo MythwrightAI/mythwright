@@ -39,7 +39,7 @@ function PageMembers({ project }: { project: string }) {
   const members = pagesOf.value[project]?.members ?? [];
   return (
     <div class="envs-members-page" data-page-members>
-      <MembersPart project={project} members={members} said={pageSaid(members)} label="the resource group's environments" />
+      <MembersPart project={project} members={members} said={pageSaid(members)} label="the project's environments" />
     </div>
   );
 }

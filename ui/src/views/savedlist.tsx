@@ -55,7 +55,7 @@ export function SavedList() {
         <span class="muted api-saved-in">in {projectName(shown)}</span>
       </div>
       {trouble && <p class="try-wrong">{trouble}</p>}
-      {saved?.length === 0 && <p class="muted api-saved-none">Nothing saved in this resource group yet: Save in Try keeps a request here, in a folder.</p>}
+      {saved?.length === 0 && <p class="muted api-saved-none">Nothing saved in this project yet: Save in Try keeps a request here, in a folder.</p>}
       {saved &&
         byFolder(saved).map(([folder, all]) => (
           <div key={folder} class="api-folder" data-folder={folder}>

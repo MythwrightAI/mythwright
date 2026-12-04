@@ -510,9 +510,9 @@ export function WhereFields(props: {
   return (
     <>
       <label>
-        Resource group
-        <select aria-label="The resource group it works in" value={props.project} disabled={shut} title={props.closed ?? undefined} onChange={(event) => props.onProject(event.currentTarget.value)}>
-          <option value="">No resource group</option>
+        Project
+        <select aria-label="The project it works in" value={props.project} disabled={shut} title={props.closed ?? undefined} onChange={(event) => props.onProject(event.currentTarget.value)}>
+          <option value="">No project</option>
           {props.offered.map((one) => (
             <option key={one.id} value={one.id}>
               {one.name}

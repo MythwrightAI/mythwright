@@ -41,7 +41,7 @@ export function channelPlaces(channel: { id: string; project: string | null }, a
   const now = belongsTo(channel as Parameters<typeof belongsTo>[0], all, projects);
   const places: Place[] = all.map((one) => ({ kind: 'workspace', id: one.id, name: one.name, here: 'workspace' in now && now.workspace === one.id }));
   if (projects.length === 0) return places;
-  return [...places, { kind: 'heading', said: 'Resource groups' }, ...projects.map((one): Place => ({ kind: 'project', id: one.id, name: one.name, here: 'project' in now && now.project === one.id }))];
+  return [...places, { kind: 'heading', said: 'Projects' }, ...projects.map((one): Place => ({ kind: 'project', id: one.id, name: one.name, here: 'project' in now && now.project === one.id }))];
 }
 
 /** What is asked before something is moved: a heading that names it and where it goes, and what moving it means. */
@@ -73,6 +73,6 @@ export function channelQuestion(channel: string, to: { kind: 'workspace'; name: 
     const where = to.space ? `, listed with it in ${to.space}` : '';
     return { title: `Move ${channel} to ${to.name}?`, says: `${channel} is ${to.name}'s from now on${where}, and the factory's bot there is ${to.name}'s. ${rest}` };
   }
-  const left = was ? ` It is ${was}'s no longer, and the factory's bot there is no resource group's.` : '';
+  const left = was ? ` It is ${was}'s no longer, and the factory's bot there is no project's.` : '';
   return { title: `Move ${channel} to ${to.name}?`, says: `${channel} is ${to.name}'s own from now on, and is listed there for everybody.${left} ${rest}` };
 }

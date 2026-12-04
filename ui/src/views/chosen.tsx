@@ -156,7 +156,7 @@ function SpacePick() {
       aria-haspopup="menu"
       aria-expanded={open}
       aria-label={`Workspace: ${name}`}
-      title={`This panel is of the workspace ${name}: its resource groups, and the channels that belong to it or to them. Which one it is of is your own choice, kept in this browser.`}
+      title={`This panel is of the workspace ${name}: its projects, and the channels that belong to it or to them. Which one it is of is your own choice, kept in this browser.`}
       onClick={(event) => {
         if (open) return putAway();
         openFrom(event.currentTarget);

@@ -11,7 +11,7 @@
 // linked with its own mark (`#`, the page's icon) and a small link mark at
 // the end of its name, inside its line, and opens the channel or the page
 // where it is. Pricing is shown under Shop from its own menu in Channels
-// (Show in a resource group…), drawn with its lock, and Glossary from its menu in
+// (Show in a project…), drawn with its lock, and Glossary from its menu in
 // Pages. Nell, a member who is not in Pricing, is drawn the rest and never
 // Pricing, whose name is nowhere in her panel. #design is moved into
 // Elsewhere by Move to…, Shop's page lists what is linked under it, marked
@@ -222,11 +222,11 @@ try {
   // ── Pricing shown under Shop from its own menu in Channels, Glossary from its menu in Pages ─
   await railTo(page, 'Channels');
   await menuOf(panel(page, 'Channels'), page, 'More for Pricing');
-  const projectsOffered = await besideTo(page, 'Show in a resource group…', 'Shop');
-  expect(`Show in a resource group… to offer Shop, got ${projectsOffered.join(', ')}`, projectsOffered.includes('Shop'));
+  const projectsOffered = await besideTo(page, 'Show in a project…', 'Shop');
+  expect(`Show in a project… to offer Shop, got ${projectsOffered.join(', ')}`, projectsOffered.includes('Shop'));
   await railTo(page, 'Pages');
   await menuOf(panel(page, 'Pages'), page, 'Glossary: more');
-  await besideTo(page, 'Show in a resource group…', 'Shop');
+  await besideTo(page, 'Show in a project…', 'Shop');
   await railTo(page, 'Resources');
   await drawn(page, ['Elsewhere/', 'Elsewhere/Style guide~', 'Board', 'design~', 'Pricing~', 'Glossary~'], 'Pricing and Glossary at the end of Shop');
   const lock = await linkLine(page, 'Pricing').locator('.glyph .kept-lock').count();

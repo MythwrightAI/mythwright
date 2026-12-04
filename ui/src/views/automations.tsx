@@ -417,7 +417,7 @@ export function StepEditor({ step, table, as, conditions, rest, onChange, onRemo
                 ))}
             </select>
           </label>
-          <p class="faint">Each time is a turn of the agent, which its program is paid for as any turn is. Its reply is said in the resource group’s channel.</p>
+          <p class="faint">Each time is a turn of the agent, which its program is paid for as any turn is. Its reply is said in the project’s channel.</p>
         </>
       )}
       {step.do === 'set' && (

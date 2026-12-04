@@ -255,7 +255,7 @@ try {
   await edit(page, 'walls', 'outside');
   expect('no program asked of it', (await drawer(page).getByLabel('Standing instructions (optional)').count()) === 0);
   await held(page, 'one from outside');
-  await drawer(page).getByLabel('The resource group it works in').selectOption('cafe');
+  await drawer(page).getByLabel('The project it works in').selectOption('cafe');
   await drawer(page).getByRole('button', { name: 'Save', exact: true }).click();
   await drawer(page).locator('.setup-said').waitFor();
   expect(`its move said, got "${await drawer(page).locator('.setup-said').innerText()}"`, (await drawer(page).locator('.setup-said').innerText()).includes('`cafe`'));

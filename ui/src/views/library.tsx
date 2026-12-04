@@ -86,7 +86,7 @@ export function LibraryView({ project, name }: { project: string; name: string }
   if (!library) {
     return (
       <Empty title="There is no library here">
-        A resource group has one once a blueprint makes it one: <code>std/docs</code> does, of the Markdown files in a folder of the resource group.
+        A project has one once a blueprint makes it one: <code>std/docs</code> does, of the Markdown files in a folder of the project.
       </Empty>
     );
   }
@@ -190,7 +190,7 @@ export function LibraryView({ project, name }: { project: string; name: string }
           <button type="button" class="ghost" onClick={() => setAt(null)}>
             ← Every folder
           </button>
-          <strong class="truncate">{at ? `${at}/` : folder ? `${folder}/` : 'The resource group'}</strong>
+          <strong class="truncate">{at ? `${at}/` : folder ? `${folder}/` : 'The project'}</strong>
           <Pills
             value={looked}
             options={[
@@ -207,7 +207,7 @@ export function LibraryView({ project, name }: { project: string; name: string }
         <>
           {rows?.length === 0 && shelves([], tree, library).length === 0 && (
             <Empty title="No documents yet">
-              Write the first one here, or put a Markdown file in {folder ? <code>{folder}/</code> : 'the resource group'}: it is in the library as soon as it is there.
+              Write the first one here, or put a Markdown file in {folder ? <code>{folder}/</code> : 'the project'}: it is in the library as soon as it is there.
             </Empty>
           )}
           {gathered ? (
@@ -247,8 +247,8 @@ export function LibraryView({ project, name }: { project: string; name: string }
               {rows.length} {rows.length === 1 ? 'document' : 'documents'}
             </span>
           )}
-          <span class="faint truncate" title="The Markdown files of this folder of the resource group, as they are">
-            in {folder ? `${folder}/` : 'the resource group itself'}
+          <span class="faint truncate" title="The Markdown files of this folder of the project, as they are">
+            in {folder ? `${folder}/` : 'the project itself'}
           </span>
         </Titled>
         <span class="grow" />

@@ -230,7 +230,7 @@ test('no two headings are ever the same, however the names fall and whatever is 
 test('a group is never named as a project or the panel’s own headings, nor renamed as another group, as the daemon refuses', () => {
   const { grouping, id } = work();
   const projects = ['Orchard', 'Shop'];
-  assert.match(misnamed(grouping, ' orchard ', projects) ?? '', /the channels of the resource group Orchard are listed under that name already/);
+  assert.match(misnamed(grouping, ' orchard ', projects) ?? '', /the channels of the project Orchard are listed under that name already/);
   assert.match(misnamed(grouping, 'PINNED', projects) ?? '', /pinned to the top/);
   assert.match(misnamed(grouping, 'Archived', projects) ?? '', /archived under that name/);
   assert.equal(misnamed(grouping, 'Play', projects), null);

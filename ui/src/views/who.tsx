@@ -339,7 +339,7 @@ function Card({ member }: { member: Member }) {
     return (
       <>
         {head(conducts ? 'conductor' : 'bot')}
-        <p class="who-note">The factory's own voice in {conducts ? "this resource group's channels" : 'a channel'}. It has no model: it takes commands, and does each as whoever asks.</p>
+        <p class="who-note">The factory's own voice in {conducts ? "this project's channels" : 'a channel'}. It has no model: it takes commands, and does each as whoever asks.</p>
         <p class="faint">
           Write @{conducts ? handleOf(conductorName(member.actor, speaker.value.name, projectName)) : speaker.value.name} and one of its {speaker.value.commands.length} commands. Press its name to see them.
         </p>

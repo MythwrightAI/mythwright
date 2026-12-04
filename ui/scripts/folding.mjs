@@ -6,7 +6,7 @@
 //   DAEMON=../target/debug/factory node scripts/folding.mjs [out-dir]
 //
 // Signed in with nothing kept, the Resources panel is as a fresh browser
-// shows it: Resource groups and Factory unfolded, and everything under them
+// shows it: Projects and Factory unfolded, and everything under them
 // folded, each project and the Members line under Factory; no Recents
 // while nothing was lately opened,
 // and no Pinned while nothing is pinned. Each part folds and unfolds again
@@ -142,7 +142,7 @@ try {
     );
   const press = (name) => panel.getByRole('button', { name, exact: true }).click();
   // The panel's parts by their boxes, top to bottom: each heading wholly under the one before it, in the panel's order
-  // (Pinned, Recents, Resource groups, Factory), whatever is unfolded between them.
+  // (Pinned, Recents, Projects, Factory), whatever is unfolded between them.
   const headingsInOrder = async (wanted, where) => {
     const heads = await panel.locator('h3.nav-section').evaluateAll((all) =>
       all.map((one) => ({ name: one.querySelector('.section-fold .truncate')?.textContent.trim(), top: one.getBoundingClientRect().top, bottom: one.getBoundingClientRect().bottom })),
@@ -193,38 +193,38 @@ try {
   page.on('request', (request) => /\/(tree|scan)$/.test(new URL(request.url()).pathname) && !new URL(request.url()).pathname.includes('/workspaces/') && fileReads.push(request.url()));
 
   // ---- with nothing kept: three parts unfolded, and everything under them folded
-  const fresh = '−Resource groups + Shop −Factory + Activity + Measurements + API + Members + Trash';
-  await until(drawn, fresh, 'Resource groups and Factory unfolded, Shop folded under them, and no Recents with nothing lately opened');
-  await headingsInOrder(['Resource groups', 'Factory'], 'with nothing kept');
+  const fresh = '−Projects + Shop −Factory + Activity + Measurements + API + Members + Trash';
+  await until(drawn, fresh, 'Projects and Factory unfolded, Shop folded under them, and no Recents with nothing lately opened');
+  await headingsInOrder(['Projects', 'Factory'], 'with nothing kept');
   await page.screenshot({ path: `${out}/folding-0-fresh.png` });
   // Each heading folds and unfolds by its arrow, and by the keyboard.
   await press('Fold Factory');
-  await until(drawn, '−Resource groups + Shop +Factory', 'Factory folded by its press');
+  await until(drawn, '−Projects + Shop +Factory', 'Factory folded by its press');
   await press('Unfold Factory');
   await until(drawn, fresh, 'Factory unfolded again by its press');
   await panel.getByRole('button', { name: 'Fold Factory', exact: true }).focus();
   await page.keyboard.press('Enter');
-  await until(drawn, '−Resource groups + Shop +Factory', 'Factory folded by Enter');
+  await until(drawn, '−Projects + Shop +Factory', 'Factory folded by Enter');
   await page.keyboard.press('Enter');
   await until(drawn, fresh, 'Factory unfolded again by Enter');
-  await panel.getByRole('button', { name: 'Fold Resource groups', exact: true }).focus();
+  await panel.getByRole('button', { name: 'Fold Projects', exact: true }).focus();
   await page.keyboard.press('Space');
-  await until(drawn, '+Resource groups −Factory + Activity + Measurements + API + Members + Trash', 'Resource groups folded by Space');
+  await until(drawn, '+Projects −Factory + Activity + Measurements + API + Members + Trash', 'Projects folded by Space');
   await page.keyboard.press('Space');
-  await until(drawn, fresh, 'Resource groups unfolded again by Space, and Shop folded in it');
+  await until(drawn, fresh, 'Projects unfolded again by Space, and Shop folded in it');
   // A part kept folded stays folded when the page is read again.
   await press('Fold Factory');
   await page.reload();
   await page.locator('.rail').waitFor();
   await panel.waitFor();
-  await until(drawn, '−Resource groups + Shop +Factory', 'Factory folded as it was left, when the page is read again');
+  await until(drawn, '−Projects + Shop +Factory', 'Factory folded as it was left, when the page is read again');
   await press('Unfold Factory');
   await until(drawn, fresh, 'Factory unfolded again');
   // A project's name opens its page and unfolds it: its row stays where it was, every frame from the press, and what it
   // has comes under it.
   const shopRow = panel.locator('[data-project="shop"] > .nav-row');
   const shopName = shopRow.locator('.nav-item');
-  const unfolded = '−Resource groups − Shop + Board + Repo −Factory + Activity + Measurements + API + Members + Trash';
+  const unfolded = '−Projects − Shop + Board + Repo −Factory + Activity + Measurements + API + Members + Trash';
   await rowStill(shopRow, () => shopName.click(), "Shop's name is pressed");
   await page.locator('.view-head h1', { hasText: /^Shop$/ }).waitFor();
   await until(drawn, unfolded, 'Shop unfolded by its name, its page shown, its files folded');
@@ -233,7 +233,7 @@ try {
   await rowStill(shopRow, () => shopName.click(), "Shop's name is pressed again");
   await until(drawn, unfolded, 'Shop still unfolded, pressed again by its name');
   await press('Fold Shop');
-  await until(drawn, '−Resource groups + Shop −Factory + Activity + Measurements + API + Members + Trash', 'Shop folded by its arrow');
+  await until(drawn, '−Projects + Shop −Factory + Activity + Measurements + API + Members + Trash', 'Shop folded by its arrow');
   // By Enter on its name too, and kept when the page is read again.
   await shopName.focus();
   await page.keyboard.press('Enter');
@@ -245,7 +245,7 @@ try {
   await page.locator('.rail').waitFor();
   await panel.waitFor();
   await until(drawn, `+Recents ${unfolded}`, 'Shop unfolded as it was left, when the page is read again');
-  await headingsInOrder(['Recents', 'Resource groups', 'Factory'], 'with a project unfolded');
+  await headingsInOrder(['Recents', 'Projects', 'Factory'], 'with a project unfolded');
   // Pointed at only now: the pointer leaving the panel puts Recents right, which the presses above hold still.
   await untipped(panel, 'More for Shop', "a project's row");
   // Something opened is under Recents, folded as the rest; pinned, under Pinned, folded.
@@ -261,7 +261,7 @@ try {
   // Something pinned and something lately opened at once: all five parts, by their boxes, in the panel's order.
   await page.mouse.move(900, 700);
   await panel.getByRole('button', { name: 'Fold Pinned', exact: true }).waitFor();
-  await headingsInOrder(['Pinned', 'Recents', 'Resource groups', 'Factory'], 'with something pinned and something lately opened');
+  await headingsInOrder(['Pinned', 'Recents', 'Projects', 'Factory'], 'with something pinned and something lately opened');
   // Shop's page, opened by its name above, is taken out of Recents, so that Recents goes.
   const shopRecent = panel.locator('.lately-recent .lately-line', { has: page.locator('.truncate', { hasText: /^Shop$/ }) });
   await shopRecent.hover();
@@ -272,19 +272,19 @@ try {
   expect('Recents to be drawn no longer, its one thing pinned', (await panel.getByRole('button', { name: 'Fold Recents', exact: true }).count()) === 0);
   await panel.locator('.lately-pinned .lately-line').waitFor();
   await press('Fold Factory');
-  await until(drawn, '−Pinned Shop board −Resource groups − Shop + Board + Repo +Factory', 'Factory folded again by its press');
+  await until(drawn, '−Pinned Shop board −Projects − Shop + Board + Repo +Factory', 'Factory folded again by its press');
 
   // ---- Collapse all and Expand all
   await press('Collapse all');
-  await until(drawn, '+Pinned +Resource groups +Factory', 'everything folded by Collapse all');
-  await headingsInOrder(['Pinned', 'Resource groups', 'Factory'], 'with everything folded');
+  await until(drawn, '+Pinned +Projects +Factory', 'everything folded by Collapse all');
+  await headingsInOrder(['Pinned', 'Projects', 'Factory'], 'with everything folded');
   await page.screenshot({ path: `${out}/folding-1-collapsed.png` });
   const readsBefore = fileReads.length;
   await press('Expand all');
   // Everything is unfolded but the project's files, whose folder was never looked at.
   // The board's cards were never read: they are left folded.
   // A Factory line's parts are unfolded too: Activity's tabs, Measurements' charts, the API's areas, the kinds in the Trash.
-  const everything = "−Pinned Shop board −Resource groups − Shop + Board + Repo −Factory − Activity Processes Recent runs Log History − Measurements Run time Steps Runs Requests − API Saved requests Signing in, and who is asking Keys, accounts and groups Events Projects and their files The board Tables and records Blueprints, processes and runs The factory's own parts Environments, deploys and flags Agents and packages A page's blocks of code Channels and messages The inbox, following, and topics Secrets and the Trash The daemon, its device and its fleet One person's own settings Served beside the API − Members Ada conductor − Trash Rows and cards Files Resource groups Channels Attachments Tables";
+  const everything = "−Pinned Shop board −Projects − Shop + Board + Repo −Factory − Activity Processes Recent runs Log History − Measurements Run time Steps Runs Requests − API Saved requests Signing in, and who is asking Keys, accounts and groups Events Projects and their files The board Tables and records Blueprints, processes and runs The factory's own parts Environments, deploys and flags Agents and packages A page's blocks of code Channels and messages The inbox, following, and topics Secrets and the Trash The daemon, its device and its fleet One person's own settings Served beside the API − Members Ada conductor − Trash Rows and cards Files Projects Channels Attachments Tables";
   await until(drawn, everything, 'everything that was read unfolded by Expand all');
   const shut = (await drawn()).split(' ').filter((one) => one.startsWith('+'));
   expect(`nothing folded but the board's cards and the files that were not read, got ${JSON.stringify(shut)}`, shut.length === 2);
@@ -294,7 +294,7 @@ try {
   await press('Unfold Shop repo');
   await panel.locator('[data-project="shop"] .nav-item', { hasText: 'docs' }).waitFor();
   await press('Collapse all');
-  await until(drawn, '+Pinned +Resource groups +Factory', 'everything folded again');
+  await until(drawn, '+Pinned +Projects +Factory', 'everything folded again');
   await press('Expand all');
   await panel.locator('[data-project="shop"] .nav-item', { hasText: 'notes.md' }).waitFor();
   const expanded = await drawn();
@@ -311,14 +311,14 @@ try {
 
   // ---- the panel's box holds open what it finds, and emptied the folds are as they were
   await press('Collapse all');
-  await until(drawn, '+Pinned +Resource groups +Factory', 'everything folded before typing');
+  await until(drawn, '+Pinned +Projects +Factory', 'everything folded before typing');
   const box = panel.getByRole('searchbox').or(panel.locator('.panel-seek input')).first();
   await box.fill('notes');
-  await until(drawn, '−Resource groups − Shop − Repo − −docs − −old notes.md', 'what was found held open, folded though everything was');
+  await until(drawn, '−Projects − Shop − Repo − −docs − −old notes.md', 'what was found held open, folded though everything was');
   await box.fill('activity');
   await until(drawn, '−Factory + Activity', 'a line of the factory found, its part held open and folded itself');
   await box.press('Escape');
-  await until(drawn, '+Pinned +Resource groups +Factory', 'the folds as they were once the box is emptied');
+  await until(drawn, '+Pinned +Projects +Factory', 'the folds as they were once the box is emptied');
 
   // ---- the Channels panel: every branch starts folded, and says what waits unread under it
   const channelsRail = page.locator('.rail').getByRole('button', { name: 'Channels', exact: true });
@@ -435,7 +435,7 @@ try {
   await toResources();
   await until(drawn, resourcesWere, "the Resources panel's folds as they were, whatever the Channels panel's buttons did");
   await press('Collapse all');
-  await until(drawn, '+Pinned +Resource groups +Factory', 'the Resources panel folded');
+  await until(drawn, '+Pinned +Projects +Factory', 'the Resources panel folded');
   await toChannels();
   await until(listed, allOpen(), "the Channels panel's folds as they were, whatever the Resources panel's buttons did");
 
@@ -558,7 +558,7 @@ try {
   await boxes("at a phone's width");
   await toResources();
   await press('Collapse all');
-  await until(drawn, '+Pinned +Resource groups +Factory', "everything folded by a touch at a phone's width");
+  await until(drawn, '+Pinned +Projects +Factory', "everything folded by a touch at a phone's width");
   await page.screenshot({ path: `${out}/folding-3-phone.png` });
   await toChannels();
   await channelsPanel.getByRole('button', { name: 'Collapse all', exact: true }).click();
@@ -585,8 +585,8 @@ try {
     await smallPanel.waitFor();
   };
   await bringBack();
-  // A browser that kept nothing: Resource groups unfolded, and Shop folded in it.
-  await smallPanel.getByRole('button', { name: 'Fold Resource groups', exact: true }).waitFor();
+  // A browser that kept nothing: Projects unfolded, and Shop folded in it.
+  await smallPanel.getByRole('button', { name: 'Fold Projects', exact: true }).waitFor();
   await smallPanel.getByRole('button', { name: 'Unfold Shop', exact: true }).waitFor();
   await smallPanel.locator('[data-project="shop"] > .nav-row .nav-item').tap();
   await small.locator('.view-head h1', { hasText: /^Shop$/ }).waitFor();

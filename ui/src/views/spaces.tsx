@@ -232,7 +232,7 @@ export function ProjectsListed(props: { tree: (project: Project, more: Component
   return (
     <>
       {drawn(placed(shown, projectsFolder.value))}
-      {now.kind === 'space' && shown.length === 0 && <span class="nav-who faint">no resource group in this workspace yet</span>}
+      {now.kind === 'space' && shown.length === 0 && <span class="nav-who faint">no project in this workspace yet</span>}
     </>
   );
 }
@@ -262,7 +262,7 @@ export function GatheredChannels(props: {
             at={CHANNELS.project(project.id)}
             name={project.name}
             locked={locked}
-            said={`${project.name}: the ${locked ? 'private ' : ''}channels of this resource group`}
+            said={`${project.name}: the ${locked ? 'private ' : ''}channels of this project`}
             waiting={waiting(inside)}
             held={heldBy(props.sought, ofChannels.project(project.id))}
           >
@@ -322,7 +322,7 @@ function SpaceName({ asked, onClose }: { asked: { kind: 'new'; project?: string;
           </span>
         </label>
         <p class="faint" style="margin:0;font-size:calc(12px * var(--size))">
-          A workspace is a name for the resource groups that belong together, for everybody here. It changes where they are listed, and nothing of who may read them.
+          A workspace is a name for the projects that belong together, for everybody here. It changes where they are listed, and nothing of who may read them.
         </p>
         <div class="row" style="justify-content:flex-end">
           <button type="button" onClick={onClose}>
@@ -373,7 +373,7 @@ function RemoveSpace({ workspace, onClose }: { workspace: Workspace; onClose: ()
     }
   };
   const holds = workspace.projects.length + workspace.channels.length > 0;
-  const inside = `${counted(workspace.projects.length, 'resource group', 'resource groups')} and ${counted(workspace.channels.length, 'channel', 'channels')}`;
+  const inside = `${counted(workspace.projects.length, 'project', 'projects')} and ${counted(workspace.channels.length, 'channel', 'channels')}`;
   return (
     <Modal onClose={onClose}>
       <h2>Remove {workspace.name}?</h2>
@@ -387,7 +387,7 @@ function RemoveSpace({ workspace, onClose }: { workspace: Workspace; onClose: ()
         {holds ? (
           <>
             <p style="margin:0">
-              Only the workspace goes. Its {inside} are put in another workspace, and nothing of them is removed: every resource group, its board and its files, and every channel with what was said in it, stay as they are.
+              Only the workspace goes. Its {inside} are put in another workspace, and nothing of them is removed: every project, its board and its files, and every channel with what was said in it, stay as they are.
             </p>
             <label>
               They go to
@@ -401,7 +401,7 @@ function RemoveSpace({ workspace, onClose }: { workspace: Workspace; onClose: ()
             </label>
           </>
         ) : (
-          <p style="margin:0">Only the workspace goes. It has no resource group and no channel of its own.</p>
+          <p style="margin:0">Only the workspace goes. It has no project and no channel of its own.</p>
         )}
         <label class="space-typed">
           Its name, typed to say it is this one

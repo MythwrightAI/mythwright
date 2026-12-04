@@ -43,7 +43,7 @@ export function goes(found: Removal): string[] {
   lines.push(
     found.project
       ? 'The folder that was its own on this device: the home its program was shown.'
-      : 'The folder that was its own on this device: the home its program was shown and, since it works in no resource group, whatever it wrote there.',
+      : 'The folder that was its own on this device: the home its program was shown and, since it works in no project, whatever it wrote there.',
   );
   return lines;
 }

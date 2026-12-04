@@ -67,8 +67,8 @@ async function another(browser, url, problems, scopes = null, phone = false) {
   const resources = other.locator('.rail').getByRole('button', { name: 'Resources', exact: true });
   if ((await resources.getAttribute('aria-pressed')) !== 'true') await resources.click();
   await other.getByRole('navigation', { name: 'Resources' }).waitFor();
-  // Resource groups starts unfolded and may have been folded since (`folded.mjs`): unfolded, and nothing else, as a person would.
-  const projects = other.getByRole('navigation', { name: 'Resources' }).getByRole('button', { name: 'Unfold Resource groups', exact: true });
+  // Projects starts unfolded and may have been folded since (`folded.mjs`): unfolded, and nothing else, as a person would.
+  const projects = other.getByRole('navigation', { name: 'Resources' }).getByRole('button', { name: 'Unfold Projects', exact: true });
   if ((await projects.count()) > 0) await (phone ? projects.tap() : projects.click());
   return other;
 }
@@ -333,7 +333,7 @@ export function movedTo(had) {
     };
     const asked = page.getByRole('dialog');
     const offered = await moveTo('plans', 'Annex', 'spaces-10a-a-channels-row-menu.png');
-    expect(`each workspace, the one it belongs to marked, and each project under a heading, and nothing never, got "${offered}"`, offered.startsWith('Annex | Shop front ✓ (here) | Works | Resource groups | ') && offered.includes('Shop') && !/nothing/i.test(offered));
+    expect(`each workspace, the one it belongs to marked, and each project under a heading, and nothing never, got "${offered}"`, offered.startsWith('Annex | Shop front ✓ (here) | Works | Projects | ') && offered.includes('Shop') && !/nothing/i.test(offered));
     await asked.getByRole('heading', { name: 'Move #plans to Annex?', exact: true }).waitFor();
     const says = (await asked.innerText()).replace(/\s+/g, ' ');
     expect(`to be told it is the workspace's own and that nobody is let in or kept out, got "${says}"`, says.includes("#plans is Annex's own from now on") && says.includes('nobody is let in or kept out'));

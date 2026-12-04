@@ -62,7 +62,7 @@ export async function bring(project: string, folder: string, files: File[]): Pro
 export async function dropped(project: string, folder: string, files: File[]): Promise<void> {
   const put = await bring(project, folder, files);
   if (put.length === 0) return;
-  const where = folder ? `${folder}/` : 'the resource group';
+  const where = folder ? `${folder}/` : 'the project';
   toast(put.length === 1 ? `${put[0]!.name} is in ${where}.` : `${put.length} files are in ${where}.`);
 }
 

@@ -185,7 +185,7 @@ function Said({ cell, branch, project }: { cell: Cell; branch: Branch | undefine
   if (branch) {
     return (
       <span class="about-card-branch">
-        <button type="button" class="link" aria-expanded={open} title="The branch of the resource group's repository this names: where it is" onClick={() => setOpen(!open)}>
+        <button type="button" class="link" aria-expanded={open} title="The branch of the project's repository this names: where it is" onClick={() => setOpen(!open)}>
           <code>{branch.name}</code>
         </button>
         {open && (
