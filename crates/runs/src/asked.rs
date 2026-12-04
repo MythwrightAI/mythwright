@@ -49,6 +49,48 @@ pub fn view(
     }
 }
 
+/// Where what a decision was decided as keeps which asking decided it
+/// (never shown to its behaviour): how many of the run's decisions had
+/// ended when it was asked (`ended`), and how many it began (`began`).
+pub const ASKED: &str = "asked";
+
+/// What each decision an asking begins keeps of that asking, `rows` being
+/// the run's rows it was asked with and `began` how many it begins.
+pub fn asking(rows: &[StepInfo], began: usize) -> Value {
+    serde_json::json!({ "ended": ended(rows), "began": began })
+}
+
+/// How many of the run's decisions have ended, however they ended.
+fn ended(rows: &[StepInfo]) -> usize {
+    rows.iter().filter(|row| row.decided.is_some() && row.status.is_settled()).count()
+}
+
+/// Whether a run taken up after a stop, with `rows` as it was left, has
+/// its last asking's answer in hand: an asking made once everything that
+/// has ended had ended, every decision it began a row still in hand. Then
+/// it is not asked again as it is taken up. The view it would be shown is
+/// that asking's with what it decided in hand, which a run never stopped
+/// is never shown: it is asked next when one of them ends. A behaviour
+/// that reads a decision in its view as done, in hand or not, would do
+/// what follows it at once (card 889: a reminder told as the daemon came
+/// back, not when its wait was over). Where an asking began more than is
+/// in hand (one whose record was held when the daemon stopped), or a
+/// decision says nothing of its asking (decided by a program from before
+/// this was kept), the run is asked again, as it always was.
+pub fn answered(rows: &[StepInfo]) -> bool {
+    let ended = ended(rows) as u64;
+    let asked: Vec<&Value> = rows
+        .iter()
+        .filter(|row| !row.status.is_settled())
+        .filter_map(|row| row.decided.as_ref()?.get(ASKED))
+        .filter(|asked| asked["ended"].as_u64().is_some_and(|then| then >= ended))
+        .collect();
+    asked.iter().any(|one| {
+        let began = asked.iter().filter(|other| other["ended"] == one["ended"]).count() as u64;
+        one["began"].as_u64().is_some_and(|all| all <= began)
+    })
+}
+
 /// A step's row as a decision done, where a behaviour decided it.
 fn done(step: &StepInfo) -> Option<Done> {
     let does = step.decided.as_ref()?.get("do")?.as_str()?.to_string();
