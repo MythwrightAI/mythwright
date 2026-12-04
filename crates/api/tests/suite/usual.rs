@@ -173,7 +173,7 @@ async fn what_a_new_project_may_start_with_is_one_list_that_the_daemon_hands_out
     let names: Vec<&str> = starts.iter().map(|start| start["name"].as_str().unwrap()).collect();
     assert_eq!(
         names,
-        ["board", "fleet", "docs", "ab", "pipelines", "environments", "flags", "design"],
+        ["board", "fleet", "docs", "ab", "pipelines", "environments", "flags", "design", "insights"],
         "{meta}"
     );
     for start in &starts {
@@ -184,7 +184,7 @@ async fn what_a_new_project_may_start_with_is_one_list_that_the_daemon_hands_out
             assert!(start[word].as_str().is_some_and(|said| !said.is_empty()), "{word} of {start}");
         }
         let asked_for =
-            ["ab", "pipelines", "environments", "flags", "design"].contains(&start["name"].as_str().unwrap());
+            ["ab", "pipelines", "environments", "flags", "design", "insights"].contains(&start["name"].as_str().unwrap());
         assert_eq!(start["on"], !asked_for, "{start}");
         let on_the_board = start["name"] == "ab";
         // What it needs is something of the list, and it says why it needs it.
@@ -208,7 +208,7 @@ async fn what_a_new_project_may_start_with_is_one_list_that_the_daemon_hands_out
     let yes = rig.send("/api/projects", json!({ "name": "Yes", "set_up": true })).await;
     for name in &names {
         assert!(all["set_up"][name].is_string(), "{all}");
-        let asked_for = ["ab", "pipelines", "environments", "flags", "design"].contains(name);
+        let asked_for = ["ab", "pipelines", "environments", "flags", "design", "insights"].contains(name);
         assert_eq!(yes["set_up"][name].is_string(), !asked_for, "{yes}");
     }
     assert!(all["set_up"]["left"].is_null(), "{all}");
@@ -599,7 +599,7 @@ async fn a_project_that_is_not_there_is_given_nothing_and_neither_is_one_asked_f
     assert_eq!(status, StatusCode::BAD_REQUEST, "{wrong}");
     assert_eq!(
         wrong["error"]["message"],
-        "`names` names \"garden\", which is nothing a project starts with. It may name: board, fleet, docs, ab, pipelines, environments, flags, design"
+        "`names` names \"garden\", which is nothing a project starts with. It may name: board, fleet, docs, ab, pipelines, environments, flags, design, insights"
     );
     // Said some other way than as a list of names, it is told what is asked.
     for body in [json!({}), json!({ "names": "board" }), json!({ "names": true })] {
@@ -607,7 +607,7 @@ async fn a_project_that_is_not_there_is_given_nothing_and_neither_is_one_asked_f
         assert_eq!(status, StatusCode::BAD_REQUEST, "{wrong}");
         assert_eq!(
             wrong["error"]["message"],
-            "`names` is needed: a list of what the project is to be given (`board`, `fleet`, `docs`, `ab`, `pipelines`, `environments`, `flags`, `design`)"
+            "`names` is needed: a list of what the project is to be given (`board`, `fleet`, `docs`, `ab`, `pipelines`, `environments`, `flags`, `design`, `insights`)"
         );
     }
     // Nothing was given it, the board named before what was wrong included.
