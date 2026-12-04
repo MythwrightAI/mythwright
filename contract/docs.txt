@@ -290,6 +290,7 @@ page commands/read.md
 page commands/record.md
 page commands/register.md
 page commands/repack.md
+page commands/resource.md
 page commands/run.md
 page commands/runs.md
 page commands/save.md
@@ -309,6 +310,7 @@ page commands/table.md
 page commands/tier.md
 page commands/to.md
 page commands/trash.md
+page commands/tree.md
 page commands/unfollow.md
 page commands/unsave.md
 page commands/up.md
@@ -625,6 +627,7 @@ page events/train.landed.md
 page events/trash.gone.md
 page events/trash.put.md
 page events/trash.restored.md
+page events/workspace.arranged.md
 page events/workspace.created.md
 page events/workspace.removed.md
 page events/workspace.renamed.md
@@ -711,6 +714,7 @@ page help/record.md
 page help/register.md
 page help/releases.md
 page help/repack.md
+page help/resource.md
 page help/rules.md
 page help/saved.md
 page help/search.md
@@ -723,6 +727,7 @@ page help/steps.md
 page help/stores.md
 page help/table.md
 page help/trash.md
+page help/tree.md
 page help/up.md
 page help/views.md
 page help/wall.md

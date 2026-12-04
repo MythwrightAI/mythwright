@@ -33,6 +33,7 @@ import './themepanel.css';
 import './peoplegroups.css';
 import './colourpick.css';
 import './drawer.css';
+import './tree.css';
 import './graph.css';
 import './talked.css';
 import './external.css';

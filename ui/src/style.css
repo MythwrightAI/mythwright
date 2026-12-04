@@ -822,6 +822,8 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .panel { background: var(--bg1); border: 1px solid var(--line); border-radius: calc(10px * var(--round)); }
 .panel-head { display: flex; align-items: center; gap: 8px; padding: calc(10px * var(--density)) 14px; border-bottom: 1px solid var(--line); }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+/* What a resource group's page is, beside its name (`views/project.tsx`, card 865): a quiet word, as a kind is said. */
+.project-kind { align-self: center; font-size: calc(12px * var(--size)); white-space: nowrap; }
 .tile { padding: 12px 14px; background: var(--bg1); border: 1px solid var(--line); border-radius: calc(10px * var(--round)); display: grid; gap: 2px; }
 .tile .value { font-size: calc(22px * var(--size)); font-weight: 650; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
 .tile .value small { font-size: calc(12px * var(--size)); font-weight: 400; color: var(--dim); letter-spacing: 0; }

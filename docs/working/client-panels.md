@@ -1012,6 +1012,23 @@ checks in `client-checks.md`.
   said in the address bar as `#s/<slug>` (`Shown.section`) while the drawer is put away, and not
   while it is open. In the article written, the headings it is taken to are the editor's.
 
+## A workspace's tree
+
+- **Above each group's outline, the workspace's own arrangement** (card 865, G3; `ui/src/tree.ts`,
+  `views/treeview.tsx`, the daemon's `resources::tree`): its resource groups, its own pages and
+  channels, folders of its own (`w1`, ...) and links to any resource by address. It is read for
+  the workspace the panel is of and again as `workspace.arranged` (or a group or channel coming or
+  going) says. A tree nobody arranged (`nth` 0) is drawn as Projects always was; once arranged,
+  Projects is the tree, each group drawn as always with its outline.
+- A folder is made by the folder button of Projects' heading (New folder, a dialog that names it,
+  `NewFolderAsk`), for whoever may arrange the workspace; a group, a line or a folder is
+  dragged onto a folder to put it there, or onto the list to put it back at the top. A resource's
+  own menu offers Link in this workspace (`pagehead.tsx`, `addressOfTab`), and a link's × takes it
+  out. A link is drawn by its resource's own name and mark, asked of `/api/resources`, and opens
+  its page. What the reader may not follow is not drawn; a link to something gone for good is said
+  under the tree to whoever arranges it, with Unlink. What is drawn is one table of cases with the
+  daemon's (`treecases.json`). `tree.mjs` checks it.
+
 ## Addresses are paths
 
 - **A thing's address is a path**, with how it is shown after the `#`: `/shop/test-runs#newest`. One
@@ -1022,6 +1039,11 @@ checks in `client-checks.md`.
   document). Not of a project: `run/<id>`, `instance/<id>`, `inbox/<line>`. (`reference` and
   `blueprint` stay words no project takes, and `blueprints` a word under a project that is no
   table's, so that an address of the Reference or of a blueprint from before opens nothing.)
+- **An address of a resource** (card 865, `resource/<address>`: `/resource/table:shop/notes`,
+  `ui/src/resourced.ts`) is asked of the daemon (`GET /api/resources/<address>`) as it is opened,
+  and the page it says opens it (`open`) is opened, the bar saying that page's address; what is
+  kept from the reader is said as nothing there. `mw resource <address> --open` opens a browser
+  at it, signed in, its link's secret after the `#`. `resource` is a word no project takes.
 - After `#`: a view by name (`ui/src/viewshown.ts`), a line (`L12`), a document's comments
   (`comments`), a card and a comment of it (`shop-17/c-482`), or a row of another table by id
   (`shop-test-runs-4`, valid only for that project and table), which opens the row's form over its

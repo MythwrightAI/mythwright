@@ -17,6 +17,7 @@ test = false
 doctest = false
 
 [dependencies]
+resources = { workspace = true }
 brand = { workspace = true }
 kernel = { workspace = true }
 windowed = { workspace = true }

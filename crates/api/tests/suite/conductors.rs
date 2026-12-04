@@ -291,6 +291,29 @@ async fn a_project_put_in_the_trash_has_its_conductor_stopped_and_nothing_else_a
     assert_eq!(adopted.data["conductor"], now.as_str());
 }
 
+/// A project with environments runs what a person applies with none named
+/// under none of them only when it says so; its conductor is the daemon's
+/// own, and is applied under none, whenever it is applied.
+#[tokio::test]
+async fn a_project_with_environments_given_back_from_the_trash_has_its_conductor_again() {
+    let rig = Rig::new().await;
+    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    let first = conducted(&rig, "shop").await["process"]["id"].as_str().unwrap().to_string();
+    rig.send("/api/projects/shop/environments", json!({ "name": "prod" })).await;
+    let mark = rig.mark();
+    let trashed = rig.call(reqwest::Method::DELETE, "/api/projects/shop", Some(&rig.token), None).await.1;
+    let trash = trashed["trash"].as_str().unwrap().to_string();
+    rig.event("instance.stopped", |event| {
+        event.seq > mark && event.source.instance.as_deref() == Some(first.as_str())
+    })
+    .await;
+    rig.send(&format!("/api/trash/{trash}/restore"), json!({})).await;
+    let again = conducted(&rig, "shop").await;
+    assert_ne!(again["process"]["id"].as_str().unwrap(), first);
+    let one = rig.read(&format!("/api/instances/{}", again["process"]["id"].as_str().unwrap())).await;
+    assert_eq!(one["instance"]["environment"], "", "{one}");
+}
+
 #[tokio::test]
 async fn a_project_deleted_for_good_takes_its_conductor_down_with_everything_that_ran_for_it() {
     let rig = Rig::new().await;

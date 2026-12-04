@@ -28,6 +28,7 @@ api = { workspace = true }
 hosting = { workspace = true }
 agents = { workspace = true }
 manual = { workspace = true }
+mcp = { workspace = true }
 people = { workspace = true }
 search = { workspace = true }
 told = { workspace = true }

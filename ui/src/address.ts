@@ -35,6 +35,9 @@
 // middle button opens it in a tab of the browser's own (`openApart`), as a
 // link does.
 //
+// An address of a resource (`/resource/<address>`, card 865) is asked of
+// the daemon first, and opens the page it says opens it (`resourced.ts`).
+//
 // An address lets nobody in: it names a thing, and what is shown is what
 // whoever opens it may read. One that names something that is not there
 // shows that thing's own page saying so.
@@ -46,7 +49,9 @@ import { askMembers, membersShowing, membersTabOf } from './membersshown.ts';
 import { inPlace, named, opensApart } from './inplace.ts';
 import { askPipeline, pipelineAsked } from './pipelinesheld.ts';
 import { shown as narrowedNow } from './narrowed.ts';
-import { active, arriving, collections, edited, entered, leaving, narrowTo, openTab, placeKeeper, refreshCollections, showCard, tabs } from './store.ts';
+import { call } from './api.ts';
+import { addressIn, routeOf } from './resourced.ts';
+import { active, arriving, collections, edited, entered, leaving, narrowTo, openTab, placeKeeper, refreshCollections, showCard, tabs, toast } from './store.ts';
 import { addressOf, tabAt, tabKey, thingOfLink } from './tab.ts';
 import type { Asked, Known, Shown, Tab } from './tab.ts';
 import { showView, viewShown } from './viewshown.ts';
@@ -195,6 +200,16 @@ async function take(address = location.pathname + location.search + location.has
   if (!entered.peek()) return;
   opening.value = true;
   try {
+    // An address of a resource (`/resource/table:shop/notes`, `resourced.ts`) opens the page the daemon says opens it.
+    const resource = addressIn(address);
+    if (resource !== null) {
+      const resolved = await call<{ open: string }>('GET', routeOf(resource)).catch((refused: unknown) => {
+        toast(refused instanceof Error ? refused.message : String(refused), true);
+        return null;
+      });
+      address = resolved?.open ?? '/';
+      history.replaceState(history.state, '', address);
+    }
     const found = await asked(address, tabAt);
     // What the bar names is where the browser is already: nothing is made in its history for it.
     if (found && entered.peek()) arriving(() => show(found));

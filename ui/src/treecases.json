@@ -1,0 +1,107 @@
+{
+  "drawn": [
+    {
+      "said": "a tree nobody arranged draws what is implied, in the order handed",
+      "tree": { "items": [] },
+      "implied": ["project:shop", "project:mill", "page:@-topics-1", "channel:c-1"],
+      "drawn": [{ "thing": "project:shop" }, { "thing": "project:mill" }, { "thing": "page:@-topics-1" }, { "thing": "channel:c-1" }]
+    },
+    {
+      "said": "what the tree places stands where it is, and what it does not name comes after at the top",
+      "tree": { "items": [{ "folder": "w1", "name": "Making", "items": [{ "thing": "project:mill" }] }, { "thing": "link:table:mill/notes" }] },
+      "implied": ["project:shop", "project:mill"],
+      "drawn": [
+        { "folder": "w1", "name": "Making", "items": [{ "thing": "project:mill" }] },
+        { "thing": "link:table:mill/notes" },
+        { "thing": "project:shop" }
+      ]
+    },
+    {
+      "said": "a group no longer implied (moved away, or in the Trash) is not drawn, and its folder is",
+      "tree": { "items": [{ "folder": "w1", "name": "Making", "items": [{ "thing": "project:mill" }] }] },
+      "implied": ["project:shop"],
+      "drawn": [{ "folder": "w1", "name": "Making", "items": [] }, { "thing": "project:shop" }]
+    }
+  ],
+  "apply": [
+    {
+      "said": "a folder is made at the end of the top, what was seen named first",
+      "tree": null,
+      "seen": ["project:shop", "project:mill"],
+      "op": { "op": "folder", "name": "Making" },
+      "items": [{ "thing": "project:shop" }, { "thing": "project:mill" }, { "folder": "w1", "name": "Making", "items": [] }],
+      "done": { "folder": "w1" }
+    },
+    {
+      "said": "a group is moved into a folder, before another node there",
+      "tree": { "next": 2, "items": [{ "thing": "project:shop" }, { "folder": "w1", "name": "Making", "items": [{ "thing": "project:mill" }] }] },
+      "seen": [],
+      "op": { "op": "move", "nodes": ["project:shop"], "into": "w1", "before": "project:mill" },
+      "items": [{ "folder": "w1", "name": "Making", "items": [{ "thing": "project:shop" }, { "thing": "project:mill" }] }]
+    },
+    {
+      "said": "a link to a resource of anywhere is put into a folder",
+      "tree": { "next": 2, "items": [{ "folder": "w1", "name": "Making", "items": [] }] },
+      "seen": [],
+      "op": { "op": "link", "address": "table:mill/notes", "into": "w1" },
+      "items": [{ "folder": "w1", "name": "Making", "items": [{ "thing": "link:table:mill/notes" }] }]
+    },
+    {
+      "said": "a link is taken out",
+      "tree": { "next": 2, "items": [{ "folder": "w1", "name": "Making", "items": [{ "thing": "link:table:mill/notes" }] }] },
+      "seen": [],
+      "op": { "op": "unlink", "link": "link:table:mill/notes" },
+      "items": [{ "folder": "w1", "name": "Making", "items": [] }]
+    },
+    {
+      "said": "a folder is called something else",
+      "tree": { "next": 2, "items": [{ "folder": "w1", "name": "Making", "items": [] }] },
+      "seen": [],
+      "op": { "op": "name", "folder": "w1", "name": "Made" },
+      "items": [{ "folder": "w1", "name": "Made", "items": [] }]
+    },
+    {
+      "said": "a folder's id is never given twice",
+      "tree": { "next": 3, "items": [{ "folder": "w1", "name": "One", "items": [] }] },
+      "seen": [],
+      "op": { "op": "folder", "name": "Three" },
+      "items": [{ "folder": "w1", "name": "One", "items": [] }, { "folder": "w3", "name": "Three", "items": [] }],
+      "done": { "folder": "w3" }
+    },
+    {
+      "said": "a folder is not put into a folder inside it",
+      "tree": { "next": 3, "items": [{ "folder": "w1", "name": "Out", "items": [{ "folder": "w2", "name": "In", "items": [] }] }] },
+      "seen": [],
+      "op": { "op": "move", "nodes": ["w1"], "into": "w2" },
+      "refused": "A folder is not put into a folder inside it."
+    },
+    {
+      "said": "something already linked is not linked twice",
+      "tree": { "next": 1, "items": [{ "thing": "link:table:mill/notes" }] },
+      "seen": [],
+      "op": { "op": "link", "address": "table:mill/notes" },
+      "refused": "`table:mill/notes` is linked in this tree already: move that link."
+    },
+    {
+      "said": "what is not a link is not unlinked",
+      "tree": { "next": 1, "items": [{ "thing": "project:shop" }] },
+      "seen": [],
+      "op": { "op": "unlink", "link": "project:shop" },
+      "refused": "`project:shop` is no link: what is not a link is taken out of a tree by nothing."
+    },
+    {
+      "said": "a folder is called something",
+      "tree": null,
+      "seen": [],
+      "op": { "op": "folder", "name": "  " },
+      "refused": "A folder is called something: say what this one is called."
+    },
+    {
+      "said": "a node that is not there is not moved",
+      "tree": null,
+      "seen": [],
+      "op": { "op": "move", "nodes": ["project:nowhere"] },
+      "refused": "`project:nowhere` is not in this tree."
+    }
+  ]
+}
