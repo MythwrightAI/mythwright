@@ -141,6 +141,11 @@ async fn a_record_of_a_documents_table_a_mockups_table_and_a_plain_table_each_re
 
 #[tokio::test]
 async fn an_id_that_two_projects_could_own_resolves_to_the_one_its_address_names() {
+    // In one journal a record's id is the factory's, and the second record of an id is refused where it is made: no id
+    // is two projects' there.
+    if crate::one_journal() {
+        return;
+    }
     let rig = Rig::new().await;
     shop(&rig).await;
     // `shop-notes-1` is the first note of `shop`, and the first card of a project called `shop-notes`.
