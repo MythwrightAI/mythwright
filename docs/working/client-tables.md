@@ -200,8 +200,12 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   cell is pointed at (`grid-open-named`) says the press goes elsewhere, never the row's own Open.
 - A document's properties are at the top of **Details** in its page's tool window (card 840, the
   owner's move from a panel at the page's right: `views/topicdrawer.tsx`; the rows `views/docprops.tsx`,
-  decided in `ui/src/docprops.ts` with cases), rows of the one list Details is (842's label column),
-  above Discussion, In, Under and Made; Public is said there alone, not again among the file's lines
+  decided in `ui/src/docprops.ts` with cases), a group of their own under a quiet heading
+  (Properties), then how its page is drawn on a site (Page, what the Page tab held before the owner
+  folded it into Details: `views/topicpagetab.tsx`, a colour for each part of its template labelled
+  `<part> colour`), then Discussion, In, Under and Made and the file's lines, each group apart from
+  the one before by room and a rule, every label in the one column (842); the drawer's tabs are
+  Details, Comments and History, and one kept or asked for at Page (`#page`) is Details; Public is said there alone, not again among the file's lines
   (`publicAbove`). Nothing of them is on the page: no toggle in its top row, and the text starts under
   the breadcrumb with nothing between. The command `page.properties` (Alt, Shift and R) opens the tool
   window at Details, or closes it where it is open there already (`propsasked.ts`: the page in front

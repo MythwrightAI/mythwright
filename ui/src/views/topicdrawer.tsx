@@ -8,7 +8,7 @@
 //   workspace it is the own of); where it is in its wiki (the page it is
 //   under, or none), moved by Move to… as the Topics panel moves it; who
 //   made it and when; who follows it.
-// - **Page**: how its page is drawn where a site of its project shows it
+// - **Page** (in Details now): how its page is drawn where a site of its project shows it
 //   (`topicpagetab.tsx`): its template, width, cover and colours.
 // - **Comments**, with how many replies it has: its talk (`topictalk.tsx`),
 //   what answered it and its replies as a tree, with the box a reply is
@@ -55,7 +55,7 @@ import { NamedLines } from './namedhere.tsx';
 import { propsOf } from '../docprops.ts';
 import type { DocLive } from './doctools.tsx';
 import { WikiMoved } from './wikimoved.tsx';
-import { PageTab } from './topicpagetab.tsx';
+import { PageGroup } from './topicpagetab.tsx';
 import { pageHref } from './topicarticle.tsx';
 import { DrawerTabs, openPageDrawer, pageOfDrawer, saidTo } from './pagetop.tsx';
 
@@ -150,13 +150,12 @@ function TopicDrawer({ id }: { id: string }) {
   const shown = paneShown(now.pane, article, visual);
   // With its discussion off, Comments holds what was said on its words alone, and counts that.
   const comments = (topic.discussion === false ? onWordsOnly(now.replies) : now.replies).filter((reply) => !reply.deleted).length;
-  const counts: Record<TopicPane, number | null> = { details: null, page: null, comments, history: revisions?.length ?? null, visual: now.visuals?.all.length ?? null };
+  const counts: Record<TopicPane, number | null> = { details: null, comments, history: revisions?.length ?? null, visual: now.visuals?.all.length ?? null };
   const panes = panesOf(article, visual).map((pane) => ({ id: pane, name: PANE_NAMES[pane], count: counts[pane] }));
   return (
     <div class="record-tabs topic-drawer" data-topic={id} data-pane={shown}>
-      <DrawerTabs panes={panes} shown={shown} label={article ? 'Details, page, comments and history' : 'Details, page and history'} kind="topic" of={id} onChoose={now.choose} />
+      <DrawerTabs panes={panes} shown={shown} label={article ? 'Details, comments and history' : 'Details and history'} kind="topic" of={id} onChoose={now.choose} />
       {shown === 'details' && <Details now={now} />}
-      {shown === 'page' && <PageTab topic={topic} mayChange={now.mayChange} set={now.set} />}
       {shown === 'comments' && now.words && (
         <div class="topic-words-aside">
           <ThreadCard key={JSON.stringify(now.words.thread.anchor)} record={topic.id} thread={now.words.thread} asked={now.words.asked} onClose={now.words.close} aside />
@@ -227,11 +226,21 @@ function Details({ now }: { now: TopicLive }) {
   const on = topic.discussion !== false;
   return (
     <div class="topic-details" role="tabpanel" id={`topic-details-${topic.id}`} aria-labelledby={`topic-pane-details-${topic.id}`}>
+      {/* A document's properties first, a group of their own, changed here (card 840, `docprops.tsx`), and what names
+          it, of each relation turned on to show here (card 851). */}
+      {now.document?.of && propsOf(now.document.of.library.fields).length > 0 && (
+        <section class="details-group details-props" aria-label="Properties">
+          <h3 class="details-group-head">Properties</h3>
+          <dl class="topic-details-list">
+            <DocProps project={now.document.project} library={now.document.of.library} record={now.document.of.record} dirty={false} />
+            <NamedLines project={now.document.project} record={now.document.of.record} inList />
+          </dl>
+        </section>
+      )}
+      {/* How its page is drawn where a site shows it, what the Page tab held (the owner: in Details too). */}
+      <PageGroup topic={topic} mayChange={mayChange} set={now.set} />
+      <section class="details-group details-about" aria-label="About it">
       <dl class="topic-details-list">
-        {/* A document's properties first, rows of this list, changed here (card 840, `docprops.tsx`). */}
-        {now.document?.of && <DocProps project={now.document.project} library={now.document.of.library} record={now.document.of.record} dirty={false} />}
-        {/* And what names it, of each relation turned on to show here (card 851). */}
-        {now.document?.of && <NamedLines project={now.document.project} record={now.document.of.record} inList />}
         <dt title="Discussion">Discussion</dt>
         <dd class="topic-details-discussion">
           <label title={on ? 'Replies, an answer, a status and followers are on' : 'Switch it on for replies, an answer, a status and followers'}>
@@ -291,8 +300,9 @@ function Details({ now }: { now: TopicLive }) {
           </>
         )}
       </dl>
-      {moving && line && <WikiMoved page={line} onClose={() => setMoving(false)} />}
       {now.document && <FileDetails now={now.document} publicAbove={now.document.of !== null && propsOf(now.document.of.library.fields).some((one) => one.name === 'public')} />}
+      </section>
+      {moving && line && <WikiMoved page={line} onClose={() => setMoving(false)} />}
     </div>
   );
 }

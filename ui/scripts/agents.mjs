@@ -494,7 +494,9 @@ try {
   const room = await page.locator('.main').boundingBox();
   const onItsWay = await coming.boundingBox();
   expect(`the drawer to be part of the way out of the right edge, at ${JSON.stringify(onItsWay)} of ${JSON.stringify(room)}`, onItsWay.x < room.x + room.width - 40 && onItsWay.x + onItsWay.width > room.x + room.width + 40);
-  expect('nothing of the page behind it to have moved', (await places(page, '.agent-line')) === behind);
+  // Attached (the owner): the page beside it took its room at once, as it opened, and is not laid out again as it slides.
+  const beside = await places(page, '.agent-line');
+  expect('the page beside it narrowed at once as it opened', beside !== behind);
   const pushed = await page.evaluate(() => [document.querySelector('.main').scrollLeft, document.documentElement.scrollWidth - window.innerWidth]);
   expect(`nothing to be scrolled sideways by it, got ${pushed}`, pushed[0] === 0 && pushed[1] <= 0);
   await page.screenshot({ path: `${out}/agents-4a-drawer-on-its-way.png` });
@@ -504,8 +506,10 @@ try {
   });
   await drawer.waitFor();
   const rests = await coming.evaluate((one) => [getComputedStyle(one).transform, one.getAnimations().length, Math.round(one.parentElement.getBoundingClientRect().right - one.getBoundingClientRect().right)]);
-  expect(`the drawer at rest to be where it always was, moved by nothing any more, got ${rests}`, rests.join() === 'none,0,10');
-  expect('nothing of the page behind it to have moved by the end', (await places(page, '.agent-line')) === behind);
+  expect(`the drawer at rest flush with the right edge, moved by nothing any more, got ${rests}`, rests.join() === 'none,0,0');
+  expect('nothing of the page beside it to have moved as it slid', (await places(page, '.agent-line')) === beside);
+  const besideIt = await page.evaluate(() => [Math.max(...[...document.querySelectorAll('.agent-line')].map((one) => one.getBoundingClientRect().right)), document.querySelector('.drawer').getBoundingClientRect().left]);
+  expect(`the page beside the drawer and not under it, got ${besideIt}`, besideIt[0] <= besideIt[1] + 0.5);
   await page.screenshot({ path: `${out}/agents-4b-drawer-at-rest.png` });
   // Handed other contents while it is open, it is the same drawer and does not come in again. What opens another is under the drawer, so the keyboard presses it.
   await coming.evaluate((one) => (one.dataset.same = 'yes'));

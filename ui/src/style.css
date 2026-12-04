@@ -432,13 +432,6 @@ code .path-link, .code-block-text .path-link, code .commit-link, .code-block-tex
 /* What a table is for, as its blueprint says: a line of its own at the foot of its head. */
 .split { display: grid; grid-template-rows: auto 1fr; height: 100%; min-height: 0; }
 
-/* A panel that floats over the right of the workbench, clear of its edges
-   and of the first row of tabs. */
-.drawer, .drawer-leaving {
-  position: absolute; top: calc(37px + 10px); right: 10px; bottom: 10px; width: min(var(--drawer-width, 400px), calc(100% - 20px));
-  background: var(--bg1); border: 1px solid var(--line-strong); border-radius: calc(12px * var(--round)); box-shadow: var(--shadow);
-  display: flex; flex-direction: column; overflow: hidden; z-index: 5;
-}
 /* Its left edge, which is dragged: inside it, since what is past its border is cut off. */
 .drawer-edge { position: absolute; z-index: 1; left: 0; top: 0; bottom: 0; width: 8px; cursor: col-resize; touch-action: none; }
 .drawer-edge::after { content: ""; position: absolute; top: 12px; bottom: 12px; left: 0; width: 2px; border-radius: calc(2px * var(--round)); background: transparent; transition: background 0.12s; }

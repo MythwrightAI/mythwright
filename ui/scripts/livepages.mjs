@@ -96,7 +96,8 @@ try {
     args: (process.env.BROWSER_FLAGS ?? '').split(' ').filter(Boolean),
     env: process.env.BROWSER_LIBS ? { ...process.env, LD_LIBRARY_PATH: process.env.BROWSER_LIBS } : process.env,
   });
-  const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, colorScheme: process.env.SCHEME ?? 'dark' });
+  // Wide enough for a tablet's 820 beside the drawer whose Settings choose it: the drawer is attached, and the page beside it narrower.
+  const context = await browser.newContext({ viewport: { width: 1680, height: 860 }, colorScheme: process.env.SCHEME ?? 'dark' });
   const page = await context.newPage();
   globalThis.lastPage = page;
   const problems = [];

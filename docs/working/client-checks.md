@@ -1010,7 +1010,9 @@ part of itself; that one is not run alone.
   `/linked` in the week's text offering Linked entries: Days by Week, put in as a table of its days, a day added from
   the terminal coming in, Columns showing Mood, written into the block and kept in the file; at a phone's width nothing
   over anything else nor sideways (`namedhere-*-<scheme>.png`).
-- `propsdetails.mjs`: a document's properties at the top of Details in its drawer (card 840): at a desk's width
+- `propsdetails.mjs`: a document's properties at the top of Details in its drawer (card 840), a group under a quiet
+  Properties heading, then the Page group (what the Page tab held), then the rest, each after the first ruled off; the
+  drawer attached, flush right under the row of tabs to the foot, square, no shadow, a rule at its left, the page beside it; at a desk's width
   nothing of them on the page and no toggle in its top row, the text right under the title's line; Alt, Shift and R
   (nothing typed) opening the drawer at Details, Public and Tags its first lines above Discussion, Public said once,
   every label at one column and every value at another, alike, each tip its whole name first; a tag written there
