@@ -100,8 +100,15 @@ async fn under(rig: &Rig, id: &str) -> Vec<(String, Value, String)> {
         .collect()
 }
 
-/// The lines of a card's history, as they are now.
+/// The lines of a card's history, once it is done: the keeper of histories writes each line as it reads the journal,
+/// in the order things were said, so once the line of the move to done is written every line before it is.
 async fn lines(rig: &Rig, id: &str) -> Vec<String> {
+    rig.event("collection.history", |event| {
+        event.data["record"] == id
+            && event.data["topic"] == "board.item.moved"
+            && event.data["said"].as_str().is_some_and(|said| said.contains(" to done"))
+    })
+    .await;
     let history = rig.read(&format!("/api/records/{id}/history")).await;
     history["history"]
         .as_array()
