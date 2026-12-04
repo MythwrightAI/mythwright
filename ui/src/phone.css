@@ -257,24 +257,25 @@
   .message { grid-template-columns: var(--said-face) minmax(0, 1fr); gap: var(--said-gap); padding: calc(6px * var(--density)) var(--said-pad); }
   .message .body { font-size: calc(15px * var(--size)); }
   .message .replies { min-height: calc(32px * var(--tall)); font-size: calc(13px * var(--size)); }
-  .attached-file, .attaching-one { max-width: 100%; height: calc(38px * var(--tall)); }
+  .attached-file { max-width: 100%; height: calc(38px * var(--tall)); }
 
   /* The agents and bots are one line over the box, scrolled when there are more than fit. */
   .members { flex-wrap: nowrap; width: auto; margin: 4px 0 2px; padding: 2px 12px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
   .members .badge { flex: none; height: calc(30px * var(--tall)); padding: 0 12px; font-size: calc(12.5px * var(--size)); }
 
-  /* The box is as wide as the screen, and has an edge: there is nothing else to say where it is. */
+  /* The box is as wide as the screen, with no ground or edge of its own (card 896; the owner, 2026-12-04): it is part of
+     the channel, where the next thing said will be, as it is at a desk. */
   .composer { width: auto; margin: 2px 8px 8px; }
   .thread .composer { margin: 4px 8px 8px; }
-  .composer-box { padding: 6px 4px 2px 6px; border: 1px solid var(--line-strong); background: var(--bg1); box-shadow: none; }
+  .composer-box { padding: 6px 4px 2px 6px; border: 0; background: transparent; box-shadow: none; }
   .composer > .composer-box { width: auto; }
   .composer > .composer-box textarea, .thread .composer > .composer-box textarea { min-height: calc(40px * var(--tall)); max-height: 32dvh; padding: 4px 6px; }
   /* What the empty box says is one line of it, cut short: two would be cut through the middle. */
   .composer-box textarea::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* Flush with what is written, which starts further in here. */
   .composer-status > .typing-line { padding-left: 6px; }
-  /* Over a thread's box the same: the composer's margin, and the box's padding, edge and field's padding. */
-  .typing-line.typing-edge { margin: 0 8px 4px; padding: 0 13px; }
+  /* Over a thread's box the same: the composer's margin, and the box's padding and field's padding. */
+  .typing-line.typing-edge { margin: 0 8px 4px; padding: 0 12px; }
   /* Its tools are one line, scrolled, with what attaches before them and what
      sends after them, both always there. */
   .composer-foot { align-items: center; gap: 2px; }
@@ -298,8 +299,6 @@
   .format-menu { left: 8px; min-width: 190px; }
   .format-menu button { height: calc(42px * var(--tall)); }
   .mentions { max-width: 100%; }
-  /* The box has an edge here, and what stands over it begins where the edge does. */
-  .composer-over { left: -1px; right: -1px; }
   .messages:not(.thread > .messages):has(~ .composer .composer-over > .attaching) { padding-bottom: calc(10px * var(--density) + var(--waiting, 74px)); }
   /* Under the box is the screen's edge: what a paste could not attach is said over it, over what waits to go. Under the
      channel who is writing is inside the box; over a thread's box it is a line of its own, which this stands over too. */

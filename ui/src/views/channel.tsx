@@ -959,7 +959,7 @@ function Composer({ channel, thread, members, hint, ask, say, wide, onWide }: Co
         {/* Beside Send, while what is written names two or more of the agents who talk things over here. */}
         <DiscussSend channel={channel} text={text} disabled={arriving > 0} onDiscuss={() => void send('discuss')} />
         <button
-          class="ghost icon send"
+          class="primary icon send"
           aria-label="Send"
           data-tip={wide ? 'Send (Ctrl+Enter)' : 'Send (Enter)'}
           disabled={(!text.trim() && attached.length === 0) || arriving > 0}

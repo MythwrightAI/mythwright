@@ -6,8 +6,10 @@
 // `asked`), and how that check says what it expected.
 //
 // A picture and a document are chosen with the composer's button, and are
-// shown waiting over the box and outside it, flush with its left edge, a
-// picture as a small one of itself: nothing on the page moves as they come
+// shown waiting over the box and outside it, flush with its left edge, each
+// a small square (a picture a small one of itself, a document its kind,
+// its name said where it is pointed at), with Send on the accent's ground,
+// the composer's primary (card 896): nothing on the page moves as they come
 // and go, what is written keeps its room, and the last thing said can be
 // scrolled up clear of them. One is taken off. A file let go over the box
 // is attached, and so is what a real paste carries: a PNG, a BMP (which is
@@ -18,7 +20,8 @@
 // box that goes with the next key, not to have been on the clipboard; so
 // is a paste that brought nothing. With what the bot takes offered and what
 // waits over the box, the two and the box stand one over another, none over
-// another, at three widths and a phone's; the line that says who is writing
+// another, at three widths and a phone's, where the box has no edge or
+// ground of its own; the line that says who is writing
 // is inside the box, at its top over its tools, and begins where what is
 // written does. A thread's box has such a line over it, beginning where what
 // is written in it does, and what waits there stands over that line. Sent,
@@ -160,22 +163,36 @@ export async function attaching({ page, out, expect, composer, inChannel, asked 
   const picture = { name: 'board.png', mimeType: 'image/png', buffer: Buffer.from(DOT, 'base64') };
   const notes = { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('remember the mugs\n') };
   const area = composer.getByLabel('Message');
-  // A picture that is waiting is a small one of itself, said by its name; anything else is its name and its size.
+  // What is waiting is a small square each: a picture a small one of itself, said by its name; anything else its kind,
+  // said by its name and its size (card 896).
   const waiting = async () => [
     ...(await composer.locator('.attaching-picture img').evaluateAll((all) => all.map((one) => one.alt))),
-    ...(await composer.locator('.attaching-one').allInnerTexts()).map((one) => one.replace(/\s+/g, ' ').replace(/ ×$/, '').trim()),
+    ...(await composer.locator('.attaching-one .attaching-kind').evaluateAll((all) => all.map((one) => one.getAttribute('aria-label')))),
   ];
+  const file = (name) => composer.locator(`.attaching-one[title^="${name} ("]`);
   const requests = [];
   page.on('request', (request) => requests.push(request.url()));
   await area.fill('');
   expect('nothing to send with nothing written and nothing attached', await composer.getByRole('button', { name: 'Send' }).isDisabled());
   const still = await boxes(page, WHERE);
   await composer.getByLabel('Files to attach').setInputFiles([picture, notes]);
-  await composer.locator('.attaching-one', { hasText: 'notes.txt' }).waitFor();
-  expect(`what was chosen to be waiting over the composer, got ${await waiting()}`, (await waiting()).join() === 'board.png,notes.txt 18 B');
+  await file('notes.txt').waitFor();
+  expect(`what was chosen to be waiting over the composer, got ${await waiting()}`, (await waiting()).join() === 'board.png,notes.txt (18 B)');
   {
-    const small = await composer.locator('.attaching-picture').boundingBox();
-    expect(`the picture to be a small one of itself, got ${JSON.stringify(small)}`, small.width <= 60 && small.height <= 60);
+    const squares = await composer.locator('.attaching-tile').evaluateAll((all) => all.map((one) => one.getBoundingClientRect()).map((b) => [b.width, b.height]));
+    expect(`each waiting a small square, the picture and the file alike, got ${JSON.stringify(squares)}`, squares.length === 2 && squares.every(([w, h]) => w <= 60 && Math.abs(w - h) <= 0.5));
+    expect('the file shown by its kind', (await file('notes.txt').innerText()).includes('TXT'));
+    expect('its name said where it is pointed at', (await file('notes.txt').getAttribute('title')) === 'notes.txt (18 B)');
+    // Send is the composer's primary: on the accent's ground, as a primary button is.
+    const send = await composer.getByRole('button', { name: 'Send' }).evaluate((one) => {
+      const accent = document.createElement('span');
+      accent.style.background = 'var(--accent)';
+      one.parentElement.append(accent);
+      const said = [getComputedStyle(one).backgroundColor, getComputedStyle(accent).backgroundColor];
+      accent.remove();
+      return said;
+    });
+    expect(`Send on the accent's ground, got ${send[0]} for ${send[1]}`, send[0] === send[1] && send[1] !== 'rgba(0, 0, 0, 0)');
     const now = await standOneOverAnother(page, expect, 'with something waiting');
     // Nothing the reader looks at moved as it came: the box, what is written, the line of who is writing, the list and what was said last.
     for (const name of ['box', 'written', 'typing', 'list', 'last'])
@@ -194,12 +211,12 @@ export async function attaching({ page, out, expect, composer, inChannel, asked 
     carried.items.add(new File(['remember the mugs\n'], 'notes.txt', { type: 'text/plain' }));
     box.dispatchEvent(new DragEvent('drop', { dataTransfer: carried, bubbles: true, cancelable: true }));
   });
-  await composer.locator('.attaching-one', { hasText: 'notes.txt' }).waitFor();
+  await file('notes.txt').waitFor();
 
   // A paste: a file by its own name, a picture with none (it and its address both on the clipboard, as a
   // browser copies a picture), a BMP, and a picture that is only HTML holding it in itself.
   await paste(area, { files: [{ name: 'pasted.csv', type: 'text/csv', base64: btoa('x,y\n1,2\n') }] });
-  await composer.locator('.attaching-one', { hasText: 'pasted.csv' }).waitFor();
+  await file('pasted.csv').waitFor();
   await paste(area, { files: [{ name: 'image.png', type: 'image/png', base64: DOT }], said: { 'text/plain': 'https://example.test/cat.png', 'text/html': '<img src="https://example.test/cat.png">' } });
   await paste(area, { files: [{ name: 'image.bmp', type: 'image/bmp', base64: BMP }] });
   await paste(area, { said: { 'text/html': `<meta charset="utf-8"><img src="data:image/png;base64,${DOT}">` } });
@@ -250,6 +267,9 @@ export async function attaching({ page, out, expect, composer, inChannel, asked 
     await standOneOverAnother(page, expect, `at ${width} wide with what the bot takes offered`);
     if (width === 390) {
       await page.screenshot({ path: `${out}/channel-9-attaching-phone.png` });
+      // On a phone the box has no ground or edge of its own, as at a desk (card 896).
+      const plain = await page.locator(WHERE.box).evaluate((box) => [getComputedStyle(box).borderTopWidth, getComputedStyle(box).backgroundColor]);
+      expect(`no edge or ground to the box on a phone, got ${JSON.stringify(plain)}`, plain[0] === '0px' && plain[1] === 'rgba(0, 0, 0, 0)');
       // On a phone under the box is the screen's edge, and the line is said over what waits instead.
       await area.fill('');
       await page.keyboard.press('Escape');
@@ -315,7 +335,7 @@ export async function attaching({ page, out, expect, composer, inChannel, asked 
   await page.getByRole('dialog').waitFor({ state: 'detached' });
   // With something attached, a message need say nothing: a file, and a picture pasted and sent with Enter.
   await composer.getByLabel('Files to attach').setInputFiles([notes]);
-  await composer.locator('.attaching-one', { hasText: 'notes.txt' }).waitFor();
+  await file('notes.txt').waitFor();
   let said = await inChannel.count();
   await composer.getByRole('button', { name: 'Send' }).click();
   await page.waitForFunction((before) => document.querySelectorAll('.channel > .split .message').length > before, said);
