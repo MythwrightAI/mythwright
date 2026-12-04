@@ -853,8 +853,9 @@ of your own. The parts are the blueprints that ship written in JavaScript
 (`blueprints/`), the words agents are asked in (`prompts/`), the manifests of
 the packages that came with this installation (`packages/`), the client's
 themes (`themes/`), what the blueprints that ship written in Rust are
-applied with unless told (`settings/`), and the start screen
-(`start/screen.toml`). A file you change there is what the
+applied with unless told (`settings/`), the start screen
+(`start/screen.toml`), and the agent templates (`agents/`, `{cli} help
+templates`). A file you change there is what the
 factory runs from then on, with no restart: a blueprint is loaded as the
 factory's own, words are read from it, a package's manifest is what came (and
 `{cli} package update <name>` installs it), a theme is offered to everybody,

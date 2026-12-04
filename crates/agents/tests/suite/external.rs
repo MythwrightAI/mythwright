@@ -37,11 +37,17 @@ fn scopes(held: &[&str]) -> Vec<String> {
     held.iter().map(|scope| scope.to_string()).collect()
 }
 
+/// What an agent usually holds and its own inbox: what one was invited
+/// with unless told before card 870, and what the template `helper` gives one now.
+fn usual_and_inbox() -> Vec<String> {
+    AGENT_SCOPES.iter().copied().chain(["inbox"]).map(str::to_string).collect()
+}
+
 /// `walls`, invited by Ada for the project the rig's other agents are in.
 async fn invited(rig: &Rig) -> String {
     // The project, its board and its channel, and an agent this factory starts.
     rig.agent("helper", "fake").await;
-    let asked = Invite { project: Some("shop".into()), ..named("walls") };
+    let asked = Invite { project: Some("shop".into()), scopes: Some(usual_and_inbox()), ..named("walls") };
     rig.agents.invite(asked, &ada()).await.unwrap().invitation
 }
 
@@ -71,7 +77,7 @@ async fn an_external_agent_is_a_slot_with_a_credential_and_nothing_this_factory_
     let slot = rig.agents.slot("walls").await.unwrap();
     assert!(slot.external());
     assert_eq!((slot.adapter.as_str(), slot.project.as_deref(), slot.active), (EXTERNAL, Some("shop"), true));
-    assert_eq!(slot.scopes, agents::external::usual(), "told nothing, it holds what an agent usually does");
+    assert_eq!(slot.scopes, usual_and_inbox(), "it holds what it was invited with");
     // And its own inbox beside that: nothing is started to tell it what names it.
     let more: Vec<&String> =
         slot.scopes.iter().filter(|scope| !AGENT_SCOPES.contains(&scope.as_str())).collect();
@@ -348,7 +354,7 @@ async fn whoever_invites_may_add_agents_and_gives_nothing_they_do_not_hold() {
     let narrow = person("Nell", &["agents", "board:read"]);
     let refused = rig.agents.invite(named("walls"), &narrow).await.unwrap_err();
     assert_eq!(refused.kind, ErrorKind::Denied);
-    assert_eq!(refused.message, "Nell cannot give an agent `projects`, not holding it");
+    assert_eq!(refused.message, "Nell cannot give an agent `inbox`, not holding it");
     let asked = Invite { scopes: Some(scopes(&["board:write"])), ..named("walls") };
     assert_eq!(
         rig.agents.invite(asked, &narrow).await.unwrap_err().message,
@@ -393,7 +399,7 @@ async fn what_an_external_agent_holds_is_read_as_its_credential_is_used() {
         let identity = rig.studio.identity.clone();
         async move { identity.authenticate(&token).await.unwrap().scopes }
     };
-    assert_eq!(holds(token.clone()).await, agents::external::usual());
+    assert_eq!(holds(token.clone()).await, usual_and_inbox());
     // Changed as any agent's is, the same token holds the new list from
     // its next use: it is kept where this factory cannot write another.
     rig.agents.give("walls", scopes(&["board:read", "projects:read"]), &ada()).await.unwrap();
@@ -702,4 +708,16 @@ async fn a_conversation_is_written_with_its_agents_in_it_or_not_at_all() {
         refused.message
     );
     assert_eq!(channels.readable(&ada()).await.unwrap().len(), made);
+}
+
+#[tokio::test]
+async fn one_invited_and_told_nothing_holds_its_own_inbox_alone() {
+    let rig = Rig::new().await;
+    rig.agents.invite(named("gate"), &ada()).await.unwrap();
+    assert_eq!(
+        rig.agents.slot("gate").await.unwrap().scopes,
+        ["inbox"],
+        "card 870: nothing else until given"
+    );
+    assert_eq!(agents::external::usual(), ["inbox"]);
 }

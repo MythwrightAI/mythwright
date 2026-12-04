@@ -145,12 +145,18 @@ async fn a_conversation_is_in_the_inbox_of_whoever_it_is_to_and_is_there_for_nob
     // channel kept to its members; a key of Nell's that reads no channel;
     // and somebody who manages the factory with a key that holds
     // nothing private.
-    let invited =
-        does(rig, &rig.token, Method::POST, "/api/agent/invite", Some(json!({ "name": "scout" }))).await;
+    let invited = does(
+        rig,
+        &rig.token,
+        Method::POST,
+        "/api/agent/invite",
+        Some(json!({ "name": "scout", "template": "helper" })),
+    )
+    .await;
     let joined = json!({ "invitation": invited["invitation"] });
     let (_, joined) = rig.call(Method::POST, "/api/agent/join", None, Some(joined)).await;
     let scout = joined["token"].as_str().unwrap().to_string();
-    rig.send("/api/agents", json!({ "name": "clerk" })).await;
+    rig.send("/api/agents", json!({ "name": "clerk" , "template": "helper" })).await;
     let board = key(rig, &nell.token, &["board", "inbox"]).await;
     let mut manages: Vec<&str> = kernel::principal::MEMBER_SCOPES.to_vec();
     manages.push("admin");

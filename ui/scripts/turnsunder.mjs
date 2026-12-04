@@ -74,9 +74,9 @@ try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', '--bare', 'Learn');
   await cli('apply', 'std/board', '--project', 'learn');
-  await cli('agent', 'add', 'slow', '--adapter', 'slowpoke', '--project', 'learn');
-  await cli('agent', 'add', 'broken', '--adapter', 'breaker', '--project', 'learn');
-  await cli('agent', 'add', 'sleepy', '--project', 'learn');
+  await cli('agent', 'add', 'slow', '--adapter', 'slowpoke', '--project', 'learn', '--template', 'helper', '--yes');
+  await cli('agent', 'add', 'broken', '--adapter', 'breaker', '--project', 'learn', '--template', 'helper', '--yes');
+  await cli('agent', 'add', 'sleepy', '--project', 'learn', '--template', 'helper', '--yes');
   await cli('agent', 'stop', 'sleepy');
   const topic = JSON.parse((await cli('page', 'make', '--discussion', 'Weighing', '--body', ARTICLE, '--project', 'learn', '--json')).stdout).id;
 

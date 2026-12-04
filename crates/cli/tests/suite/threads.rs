@@ -68,7 +68,20 @@ async fn asks(rig: &Rig, args: &[&str]) -> Value {
 async fn an_agent_asked_in_a_thread_that_posts_a_file_with_the_command_has_it_said_in_that_thread() {
     let rig = rig().await;
     rig.run(&["channel", "create", "studio"]).await.ok();
-    rig.run(&["agent", "add", "maker", "--adapter", "poster", "--channel", "studio"]).await.ok();
+    rig.run(&[
+        "agent",
+        "add",
+        "maker",
+        "--adapter",
+        "poster",
+        "--channel",
+        "studio",
+        "--template",
+        "helper",
+        "--yes",
+    ])
+    .await
+    .ok();
 
     // Asked in the channel itself, the page is in the channel, as its answer is.
     let asked = asks(&rig, &["@maker", "three", "palettes,", "please"]).await;
@@ -189,6 +202,9 @@ async fn a_file_an_agent_writes_into_its_project_and_attaches_with_the_command_i
         "shop",
         "--channel",
         "shop-talk",
+        "--template",
+        "helper",
+        "--yes",
     ])
     .await
     .ok();

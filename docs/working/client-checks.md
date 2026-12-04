@@ -87,7 +87,8 @@ part of itself; that one is not run alone.
 ### First run, daemon and window
 
 - `walkthrough.mjs`: the first-run story, about forty pictures: the conductor's greeting opened
-  from the Setup Guide's first step, with its two offers; a project given its board by a
+  from the Setup Guide's first step, with its two offers; the agent added in `#general` from
+  the template Helper, the dialog having begun on None (card 870); a project given its board by a
   press and set on its Blueprints page (the board's Settings…, its columns as tags), the
   assistant asked for the fleet (refused until it holds what a fleet takes, then set up as `fleet
   init` does), the fleet up in its channel and on the Blueprints page with its settings and runs,
@@ -1188,9 +1189,10 @@ part of itself; that one is not run alone.
   `agentmenu.mjs`.
 - `stopqueue.mjs`: Stop on an agent's line asks what becomes of what waits for it (fail, keep, hand on), its slot's way first; one nothing waits for stops at once; kept, it is taken when the agent is back; its setup's two settings, What waits for it (card 721). Uses `agentmenu.mjs`.
 - `agentedit.mjs`: an agent's whole setup from Edit… in the drawer; uses `agentmenu.mjs`.
-- `agentfacts.mjs`: an agent's details in the Tools panel beside a channel changed where they are shown (card 833): to the owner Runs on, May do, Sees, Works on and The web each pressed to change it; its model put back as it was when its program is changed and changed back; its model changed in place, asked once with what it does (from its next turn, its conversations carried over, a card's own model kept), held by the daemon, said by its name, and its next turn run on it; full leave asked and not answered changing nothing; the web and another project, each asked with what it does; to somebody who may not change agents, the same lines as words only. Run it with `SCHEME=light` too (`agentfacts-*.png`).
+- `agentfacts.mjs`: an agent's details in the Tools panel beside a channel changed where they are shown (card 833): to the owner Runs on, May do, Sees, Works on and The web each pressed to change it; its model put back as it was when its program is changed and changed back; its model changed in place, asked once with what it does (from its next turn, its conversations carried over, a card's own model kept), held by the daemon, said by its name, and its next turn run on it; full leave asked and not answered changing nothing; the web and another project, each asked with what it does; to somebody who may not change agents, the same lines as words only; Made from naming the template the agent was made from (card 870). Run it with `SCHEME=light` too (`agentfacts-*.png`).
 - `external.mjs`: an agent the factory does not start: invited, joined, given cards; runs
-  `addmember.mjs`.
+  `addmember.mjs`, whose agent made beside a channel begins on Start from None, holding nothing,
+  is filled by Project worker and emptied by None again (card 870).
 - `given.mjs`: a person given a scope beyond their role, from Settings.
 - `elevated.mjs`: elevated access (card 700): Confirm it's you asked by something held only while
   elevated, a wrong password said, the right one done; the quiet line over the side panel's foot in

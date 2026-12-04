@@ -138,7 +138,7 @@ export function linesOf(text: string): string[] {
 }
 
 /** The params of `std/agent` its form says by name: what a fork takes beside these is `more`. */
-export const OWN_PARAMS = ['name', 'role', 'rank', 'instructions', 'adapter', 'model', 'permission', 'holds', 'wall', 'reads', 'changes', 'git', 'secrets', 'signins', 'outlives', 'web', 'steps', 'on_stop', 'order', 'joins', 'leave'];
+export const OWN_PARAMS = ['name', 'role', 'rank', 'instructions', 'adapter', 'model', 'permission', 'holds', 'wall', 'reads', 'changes', 'git', 'secrets', 'signins', 'outlives', 'web', 'steps', 'on_stop', 'order', 'joins', 'leave', 'usual', 'template'];
 
 /** What a save sends to `POST /api/agents`: the name, where it works, and everything else as the text's params. */
 export function bodyOf(name: string, written: Written, more: Fields = {}): { name: string; project?: string; environment?: string; params: Fields } {

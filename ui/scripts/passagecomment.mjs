@@ -75,7 +75,7 @@ let shownLast = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', '--bare', 'Learn');
-  await cli('agent', 'add', 'tutor', '--adapter', 'answerer', '--project', 'learn', '--role', 'tutor');
+  await cli('agent', 'add', 'tutor', '--adapter', 'answerer', '--project', 'learn', '--role', 'tutor', '--template', 'helper', '--yes');
   await cli('page', 'make', '--discussion', 'Weighing', '--body', ARTICLE, '--project', 'learn');
 
   const cache = `${homedir()}/.cache/ms-playwright`;

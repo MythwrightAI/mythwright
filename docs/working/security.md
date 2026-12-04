@@ -187,6 +187,21 @@ with more authority than whoever asked for it.
   held only while elevated (*Elevated access*).
 - An agent holds no `blueprints:run` unless its slot says so
   (`AGENT_SCOPES`). A test that has an agent apply gives it `blueprints`.
+- A new agent added by hand holds nothing until it is given something or
+  made from a template (card 870; agents.md, *Holding nothing until given,
+  and templates*), and an invited one its own `inbox` alone. A test whose
+  agent acts on the factory with its own credential says what it holds, or
+  names a template. A fleet's row and a blueprint that brings agents up
+  still give `AGENT_SCOPES` where they say nothing (`usual`).
+- A template is written by one hand and applied by another, so it never
+  gives what a file heard saved may not be applied with (`settings::allowed`)
+  nor what lets a program past its wall, and one whose text nobody holding
+  all it gives vouched for is refused at every door (`shaped::templated`): an
+  agent that may write the application project's files cannot have the next
+  person who adds from a template give what they did not read. Applying one
+  is applying as whoever adds the agent, every check of `Agents::ensure`
+  included. Scopes stay factory-wide whatever project an agent works in.
+  Tests: the API suite's `templated.rs`.
 - An agent's answer to what it was asked in a channel, a topic or on a card is said
   by the daemon as the agent, on the leave of whoever asked it there
   (`Channels::post_answer`, `Records::answer`): its own scopes are not

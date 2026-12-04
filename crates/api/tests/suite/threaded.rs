@@ -71,8 +71,12 @@ async fn what_an_agent_posts_while_it_answers_in_a_thread_is_said_in_that_thread
     let channel = rig.send("/api/channels", json!({ "name": "studio" })).await;
     let id = channel["id"].as_str().unwrap().to_string();
     rig.send("/api/channels", json!({ "name": "elsewhere" })).await;
-    rig.send("/api/agents", json!({ "name": "maker", "adapter": "waiter", "channel": "studio" })).await;
-    rig.send("/api/agents", json!({ "name": "idler", "channel": "studio" })).await;
+    rig.send(
+        "/api/agents",
+        json!({ "name": "maker", "adapter": "waiter", "channel": "studio" , "template": "helper" }),
+    )
+    .await;
+    rig.send("/api/agents", json!({ "name": "idler", "channel": "studio" , "template": "helper" })).await;
     // In the other channel too: an agent says something only where it is in.
     rig.send("/api/channels/elsewhere/members", json!({ "actor": "agent:maker" })).await;
     let (maker, idler) = (token(&rig, "maker"), token(&rig, "idler"));
@@ -142,7 +146,7 @@ async fn what_an_agent_posts_while_a_turn_is_in_hand_there_says_the_model_its_an
     rig.send("/api/channels", json!({ "name": "elsewhere" })).await;
     rig.send(
         "/api/agents",
-        json!({ "name": "maker", "adapter": "waiter", "model": "m-1", "channel": "studio" }),
+        json!({ "name": "maker", "adapter": "waiter", "model": "m-1", "channel": "studio" , "template": "helper" }),
     )
     .await;
     rig.send("/api/channels/elsewhere/members", json!({ "actor": "agent:maker" })).await;

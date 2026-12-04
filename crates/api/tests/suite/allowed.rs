@@ -38,7 +38,11 @@ async fn applies(rig: &Rig, token: &str) -> (StatusCode, Value) {
 async fn an_agent_given_leave_to_apply_blueprints_applies_one_from_the_next_thing_it_asks_and_one_it_was_taken_from_is_refused()
  {
     let rig = Rig::new().await;
-    rig.send("/api/agents", json!({ "name": "helper", "instructions": "Be brief.", "role": "scout" })).await;
+    rig.send(
+        "/api/agents",
+        json!({ "name": "helper", "instructions": "Be brief.", "role": "scout" , "template": "helper" }),
+    )
+    .await;
     let before = agent(&rig, "helper").await;
     assert_eq!(before["scopes"], json!(USUAL), "{before}");
     let first = token(&rig, "helper");
@@ -116,7 +120,7 @@ async fn an_agent_given_leave_to_apply_blueprints_applies_one_from_the_next_thin
 #[tokio::test]
 async fn nobody_gives_an_agent_what_they_do_not_hold_by_either_way_of_saying_what_it_holds() {
     let rig = Rig::new().await;
-    rig.send("/api/agents", json!({ "name": "helper" })).await;
+    rig.send("/api/agents", json!({ "name": "helper" , "template": "helper" })).await;
     let key = |scopes: Value| {
         let rig = &rig;
         async move {

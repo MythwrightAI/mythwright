@@ -316,7 +316,7 @@ async fn a_failed_run_is_shown_step_by_step_and_fails_the_command() {
 async fn an_agent_uses_the_same_command_signed_in_as_its_slot() {
     let rig = Rig::signed_in().await;
     rig.run(&["channel", "create", "general"]).await.ok();
-    rig.run(&["agent", "add", "helper", "--channel", "general"]).await.ok();
+    rig.run(&["agent", "add", "helper", "--channel", "general", "--template", "helper", "--yes"]).await.ok();
     // What the slot gives an agent's process: where the daemon is, and a
     // file holding its credential.
     let token_file = rig.dir.join("data/slots/helper/token");

@@ -297,27 +297,27 @@ try {
   expect(`the page never to have been read again, read ${pageReads - pageBefore} times`, pageReads === pageBefore);
 
   // ---- the agents: a third page of the same choice, held to the workspace's projects in the page
-  await cli('agent', 'add', 'stall-hand', '--project', 'market-stall');
-  await cli('agent', 'add', 'shop-hand', '--project', 'riverside-shop');
-  await cli('agent', 'add', 'harbour-hand', '--project', 'harbour-notes');
-  await cli('agent', 'add', 'roamer');
+  await cli('agent', 'add', 'stall-hand', '--project', 'market-stall', '--template', 'helper', '--yes');
+  await cli('agent', 'add', 'shop-hand', '--project', 'riverside-shop', '--template', 'helper', '--yes');
+  await cli('agent', 'add', 'harbour-hand', '--project', 'harbour-notes', '--template', 'helper', '--yes');
+  await cli('agent', 'add', 'roamer', '--template', 'helper', '--yes');
   // The bands drawn, each with its agents.
   const banded = () => page.locator('.agents-of').evaluateAll((all) => all.map((band) => `${band.querySelector('h3 > .truncate').textContent}[${[...band.querySelectorAll('.agent-line')].map((row) => row.dataset.agent).join(', ')}]`).join(' | '));
   const whoseList = () => page.locator('.agents-listed .panel-head h2').innerText();
   await open('Agents', '.agents-listed');
-  await listed(banded, 'Riverside Shop[shop-hand] | Market Stall[stall-hand]', 'the agents of the workspace\'s projects, and none of another\'s or of none');
+  await listed(banded, 'Riverside Shop[shop-hand] | Market Stall[stall-hand] | Factory[roamer]', 'the agents of the workspace\'s projects and the factory\'s own, which work for any (card 870), and none of another\'s');
   await listed(whoseList, 'Print works', 'the list to say it is of the workspace');
   await listed(lines, 'Print works* | Projects[Riverside Shop, Market Stall] | — | All workspaces', 'the agents\' choice, the same as the other two\'s');
   await page.screenshot({ path: `${out}/narrowed-4a-agents.png` });
   // The other workspace's tabs: the page opened there is of that workspace; and the tab showing in both follows the panel.
   await toSpace('Annex');
   await open('Agents', '.agents-listed');
-  await listed(banded, 'Harbour Notes[harbour-hand]', 'the agents of the other workspace');
+  await listed(banded, 'Harbour Notes[harbour-hand] | Factory[roamer]', 'the agents of the other workspace, and the factory\'s own');
   await toSpace('Print works');
-  await listed(banded, 'Riverside Shop[shop-hand] | Market Stall[stall-hand]', 'the agents to follow the panel back');
+  await listed(banded, 'Riverside Shop[shop-hand] | Market Stall[stall-hand] | Factory[roamer]', 'the agents to follow the panel back');
   // One project chosen there is the choice of all three pages.
   await choice.selectOption({ label: 'Market Stall' });
-  await listed(banded, 'Market Stall[stall-hand]', 'one project\'s agents');
+  await listed(banded, 'Market Stall[stall-hand] | Factory[roamer]', 'one project\'s agents, and the factory\'s own');
   await listed(whoseList, 'Market Stall', 'the list to say it is of the project');
   await listed(kept, `{"${USUAL}":{"kind":"project","id":"market-stall"}}`, 'the choice made on the agents\' page to be kept for its workspace');
   await open('Activity', '.view-head');
@@ -327,7 +327,7 @@ try {
   await choice.selectOption({ label: 'Riverside Shop' });
   await cli('agent', 'remove', 'shop-hand');
   await page.getByText('No agent is of this project.').waitFor();
-  await cli('agent', 'add', 'shop-hand', '--project', 'riverside-shop');
+  await cli('agent', 'add', 'shop-hand', '--project', 'riverside-shop', '--template', 'helper', '--yes');
   // Every workspace: every agent, those of no project last, under the side panel's word for the factory's own.
   await choice.selectOption({ label: 'All workspaces' });
   await listed(banded, 'Riverside Shop[shop-hand] | Market Stall[stall-hand] | Harbour Notes[harbour-hand] | Factory[roamer]', 'every agent for every workspace, the factory\'s own last');

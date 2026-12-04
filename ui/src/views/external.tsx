@@ -27,6 +27,8 @@ import { coalesce } from '../events.ts';
 import { EXTERNAL, LASTS, didOf, givenTo, inHand, isExternal, joinCommand, nameOf, offeredScopes, standingOf, within } from '../external.ts';
 import type { Standing } from '../external.ts';
 import { scopesAfter } from '../holds.ts';
+import { offeredOf, readTemplates } from '../templates.ts';
+import type { Template } from '../templates.ts';
 import { calledOf } from '../kept.ts';
 import { channels, hasBoard, me, meta, projects, refreshAgents, toast } from '../store.ts';
 import { Empty, Field, Modal, useEvents } from '../ui.tsx';
@@ -57,10 +59,10 @@ export const invite = (name: string, asking: Asking) =>
 
 /**
  * What an invitation begins being made with, listed with `project`: what
- * one is invited with where nothing is said, what an agent usually holds
- * and its own inbox, which is where what names it waits for it (a daemon
- * from before says only the first), as far as whoever invites holds it;
- * and a day.
+ * one is invited with where nothing is said, its own inbox, which is where
+ * what names it waits for it (card 870; a daemon from before says what an
+ * agent usually holds besides), as far as whoever invites holds it; and a
+ * day.
  */
 export function firstAsking(project: string): Asking {
   const mine = me.value?.principal.scopes ?? [];
@@ -105,6 +107,7 @@ export function InviteFields({ asking, onChange, holds = true }: { asking: Askin
           ))}
         </select>
       </Field>
+      {holds && <StartsFrom onScopes={(scopes) => onChange({ ...asking, scopes: offeredScopes(scopes, mine) })} />}
       {/* Beside a channel what it may ask is one of what may be set of it there (`membersettings.ts`), drawn under these. */}
       {holds && (
         <Field label="What it may ask of the factory">
@@ -121,6 +124,34 @@ export function InviteFields({ asking, onChange, holds = true }: { asking: Askin
         </select>
       </Field>
     </>
+  );
+}
+
+/**
+ * Where one invited starts (card 870): None, its own inbox alone, or a template's holds and its inbox. Only what may
+ * be used is offered; what it fills is changed in the table under it before it is invited.
+ */
+function StartsFrom({ onScopes }: { onScopes: (scopes: string[]) => void }) {
+  const [all, setAll] = useState<Template[]>([]);
+  const [from, setFrom] = useState('');
+  useEffect(() => void readTemplates().then(setAll, () => setAll([])), []);
+  const offered = offeredOf(all).filter((one) => one.vouched);
+  const pick = (name: string) => {
+    setFrom(name);
+    const holds = offered.find((one) => one.name === name)?.holds ?? [];
+    onScopes([...holds.filter((scope) => scope !== 'inbox'), 'inbox']);
+  };
+  return (
+    <Field label="Start from">
+      <select value={from} onChange={(event) => pick(event.currentTarget.value)} aria-label="The template it starts from">
+        <option value="">None: its own inbox alone</option>
+        {offered.map((one) => (
+          <option key={one.name} value={one.name}>
+            {one.title}
+          </option>
+        ))}
+      </select>
+    </Field>
   );
 }
 

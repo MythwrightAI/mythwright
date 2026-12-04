@@ -135,6 +135,12 @@ await page.getByLabel('Name').fill('general');
 await page.getByRole('button', { name: 'Create', exact: true }).click();
 await page.getByRole('heading', { name: '# general' }).waitFor();
 await pickLine(await openAdding(page), 'An agent run here');
+// It starts from Helper, chosen by name (card 870): one started from None holds nothing, and could not set a
+// project up when asked; the dialog begins on None.
+const startFrom = page.getByLabel('The template it starts from');
+if ((await startFrom.inputValue()) !== '') problems.push('the add dialog does not begin on None');
+await startFrom.selectOption({ label: 'Helper' });
+await page.locator('.start-from-said').getByText('from the template').waitFor();
 await shot('add-an-agent');
 await page.getByRole('button', { name: 'Add agent', exact: true }).click();
 await page.getByText('builder is listening').waitFor();

@@ -185,8 +185,8 @@ async fn what_a_card_says_of_somebody_on_it_is_that_cards_alone_falls_back_where
 async fn an_agent_its_card_sets_to_answer_only_when_named_answers_there_only_where_it_is_named_and_words_stop_one_set_to_follow()
  {
     let rig = rig("api-membered-follows", &[("plain", &["swallow", "say", "Noted."])]).await;
-    rig.send("/api/agents", json!({ "name": "helper", "adapter": "plain" })).await;
-    rig.send("/api/agents", json!({ "name": "scout", "adapter": "plain" })).await;
+    rig.send("/api/agents", json!({ "name": "helper", "adapter": "plain" , "template": "helper" })).await;
+    rig.send("/api/agents", json!({ "name": "scout", "adapter": "plain" , "template": "helper" })).await;
     let id = card(&rig, "Sell mugs").await;
     // The board has agents follow; the card says this one does not.
     set(&rig, &id, "helper", json!({ "follows": "off" })).await;
@@ -224,7 +224,7 @@ async fn an_agent_its_card_sets_to_answer_only_when_named_answers_there_only_whe
 async fn an_agent_its_card_sets_only_to_read_and_comment_is_told_so_and_refused_changing_the_card() {
     // Says back what it was handed.
     let rig = rig("api-membered-reads", &[("echo", &["cat"])]).await;
-    rig.send("/api/agents", json!({ "name": "helper", "adapter": "echo" })).await;
+    rig.send("/api/agents", json!({ "name": "helper", "adapter": "echo" , "template": "helper" })).await;
     let id = card(&rig, "Sell mugs").await;
     let token = token_of(&rig, "helper");
     // As it holds by itself, it may move the card.
@@ -287,7 +287,11 @@ async fn an_agent_its_card_sets_only_to_read_and_comment_is_told_so_and_refused_
 #[tokio::test]
 async fn a_model_set_for_an_agent_on_a_card_is_what_its_next_turn_there_runs_on_and_nowhere_else() {
     let rig = rig("api-membered-model", &[("modelled", &["swallow", "say", "Answered on {model}."])]).await;
-    rig.send("/api/agents", json!({ "name": "helper", "adapter": "modelled", "model": "quick" })).await;
+    rig.send(
+        "/api/agents",
+        json!({ "name": "helper", "adapter": "modelled", "model": "quick" , "template": "helper" }),
+    )
+    .await;
     let (one, other) = (card(&rig, "Sell mugs").await, card(&rig, "Sell cups").await);
     let listing = set(&rig, &one, "helper", json!({ "model": "deep" })).await;
     assert_eq!(of(&listing, "agent:helper")["applies"]["model"], json!({ "value": "deep", "from": "card" }));
@@ -304,7 +308,7 @@ async fn a_model_set_for_an_agent_on_a_card_is_what_its_next_turn_there_runs_on_
 #[tokio::test]
 async fn an_agent_past_its_spend_limit_on_a_card_stops_there_and_the_card_says_so_once() {
     let rig = rig("api-membered-spent", &[("plain", &["swallow", "say", "Noted."])]).await;
-    rig.send("/api/agents", json!({ "name": "helper", "adapter": "plain" })).await;
+    rig.send("/api/agents", json!({ "name": "helper", "adapter": "plain" , "template": "helper" })).await;
     let id = card(&rig, "Sell mugs").await;
     set(&rig, &id, "helper", json!({ "turns": 1 })).await;
     say(&rig, &id, "@helper hello").await;

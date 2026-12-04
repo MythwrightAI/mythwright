@@ -97,7 +97,7 @@ try {
   const sizes = process.env.WIDTH ? [[Number(process.env.WIDTH), Number(process.env.HEIGHT ?? 844), 'shop']] : [[390, 844, 'shop'], [820, 1180, 'shed']];
   for (const [, , project] of sizes) {
     await cli('project', 'create', '--bare', project);
-    await cli('agent', 'add', `scout-${project}`, '--adapter', 'proposer', '--project', project);
+    await cli('agent', 'add', `scout-${project}`, '--adapter', 'proposer', '--project', project, '--template', 'helper', '--yes');
     await cli('pipeline', 'set', project, 'examples/insights/build-times.toml');
     await mkdir(join(data, 'projects', project, 'data'), { recursive: true });
     await file(project, head + ada(36) + grace + edsger);
