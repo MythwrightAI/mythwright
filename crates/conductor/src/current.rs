@@ -41,6 +41,9 @@ pub struct Shown {
     #[serde(flatten)]
     pub instance: InstanceInfo,
     pub version: Option<String>,
+    /// Its labels: its blueprint's, with what a person added and without
+    /// what they took ([`Engine::labels_of`]).
+    pub labels: Vec<String>,
 }
 
 impl Live {
@@ -68,7 +71,14 @@ impl Engine {
         let version = |instance: &InstanceInfo| {
             behaviour::of_source(&instance.source).map(|(_, version)| version.to_string())
         };
-        instances.into_iter().map(|instance| Shown { version: version(&instance), instance }).collect()
+        instances
+            .into_iter()
+            .map(|instance| Shown {
+                version: version(&instance),
+                labels: self.labels_of(&instance),
+                instance,
+            })
+            .collect()
     }
 
     /// One instance as it is shown.

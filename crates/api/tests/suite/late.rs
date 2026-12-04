@@ -103,7 +103,7 @@ async fn come_up(rig: &Rig) {
     let mut active = rig.follow("instance.active");
     crate::soon("everything of the fleet to have come up", async {
         loop {
-            let live = rig.read("/api/instances?live=true&project=shop").await;
+            let live = rig.read("/api/processes?live=true&project=shop").await;
             let live = live["instances"].as_array().cloned().unwrap_or_default();
             if !live.is_empty() && live.iter().all(|one| one["status"] != "starting") {
                 return;
@@ -511,13 +511,13 @@ async fn coming_up(name: &str, store: &str) {
     let id = add(&rig, "Add a cart", &[]).await;
     // What looks after the board's cards is to come up again, as it does
     // with a board just made, and no stage works the board.
-    let live = rig.read("/api/instances?live=true&project=shop").await;
+    let live = rig.read("/api/processes?live=true&project=shop").await;
     let live = live["instances"].as_array().cloned().unwrap_or_default();
     let cards = live
         .iter()
         .find(|one| one["blueprint"] == "std/cards@8")
         .expect("the board's cards are looked after");
-    rig.send(&format!("/api/instances/{}/stop", cards["id"].as_str().unwrap()), json!({})).await;
+    rig.send(&format!("/api/processes/{}/stop", cards["id"].as_str().unwrap()), json!({})).await;
 
     // A person makes the card ready and nobody is told: written where it
     // is kept, and the saying lost. Where the board is in the database

@@ -204,7 +204,7 @@ steps:
     assert_eq!(status, StatusCode::CONFLICT, "{refused}");
     assert!(why(&refused).contains("the service `kept`"), "{}", why(&refused));
     let instance = started["instance"].as_str().unwrap().to_string();
-    rig.send(&format!("/api/instances/{instance}/stop"), json!({})).await;
+    rig.send(&format!("/api/processes/{instance}/stop"), json!({})).await;
 
     // With nothing at work there, it goes.
     let (status, moved) = move_to(&rig, &rig.token, &to).await;

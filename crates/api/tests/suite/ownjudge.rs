@@ -126,7 +126,7 @@ async fn a_judge_the_project_writes_itself_as_javascript_judges_its_test_in_its_
     let row = rig.read(&format!("/api/records/{test}")).await;
     assert_eq!((row["data"]["state"].as_str(), &row["data"]["winner"]), (Some("came"), &of("B")["way"]));
     // Run as the project's judge, by its own name.
-    let instances = rig.read("/api/instances?limit=500").await.to_string();
+    let instances = rig.read("/api/processes?limit=500").await.to_string();
     assert!(instances.contains("house-judge@"), "{instances}");
 }
 
@@ -138,7 +138,7 @@ async fn a_judge_that_declares_only_the_setting_it_uses_is_called_as_the_judges_
     assert_eq!((of("A")["verdict"].as_str(), of("B")["verdict"].as_str()), (Some("won"), Some("lost")));
     let row = rig.read(&format!("/api/records/{test}")).await;
     assert_eq!((row["data"]["state"].as_str(), &row["data"]["winner"]), (Some("came"), &of("A")["way"]));
-    let judged = rig.read("/api/instances?limit=500").await;
+    let judged = rig.read("/api/processes?limit=500").await;
     let judge = judged["instances"]
         .as_array()
         .unwrap()

@@ -20,6 +20,7 @@ fn shown(one: &InstanceInfo) -> Value {
     json!({
         "id": one.id, "blueprint": one.behaviour, "key": one.key, "project": one.project,
         "status": one.status, "supervisor": one.supervisor, "created": one.created, "updated": one.updated,
+        "decided": one.decided, "error": one.error, "parent": one.parent,
     })
 }
 
@@ -114,4 +115,25 @@ pub async fn conductor(engine: &Engine, journal: &journal::Journal, project: &st
         "looks_after": looks_after,
         "unlooked": unlooked,
     }))
+}
+
+/// Applies the conductor of `project` (`@` for the factory's) again now,
+/// with its settings file as it stands: a project's as itself, looked
+/// after by the live factory's conductor ([`crate::actions::ensure`]);
+/// the factory's as a start applies it. What it came to.
+pub async fn apply(engine: &Engine, conducting: &crate::Conducting, project: &str) -> Result<Value> {
+    let applied = match place(project) {
+        Some(project) => {
+            conducting.projects.get(project).await?;
+            let Some(factory) = conducting.answer.said(None) else {
+                return Err(Error::conflict(
+                    "the factory's conductor is not running, and a project's is looked after by it: start the \
+                     daemon again, which applies it",
+                ));
+            };
+            crate::actions::ensure(engine, &conducting.answer, project, &factory).await?
+        }
+        None => crate::take_up::factorys(engine, conducting).await?,
+    };
+    Ok(json!({ "project": project, "process": applied.instance, "created": applied.created }))
 }

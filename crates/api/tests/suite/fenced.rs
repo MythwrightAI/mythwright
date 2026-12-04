@@ -249,7 +249,7 @@ async fn a_members_service_and_its_health_check_run_behind_a_wall() {
     assert_eq!(status, StatusCode::OK, "{applied}");
     let instance = applied["instance"].as_str().unwrap().to_string();
     let finished = applied["finished"].clone();
-    rig.send(&format!("/api/instances/{instance}/stop"), json!({})).await;
+    rig.send(&format!("/api/processes/{instance}/stop"), json!({})).await;
     // Healthy: its check found no secret, which is there for the owner.
     assert_eq!(finished["status"], "ok", "{finished}");
     let seen = std::fs::read_to_string(dir.join("seen")).unwrap();

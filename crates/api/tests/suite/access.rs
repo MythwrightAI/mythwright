@@ -267,7 +267,7 @@ async fn nothing_is_served_to_a_request_without_a_credential() {
         "/api/events/recent",
         "/api/projects",
         "/api/actions",
-        "/api/instances",
+        "/api/processes",
         "/api/runs",
         "/api/channels",
         "/api/collections",

@@ -64,9 +64,9 @@ the blueprint and its version (`std/review@12`); one started for a piece
 of work, as a card's review, is keyed by that card.
 
 ```sh
-mw instances                           # what runs, each by its blueprint
-mw instance <id>                       # what the blueprint says of itself: what it takes, hears, may do and ends with
-mw runs --instance <id>                # each of its runs
+mw processes                           # what runs, each by its blueprint
+mw process <id>                       # what the blueprint says of itself: what it takes, hears, may do and ends with
+mw runs --process <id>                # each of its runs
 mw run <run>                           # what that run decided, a step a decision, with the action each was
 mw logs <run>                          # what each decision printed and gave
 mw blueprint show std/review           # its versions, and what the current one says of itself
@@ -253,7 +253,7 @@ so; one that comes later and takes more is refused as it is decided.
 
 A mark on the name, rather than a mapping (`{ action, optional: true }`),
 keeps `does` a list of names wherever it is read and written: the
-interface `--source` writes, `mw instance`, the API.
+interface `--source` writes, `mw process`, the API.
 
 ### Starting one by hand
 
@@ -420,7 +420,7 @@ mw blueprint remove std/lane-round --project shop       # what ships, again
 - **What stands** (a stage, a pool, the fleet) goes on with the version it
   runs until it is applied again by hand: `mw blueprint take <name>
   --project <project>` applies again each of that name there that runs
-  another version, and `mw apply --instance <id> --take` one. Nothing else
+  another version, and `mw apply --process <id> --take` one. Nothing else
   moves it, a change of the project's rows included.
 - **Taken away** (`mw blueprint remove`), what begins in the project finds
   what ships again; what stands keeps yours until it is taken.

@@ -367,7 +367,7 @@ Lists every bot, as the Members page's Bots does. First the factory's own,
 many channels you read it is in. Then each other bot of a channel you read:
 what it is called, the channel (and its project), what it answers to
 (`@uptime`), and, where you may read what is applied, whether what runs it
-runs, which instance that is (`{cli} instance <id>`, `{cli} stop <id>`) and
+runs, which instance that is (`{cli} process <id>`, `{cli} stop <id>`) and
 its blueprint (`std/bot`, or one of your own that joins a channel as a
 name). One applied that has not come into its channel yet is said to be
 coming in; one in a channel that nothing runs any more says so.
@@ -541,7 +541,7 @@ taking and taking away, `blueprints:run`, and loading also what the
 blueprint may use, since it runs as whoever starts what it is used in.
 
 `show` and `{cli} explain` say what a blueprint says of itself, one that
-ships (`std/review`) as well as one the factory keeps; `{cli} instance <id>`
+ships (`std/review`) as well as one the factory keeps; `{cli} process <id>`
 says it of what runs, and `{cli} run <id>` each decision a run made with the
 action it was decided as. To race one against another, name each as a way
 of a comparison (`help compare`). The guide `blueprints` (`docs/blueprints.md`,

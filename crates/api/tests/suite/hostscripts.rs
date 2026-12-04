@@ -77,7 +77,7 @@ async fn a_log_feed_that_ships_as_javascript_follows_each_service_the_instance_i
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     // The feed is a slot of its own, and what the service says arrives in its file.
     rig.event("service.healthy", |event| event.data["service"] == "said-g1-feed-g1").await;
-    let instances = rig.read("/api/instances?limit=100").await;
+    let instances = rig.read("/api/processes?limit=100").await;
     let attached =
         instances["instances"].as_array().unwrap().iter().any(|one| one["blueprint"] == "std/log-feed@3");
     assert!(attached, "what is attached is the blueprint: {instances}");
@@ -90,6 +90,6 @@ async fn a_log_feed_that_ships_as_javascript_follows_each_service_the_instance_i
     .await;
     // Stopped, what it hosted is stopped with it, the feed too.
     let _ =
-        rig.post(&format!("/api/instances/{}/stop", applied["instance"].as_str().unwrap()), json!({})).await;
+        rig.post(&format!("/api/processes/{}/stop", applied["instance"].as_str().unwrap()), json!({})).await;
     rig.event("service.stopped", |event| event.data["service"] == "said-g1-feed-g1").await;
 }

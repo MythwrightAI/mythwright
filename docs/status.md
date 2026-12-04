@@ -1713,8 +1713,8 @@ form (*Stopped anywhere, and started again*, and at the end of *Identity*).
   or from the Setup Guide once its steps are done (*What next*); no
   other page of the client offers it.
 - Which running things were applied before handlers heard by project,
-  and so still hear every project's events, is said by `mw instances`
-  and `mw instance`; no page of the client says it. That the editor
+  and so still hear every project's events, is said by `mw processes`
+  and `mw process`; no page of the client says it. That the editor
   lists what an apply said under the text is held by the list's own test
   and by no check that drives a browser.
 - When a table, a board or a library was last changed, as its page's

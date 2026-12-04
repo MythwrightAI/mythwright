@@ -68,7 +68,7 @@ async fn let_go(at: &Path, id: &str) {
 /// each is over in a moment, and may still be there as the fleet's apply
 /// answers, which is not the fleet at rest.
 pub(crate) async fn alive(rig: &Rig) -> Vec<(String, String)> {
-    let all = rig.read("/api/instances?live=true&project=shop").await;
+    let all = rig.read("/api/processes?live=true&project=shop").await;
     let text = |value: &Value| value.as_str().unwrap_or_default().to_string();
     let passing = crate::PASSING;
     let mut alive: Vec<(String, String)> = all["instances"]
@@ -102,11 +102,11 @@ async fn said_what_it_waits_for(rig: &Rig, id: &str, after: u64) {
 /// The pool the stage that works cards asks: who holds a place in it and
 /// who waits for one.
 async fn pool(rig: &Rig) -> (Vec<String>, Vec<String>) {
-    let all = rig.read("/api/instances?live=true&project=shop").await;
+    let all = rig.read("/api/processes?live=true&project=shop").await;
     let mut found = None;
     for one in all["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/pool@10") {
         let one =
-            rig.read(&format!("/api/instances/{}", one["id"].as_str().unwrap())).await["instance"].clone();
+            rig.read(&format!("/api/processes/{}", one["id"].as_str().unwrap())).await["instance"].clone();
         if one["params"]["name"] == "shop/ready" {
             found = Some(one);
         }
@@ -337,15 +337,15 @@ async fn a_card_that_waits_on_another_is_still_begun_when_that_one_is_done_thoug
 
     // What looks after the board's cards is stopped, and the board applied
     // again starts another, which remembers nothing.
-    let all = rig.read("/api/instances?live=true&project=shop").await;
+    let all = rig.read("/api/processes?live=true&project=shop").await;
     let of = |behaviour: &str| -> String {
         let one = all["instances"].as_array().unwrap().iter().find(|one| one["blueprint"] == behaviour);
         one.unwrap()["id"].as_str().unwrap().to_string()
     };
-    rig.send(&format!("/api/instances/{}/stop", of("std/cards@8")), json!({})).await;
+    rig.send(&format!("/api/processes/{}/stop", of("std/cards@8")), json!({})).await;
     let now = rig.mark();
     let again =
-        rig.send(&format!("/api/instances/{}/apply", of("std/board@22")), json!({ "force": true })).await;
+        rig.send(&format!("/api/processes/{}/apply", of("std/board@22")), json!({ "force": true })).await;
     assert_eq!(again["changed"], true, "{again}");
     // It looks for itself, as it starts, at the cards that say they wait
     // on others, and asks each again.
@@ -847,11 +847,11 @@ async fn a_review_that_is_stopped_with_nothing_said_is_no_longer_under_way_and_i
 
     // Somebody stops the review while it is in session. It says nothing
     // of how it came out, and the card stays where it is.
-    let all = rig.read("/api/instances?project=shop&all=true").await;
+    let all = rig.read("/api/processes?project=shop&all=true").await;
     let key = crate::lanes::reviews_standing(&rig, &id, 0).await.remove(0);
     let review = all["instances"].as_array().unwrap().iter().find(|one| one["key"] == key.as_str()).unwrap();
     let stopped = rig.mark();
-    rig.send(&format!("/api/instances/{}/stop", review["id"].as_str().unwrap()), json!({})).await;
+    rig.send(&format!("/api/processes/{}/stop", review["id"].as_str().unwrap()), json!({})).await;
     let its = review["id"].as_str().unwrap().to_string();
     rig.event("instance.finished", move |event| event.source.instance.as_deref() == Some(its.as_str())).await;
     // The stage has taken that in when the handler that hears a review

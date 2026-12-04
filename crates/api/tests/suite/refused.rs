@@ -19,7 +19,7 @@ async fn an_apply_to_a_project_that_is_not_there_is_refused_and_starts_nothing()
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
     // What runs but the conductors, which come as a project does.
     let counted = || async {
-        crate::but_conductors(&rig.read("/api/instances").await["instances"]).as_array().unwrap().len()
+        crate::but_conductors(&rig.read("/api/processes").await["instances"]).as_array().unwrap().len()
     };
     let before = counted().await;
     // A project's name misspelt: applied all the same, it ran under a

@@ -33,14 +33,14 @@ projects
 
 what runs
   apply <name> [--project P [--environment E]] [--param k=v]... [--label k=v]... [--key K] [--force] [--no-wait]     start a blueprint, or apply it again (help apply)
-  instances [--all] [--limit N] | instance <id>   what is alive and the blueprint each runs | one instance, its runs and children
-  apply --instance <id> | stop <id>   apply one again as it is | stop it and what it holds
-  runs [--instance ID] | run <id> | logs <run> [step] | logs [--keep DAYS|always] [--folder DIR|usual]     a run decision by decision: what each was handed and gave (help play) | how long what was printed is kept, and where (help logs)
+  processes [--all] [--limit N] [--label L] | process <id> | process label <id> [+L]... [-L]...   what is alive and the blueprint each runs | one process, its runs and children | add labels to it and take them away
+  apply --process <id> | stop <id>   apply one again as it is | stop it and what it holds
+  runs [--process ID] | run <id> | logs <run> [step] | logs [--keep DAYS|always] [--folder DIR|usual]     a run decision by decision: what each was handed and gave (help play) | how long what was printed is kept, and where (help logs)
   actions [name] | example list | example add <name>     what a blueprint can `do` on this device | blueprints to read and try that came with the program, and one loaded into the factory (help example)
 
 working together
   channel list | channel create <name> [--project P | --workspace W] [--kept] | channel keep|open|add|leave|alone|from|archive|unarchive|rename|docs|end|limits <channel> ... | channel belongs <name> ... | channel remove <name> [--force] | channel speaker [name]     (help channel)
-  bots | conductor [<project>|@]     every bot: the factory's own, and each bot of a channel you read, where it is, what it answers to, whether it runs, and its blueprint (help bots) | what looks after what runs, each project's and the factory's (help conductor)
+  bots | conductor [<project>|@] | conductor apply [<project>|@]     every bot: the factory's own, and each bot of a channel you read, where it is, what it answers to, whether it runs, and its blueprint (help bots) | what looks after what runs, each project's and the factory's (help conductor)
   read <channel> [--limit N] | read <channel> --thread <message> | inbox [--all] | inbox read <line>|--all | inbox away <line> | inbox parts|pass|fail <line> ... | to <who>[,<who>...] [--subject S] <words...> | notices [--after <notice>] | notices read <notice>|--all | notices kinds | notices on|off|usual <kind> [--project P] [--everybody] | notices kind <kind> ... | saved [--after <message>] | save <message> | unsave <message>     recent messages | a message and what was said under it | what was addressed to you | a conversation written to somebody (help inbox) | what happened, on your bell, and which of it you are told (help notices) | messages you saved to come back to (help saved) | page list|make|show|discussion|reply|answer|move|follow|icon|cover ...: pages beside the channels, each a wiki's, each with a discussion or without (help page) | follow <kind>:<thing> [--with-pages] [--often once|hourly|daily|off] [--at HH:MM] | unfollow <kind>:<thing> | following: be told when a page, a wiki, a board, a table, a library, a channel or a project changes, and how often (help follow)
   post <channel> <message...> [--thread <message> | --top] [--attach FILE]... [--copy] | attachment <id> [--out FILE]     say it, under a message or in the channel itself; a project's file attached is posted as that file (help channel) | what is attached to a message or a record, as you may read it
   board <project> | board columns <project> [<column>...] | board add <project> <title...> [--body TEXT] [--status COLUMN] [--label L]... [--field name=value]...
@@ -443,7 +443,7 @@ it starts (`{cli} blueprint show <name>`): one of yours loaded since is what
 begins after, and what is running goes on with the version it began with
 until it is applied again by name.
 
-{cli} apply --instance <id> [--param k=v]... [--force] [--no-wait]
+{cli} apply --process <id> [--param k=v]... [--force] [--no-wait]
 
 Applies an instance that is running again as it is, with the settings, the key
 and the place it was started with: for one that something else started (a
@@ -579,7 +579,7 @@ given. `{cli} logs <run>` then says the run decision by decision:
     gave: {{\"instance\":\"in_1m7gm1c0h511x8qr\"}}
 
 What a decision printed is between the two. What a decision started has runs
-of its own: `{cli} runs --instance <id>` lists them, and `{cli} instance <id>`
+of its own: `{cli} runs --process <id>` lists them, and `{cli} process <id>`
 its children. Without `--handed` the same command says what each printed and
 gave. A value longer than a line of a log holds is cut; a secret is never
 there, since a secret is named in `env` and is not what a `with` comes to.

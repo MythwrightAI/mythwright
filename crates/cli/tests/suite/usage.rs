@@ -81,7 +81,7 @@ async fn the_first_run_story_from_a_terminal() {
 
     // The fleet that ships, and what it keeps: its roles, and the pools that say how many cards are worked
     // and reviewed at once.
-    let alive = rig.run(&["instances"]).await.ok();
+    let alive = rig.run(&["processes"]).await.ok();
     for one in ["std/fleet@35", "std/arrangement@22", "std/role@7", "std/working@22", "std/pool@10"] {
         assert!(
             alive.lines().any(|line| line.contains(&format!("  {one} ")) && line.contains("active")),
@@ -704,7 +704,7 @@ async fn a_channel_is_moved_to_the_trash_from_a_terminal_and_one_something_posts
     let forced = rig.run(&["channel", "remove", "general", "--force"]).await.ok();
     assert!(forced.contains("moved #general to the Trash"), "{forced}");
     // The bot was left running; stopped, as anything that runs is.
-    let alive = rig.run(&["instances", "--json"]).await.ok();
+    let alive = rig.run(&["processes", "--json"]).await.ok();
     let alive: serde_json::Value = serde_json::from_str(&alive).unwrap();
     for instance in alive["instances"].as_array().unwrap() {
         rig.run(&["stop", instance["id"].as_str().unwrap()]).await.ok();

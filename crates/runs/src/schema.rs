@@ -557,6 +557,13 @@ pub(crate) const SCHEMA: &[&str] = &[
     CREATE INDEX instances_unlooked ON instances (project, updated)
         WHERE status = 'failed' AND supervisor IS NULL AND parent IS NULL;
 ",
+    "
+    -- What a person added to the labels of a process, and took from them,
+    -- beside what its blueprint labels its processes (`labelled`: JSON,
+    -- `{ \"added\": [...], \"removed\": [...]}`). Nothing is filled in: a
+    -- process from before has only its blueprint's.
+    ALTER TABLE instances ADD COLUMN labelled TEXT;
+",
 ];
 
 /// What a journal from before still has that nothing reads any more:

@@ -81,7 +81,7 @@ async fn a_card_a_working_stage_took_before_it_looked_for_what_was_left_in_hand_
     // Looked at now, the card is in doing, taken from the stage's column,
     // its row saying a round began and nothing more: found as left.
     let found = card(&rig, &id).await;
-    let stage = rig.read("/api/instances?project=shop&live=true&limit=1000").await;
+    let stage = rig.read("/api/processes?project=shop&live=true&limit=1000").await;
     let stage =
         stage["instances"].as_array().unwrap().iter().find(|one| one["blueprint"] == "std/working@22");
     let stage = stage.unwrap()["id"].as_str().unwrap().to_string();

@@ -109,10 +109,10 @@ async fn the_turns_two_agents_take_for_the_same_work_are_measured_side_by_side()
     assert_eq!(counted(&by_slot), [(json!({ "slot": "ada" }), 2), (json!({ "slot": "grace" }), 1)]);
     assert_eq!(counted(&rig.read("/api/metrics?name=agent.turn").await), [(json!({}), 3)]);
 
-    // The lanes say what they are labelled with.
-    let lanes = rig.read(&format!("/api/instances?parent={}", applied["instance"].as_str().unwrap())).await;
+    // The lanes say what what is measured under them carries.
+    let lanes = rig.read(&format!("/api/processes?parent={}", applied["instance"].as_str().unwrap())).await;
     let labels: Vec<&Value> =
-        lanes["instances"].as_array().unwrap().iter().map(|one| &one["labels"]).collect();
+        lanes["instances"].as_array().unwrap().iter().map(|one| &one["measured"]).collect();
     assert!(labels.contains(&&json!({ "experiment": "cart-7", "variant": "a" })), "{labels:?}");
 }
 

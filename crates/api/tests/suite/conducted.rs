@@ -160,7 +160,7 @@ pub(crate) async fn taken_up_with(label: &str, package: bool) -> (Rig, Before, s
 
 /// Every live instance at the top, as listed.
 async fn tops(rig: &Rig) -> Vec<Value> {
-    let all = rig.read("/api/instances?live=true&roots=true&limit=0").await;
+    let all = rig.read("/api/processes?live=true&roots=true&limit=0").await;
     all["instances"].as_array().unwrap().clone()
 }
 
@@ -232,7 +232,7 @@ async fn a_factory_from_before_the_conductors_is_looked_after_whole_as_it_starts
     }
 
     // What had failed before was not looked after and is not taken up.
-    let failed = rig.read("/api/instances?project=shop&blueprint=broken&limit=0").await;
+    let failed = rig.read("/api/processes?project=shop&blueprint=broken&limit=0").await;
     let broken = &failed["instances"][0];
     assert_eq!(
         (broken["status"].as_str(), &broken["supervisor"]),

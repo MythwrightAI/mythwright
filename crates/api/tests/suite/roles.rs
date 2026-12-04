@@ -95,7 +95,7 @@ async fn a_role_is_as_many_agents_as_its_blueprint_says_each_told_and_allowed_th
 
     // Stopped, the role is nobody.
     let instance = applied["instance"].as_str().unwrap();
-    rig.send(&format!("/api/instances/{instance}/stop"), json!({})).await;
+    rig.send(&format!("/api/processes/{instance}/stop"), json!({})).await;
     assert!(agents(&rig).await.iter().all(|(_, _, active)| !active), "{:?}", agents(&rig).await);
 }
 

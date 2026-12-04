@@ -100,8 +100,8 @@ pub struct InstanceInfo {
     /// The instance this one is attached to, when it was started by `uses`.
     pub target: Option<String>,
     pub project: Option<String>,
-    /// What everything measured under it also carries: what the step that
-    /// started it said in `labels:`, added to what that step was under.
+    /// What all measured under it carries (a step's `labels:`), said as `measured`, apart from its labels.
+    #[serde(rename = "measured")]
     pub labels: Labels,
     #[serde(skip)]
     pub principal: Principal,
@@ -132,6 +132,9 @@ pub struct InstanceInfo {
     /// decided ([`Store::decide`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub decided: Option<String>,
+    /// What a person added to its labels and took ([`Store::label`]).
+    #[serde(default, skip_serializing_if = "crate::labelled::Labelled::is_empty")]
+    pub labelled: crate::labelled::Labelled,
 }
 
 /// A behaviour's text, the params it was applied with, and who applied it.

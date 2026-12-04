@@ -239,7 +239,7 @@ with) and on what its runs decided, a step a decision. Like
 its head narrows it to one project, or widens it to **All workspaces**,
 which adds what was started for no project and the factory's own log. A
 project's **Blueprints** page lists what runs in that project alone.
-`mw instances` says the same.
+`mw processes` says the same.
 
 ## 9. An experiment: two ways of asking
 
@@ -343,7 +343,7 @@ restarted for either.
 
 What works a card is a blueprint (`std/lane-round`, which a stage starts
 for each card that is made ready: what it decided for each card is kept,
-`mw instances`, then `mw instance <id>`), and who works it
+`mw processes`, then `mw process <id>`), and who works it
 is a row, so two ways of working the board's own cards are set side by
 side the same way, on the cards you would have added anyway. A way may
 also name a blueprint of your own that takes what the round takes

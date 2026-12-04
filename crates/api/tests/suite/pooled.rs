@@ -97,11 +97,11 @@ async fn pool(rig: &Rig) -> (Vec<String>, Vec<String>) {
 
 /// Who holds a place in the pool of this name and who waits for one.
 async fn pool_of(rig: &Rig, name: &str) -> (Vec<String>, Vec<String>) {
-    let all = rig.read("/api/instances?live=true&project=shop").await;
+    let all = rig.read("/api/processes?live=true&project=shop").await;
     let mut state = None;
     for one in all["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/pool@10") {
         let one =
-            rig.read(&format!("/api/instances/{}", one["id"].as_str().unwrap())).await["instance"].clone();
+            rig.read(&format!("/api/processes/{}", one["id"].as_str().unwrap())).await["instance"].clone();
         if one["params"]["name"] == name {
             state = Some(one["state"].clone());
         }
@@ -517,10 +517,10 @@ async fn a_stage_that_reviews_its_cards_by_priority_begins_the_review_of_the_hig
 
 /// The limit and the order of the pool of the stage that works, as it was applied.
 async fn pool_told(rig: &Rig) -> (Value, Value) {
-    let all = rig.read("/api/instances?live=true&project=shop").await;
+    let all = rig.read("/api/processes?live=true&project=shop").await;
     for one in all["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/pool@10") {
         let one =
-            rig.read(&format!("/api/instances/{}", one["id"].as_str().unwrap())).await["instance"].clone();
+            rig.read(&format!("/api/processes/{}", one["id"].as_str().unwrap())).await["instance"].clone();
         if one["params"]["name"] == POOL {
             return (one["params"]["limit"].clone(), one["params"]["order"].clone());
         }

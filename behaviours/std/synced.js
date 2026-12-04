@@ -23,6 +23,7 @@
 var meta = {
   name: "std/synced",
   version: "1",
+  labels: ["pipeline"],
   description: "Keeps a file in sync by itself: a round of it on a timer, at a time of day, or as the file changes, each begun as whoever set its pipeline.",
   takes: [
     { name: "project", kind: "text", says: "The project whose pipeline it is." },

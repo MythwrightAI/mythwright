@@ -143,7 +143,7 @@ impl Doing {
             Command::Help => help(speaker, within),
             Command::Status => {
                 let meta = get("/api/meta".into()).await?;
-                let instances = get(format!("/api/instances?live=true&limit=1000{of}")).await?;
+                let instances = get(format!("/api/processes?live=true&limit=1000{of}")).await?;
                 let agents = get("/api/agents".into()).await?;
                 let instances = list(&instances["instances"]);
                 let agents: Vec<&Value> = list(&agents["agents"]).iter().filter(ours).collect();
@@ -156,12 +156,12 @@ impl Doing {
                      there. {working} {} up.",
                     text(&meta, "name"),
                     text(&meta, "version"),
-                    count(instances.len(), "instance is", "instances are"),
+                    count(instances.len(), "process is", "processes are"),
                     if working == 1 { "agent is" } else { "agents are" },
                 )
             }
             Command::Instances => {
-                let found = get(format!("/api/instances?live=true&limit=1000{of}")).await?;
+                let found = get(format!("/api/processes?live=true&limit=1000{of}")).await?;
                 let lines = list(&found["instances"]).iter().map(|instance| {
                     let behind =
                         if instance["behind"].is_null() { "" } else { ", behind the text now there" };
@@ -173,7 +173,7 @@ impl Doing {
                         text(instance, "status"),
                     )
                 });
-                listed(lines.collect(), "Nothing is running.", "instances")
+                listed(lines.collect(), "Nothing is running.", "processes")
             }
             Command::Board { project } => {
                 let board = get(format!("/api/board/{project}")).await?;

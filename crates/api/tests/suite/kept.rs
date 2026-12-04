@@ -394,7 +394,7 @@ async fn a_channel_kept_to_its_members_is_read_by_them_and_by_nobody_else_by_any
             "/api/workspaces/front".into(),
             "/api/events/recent?limit=1000".into(),
             "/api/events/recent?limit=1000&topics=channel.*".into(),
-            "/api/instances".into(),
+            "/api/processes".into(),
             "/api/runs?limit=100".into(),
             "/api/fleet".into(),
             "/api/people".into(),

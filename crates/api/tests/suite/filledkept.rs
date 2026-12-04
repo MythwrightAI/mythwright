@@ -83,7 +83,7 @@ async fn what_a_pipeline_wrote_to_a_table_kept_private_is_read_whole_only_by_who
     for path in [
         format!("/api/runs/{run}"),
         format!("/api/runs?instance={instance}"),
-        format!("/api/instances/{instance}"),
+        format!("/api/processes/{instance}"),
         "/api/runs?project=shop&limit=100".to_string(),
         "/api/fills?project=shop".to_string(),
         "/api/fills/shop/Builds".to_string(),

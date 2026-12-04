@@ -48,7 +48,7 @@ async fn a_projects_pipeline_runs_are_found_by_blueprint_and_environment_and_for
         let rig = &rig;
         async move {
             let (status, listed) =
-                rig.call(Method::GET, &format!("/api/instances?{query}"), Some(&token), None).await;
+                rig.call(Method::GET, &format!("/api/processes?{query}"), Some(&token), None).await;
             assert_eq!(status, StatusCode::OK, "{query}: {listed}");
             let mut found = ids(&listed);
             found.sort();
@@ -93,7 +93,7 @@ async fn a_projects_pipeline_runs_are_found_by_blueprint_and_environment_and_for
     }
     // Whoever may not read what runs is refused, whatever is asked for.
     let reader = crate::told::key(&rig, &["channels:read"]).await;
-    for path in ["/api/instances?project=shop&blueprint=pipelines-check", "/api/instances?environment=prod"] {
+    for path in ["/api/processes?project=shop&blueprint=pipelines-check", "/api/processes?environment=prod"] {
         let (status, answer) = rig.call(Method::GET, path, Some(&reader), None).await;
         assert_eq!(status, StatusCode::FORBIDDEN, "{path}: {answer}");
     }

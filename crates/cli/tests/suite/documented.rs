@@ -397,6 +397,8 @@ const ITS_OWN_WORD: &[(&str, &str)] = &[
     ("channel", "open"),
     // A page's blocks of code run (`code page`), older than `page` the command.
     ("code", "page"),
+    // A conductor applied again (`conductor apply shop`), its own word as `apply` is for a blueprint.
+    ("conductor", "apply"),
     ("design", "ask"),
     ("design", "history"),
     ("device", "invite"),

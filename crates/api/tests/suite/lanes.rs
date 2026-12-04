@@ -556,7 +556,7 @@ pub(crate) async fn reviewed(rig: &Rig) -> String {
 
 /// The reviews there have been of a card, each by its key.
 pub(crate) async fn reviews_of(rig: &Rig, id: &str) -> Vec<String> {
-    let all = rig.read("/api/instances?project=shop&all=true").await;
+    let all = rig.read("/api/processes?project=shop&all=true").await;
     let named = format!("review-{id}-");
     let mut keys: Vec<String> = all["instances"]
         .as_array()

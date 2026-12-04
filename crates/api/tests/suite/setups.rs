@@ -10,7 +10,7 @@ use crate::Rig;
 
 /// The instances of `blueprint` in `project`, alive or not.
 async fn of(rig: &Rig, project: &str, behaviour: &str) -> Vec<Value> {
-    let all = rig.read(&format!("/api/instances?project={project}")).await;
+    let all = rig.read(&format!("/api/processes?project={project}")).await;
     all["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == behaviour).cloned().collect()
 }
 
@@ -27,7 +27,7 @@ async fn a_project_is_set_up_by_std_project_applied_for_it_with_a_row_of_its_own
     assert!(given["board"].is_string() && given["notes"].is_string(), "{made}");
     assert!(given["fleet"].is_null() && given["docs"].is_null() && given["left"].is_null(), "{made}");
     // The row of its own was applied for the project as it says, by whoever added it, at the top.
-    let library = rig.read(&format!("/api/instances/{}", given["notes"].as_str().unwrap())).await;
+    let library = rig.read(&format!("/api/processes/{}", given["notes"].as_str().unwrap())).await;
     assert_eq!(library["instance"]["blueprint"], "std/docs@3", "{library}");
     assert_eq!(library["instance"]["params"]["folder"], "notes", "{library}");
     assert!(library["instance"]["parent"].is_null(), "{library}");
@@ -35,7 +35,7 @@ async fn a_project_is_set_up_by_std_project_applied_for_it_with_a_row_of_its_own
     let set_up = of(&rig, "shop", "std/project@4").await;
     assert_eq!(set_up.len(), 1, "{set_up:?}");
     assert_ne!(set_up[0]["status"], "active", "{set_up:?}");
-    let live = rig.read("/api/instances?project=shop&live=true").await;
+    let live = rig.read("/api/processes?project=shop&live=true").await;
     assert!(!live.to_string().contains("std/project"), "{live}");
     // Its rows are what ships unless said, each off but what was asked for: the fleet was not asked for.
     let rows = &set_up[0]["params"]["rows"];
@@ -195,7 +195,7 @@ async fn a_project_made_with_what_ships_runs_no_text_and_writes_no_fleet_text_in
     let given = &made["set_up"];
     assert!(given["board"].is_string() && given["fleet"].is_string() && given["docs"].is_string(), "{made}");
     assert!(given["left"].is_null(), "{made}");
-    let all = rig.read("/api/instances?project=shop").await;
+    let all = rig.read("/api/processes?project=shop").await;
     let mut named: Vec<&str> =
         all["instances"].as_array().unwrap().iter().filter_map(|one| one["blueprint"].as_str()).collect();
     named.sort_unstable();
@@ -227,7 +227,7 @@ async fn a_project_made_with_what_ships_runs_no_text_and_writes_no_fleet_text_in
 /// runs, and those that ran a text: a behaviour's is called by its name
 /// and version, a text's by its name alone.
 async fn texts_of(rig: &Rig, project: &str) -> (Vec<String>, Vec<String>) {
-    let all = rig.read(&format!("/api/instances?project={project}")).await;
+    let all = rig.read(&format!("/api/processes?project={project}")).await;
     let mut named: Vec<String> = all["instances"]
         .as_array()
         .unwrap()

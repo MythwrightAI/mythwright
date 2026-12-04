@@ -82,7 +82,7 @@ async fn shop(rig: &Rig) -> String {
 }
 
 async fn state(rig: &Rig, id: &str) -> Value {
-    let read = rig.read(&format!("/api/instances/{id}")).await;
+    let read = rig.read(&format!("/api/processes/{id}")).await;
     read["instance"]["state"].clone()
 }
 
@@ -114,7 +114,7 @@ async fn an_event_is_said_from_outside_by_whoever_holds_a_key_for_its_topic_and_
     assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
     assert!(said(&refused).contains("needs `emit:shop.refunded`"), "{refused}");
     // Nor can it do anything else at all.
-    let (status, _) = rig.call(Method::GET, "/api/instances", Some(&paid), None).await;
+    let (status, _) = rig.call(Method::GET, "/api/processes", Some(&paid), None).await;
     assert_eq!(status, StatusCode::FORBIDDEN);
     // Nobody says anything without a key.
     let (status, _) = rig.call(Method::POST, "/api/emit/shop.paid", None, Some(json!({}))).await;

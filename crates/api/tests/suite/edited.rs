@@ -54,7 +54,7 @@ async fn an_agent_added_by_hand_is_set_up_again_whole_and_what_it_is_told_and_it
     );
     let listed = listed(&rig, "helper").await;
     assert_eq!((&listed["instructions"], &listed["model"]), (&json!(""), &Value::Null), "{listed}");
-    let text = rig.read(&format!("/api/instances/{}", listed["instance"].as_str().unwrap())).await;
+    let text = rig.read(&format!("/api/processes/{}", listed["instance"].as_str().unwrap())).await;
     let instance = if text["instance"].is_object() { &text["instance"] } else { &text };
     assert_eq!(
         (&instance["params"]["instructions"], &instance["params"]["model"]),

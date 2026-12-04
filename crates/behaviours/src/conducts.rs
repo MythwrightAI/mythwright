@@ -99,6 +99,8 @@ pub fn was() -> Stands {
             "Looks after what is applied at the top of a project, or of nobody's: takes up what nothing \
                       live looks after, and, for the factory, gives each project its conductor."
                 .into(),
+        // What a person finds its processes by.
+        labels: vec![KEY.into()],
         takes,
         hears: heard_by().iter().map(Handler::hears).collect(),
         does: DID.iter().map(|one| one.to_string()).collect(),

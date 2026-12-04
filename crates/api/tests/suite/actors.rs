@@ -303,6 +303,11 @@ const READERS: &[(&str, usize, &str)] = &[
     ("ui/src/changed.ts", 1, "only an agent signed in is refused; a conductor never signs in to the client"),
     ("ui/src/compare.ts", 1, NOT_AN_ACTOR),
     ("ui/src/compared.ts", 1, NOT_AN_ACTOR),
+    (
+        "ui/src/conductors.ts",
+        1,
+        "the place a conductor's actor is of, `conductor:<project>` or `conductor:@`, and nothing of any other",
+    ),
     ("ui/src/conversed.ts", 2, CLIENT_NO_BOT_COUNTED),
     (
         "ui/src/council.ts",
@@ -395,6 +400,12 @@ const READERS: &[(&str, usize, &str)] = &[
         7,
         "`actorKind` itself, which reads `conductor:` as `conductor`; `isBot`, which takes it as a \
          bot; `conductorName`, which names it by its project",
+    ),
+    (
+        "ui/src/views/activity.tsx",
+        1,
+        "who did something to a process by the name `actorNamed` knows (a conductor's `Shop conductor`), the tail \
+         of the actor only where none is known",
     ),
     (
         "ui/src/views/addcouncil.tsx",

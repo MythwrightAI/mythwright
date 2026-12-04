@@ -132,7 +132,7 @@ async fn journey(rig: &Rig, title: &str) -> Journey {
     let all =
         journal::EventQuery { topics: "**".into(), after: before, limit: 100_000, ..Default::default() };
     let said = rig.said(all).await;
-    let told = rig.read("/api/instances?project=shop&live=true").await;
+    let told = rig.read("/api/processes?project=shop&live=true").await;
     let told = told["instances"].as_array().unwrap().iter().find(|one| one["blueprint"] == "std/told@8");
     let told = told.expect("what tells is attached to the fleet")["id"].as_str().unwrap().to_string();
     Journey {

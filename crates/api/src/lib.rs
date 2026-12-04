@@ -451,7 +451,7 @@ impl Node {
             addr,
             names,
             place,
-            (behaviours, brought, shaped, ran),
+            (behaviours, brought, shaped, ran, conducting.clone()),
         );
         app.ways.lasting(config.way_lasts_ms);
         // Held weakly: the keeper is held by the registry the app holds, and the app held back would keep both.
@@ -475,7 +475,9 @@ impl Node {
             app.resuming.tells(held.clone());
             held.here(addr).await;
         }
-        let taken = take_up(&app).await;
+        // Boxed, as what conducting names and takes up above is: what a start takes up awaits a great deal one
+        // after another, and held in this future it took a test's thread past its stack (card 859).
+        let taken = Box::pin(take_up(&app)).await;
         let resumed = match taken {
             Ok(resumed) => resumed,
             Err(err) => {

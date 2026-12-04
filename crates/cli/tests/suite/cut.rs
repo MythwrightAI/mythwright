@@ -23,13 +23,13 @@ async fn what_ran_listed_up_to_so_many_says_that_there_are_more() {
         rig.run(&["apply", file.to_str().unwrap(), "--key", key, "--project", "shop"]).await.ok();
     }
 
-    let cut = rig.run(&["instances", "--all", "--project", "shop", "--limit", "2"]).await;
+    let cut = rig.run(&["processes", "--all", "--project", "shop", "--limit", "2"]).await;
     assert_eq!(cut.code, 0, "{}", cut.err);
     assert_eq!(cut.out.lines().filter(|line| line.contains("rest")).count(), 2, "{}", cut.out);
     assert!(cut.err.contains("There are more than these 2, the newest"), "{}", cut.err);
     // As JSON what is printed is the list alone, saying there are more.
     let json: Value = serde_json::from_str(
-        &rig.run(&["instances", "--all", "--project", "shop", "--limit", "2", "--json"]).await.ok(),
+        &rig.run(&["processes", "--all", "--project", "shop", "--limit", "2", "--json"]).await.ok(),
     )
     .unwrap();
     assert_eq!(
@@ -39,7 +39,7 @@ async fn what_ran_listed_up_to_so_many_says_that_there_are_more() {
     );
 
     // The three, and the project's conductor.
-    let whole = rig.run(&["instances", "--all", "--project", "shop", "--limit", "4"]).await;
+    let whole = rig.run(&["processes", "--all", "--project", "shop", "--limit", "4"]).await;
     assert_eq!(whole.out.lines().filter(|line| line.contains("rest")).count(), 3, "{}", whole.out);
     assert!(whole.err.is_empty(), "nothing is said of a list that is whole: {}", whole.err);
 }

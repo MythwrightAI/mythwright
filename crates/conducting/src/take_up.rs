@@ -52,12 +52,19 @@ pub async fn take_up(
     }
     let kept = tokio::spawn(crate::answer::follow(conducting.clone(), journal.clone(), after));
     engine.set_supervisors(conducting.answer.clone());
+    factorys(engine, conducting).await?;
+    Ok(kept.abort_handle())
+}
+
+/// Applies the factory's conductor, as itself and looked after by nobody:
+/// found where it runs, applied with its settings as they stand.
+pub async fn factorys(engine: &Engine, conducting: &Conducting) -> Result<conductor::Applied> {
     let mut apply = Apply::new(NAME, Principal::conductor(None));
     apply.key = Some(KEY.to_string());
     apply.params.insert("project".into(), json!(""));
     let applied = engine.apply(apply).await?;
     conducting.answer.set(None, &applied.instance);
-    Ok(kept.abort_handle())
+    Ok(applied)
 }
 
 /// When conductors first ran here, as it was kept; none before they have.

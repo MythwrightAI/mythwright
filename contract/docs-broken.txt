@@ -139,3 +139,5 @@
 2026-12-02	page commands/topic.md is no longer written	topics became pages (card 733): mw topic is mw page, mw help topic is mw help page, and the guide topics is the guide pages
 2026-12-02	page guides/topics.md is no longer written	topics became pages (card 733): mw topic is mw page, mw help topic is mw help page, and the guide topics is the guide pages
 2026-12-02	page help/topic.md is no longer written	topics became pages (card 733): mw topic is mw page, mw help topic is mw help page, and the guide topics is the guide pages
+2026-12-04	page commands/instance.md is no longer written	mw instances and mw instance are mw processes and mw process (card 858): nobody uses this yet, so the old pages go with no alias
+2026-12-04	page commands/instances.md is no longer written	mw instances and mw instance are mw processes and mw process (card 858): nobody uses this yet, so the old pages go with no alias

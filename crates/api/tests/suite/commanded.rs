@@ -75,7 +75,7 @@ async fn a_message_that_names_the_bot_is_one_of_the_command_lines_commands_and_i
     let how = rig.event("board.item.moved", |event| event.data["note"] == "it is time").await;
     assert!(how.data["by"].as_str().unwrap().starts_with("user:"), "{}", how.data);
     assert!(asked(&rig, &rig.token, "@conductor status").await.contains("is running. "));
-    let alive = asked(&rig, &rig.token, "@conductor instances").await;
+    let alive = asked(&rig, &rig.token, "@conductor processes").await;
     assert!(alive.contains("std/board@22 as ") && alive.contains(": active"), "{alive}");
     assert_eq!(asked(&rig, &rig.token, "@conductor agent list").await, "There are no agents.");
     let help = asked(&rig, &rig.token, "@conductor help").await;
@@ -99,7 +99,7 @@ async fn what_the_bot_is_asked_is_done_as_whoever_asked_and_a_key_that_holds_les
     for (words, lacks) in [
         ("@conductor board".to_string(), "board:read"),
         (format!("@conductor board move {card} done"), "board:write"),
-        ("@conductor instances".to_string(), "blueprints:read"),
+        ("@conductor processes".to_string(), "blueprints:read"),
         ("@conductor status".to_string(), "blueprints:read"),
         ("@conductor agent list".to_string(), "agents:read"),
         ("@conductor agent stop helper".to_string(), "agents:write"),
@@ -310,16 +310,16 @@ async fn in_a_projects_channel_the_bot_is_that_projects_and_does_nothing_to_anot
 
     // What is running and who is up are the shop's, though the owner may read all of it.
     let alive_for = |found: Value| match found["instances"].as_array().unwrap().len() {
-        1 => "1 instance is alive".to_string(),
-        many => format!("{many} instances are alive"),
+        1 => "1 process is alive".to_string(),
+        many => format!("{many} processes are alive"),
     };
-    let ours = alive_for(rig.read("/api/instances?live=true&project=shop").await);
-    let everyones = alive_for(rig.read("/api/instances?live=true").await);
+    let ours = alive_for(rig.read("/api/processes?live=true&project=shop").await);
+    let everyones = alive_for(rig.read("/api/processes?live=true").await);
     assert_ne!(ours, everyones);
     let status = asked(&rig, &rig.token, "@conductor status").await;
     assert!(status.contains(&format!("For `shop`: {ours}")) && status.contains("1 agent is up"), "{status}");
-    let alive = asked(&rig, &rig.token, "@conductor instances").await;
-    let shops = rig.read("/api/instances?live=true&project=shop").await;
+    let alive = asked(&rig, &rig.token, "@conductor processes").await;
+    let shops = rig.read("/api/processes?live=true&project=shop").await;
     let shops: Vec<&str> =
         shops["instances"].as_array().unwrap().iter().map(|one| one["id"].as_str().unwrap()).collect();
     assert_eq!(alive.lines().count(), shops.len(), "{alive}");
@@ -649,7 +649,7 @@ async fn a_channels_talk_the_inbox_and_an_agents_project_are_asked_of_the_bot_as
     assert!(applied.starts_with("`std/docs` is applied: `"), "{applied}");
     let instance = applied.split('`').nth(3).unwrap().to_string();
     assert!(
-        asked(&rig, &rig.token, &format!("@conductor instance {instance}"))
+        asked(&rig, &rig.token, &format!("@conductor process {instance}"))
             .await
             .contains("runs std/docs@3 as ")
     );

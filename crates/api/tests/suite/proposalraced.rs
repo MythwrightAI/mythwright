@@ -181,7 +181,7 @@ async fn played(way: &str) -> Came {
     rested(&rig).await;
 
     // Its proposals, and what each started (its rounds and what they started), each in the order it was made.
-    let instances = rig.read("/api/instances?project=shop&limit=5000").await;
+    let instances = rig.read("/api/processes?project=shop&limit=5000").await;
     let all = instances["instances"].as_array().unwrap();
     let proposals: Vec<&Value> = all
         .iter()

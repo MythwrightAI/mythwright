@@ -63,7 +63,7 @@ pub(crate) async fn thing(rig: &Rig, project: &str, n: u64) {
 
 /// What the counter `id` last heard, as its state says.
 pub(crate) async fn heard(rig: &Rig, id: &str) -> Value {
-    rig.read(&format!("/api/instances/{id}")).await["instance"]["state"]["heard"].clone()
+    rig.read(&format!("/api/processes/{id}")).await["instance"]["state"]["heard"].clone()
 }
 
 /// The ids of what is listed, but each place's conductor.
@@ -114,11 +114,11 @@ async fn what_is_run_for_a_project_is_kept_in_its_own_journal_and_is_asked_for_a
 
     // Asked through the factory's as ever: one, its run, a project's,
     // and all of them.
-    let one = rig.read(&format!("/api/instances/{shop}")).await;
+    let one = rig.read(&format!("/api/processes/{shop}")).await;
     assert_eq!(one["instance"]["project"], "shop", "{one}");
     assert_eq!(rig.read(&format!("/api/runs/{run}")).await["instance"], json!(shop));
-    assert_eq!(ids(&rig.read("/api/instances?project=shop").await), std::slice::from_ref(&shop));
-    let mut all = ids(&rig.read("/api/instances?limit=1000").await);
+    assert_eq!(ids(&rig.read("/api/processes?project=shop").await), std::slice::from_ref(&shop));
+    let mut all = ids(&rig.read("/api/processes?limit=1000").await);
     all.sort();
     let mut meant = vec![shop.clone(), yard.clone(), nobodys.clone()];
     meant.sort();
@@ -135,10 +135,10 @@ async fn what_is_run_for_a_project_is_kept_in_its_own_journal_and_is_asked_for_a
     assert_eq!((heard(&rig, &shop).await, heard(&rig, &yard).await), (json!(3), json!(2)));
 
     // And stopped through the factory's: written where it is kept.
-    rig.send(&format!("/api/instances/{yard}/stop"), json!({})).await;
-    let stopped = rig.read(&format!("/api/instances/{yard}")).await;
+    rig.send(&format!("/api/processes/{yard}/stop"), json!({})).await;
+    let stopped = rig.read(&format!("/api/processes/{yard}")).await;
     assert_eq!(stopped["instance"]["status"], "stopped", "{stopped}");
-    let mut live = ids(&rig.read("/api/instances?live=true&limit=1000").await);
+    let mut live = ids(&rig.read("/api/processes?live=true&limit=1000").await);
     live.sort();
     let mut meant = vec![shop, nobodys];
     meant.sort();
@@ -168,13 +168,13 @@ async fn a_project_whose_journal_says_nothing_of_what_is_run_stays_with_the_fact
     rig.restart().await;
     assert_eq!((rows(&factory, "instances"), rows(&own, "instances")), (1, 0));
     thing(&rig, "shop", 2).await;
-    let one = rig.read(&format!("/api/instances/{shop}")).await;
+    let one = rig.read(&format!("/api/processes/{shop}")).await;
     assert_eq!(one["instance"]["state"]["heard"], json!(2), "{one}");
     // A project added now is run by a conductor of its own, beside it.
     rig.send("/api/projects", json!({ "name": "Yard" })).await;
     let (yard, _) = counter(&rig, "yard").await;
     assert_eq!(rows(&data.join("journals").join("yard.db"), "instances"), 1);
-    assert_eq!(ids(&rig.read("/api/instances?project=yard").await), [yard]);
+    assert_eq!(ids(&rig.read("/api/processes?project=yard").await), [yard]);
 }
 
 #[tokio::test]
@@ -204,23 +204,23 @@ async fn a_project_given_such_a_journal_while_something_of_it_runs_is_not_run_by
     let again = rig.send("/api/apply", asked.clone()).await;
     assert_eq!((again["instance"].as_str(), again["created"].as_bool()), (Some(shop.as_str()), Some(false)));
     thing(&rig, "shop", 1).await;
-    assert_eq!(ids(&rig.read("/api/instances?project=shop&live=true").await), std::slice::from_ref(&shop));
+    assert_eq!(ids(&rig.read("/api/processes?project=shop&live=true").await), std::slice::from_ref(&shop));
     let (factory, own) = (data.join("journal.db"), data.join("journals").join("shop.db"));
     assert_eq!((rows(&factory, "instances"), rows(&own, "instances")), (1, 0));
 
     // Once nothing of it is alive there as the daemon starts, what is
     // applied for it is run by its own; what ran before is still read. Its
     // conductor is alive there too, and is stopped with it.
-    rig.send(&format!("/api/instances/{shop}/stop"), json!({})).await;
+    rig.send(&format!("/api/processes/{shop}/stop"), json!({})).await;
     let conductor = rig.read("/api/conductors/shop").await["process"]["id"].as_str().unwrap().to_string();
-    rig.send(&format!("/api/instances/{conductor}/stop"), json!({})).await;
+    rig.send(&format!("/api/processes/{conductor}/stop"), json!({})).await;
     rig.restart().await;
     let now = rig.send("/api/apply", asked).await["instance"].as_str().unwrap().to_string();
     assert_ne!(now, shop);
     assert_eq!((rows(&factory, "instances"), rows(&own, "instances")), (1, 1));
     thing(&rig, "shop", 2).await;
     assert_eq!(heard(&rig, &now).await, json!(2));
-    let mut all = ids(&rig.read("/api/instances?project=shop").await);
+    let mut all = ids(&rig.read("/api/processes?project=shop").await);
     all.sort();
     let mut meant = vec![shop, now];
     meant.sort();

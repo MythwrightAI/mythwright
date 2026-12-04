@@ -114,7 +114,7 @@ async fn a_service_builder_starts_what_was_built_and_says_where_it_answers() {
     assert_eq!(ready.data["address"], address);
     // What it started is ended with it.
     let kept = rig.read("/api/projects/shop/environments/dev").await;
-    rig.send(&format!("/api/instances/{}/stop", kept["ran"]["instance"].as_str().unwrap()), json!({})).await;
+    rig.send(&format!("/api/processes/{}/stop", kept["ran"]["instance"].as_str().unwrap()), json!({})).await;
     rig.event("project.environment.down", |_| true).await;
 }
 

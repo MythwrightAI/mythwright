@@ -387,7 +387,7 @@ async fn a_card_sent_back_while_its_list_still_says_its_test_is_worked_by_the_wi
     assert!(given(&rig, "shop-worker-1").await.is_empty());
     assert!(dir.join(".lanes").join(&id).exists());
     // Worked from the test's own segment, the card's list not yet saying otherwise.
-    let ran = rig.read("/api/instances?limit=500").await.to_string();
+    let ran = rig.read("/api/processes?limit=500").await.to_string();
     assert!(ran.contains(&format!("again-{id}")), "{ran}");
 }
 

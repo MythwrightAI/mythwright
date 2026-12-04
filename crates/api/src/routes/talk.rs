@@ -198,7 +198,7 @@ async fn channel_remove(
 
 /// What is running for a channel: the instances that say they post
 /// there, as [`posts_in`] finds them, each as an instance is shown. A
-/// list of every live instance is bounded (`/instances`), and which of
+/// list of every live instance is bounded (`/processes`), and which of
 /// them post in a channel is a rule of the daemon's, so it is said here
 /// once and not worked out by a page from part of the list. For whoever
 /// reads the channel and may read what is applied.

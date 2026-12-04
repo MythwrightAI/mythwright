@@ -34,12 +34,12 @@ async fn sent_back(rig: &Rig, id: &str, note: Option<&str>) {
 
 /// The runs of the stage that works cards that were started by `handler`.
 async fn runs_of(rig: &Rig, handler: &str) -> usize {
-    let all = rig.read("/api/instances?live=true&project=shop").await;
+    let all = rig.read("/api/processes?live=true&project=shop").await;
     let mut stage = None;
     for one in all["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/working@22")
     {
         let id = one["id"].as_str().unwrap().to_string();
-        if rig.read(&format!("/api/instances/{id}")).await["instance"]["params"]["row"]["does"] == "work" {
+        if rig.read(&format!("/api/processes/{id}")).await["instance"]["params"]["row"]["does"] == "work" {
             stage = Some(id);
         }
     }

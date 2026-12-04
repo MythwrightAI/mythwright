@@ -64,8 +64,8 @@ pub fn beyond(name: &str, who: &Principal, asking: &Principal, holds: &[String],
 /// with, which is how `help` groups them.
 pub const TAKES: &[(&str, &str)] = &[
     ("status", "what is running here"),
-    ("instances", "what is alive"),
-    ("instance <id>", "one instance: what it runs and how it stands"),
+    ("processes", "what is alive"),
+    ("process <id>", "one process: what it runs and how it stands"),
     ("stop <id>", "stop it and what it holds"),
     ("apply <name> [--project P [--environment E]] [--param k=v]...", "start a blueprint, by its name"),
     ("board <project>", "a board"),
@@ -440,7 +440,7 @@ impl Command {
         Ok(match crate::taken::key(written).as_str() {
             "help" => Command::Help,
             "status" => Command::Status,
-            "instances" => Command::Instances,
+            "processes" => Command::Instances,
             "board" => Command::Board { project: project_of()? },
             "board add" => {
                 let mut fields = Map::new();

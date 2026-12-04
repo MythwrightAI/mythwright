@@ -166,7 +166,7 @@ async fn a_board_kept_by_a_store_service_has_no_store_in_a_copy_and_never_the_ot
     assert_eq!(titles(&dev.read("/api/board/shop").await), ["Only in dev"]);
     assert_eq!(titles(&prod.read("/api/board/shop").await), ["Sell mugs"]);
     for rig in [&dev, &prod] {
-        for instance in rig.read("/api/instances?live=true&roots=true").await["instances"].as_array().unwrap()
+        for instance in rig.read("/api/processes?live=true&roots=true").await["instances"].as_array().unwrap()
         {
             stop_instance(rig, instance["id"].as_str().unwrap()).await;
         }
@@ -229,7 +229,7 @@ async fn a_project_in_a_directory_outside_the_factory_arrives_empty_and_is_named
         .collect();
     assert_eq!(before, ["1.md"], "and nothing was written where the other keeps its");
     assert!(std::fs::read_to_string(site.join("board/1.md")).unwrap().contains("Redo the front page"));
-    for instance in prod.read("/api/instances?live=true&roots=true").await["instances"].as_array().unwrap() {
+    for instance in prod.read("/api/processes?live=true&roots=true").await["instances"].as_array().unwrap() {
         stop_instance(&prod, instance["id"].as_str().unwrap()).await;
     }
 }
@@ -488,7 +488,7 @@ async fn a_snapshot_that_was_not_made_as_a_factory_makes_one_still_arrives_signe
     assert_eq!(dev.read("/api/credentials").await["credentials"], json!([]));
     let fleet = dev.read("/api/fleet").await;
     assert_eq!((&crate::but_conductors(&fleet["instances"]), &fleet["services"]), (&json!([]), &json!([])));
-    assert_eq!(dev.read(&format!("/api/instances/{keeper}")).await["instance"]["status"], "stopped");
+    assert_eq!(dev.read(&format!("/api/processes/{keeper}")).await["instance"]["status"], "stopped");
     // No project is left where the snapshot says it was: that is the
     // other factory's directory. It has one of its own, with nothing in it.
     let here = dev.dir.join("data").join("projects").join("web");
@@ -529,7 +529,7 @@ async fn a_copy_has_none_of_the_variables_of_the_factory_it_was_made_from_until_
     assert_eq!(read(&dev).await, json!({ "api": "http://localhost", "replicas": null, "all": {} }));
     assert_eq!(counted(&dev, KEPT).await, 0);
     assert_eq!(
-        crate::but_conductors(&dev.read("/api/instances?live=true").await["instances"]),
+        crate::but_conductors(&dev.read("/api/processes?live=true").await["instances"]),
         json!([]),
         "and nothing is there to set them"
     );

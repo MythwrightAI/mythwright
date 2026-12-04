@@ -91,7 +91,7 @@ async fn an_environment_says_once_it_is_ready_failed_or_taken_down_and_each_load
 
     // Stopped, what it was loaded as was taken down after it was ready.
     let instance = ready.data["instance"].as_str().unwrap().to_string();
-    rig.send(&format!("/api/instances/{instance}/stop"), json!({})).await;
+    rig.send(&format!("/api/processes/{instance}/stop"), json!({})).await;
     let down =
         rig.event("project.environment.down", |event| event.data["instance"] == instance.as_str()).await;
     assert!(down.data["up_ms"].as_i64().is_some_and(|up| up >= 0), "{:?}", down.data);

@@ -14,6 +14,17 @@ pub async fn conductor(client: &Client, args: &Args) -> Result<(), String> {
             let found = client.get("/api/conductors").await?;
             show(client, &found, || every(&found));
         }
+        // Applied again now, with its settings file as it stands: `@`, or nothing, for the factory's.
+        Some("apply") => {
+            let place = args.word(2).unwrap_or("@");
+            let applied = client
+                .post(&format!("/api/conductors/{}/apply", encode(place)), serde_json::json!({}))
+                .await?;
+            show(client, &applied, || {
+                let made = if applied["created"] == true { "made" } else { "applied again" };
+                format!("the conductor of {place} is {}, {made}", text(&applied, "process"))
+            });
+        }
         Some(project) => {
             let found = client.get(&format!("/api/conductors/{}", encode(project))).await?;
             show(client, &found, || one(&found));

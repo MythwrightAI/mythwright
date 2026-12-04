@@ -369,7 +369,7 @@ stays done. `--leave` leaves it running with what the key held, and the
 answer lists it. That is of this device and of what was applied since a
 key was kept with what it applied: an instance applied before then names
 no key, and what a step applied on another device is that device's
-(`{cli} instances` there). `{cli} key roll <id>` gives a key another
+(`{cli} processes` there). `{cli} key roll <id>` gives a key another
 secret, printed once, and the one it had is refused from then; it is the
 same key, so what it applied goes on. A key may roll itself.
 
@@ -550,7 +550,7 @@ and the two are told apart by kind (an agent, a bot).
 The bot takes commands and nothing else: it has no model. A message that
 names it (`@conductor board`) is one of
 
-  status | instances | instance <id> | stop <id> | apply <name> ...
+  status | processes | process <id> | stop <id> | apply <name> ...
   board <project> | board columns | add | move | give | set | press | history | cost
   record list | show | add | set | comment | remove
   agent list | agent stop <name> [--idle] | agent move <name> <project>|--none
@@ -811,7 +811,7 @@ projects' fleets, and makes it none of its own (`{cli} help fleet`).
 `project forget <project>` takes a project out of the factory. Its files
 are left exactly where they are. What is running for it is not stopped by
 it, and its tables and agents are not taken away: stop its fleet and its
-board first (`{cli} instances`, `{cli} stop <id>`).
+board first (`{cli} processes`, `{cli} stop <id>`).
 
 `project trust` and `project distrust` say whether a project made of a
 directory that was already there is trusted; `project list` says which are

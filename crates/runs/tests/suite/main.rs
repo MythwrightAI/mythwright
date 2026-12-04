@@ -63,6 +63,7 @@ fn instance(id: &str) -> InstanceInfo {
         environment: String::new(),
         supervisor: None,
         decided: None,
+        labelled: Default::default(),
     }
 }
 

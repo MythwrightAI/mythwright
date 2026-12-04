@@ -143,7 +143,7 @@ changed, was stopped with `mw down` and started by 0.2.0 on the same data.
   (`mw apply orders.bp` in 0.1.0) is ended as the daemon starts: `mw
   instances --all` lists it as stopped, the event it heard does nothing
   any more, and nothing says so in a channel. Its runs are still read
-  (`mw runs --instance <id>`, `mw run <id>`), and `mw apply <file>` is
+  (`mw runs --process <id>`, `mw run <id>`), and `mw apply <file>` is
   refused, saying to load a blueprint. Write the blueprint again in
   JavaScript: a `.js` file with a `meta` and a `next(view)`, loaded with `mw
   blueprint load <file>` and started with `mw apply <name> --project

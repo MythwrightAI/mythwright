@@ -424,7 +424,7 @@ async fn a_daemon_that_dies_is_started_again_and_finds_its_fleet_as_it_left_it()
         (2, 1),
         "started twice; the service once:\n{events}"
     );
-    let instances = daemon.run(&["instances"]).await.ok();
+    let instances = daemon.run(&["processes"]).await.ok();
     assert!(instances.contains("idle") && instances.contains("active"), "{instances}");
 
     // Stopping the supervisor stops the daemon and leaves the fleet running.
