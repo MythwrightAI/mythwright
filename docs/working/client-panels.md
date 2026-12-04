@@ -396,7 +396,7 @@ checks in `client-checks.md`.
   ends and as a triggers row changes), each saying how its newest run went (`succeeded`, `failed`,
   `running`, `never run`), pressed opening the Pipelines page with its row marked and in view
   (`showPipeline`, `pipelineAsked`); the blueprints it runs (`blueprintsheld.ts`, shared with the Blueprints page), each saying
-  whether it runs and on how many instances, pressed opening its details in the drawer beside that
+  whether it runs and as how many processes, pressed opening its details in the drawer beside that
   page (`openBlueprint`); its own branches (`githeld.ts`, `GET /api/projects/{id}/git` as the Git
   page reads it, followed by `project.git.changed`), the one the folder is on first with `here` and
   how it stands against what it follows (`↑2 ↓1`), pressed opening the Git page listing that
@@ -534,6 +534,83 @@ checks in `client-checks.md`.
 - The factory's blueprints are not held to the workspace; the Factory's lines are always listed.
   Tabs that no longer exist are dropped from what a browser kept (`TAKEN_OUT` in
   `ui/src/tabskept.ts`, `tabsOf` in `ui/src/context.ts`).
+
+## Activity's Processes and the conductors
+
+- Wherever a person sees one, a blueprint at work is a **process** (card 858): Activity's tab
+  Processes, `/api/processes`, `mw processes`; the code keeps `instance` (the tab kind
+  `instance`, its address `/instance/<id>`, which `kernel::paths::RESERVED` holds with the
+  client's `RESERVED`, the event topics `instance.*`, the JSON keys `instances` and `instance`).
+  "Programs" is what the agents' own programs are called, so that a process is always a blueprint
+  at work.
+- **Processes is one table** (`views/processes.tsx` over `ui/src/processrows.ts`, a list of
+  *Lists that are no table* in `client-tables.md`, its views kept in this browser under `@` and
+  `@processes`): filter, sort, gather, Chart, Graph and saved views as any table. Its columns are
+  Blueprint, Status (a choice in its colours: failed red, active green), Decided, Note, Labels, Key,
+  Project (none where it is of one project), Environment, Looked after by, Under (hidden, the
+  relation the Graph draws), Holds, Updated and a Details… button; Note and Decided are no column
+  until a row says something in them. Its first views are All processes and **Pipelines**, held to
+  the label `pipeline`; each colours the note's cell red where the process failed and amber where
+  it went on past what it says (`NOTE_COLOURS`, the view's own colours).
+- **The tree is rooted at the factory's conductor** (`rooted`, `underOf` in `ui/src/conductors.ts`,
+  with cases): under it each project's conductor and what was applied for no project; under a
+  project's conductor what it looks after, and what of the project nothing looks after (so that
+  there is one root); under each, what it started (`parent`), which stands over who looks after it.
+  Of several conductors of a place the live one is its conductor. Narrowed to a project, the
+  factory's conductor is not read, and that project's conductor is the root. The rows are handed in
+  the tree's order, and the one table view sets each in under the row it is under where the view is
+  neither sorted nor gathered (`under` of `Laid`, `depthsOf` in `ui/src/rowtree.ts` with cases:
+  under the nearest row above that the view shows; `data-depth` and `grid-nested` on the title cell).
+- **What was decided** of a failure is said in words (`decidedSaid`): `failed; told`, `failed on its
+  first run` (decided `nothing` with no newer process of its project under its key),
+  `failed; a newer one stands in its place`, `failed; not decided yet` (looked after, nothing
+  decided), `failed before it was looked after` (no conductor looks after it). A child's failure is
+  what started it's to look after, and says nothing.
+- **Labels**: a blueprint says in its meta the labels its processes carry (`std/fill`,
+  `std/connect`, `std/synced`, `std/pipeline`: `pipeline`; `std/conductor`: `conductor`). A
+  process's details in the drawer (Details… of its row, Details of its page) show them as tags,
+  each with Remove, and add one by its word (`labelWord`: lowercase letters, digits and `-`), for
+  whoever holds `blueprints:run` (`views/processlabels.tsx`, `PUT /api/processes/{id}/labels`); one of
+  its blueprint's may be removed from this process and given back by adding it. The list follows
+  `instance.labelled`.
+- A row opens the process in the page's place; a conductor's row opens its page.
+- What a list's rows are called comes to its plural by `many` of `util.ts` wherever a table says how
+  many (`3 of 12 processes`, not `processs`).
+- Activity reads once and again on `instance.*`, `process.*` and runs, never on a timer. Its Log
+  says what the conductors did and what was done to a process's labels beside what the factory
+  says of itself (`CONDUCTED`, `conductedLine`): Looked after (`process.adopted`), A failure told
+  (`process.told`), A failure let be (`process.let_be`), Taken over (`process.taken_over`) and
+  Labelled (`instance.labelled`, with who), each process by its name (`WithRunning`).
+- **A project's Pipelines page is its Processes** (card 858, `views/pipelines.tsx` over
+  `pipelineprocesses.ts`): one table of the project's processes, its first views **Pipelines** (held
+  to the label `pipeline`) and **All processes**; nothing is folded under it. A pipeline (a contract
+  that fills, a name its triggers say, a file being connected; `pipelinerows.ts`) is said on the row
+  of the process that runs it (a fill's `instance`, a connect's own, the latest root process of a
+  blueprint its triggers run), and keeps its pipeline's id (`fill:<name>`, `runs:<name>`) so that it
+  is found as it was before it ran; one nothing has run yet is a row of its own, labelled a
+  pipeline. What it says of each (its source, reads and refused, its contract's version, today's
+  tallies, when it syncs) is read from `/api/fills`, `/api/pipelines/ran`, the triggers table and
+  `/api/connect` beside `/api/processes`. Pipelines hides what only a process says (its key, what
+  looks after it, what it holds), All processes what only a pipeline says. A view held to the
+  label calls its rows pipelines; with none, the page says No pipelines yet (its conductor is no
+  pipeline). A view added begins with no filter, as Notion's does. A pipeline's row opens its
+  drawer, a file being connected where it is approved, any other process as Activity opens it.
+  Its head's buttons stay where they are: card 883 (link, pin and gear only, the rest in the gear's
+  settings) is for the client's queue.
+- **A conductor's page** (`views/conductor.tsx`, `ConductorSeen`) is how a conductor is read about
+  (`readAbout` with `conductor:<project>` or `conductor:@`, in the drawer; `showConductor` from a
+  channel's Tools panel, What it looks after… on the bot): from the Bots tab's Conductors (the
+  factory's first, read from `GET /api/conductors`, then each project's, each saying how much it
+  looks after) and from a conductor's row in Processes. It says its name, the channels it speaks in,
+  its process and **Apply again** (`POST /api/conductors/{project}/apply`, for `blueprints:run`);
+  What it looks after, each with how it stands and what was decided; What nothing looks after,
+  where anything; Undecided (normally nothing); Failed on its first run and Failed before it was
+  looked after, each with `mw apply --process <id>` to copy, which applies it again as whoever runs
+  it; and What it did lately, the factory's bot's history held to its project (`doneBy`: a record of
+  the project, or said in a channel of it; the factory's, what is of no project). It reads
+  `GET /api/conductors/{project}` once and again on `process.*` and `instance.*` of its project,
+  never on a timer.
+- `processes.mjs`, `conductor.mjs`, `noted.mjs` and `bots.mjs` check them.
 
 ## Activity, Measurements and Agents narrowed
 
@@ -1087,19 +1164,19 @@ checks in `client-checks.md`.
 
 - What runs in a project is its **Blueprints** page (`views/blueprints.tsx`, `blueprintlist.ts`,
   `GET /api/projects/{id}/blueprints`): a row a behaviour the project runs, with its version, its
-  settings as the project has them (those of its running instances, or of its newest where none
+  settings as the project has them (those of its running processes, or of its newest where none
   runs) and its latest run; what it is written in and where it is from are said in its details. It is read once and follows `/api/events`
-  (instances of the project beginning, ending or changing, their runs, a behaviour loaded or made
+  (processes of the project beginning, ending or changing, their runs, a behaviour loaded or made
   current; `blueprintsheld.ts`, which the side panel's line reads by too). Its line is under a
   project in the side panel for whoever may read what runs, where
   something runs in the project (`listsRuns`); its outline key is `blueprints` (as 0.1.0's line was), and
   `behaviours`, what it was keyed for a while, is still read and names nothing drawn. A text of
   0.1.0 applied is no blueprint and is not listed: the page says how many run so (`texts`).
-- **One opened in the drawer** says what it says of itself, its settings, its instances and its
+- **One opened in the drawer** says what it says of itself, its settings, its processes and its
   latest runs (each opening the run's page). It is where a person does what made sense on a
   blueprint's page before:
-  - **Settings…** beside an instance opens the form of what it takes (`views/applying.tsx`, fed by
-    `paramsOf` of `behaving.ts` from its meta), starting at what the instance is set to; Apply
+  - **Settings…** beside a process opens the form of what it takes (`views/applying.tsx`, fed by
+    `paramsOf` of `behaving.ts` from its meta), starting at what the process is set to; Apply
     applies it again by the behaviour's name under its key, project, environment and labels
     (`againOf`). One that something else started is changed where that is. What is a row of the
     project's tables (its team, the board's stages and steps, the pipelines' triggers, its flags)
@@ -1110,7 +1187,7 @@ checks in `client-checks.md`.
     counted are as a comparison's always were. Comparisons are then read where the measurements
     are.
   - Its runs open on their own page (`views/pipelinerun.tsx`), by their steps; there is no graph.
-- An instance's own page (`views/behaving.tsx`) says the same of one instance, with what its newest
+- A process's own page (`views/behaving.tsx`) says the same of one process, with what its newest
   run decided. It reads as a page (card 857): its lead is what the blueprint says it is for (its
   `description`, where it says one), what it is written in and what that means for changing it
   (`writtenSaid`: Rust, the core the program ships, changed by one of your own in JavaScript; or

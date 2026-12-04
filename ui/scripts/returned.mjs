@@ -107,7 +107,7 @@ try {
     const words = `Step ${nth} of going out, said at length so that the chain is longer than the window is tall.`;
     saidUnder = (await cli('page', 'reply', deploying, words, ...(saidUnder ? ['--to', saidUnder] : []))).stdout.trim().replace('said at ', '');
   }
-  const instances = JSON.parse((await cli('instances', '--json')).stdout);
+  const instances = JSON.parse((await cli('processes', '--json')).stdout);
   const instance = (instances.instances ?? instances).find((one) => one.key === 'notes');
   if (!instance) throw new Error(`expected the notes blueprint to be running, got ${JSON.stringify(instances).slice(0, 300)}`);
 
@@ -319,16 +319,16 @@ try {
       folds: () => view.locator('.stage-band[aria-expanded="false"]').count(),
     },
     {
-      kind: 'pipelines, what else runs unfolded',
+      kind: 'pipelines, at its view of every process',
       key: 'pipelines:shop',
       open: () => at('#/pipelines/shop'),
-      // The long run is the project's own, so one of its pipelines; what else runs here is under it.
+      // The long run is the project's own, so one of its pipelines; what else runs here is in All processes (card 858).
       ready: '.pipelines-page tr[data-row="runs:long"]',
       make: async () => {
-        await view.getByRole('button', { name: /Everything else that runs here/ }).click();
-        await view.locator('.pipelines-others .pipeline-row').first().waitFor();
+        await view.getByRole('tablist', { name: 'Views' }).getByRole('tab', { name: 'All processes', exact: true }).click();
+        await view.getByRole('tablist', { name: 'Views' }).getByRole('tab', { name: 'All processes', exact: true, selected: true }).waitFor();
       },
-      folds: () => view.locator('.pipelines-fold[aria-expanded="true"]').count(),
+      folds: () => view.getByRole('tablist', { name: 'Views' }).getByRole('tab', { name: 'All processes', exact: true, selected: true }).count(),
     },
     { kind: 'inbox message', key: `inbox:${told}`, open: () => at(`#/inbox/${told}`), ready: '.inbox-page-words' },
     {

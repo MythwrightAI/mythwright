@@ -9,6 +9,7 @@
 // does (`onBeside`, else `openNamed`). The keyboard goes from thing to
 // thing by the arrows, and Enter opens the one chosen.
 
+import { many } from '../util.ts';
 import { useEffect, useMemo, useRef } from 'preact/hooks';
 import { drawnOf } from '../graph.ts';
 import { phone } from '../phone.ts';
@@ -44,7 +45,7 @@ export interface RowGraphProps {
 export function RowGraph({ of, at, rows, fields, named, group, say, what, onOpen, onBeside, called, current }: RowGraphProps) {
   const others = named ?? {};
   const made = useMemo(
-    () => rowGraph({ table: of.name, rows, fields, named: others, group, say, called, rowsCalled: `${what[0]!.toUpperCase()}${what.slice(1)}s` }),
+    () => rowGraph({ table: of.name, rows, fields, named: others, group, say, called, rowsCalled: `${what[0]!.toUpperCase()}${many(what).slice(1)}` }),
     [of.name, rows, fields, named, group, what],
   );
   const drawn = useMemo(() => drawnOf(made.read, ALL_KINDS, ''), [made]);
@@ -98,7 +99,7 @@ export function RowGraph({ of, at, rows, fields, named, group, say, what, onOpen
         setChosenId={setChosen}
         onInfo={open}
         onCommand={(id, which) => (id === 'graph.page' && which !== null ? (open(which), true) : false)}
-        label={`Graph of ${rows.length} ${rows.length === 1 ? what : `${what}s`}: ${drawn.nodes.length} things, ${links} links. Arrows go from thing to thing, Enter opens it.`}
+        label={`Graph of ${rows.length} ${rows.length === 1 ? what : many(what)}: ${drawn.nodes.length} things, ${links} links. Arrows go from thing to thing, Enter opens it.`}
         of={`${of.project}:${of.name}`}
         read
       >

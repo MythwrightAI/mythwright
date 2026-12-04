@@ -100,7 +100,7 @@ try {
   await panel.getByRole('button', { name: 'Write there', exact: true }).click();
   await panel.locator('.logs-where').getByText(`It is written in ${elsewhere}.`).waitFor();
   const second = await greet('second');
-  const runs = JSON.parse((await cli('runs', '--instance', second.instance, '--json')).stdout).runs;
+  const runs = JSON.parse((await cli('runs', '--process', second.instance, '--json')).stdout).runs;
   expect('the run to be there', runs.length === 1);
   const written = await readdir(join(elsewhere, 'runs'));
   expect(`its step's file to be written there, got ${written}`, written.includes(`${runs[0].id}.hello.log`));

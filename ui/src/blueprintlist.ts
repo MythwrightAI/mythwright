@@ -198,7 +198,7 @@ export function settingsLine(one: Listed): string {
 /** Whether it runs now, and on how many instances. */
 export function stateOf(one: Pick<Listed, 'live' | 'instances'>): { running: boolean; says: string } {
   if (one.live === 0) return { running: false, says: one.instances.length === 1 ? 'Not running' : `Not running (${one.instances.length} ended)` };
-  return { running: true, says: one.live === 1 ? 'Running' : `Running on ${one.live} instances` };
+  return { running: true, says: one.live === 1 ? 'Running' : `Running as ${one.live} processes` };
 }
 
 /** Its newest run, where it has had any. */

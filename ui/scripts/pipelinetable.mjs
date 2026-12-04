@@ -15,7 +15,7 @@
 //     drawer;
 //   - the view's search holds the table to Merge trains alone, and to all
 //     three again once it is emptied;
-//   - a view added as Graph draws three pipelines, their three sources and
+//   - its Pipelines view laid out as a graph draws three pipelines, their three sources and
 //     two tables (eight things) and five links, said by the stage and each
 //     thing named where it is drawn (every name written, shortened where it
 //     must be, whole where the pointer is over it), inside the stage's box; its legend
@@ -157,10 +157,17 @@ try {
   await search('');
   await page.waitForFunction(() => document.querySelectorAll('.view:not([hidden]) .pipelines-page tbody tr[data-row]').length === 3);
 
-  // ── A Graph view ──
-  await list.getByRole('button', { name: 'Add a view' }).click();
-  await page.getByRole('menuitem', { name: /^Graph/ }).click();
-  await list.getByRole('tablist', { name: 'Views' }).getByRole('tab', { name: 'Graph', exact: true, selected: true }).waitFor();
+  // ── The Pipelines view laid out as a graph ──
+  // Its Pipelines view, held to the label, laid out so (card 858): a view added begins with no filter, as Notion's does,
+  // and would draw every process of the project.
+  const asGraph = async (on, at) => {
+    await at.getByRole('button', { name: /^Layout/ }).click();
+    await on.getByRole('radiogroup', { name: 'Laid out as' }).getByRole('radio', { name: /Graph/ }).click();
+    await on.keyboard.press('Escape');
+    await at.getByRole('tablist', { name: 'Views' }).getByRole('tab', { name: 'Pipelines', exact: true, selected: true }).waitFor();
+    await at.locator('.graph-stage').waitFor();
+  };
+  await asGraph(page, list);
   const stage = list.locator('.graph-stage');
   const settled = () =>
     page.waitForFunction(() => {
@@ -276,8 +283,7 @@ try {
   const across = () => phone.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(`nothing scrolling sideways on a phone, by ${await across()}`, (await across()) <= 0);
   await phone.screenshot({ path: `${out}/pipelinetable-5-phone-${scheme}.png` });
-  await small.getByRole('button', { name: 'Add a view' }).click();
-  await phone.getByRole('menuitem', { name: /^Graph/ }).click();
+  await asGraph(phone, small);
   const tiny = small.locator('.graph-stage');
   await phone.waitForFunction(() => {
     const stage = document.querySelector('.view:not([hidden]) .pipelines-page .graph-stage');

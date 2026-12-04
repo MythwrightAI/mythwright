@@ -24,6 +24,7 @@ import { ExternalSeen } from './external.tsx';
 import { AgentHolds, PersonHolds } from './holds.tsx';
 import { BotAutomations } from './botautomations.tsx';
 import { BotDone } from './botdone.tsx';
+import { ConductorSeen, showConductor } from './conductor.tsx';
 import { BotHolds } from './botholds.tsx';
 import { ManagerLine } from './channeldetails.tsx';
 import { LastAsked } from './lastasked.tsx';
@@ -50,6 +51,8 @@ export function readAbout(actor: string, name: string): void {
 function Seen({ member }: { member: Member }) {
   const kind = actorKind(member.actor);
   if (kind === 'agent') return <AgentSeen slot={member.actor.slice('agent:'.length)} />;
+  // A conductor's page: what it looks after and what of its project failed (`conductor.tsx`).
+  if (kind === 'conductor') return <ConductorSeen place={member.actor.slice('conductor:'.length) || '@'} name={member.name} />;
   if (isBot(kind)) return <BotSeen member={member} project={null} />;
   return <PersonSeen member={member} />;
 }
@@ -181,6 +184,11 @@ export function BotSeen({ member, messages, onSay, project }: { member: Member; 
               {conducts ? `It is ${projectName(of)}'s conductor, the factory's bot in that project's channels` : `In this channel it is ${projectName(of)}'s`}: what it is asked here is about that project, and it does nothing to another's.
             </p>
           )}
+          {conducts && (
+            <button type="button" class="ghost seen-conductor" onClick={() => showConductor(of ?? '@', member.name)}>
+              What it looks after…
+            </button>
+          )}
           <h3>Commands</h3>
           {own.commands.map((one) => (
             <button key={one.written} class="context-command" title={onSay ? 'Begin writing it' : undefined} disabled={!onSay} onClick={() => onSay?.(`@${handle} ${fixedWords(one.written)} `)}>
@@ -194,7 +202,7 @@ export function BotSeen({ member, messages, onSay, project }: { member: Member; 
       ) : (
         <>
           <p class="muted">A bot taking part in this channel under this name. It answers by itself, the same way every time, with no model behind it.</p>
-          <p class="faint">Write @{handle} to ask it. Stopping its instance, under Activity, takes it out.</p>
+          <p class="faint">Write @{handle} to ask it. Stopping its process, under Activity, takes it out.</p>
         </>
       )}
       {/* The factory's own: what it may ask, and what it did lately anywhere the reader may read, as the records' histories say it. */}

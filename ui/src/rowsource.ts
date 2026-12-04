@@ -1,7 +1,7 @@
 // How a table's rows get here, as its Automations part says it
 // (`views/rowsource.tsx`): the blueprint that declares the table, what it is
 // begun for, when each last came and who said it, and how its last run went.
-// Read of what runs the blueprint (`GET /instances/{id}`, whose runs each keep
+// Read of what runs the blueprint (`GET /processes/{id}`, whose runs each keep
 // the event that set it off), as functions of plain values with their cases.
 // Nothing is guessed: what the runs at hand do not say is not said.
 

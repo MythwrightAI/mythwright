@@ -714,7 +714,8 @@ async function walk(browser, url, width, whole, problems) {
     await page.locator('table tbody tr').first().waitFor();
     await seen('activity');
     // What is running, and one run of it, are read from there.
-    await page.locator('tr.clickable', { hasText: 'std/board' }).first().tap();
+    // A process is opened by its name, as a row of any table nobody writes is.
+    await page.locator('.processes-body tr[data-row]', { hasText: 'std/board' }).first().locator('td.grid-title .cell').tap();
     await page.locator('.tab[aria-selected="true"]', { hasText: '◈' }).waitFor();
     await page.waitForTimeout(500);
     await seen('instance');

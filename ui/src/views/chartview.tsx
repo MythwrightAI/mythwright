@@ -15,7 +15,7 @@ import type { ComponentChildren } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
 import { KINDS, MOST_SERIES, chartKey, choiceOf, columnsOf, countable, drawnFrom, keepChart, keptChart, placeable, plotted, unplaced } from '../charts.ts';
 import type { Choice, Column, Kept } from '../charts.ts';
-import { classes } from '../util.ts';
+import { classes, many } from '../util.ts';
 import { Legend, Panels, colourOf } from './charted.tsx';
 import { FullBox, FullButton, useFullScreen } from './fullscreen.tsx';
 
@@ -72,7 +72,7 @@ export function ChartView({ columns, keyed, what = 'table' }: { columns: Column[
           {countable(x) && (
             <label class="chart-check">
               <input type="checkbox" checked={choice.count} onChange={(event) => change({ count: (event.currentTarget as HTMLInputElement).checked, series: [] })} />
-              Count {what === 'table' ? 'rows' : `${what}s`}
+              Count {what === 'table' ? 'rows' : many(what)}
             </label>
           )}
           <label class="chart-check" title={choice.kind === 'stacked' ? 'Stacked bars are drawn on a scale that starts at nothing' : 'Each ruling ten times the one under it, for values far apart'}>
@@ -116,7 +116,7 @@ export function ChartView({ columns, keyed, what = 'table' }: { columns: Column[
             <Panels plot={plot} kind={choice.kind} log={choice.log} tall={full.on} />
           </>
         ) : (
-          <p class="faint chart-none">{plot.labels.length === 0 ? `There are no ${what === 'table' ? 'rows' : `${what}s`} to draw.` : 'No column of this table is numbers to draw. Count its rows by a column of words, or choose another x axis.'}</p>
+          <p class="faint chart-none">{plot.labels.length === 0 ? `There are no ${what === 'table' ? 'rows' : many(what)} to draw.` : 'No column of this table is numbers to draw. Count its rows by a column of words, or choose another x axis.'}</p>
         )}
         {away > 0 && (
           <p class="faint chart-note">

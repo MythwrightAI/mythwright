@@ -65,7 +65,7 @@ const applied = async (token, name) => {
 };
 /** The ids of what is alive. */
 const alive = async () => {
-  const listed = JSON.parse((await cli('instances', '--json')).stdout);
+  const listed = JSON.parse((await cli('processes', '--json')).stdout);
   return (listed.instances ?? listed).map((one) => one.id);
 };
 /** Who a token is: the status. */

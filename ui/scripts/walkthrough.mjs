@@ -630,7 +630,7 @@ if ((await page.locator('.card', { hasText: 'Add a shopping cart' }).count()) !=
     const read = async (path) => (await fetch(path, { headers })).json();
     const tables = await read('/api/collections?project=riverside-shop');
     const holder = (tables.collections ?? tables).find((one) => one.name === 'board').owner;
-    const held = await read(`/api/instances/${encodeURIComponent(holder)}`);
+    const held = await read(`/api/processes/${encodeURIComponent(holder)}`);
     const params = { ...held.instance.params, columns: ['backlog', 'ready', 'doing', 'review', 'done', 'blocked'] };
     const body = { project: 'riverside-shop', blueprint: 'std/board', key: held.instance.key, params, wait: true };
     return (await fetch('/api/apply', { method: 'POST', headers, body: JSON.stringify(body) })).json();

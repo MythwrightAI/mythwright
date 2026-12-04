@@ -180,10 +180,15 @@ try {
     await about.locator('.pipeline-strip .run-mark').first().waitFor();
     expect(`a Run on ${name}`, (await about.getByRole('button', { name: 'Run', exact: true }).count()) === 1);
   }
-  const others = list.locator('.pipelines-others');
-  await others.getByRole('button', { name: /Everything else that runs here/ }).click();
-  await others.locator('.pipeline-row[data-blueprint="std/board"]').waitFor();
+  // What else runs here is the page's All processes view (card 858): the board's process among it, and no pipeline row
+  // missing from it.
+  const views = list.getByRole('tablist', { name: 'Views' });
+  await views.getByRole('tab', { name: 'All processes', exact: true }).click();
+  await list.locator('tbody tr[data-row]', { hasText: 'std/board' }).first().waitFor();
+  await row('check').waitFor();
   await page.screenshot({ path: `${out}/pipelines-0-list${look}.png` });
+  await views.getByRole('tab', { name: 'Pipelines', exact: true }).click();
+  await list.locator('tbody tr[data-row]', { hasText: 'std/board' }).waitFor({ state: 'detached' });
 
   // ---- Run: the run's page, as a tab called what it is a run of
   await (await openRow('check')).getByRole('button', { name: 'Run', exact: true }).click();
@@ -363,7 +368,7 @@ try {
   const asked = page.locator('.pipeline-run .pipeline-stage[data-stage="look"]');
   await asked.waitFor({ timeout: 30_000 });
   expect('a tab of its own for the run the triggers began', (await page.locator('.tabs .tab[data-key^="run:"]').count()) === before + 1);
-  const quick = JSON.parse((await cli('instances', '--all', '--json')).stdout).instances.find((one) => one.blueprint.split('@')[0] === pipeline('quick'));
+  const quick = JSON.parse((await cli('processes', '--all', '--json')).stdout).instances.find((one) => one.blueprint.split('@')[0] === pipeline('quick'));
   expect(`the run under the row's key, the pipeline's name, got ${JSON.stringify(quick)}`, quick?.key === pipeline('quick'));
   // The deploy's row hands it what it takes no param for, so the triggers refuse it: whoever pressed is told why, on the page and in their inbox.
   await page.locator('.tabs .tab', { hasText: 'Shop pipelines' }).first().click();
@@ -401,7 +406,7 @@ try {
     const all = [];
     for (const key of keys) {
       const ran = await read(`/runs/${key.slice('run:'.length)}`);
-      all.push([ran.flow, (await read(`/instances/${ran.instance}`)).instance.blueprint]);
+      all.push([ran.flow, (await read(`/processes/${ran.instance}`)).instance.blueprint]);
     }
     return all;
   }, opened);

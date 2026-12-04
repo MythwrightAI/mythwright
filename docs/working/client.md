@@ -353,7 +353,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   at that pipeline, its row marked, as `showPipeline` opens it), pressed in a table's, a library's or a
   board's page, are opened by `placeFrom`: shown in the same tab, under a path back (`Trail`,
   `Build-times › insights › Run`, `Build times › Pipelines › Run`, drawn by `workbench.tsx` over
-  the view). What is pressed in one of them of the same kinds (a run of the blueprint, an instance
+  the view). What is pressed in one of them of the same kinds (a run of the blueprint, a process
   or a run in Activity, a round's Run › in a pipeline's Runs) goes on along the path: a press in a
   drawer, which is outside every page, says the page it was opened over (`placeFrom(tab, within)`,
   the `.view` the pipeline's drawer was opened over). Which pipeline the Pipelines page is at is its tab's `at`, no part of
@@ -613,7 +613,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   words (`plain`). What an id refers to never changes, so it is read once and kept; one the
   daemon says is missing is shown as gone. A tab of something running is titled the same way
   (`tabTitle`).
-- Something new that shows what a step gave, or names an instance, passes the text to
+- Something new that shows what a step gave, or names a process, passes the text to
   `WithRunning` or the id to `Running`, never writes the id itself. A word that only starts like
   an id (`in_place`) is not one (`parts`, with cases).
 - A step's output is shown from what the daemon sent with the run (`Step.output`), as a line

@@ -26,6 +26,7 @@ import type { Asked } from '../rowsapi.ts';
 import { rowWords } from '../sits.ts';
 import { PAGES, iconOfRow, namesPages, pageOffers } from '../pagerelation.ts';
 import { SOURCES, TABLES } from '../pipelinerows.ts';
+import { PROCESSES_LIST } from '../processrows.ts';
 import type { Tab } from '../tab.ts';
 import { tabOfPage } from '../shelf.ts';
 import { collections, openTab, showCard } from '../store.ts';
@@ -46,6 +47,8 @@ export function openNamed(project: string, name: string, id: string, rows?: Name
   // A table a list names (a pipeline's, `pipelinerows.ts`) opens as its line in the side panel does; a source is no page.
   if (name === TABLES) return openTab(tableTab(project, id));
   if (name === SOURCES) return;
+  // A process Activity's Processes names (what one is under) opens as itself.
+  if (name === PROCESSES_LIST) return openTab({ kind: 'instance', id });
   // A page opens as a page does from the Pages panel: a wiki's as a page, a library's document as its file.
   if (name === PAGES) {
     const line = topics.peek().find((one) => one.id === id);

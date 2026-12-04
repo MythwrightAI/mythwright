@@ -1,6 +1,8 @@
-// One instance: what the blueprint it runs says of itself and what its
-// runs decided (`behaving.tsx`), there being no text to draw, and in the
-// drawer what it was given and holds.
+// One process (kept by the daemon as an instance): what the blueprint it
+// runs says of itself and what its runs decided (`behaving.tsx`), there
+// being no text to draw, and in the drawer what it was given and holds,
+// its labels (changed there, `processlabels.tsx`), the conductor that
+// looks after it and what was decided of it where it failed.
 
 import { namesOf } from '../envsheld.ts';
 import { underSaid } from '../projectenvs.ts';
@@ -8,12 +10,15 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { api, ApiError } from '../api.ts';
 import type { Instance, InstanceDetail } from '../api.ts';
 import { coalesce } from '../events.ts';
+import { decidedSaid } from '../conductors.ts';
 import { noteOf } from '../noted.ts';
+import { labelsOf } from '../processrows.ts';
 import { tell } from '../running.ts';
 import { drawer, openTab } from '../store.ts';
 import { Badge, Empty, Field, useEvents } from '../ui.tsx';
 import { ago, hasContent, show } from '../util.ts';
 import { BlueprintInstance } from './behaving.tsx';
+import { ProcessLabels } from './processlabels.tsx';
 import { Running, WithRunning } from './running.tsx';
 import { useKept } from './returned.tsx';
 import { goneBy } from '../drawerkept.ts';
@@ -45,8 +50,8 @@ export function InstanceView({ id }: { id: string }) {
   // Its runs are said on its page: read again as one begins or ends.
   useEvents(['run.started', 'run.finished'], (event) => event.source?.instance === id && reload(), [id], reload);
 
-  if (missing) return <Empty title="This instance cannot be shown">{missing}</Empty>;
-  if (!detail) return <div class="empty">Reading the instance</div>;
+  if (missing) return <Empty title="This process cannot be shown">{missing}</Empty>;
+  if (!detail) return <div class="empty">Reading the process</div>;
   const { instance, children } = detail;
   const about = () => {
     drawer.value = { title: titleOf(instance), body: () => <Details instance={instance} children={children} />, gone: goneBy(() => api.instance(instance.id)) };
@@ -73,7 +78,7 @@ export function InstanceView({ id }: { id: string }) {
 
 const titleOf = (instance: Instance) => `${instance.blueprint} (${instance.id})`;
 
-/** What is said of an instance in the drawer: how it stands, the whole of what its row says, and what it was given and holds. */
+/** What is said of a process in the drawer: how it stands, the whole of what its row says, and what it was given and holds. */
 function Details({ instance, children }: { instance: Instance; children: Instance[] }) {
   // Red only for a failure: what it went on past is a warning (`noted.ts`).
   const note = noteOf(instance);
@@ -84,6 +89,14 @@ function Details({ instance, children }: { instance: Instance; children: Instanc
         <span class="muted">updated {ago(instance.updated)}</span>
       </div>
       {note && <pre class={`code-box said-whole ${note.is === 'failure' ? 'error-text' : 'warn-text'}`}>{note.says}</pre>}
+      {decidedSaid(instance) && (
+        <Field label="Decided">
+          <span data-decided>{decidedSaid(instance)}</span>
+        </Field>
+      )}
+      <Field label="Labels">
+        <ProcessLabels id={instance.id} labels={labelsOf(instance)} />
+      </Field>
       <Field label="Key">
         <code>{instance.key}</code>
       </Field>
@@ -95,6 +108,13 @@ function Details({ instance, children }: { instance: Instance; children: Instanc
       {underSaid(instance.environment, namesOf(instance.project).length > 0) && (
         <Field label="Environment">
           <span data-under>{underSaid(instance.environment, namesOf(instance.project).length > 0)}</span>
+        </Field>
+      )}
+      {instance.supervisor && (
+        <Field label="Looked after by">
+          <span>
+            <Running id={instance.supervisor} />
+          </span>
         </Field>
       )}
       {instance.parent && (
@@ -145,7 +165,7 @@ function Details({ instance, children }: { instance: Instance; children: Instanc
   );
 }
 
-/** The drawer, opened from where an instance is listed: its details, read and followed while it is open. */
+/** The drawer, opened from where a process is listed: its details, read and followed while it is open. */
 export function showDetails(instance: Instance): void {
   drawer.value = { title: titleOf(instance), body: () => <ReadDetails key={instance.id} id={instance.id} />, gone: goneBy(() => api.instance(instance.id)), page: { tab: { kind: 'instance', id: instance.id } } };
 }
@@ -167,7 +187,7 @@ function ReadDetails({ id }: { id: string }) {
   );
   useEffect(reload, [reload]);
   useEvents('instance.*', (event) => (event.source?.instance === id || event.data?.parent === id) && reload(), [id]);
-  if (missing) return <Empty title="This instance cannot be shown">{missing}</Empty>;
-  if (!detail) return <div class="empty">Reading the instance</div>;
+  if (missing) return <Empty title="This process cannot be shown">{missing}</Empty>;
+  if (!detail) return <div class="empty">Reading the process</div>;
   return <Details instance={detail.instance} children={detail.children} />;
 }

@@ -115,7 +115,7 @@ try {
   const tabs = page.locator('.activity-tabs').getByRole('tab');
   await shown(tabs.first(), 'Activity s tabs');
   const said = await tabs.allInnerTexts();
-  expect(`History after Log, got ${said.join(' | ')}`, said.join(' | ') === 'Instances | Recent runs | Log | History');
+  expect(`History after Log, got ${said.join(' | ')}`, said.join(' | ') === 'Processes | Recent runs | Log | History');
   await page.locator('.activity-tabs').getByRole('tab', { name: 'History', exact: true }).click();
   const lines = page.locator(LINE);
   await shown(lines.nth(5), 'the History s lines');

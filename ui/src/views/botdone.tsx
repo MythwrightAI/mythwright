@@ -25,7 +25,8 @@ function open(line: Done): void {
   else if (line.channel) openTab({ kind: 'channel', id: line.channel }, line.message ? { message: line.message } : undefined);
 }
 
-export function BotDone() {
+/** What the bot did lately; `only` holds it to some of that (what it did as one project's conductor, `conductors.ts`). */
+export function BotDone({ only }: { only?: (lines: Done[]) => Done[] } = {}) {
   const [read, setRead] = useState<Lately | null | 'failed'>(null);
   const reload = useMemo(() => coalesce(() => void doneLately().then(setRead, () => setRead((was) => (was && was !== 'failed' ? was : 'failed'))), 300), []);
   useEffect(() => reload(), [reload]);
@@ -35,12 +36,13 @@ export function BotDone() {
   });
   if (read === null) return <p class="faint">Reading</p>;
   if (read === 'failed') return <p class="faint">What it did could not be read.</p>;
-  if (read.done.length === 0) return <p class="faint">Nothing that you may read yet.</p>;
+  const done = only ? only(read.done) : read.done;
+  if (done.length === 0) return <p class="faint">Nothing that you may read yet.</p>;
   const called = (id: string) => {
     const channel = channels.value.find((one) => one.id === id);
     return channel ? hashed(channel) : 'a channel';
   };
-  const lines = read.done.map((line) => ({ ...line, created: line.ts }));
+  const lines = done.map((line) => ({ ...line, created: line.ts }));
   return (
     <div class="bot-done">
       {byDay(lines).map((day) => (

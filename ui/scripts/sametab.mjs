@@ -276,13 +276,13 @@ try {
       expect(`${how}: Activity's address to say the path and the project, got ${at.pathname}${at.search}`, `${at.pathname}${at.search}` === '/activity?from=/shop/build-times&project=shop');
     }
     await page.screenshot({ path: `${out}/sametab-${how}-3-activity.png` });
-    // An instance pressed there goes on along the path, by the name of its blueprint.
-    const instance = page.locator('.view table.instances tr.clickable').first();
-    const blueprint = (await instance.locator('strong').first().innerText()).trim();
-    await instance.click();
+    // A process opened there (one that is no conductor, whose page is its own) goes on along the path, by the name of its blueprint.
+    const instance = page.locator('.view .processes-body tr[data-row]').filter({ hasNot: page.locator('td.grid-title', { hasText: 'std/conductor' }) }).first();
+    const blueprint = (await instance.locator('td.grid-title .cell-words').first().innerText()).trim();
+    await instance.locator('.grid-open').click();
     await page.locator('.view .blueprint-page').waitFor();
-    await pathIs(page, ['Build times', 'Activity', blueprint], `${how}: an instance from Activity`);
-    if (!windowed) expect(`${how}: the instance's address to say the path, got ${new URL(page.url()).search}`, /^\?from=\/shop\/build-times&from=\/activity$/.test(new URL(page.url()).search));
+    await pathIs(page, ['Build times', 'Activity', blueprint], `${how}: a process from Activity`);
+    if (!windowed) expect(`${how}: the process's address to say the path, got ${new URL(page.url()).search}`, /^\?from=\/shop\/build-times&from=\/activity$/.test(new URL(page.url()).search));
     await trail(page).getByRole('button', { name: 'Build times' }).click();
     await backAs(page, listed, `${how}: the path, from Activity`);
     await toolsOf(page).locator('.table-detail', { hasText: 'Measurements of Shop' }).first().click();

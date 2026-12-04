@@ -21,7 +21,7 @@ import type { Condition } from '../filtering.ts';
 import { heading } from '../table.ts';
 import type { Field, Row, Sort } from '../table.ts';
 import type { Colouring } from '../tinting.ts';
-import { classes } from '../util.ts';
+import { classes, many } from '../util.ts';
 import { Dropdown } from './dropdown.tsx';
 import { ColumnPick, FilterEditor } from './filtermenu.tsx';
 import { signs } from './signs.tsx';
@@ -229,7 +229,7 @@ function useTune(given: TuneProps): { buttons: ComponentChildren; chips: Compone
         class={classes('ghost board-act view-whole view-tune-icon view-filter-open', filtered && 'on')}
         aria-haspopup="dialog"
         aria-expanded={open?.what === 'pick'}
-        title={`Filter: show only the ${props.what}s that meet some conditions`}
+        title={`Filter: show only the ${many(props.what)} that meet some conditions`}
         onClick={(event) => toggle({ what: 'pick', opener: event.currentTarget })}
       >
         {signs.filter()}
@@ -241,7 +241,7 @@ function useTune(given: TuneProps): { buttons: ComponentChildren; chips: Compone
         class={classes('ghost board-act view-whole view-tune-icon view-sort-open', sorted && 'on')}
         aria-haspopup="dialog"
         aria-expanded={open?.what === 'sort' || open?.what === 'sortpick'}
-        title={`Sort: the order this view shows its ${props.what}s in`}
+        title={`Sort: the order this view shows its ${many(props.what)} in`}
         onClick={(event) => toggle({ what: sorted ? 'sort' : 'sortpick', opener: event.currentTarget })}
       >
         {signs.sort()}

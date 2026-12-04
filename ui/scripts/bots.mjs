@@ -11,8 +11,9 @@
 // conductor`, `conductor:shop`). The Members page has People, Agents and
 // Bots; Bots shows the factory's bot first, its face and name
 // (conductor), what it may ask by area and what it did lately; then,
-// under Conductors and before every other bot, Shop conductor, said to be
-// Shop's conductor in #counter and answering to @shop-conductor; then
+// under Conductors and before every other bot, the factory's conductor
+// and then Shop conductor, said to be Shop's conductor in #counter,
+// answering to @shop-conductor and saying how much it looks after; then
 // uptime with #general, @uptime, Running and its blueprint. Renamed there
 // (foreman), its name changes on the page and in what the daemon says,
 // Shop's conductor is called Shop foreman, and what it said as conductor
@@ -136,7 +137,7 @@ try {
   expect('the factory bot named with its face', (await own.locator('.bots-own-name').innerText()).trim() === 'conductor' && (await own.locator('.avatar.bot').count()) === 1);
   await own.locator('.holds-table').waitFor();
   await own.locator('.bot-done .bot-done-line', { hasText: 'moved shop-1 from backlog to ready' }).waitFor();
-  // Shop's conductor first, in a panel of its own over every other bot, said to be Shop's.
+  // Shop's conductor first among the bots of channels, in a panel of its own over every other bot, said to be Shop's.
   const conductors = tab.locator('.bots-conductors');
   const shop = conductors.locator('.bot-line[data-actor="conductor:shop"]');
   await shop.waitFor();
@@ -144,7 +145,11 @@ try {
   for (const part of ['Shop conductor', "Shop's conductor · #counter", '@shop-conductor']) expect(`"${part}" on Shop's conductor's line, got "${shopSaid}"`, shopSaid.includes(part));
   expect('the conductor drawn as a bot is', (await shop.locator('.avatar.conductor').count()) === 1);
   expect('the conductors headed so', (await conductors.getByRole('heading', { name: 'Conductors' }).count()) === 1);
-  expect('only Shop among the conductors', (await conductors.locator('.bot-line').count()) === 1);
+  // The factory's own conductor before it, which no channel has (`GET /api/conductors`), and no other.
+  await conductors.locator('.bot-line[data-actor="conductor:@"]').waitFor();
+  const actors = await conductors.locator('.bot-line').evaluateAll((all) => all.map((one) => one.getAttribute('data-actor')));
+  expect(`the factory's conductor, then Shop's, among the conductors, got ${actors.join(', ')}`, actors.join(', ') === 'conductor:@, conductor:shop');
+  expect(`each conductor to say how much it looks after, got "${shopSaid}"`, /looks after \d+/.test((await shop.innerText()).replace(/\s+/g, ' ')));
   const uptime = tab.locator('.bots-others .bot-line[data-actor="bot:uptime"]');
   await uptime.waitFor();
   const said = (await uptime.innerText()).replace(/\s+/g, ' ').trim();
