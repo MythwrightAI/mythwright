@@ -1211,9 +1211,19 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 - Client: `ui/src/added.ts` (plain functions with cases: `shapes` for which menu lines,
   `mayShape` for who may, `placing` for where an inserted column goes, `filling` for what
   filling a column takes, `whose`), `ui/src/shaped.ts` (the requests), and `views/shaping.tsx`
-  (drawn inside the column menu, frameless). Every open page follows `collection.fields` and
+  (drawn inside the column menu, frameless; the form a column is added by, `AddColumn`, is drawn as the side panel's
+  menus are since card 884, below). Every open page follows `collection.fields` and
   re-reads rows, since renaming an option or removing a column emits no per-row event.
   `columned.mjs` checks it.
+
+- **The form a column is added by is in the client's look of today** (card 884; the owner, 2026-12-03: "this probably
+  needs to be reviewed and revised to match current styling"): its panel drawn as the side panel's menus are (`.row-menu`:
+  ground, edge, corners, shadow), its kinds lines of those menus (as tall, as far in, their icons in the same grey); every
+  field and select in it, the column's name among them, the client's one field (`input` and `select` of `style.css`, card
+  854), at one inset of 8 px from the panel's edges and one width; Opens and Does of a button the client's segmented
+  control (`.pills`); every label and hint one size in the faint grey; Add column the client's primary, over a rule at the
+  foot. In `shaping.css` (`.colform`) and `buttons.css` (`.buttonform`, which a button's column menu draws too).
+  `colformlook.mjs` checks it against the client's own, put beside it for the measure.
 
 ## The colours of a choice's options
 

@@ -548,7 +548,14 @@ part of itself; that one is not run alone.
   view, on each page they have open); runs `widths.mjs`.
 - `widths.mjs`: dragging a column's width edge; saved once, per view, at the usual text size.
 - `columned.mjs`: columns added, renamed, retyped, copied and removed by people; choice options
-  edited.
+  edited; the form a column is added by with the side panel's menus' edge and the client's field in it.
+- `colformlook.mjs` (card 884): the Add column popover in today's look, made a Button, by computed styles against the
+  client's own put beside it for the measure: the panel as the side panel's menus (ground, edge, corners, shadow) and its
+  kinds as their lines (height, inset, the icons' grey); the column's name, the words on the button and both selects the
+  client's one field (height, edge, ground, corners, size and weight of text), each 8 px in from the panel and one width;
+  Opens and Does the client's segmented control, the pressed one and the other alike; every label and the foot one size
+  in the faint grey; Add column the primary, as tall as the client's; nothing else in the accent. Pictures of it as Text,
+  as a Button that opens and one that does; run it with `SCHEME=light` too (`colformlook-*.png`).
 - `sittings.mjs` (card 853): a card's body saved four times by Ada, its title changed between the third and the
   fourth: its own History, Activity's History and the board's Analytics each draw the saves as one line where the
   newest stood (`Ada wrote in its body · 4 saves in under a minute`), the title's change and the making of the card
