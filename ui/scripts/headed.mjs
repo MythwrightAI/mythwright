@@ -47,7 +47,7 @@ import { blueprint, loaded } from './behaved.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
 import { closeTools, detailLine, openProperties } from './gear.mjs';
-import { pageErrors } from './networked.mjs';
+import { pageErrors, sendsAgain } from './networked.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -259,12 +259,14 @@ try {
   const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, colorScheme: scheme });
   const { page, counted } = await opened(context);
 
-  // Thirty rows of stock, added as the page's own requests are made: enough for the table to scroll both ways.
+  // Thirty rows of stock, added as the page's own requests are made: enough for the table to scroll both ways; each sent
+  // once more where the browser dropped it as the network changed (`networked.mjs`).
+  await sendsAgain(page);
   const added = await page.evaluate(async () => {
     const statuses = ['todo', 'doing', 'done'];
     for (let nth = 1; nth <= 30; nth++) {
       const fields = { title: `Item ${String(nth).padStart(2, '0')}`, status: nth === 30 ? null : statuses[nth % 3], labels: nth % 2 ? ['urgent'] : ['soon', 'later'], points: nth, packed: nth % 4 === 0, due: `2026-12-${String((nth % 28) + 1).padStart(2, '0')}`, shelf: `S${nth % 5}`, note: `Note ${nth}`, aisle: `A${nth}`, bin: `B${nth}`, maker: `Maker ${nth}`, zone: `Z${nth}` };
-      const answer = await fetch('/api/collections/shop/stock/records', { method: 'POST', headers: { 'x-page-key': localStorage.getItem('page-key') ?? '', 'content-type': 'application/json' }, body: JSON.stringify({ fields }) });
+      const answer = await window.sentAgain('/api/collections/shop/stock/records', { method: 'POST', headers: { 'x-page-key': localStorage.getItem('page-key') ?? '', 'content-type': 'application/json' }, body: JSON.stringify({ fields }) });
       if (!answer.ok) return `${answer.status} ${await answer.text()}`;
     }
     return 'ok';

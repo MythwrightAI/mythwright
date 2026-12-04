@@ -41,6 +41,7 @@ import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
 import { unfoldAll } from './folded.mjs';
 import { sideSettled } from './drawer.mjs';
+import { sendsAgain } from './networked.mjs';
 
 const run = promisify(execFile);
 const out = resolve(process.argv[2] ?? 'shots');
@@ -184,10 +185,12 @@ try {
   const scheme = process.env.SCHEME ?? 'dark';
   const context = await browser.newContext({ viewport: { width: 1280, height: 860 }, colorScheme: scheme });
   const { page, counted } = await opened(context);
+  // Thirty rows of stock, each sent once more where the browser dropped it as the network changed (`networked.mjs`).
+  await sendsAgain(page);
   const added = await page.evaluate(async () => {
     for (let nth = 1; nth <= 30; nth++) {
       const fields = { title: `Item ${String(nth).padStart(2, '0')} with a name long enough to be cut short`, status: ['todo', 'doing', 'done'][nth % 3], points: nth, aisle: `A${nth}`, shelf: `S${nth % 5}`, maker: `Maker ${nth}`, note: `Note ${nth}`, zone: `Z${nth}`, bin: `B${nth}` };
-      const answer = await fetch('/api/collections/shop/stock/records', { method: 'POST', headers: { 'x-page-key': localStorage.getItem('page-key') ?? '', 'content-type': 'application/json' }, body: JSON.stringify({ fields }) });
+      const answer = await window.sentAgain('/api/collections/shop/stock/records', { method: 'POST', headers: { 'x-page-key': localStorage.getItem('page-key') ?? '', 'content-type': 'application/json' }, body: JSON.stringify({ fields }) });
       if (!answer.ok) return `${answer.status} ${await answer.text()}`;
     }
     return 'ok';
