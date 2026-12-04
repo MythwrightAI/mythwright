@@ -132,6 +132,12 @@ pub struct Settled {
 
 /// The workspace made first that is still there: by when each was made,
 /// and of two made in one moment the one written first.
+/// Where each workspace's tree is kept (card 865, G3), in the factory's small durable state by the workspace's id: how
+/// its resource groups, its own pages and channels, its folders and its links are arranged in the side panel. It is
+/// `resources`' to read and change; it is named here so that a workspace taken away forgets it in the write that takes
+/// the workspace away, and a start forgets any whose workspace is not there ([`Workspaces::settle`]).
+pub const TREE: &str = "workspace.tree";
+
 const USUAL: &str = "SELECT id FROM workspaces ORDER BY created, rowid LIMIT 1";
 
 /// The workspace a project is in, passing over a row that names one
@@ -485,7 +491,35 @@ impl Workspaces {
             }
             Ok(settled)
         });
-        Ok(written.await?.0)
+        let settled = written.await?.0;
+        self.sweep_trees().await?;
+        Ok(settled)
+    }
+
+    /// Forgets each tree whose workspace is not there, as a factory a program left mid-way may hold: in one write, and
+    /// none where there is none to forget.
+    async fn sweep_trees(&self) -> Result<()> {
+        let there: Vec<String> = self.list().await?.into_iter().map(|workspace| workspace.id).collect();
+        let gone: Vec<String> = self
+            .journal
+            .kv_list(TREE)
+            .await?
+            .into_iter()
+            .map(|(key, _)| key)
+            .filter(|key| !there.contains(key))
+            .collect();
+        if gone.is_empty() {
+            return Ok(());
+        }
+        self.journal
+            .write(move |writing| {
+                for key in &gone {
+                    writing.forget(TREE, key)?;
+                }
+                Ok(())
+            })
+            .await?;
+        Ok(())
     }
 
     /// Makes a workspace, with nothing in it.
@@ -711,6 +745,8 @@ impl Workspaces {
             transaction.execute("DELETE FROM workspace_projects WHERE workspace = ?1", [&id])?;
             transaction.execute("DELETE FROM workspace_channels WHERE workspace = ?1", [&id])?;
             transaction.execute("DELETE FROM workspaces WHERE id = ?1", [&id])?;
+            // Its tree goes with it, in this write: one made again under its id begins with none.
+            writing.forget(TREE, &id)?;
             writing.say("workspace.removed", source.clone(), said)?;
             for project in projects {
                 let moved = json!({ "project": project, "workspace": into, "was": id });

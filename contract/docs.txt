@@ -625,6 +625,7 @@ page events/train.landed.md
 page events/trash.gone.md
 page events/trash.put.md
 page events/trash.restored.md
+page events/workspace.arranged.md
 page events/workspace.created.md
 page events/workspace.removed.md
 page events/workspace.renamed.md

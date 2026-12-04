@@ -3334,8 +3334,11 @@ version = "0.3.0"
 dependencies = [
  "agents",
  "axum",
+ "behaviour",
  "conductor",
+ "journal",
  "kernel",
+ "serde",
  "serde_json",
  "studio",
 ]

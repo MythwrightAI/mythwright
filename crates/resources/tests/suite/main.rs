@@ -2,3 +2,4 @@
 //! (`crates/api/tests/suite/resources.rs`), which asks a real node.
 
 mod addresses;
+mod trees;

@@ -17,8 +17,11 @@ doctest = false
 [dependencies]
 agents = { workspace = true }
 axum = { workspace = true }
+behaviour = { workspace = true }
 conductor = { workspace = true }
+journal = { workspace = true }
 kernel = { workspace = true }
+serde = { workspace = true }
 serde_json = { workspace = true }
 studio = { workspace = true }
 
