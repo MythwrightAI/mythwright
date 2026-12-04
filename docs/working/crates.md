@@ -352,6 +352,12 @@ ceilings, one test binary per crate) are at the end.
   `Behind`), and one turn (`Adapter`, `Turn`, `running`). Emits no event.
   Offered as `agents::extension`, `agents::adapter`, `agents::Turn`.
   Something new a package says, or a turn is run with, goes here.
+  Out of `agents` at its ceiling (card 870, A0), each offered there under
+  its old name: the built-in assistant (`builtin`) and what it says to do
+  to give an agent a real program (`real::how`), the sign-ins as they are
+  listed and handed (`signins`: `SignIn`, `Pool`, `Handed`), the keys a
+  turn is handed (`keys::Keys`) and what a program sees of the device
+  (`walled::seen`).
 - **`agents`**: agent slots, turns, dispatch, walls, keys and sign-ins,
   which packages are installed and the actions they bring
   (`brought::Brought`, `performed::Offered`), and `Agents::behind`.

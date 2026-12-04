@@ -25,6 +25,7 @@ kernel = { workspace = true }
 regex-lite = { workspace = true }
 runner = { workspace = true }
 hosting = { workspace = true }
+studio = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 tokio = { workspace = true }

@@ -340,8 +340,8 @@ pub(crate) async fn answered(agents: &Agents, cx: &ActionCx, finished: TurnInfo)
         return Ok(said);
     };
     let why = match agents.find(&finished.slot).await {
-        Ok(Some(slot)) if error.starts_with(crate::builtin::CANNOT) => {
-            crate::builtin::cannot(&slot.name, &agents.whose(&slot, cx.engine()).await)
+        Ok(Some(slot)) if error.starts_with(extensions::builtin::CANNOT) => {
+            extensions::builtin::cannot(&slot.name, &agents.whose(&slot, cx.engine()).await)
         }
         _ => error.clone(),
     };

@@ -8,6 +8,10 @@
 
 use kernel::principal::areas;
 
+/// What a slot's program sees of this device, in the words every place
+/// that says it uses (`extensions::walled::seen`).
+pub use extensions::walled::{Seen, seen};
+
 use crate::signins::{KEY, SUBSCRIPTION};
 use crate::{Agents, PERMISSIONS, Slot, prompts};
 
@@ -79,40 +83,6 @@ pub(crate) fn told(agents: &Agents, slot: &Slot, walled: bool, grouped: &[String
     ];
     let with: Vec<(&str, &str)> = with.iter().map(|(name, value)| (*name, value.as_str())).collect();
     format!("\n\n{}", tell(&prompts::ALLOWED, &with))
-}
-
-/// What an agent's program sees of this device, as it is held while the
-/// daemon runs, in the words every place that says it uses (`mw agent
-/// list` and `add`, the card about an agent): what it sees, and how.
-/// A slot says whether it asks for a wall; a factory started holding none
-/// (`--walls off`) gives it none whatever it says, and is said so, since
-/// its program then sees the device as whoever runs the daemon does.
-#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
-pub struct Seen {
-    /// Its work, or the whole device.
-    pub what: String,
-    /// How that is: behind a wall (and shown how many more places), or no
-    /// wall and why.
-    pub how: String,
-    /// Whether its program is behind a wall now, for what is said only of
-    /// one that is (what it may do with the repository).
-    pub walled: bool,
-}
-
-/// What a slot that asks for a wall (`wall`) and is shown `more` places
-/// besides its work sees, where the factory holds walls (`held`) or not.
-pub fn seen(wall: bool, held: bool, more: usize) -> Seen {
-    let device = |how: &str| Seen { what: "this device".into(), how: how.into(), walled: false };
-    match (wall, held, more) {
-        (false, ..) => device("no wall, as whoever runs the daemon"),
-        (true, false, _) => device("no wall, since this factory holds none"),
-        (true, true, 0) => Seen { what: "its work".into(), how: "behind a wall".into(), walled: true },
-        (true, true, more) => Seen {
-            what: "its work".into(),
-            how: format!("behind a wall, and shown {more} more"),
-            walled: true,
-        },
-    }
 }
 
 impl crate::Agents {
