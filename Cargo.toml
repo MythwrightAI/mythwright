@@ -68,6 +68,7 @@ gateway = { path = "crates/gateway" }
 folders = { path = "crates/folders" }
 precompiled = { path = "crates/precompiled" }
 setup = { path = "crates/setup" }
+conducting = { path = "crates/conducting" }
 settings = { path = "crates/settings" }
 sources = { path = "crates/sources" }
 served = { path = "crates/served" }

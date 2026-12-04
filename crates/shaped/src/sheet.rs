@@ -4,6 +4,9 @@
 //! kept beside it is drawn wherever the sheet is put in a page, and every
 //! other left as it was written (one elsewhere is refused by the page's
 //! own policy; a `data:` one reaches nothing).
+//!
+//! It came out of `kernel` when that was at its ceiling: its one user is
+//! the factory's own stylesheet (`styled`).
 
 /// `sheet`, read as a sheet kept in `folder` (a path from the top of a
 /// project), with each `url()` that names a file relative to it given the
@@ -104,7 +107,7 @@ fn addressed(said: &str, folder: &str, to: &impl Fn(&str) -> String) -> Option<S
         None => (said, None),
     };
     let path = path.split('?').next().unwrap_or_default();
-    let file = crate::addressed::joined(folder, &crate::addressed::unwritten(path))?;
+    let file = kernel::addressed::joined(folder, &kernel::addressed::unwritten(path))?;
     if file.is_empty() {
         return None;
     }

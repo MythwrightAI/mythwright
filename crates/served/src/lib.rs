@@ -38,6 +38,7 @@
 pub mod attachments;
 pub mod carried;
 pub mod client;
+pub mod config;
 pub mod documented;
 pub mod drain;
 pub mod events;

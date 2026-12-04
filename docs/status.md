@@ -302,7 +302,7 @@ named by its file under
   What Run loads one as says once that it is ready (with where it is
   reached and the cards it holds), failed or taken down, a load a stop
   cut short said by the daemon that comes back, each load measured by
-  project, environment and branch (`api`: `loaded.rs`; `environments`:
+  project, environment and branch (`setup`: `loaded.rs`; `environments`:
   `project.rs`).
 - **A project's feature flags.** A row of its `flags` table each, what
   it says in each environment kept as that environment's `FLAG_<NAME>`

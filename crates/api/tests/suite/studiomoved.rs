@@ -1,5 +1,5 @@
 //! What the studio hands whoever moves a project of a factory from
-//! before to a journal of its own (`studio::moved`): a project's tables,
+//! before to a journal of its own (`folders::studio_moved`): a project's tables,
 //! their records, each record's history and what a scan last saw of its
 //! files, each row by what its table's line says of whose it is, and a
 //! line of history by its record and the tables there are, taken out
@@ -128,7 +128,7 @@ async fn a_projects_tables_records_history_and_files_are_moved_by_their_lines_an
         }
     }
     made(&file, "project:shop").await;
-    let lines = studio::moved::tables();
+    let lines = folders::studio_moved::tables();
     assert!(lines.iter().all(|(level, _)| *level == journal::keeps::RECORDS));
     let tables: Vec<_> = lines.into_iter().map(|(_, kept)| kept).collect();
     let before = held(&factory);

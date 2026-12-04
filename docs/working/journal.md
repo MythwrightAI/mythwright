@@ -363,7 +363,7 @@ each point and restarted, then compared with a run never stopped.
   on a stopped factory, never by a start or migration.
 - The move knows no table (`journal::moved`). Crates hand it their tables
   with how a row says whose it is (`runs::moved::tables`,
-  `studio::moved::tables`, `agents::moved::tables`) and say what blocks a
+  `folders::studio_moved::tables`, `agents::moved::tables`) and say what blocks a
   move (`runs::moved::under_way`, `agents::moved::in_hand`; `answered`
   counts as in hand). Anything new that can be mid-way with no run or turn is
   added where blockers are gathered (`looked` in
@@ -400,7 +400,7 @@ each point and restarted, then compared with a run never stopped.
 
 - A copy (`std/snapshot`, then `up --from`) takes only what is listed: a new
   table, `kv` namespace or data folder is left out until its crate's
-  `copy.rs` lists it (`TABLES`, `studio::copy::KEPT`, folders in
+  `copy.rs` lists it (`TABLES`, `folders::studio_copy::KEPT`, folders in
   `crates/folders/src/snapshot.rs`). `crates/api/tests/suite/snapshots.rs`
   fails on an unlisted table.
 - A copy is the factory's database plus each project journal (`JOURNALS`),

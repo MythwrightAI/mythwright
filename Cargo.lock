@@ -89,6 +89,7 @@ dependencies = [
  "blocks",
  "brand",
  "comparisons",
+ "conducting",
  "conductor",
  "deciding",
  "design",
@@ -556,6 +557,21 @@ dependencies = [
  "runs",
  "rusqlite",
  "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "conducting"
+version = "0.3.0"
+dependencies = [
+ "behaviour",
+ "behaviours",
+ "conductor",
+ "journal",
+ "kernel",
+ "projects",
+ "runs",
  "serde_json",
  "tokio",
 ]
@@ -1274,6 +1290,7 @@ dependencies = [
  "hosting",
  "journal",
  "kernel",
+ "people",
  "projects",
  "ran",
  "runs",
@@ -1281,8 +1298,10 @@ dependencies = [
  "serde",
  "serde_json",
  "studio",
+ "talk",
  "tokio",
  "topics",
+ "windowed",
 ]
 
 [[package]]
@@ -3589,6 +3608,7 @@ dependencies = [
  "runs",
  "serde_json",
  "studio",
+ "tokio",
  "typed",
 ]
 

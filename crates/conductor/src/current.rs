@@ -289,6 +289,7 @@ impl Engine {
         let mut params = instance.params;
         params.extend(changed);
         let request = Apply {
+            supervisor: None,
             behaviour: name,
             source: None,
             params,

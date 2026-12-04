@@ -95,11 +95,12 @@ try {
   // A row for each thing, called by its name, in the list's order; each with what it is set up with, folded.
   const rows = dialog.locator('.setup-row');
   const titles = await rows.evaluateAll((all) => all.map((row) => row.querySelector('.grow')?.firstChild?.textContent?.trim()));
-  expect(`a row for each of Board, Fleet, Docs, Pipelines, Environments, Flags and Design library, got ${titles.join(', ')}`, titles.join() === 'Board,Fleet,Docs,Pipelines,Environments,Flags,Design library');
+  expect(`a row for each of Board, Fleet, Docs, Pipelines, Environments, Flags, Design library and Insights (card 864), got ${titles.join(', ')}`, titles.join() === 'Board,Fleet,Docs,Pipelines,Environments,Flags,Design library,Insights');
   const fold = (title) => dialog.getByRole('button', { name: `Settings of ${title}`, exact: true });
-  // The design library is set up with nothing to choose: no fold, its switch still in the column.
+  // The design library and Insights (card 864) are set up with nothing to choose: no fold, their switch still in the column.
   expect('no settings to fold for the design library', (await fold('Design library').count()) === 0);
-  const folding = titles.filter((title) => title !== 'Design library');
+  expect('no settings to fold for Insights', (await fold('Insights').count()) === 0);
+  const folding = titles.filter((title) => title !== 'Design library' && title !== 'Insights');
   for (const title of folding) {
     await fold(title).waitFor();
     expect(`the settings of ${title} to be folded as it opens`, (await fold(title).getAttribute('aria-expanded')) === 'false');
@@ -278,7 +279,7 @@ try {
   await third.getByRole('group', { name: 'Saving the table', exact: true }).getByRole('button', { name: 'Save', exact: true }).click();
   await third.getByRole('group', { name: 'Saving the table', exact: true }).waitFor({ state: 'detached' });
   const usual = (await asked('/api/setups')).usual.map((row) => `${row.name}${row.on ? '' : ' off'}`);
-  expect(`the default to be the table as it was saved, got ${usual.join(', ')}`, usual.join() === 'board,fleet,docs off,ab off,pipelines off,environments off,flags off,design off,mockups');
+  expect(`the default to be the table as it was saved, got ${usual.join(', ')}`, usual.join() === 'board,fleet,docs off,ab off,pipelines off,environments off,flags off,design off,insights off,mockups');
   await third.getByRole('button', { name: 'Cancel', exact: true }).click();
   await third.waitFor({ state: 'detached' });
 

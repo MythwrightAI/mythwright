@@ -610,10 +610,17 @@ impl Play {
             // With the text it runs and whose word it runs on: one that
             // went back to a text, or was left on another, is not the same.
             let runs_as = format!("{} holding {}", one.principal.actor(), one.principal.scopes.join(" "));
-            let now = json!({
+            let mut now = json!({
                 "status": one.status.as_str(), "state": one.state, "error": one.error, "holds": one.holds,
                 "text": one.revision, "as": runs_as,
             });
+            // And what looks after it, where something does, and what was decided of its failure.
+            if let Some(supervisor) = &one.supervisor {
+                now["supervisor"] = json!(supervisor);
+            }
+            if let Some(decided) = &one.decided {
+                now["decided"] = json!(decided);
+            }
             if let (Some(was), Some(ran)) =
                 (instances.insert(path(&one.id), now), runs.insert(path(&one.id), json!(flows)))
             {

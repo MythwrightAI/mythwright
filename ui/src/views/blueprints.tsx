@@ -38,6 +38,7 @@ const RUNNING = new Set(['starting', 'active']);
 
 export function BlueprintsView({ project }: { project: string }) {
   const name = projects.value.find((one) => one.id === project)?.name ?? project;
+  // A project's own conductor (card 859) runs in every project: with nothing else beside it, nothing of the project's runs yet.
   const listed = blueprintsOf.value[project];
   const asTexts = textsSaid(textsOf.value[project] ?? 0, name);
   const wrong = blueprintsFailed.value[project];
@@ -65,7 +66,7 @@ export function BlueprintsView({ project }: { project: string }) {
           </Empty>
         ) : !listed ? (
           <div class="empty">Reading what runs in {name}</div>
-        ) : listed.length === 0 ? (
+        ) : listed.every((one) => one.name === 'std/conductor') ? (
           <Empty title={asTexts ? `No blueprint runs in ${name}` : `Nothing runs in ${name} yet`}>
             <p class="muted">{asTexts ?? 'What a project runs begins with its board, its fleet or a pipeline. Open its page to give it one, and what it starts is listed here.'}</p>
             <button onClick={() => openTab(asTexts ? { kind: 'activity' } : { kind: 'project', id: project })}>{asTexts ? 'Open Activity' : `Open ${name}`}</button>

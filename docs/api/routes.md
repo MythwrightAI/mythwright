@@ -205,6 +205,7 @@ routes.
 | `GET /api/records/{id}` | `records:read` (`board:read` for a card), the table's own | One record or card. |
 | `PATCH /api/records/{id}` | `records:write`, the table's own, and what its fields take | Changes the `fields` named and leaves the rest. Not a card. Of a table written by what keeps it (`by_hand: false`) refused (409) to anybody but what keeps it, naming that; `?override=true` mends one by hand, which takes `columns` and is said in its history as theirs. |
 | `DELETE /api/records/{id}` | `records:write`, the table's own | Puts a record, and the pages under it, in the Trash. Not a card. Of a table written by what keeps it (`by_hand: false`) refused (409) to anybody but what keeps it, naming that; `?override=true` mends one by hand, which takes `columns` and is said in its history as theirs. |
+| `GET /api/records/{id}/named` | `records:read` (`board:read` for a card), the table's own | The rows that name this one, for each relation column switched on to show on its table (`shown_on`), leaving out tables the asker may not read; with `?table=&field=`, that one relation whether shown or not (a page's Linked entries). Read as asked, never kept. |
 | `GET /api/records/{id}/history` | `records:read` (`board:read` for a card), the table's own | What happened to a record, oldest first. |
 | `GET /api/records/{id}/earlier/{seq}` | `records:read` (`board:read` for a card), the table's own | What each field of words whose earlier text was kept with the change at the line `seq` of the record's history said before and after it (`fields`: `field`, `was`, `now`): after is what the next change kept, or what it says now. A line that kept some says which (`earlier` of its `data`). |
 | `POST /api/records/{id}/comments` | `records:write` (`board:write` for a card), the table's own | Comments on a record: `body`, `public`, `anchor`, `parent` (what it answers), and `resolved` (on words: `true` marks what was said on them resolved, `false` opens it again; `body` may then be left out). |
@@ -300,6 +301,8 @@ secret is filled by the daemon and is never in what is kept or answered.
 | `POST /api/instances/{id}/apply` | `blueprints:run` | Applies a running instance again as it is now; `wait`. With `take`, by what its blueprint's name finds now for its project (a project's own loaded since, or what ships once that is taken away). |
 | `POST /api/instances/{id}/stop` | `blueprints:run` | Stops an instance and what it started. |
 | `GET /api/instances/{id}/versions` | `blueprints:read` | Every definition the instance was applied with, latest first. |
+| `GET /api/conductors` | `blueprints:read` | Each conductor, the factory's first: its `project` (`@` for the factory's), its `process`, the `actor` it runs as, and how many processes it `looks_after`. |
+| `GET /api/conductors/{project}` | `blueprints:read` | The conductor of a project (`@` for the factory's): its `process` and `actor`, what it `looks_after`, and what of the project nothing live looks after (`unlooked`). |
 | `GET /api/runs` | `blueprints:read` | Recent runs, by `instance` or `project`, up to `limit`. |
 | `GET /api/runs/{id}` | `blueprints:read` | One run, with its steps. |
 | `GET /api/runs/{id}/steps/{step}/log` | `blueprints:read`, and being told of the run's event | What a step printed: `after`, `limit`, `tail`. |

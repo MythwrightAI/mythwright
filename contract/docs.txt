@@ -55,6 +55,8 @@ page actions/compare.end.md
 page actions/compare.share.md
 page actions/compare.start.md
 page actions/compare.went.md
+page actions/conductor.ensure.md
+page actions/conductor.stop.md
 page actions/connect.check.md
 page actions/connect.floor.md
 page actions/connect.make.md
@@ -127,6 +129,8 @@ page actions/place.take.md
 page actions/place.tidied.md
 page actions/place.unkept.md
 page actions/pool.turn.md
+page actions/process.adopt.md
+page actions/process.owed.md
 page actions/profile.set.md
 page actions/project.create.md
 page actions/project.scan.md
@@ -232,6 +236,7 @@ page commands/caller.md
 page commands/channel.md
 page commands/code.md
 page commands/compare.md
+page commands/conductor.md
 page commands/connect.md
 page commands/credential.md
 page commands/decline.md
@@ -475,6 +480,7 @@ page events/part.style.md
 page events/part.updated.md
 page events/part.waiting.md
 page events/poll.failed.md
+page events/process.adopted.md
 page events/project.approval.asked.md
 page events/project.approval.decided.md
 page events/project.arranged.md
@@ -652,6 +658,7 @@ page help/caller.md
 page help/channel.md
 page help/code.md
 page help/compare.md
+page help/conductor.md
 page help/connect.md
 page help/cost.md
 page help/design.md

@@ -46,6 +46,21 @@ with more authority than whoever asked for it.
   part is refused (a key holding only one of the scopes, a column the
   board has not got, work in hand) and nothing is written or said.
   Something new that does both does one of these.
+- A conductor (`std/conductor`, `conducting`) runs as a principal of the
+  kind `Bot` (`kernel::Principal::conductor`): `conductor:<project>`, or
+  `conductor:@` for the factory's, its actor its id whole. It holds only
+  `blueprints:run`, `blueprints:read` and `projects:read`
+  (`kernel::CONDUCTOR_SCOPES`), so what it may begin needs nothing more:
+  every action's capability is asked of what applies it. Unlike `System`
+  it is walled like anybody, finds only its own in the Trash and is never
+  what an unreadable principal is read as. What it changes is an action
+  that declares no capability and refuses every step but the installed
+  conductor's of the step's project, read from the rows (`conducting::
+  actions`). Its one exception to applying only as itself is
+  `conductor.ensure`, the factory's conductor applying a project's as
+  that project's: equal scopes, a fixed blueprint, the factory's alone.
+  Nobody else may apply `std/conductor`, or anything at the top under the
+  key `conductor` (`conducting::answer`, refused in the runner's apply).
 - Every described event says who may hear it, with
   `blueprint::events::heard` at the end of its crate's `events.rs`; one
   left out is heard by `admin` only.
@@ -927,7 +942,7 @@ session. So whoever could have a command run could be the owner.
   is made with `shown` and added to `served::carried::shown`, and only if it reads.
   A picture or a font the factory's own stylesheet names
   (`/api/parts/style/file`) is one: the daemon writes the `by` the page
-  asked for the sheet with into each such address it makes (`kernel::sheet`).
+  asked for the sheet with into each such address it makes (`shaped::sheet`).
   The cookie alone reads nothing. A cookie is sent to every port of the
   machine.
 - A page the browser opens at its address and then follows the links of

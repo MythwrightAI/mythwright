@@ -20,6 +20,7 @@ mod events;
 mod every;
 mod gather;
 pub mod giver;
+pub mod housekept;
 pub mod letgo;
 pub mod logs;
 pub mod metrics;

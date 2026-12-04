@@ -82,7 +82,8 @@ pub fn events() -> Vec<EventSpec> {
         .field("status", String, "`done`, `failed` or `stopped`")
         .maybe("key", String, "what it was called by whatever started it: for a child, what its step said with `as`")
         .maybe("outputs", Object, "what its blueprint gives out, when its steps went well")
-        .maybe("error", String, "why, when it failed"),
+        .maybe("error", String, "why, when it failed")
+        .maybe("supervisor", String, "the instance that looks after it, where one does"),
         instance("instance.failed", "An instance's first run failed, or it could not be taken up again.")
             .field("error", String, "why, with each step it came up through named before it")
             .maybe("reason", String, "why, alone: what the innermost step that failed said")
