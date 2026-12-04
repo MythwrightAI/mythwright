@@ -28,7 +28,7 @@ import type { Kind, Line } from '../memberadded.ts';
 import { waysOffered } from '../agentadded.ts';
 import { settingsOf } from '../membersettings.ts';
 import { agents, me, openTab, toast } from '../store.ts';
-import { actorKind, classes, initials } from '../util.ts';
+import { actorKind, classes, initials, isBot } from '../util.ts';
 import { Modal } from '../ui.tsx';
 import { AddAgent, InvitedInto } from './addagent.tsx';
 import { AddCouncil } from './addcouncil.tsx';
@@ -62,7 +62,7 @@ function kindOf(member: Member): string {
     if (isExternal(agents.value.find((slot) => slot.name === name))) return 'agent (external)';
     return ['agent', runsOn(name)].filter(Boolean).join(' · ');
   }
-  if (kind === 'bot' || kind === 'council') return kind;
+  if (isBot(kind) || kind === 'council') return kind;
   return member.actor === me.value?.actor ? 'human · you' : 'human';
 }
 
@@ -80,7 +80,7 @@ export function Face({ actor, name }: { actor: string; name: string }) {
 
 /** People first: theirs are the faces, while there are any. */
 export function peopleFirst<T extends { actor: string }>(all: readonly T[]): T[] {
-  const order = { user: 0, agent: 1, bot: 2, council: 3, system: 4 };
+  const order = { user: 0, agent: 1, conductor: 2, bot: 2, council: 3, system: 4 };
   return [...all].sort((a, b) => order[actorKind(a.actor)] - order[actorKind(b.actor)]);
 }
 

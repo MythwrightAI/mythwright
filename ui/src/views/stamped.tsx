@@ -8,10 +8,12 @@ import { calling, exactly, line, since, stampsOf, STAMPS, valueOf, whoSaid } fro
 import type { Person } from './table.tsx';
 import { effect, signal } from '@preact/signals';
 import { api } from '../api.ts';
-import { me, speaker } from '../store.ts';
+import { me, projectName, speaker } from '../store.ts';
 
-// What a row the factory wrote is said as wherever one of the four is named without a namer: its bot's name now (`stamps.ts`).
+// What a row the factory wrote is said as wherever one of the four is named without a namer: its bot's name now, and a
+// project's conductor by its project's name and the bot's (`stamps.ts`).
 effect(() => void (calling.bot = speaker.value?.name ?? null));
+calling.project = projectName;
 
 /** Whether a column of a table with these fields is one of the four. */
 export function isStamped(name: string, fields: Field[]): boolean {

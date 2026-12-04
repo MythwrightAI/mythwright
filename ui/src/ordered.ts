@@ -176,13 +176,20 @@ export function bands(rows: Row[], field: Field, others: Named, called: Record<s
  * is; and the band of those that hold nothing `Ungrouped`. A page that
  * is told a view's bands by the daemon calls each so (`views/windowed.tsx`).
  */
-export function bandCalled(key: string, field: Field, others: Named, called: Record<string, string> = {}): { name: string; gone: boolean } {
+export function bandCalled(
+  key: string,
+  field: Field,
+  others: Named,
+  called: Record<string, string> = {},
+  actorNamed: (actor: string) => string | undefined = () => undefined,
+): { name: string; gone: boolean } {
   if (key === '') return { name: UNGROUPED, gone: false };
   if (field.kind === 'record' || field.kind === 'records') {
     const what = named(field, key, others);
     if (what) return { name: what.words, gone: what.gone };
   }
-  return { name: field.kind === 'actor' ? (key.split(':')[1] ?? key) : (called[key] ?? key), gone: false };
+  // An actor by what it is called where the page knows (a project's conductor: "Shop conductor"), else by its tail.
+  return { name: field.kind === 'actor' ? (actorNamed(key) ?? key.split(':')[1] ?? key) : (called[key] ?? key), gone: false };
 }
 
 /** Whether two of the rows hold the same thing in a field: then it names something, and is not words of a record's own. */

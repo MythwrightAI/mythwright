@@ -160,6 +160,9 @@ async fn what_only_an_installed_conductor_does_is_refused_a_persons_own_blueprin
         ("process.adopt", format!("{{ instance: {some} }}")),
         ("conductor.ensure", "{ project: shop }".to_string()),
         ("conductor.stop", "{ project: gone }".to_string()),
+        ("process.decided", format!("{{ instance: {some}, decided: nothing }}")),
+        ("conductor.say", format!("{{ instance: {some}, body: hello }}")),
+        ("conductor.tell", format!("{{ instance: {some}, body: hello }}")),
     ] {
         let mine = format!("blueprint: mine\nsteps:\n  one: {{ do: {action}, with: {with} }}\n");
         let why = refused_run(&rig, &mine).await;
@@ -242,4 +245,92 @@ async fn what_nothing_live_looks_after_is_taken_up_as_the_daemon_starts_and_said
     })
     .await;
     assert_eq!(rig.count_of("process.adopted").await, said);
+}
+
+/// Whether the instance `id` is live, as listed.
+async fn live(rig: &Rig, id: &str) -> bool {
+    let one = rig.read(&format!("/api/instances/{id}")).await;
+    matches!(one["instance"]["status"].as_str(), Some("starting" | "active"))
+}
+
+#[tokio::test]
+async fn a_project_put_in_the_trash_has_its_conductor_stopped_and_nothing_else_and_given_back_has_one_again_that_takes_it_up()
+ {
+    let rig = Rig::new().await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": ["board"] })).await;
+    let shop = conducted(&rig, "shop").await;
+    let (conductor, board) = (
+        shop["process"]["id"].as_str().unwrap().to_string(),
+        shop["looks_after"][0]["id"].as_str().unwrap().to_string(),
+    );
+    let mark = rig.mark();
+    let trashed = rig.call(reqwest::Method::DELETE, "/api/projects/shop", Some(&rig.token), None).await.1;
+    let trash = trashed["trash"].as_str().unwrap().to_string();
+    // Its conductor is stopped as the project goes, as asked; what it looked after goes on, and nothing is said.
+    let stopped = rig
+        .event("instance.stopped", |event| {
+            event.seq > mark && event.source.instance.as_deref() == Some(conductor.as_str())
+        })
+        .await;
+    assert_eq!(stopped.data["why"], "asked", "{:?}", stopped.data);
+    assert!(live(&rig, &board).await, "what it looked after runs on");
+    let query =
+        journal::EventQuery { topics: "channel.message,inbox.*".into(), limit: 1000, ..Default::default() };
+    let said: Vec<_> = rig.said(query).await.into_iter().filter(|event| event.seq > mark).collect();
+    assert!(said.is_empty(), "{said:?}");
+
+    // Given back: a conductor again, a new one, which takes up what the one stopped looked after.
+    let mark = rig.mark();
+    rig.send(&format!("/api/trash/{trash}/restore"), json!({})).await;
+    let again = conducted(&rig, "shop").await;
+    let now = again["process"]["id"].as_str().unwrap().to_string();
+    assert_ne!(now, conductor);
+    let adopted = rig
+        .event("process.adopted", |event| event.seq > mark && event.data["process"] == board.as_str())
+        .await;
+    assert_eq!(adopted.data["conductor"], now.as_str());
+}
+
+#[tokio::test]
+async fn a_project_deleted_for_good_takes_its_conductor_down_with_everything_that_ran_for_it() {
+    let rig = Rig::new().await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": ["board"] })).await;
+    let shop = conducted(&rig, "shop").await;
+    let (conductor, board) = (
+        shop["process"]["id"].as_str().unwrap().to_string(),
+        shop["looks_after"][0]["id"].as_str().unwrap().to_string(),
+    );
+    let trashed = rig.call(reqwest::Method::DELETE, "/api/projects/shop", Some(&rig.token), None).await.1;
+    let trash = trashed["trash"].as_str().unwrap().to_string();
+    let (status, gone) =
+        rig.call(reqwest::Method::DELETE, &format!("/api/trash/{trash}"), Some(&rig.token), None).await;
+    assert!(status.is_success(), "{gone}");
+    assert!(!live(&rig, &conductor).await && !live(&rig, &board).await);
+    let all = rig.read("/api/conductors").await;
+    let places: Vec<&str> =
+        all["conductors"].as_array().unwrap().iter().map(|one| one["project"].as_str().unwrap()).collect();
+    assert_eq!(places, ["@"], "{all}");
+}
+
+#[tokio::test]
+async fn a_project_made_with_the_daemon_stopped_before_it_was_said_is_given_its_conductor_at_the_next_start()
+{
+    let (mut rig, data) = crate::apart::rig("conductors-unsaid").await;
+    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    conducted(&rig, "shop").await;
+    rig.stop().await;
+    // As a stop between a project's row and what is said of it leaves it: a project nothing was told of.
+    let factory = journal::copy::Connection::open(data.join("journal.db")).unwrap();
+    let path = data.join("projects").join("yard").to_string_lossy().to_string();
+    std::fs::create_dir_all(&path).unwrap();
+    factory
+        .execute(
+            "INSERT INTO projects (id, name, path, brownfield, created) SELECT 'yard', 'Yard', ?1, 0, created FROM projects WHERE id = 'shop'",
+            [&path],
+        )
+        .unwrap();
+    drop(factory);
+    rig.start().await;
+    let yard = conducted(&rig, "yard").await;
+    assert_eq!(yard["actor"], "conductor:yard");
 }

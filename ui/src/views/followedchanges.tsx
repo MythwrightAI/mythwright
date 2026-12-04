@@ -7,6 +7,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { changeSaid, changesOf, placeOf, tabOf } from '../following.ts';
 import type { Change } from '../following.ts';
 import type { Line } from '../inbox.ts';
+import { actorNamed } from '../actornamed.ts';
 import { openTab } from '../store.ts';
 import { ago } from '../util.ts';
 
@@ -40,7 +41,7 @@ export function FollowedChanges({ line }: { line: Line }) {
         <ol class="followed-change-list">
           {changes.map((change) => (
             <li key={change.seq} class="followed-change">
-              <span class="truncate">{changeSaid(change)}</span>
+              <span class="truncate">{changeSaid(change, actorNamed)}</span>
               <span class="faint">{ago(change.at)}</span>
             </li>
           ))}

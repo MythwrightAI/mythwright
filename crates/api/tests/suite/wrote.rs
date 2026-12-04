@@ -60,8 +60,8 @@ async fn a_card_a_plan_added_says_the_bot_as_it_is_called_now_and_the_agent_that
     let token = std::fs::read_to_string(rig.dir.join(format!("data/slots/{ARCHITECT}/token"))).unwrap();
     let from = rig.mark();
     let planned = plan(&rig, token.trim(), "docs/plans/cart.md", "The cart's model").await;
-    let wrote = format!("conductor added it to draft from what {ARCHITECT} wrote");
-    assert_eq!(first(&rig, &planned).await, (wrote, "conductor".into()));
+    let wrote = format!("Shop conductor added it to draft from what {ARCHITECT} wrote");
+    assert_eq!(first(&rig, &planned).await, (wrote, "Shop conductor".into()));
     let id_ = planned.clone();
     let created = rig
         .event("board.item.created", move |event| event.seq > from && event.data["id"] == id_.as_str())
@@ -78,7 +78,10 @@ async fn a_card_a_plan_added_says_the_bot_as_it_is_called_now_and_the_agent_that
     // A plan a person wrote names no agent: the behaviour added the card,
     // which is the bot's doing.
     let till = plan(&rig, &rig.token, "docs/plans/till.md", "The till").await;
-    assert_eq!(first(&rig, &till).await, ("conductor added it to draft".into(), "conductor".into()));
+    assert_eq!(
+        first(&rig, &till).await,
+        ("Shop conductor added it to draft".into(), "Shop conductor".into())
+    );
     let line = &rig.read(&format!("/api/records/{till}/history")).await["history"][0];
     assert_eq!(line["data"]["through"], "std/plan", "which blueprint is kept with the line: {line}");
 
@@ -88,7 +91,7 @@ async fn a_card_a_plan_added_says_the_bot_as_it_is_called_now_and_the_agent_that
 
     // So is any record a behaviour added: the fleet's first rows.
     let worker = row(&rig, "agents", "worker").await;
-    assert_eq!(first(&rig, &worker).await, ("conductor added it".into(), "conductor".into()));
+    assert_eq!(first(&rig, &worker).await, ("Shop conductor added it".into(), "Shop conductor".into()));
 
     // The bot called something else, every line of what a behaviour's step
     // did says the name it has now, written before or after; a person's
@@ -97,8 +100,8 @@ async fn a_card_a_plan_added_says_the_bot_as_it_is_called_now_and_the_agent_that
         .call(Method::POST, "/api/system/speaker", Some(&rig.token), Some(json!({ "name": "foreman" })))
         .await;
     assert_eq!(status, StatusCode::OK, "{answer}");
-    let now = format!("foreman added it to draft from what {ARCHITECT} wrote");
-    assert_eq!(first(&rig, &planned).await, (now, "foreman".into()));
-    assert_eq!(first(&rig, &worker).await, ("foreman added it".into(), "foreman".into()));
+    let now = format!("Shop foreman added it to draft from what {ARCHITECT} wrote");
+    assert_eq!(first(&rig, &planned).await, (now, "Shop foreman".into()));
+    assert_eq!(first(&rig, &worker).await, ("Shop foreman added it".into(), "Shop foreman".into()));
     assert_eq!(first(&rig, &id).await, ("Ada added it to draft".into(), "Ada".into()));
 }

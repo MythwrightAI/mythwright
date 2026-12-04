@@ -26,6 +26,13 @@ const READS_A_RUN: &[&str] = &[
 /// the daemon unasked.
 const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
     (
+        "crates/conducting/src/told.rs",
+        "let run = engine.runs(&row.id, 1).await?.first().map(|run| run.id.clone());",
+        1,
+        "the last run of a failure a conductor looks after, read for its id alone, which its line in the \
+         project's channel opens (`about_run`): the run itself is read through `handed::run` by whoever opens it",
+    ),
+    (
         "crates/served/src/named.rs",
         "let mut runs = app.engine.recent_runs(200, project.map(str::to_string)).await?;",
         1,

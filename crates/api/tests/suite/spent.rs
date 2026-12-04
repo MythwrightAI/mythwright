@@ -101,7 +101,7 @@ async fn a_card_sent_back_once_and_passed_is_laid_out_as_two_rounds_each_with_it
     moved(&rig, &id, "done", back).await;
     // What decided each round is in the card's history once it is said there.
     let done = format!(
-        "conductor moved it from review to done, saying: approved by shop-reviewer-1; lane/{id} was merged"
+        "Shop conductor moved it from review to done, saying: approved by shop-reviewer-1; lane/{id} was merged"
     );
     history(&rig, &id, &done).await;
 
@@ -124,7 +124,7 @@ async fn a_card_sent_back_once_and_passed_is_laid_out_as_two_rounds_each_with_it
         ],
         "{cost:#}"
     );
-    assert_eq!(rounds[0]["decided"]["by"], "conductor");
+    assert_eq!(rounds[0]["decided"]["by"], "Shop conductor");
     assert_eq!(rounds[1]["decided"]["by"], "shop-reviewer-1");
     assert_eq!(rounds[1]["decided"]["said"], "shop-reviewer-1 approved it: It does what the card asks.");
     // Each round's turns, as their programs said, and what each round came to.

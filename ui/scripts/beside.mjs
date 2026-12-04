@@ -317,12 +317,12 @@ try {
   expect(`the cards of every column to begin at one height, got ${stood.join(', ')}`, new Set(stood).size === 1);
   // What ready's mark opens, whole: the stage under its table's heading, with what the factory's bot does there in a
   // sentence, and a line to add one for ready.
-  const RULE = 'When a worker is free, conductor moves the next card to Doing and gives it to a worker; on pass, to Review.';
+  const RULE = 'When a worker is free, Shop conductor moves the next card to Doing and gives it to a worker; on pass, to Review.';
   const readySet = upToFilter(await setOf(page, 'ready'));
   expect(`ready's menu to say its stage as the bot's rule and offer to add one, got ${JSON.stringify(readySet)}`, JSON.stringify(readySet) === JSON.stringify(['[Rules]', `"${RULE}"`, 'Pause the rule for Ready (work)', 'Change this rule (work)…', 'Add a rule for Ready…']));
   // And review's, where cards are reviewed: where a card goes on to, and where one sent back goes.
   const reviewSet = upToFilter(await setOf(page, 'review'));
-  expect(`review's menu to say its stage's rule, got ${JSON.stringify(reviewSet)}`, reviewSet[0] === '[Rules]' && reviewSet[1].startsWith('"When a card comes to Review, conductor asks') && reviewSet[1].includes('back to Doing') && reviewSet.includes('Change this rule (review)…'));
+  expect(`review's menu to say its stage's rule, got ${JSON.stringify(reviewSet)}`, reviewSet[0] === '[Rules]' && reviewSet[1].startsWith('"When a card comes to Review, Shop conductor asks') && reviewSet[1].includes('back to Doing') && reviewSet.includes('Change this rule (review)…'));
   await shut(page);
   expect('a button with nothing holding the column\'s cards to have no dot', (await columnOf(page, 'ready').locator('.column-set-dot').count()) === 0);
   for (const width of [1280, 1000, 820]) {

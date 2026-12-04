@@ -45,7 +45,7 @@ type Kept = (String, Option<String>, String, String, String, String);
 
 /// What was live in each database, by id, and where each handler was.
 #[derive(Default)]
-struct Before {
+pub(crate) struct Before {
     live: BTreeMap<String, Kept>,
     places: BTreeMap<(String, String, String), i64>,
 }
@@ -75,7 +75,7 @@ fn read(file: &Path, before: &mut Before) {
 /// The factory the program from before left, laid out in `data`, each
 /// project's folder made in `dir` from the repository it held; and what
 /// was live in it, read before anything of this program opened it.
-fn laid(data: &Path, dir: &Path) -> Before {
+fn laid(data: &Path, dir: &Path, package: bool) -> Before {
     std::fs::create_dir_all(data.join("journals")).unwrap();
     std::fs::copy(fixture("factory.db"), data.join("journal.db")).unwrap();
     for project in ["shop", "yard"] {
@@ -86,7 +86,7 @@ fn laid(data: &Path, dir: &Path) -> Before {
     // The package whose blueprint a process of it runs, installed as the program from before installed it: what
     // ships of it now, by the name its process says (`<package>/<blueprint>`), which is none of this suite's to say.
     let shop = rusqlite::Connection::open(data.join("journals/shop.db")).unwrap();
-    let package: String = shop
+    let named: String = shop
         .query_row(
             "SELECT substr(behaviour, 1, instr(behaviour, '/') - 1) FROM instances
              WHERE parent IS NULL AND instr(behaviour, '/') > 0 AND behaviour NOT LIKE 'std/%'",
@@ -95,8 +95,10 @@ fn laid(data: &Path, dir: &Path) -> Before {
         )
         .unwrap();
     drop(shop);
-    let shipped = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../extensions").join(&package);
-    copied(&shipped, &data.join("extensions").join(&package));
+    let shipped = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../extensions").join(&named);
+    if package {
+        copied(&shipped, &data.join("extensions").join(&named));
+    }
     let git = |at: &Path, args: &[&str]| {
         let done = crate::lanes::asking(at).args(args).status().unwrap();
         assert!(done.success(), "git {args:?}");
@@ -130,11 +132,16 @@ fn laid(data: &Path, dir: &Path) -> Before {
 /// A node started on the factory the program from before left, its
 /// agents on stand-ins that finish at once, signed in as its owner; and
 /// what was live in it before it started.
-async fn taken_up(label: &str) -> (Rig, Before, std::path::PathBuf) {
+pub(crate) async fn taken_up(label: &str) -> (Rig, Before, std::path::PathBuf) {
+    taken_up_with(label, true).await
+}
+
+/// The same, with the package whose blueprint a process of the shop runs taken away, or not (`package`).
+pub(crate) async fn taken_up_with(label: &str, package: bool) -> (Rig, Before, std::path::PathBuf) {
     let finishes = |says: &[&str]| crate::standin::argv(says);
     let (mut before, mut data) = (Before::default(), std::path::PathBuf::new());
     let mut rig = Rig::with(label, |config, dir| {
-        before = laid(&config.data_dir, dir);
+        before = laid(&config.data_dir, dir, package);
         data = config.data_dir.clone();
         let work =
             finishes(&["append", "work-%:dir%.txt", "round", "say", "I wrote it.", "say", "DECISION: done"]);
@@ -255,12 +262,14 @@ async fn a_factory_from_before_the_conductors_is_looked_after_whole_as_it_starts
     .await;
     assert_eq!(cards["shop-4"]["in"], "backlog", "{cards}");
 
-    // Nothing was said by a conductor, in a channel, an inbox or on a bell.
+    // Nothing was said by a conductor of its own, in a channel, an inbox or on a bell: what the fleet says in its
+    // project's channel is said as that project's conductor, which says which blueprint it was (`said_by`).
     let said = since(&rig, "channel.message,inbox.*,notice.*", 0).await;
-    let theirs: Vec<_> = said
-        .iter()
-        .filter(|event| event.source.actor.as_deref().is_some_and(|by| by.starts_with("conductor:")))
-        .collect();
+    let its_own = |event: &&kernel::Event| {
+        event.source.actor.as_deref().is_some_and(|by| by.starts_with("conductor:"))
+            && event.data["said_by"]["blueprint"].as_str().is_none_or(|by| by.starts_with("std/conductor"))
+    };
+    let theirs: Vec<_> = said.iter().filter(its_own).collect();
     assert!(theirs.is_empty(), "{theirs:?}");
 
     // Started again, nothing more is taken up.

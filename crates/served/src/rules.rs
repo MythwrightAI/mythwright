@@ -54,7 +54,8 @@ pub async fn rules(agents: &Agents, studio: &Studio, project: &str, by: &Princip
             assignee: card.assignee.clone().unwrap_or_default(),
         })
         .collect();
-    let bot = studio.channels.speaker.name();
+    // The factory's bot in a project is that project's conductor: what its rules do, it does.
+    let bot = studio.channels.speaker.name_in(Some(project));
     let board = BoardRules { bot: bot.clone(), columns, rules, roles, cards };
     Ok(json!({ "project": project, "bot": bot, "columns": said(&board) }))
 }

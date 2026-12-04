@@ -133,7 +133,7 @@ async fn fleet(rig: &Rig, more: &[&str], workers: &str, reviewers: &str) {
 /// What is said in the project's channel by the fleet itself, once it begins `begins`.
 async fn told(rig: &Rig, begins: &'static str) -> String {
     let said = event(rig, "channel.message", move |event| {
-        event.data["author"] == "bot:conductor"
+        event.data["author"] == "conductor:shop"
             && event.data["body"].as_str().unwrap_or_default().starts_with(begins)
     })
     .await;

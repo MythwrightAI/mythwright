@@ -76,7 +76,7 @@ async fn a_card_its_reviewers_send_back_to_the_column_it_is_worked_from_is_count
         );
     }
     assert_eq!(given(&rig, "shop-reviewer-1").await.len(), 2, "it was looked at once it was left");
-    let line = "conductor moved it from review to ready, saying: shop-reviewer-1: The total is wrong.";
+    let line = "Shop conductor moved it from review to ready, saying: shop-reviewer-1: The total is wrong.";
     let said = history(&rig, &id, line).await;
     assert_eq!(said.iter().filter(|one| one.as_str() == line).count(), 2, "{said:?}");
     let is = card(&rig, &id).await;

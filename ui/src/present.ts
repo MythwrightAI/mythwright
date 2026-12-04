@@ -9,6 +9,8 @@
 // of those it is. This holds nothing of the page, so that its tests can
 // read it.
 
+import { actorKind, isBot } from './util.ts';
+
 /** The topics of a line of history that is something said (`commented.ts`). */
 const SAID = ['record.commented', 'board.item.commented'];
 
@@ -55,7 +57,8 @@ export function presentOn(
   for (const talker of said) of(talker.actor, talker.who).said = true;
   for (const agent of following) of(`agent:${agent}`, agent).follows = true;
   for (const agent of answering) of(`agent:${agent}`, agent).answering = true;
-  const people = (one: Present) => (one.actor.startsWith('agent:') || one.actor.startsWith('bot:') ? 1 : 0);
+  // People first: an agent, and a bot or a project's conductor, after them.
+  const people = (one: Present) => (actorKind(one.actor) === 'agent' || isBot(actorKind(one.actor)) ? 1 : 0);
   return [...here.values()].sort((a, b) => people(a) - people(b));
 }
 

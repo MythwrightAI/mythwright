@@ -7,7 +7,7 @@ import { api } from '../api.ts';
 import type { Member, Slot } from '../api.ts';
 import { handleOf } from '../mentions.ts';
 import { agents, me, permissionModes, projectName, providers, refreshAgents, showAgent, showMember, speaker, working } from '../store.ts';
-import { actorKind, agentState, classes, initials } from '../util.ts';
+import { actorKind, agentState, classes, conductorName, initials, isBot } from '../util.ts';
 import { isExternal, standingOf } from '../external.ts';
 import { signal } from '@preact/signals';
 import { knownBy, listedAs, modelSaid, readable } from '../modelsaid.ts';
@@ -137,7 +137,7 @@ export function Who(props: { member: Member; children: ComponentChildren; class?
   const slot = kind === 'agent' ? member.actor.slice('agent:'.length) : null;
   // An agent that was taken away is named where it said something, and is nothing to press: its card says it is gone.
   const there = slot !== null && agents.value.some((one) => one.name === slot);
-  const about = slot ? (there ? () => showAgent(slot) : undefined) : kind === 'bot' || kind === 'council' || kind === 'user' ? () => showMember(member.actor) : undefined;
+  const about = slot ? (there ? () => showAgent(slot) : undefined) : isBot(kind) || kind === 'council' || kind === 'user' ? () => showMember(member.actor) : undefined;
   const onPress = props.still ? undefined : (props.onPress ?? about);
   const says = props.says || (!props.onPress && about ? `About ${member.name}` : undefined);
   const anchor = useRef<HTMLSpanElement>(null);
@@ -332,13 +332,16 @@ function Card({ member }: { member: Member }) {
       </>
     );
   }
-  if (kind === 'bot' && speaker.value?.name === member.actor.slice('bot:'.length)) {
+  // A project's conductor is the factory's bot as it is in that project's channels, written to by its name now (a
+  // message keeps the name it was said under).
+  if (speaker.value && (kind === 'conductor' || (kind === 'bot' && speaker.value.name === member.actor.slice('bot:'.length)))) {
+    const conducts = kind === 'conductor';
     return (
       <>
-        {head('bot')}
-        <p class="who-note">The factory's own voice in a channel. It has no model: it takes commands, and does each as whoever asks.</p>
+        {head(conducts ? 'conductor' : 'bot')}
+        <p class="who-note">The factory's own voice in {conducts ? "this project's channels" : 'a channel'}. It has no model: it takes commands, and does each as whoever asks.</p>
         <p class="faint">
-          Write @{speaker.value.name} and one of its {speaker.value.commands.length} commands. Press its name to see them.
+          Write @{conducts ? handleOf(conductorName(member.actor, speaker.value.name, projectName)) : speaker.value.name} and one of its {speaker.value.commands.length} commands. Press its name to see them.
         </p>
       </>
     );

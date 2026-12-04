@@ -198,7 +198,7 @@ try {
 
   // ── Doing says nothing in its head while nothing is at work or waiting ──
   await column('doing').locator('button.column-menu').click();
-  await menu.locator('.rule-said', { hasText: 'conductor brings cards here from Ready (0 at work, 1 worker free)' }).waitFor();
+  await menu.locator('.rule-said', { hasText: 'Shop conductor brings cards here from Ready (0 at work, 1 worker free)' }).waitFor();
   await page.keyboard.press('Escape');
   await menu.waitFor({ state: 'detached' });
   expect('nothing said in Doing’s head while it is idle', (await doingSays().count()) === 0);
