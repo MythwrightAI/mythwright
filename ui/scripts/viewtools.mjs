@@ -315,8 +315,13 @@ try {
     const own = await rowOfTools.locator(':scope > :not(.view-drafted)').evaluateAll((all) => all.map((one) => one.getBoundingClientRect()).map(({ x, y, width, height }) => ({ x, y, width, height })));
     return { note, own, clear: own.every((one) => apart(note, one)) };
   };
+  // Where the note's right end stands: the row's, or just before the table's New at the row's very end (card 885).
+  const noteEnd = async () => {
+    const adds = rowOfTools.locator(':scope > .view-new');
+    return (await adds.count()) ? (await box(adds)).x - 8 : right(await box(rowOfTools));
+  };
   const wide = await apartFromTools();
-  expect(`the note at the right end of the row of tools, over none of its own: ${said(wide.note)} in ${said(await box(rowOfTools))}, beside ${wide.own.map(said).join(' | ')}`, Math.abs(right(wide.note) - right(await box(rowOfTools))) <= 1 && wide.clear);
+  expect(`the note at the right end of the row of tools, over none of its own: ${said(wide.note)} in ${said(await box(rowOfTools))}, beside ${wide.own.map(said).join(' | ')}`, Math.abs(right(wide.note) - (await noteEnd())) <= 1 && wide.clear);
   expect('Reset and Save for everyone under what it says', (await drafted.getByRole('button', { name: 'Reset', exact: true }).boundingBox()).y >= bottom(await box(drafted.locator('.view-drafted-said'))) - 1);
   // A filter added from the dropdown puts its chip under the row of tools; the note stays where it stood, at the row's
   // right end and over none of it.
@@ -337,7 +342,7 @@ try {
   await page.locator('.table-with > .table-tools[data-rest]').waitFor();
   await table.locator('.view-drafted:not(.view-drafted-under)').waitFor();
   const beside = await apartFromTools();
-  expect(`the note at the narrower row's right end with the panel open, over none of its own: ${said(beside.note)} in ${said(await box(rowOfTools))}, beside ${beside.own.map(said).join(' | ')}`, Math.abs(right(beside.note) - right(await box(rowOfTools))) <= 1 && beside.clear);
+  expect(`the note at the narrower row's right end with the panel open, over none of its own: ${said(beside.note)} in ${said(await box(rowOfTools))}, beside ${beside.own.map(said).join(' | ')}`, Math.abs(right(beside.note) - (await noteEnd())) <= 1 && beside.clear);
   // Narrower still, the row has no room for it beside its own: it is a line of its own under them, over none of them
   // (it once hid Sort).
   // (The table's search is a magnifier, as a chart's, since card 877: the row is narrower by a field than it was.)

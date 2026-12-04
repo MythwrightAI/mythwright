@@ -361,11 +361,6 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
             Open as a tab
           </button>
         )}
-        {hand.adds && (
-          <button type="button" class="primary" onClick={() => setAdding(true)}>
-            Add {/^[aeiou]/.test(what) ? 'an' : 'a'} {what}
-          </button>
-        )}
         <ViewsHead
           views={views}
           rows={rows}
@@ -375,6 +370,8 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
           onPanel={aside ? undefined : () => tools.show('layout', true)}
           // Where the page has a Tools panel its layout is a line of the panel's list, with no button of the head for it.
           onTool={aside ? undefined : (at) => tools.show(at, true)}
+          // A new row at the right end of the row of tools, in every layout (card 885): where people write its rows alone.
+          onNew={hand.adds ? () => setAdding(true) : undefined}
           search={views.layout === 'table' ? <RowsFind key={views.at} find={find} onFind={views.seek} reading={reading} what={what} /> : undefined}
         />
       </div>

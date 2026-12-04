@@ -335,7 +335,7 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   the same (`trash::could_delete`). What keeps a table takes its own rows away as before. The
   client offers none of it: mending is a deliberate act from `mw` or the API.
 - In the client it is one function (`offered` in `ui/src/byhand.ts`, with cases): no new row
-  (head button, `+ New`, inline add); no cell or form field to change (cells are text, ticks are
+  (the toolbar's New, `+ New`, inline add); no cell or form field to change (cells are text, ticks are
   disabled, fields closed with a reason, no Save, no carrying a row to another column or day);
   no column changes (`useColumnsChanged` in `views/shaping.tsx`: no rename, no Change type,
   Options, Insert, Duplicate or Delete; the `+` after the last head adds a button and nothing
@@ -499,6 +499,17 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   handle (pointer events, so a finger too) or moved by the up and down arrows on the handle,
   which keeps the keyboard. With nothing sorted, Sort first lists the columns to choose one from.
   One chip says all of it (`Points ↓`, `2 sorts`), as Notion's does, and opens the same panel.
+- **New at the row's right end** (card 885; the owner, 2026-12-03: "lets make an add record button at the top right
+  across from the search / filter / sort buttons (on the same line)"), as Notion's New: `NewButton` in
+  `views/viewfind.tsx`, handed to `ViewsHead` as `onNew` and drawn by `TuneRow` as `adds`, the primary button as tall as
+  the row's tools. It is named after the table's rows where it has a word for them (`newSaid` in `sits.ts`: New build,
+  New document, New mockup; New where a row is all a row is called) and stands in every layout, at the same place: on
+  a table it writes a row at the foot as `+ New` there does, elsewhere (a chart, a calendar, a board, a list, a gallery,
+  a graph, a study) the new row's name is asked above what is laid out (`NewRow` in `laid.tsx`); Enter adds it, Escape
+  gives it up. Only where people write the table's rows (`offered` of `byhand.ts`): a table its pipeline or blueprint
+  keeps has none. The page head has no button of its own for a new row. A draft's note (`DraftBar`) stands just before
+  it, measured from it, and goes under the row where there is no room. A board's page keeps its Add card at the right
+  of its tabs, which opens the card form in the drawer. `tablenew.mjs` checks it.
 - **The editors are drawn by whatever holds the view's filter and sort**: the dropdowns here, and
   the Filter and Sort lines of the Tools panel (`views/viewparts.tsx`), which draw the same
   components with the same props (`fields`, `rows`, `say`, the conditions or sorts, and what changes

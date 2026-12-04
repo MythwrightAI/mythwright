@@ -227,7 +227,7 @@ try {
   // The notes, which say nothing, are offered everything they always were.
   await show(page, 'notes');
   expect('no words at the head of a table that says nothing', (await kept(page).count()) === 0);
-  expect('the notes offering a new row at their head', (await page.locator('.view-head').getByRole('button', { name: 'Add a note', exact: true }).count()) === 1);
+  expect('the notes offering a new row at their head', (await page.locator('.view-head').getByRole('button', { name: 'New note', exact: true }).count()) === 1);
   expect('the notes offering + New at their foot', (await page.getByRole('button', { name: '+ New note' }).count()) === 1);
   expect('the notes offering a column after their last head', (await page.getByRole('button', { name: 'Add a column', exact: true }).count()) === 1);
   expect('the notes\' cells pressed to be changed', (await grid(page).locator('tbody button.cell').count()) > 0 && (await grid(page).locator('tbody .cell.read').count()) === 0);
@@ -245,7 +245,7 @@ try {
   await writtenBy(page, 'What keeps it');
   await kept(page).waitFor();
   expect(`the notes' head saying ${WORDS}`, (await kept(page).innerText()).trim() === WORDS);
-  expect('no button that adds a note once they are kept', (await page.locator('.view-head').getByRole('button', { name: 'Add a note', exact: true }).count()) === 0);
+  expect('no button that adds a note once they are kept', (await page.locator('.view-head').getByRole('button', { name: 'New note', exact: true }).count()) === 0);
   expect('no + New once they are kept', (await page.locator('.grid-new').count()) === 0);
   expect('no cell to press once they are kept', (await grid(page).locator('tbody button.cell').count()) === 0 && (await grid(page).locator('tbody .cell.read').count()) > 0);
   expect('their Details saying so', (await detailLines(page)).includes('Rows written by What keeps it'));
@@ -254,7 +254,7 @@ try {
   await writtenBy(page, 'People');
   await kept(page).waitFor({ state: 'detached' });
   await page.getByRole('button', { name: '+ New note' }).waitFor();
-  expect('a new note offered again at the head', (await page.locator('.view-head').getByRole('button', { name: 'Add a note', exact: true }).count()) === 1);
+  expect('a new note offered again at the head', (await page.locator('.view-head').getByRole('button', { name: 'New note', exact: true }).count()) === 1);
   expect('the notes\' cells pressed to be changed again', (await grid(page).locator('tbody button.cell').count()) > 0 && (await grid(page).locator('tbody .cell.read').count()) === 0);
   expect('their Details saying people write them again', (await detailLines(page)).includes('Rows written by People'));
   await closeTools(page);
@@ -264,7 +264,7 @@ try {
   await kept(page).waitFor();
   expect(`the runs' head saying ${WORDS}`, (await kept(page).innerText()).trim() === WORDS);
   expect('why, where those words are pointed at', /commands and blueprints that keep it/.test((await kept(page).getAttribute('title')) ?? ''));
-  expect('no button that adds a run', (await page.locator('.view-head').getByRole('button', { name: 'Add a run', exact: true }).count()) === 0);
+  expect('no button that adds a run', (await page.locator('.view-head').getByRole('button', { name: 'New run', exact: true }).count()) === 0);
   expect('no + New at the foot', (await page.locator('.grid-new').count()) === 0);
   expect('the count still at the foot', /^3 runs$/.test((await grid(page).locator('.grid-count').innerText()).trim()));
   // After the last head, a button and nothing else is added: it changes no row by being there (card 801).
@@ -356,7 +356,7 @@ try {
   await show(touched, 'runs', true);
   await kept(touched).waitFor();
   expect('no cell to touch on a phone', (await grid(touched).locator('tbody button.cell').count()) === 0);
-  expect('no button that adds a run on a phone', (await touched.locator('.view-head').getByRole('button', { name: 'Add a run', exact: true }).count()) === 0);
+  expect('no button that adds a run on a phone', (await touched.locator('.view-head').getByRole('button', { name: 'New run', exact: true }).count()) === 0);
   await crowdedAt(touched, 'of the runs\' page on a phone');
   await touched.screenshot({ path: `${out}/byhand-5-phone${looked}.png` });
   await grid(touched).getByRole('button', { name: 'Open Nov 22, 9:14 AM' }).tap();

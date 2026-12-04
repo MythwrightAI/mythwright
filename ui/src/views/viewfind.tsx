@@ -13,6 +13,7 @@ import { daySaid } from '../filtering.ts';
 import { thingSaid } from '../stamps.ts';
 import type { Field, Named } from '../table.ts';
 import { marks } from '../viewfind.ts';
+import { newSaid } from '../sits.ts';
 import { classes, many } from '../util.ts';
 import { calledIn } from './layouts.tsx';
 import { useScope } from './returned.tsx';
@@ -124,6 +125,18 @@ export function FindBox({ typed, onTyped, what = 'card', label }: { typed: strin
         />
       )}
     </div>
+  );
+}
+
+/**
+ * A new row of the view's table, at the right end of the row of tools in every layout, as Notion's New (card 885): named
+ * after the table's rows where it has a word for them (`newSaid`). The draft note stands beside it (`drafted.tsx`).
+ */
+export function NewButton({ what, onNew }: { what: string; onNew: () => void }) {
+  return (
+    <button type="button" class="primary view-new" title={`Add ${/^[aeiou]/.test(what) ? 'an' : 'a'} ${what} to this table`} onClick={onNew}>
+      {newSaid(what)}
+    </button>
   );
 }
 
