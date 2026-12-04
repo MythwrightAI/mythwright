@@ -227,6 +227,17 @@ export async function addMember({ browser, page, url, out, cli, expect, until, s
   await page.locator('.agents-offered').waitFor({ state: 'detached' });
   await unfoldMay(dialog);
   const table = dialog.locator('.member-setting .holds-table');
+  // It begins on None, which holds nothing (card 870); a template fills what it holds, and None empties it again.
+  const startFrom = dialog.getByLabel('The template it starts from');
+  const boardNow = () => table.getByLabel('What it may do with board').evaluate((one) => one.options[one.selectedIndex].textContent.trim());
+  expect(`the dialog to begin on None, got "${await startFrom.inputValue()}"`, (await startFrom.inputValue()) === '');
+  expect('None to say it holds nothing', (await dialog.locator('.start-from-said').innerText()).startsWith('Holds nothing'));
+  expect(`it to begin on nothing, got "${await boardNow()}"`, (await boardNow()) === 'nothing');
+  await startFrom.selectOption({ label: 'Project worker' });
+  await dialog.locator('.start-from-said').getByText('from the template').waitFor();
+  expect(`Project worker to fill what it holds, got "${await boardNow()}"`, (await boardNow()) === 'read and change');
+  await startFrom.selectOption({ label: 'None' });
+  expect(`None to empty it again, got "${await boardNow()}"`, (await boardNow()) === 'nothing');
   await table.getByLabel('What it may do with board').selectOption({ label: 'read' });
   await atWidths(page, 'the dialog making an agent', '12-made');
   await dialog.getByRole('button', { name: 'Add agent', exact: true }).click();

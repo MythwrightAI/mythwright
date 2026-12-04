@@ -82,7 +82,7 @@ try {
   await cli('apply', 'settings', '--project', 'shop');
   await cli('record', 'add', 'shop', 'settings', 'title=Front door');
   await cli('channel', 'create', 'talk', '--project', 'shop');
-  await cli('agent', 'add', 'helper', '--project', 'shop', '--channel', 'talk');
+  await cli('agent', 'add', 'helper', '--project', 'shop', '--channel', 'talk', '--template', 'helper', '--yes');
   const token = (await readFile(join(data, 'slots', 'helper', 'token'), 'utf8')).trim();
   // The agent asks, with its own credential, saying where it asks from.
   let asks = 0;

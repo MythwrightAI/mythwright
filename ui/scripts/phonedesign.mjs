@@ -78,7 +78,7 @@ try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', '--bare', 'Shop');
   await cli('design', 'init', 'shop');
-  await cli('agent', 'add', 'designer', '--adapter', 'drawer', '--project', 'shop', '--role', 'designer');
+  await cli('agent', 'add', 'designer', '--adapter', 'drawer', '--project', 'shop', '--role', 'designer', '--template', 'helper', '--yes');
   const canvas = JSON.parse((await cli('file', 'read', 'shop', 'design/canvas.json')).stdout);
   const placed = { pages: [{ ...canvas.pages[0], frames: [...canvas.pages[0].frames, { screen: 'welcome', x: 480, y: 0 }] }] };
   await writeFile(answer, `Here is a welcome screen.\n\n${[['design/screens/welcome.json', WELCOME], ['design/canvas.json', placed]].map(([path, value]) => `\`\`\`json ${path}\n${JSON.stringify(value)}\n\`\`\``).join('\n\n')}\n`);

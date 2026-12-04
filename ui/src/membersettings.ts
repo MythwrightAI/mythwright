@@ -19,7 +19,7 @@ import { covers, mayChange } from './holds.ts';
 /** Who is being added, as far as what may be set of them goes by it. */
 export type Of =
   /** An agent not yet there: one this factory will make, or one invited from outside. */
-  | { kind: 'agent'; coming: 'new' | 'invited'; usual: string[] }
+  | { kind: 'agent'; coming: 'new' | 'invited'; usual: string[]; from?: string }
   /** An agent that is there, brought in by its name. `held_by` says a fleet's row counts it. */
   | { kind: 'agent'; coming: 'there'; slot: { name: string; scopes: string[]; held_by?: string; adapter?: string } }
   /** A person with an account here; `account` is what the daemon says of it where whoever adds may read that, else nothing. */
@@ -48,10 +48,13 @@ export function settingsOf(of: Of, mine: string[]): Section[] {
     case 'agent': {
       if (of.coming !== 'there') {
         const usual = offeredScopes(of.usual, mine);
+        // A new one begins on what its template gives (card 870), and on nothing where it starts from none.
         const said =
           of.coming === 'new'
-            ? 'It holds this once it is added. It begins on what an agent usually holds, as far as you hold that: nothing you do not hold is offered.'
-            : 'It holds this once it joins. It begins on what an agent from outside usually holds, as far as you hold that: nothing you do not hold is offered.';
+            ? of.usual.length === 0
+              ? 'It holds this once it is added. It begins on nothing: it answers what it is asked, and asks nothing of the factory. Tick what it may ask.'
+              : 'It holds this once it is added. It begins on what its template gives, as far as you hold that: nothing you do not hold is offered.'
+            : 'It holds this once it joins. It begins on its own inbox, as far as you hold that: nothing you do not hold is offered.';
         return [{ section: 'holds', title: HOLDS, scopes: usual, may: true, sent: true, said }];
       }
       const slot = of.slot;
@@ -95,7 +98,7 @@ export function settingsOf(of: Of, mine: string[]): Section[] {
 export function sectionKey(of: Of): string {
   switch (of.kind) {
     case 'agent':
-      return of.coming === 'there' ? `agent:${of.slot.name}` : `agent:${of.coming}`;
+      return of.coming === 'there' ? `agent:${of.slot.name}` : `agent:${of.coming}:${of.from ?? ''}`;
     case 'person':
       return `person:${of.account?.id ?? of.name}`;
     default:

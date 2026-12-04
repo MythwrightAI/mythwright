@@ -111,7 +111,7 @@ async fn an_agent_is_moved_to_another_project_or_none_with_nothing_else_of_it_ch
 #[tokio::test]
 async fn an_agent_is_not_moved_by_a_key_that_holds_less_than_it_or_than_changing_agents_takes() {
     let (rig, _gate) = rig().await;
-    rig.send("/api/agents", json!({ "name": "helper", "project": "shop" })).await;
+    rig.send("/api/agents", json!({ "name": "helper", "project": "shop" , "template": "helper" })).await;
     let reads = key(&rig, &["agents:read", "projects"]).await;
     let (status, refused) = moved(&rig, &reads, "helper", json!("cafe")).await;
     assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
@@ -224,7 +224,7 @@ async fn an_agent_given_scopes_and_moved_at_once_is_given_nothing_where_the_move
     let (rig, gate) = rig().await;
     rig.send(
         "/api/agents",
-        json!({ "name": "maker", "adapter": "waiter", "project": "shop", "channel": "shop" }),
+        json!({ "name": "maker", "adapter": "waiter", "project": "shop", "channel": "shop" , "template": "helper" }),
     )
     .await;
     let held = agent(&rig, "maker").await["scopes"].clone();

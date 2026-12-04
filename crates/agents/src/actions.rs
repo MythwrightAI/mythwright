@@ -134,6 +134,11 @@ async fn pick(agents: &Agents, cx: &ActionCx, args: &Fields) -> Result<Option<Sl
                     // else; those that may not take it are never given it.
                     let mut could = agents.could_take(cx.project(), role.as_deref(), &beside, order).await?;
                     could.retain(|one| !not.contains(&one.slot.name));
+                    // Work that hands a folder goes only to an agent that can
+                    // work in it: one of no project works in its own (`workdir`).
+                    if text(args, "cwd").is_some() {
+                        could.retain(|one| one.slot.project.is_some());
+                    }
                     dispatched(cx, args, role.as_deref(), could).await
                 }
             }
@@ -595,7 +600,8 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
             )
             .arg("model", T::String, "which model, if the adapter has a choice")
             .arg("instructions", T::String, "standing instructions, given on every turn")
-            .arg("scopes", T::List, "what its credential holds (the usual for an agent, if empty or not said; no more than whoever applied this holds)")
+            .arg("scopes", T::List, "what its credential holds (no more than whoever applied this holds): said empty, the usual for an agent unless `usual` is `off`, and nothing then; not said, as it was, and the usual for a new one")
+            .arg("usual", T::String, "whether `scopes` said empty means what an agent usually holds (`on`, the default) or nothing (`off`)")
             .arg("permission_mode", T::String, "how much it may do unasked: read, edit (default) or full")
             .arg(
                 "role",
@@ -690,10 +696,15 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
                 instructions: args.get("instructions").and_then(Value::as_str).map(str::to_string),
                 // Said and empty, it is what an agent usually holds: a
                 // row whose cell was emptied goes back to that, where
-                // saying nothing would leave it holding what it held.
-                scopes: args.get("scopes").and_then(Value::as_array).map(|scopes| match scopes.is_empty() {
-                    true => kernel::principal::AGENT_SCOPES.iter().map(|scope| scope.to_string()).collect(),
-                    false => scopes.iter().map(kernel::text::display).collect(),
+                // saying nothing would leave it holding what it held. Told
+                // `usual: off` (an agent added or changed by hand), it is nothing.
+                scopes: args.get("scopes").and_then(Value::as_array).map(|scopes| {
+                    match (scopes.is_empty(), text(&args, "usual").as_deref() == Some("off")) {
+                        (true, false) => {
+                            kernel::principal::AGENT_SCOPES.iter().map(|scope| scope.to_string()).collect()
+                        }
+                        _ => scopes.iter().map(kernel::text::display).collect(),
+                    }
                 }),
                 permission_mode: text(&args, "permission_mode"),
                 signins: listed(&args, "signins"),

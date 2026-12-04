@@ -93,13 +93,13 @@ try {
   await cli('project', 'create', 'depot', '--bare', '--workspace', 'front');
   // The factory's own (one behind a wall, one with none, one stopped, one it does not start), one of a project of
   // Ada's workspace and one of a project of Front's.
-  await cli('agent', 'add', 'helper');
-  await cli('agent', 'add', 'loose', '--no-wall');
-  await cli('agent', 'add', 'idle');
+  await cli('agent', 'add', 'helper', '--template', 'helper', '--yes');
+  await cli('agent', 'add', 'loose', '--no-wall', '--template', 'helper', '--yes');
+  await cli('agent', 'add', 'idle', '--template', 'helper', '--yes');
   await cli('agent', 'stop', 'idle');
   await cli('agent', 'invite', 'scout');
-  await cli('agent', 'add', 'shop-worker', '--project', 'shop');
-  await cli('agent', 'add', 'depot-worker', '--project', 'depot');
+  await cli('agent', 'add', 'shop-worker', '--project', 'shop', '--template', 'helper', '--yes');
+  await cli('agent', 'add', 'depot-worker', '--project', 'depot', '--template', 'helper', '--yes');
   const bot = /`([^`]+)`/.exec((await cli('channel', 'speaker')).stdout)?.[1];
   // Ada, an agent and Nell in general, which Nell comes into by what she says there: a channel the two share.
   await cli('channel', 'add', 'general', 'agent:helper');
@@ -349,8 +349,8 @@ try {
   }
   expect(`her own menu to be who she is and what she holds, got "${offers.Ada}"`, offers.Ada === 'Details Permissions…');
   expect(`Nell's to be who she is, a message and what she holds, got "${offers.Nell}"`, offers.Nell === 'Details Message… Permissions…');
-  expect(`helper's to be who it is, a message and its line's menu on the Agents tab, got "${offers.helper}"`, offers.helper === 'Details Message… /Edit… History Stop Move to project… /Remove…');
-  expect(`a stopped agent's to offer no message and no Stop, got "${offers.idle}"`, offers.idle === 'Details /Edit… History Move to project… /Remove…');
+  expect(`helper's to be who it is, a message and its line's menu on the Agents tab, got "${offers.helper}"`, offers.helper === 'Details Message… /Edit… History Stop Move to project… Save as template… /Remove…');
+  expect(`a stopped agent's to offer no message and no Stop, got "${offers.idle}"`, offers.idle === 'Details /Edit… History Move to project… Save as template… /Remove…');
   expect(`one from outside's to have its line's, got "${offers.scout}"`, offers.scout.startsWith('Details Message… /Edit… History'));
   await opened(page, 'Nell');
   await page.screenshot({ path: `${out}/members-2-menu.png` });

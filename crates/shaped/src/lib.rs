@@ -8,8 +8,8 @@
 //! whose folder holds each part as a file ([`catalog`]: the blueprints
 //! that ship as JavaScript, the words agents are told, the packages'
 //! manifests, the client's themes, and what the behaviours that ship in
-//! Rust are applied with, and the start screen a window shows with no tab
-//! open), and an internal project, a library and a board
+//! Rust are applied with, the start screen a window shows with no tab
+//! open, and the agent templates, [`templates`]), and an internal project, a library and a board
 //! for the person's own notes ([`given`]). A factory from before is offered
 //! the same once, and given it only where somebody says yes ([`offered`]).
 //!
@@ -45,6 +45,8 @@ pub mod settled;
 pub mod sheet;
 pub mod started;
 pub mod styled;
+pub mod templated;
+pub mod templates;
 pub mod themes;
 pub mod upgraded;
 pub mod words;
@@ -145,6 +147,10 @@ pub struct State {
     /// where there was none.
     #[serde(default)]
     pub start: Option<String>,
+    /// Who vouched for what each agent template of the factory's own says,
+    /// by its path ([`templated`]).
+    #[serde(default)]
+    pub vouched: BTreeMap<String, templated::Vouched>,
 }
 
 /// The factory's keeper of its own parts.

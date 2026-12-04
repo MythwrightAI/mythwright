@@ -51,7 +51,12 @@ in Settings, and is given it only if you say yes.
 ## 2. A channel, and an agent in it
 
 Create a channel (**+** beside *Channels*). From the list of who is in
-it, at its head, choose **Add a person, agent or bot** and add an agent.
+it, at its head, choose **Add a person, agent or bot** and add an agent,
+starting from the template **Helper** (*Start from*). An agent started
+from **None** holds nothing: it answers what it is asked, and asks
+nothing of the factory itself, so it could not set a project up for you.
+Helper gives it what it needs for that; `mw help templates` says what
+each template gives, and how to make your own.
 Out of the box it runs on a small built-in assistant that needs no model
 and no network. It answers in channels and sets things up when asked,
 which is enough for everything below except the work on a card (step 7):

@@ -112,7 +112,7 @@ try {
   // It is named: by an agent's row, by a service, and in the text of what is
   // running. The page is told as each comes to be, and nobody reads again.
   // The agent is also handed one nobody has set.
-  await cli('agent', 'add', 'builder', '--project', 'shop', '--secret', 'PAY_KEY=stripe', '--secret', 'MAIL=mail-password');
+  await cli('agent', 'add', 'builder', '--project', 'shop', '--secret', 'PAY_KEY=stripe', '--secret', 'MAIL=mail-password', '--template', 'helper', '--yes');
   await kept('stripe').getByText('builder').waitFor();
   // Every step it decides is handed the secret, which its meta names once.
   await loaded(

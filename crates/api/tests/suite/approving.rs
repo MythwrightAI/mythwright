@@ -59,7 +59,7 @@ impl Scenario for Decided {
         let row = json!({ "fields": { "title": "Front door" } });
         rig.send("/api/collections/shop/settings/records", row).await;
         rig.send("/api/channels", json!({ "name": "talk", "project": "shop" })).await;
-        let helper = json!({ "name": "helper", "adapter": "builtin", "project": "shop", "channel": "talk" });
+        let helper = json!({ "name": "helper", "adapter": "builtin", "project": "shop", "channel": "talk", "template": "helper" });
         rig.send("/api/agents", helper).await;
         Play::on(rig, &at).await
     }

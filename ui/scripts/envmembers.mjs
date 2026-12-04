@@ -55,7 +55,7 @@ try {
   await cli('project', 'create', '--bare', 'Shop');
   await cli('project', 'environment', 'shop', 'dev', 'add');
   await cli('project', 'environment', 'shop', 'prod', 'add');
-  await cli('agent', 'add', 'scout', '--project', 'shop', '--environment', 'dev');
+  await cli('agent', 'add', 'scout', '--project', 'shop', '--environment', 'dev', '--template', 'helper', '--yes');
   const code = JSON.parse((await cli('invite', '--json')).stdout).code;
   const joined = await fetch(`${url}/api/auth/register`, {
     method: 'POST',

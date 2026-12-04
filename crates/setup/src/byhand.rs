@@ -69,7 +69,12 @@ pub async fn add(
         return agents.ensure(spec, who).await;
     }
     may_apply(who)?;
-    let project = spec.project.clone().or_else(|| existing.as_ref().and_then(|slot| slot.project.clone()));
+    // Said as nothing (`""`, as a template of no project says it), it is none.
+    let project = match spec.project.as_deref() {
+        Some("") => None,
+        Some(_) => spec.project.clone(),
+        None => existing.as_ref().and_then(|slot| slot.project.clone()),
+    };
     // Moved and told nothing of one, it works under none, as a move always leaves it.
     let environment = spec
         .environment
@@ -81,6 +86,9 @@ pub async fn add(
     let mut params = base(&brought, existing.as_ref());
     params.extend(said(&spec));
     params.extend(more);
+    // Added by hand, it holds what it is given and nothing unless it is
+    // given something: a new one told no scopes holds none.
+    params.insert("usual".into(), json!("off"));
     match &brought {
         // Moved: its text applied where it now is first, which holds it,
         // and the one it had stopped after, which then stops nothing of
@@ -270,6 +278,8 @@ pub fn params_of(slot: &Slot) -> Fields {
         ("model", json!(slot.model.clone().unwrap_or_default())),
         ("permission", json!(slot.permission_mode)),
         ("holds", json!(slot.scopes)),
+        // What it holds is said whole, nothing included.
+        ("usual", json!("off")),
         ("wall", json!(on(slot.wall))),
         ("reads", json!(slot.reads)),
         ("changes", json!(slot.changes)),

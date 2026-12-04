@@ -72,6 +72,17 @@ use std::sync::Arc;
 
 use behaviour::Shipped;
 
+/// The agent templates that ship, each its name and its text (the files
+/// of `behaviours/std/agents/`): where a new agent starts, read by
+/// `shaped::templates` and held as parts of the application project.
+pub const TEMPLATES: &[(&str, &str)] = &[
+    ("channel-assistant", include_str!("../../../behaviours/std/agents/channel-assistant.toml")),
+    ("helper", include_str!("../../../behaviours/std/agents/helper.toml")),
+    ("reviewer", include_str!("../../../behaviours/std/agents/reviewer.toml")),
+    ("visual-maker", include_str!("../../../behaviours/std/agents/visual-maker.toml")),
+    ("worker", include_str!("../../../behaviours/std/agents/worker.toml")),
+];
+
 /// The behaviours that ship as JavaScript, each its name and its text.
 pub const SCRIPTS: &[(&str, &str)] = &[
     ("std/snapshot", include_str!("../../../behaviours/std/snapshot.js")),

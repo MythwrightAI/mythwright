@@ -154,7 +154,7 @@ try {
   await cli('package', 'add', join(home, 'planner'));
   const channel = JSON.parse((await cli('channel', 'create', 'general', '--json')).stdout);
   const channelId = channel.id ?? channel.channel?.id;
-  await cli('agent', 'add', 'planner', '--adapter', 'planner', '--channel', 'general');
+  await cli('agent', 'add', 'planner', '--adapter', 'planner', '--channel', 'general', '--template', 'helper', '--yes');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -410,7 +410,7 @@ try {
   expect(`its next turn's program started as its package says one asked to list its steps is, and it said "${await readFile(told, 'utf8')}"`, (await readFile(told, 'utf8')) === 'yes');
 
   // ── Three agents at work: one pill, never their names side by side ───
-  for (const name of ['scout', 'ranger']) await cli('agent', 'add', name, '--adapter', 'planner', '--channel', 'general');
+  for (const name of ['scout', 'ranger']) await cli('agent', 'add', name, '--adapter', 'planner', '--channel', 'general', '--template', 'helper', '--yes');
   await page.keyboard.press('Escape');
   await page.locator('.drawer').waitFor({ state: 'detached' });
   await page.locator('.tabs .tab', { hasText: 'general' }).click();

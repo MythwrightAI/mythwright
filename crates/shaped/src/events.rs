@@ -55,6 +55,13 @@ pub fn events() -> Vec<EventSpec> {
         .field("path", String, "where it is in the application project")
         .field("why", String, "why, in a sentence"),
         EventSpec::new(
+            "part.vouched",
+            "Somebody vouched for what an agent template of the factory's own says (card 870): agents are made \
+             from it as it says from now on.",
+        )
+        .field("path", String, "where it is in the application project")
+        .field("by", String, "who, as an actor"),
+        EventSpec::new(
             "part.style",
             "The factory's own stylesheet (`styles/custom.css` of the application project) was saved, made or \
              taken away, or switched on or off for everybody: heard by whoever reads the client's themes, whose \
@@ -88,6 +95,7 @@ pub fn events() -> Vec<EventSpec> {
             ("part.waiting", "admin"),
             ("part.settled", "admin"),
             ("part.refused", "admin"),
+            ("part.vouched", "agents:read"),
             ("part.style", people::themes::READ),
             ("part.start", people::themes::READ),
         ],

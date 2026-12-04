@@ -99,7 +99,7 @@ try {
   await cli('project', 'create', '--bare', 'Depot');
   await cli('apply', 'std/board', '--project', 'depot');
   await cli('apply', 'std/fleet', '--project', 'depot', '--param', 'project=depot', '--param', 'agents=[]', '--param', `stages=${JSON.stringify(stages)}`);
-  await cli('agent', 'add', 'depot-looker', '--adapter', 'stand-looker', '--project', 'depot');
+  await cli('agent', 'add', 'depot-looker', '--adapter', 'stand-looker', '--project', 'depot', '--template', 'helper', '--yes');
   await cli('board', 'add', 'depot', 'Weigh the parcels');
   await cli('board', 'move', 'depot-1', 'review');
 

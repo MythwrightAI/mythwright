@@ -76,6 +76,7 @@ mod stopped;
 mod store;
 mod studied;
 mod tabled;
+mod templated;
 mod topics;
 mod trash;
 mod treed;

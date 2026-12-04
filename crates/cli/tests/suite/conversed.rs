@@ -20,7 +20,7 @@ async fn a_person_writes_to_an_agent_from_outside_which_reads_its_box_and_the_co
     let rig = Rig::signed_in().await;
     let cli = brand::CLI;
     rig.run(&["channel", "create", "general"]).await.ok();
-    let invited = invitation(&rig.run(&["agent", "invite", "walls"]).await.ok());
+    let invited = invitation(&rig.run(&["agent", "invite", "walls", "--template", "helper"]).await.ok());
     handed(&rig.dir, &rig.url, &["agent", "join"], &invited).await.ok();
     let as_walls =
         async |args: &[&str]| run_in(&rig.dir, &rig.url, &[], &[&["--as", "walls"], args].concat()).await;

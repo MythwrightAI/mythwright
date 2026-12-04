@@ -157,7 +157,7 @@ async fn an_agent_named_in_a_reply_is_given_the_topic_where_it_is_in_its_wiki_an
     })
     .await;
     let rig = Rig::owned(rig).await;
-    rig.send("/api/agents", json!({ "name": "scout", "adapter": "echo" })).await;
+    rig.send("/api/agents", json!({ "name": "scout", "adapter": "echo" , "template": "helper" })).await;
     let channel = rig.send("/api/channels", json!({ "name": "lobby" })).await;
     rig.send(
         &format!("/api/channels/{}/messages", channel["id"].as_str().unwrap()),

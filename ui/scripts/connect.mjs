@@ -101,7 +101,7 @@ let last = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', '--bare', 'Shop');
-  await cli('agent', 'add', 'scout', '--adapter', 'proposer', '--project', 'shop');
+  await cli('agent', 'add', 'scout', '--adapter', 'proposer', '--project', 'shop', '--template', 'helper', '--yes');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();

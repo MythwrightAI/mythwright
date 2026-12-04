@@ -80,7 +80,8 @@ async fn an_app_with_no_terminal_works_as_a_joined_agent_through_one_tool_and_no
     let (cli, product) = (brand::CLI, brand::DISPLAY);
     rig.run(&["project", "create", "shop", "--bare"]).await.ok();
     rig.run(&["apply", "std/board", "--project", "shop"]).await.ok();
-    let printed = rig.run(&["agent", "invite", "walls", "--project", "shop"]).await.ok();
+    let printed =
+        rig.run(&["agent", "invite", "walls", "--project", "shop", "--template", "helper"]).await.ok();
     let home = scratch("mcp");
     #[cfg(unix)]
     let _ended = crate::Ended(&home);

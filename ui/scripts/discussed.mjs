@@ -100,8 +100,8 @@ try {
   await cli('package', 'add', helper);
   await cli('package', 'add', architect);
   await cli('channel', 'create', 'design');
-  await cli('agent', 'add', 'helper', '--adapter', 'stand-helper', '--channel', 'design');
-  await cli('agent', 'add', 'architect', '--adapter', 'stand-architect', '--channel', 'design');
+  await cli('agent', 'add', 'helper', '--adapter', 'stand-helper', '--channel', 'design', '--template', 'helper', '--yes');
+  await cli('agent', 'add', 'architect', '--adapter', 'stand-architect', '--channel', 'design', '--template', 'helper', '--yes');
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
   const browser = await chromium.launch({

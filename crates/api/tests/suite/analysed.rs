@@ -54,7 +54,7 @@ async fn held(rig: &Rig, query: &str) -> Vec<(String, String)> {
 
 /// An agent of the project's that came in from outside: its token.
 async fn agent(rig: &Rig, name: &str) -> String {
-    let asked = json!({ "name": name, "project": "shop" });
+    let asked = json!({ "name": name, "project": "shop", "template": "helper" });
     let invited = as_(rig, &rig.token, Method::POST, "/api/agent/invite", Some(asked)).await;
     let body = json!({ "invitation": invited["invitation"] });
     let (status, joined) = rig.call(Method::POST, "/api/agent/join", None, Some(body)).await;

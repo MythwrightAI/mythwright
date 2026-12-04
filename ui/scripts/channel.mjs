@@ -185,7 +185,7 @@ try {
     // Asked as the page that is signed in asks: with the key it keeps.
     const mine = { 'x-page-key': localStorage.getItem('page-key') ?? '' };
     const channels = await (await fetch('/api/channels', { headers: mine })).json();
-    const body = JSON.stringify({ name: 'reviewer', adapter: 'builtin', model: 'careful-1' });
+    const body = JSON.stringify({ name: 'reviewer', adapter: 'builtin', model: 'careful-1', template: 'helper' });
     const general = channels.channels.find((one) => one.name === 'general');
     const added = await fetch(`/api/channels/${general.id}/agents`, { method: 'POST', headers: { ...mine, 'content-type': 'application/json' }, body });
     if (!added.ok) throw new Error(await added.text());

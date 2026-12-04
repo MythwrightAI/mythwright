@@ -10,8 +10,8 @@
 // The Agents tab is of the workspace the side panel is of, as Activity
 // and Measurements are (`narrowed.ts`): it is handed the projects of what
 // is chosen there, and bands only theirs. The factory's own belong to no
-// project of any workspace, so they are banded only where everything is
-// shown (All workspaces), as what is nobody's is shown only there.
+// project of any workspace and work for any of them (card 870), so they
+// are banded last under every narrowing too.
 
 /** One band: a project's agents, or the factory's own (`project` is nothing). */
 export interface Band<A> {
@@ -35,7 +35,8 @@ const byName = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
  * it has an agent, and one band alone is a band all the same.
  *
  * `only` is the projects shown, or nothing where everything is: held to
- * some, an agent of any other project, and one of none, is left out.
+ * some, an agent of any other project is left out, and one of none is
+ * the factory's, shown with any.
  */
 export function banded<A extends { name: string; project: string | null; active: boolean }>(agents: A[], projects: { id: string; name: string }[], only: readonly string[] | null = null): Band<A>[] {
   const of = new Map<string | null, A[]>();
@@ -59,7 +60,7 @@ export function banded<A extends { name: string; project: string | null; active:
 }
 
 /** Whether an agent is of what is shown: everything, or one of the projects held to. */
-const shows = (agent: { project: string | null }, only: readonly string[] | null) => only === null || (!!agent.project && only.includes(agent.project));
+const shows = (agent: { project: string | null }, only: readonly string[] | null) => only === null || !agent.project || only.includes(agent.project);
 
 /** How many agents what is shown leaves out: nothing where everything is shown. */
 export function leftOut(agents: { project: string | null }[], only: readonly string[] | null): number {
