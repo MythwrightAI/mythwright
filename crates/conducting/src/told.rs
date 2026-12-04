@@ -1,0 +1,302 @@
+//! What a conductor does with a failure it looks after: what it owes
+//! deciding (the sweep's reads 2 and 3, `Conducting::failures`), and the
+//! actions that decide it (`process.decided`), say it in its project's
+//! channel (`conductor.say`) and tell whoever applied it
+//! (`conductor.tell`). Each is held to the installed conductor, and to a
+//! failure that is its own: of its place, at the top, and looked after by
+//! it, by a conductor that is not live, or by nothing since conductors
+//! first ran here. A failure from before then that nothing looked after is
+//! never decided: it is listed as failed before it was looked after.
+//!
+//! The reason a process failed can say what a private table holds, so it
+//! is said only in the inbox of whoever applied it, read from the row then
+//! and never kept; the channel is told its name, that it failed and the
+//! run to open.
+
+use behaviour::ActionSpec;
+use behaviour::ValueType as T;
+use behaviours::conducts::policy::{NOTHING, TOLD};
+use behaviours::conducts::{KEY, NAME};
+use conductor::{ActionCx, ActionError, ActionResult, Engine, InstanceFilter, InstanceInfo, Registry};
+use kernel::{BoxFut, Principal};
+use serde_json::{Value, json};
+
+use crate::Conducting;
+use crate::actions::{failed, text};
+use crate::answer::named;
+
+pub fn register(registry: &mut Registry, conducting: &Conducting) {
+    let it = conducting.clone();
+    registry.add_fn(
+        ActionSpec::new(
+            "process.decided",
+            "Write what the conductor asking decided of a failure of its own: `told` or `nothing`. It takes over \
+             one that a conductor no longer live looked after, or that nothing did since conductors first ran \
+             here. The same asked twice writes once.",
+        )
+        .required("instance", T::String, "the process that failed, by its instance's id")
+        .required("decided", T::String, "`told` or `nothing`")
+        .output("decided", "whether it wrote: false where it was decided already")
+        .idempotent(),
+        move |cx, args| -> BoxFut<'static, ActionResult> {
+            let it = it.clone();
+            Box::pin(async move {
+                let me = it.installed(&cx).await?;
+                it.decide(&cx, &me, &text(&args, "instance"), &text(&args, "decided")).await
+            })
+        },
+    );
+
+    let it = conducting.clone();
+    registry.add_fn(
+        ActionSpec::new(
+            "conductor.say",
+            "Say in its project's channel, as the conductor there, that a failure of its own failed: only where \
+             it is a member. The same done again finds what it said.",
+        )
+        .required("instance", T::String, "the process that failed")
+        .required("body", T::String, "what is said: its name and that it failed, never why")
+        .arg("about_run", T::String, "the run that failed, opened from the message")
+        .output("said", "the message's id; nothing where it is in no channel to say it in")
+        .idempotent(),
+        move |cx, args| -> BoxFut<'static, ActionResult> {
+            let it = it.clone();
+            Box::pin(async move {
+                let me = it.installed(&cx).await?;
+                let row = it.own(&cx, &me, &text(&args, "instance"), false).await?;
+                it.say(&cx, &row, &text(&args, "body"), &text(&args, "about_run")).await
+            })
+        },
+    );
+
+    let it = conducting.clone();
+    registry.add_fn(
+        ActionSpec::new(
+            "conductor.tell",
+            "Tell whoever applied a failure of its own that it failed, and why, in their inbox; the factory's \
+             owner where nobody holds what applied it now. Told once, whoever asks again.",
+        )
+        .required("instance", T::String, "the process that failed")
+        .required("body", T::String, "what is told before why")
+        .output("told", "who was told")
+        .idempotent(),
+        move |cx, args| -> BoxFut<'static, ActionResult> {
+            let it = it.clone();
+            Box::pin(async move {
+                let me = it.installed(&cx).await?;
+                let row = it.own(&cx, &me, &text(&args, "instance"), false).await?;
+                it.tell(&row, &text(&args, "body")).await
+            })
+        },
+    );
+}
+
+/// Whether `row` is a conductor (`std/conductor` at its key).
+fn a_conductor(row: &InstanceInfo) -> bool {
+    named(&row.behaviour) == NAME && row.key == KEY
+}
+
+/// How a failure was found: looked after by the one deciding, by one no
+/// longer live (taken over), or by nothing since conductors first ran
+/// here (taken over).
+enum Found {
+    Its,
+    Over(Option<String>),
+}
+
+impl Conducting {
+    /// Whether `row` is of the place of the conductor of `project` (None:
+    /// the factory's): a project's own, never a conductor; the factory's,
+    /// what is nobody's and each project's conductor.
+    fn of_place(project: Option<&str>, row: &InstanceInfo) -> bool {
+        match project {
+            Some(_) => row.project.as_deref() == project && !a_conductor(row),
+            None => row.project.is_none() || a_conductor(row),
+        }
+    }
+
+    /// The failure `id` if it is one `me` may decide (`undecided` asked),
+    /// or say or tell of: failed, at the top, of its place, and looked
+    /// after by it, by one no longer live, or by nothing since conductors
+    /// first ran here (but a conductor, which something always looked
+    /// after).
+    async fn found(&self, engine: &Engine, me: &InstanceInfo, row: &InstanceInfo) -> Result<Found, String> {
+        let project = me.project.as_deref();
+        if row.status != conductor::InstanceStatus::Failed || row.parent.is_some() {
+            return Err("it is no failure at the top".into());
+        }
+        if !Self::of_place(project, row) || row.id == me.id {
+            return Err("it is not of this conductor's place".into());
+        }
+        match row.supervisor.as_deref() {
+            Some(by) if by == me.id => Ok(Found::Its),
+            Some(by) if !engine.is_there(by).await => Ok(Found::Over(Some(by.to_string()))),
+            Some(_) => Err("a live conductor looks after it".into()),
+            None if a_conductor(row) && row.project.is_some() => Err("nothing looked after it".into()),
+            None => match self.since.get() {
+                Some(since) if row.updated >= *since => Ok(Found::Over(None)),
+                _ => Err("it failed before it was looked after, which is listed and never decided".into()),
+            },
+        }
+    }
+
+    /// The row of `id`, where it is a failure of `me`'s own; a refusal saying why it is not.
+    async fn own(
+        &self,
+        cx: &ActionCx,
+        me: &InstanceInfo,
+        id: &str,
+        undecided: bool,
+    ) -> Result<InstanceInfo, ActionError> {
+        let refused =
+            |why: &str| ActionError::new(format!("`{id}` is not this conductor's to decide: {why}"));
+        let row = cx.engine().instance(id).await.map_err(|_| refused("there is no such process"))?;
+        if undecided && row.decided.is_some() {
+            return Ok(row);
+        }
+        self.found(cx.engine(), me, &row).await.map_err(|why| refused(&why))?;
+        Ok(row)
+    }
+
+    /// What `me` owes deciding, the oldest first: failures it looks after,
+    /// those of its place a conductor no longer live looked after, and those
+    /// nothing looked after since conductors first ran here; for the
+    /// factory's, also each project's conductor that failed. Each the newest
+    /// failure of its key, with what is decided by: whether it had stood,
+    /// and whether a newer one is under its key.
+    pub(crate) async fn failures(
+        &self,
+        engine: &Engine,
+        project: Option<&str>,
+        me: &InstanceInfo,
+    ) -> kernel::Result<Vec<Value>> {
+        let mut rows = engine.undecided_of(&me.id).await?;
+        rows.extend(engine.undecided_left(project).await?);
+        if project.is_none() {
+            for one in self.projects.list().await? {
+                rows.extend(engine.undecided_left(Some(&one.id)).await?.into_iter().filter(a_conductor));
+            }
+        }
+        if let Some(since) = self.since.get() {
+            rows.extend(engine.unlooked(project, *since).await?);
+        }
+        let mut seen: Vec<String> = Vec::new();
+        let mut owed = Vec::new();
+        for row in rows {
+            if seen.contains(&row.id) || self.found(engine, me, &row).await.is_err() {
+                continue;
+            }
+            seen.push(row.id.clone());
+            let filter = InstanceFilter {
+                project: row.project.clone(),
+                roots_only: true,
+                limit: 100_000,
+                ..InstanceFilter::default()
+            };
+            let newer = engine.instances(filter).await?.iter().any(|one| {
+                one.key == row.key
+                    && one.project == row.project
+                    && one.id != row.id
+                    && one.created > row.created
+            });
+            let run = engine.runs(&row.id, 1).await?.first().map(|run| run.id.clone());
+            owed.push(json!({
+                "instance": row.id, "name": row.key, "project": row.project, "updated": row.updated,
+                "stood": engine.ever_stood(&row.id).await?, "newer": newer, "run": run,
+            }));
+        }
+        owed.sort_by_key(|one| one["updated"].as_i64().unwrap_or_default());
+        Ok(owed)
+    }
+
+    /// Writes what `me` decided of the failure `id` ([`process.decided`]).
+    async fn decide(&self, cx: &ActionCx, me: &InstanceInfo, id: &str, decided: &str) -> ActionResult {
+        if ![TOLD, NOTHING].contains(&decided) {
+            return Err(ActionError::new(format!(
+                "`decided` is `{TOLD}` or `{NOTHING}`; it was `{decided}`"
+            )));
+        }
+        let row = self.own(cx, me, id, true).await?;
+        if row.decided.is_some() {
+            return Ok(json!({ "decided": false }));
+        }
+        let found = self.found(cx.engine(), me, &row).await.map_err(ActionError::new)?;
+        let said = json!({ "process": row.id, "conductor": me.id, "project": row.project });
+        let topic = if decided == TOLD { crate::events::TOLD } else { crate::events::LET_BE };
+        let mut says = vec![runs::to_say(topic, cx.source(), said.clone())];
+        let taking = match found {
+            Found::Its => None,
+            Found::Over(was) => {
+                let mut over = said;
+                over["was"] = json!(was);
+                says.push(runs::to_say(crate::events::TAKEN_OVER, cx.source(), over));
+                Some(me.id.clone())
+            }
+        };
+        let wrote = cx.engine().decide(&row.id, decided, taking, says).await.map_err(failed)?;
+        Ok(json!({ "decided": wrote }))
+    }
+
+    /// Says `body` of `row` in its project's channel, as its conductor, where
+    /// that is a member ([`conductor.say`]). A process of no project, or a
+    /// project's conductor, is said in the factory's own channel once there
+    /// is one, and until then in no channel.
+    async fn say(&self, cx: &ActionCx, row: &InstanceInfo, body: &str, about_run: &str) -> ActionResult {
+        let Some(project) = row.project.as_deref().filter(|_| !a_conductor(row)) else {
+            return Ok(json!({ "said": null }));
+        };
+        let own =
+            talk::Channels::daemon("a project's conductor says in its project's channel what of it failed");
+        let (actor, _) = self.channels.speaking_in(Some(project));
+        let found = self.channels.list(&own).await.map_err(failed)?.into_iter().find(|channel| {
+            channel.project.as_deref() == Some(project)
+                && channel.name == project
+                && channel.members.iter().any(|one| one.actor == actor)
+        });
+        let Some(channel) = found else { return Ok(json!({ "said": null })) };
+        let said_by = talk::SaidBy {
+            behaviour: cx.behaviour().to_string(),
+            instance: cx.instance().to_string(),
+            run: cx.run().to_string(),
+            step: cx.step().to_string(),
+            at: cx.at(),
+            doing: Some(cx.doing().to_string()),
+            detail: None,
+            about_run: Some(about_run.to_string()).filter(|run| !run.trim().is_empty()),
+        };
+        if cx.again()
+            && let Some(said) = self.channels.said_already(&own, &said_by).await.map_err(failed)?
+        {
+            return Ok(json!({ "said": said.id }));
+        }
+        let place = talk::Place { said_by: Some(&said_by), about: Some(project), ..talk::Place::default() };
+        let said = self.channels.post_speaker(&own, &channel.id, body, place).await.map_err(failed)?;
+        Ok(json!({ "said": said.id }))
+    }
+
+    /// Tells whoever applied `row` that it failed, with why, once
+    /// ([`conductor.tell`]): the factory's owner where nobody holds what
+    /// applied it now (the factory itself, a device, a person or key gone).
+    async fn tell(&self, row: &InstanceInfo, body: &str) -> ActionResult {
+        let applier = row.principal.actor();
+        let to = match self.identity.holder(&applier).await.map_err(failed)? {
+            Some(_) => Some(applier),
+            None => self.identity.owner().await.map_err(failed)?,
+        };
+        let Some(to) = to else { return Ok(json!({ "told": [] })) };
+        let why = row.error.as_deref().unwrap_or("it said nothing of why");
+        let telling = talk::telling::Telling {
+            to: vec![to],
+            says: format!("{body}\n\n{why}"),
+            why: "failed".into(),
+            about: row.id.clone(),
+            place: row.id.clone(),
+            said_by: format!("once conductor {}", row.id),
+            parts: Vec::new(),
+            agent: String::new(),
+            bell: None,
+        };
+        let told = self.channels.tell(&Principal::system(), telling).await.map_err(failed)?;
+        Ok(json!({ "told": told.told }))
+    }
+}

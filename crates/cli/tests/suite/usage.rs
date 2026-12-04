@@ -300,8 +300,11 @@ async fn a_failed_run_is_shown_step_by_step_and_fails_the_command() {
     }
     assert_eq!(ran.err.trim(), "error: step `bad` failed: exited with code 7: no such table");
 
+    // Its run, beside the factory's conductor's, which decided what came of it.
     let runs = rig.run(&["runs"]).await.ok();
-    let run_id = runs.split_whitespace().next().unwrap().to_string();
+    let line =
+        runs.lines().find(|line| line.contains("step `bad` failed")).unwrap_or_else(|| panic!("{runs}"));
+    let run_id = line.split_whitespace().next().unwrap().to_string();
     assert_eq!(rig.run(&["logs", &run_id, "first"]).await.ok().trim(), "hello");
     assert!(
         rig.run(&["logs", &run_id, "bad"]).await.ok().contains("! no such table"),

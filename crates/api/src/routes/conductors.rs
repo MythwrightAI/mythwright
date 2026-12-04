@@ -23,5 +23,5 @@ async fn all(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> 
 /// after, and what of its project nothing live looks after.
 async fn one(State(app): State<App>, Auth(who): Auth, Path(project): Path<String>) -> ApiResult<Json<Value>> {
     who.require("blueprints:read")?;
-    Ok(Json(conducting::routes::conductor(&app.engine, &project).await?))
+    Ok(Json(conducting::routes::conductor(&app.engine, &app.journal, &project).await?))
 }

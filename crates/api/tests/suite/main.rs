@@ -380,6 +380,7 @@ mod visualasked;
 mod waited;
 mod walkthrough;
 mod walled;
+mod watched;
 mod watches;
 mod whole;
 mod wholes;
