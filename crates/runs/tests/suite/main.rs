@@ -18,6 +18,7 @@ mod answered;
 mod apart;
 mod before;
 mod holes;
+mod laid;
 mod moved;
 mod ordered;
 mod places;

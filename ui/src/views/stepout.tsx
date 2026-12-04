@@ -11,6 +11,7 @@ import type { LogLine, Step } from '../api.ts';
 import { coalesce } from '../events.ts';
 import { outputWhole } from '../made.ts';
 import type { Made } from '../made.ts';
+import type { Received } from '../received.ts';
 import { logBetween, tailLog } from '../runread.ts';
 import { drawnOf, earlierAsked, earlierSaid, earlierThan, WINDOW } from '../staged.ts';
 import { useEvents } from '../ui.tsx';
@@ -18,23 +19,62 @@ import { useKept } from './returned.tsx';
 import { WithRunning } from './running.tsx';
 
 /**
- * What a step's row opens into: why it failed, whole, where its line says only the first of it; the whole of what it
- * gave, where its line does not say all of it; what it wrote to its log, where it wrote anything (`logged`); and what
- * else its row holds (a call's own steps, `more`).
+ * What a step's row opens into, under three heads (card 904): what it Received (what it was handed, and for the run's
+ * first step what set the run off, `received.ts`), what it Gave (why it failed, whole, where its line says only the
+ * first of it; the whole of what it gave, where its line does not say all of it), and its Log, where it wrote anything
+ * (`logged`); then what else its row holds (a call's own steps, `more`).
  */
-export function StepInside({ run, step, made, logged, more }: { run: string; step: Step; made: Made; logged: boolean; more?: ComponentChildren }) {
+export function StepInside({ run, step, made, logged, received, more }: { run: string; step: Step; made: Made; logged: boolean; received?: Received; more?: ComponentChildren }) {
   const gave = !made.failed && made.more && step.output !== null && step.output !== undefined;
+  const failed = !!step.error && made.more;
   return (
     <div class="step-inside" data-step={step.step} data-status={step.status}>
-      {step.error && made.more && <pre class="code-box error-text step-error">{step.error}</pre>}
-      {gave && (
-        <pre class="code-box step-gave" aria-label="What it gave">
-          <WithRunning text={outputWhole(step.output)} />
-        </pre>
+      {received && <StepReceived received={received} />}
+      {(failed || gave) && (
+        <section class="step-part step-part-gave" aria-label="Gave">
+          <h4 class="step-part-head">Gave</h4>
+          {failed && <pre class="code-box error-text step-error">{step.error}</pre>}
+          {gave && (
+            <pre class="code-box step-gave" aria-label="What it gave">
+              <WithRunning text={outputWhole(step.output)} />
+            </pre>
+          )}
+        </section>
       )}
-      {logged && <StepLog run={run} step={step.step} going={step.status === 'running'} />}
+      {logged && (
+        <section class="step-part step-part-log" aria-label="Log">
+          <h4 class="step-part-head">Log</h4>
+          <StepLog run={run} step={step.step} going={step.status === 'running'} />
+        </section>
+      )}
       {more}
     </div>
+  );
+}
+
+/** Whether a step's row has what it received to open into: something it was handed, or what set its run off. */
+export function receivedToShow(received: Received): boolean {
+  return received.heard !== null || (received.handed !== null && Object.keys(received.handed).length > 0);
+}
+
+/** What a step received, under its head: what set the run off, where it is the first step, and what it was handed. */
+function StepReceived({ received }: { received: Received }) {
+  if (!receivedToShow(received) && received.kept !== 'not kept') return null;
+  return (
+    <section class="step-part step-part-received" aria-label="Received" data-kept={received.kept}>
+      <h4 class="step-part-head">Received</h4>
+      {received.heard && (
+        <pre class="code-box step-heard" aria-label="What set the run off">
+          <WithRunning text={`${received.heard.topic}\n${outputWhole(received.heard.data)}`} />
+        </pre>
+      )}
+      {received.handed && Object.keys(received.handed).length > 0 && (
+        <pre class="code-box step-received" aria-label="What it was handed">
+          <WithRunning text={outputWhole(received.handed)} />
+        </pre>
+      )}
+      {received.said && <p class="faint step-part-said">{received.said}</p>}
+    </section>
   );
 }
 

@@ -654,9 +654,9 @@ if ((await page.locator('.card', { hasText: 'Add a shopping cart' }).count()) !=
 }
 await tool('Arrange the columns');
 await page.getByRole('dialog').getByRole('button', { name: 'What runs it, and its runs' }).click();
-// A blueprint: its page says what it says of itself, what its newest run decided and its runs, applied twice now.
+// A blueprint: its page says what it says of itself, and its runs first among its tabs, applied twice now (card 904).
 const holderPage = page.locator('.blueprint-page[data-blueprint="std/board"]');
-await holderPage.locator('.blueprint-runs tbody tr[data-run]').nth(1).waitFor();
+await holderPage.locator('.process-runs tbody tr[data-row]').nth(1).waitFor();
 await shot('board-blueprint');
 
 await side(page, 'Resources');

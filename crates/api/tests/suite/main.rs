@@ -197,6 +197,7 @@ mod keyed;
 mod keymap;
 mod kinded;
 mod labels;
+mod laidout;
 mod lanes;
 mod late;
 mod leads;

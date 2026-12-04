@@ -27,6 +27,14 @@ pub struct Meta {
     /// by its blueprint and its key.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub process_name: String,
+    /// Its steps laid out, by flow (`main`, or what it hears by name),
+    /// each a step's key and a few words, in the order a run comes to
+    /// them: what a process's page draws before it has run, and lights
+    /// as a run goes (card 904). A key ending in `-` stands for every key
+    /// that begins with it. A flow it does not lay out is its
+    /// housekeeping. Held to its cases ([`crate::laidout`]).
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub steps: std::collections::BTreeMap<String, Vec<crate::laidout::LaidOut>>,
     /// Its settings, each with a kind, a default and a sentence.
     #[serde(default)]
     pub takes: Vec<Setting>,
@@ -301,7 +309,7 @@ impl Meta {
                 Err(failed) => return Err(format!("`{}` failed {named}: {failed}", self.name)),
             }
         }
-        Ok(())
+        crate::laidout::check(self)
     }
 }
 

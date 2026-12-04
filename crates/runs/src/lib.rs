@@ -54,6 +54,7 @@ mod holders;
 pub mod holes;
 mod instances;
 pub mod labelled;
+pub mod laid;
 pub mod left;
 pub mod model;
 pub mod moved;

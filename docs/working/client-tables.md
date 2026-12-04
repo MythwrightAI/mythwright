@@ -669,9 +669,8 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   said it, "said by something outside the factory" for a key, how its last run went, or "People
   write its rows"; what Source of Details opened; the blueprint, its last run and the Activity lines'
   Analytics, Activity and Measurements are shown in the table's place under a path back, card 799,
-  *Tabs* in client.md; and a table a pipeline fills says Fed by: <pipeline> › first, card 805, which
-  opens the project's Pipelines page at that pipeline in the table's place too, its last round's run
-  likewise), then what acts on its rows: its automations
+  *Tabs* in client.md; and a table a pipeline fills names the process that fills it, by its name alone, card 904, which
+  opens that process's page in the table's place too, a run of it likewise), then what acts on its rows: its automations
   (`views/automations.tsx`, `automations.ts`), each its sentence with a switch (drawn in the
   words' colour, not the accent), Edit, Duplicate and Delete, and when it last acted and on what
   (which opens that row), what is wrong with it in red; New automation opens the editor at

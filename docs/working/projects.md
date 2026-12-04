@@ -524,8 +524,8 @@ environment holds.
   (card 809; `pipelinerows.ts`, `views/pipelines.tsx`; *Lists that are
   no table* in client-tables.md), each row opening the pipeline in the
   drawer (`views/pipelinedrawer.tsx`: its steps, Pause or Resume, Edit,
-  Runs, Run); a table's Automations says **Fed by** first
-  (`views/rowsource.tsx`). API suite `filled.rs`
+  Runs, Run); a table's Automations name the process that fills it,
+  by its name alone, opening its page (`views/rowsource.tsx`, card 904). API suite `filled.rs`
   and `outside.rs` (the insights example as four contracts), client check
   `filled.mjs`.
 

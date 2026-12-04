@@ -33,6 +33,17 @@ var meta = {
     { name: "topic", kind: "text", sentence: "What it hears: the topic its contract's source names." },
   ],
   hears: [{ name: "heard", on: "${params.topic}", outside: true }],
+  // Each event heard, step by step, as its process's page lays it out (card 904). Its own steps, which make the
+  // table, are its housekeeping.
+  steps: {
+    heard: [
+      { key: "contract", says: "read the contract" },
+      { key: "shaped-by", says: "shape by its own blueprint" },
+      { key: "shaped", says: "shape the fields" },
+      { key: "had", says: "find the row by its key" },
+      { key: "row", says: "write the row" },
+    ],
+  },
   // One event at a time: two said at once for one key are one row.
   one_at_a_time: true,
   does: ["fill.contract", "fill.shape", "collection.ensure", "rows.read", "record.add", "record.update"],
