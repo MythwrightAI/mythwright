@@ -210,6 +210,11 @@ async fn what_an_agent_asked_on_a_card_changes_with_its_own_credential_is_its_ow
     let (status, moved) =
         rig.call(Method::PATCH, &path, Some(&token), Some(json!({ "status": "doing" }))).await;
     assert_eq!(status, StatusCode::OK, "{moved}");
+    // Its line is written by the keeper of histories as it reads the journal, after the answer.
+    rig.event("collection.history", |event| {
+        event.data["record"] == id.as_str() && event.data["topic"] == "board.item.moved"
+    })
+    .await;
     let history = rig.read(&format!("/api/records/{id}/history")).await;
     let line = history["history"].as_array().unwrap().iter().find(|line| line["topic"] == "board.item.moved");
     let line = line.unwrap_or_else(|| panic!("the move is in its history: {history}"));
