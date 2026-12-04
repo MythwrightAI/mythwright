@@ -390,6 +390,7 @@ mod usual;
 mod variables;
 mod visualasked;
 mod waited;
+mod waitedout;
 mod walkthrough;
 mod walled;
 mod watched;

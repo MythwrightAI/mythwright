@@ -81,7 +81,16 @@ impl Decided {
     }
 
     fn note(&self, decision: &Decision) {
-        let written = serde_json::to_value(decision).unwrap_or(Value::Null);
+        self.note_asked(decision, None);
+    }
+
+    /// As [`Self::note`], with which asking decided it (`runs::asked::ASKED`),
+    /// where it is decided now and not taken up.
+    fn note_asked(&self, decision: &Decision, asked: Option<&Value>) {
+        let mut written = serde_json::to_value(decision).unwrap_or(Value::Null);
+        if let (Some(asked), Value::Object(fields)) = (asked, &mut written) {
+            fields.insert(runs::asked::ASKED.into(), asked.clone());
+        }
         self.0.lock().expect("decided lock").decisions.insert(decision.key.clone(), written);
     }
 
@@ -451,7 +460,11 @@ pub(crate) async fn steps(cx: &Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool) 
             Err(_) => {}
         }
     }
-    let mut asking = halt.is_none();
+    // Taken up with its last asking's answer in hand, it is asked next as
+    // one of that ends, as it would have been had it not been stopped
+    // (`runs::asked::answered`).
+    let answered = resumed && !running.is_empty() && runs::asked::answered(&rows);
+    let mut asking = halt.is_none() && !answered;
     loop {
         if asking && halt.is_none() && !cx.cancel.is_cancelled() {
             asking = false;
@@ -474,8 +487,9 @@ pub(crate) async fn steps(cx: &Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool) 
                         halt = Some(Halt::Failed(why));
                         cx.cancel.cancel();
                     }
+                    let asked = runs::asked::asking(&rows, fresh.len());
                     for decision in fresh.into_iter().filter(|_| halt.is_none()) {
-                        cx.decided.note(&decision);
+                        cx.decided.note_asked(&decision, Some(&asked));
                         rows.push(in_hand(cx, &decision));
                         let text = texts.remove(&decision.key);
                         begin(cx, &mut running, &decision, text);
