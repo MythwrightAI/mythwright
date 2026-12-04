@@ -337,13 +337,20 @@ its section *What is not held yet* has the full list.
 - **The Jira and Notion packages are tested with stand-ins only**,
   written from those services' documentation: neither has been run
   against the service itself yet.
-- **Walls are held on Linux only, and around an agent's program and a
-  command run for anybody but you.** Commands your own blueprints run,
-  and services they host, run as you; one run for a person you gave
-  `shell`, a key or an agent is walled, and where no wall can be held
-  (Windows, macOS, a Linux without bubblewrap) it is not run unless the
-  factory is started with `mw up --walls off`. Whatever is walled can
-  still reach the network.
+- **Walls are held on Linux only.** There an agent's program runs behind
+  one, and so does every command run for a project, yours too: a fleet's
+  `command`, `after` and `gates`, a pipeline's steps, a deploy's build,
+  and a service with its health check. Such a command is shown the
+  system, the toolchains found as the factory starts, its project's
+  folder to change and a home of its own, and nothing of the data folder
+  or your home; the project's `command-wall` setting shows it more, or
+  says `wall = "off"` for your own (`mw help wall`). Where no wall can
+  be held (Windows, macOS, a Linux without bubblewrap), your commands
+  and services run as you, the step that starts each saying so in its
+  log, and anybody else's is not run unless the factory is started with
+  `mw up --walls off`, which runs everybody's as you. The factory's own
+  upkeep, its git, a package's own program and an agent told `--no-wall`
+  run as you everywhere. Whatever is walled can still reach the network.
 - **The daemon does not encrypt** what the client and the command line
   send it: on an address other machines can reach, put it behind
   something that does.
@@ -351,7 +358,7 @@ its section *What is not held yet* has the full list.
   cannot be undone, or that hands power on, asks its owner to confirm
   it's them first and is held only for a few minutes, and a key or an
   agent never holds it; but whoever can read the data folder can read
-  everything in it, and a command your own blueprints run can too. Encrypting
+  everything in it, and so can anything that runs as you. Encrypting
   what each person keeps private is for hosted teams, later.
 - **Permissions are set for the whole factory**, not per project.
 - **Nothing is promised yet about carrying data**, or blueprints you
