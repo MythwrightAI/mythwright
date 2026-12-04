@@ -670,6 +670,12 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   Runs, as its pipelines list them, since a pipeline's rounds are runs of more than one process until they are one's.
   A table's Automations name each process that feeds it, by its name and nothing else, opening its page, which the
   path over the table's place names by what the process does. `behaving.mjs` and `fedby.mjs` check it.
+- **A part read as it is drawn holds its place** (card 912; the owner: "a loader for the automations being retrieved
+  here because the block shifts around"): until its answer comes, it draws the words it is usually filled with,
+  hidden, so that it is the size it will be, with a quiet bar over them that comes once reading has taken a moment
+  (`.held-place`, `held.css`), and says it is busy (`aria-busy`). The Automations panel holds the line of what feeds
+  the table and what is said of its automations so (`HeldLine` in `views/rowsource.tsx`, `views/automations.tsx`):
+  nothing in it moves as they come, which `automations.mjs` checks by boxes with the reads held back.
 
 ## A file of this machine in a tab
 

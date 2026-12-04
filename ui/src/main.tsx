@@ -120,6 +120,7 @@ import './cardmembers.css';
 import './recordfiles.css';
 import './writebox.css';
 import './runs.css';
+import './held.css';
 import './pipelines.css';
 import './design.css';
 import './designtogether.css';
