@@ -1,7 +1,9 @@
 //! `pipeline`: a project's pipelines that fill a table, set from a file,
 //! listed with their steps, shown with their contract and versions, a
 //! round's diff printed, paused and removed; and `emit --from`, whose name
-//! the pipeline's first step shows.
+//! the pipeline's first step shows. Each is listed by what it does, what
+//! sets it off and what it writes (`build.ran → builds`), and those the
+//! project's triggers run beside them (`by hand → pipelines/gates`).
 
 use crate::Rig;
 
@@ -64,7 +66,7 @@ async fn a_pipeline_is_set_from_a_file_and_listed_with_where_its_rows_came_from_
 
     let listed = rig.run(&["pipeline", "list", "shop"]).await.ok();
     for line in [
-        "Builds  fills builds  on",
+        "Builds  build.ran → builds  on",
         "1 Source  event build.ran, said by Ada (with the key builder), from build.sh on test-device",
         "3 Shapes  contract v1 · 2 fields",
         "4 Writes  +1 added  ~0 changed  -0 removed · 0 failed",
@@ -77,9 +79,30 @@ async fn a_pipeline_is_set_from_a_file_and_listed_with_where_its_rows_came_from_
     assert!(diff.contains("    name: cli") && diff.contains("    took: 3 min 21 s"), "{diff}");
 
     assert_eq!(rig.run(&["pipeline", "pause", "shop", "Builds"]).await.ok().trim(), "Builds is paused.");
-    assert!(rig.run(&["pipeline", "list", "shop"]).await.ok().contains("Builds  fills builds  paused"));
+    assert!(rig.run(&["pipeline", "list", "shop"]).await.ok().contains("Builds  build.ran → builds  paused"));
     let gone = rig.run(&["pipeline", "remove", "shop", "Builds"]).await.ok();
     assert_eq!(gone.trim(), "Builds is in the Trash; its table and its rows stay.");
     let none = rig.run(&["pipeline", "list", "shop"]).await.ok();
-    assert!(none.contains("shop has no pipeline that fills a table"), "{none}");
+    assert!(none.contains("shop has no pipeline yet"), "{none}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_pipelines_a_projects_triggers_run_are_listed_beside_those_that_fill_by_what_sets_each_off_and_what_it_runs()
+ {
+    let rig = Rig::signed_in().await;
+    rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
+    let applied = rig
+        .run(&["apply", "std/pipeline", "--project", "shop", "--param", "project=shop", "--environment", ""])
+        .await;
+    assert_eq!(applied.code, 0, "{}", applied.err);
+    let added = rig.run(&["record", "add", "shop", "triggers", "pipeline=pipelines/gates", "on=hand"]).await;
+    assert_eq!(added.code, 0, "{}", added.err);
+    let listed = rig.run(&["pipeline", "list", "shop"]).await.ok();
+    assert!(listed.contains("gates  by hand → pipelines/gates  on"), "{listed}");
+    let file = rig.dir.join("builds.toml");
+    std::fs::write(&file, BUILDS).unwrap();
+    rig.run(&["pipeline", "set", "shop", file.to_str().unwrap()]).await.ok();
+    let listed = rig.run(&["pipeline", "list", "shop"]).await.ok();
+    let (fills, runs) = (listed.find("Builds  build.ran → builds  on"), listed.find("gates  by hand"));
+    assert!(fills.is_some() && runs.is_some() && fills < runs, "{listed}");
 }

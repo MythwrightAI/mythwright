@@ -546,11 +546,18 @@ checks in `client-checks.md`.
 - **Processes is one table** (`views/processes.tsx` over `ui/src/processrows.ts`, a list of
   *Lists that are no table* in `client-tables.md`, its views kept in this browser under `@` and
   `@processes`): filter, sort, gather, Chart, Graph and saved views as any table. Its columns are
-  Blueprint, Status (a choice in its colours: failed red, active green), Decided, Note, Labels, Key,
+  Name (what the process is called for what it does: what its blueprint says, the API's
+  `process_name`, card 901; a conductor as it is named), Does (for a pipeline's process, what the
+  pipeline does as its project's Pipelines page says it: `build.ran → Build times`, `as main moves
+  → gates`, joined from the same rows by `withPipelines`, read by `views/pipelinesread.ts` for the
+  projects whose keepers are listed), Blueprint, Status (a choice in its colours: failed red, active green), Decided, Note, Labels, Key,
   Project (none where it is of one project), Environment, Looked after by, Under (hidden, the
-  relation the Graph draws), Holds, Updated and a Details… button; Note and Decided are no column
-  until a row says something in them. Its first views are All processes and **Pipelines**, held to
-  the label `pipeline`; each colours the note's cell red where the process failed and amber where
+  relation the Graph draws), Holds, Updated and a Details… button; Note, Decided and Does are no column
+  until a row says something in them. Its first views are **Processes**, All processes and **Pipelines**, held to
+  the label `pipeline`. A **keeper** (labelled `keeper`: `std/fills`, `std/pipeline`) is out of the
+  way in every view but All processes, what it started set under its project's conductor
+  (`aside`), unless it failed, when it is always shown, its note red; views this browser kept from
+  before are offered Processes once (`offerOnce`). Each colours the note's cell red where the process failed and amber where
   it went on past what it says (`NOTE_COLOURS`, the view's own colours).
 - **The tree is rooted at the factory's conductor** (`rooted`, `underOf` in `ui/src/conductors.ts`,
   with cases): under it each project's conductor and what was applied for no project; under a
@@ -567,7 +574,10 @@ checks in `client-checks.md`.
   decided), `failed before it was looked after` (no conductor looks after it). A child's failure is
   what started it's to look after, and says nothing.
 - **Labels**: a blueprint says in its meta the labels its processes carry (`std/fill`,
-  `std/connect`, `std/synced`, `std/pipeline`: `pipeline`; `std/conductor`: `conductor`). A
+  `std/connect`, `std/synced`: `pipeline`, a process that is one pipeline's; `std/fills`,
+  `std/pipeline`: `keeper`; `std/conductor`: `conductor`). A command pipeline's runs carry no label
+  of their blueprint's; the client labels the latest run of each `pipeline` where it says it, on
+  the project's page and in Activity alike (`labelled` in `pipelineprocesses.ts`). A
   process's details in the drawer (Details… of its row, Details of its page) show them as tags,
   each with Remove, and add one by its word (`labelWord`: lowercase letters, digits and `-`), for
   whoever holds `blueprints:run` (`views/processlabels.tsx`, `PUT /api/processes/{id}/labels`); one of
@@ -584,7 +594,8 @@ checks in `client-checks.md`.
 - **A project's Pipelines page is its Processes** (card 858, `views/pipelines.tsx` over
   `pipelineprocesses.ts`): one table of the project's processes, its first views **Pipelines** (held
   to the label `pipeline`) and **All processes**; nothing is folded under it. A pipeline (a contract
-  that fills, a name its triggers say, a file being connected; `pipelinerows.ts`) is said on the row
+  that fills, a name its triggers say, a file being connected; `pipelinerows.ts`, each saying what
+  it does, with no kind beside, the owner's word of 2026-12-04) is said on the row
   of the process that runs it (a fill's `instance`, a connect's own, the latest root process of a
   blueprint its triggers run), and keeps its pipeline's id (`fill:<name>`, `runs:<name>`) so that it
   is found as it was before it ran; one nothing has run yet is a row of its own, labelled a

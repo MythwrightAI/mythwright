@@ -1,8 +1,11 @@
-//! A project's pipelines that fill a table as the command line prints them
-//! (`mw pipeline`): each with its four steps and what they came to, one
+//! A project's pipelines as the command line prints them (`mw pipeline`):
+//! each said by what it does, what sets it off and what it writes or runs
+//! (`build.ran → builds`, `as main moves → pipelines/gates`, card 901);
+//! one that fills a table with its four steps and what they came to, one
 //! with its contract and versions, and a round with its diff. Plain
-//! functions of what the daemon answers (`/api/fills`), here and not in the
-//! command line so that it is said where the pipelines are.
+//! functions of what the daemon answers (`/api/fills`, the rows of a
+//! project's `triggers`), here and not in the command line so that it is
+//! said where the pipelines are.
 
 use serde_json::Value;
 
@@ -69,7 +72,12 @@ pub fn pipeline(one: &Value, ago: &dyn Fn(i64) -> String) -> String {
         None => String::new(),
     };
     [
-        format!("{}  fills {}  {state}", text(one, "name"), text(contract, "fills")),
+        format!(
+            "{}  {} → {}  {state}",
+            text(one, "name"),
+            text(&contract["source"], "topic"),
+            text(contract, "fills")
+        ),
         format!(
             "  1 Source  event {}{by}; {last} · {} in the last day",
             text(&contract["source"], "topic"),
@@ -106,13 +114,14 @@ fn file(one: &Value, ago: &dyn Fn(i64) -> String) -> String {
     let writes = &steps["writes"];
     let (head, kept, wrote) = match text(&contract["sync"], "when") {
         "once" => (
-            format!("made {}  once", text(contract, "fills")),
+            format!("{} → {}  once", text(&contract["source"], "path"), text(contract, "fills")),
             "connected once".to_string(),
             format!("+{} added", count(writes, "added")),
         ),
         _ => (
             format!(
-                "fills {}  {}",
+                "{} → {}  {}",
+                text(&contract["source"], "path"),
                 text(contract, "fills"),
                 if one["on"] == false { "paused" } else { "on" }
             ),
@@ -243,4 +252,51 @@ pub fn diff(run: &Value) -> String {
         });
     }
     lines.join("\n")
+}
+
+/// What sets off the pipeline a row of a project's `triggers` runs, in a few words (`as main moves`, `every 1h`); nothing
+/// for a row that says none it knows.
+fn starts(row: &Value) -> String {
+    let cell = |key: &str, none: &str| match text(row, key) {
+        "" => none.to_string(),
+        said => said.to_string(),
+    };
+    match text(row, "on") {
+        "hand" => "by hand".into(),
+        "branch" => format!("as {} moves", cell("branch", "a branch")),
+        "column" => format!("as a card comes to {}", cell("column", "a column")),
+        "every" => format!("every {}", cell("every", "so often")),
+        "at" => format!("at {}", cell("at", "a time of day")),
+        _ => String::new(),
+    }
+}
+
+/// The pipelines a project's `triggers` run (each row's fields, `data` of a record), as `pipeline list` prints them
+/// after those that fill a table: a line each, its name, what sets it off and what it runs, and whether every row that
+/// names it is paused. In the order each is first named.
+pub fn runs(rows: &[Value]) -> Vec<String> {
+    let mut names: Vec<&str> = Vec::new();
+    for row in rows {
+        let name = text(row, "pipeline");
+        if !name.is_empty() && !names.contains(&name) {
+            names.push(name);
+        }
+    }
+    names
+        .into_iter()
+        .map(|name| {
+            let own: Vec<&Value> = rows.iter().filter(|row| text(row, "pipeline") == name).collect();
+            let paused = own.iter().all(|row| row["paused"] == true);
+            let mut said: Vec<String> = Vec::new();
+            for row in own.iter().filter(|row| row["paused"] != true) {
+                let one = starts(row);
+                if !one.is_empty() && !said.contains(&one) {
+                    said.push(one);
+                }
+            }
+            let short = name.strip_prefix("pipelines/").filter(|short| !short.is_empty()).unwrap_or(name);
+            let set_off = if said.is_empty() { "by hand".to_string() } else { said.join("; ") };
+            format!("{short}  {set_off} → {name}  {}", if paused { "paused" } else { "on" })
+        })
+        .collect()
 }

@@ -108,6 +108,8 @@ pub fn behaviour() -> Stands {
     let mut meta = meta(NAME, VERSION, DESCRIPTION, settings, &["agent.ensure", "agent.stop"], &["agents"]);
     // It holds its slot as long as it stands: kept as it goes, as its text.
     meta.keeps_nothing = false;
+    // Called by the agent's name where a person sees its process (card 901).
+    meta.process_name = "${params.name}".into();
     Stands { meta, next }
 }
 

@@ -44,6 +44,7 @@ const FIELDS: &[&str] = &[
     "uses",
     "carried",
     "labels",
+    "process_name",
 ];
 
 /// What a run begun by asking on a timer hears: the answer, as it changed.
@@ -470,6 +471,8 @@ pub fn meta(value: &Value) -> Result<Meta, String> {
         "carried": flag("carried", value.get("carried"))?,
         // What each of its processes is labelled (`pipeline`), to be found by and listed so (card 858).
         "labels": names("label", value.get("labels"))?,
+        // What each of its processes is called where a person sees it (`${params.pipeline}`, card 901).
+        "process_name": sentence("process_name", value.get("process_name"))?,
     });
     serde_json::from_value(read).map_err(|error| format!("its meta cannot be read: {error}"))
 }

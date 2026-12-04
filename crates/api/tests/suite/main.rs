@@ -261,6 +261,7 @@ mod pressed;
 mod prioritised;
 mod private;
 mod processes;
+mod processnamed;
 mod profiles;
 mod projectbots;
 mod projectsaid;

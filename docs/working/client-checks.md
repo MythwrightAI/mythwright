@@ -468,8 +468,12 @@ part of itself; that one is not run alone.
   something), its cell red for a failure and amber for a warning by the view's own colours, and its
   Details… opening the drawer with the whole sentence; the warning is a process that keeps
   nothing, stopped by the daemon being started again.
-- `processes.mjs` (cards 858, 859 C7): Activity's Processes as one table, its tabs Processes,
-  Recent runs, Log and History; the tree rooted at the factory's conductor, held by element boxes
+- `processes.mjs` (cards 858, 859 C7, 901): Activity's Processes as one table, its tabs Processes,
+  Recent runs, Log and History; its first view Processes, its columns beginning Name, Does and
+  Blueprint, each row called for what it does (Shop's pipeline by its name, Build times, saying
+  `build.ran → …` as its page says it; a watcher whose blueprint names nothing by its blueprint
+  and key); the keeper of Shop's pipelines out of the way there, its pipeline under Shop's
+  conductor, and in All processes called by its role with the pipeline under it; the tree rooted at the factory's conductor, held by element boxes
   (Shop's conductor and what is of no project one step in, Shop's watcher and pipeline under Shop's
   conductor, every row set in below a row one step out); the conductors labelled conductor, the
   Pipelines view holding the table to what is labelled pipeline; a label added in a process's
@@ -491,13 +495,14 @@ part of itself; that one is not run alone.
   drawer; its All processes view with the board's process among the pipelines) with Run, asked of the triggers where they are kept, and a refusal of theirs said.
 - `pipelinetable.mjs` (card 809): the Pipelines page as one table and a view of it laid out as a
   graph: headed with the pipelines mark, as its side panel line is (not ▶); Build times, Merge
-  trains and a pipeline of the project's own as rows with their kinds; a row's title opening it in
+  trains and a pipeline of the project's own as rows, Name, Does and Blueprint first, each saying
+  what it does (`build.ran → Build times`, `by hand → nightly`; card 901, no kind); a row's title opening it in
   the drawer; the view's search holding it to one row and back; its Pipelines view laid out as a
   graph (a view added would begin with no filter, and draw every process): eight things
   (three pipelines, three sources, two tables) and five links said by the stage, each thing said
   where it is seen inside the stage's box, none over another, most names written, the legend
-  saying Pipelines 3, Sources 3, Tables 2; gathered by kind, the legend Runs 1, Fills 2 and a
-  pipeline drawn in its kind's colour (read off the canvas where it is seen); a pipeline pressed
+  saying Pipelines 3, Sources 3, Tables 2; gathered by State, the legend On 2 first and a
+  pipeline drawn in its state's colour (read off the canvas where it is seen); a pipeline pressed
   where it is drawn opening its drawer and chosen, a table pressed opening that table; searched,
   the graph holding what is found and what it names; at a phone's width (a phone of its own) the
   table and the graph with nothing scrolling sideways, the stage in the window and a pipeline

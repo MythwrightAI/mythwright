@@ -13,6 +13,12 @@
 // the table. What each pipeline did is its `std/fill`'s runs.
 //
 //   mw apply std/fills --project shop --param project=shop --environment ''
+//
+// It is a keeper (its label): what a person acts on is the pipelines it
+// keeps going, so a list of processes leaves it out unless asked, and sets
+// what it keeps under the project's conductor. 3 hands a `std/synced` its
+// pipeline by its name, as it hands a `std/fill`, and the row as `row`
+// (card 901); 2 handed it the row as its pipeline.
 
 var HISTORY = {
   "record.created": "{actor} added it",
@@ -42,7 +48,9 @@ function table(project) {
 
 var meta = {
   name: "std/fills",
-  version: "2",
+  version: "3",
+  labels: ["keeper"],
+  process_name: "Keeps the pipelines that fill",
   description: "Keeps each of a project's pipelines that fill a table going, as the rows of its `fills` say.",
   takes: [{ name: "project", kind: "text", sentence: "The project whose pipelines these are." }],
   one_at_a_time: true,
@@ -109,7 +117,7 @@ var meta = {
         { key: "table", do: "collection.ensure", with: table("shop") },
         { key: "read", do: "fill.contracts", with: { project: "shop" } },
         { key: "synced-shop-fills-3", do: "start", with: {
-          blueprint: "std/synced", as: "synced-shop-fills-3", with: { project: "shop", pipeline: "shop-fills-3", when: "every 1h" },
+          blueprint: "std/synced", as: "synced-shop-fills-3", with: { project: "shop", pipeline: "Customers", row: "shop-fills-3", when: "every 1h" },
         } },
         { key: "stop-shop-fills-4", do: "stop", with: { instance: "synced-shop-fills-4", missing_ok: true } },
       ] },
@@ -182,7 +190,7 @@ Steps.prototype.decide = function (key, does, given) {
 function kept(steps, project, one) {
   if (one.synced) {
     steps.decide("synced-" + one.id, "start", {
-      blueprint: "std/synced", as: "synced-" + one.id, with: { project: project, pipeline: one.id, when: one.synced },
+      blueprint: "std/synced", as: "synced-" + one.id, with: { project: project, pipeline: one.pipeline, row: one.id, when: one.synced },
     });
   } else if (one.runs) {
     steps.decide("run-" + one.id, "start", {
