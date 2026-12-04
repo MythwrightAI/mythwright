@@ -16,7 +16,7 @@ const instance = (more: Partial<Instance> = {}): Instance => ({
   key: 'bot-uptime',
   target: null,
   project: null,
-  labels: {},
+  labels: [],
   holds: [],
   error: null,
   created: 1,

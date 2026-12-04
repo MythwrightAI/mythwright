@@ -166,7 +166,7 @@ try {
   expect(`the ways of choosing between agents to be offered, got ${ways.join(', ')}`, ways.join() === 'first,turn,least,rank');
   await page.getByRole('option', { name: 'turn', exact: true }).click();
   await stage.locator('.tag', { hasText: 'turn' }).waitFor();
-  const told = async () => JSON.parse((await cli('instances', '--json')).stdout).instances.find((one) => one.key === 'reviewing-shop-stages-2')?.params?.row?.picks;
+  const told = async () => JSON.parse((await cli('processes', '--json')).stdout).instances.find((one) => one.key === 'reviewing-shop-stages-2')?.params?.row?.picks;
   let picks;
   for (let tries = 0; tries < 100 && picks !== 'turn'; tries += 1) {
     picks = await told();

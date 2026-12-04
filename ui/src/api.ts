@@ -395,8 +395,14 @@ export interface Instance {
   target: string | null;
   project: string | null;
   environment?: string;
+  /** Its labels (`pipeline`): its blueprint's, with what a person added, less what they removed (`labelsOf` reads them). */
+  labels: string[];
   /** What everything measured under it also carries, as the step that started it said with `labels:`. */
-  labels: Record<string, string>;
+  measured?: Record<string, string>;
+  /** The conductor that looks after it, by its process's id, where one does. */
+  supervisor?: string | null;
+  /** What its conductor decided of its failure, where it failed and that was decided: told, or nothing done. */
+  decided?: 'told' | 'nothing' | null;
   holds: string[];
   error: string | null;
   created: number;
@@ -778,10 +784,19 @@ export const api = {
 
   apply: (body: { project?: string | null; environment?: string; path?: string; source?: string; blueprint?: string; key?: string; params?: Fields; labels?: Record<string, string>; force?: boolean; take?: boolean; wait?: boolean }) =>
     call<Applied>('POST', '/apply', body),
-  instances: (params: { live?: boolean; project?: string | string[]; limit?: number } = {}) =>
-    call<{ instances: Instance[] }>('GET', `/instances${query(params)}`).then((r) => r.instances),
-  instance: (instance: string) => call<InstanceDetail>('GET', `/instances/${id(instance)}`),
-  stopInstance: (instance: string) => call<unknown>('POST', `/instances/${id(instance)}/stop`, {}),
+  instances: (params: { live?: boolean; project?: string | string[]; limit?: number; supervisor?: string; label?: string } = {}) =>
+    call<{ instances: Instance[] }>('GET', `/processes${query(params)}`).then((r) => r.instances),
+  /** Adds labels to a process and takes others from it: its labels now. */
+  labelProcess: (instance: string, change: { add?: string[]; remove?: string[] }) =>
+    call<{ id: string; labels: string[] }>('PUT', `/processes/${id(instance)}/labels`, { add: change.add ?? [], remove: change.remove ?? [] }),
+  /** Each conductor, the factory's first (`@`). */
+  conductors: () => call<{ conductors: import('./conductors.ts').Conducting[] }>('GET', '/conductors').then((r) => r.conductors),
+  /** The conductor of a project (`@` for the factory's), what it looks after and what of its project failed. */
+  conductor: (project: string) => call<import('./conductors.ts').ConductorRead>('GET', `/conductors/${id(project)}`),
+  /** Applies the conductor of a project again now (`@` for the factory's). */
+  applyConductor: (project: string) => call<{ project: string; process: string; created: boolean }>('POST', `/conductors/${id(project)}/apply`, {}),
+  instance: (instance: string) => call<InstanceDetail>('GET', `/processes/${id(instance)}`),
+  stopInstance: (instance: string) => call<unknown>('POST', `/processes/${id(instance)}/stop`, {}),
   /** The comparisons there are, the oldest first; of one project where one is given. */
   comparisons: (project?: string) =>
     call<{ comparisons: Comparison[] }>('GET', `/comparisons${query({ project })}`).then((answer) => answer.comparisons),

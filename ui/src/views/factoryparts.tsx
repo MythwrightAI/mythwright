@@ -1,6 +1,6 @@
 // The Factory lines of the side panel that have parts of their own, each
 // unfolding to them as Members unfolds to who is in it: Activity to its
-// tabs (Instances, Recent runs, Log and History), Measurements to its charts and tables, the API page to its saved
+// tabs (Processes, Recent runs, Log and History), Measurements to its charts and tables, the API page to its saved
 // requests and areas, the Trash to its kinds. A part pressed opens the page
 // there (`pageparts.ts`); the name pressed opens the page as it was.
 
@@ -32,7 +32,7 @@ export function ActivityLine({ held }: { held?: boolean }) {
   const tab: Tab = { kind: 'activity' };
   return (
     <Parted at={FACTORY_FOLDS.activity} tab={tab} mark={{ glyph: '↻' }} label="Activity" held={held}>
-      <Part tab={tab} part="instances" label="Instances" />
+      <Part tab={tab} part="processes" label="Processes" />
       <Part tab={tab} part="runs" label="Recent runs" />
       <Part tab={tab} part="log" label="Log" />
       <Part tab={tab} part="history" label="History" />

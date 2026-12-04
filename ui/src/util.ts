@@ -186,3 +186,7 @@ export function agentState(working: boolean, slot: { active: boolean } | undefin
   return working ? 'working' : 'idle';
 }
 
+/** Several of what one thing is called: `cards`, `processes`. */
+export function many(what: string): string {
+  return /(s|x|ch|sh)$/.test(what) ? `${what}es` : `${what}s`;
+}

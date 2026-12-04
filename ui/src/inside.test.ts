@@ -34,10 +34,10 @@ test('an environment with something running and no run read says it runs, and on
   assert.equal(environmentHeld(env({}), ago).says, 'not run');
 });
 
-test('a blueprint says whether it runs and on how many instances, as its row says', () => {
+test('a blueprint says whether it runs and as how many processes, as its row says', () => {
   const listed = (live: number, instances = 1): Listed => ({ name: 'std/board', version: '1', written: 'rust', from: 'program', meta: null, live, instances: Array(instances).fill({}), runs: [] });
   assert.deepEqual(blueprintHeld(listed(1)), { key: 'std/board', label: 'std/board', says: 'running', tone: 'ok', title: 'std/board: Running' });
-  assert.deepEqual([blueprintHeld(listed(3, 3)).says, blueprintHeld(listed(3, 3)).title], ['running on 3', 'std/board: Running on 3 instances']);
+  assert.deepEqual([blueprintHeld(listed(3, 3)).says, blueprintHeld(listed(3, 3)).title], ['running on 3', 'std/board: Running as 3 processes']);
   assert.deepEqual([blueprintHeld(listed(0, 2)).says, blueprintHeld(listed(0, 2)).tone, blueprintHeld(listed(0, 2)).title], ['not running', 'quiet', 'std/board: Not running (2 ended)']);
 });
 

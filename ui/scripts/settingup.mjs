@@ -194,7 +194,7 @@ try {
   // Made with what was said of each, and as its text says what nobody said.
   const asked = (path) =>
     page.evaluate(async (at) => (await fetch(at, { headers: { 'x-page-key': localStorage.getItem('page-key') ?? '' } })).json(), path);
-  const live = (await asked('/api/instances?project=works&live=true')).instances;
+  const live = (await asked('/api/processes?project=works&live=true')).instances;
   // By its key: an instance of a blueprint is named with its version (`std/pipeline@5`).
   const params = (blueprint) => live.find((one) => one.key === blueprint)?.params ?? {};
   expect(`its library to be at the folder said, got ${JSON.stringify(params('std/docs'))}`, params('std/docs').folder === 'notes');
@@ -251,7 +251,7 @@ try {
   await again.getByRole('button', { name: 'Create', exact: true }).click();
   await again.waitFor({ state: 'detached' });
   // A blueprint's instance is named by its version beside its name (`std/board@16`).
-  const lab = (await asked('/api/instances?project=lab&live=true')).instances.map((one) => one.blueprint.split('@')[0]);
+  const lab = (await asked('/api/processes?project=lab&live=true')).instances.map((one) => one.blueprint.split('@')[0]);
   expect(`the project to be set up as the setup says, got ${lab.join(', ')}`, lab.includes('std/mockups') && lab.includes('std/board') && !lab.includes('std/docs'));
 
   // Chosen at the top as a project is added, a setup's rows are its own; the factory's default is the usual.

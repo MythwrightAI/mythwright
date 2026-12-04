@@ -67,11 +67,6 @@ export function startsOf(rows: readonly { data: Record<string, unknown> }[], nam
   return [...new Set(said)].join('; ');
 }
 
-/** Everything else that has run for the project, by name: what is no pipeline (of `pipelinesOf` with the same `own`), the fleet's rounds and a deploy among it. */
-export function othersOf(names: readonly string[], own: readonly string[] = []): string[] {
-  return [...new Set(names)].filter((name) => !isPipeline(name) && !own.includes(name)).sort((a, b) => a.localeCompare(b));
-}
-
 /** A pipeline's name as its row says it: its name, or what comes after the folder of one from before blueprints. */
 export function shortName(name: string): string {
   return isPipeline(name) ? name.slice(FOLDER.length) : name;

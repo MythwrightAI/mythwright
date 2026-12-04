@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { actorKind, agentState, amount, conductorName, copyOf, found, initials, isBot, reorder } from './util.ts';
+import { actorKind, agentState, amount, conductorName, copyOf, found, initials, isBot, many, reorder } from './util.ts';
 
 const tabs = ['home', 'channel', 'board', 'activity'];
 
@@ -76,4 +76,8 @@ test("a project's conductor is a kind of its own, a bot as the factory's is, and
   assert.equal(conductorName('conductor:shop', 'conductor', named), 'Shop conductor');
   assert.equal(conductorName('conductor:gone', 'foreman', named), 'gone foreman');
   assert.equal(conductorName('conductor:@', 'conductor', named), 'conductor');
+});
+
+test('several of a thing are called as people say them', () => {
+  assert.deepEqual(['card', 'process', 'box', 'match', 'pipeline'].map(many), ['cards', 'processes', 'boxes', 'matches', 'pipelines']);
 });

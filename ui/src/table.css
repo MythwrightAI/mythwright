@@ -97,6 +97,9 @@
 .grid-turn { position: absolute; left: 3px; top: 5px; z-index: 1; width: 22px; height: calc(23px * var(--tall)); padding: 0; border: 0; background: transparent; color: var(--dim); font-size: calc(11px * var(--size)); }
 .grid-turn:hover { background: var(--bg2); color: var(--text); }
 .grid td.grid-turns .cell, .grid td.grid-turns .cell-edit { padding-left: 29px; }
+/* A row of a tree, set in under the row it is under (`rowtree.ts`), with a mark of where it hangs from. */
+.grid td.grid-nested .cell { padding-left: calc(9px + var(--depth) * 18px); }
+.grid td.grid-nested .cell-words::before { content: '\2514\00a0'; color: var(--faint); font-weight: 400; }
 /* What it is opened into, under it: not a row of the table, and as wide as the table. */
 .grid tr.grid-within td, .grid tbody tr.grid-within:hover td { height: auto; max-width: none; padding: 4px 9px 8px 26px; background: var(--bg1); }
 .within { display: grid; gap: 1px; min-width: 0; }

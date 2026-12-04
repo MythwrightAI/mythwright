@@ -166,7 +166,7 @@ part of itself; that one is not run alone.
 - `tabbed.mjs`: each workspace's own set of open tabs, switched, restored, and forgotten on
   sign-out; a text file's unsaved changes kept across them and asked about as its tab closes.
 - `returned.mjs`: every kind of tab shown again exactly as left (scroll, drawer, unfolded
-  parts); `TRIAL=1`, `ONLY=board`.
+  parts, the view chosen); `TRIAL=1`, `ONLY=board`.
 - `clicktype.mjs`: pressed at the end of a paragraph of a long article and Enter and words at once,
   as it opens, once its tab is shown again, and after a comment's card is put away with Escape: the
   words land where she pressed every time and words chosen before are not typed over. Run it crowded
@@ -227,7 +227,7 @@ part of itself; that one is not run alone.
   move`): a folder of them, folded, kept, found by the panel's box, a folder in it, one moved back
   out, at a phone's width.
 - `narrowed.mjs`: Activity, Measurements and Agents narrowed to the panel's workspace or one
-  project.
+  project (Processes' Project column by the projects' names).
 - `folding.mjs`: folds of the Resources and Channels panels, Collapse all and Expand all; uses
   `joined.mjs`.
 - `marked.mjs`: every line of a project's tree in Resources with a toggle and a mark in columns of
@@ -300,7 +300,7 @@ part of itself; that one is not run alone.
   (`.tabs-corner`) and never under them, that room and the buttons at the window's right, and the tail not moved across
   by more than a pixel; at rest the page within the window. Beside Start, and beside a board of several columns in a
   window 1100 wide. `MEASURE=1` only says what it read, frame by frame.
-- `sametab.mjs` (cards 799 and 805, a browser's check by `IN_PLACE` in `windowed.ts`, its window told so itself): in a browser and in the desktop window, a table of builds the insights example's Build times pipeline fills from a script (`--from gate.sh`), left searched, scrolled and with its Tools panel at Automations; its Fed by showing the Pipelines page in its place under `Build times › Pipelines` with the pipeline marked (no tab more; one history entry more and the address `/shop/pipelines?from=/shop/build-times#Build%20times`), a round's run from its Runs going on along the path (`… › Run`, `?from=…&from=/shop/pipelines`), and the path's first part bringing the table back exactly as left; Analytics from the list, back by Alt and the left arrow; Activity back by the path (its address `?from=` and `?project=shop`, narrowed to Shop), an instance there going on along the path under its blueprint's name, Measurements by the keys; the side panel's line of the table marked as the line showing while each shows in its place and after going back; Ctrl and the middle button opening each as itself in a tab of its own (the window's, not marking the table's line; the browser's, at `/measurements?project=shop` and `/activity?project=shop`, narrowed to Shop with nothing the browser kept saying so, and again once read again); Fed by with Ctrl in the window and by the middle button in a browser opening the Pipelines page at its pipeline as itself (`/shop/pipelines#Build%20times`, marked, no path); what an automation last acted on in the drawer over the same table, as left once closed; a round's run under its path read again, the same path, its middle part bringing back the Pipelines page with the pipeline marked and its first the table; and on a phone Fed by's path fitting and going back to the table with its panel (`sametab-*.png`).
+- `sametab.mjs` (cards 799 and 805, a browser's check by `IN_PLACE` in `windowed.ts`, its window told so itself): in a browser and in the desktop window, a table of builds the insights example's Build times pipeline fills from a script (`--from gate.sh`), left searched, scrolled and with its Tools panel at Automations; its Fed by showing the Pipelines page in its place under `Build times › Pipelines` with the pipeline marked (no tab more; one history entry more and the address `/shop/pipelines?from=/shop/build-times#Build%20times`), a round's run from its Runs going on along the path (`… › Run`, `?from=…&from=/shop/pipelines`), and the path's first part bringing the table back exactly as left; Analytics from the list, back by Alt and the left arrow; Activity back by the path (its address `?from=` and `?project=shop`, narrowed to Shop), a process there (no conductor) opened by its row's Open going on along the path under its blueprint's name, Measurements by the keys; the side panel's line of the table marked as the line showing while each shows in its place and after going back; Ctrl and the middle button opening each as itself in a tab of its own (the window's, not marking the table's line; the browser's, at `/measurements?project=shop` and `/activity?project=shop`, narrowed to Shop with nothing the browser kept saying so, and again once read again); Fed by with Ctrl in the window and by the middle button in a browser opening the Pipelines page at its pipeline as itself (`/shop/pipelines#Build%20times`, marked, no path); what an automation last acted on in the drawer over the same table, as left once closed; a round's run under its path read again, the same path, its middle part bringing back the Pipelines page with the pipeline marked and its first the table; and on a phone Fed by's path fitting and going back to the table with its panel (`sametab-*.png`).
 - `spacekeys.mjs` (card 783): Alt, Shift and W opening the menu of workspaces over the side panel's foot with the keyboard
   on the workspace showing, Down and Enter choosing Yard (the foot saying Yard, the panel listing Depot and not Shop); the
   palette offering Switch to workspace for Ada's and not for Yard, the one showing, Enter on it switching back; with the side
@@ -442,7 +442,7 @@ part of itself; that one is not run alone.
   (`cardtypes-*.png`).
 ### Blueprints and runs
 
-- `behaving.mjs`: an instance of a behaviour, shown by what it says of itself, what its newest
+- `behaving.mjs`: a process of a behaviour, shown by what it says of itself, what its newest
   run decided (each decision with its action) and its runs; as a page (card 857): the lead saying what
   it is written in and its version, what it takes as a table (a name in code, a default as a value, Must
   be given), its actions as chips with their summaries as tips, and of a fleet's role the first few, More
@@ -450,13 +450,27 @@ part of itself; that one is not run alone.
 - `blueprints.mjs`: a project's Blueprints page, opened from its line in the side panel: a row a
   behaviour with its version, its settings as the project has them and its latest run (what it is
   written in is said in its details, not a column); one applied from a terminal listed as it begins, by what the page is told; one in
-  the drawer with its settings, what it says of itself, its instances and its runs, a run opening
-  its page; an instance's Settings… changing what it is set to, which its row then says; Compare…
+  the drawer with its settings, what it says of itself, its processes and its runs, a run opening
+  its page; a process's Settings… changing what it is set to, which its row then says; Compare…
   beginning a comparison of it with another way, kept by the factory; a project that runs nothing
   saying so and what to do; by the boxes at 1280 and 390 (each row a card of its fields there).
   Run it with `LOOK` too.
-- `noted.mjs`: an instance's note column on Activity, warnings and failures, and the drawer; the
-  warning is an instance that keeps nothing, stopped by the daemon being started again.
+- `noted.mjs`: a process's Note column in Activity's Processes (no column until a row says
+  something), its cell red for a failure and amber for a warning by the view's own colours, and its
+  Details… opening the drawer with the whole sentence; the warning is a process that keeps
+  nothing, stopped by the daemon being started again.
+- `processes.mjs` (cards 858, 859 C7): Activity's Processes as one table, its tabs Processes,
+  Recent runs, Log and History; the tree rooted at the factory's conductor, held by element boxes
+  (Shop's conductor and what is of no project one step in, Shop's watcher and pipeline under Shop's
+  conductor, every row set in below a row one step out); the conductors labelled conductor, the
+  Pipelines view holding the table to what is labelled pipeline; a label added in a process's
+  details (its word made a label), shown in its row with no reload, said by `mw processes` and in
+  the Log, and removed, leaving the Pipelines view; at a desk and a phone.
+- `conductor.mjs` (card 859 C7): a conductor's page from the Bots tab's Conductors (the factory's
+  before Shop's) and from its row in Processes: the channel it speaks in, its process, What it
+  looks after, Undecided, What it did lately; a second process applied from a terminal and one
+  that fails on its first run coming in with the page never read again, the failure with its `mw
+  apply --process <id>`; Apply again; at a desk and a phone.
 - `compared.mjs`: comparing ways of starting something, begun from a terminal, the columns of
   measurements, ending a comparison, a gradual rollout's shares (the drawer that begins one is
   `blueprints.mjs`'s).
@@ -465,11 +479,12 @@ part of itself; that one is not run alone.
 - `scrolled.mjs`: a long file scrolled fast is numbered and coloured on every frame.
 - `pipelines.mjs`: a run's own page as a pipeline run, and a project's Pipelines page (its own
   behaviours that ran there and what its triggers name, rows of its table, each opened in the
-  drawer) with Run, asked of the triggers where they are kept, and a refusal of theirs said.
+  drawer; its All processes view with the board's process among the pipelines) with Run, asked of the triggers where they are kept, and a refusal of theirs said.
 - `pipelinetable.mjs` (card 809): the Pipelines page as one table and a view of it laid out as a
   graph: headed with the pipelines mark, as its side panel line is (not ▶); Build times, Merge
   trains and a pipeline of the project's own as rows with their kinds; a row's title opening it in
-  the drawer; the view's search holding it to one row and back; a Graph view added: eight things
+  the drawer; the view's search holding it to one row and back; its Pipelines view laid out as a
+  graph (a view added would begin with no filter, and draw every process): eight things
   (three pipelines, three sources, two tables) and five links said by the stage, each thing said
   where it is seen inside the stage's box, none over another, most names written, the legend
   saying Pipelines 3, Sources 3, Tables 2; gathered by kind, the legend Runs 1, Fills 2 and a
@@ -934,8 +949,8 @@ part of itself; that one is not run alone.
   what it did), renamed there; a channel's `std/bot` with its channel, what it answers to,
   Running and its blueprint, pressed for its settings; the side panel's Members unfolded to the
   bots, the same press; the factory's bot on a card it moved, marked a bot with no Settings; the
-  project conductors in a panel of their own above the channels' bots, renamed with the bot; at a
-  desk and a phone.
+  conductors in a panel of their own above the channels' bots, the factory's first, each saying
+  how much it looks after, renamed with the bot; at a desk and a phone.
 - `council.mjs`: a council added to a channel from Add or invite channel member (A council beside
   an agent, a person and a bot; a name, the channel's agents as seats, how they answer and what it
   comes to; Add council unpressable with nobody seated), then a member of its own kind, under the

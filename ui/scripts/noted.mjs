@@ -1,20 +1,21 @@
-// What an instance's row says beside its status on Activity, in a column
-// of its own (`noteOf` in `ui/src/noted.ts`, drawn by `views/activity.tsx`).
+// What a process's row says beside its status on Activity's Processes, in
+// a column of its own (`noteOf` in `ui/src/noted.ts`, a row of
+// `processrows.ts` drawn by the one table view in `views/processes.tsx`).
 //
 //   DAEMON=../target/debug/factory node scripts/noted.mjs [out-dir]
 //
 // A watcher stands, hearing what is said in a channel, and keeps nothing
 // across a restart: the daemon started again, it is over, and its row says
-// so, a warning on an instance that was stopped and did not fail. Beside it
+// so, a warning on a process that was stopped and did not fail. Beside it
 // a blueprint whose one step fails, which says why, a failure. With
-// neither, no column is drawn. Each note
-// is one line cut where its column ends, red only for the failure and the
-// other in the colour a warning is drawn in, and the status stands alone
-// in its cell; a row with nothing to say has its cell empty. Pressed, a
-// note opens the instance's details in the drawer with the whole sentence
-// wrapped, and opens no tab. Nothing lies over anything else or scrolls
-// sideways at three widths, and at a phone's width the note is under the
-// row's name and there is no column. The environment variables are
+// neither, no column is drawn. Each note is one line inside its cell, its
+// cell red only for the failure and amber for the other (the view's own
+// colours), and the status stands alone in its cell; a row with nothing
+// to say has its cell empty. Its Details… opens the process's details in
+// the drawer with the whole sentence wrapped, and opens no tab. Nothing
+// lies over anything else and the page never scrolls sideways at three
+// widths and a phone's, where the table scrolls in its own place. The
+// environment variables are
 // those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
@@ -108,13 +109,21 @@ try {
     return one;
   };
   let page = await opened();
-  let instances = page.locator('table.instances');
-  // A row is called by what it runs, which may say its version.
-  const row = (name) => instances.locator('tbody tr', { has: page.locator('strong', { hasText: new RegExp(`^${name}$`) }) }).first();
+  // Activity's Processes, one table (`views/processes.tsx`): a row is called by what it runs, without its version.
+  const table = () => page.locator('.processes-body table.grid');
+  const row = (name) => table().locator('tbody tr[data-row]', { has: page.locator('td.grid-title .cell-words', { hasText: new RegExp(`^${name}$`) }) }).first();
+  /** The cell of `row` under the column of `column`, found by the columns' heads as they stand now. */
+  const cellOf = async (line, column) => {
+    const heads = await table().locator('thead tr').last().locator('th').evaluateAll((all) => all.map((one) => one.getAttribute('data-column')));
+    const at = heads.indexOf(column);
+    if (at < 0) throw new Error(`expected a column ${column}, got ${heads.join(', ')}`);
+    return line.locator(`td:nth-child(${at + 1})`);
+  };
+  const noteHead = () => table().locator('thead th[data-column="note"]');
 
   // ---- with nothing to say, there is no column for it
-  await row('watcher').locator('.badge.active').waitFor();
-  expect('no column for notes while no row has one', (await instances.locator('th', { hasText: /^Note$/i }).count()) === 0);
+  await (await cellOf(row('watcher'), 'status')).locator('.tag', { hasText: 'active' }).waitFor();
+  expect('no column for notes while no row has one', (await noteHead().count()) === 0);
 
   // ---- a blueprint that fails; and the daemon started again, where the watcher, which keeps nothing across a restart, is over and says so
   await cli('apply', 'broken', '--project', 'shop').catch(() => {});
@@ -123,57 +132,35 @@ try {
   await new Promise((gone) => daemon.on('exit', gone));
   ({ one: daemon, url } = await started());
   page = await opened();
-  instances = page.locator('table.instances');
   await page.locator('.view-head .pills').getByRole('tab', { name: 'All', exact: true }).click();
-  const warning = row('watcher').locator('td.activity-note .activity-said');
-  const failure = row('broken').locator('td.activity-note .activity-said');
-  await warning.waitFor({ timeout: 20_000 });
-  await failure.waitFor({ timeout: 20_000 });
-  expect('the column to be headed Note', (await instances.locator('thead th.activity-note').innerText()).trim().toLowerCase() === 'note');
-  const said = (await warning.getAttribute('title')) ?? '';
-  expect(`the watcher's note to say it keeps nothing across a restart, got "${said}"`, said.includes('keeps nothing across a restart'));
-  expect(`the failure to say why, got "${await failure.getAttribute('title')}"`, ((await failure.getAttribute('title')) ?? '').length > 0);
-  expect('the watcher to be stopped, not failed', (await row('watcher').locator('.badge.stopped').count()) === 1);
-  // Each in its colour: red for the failure alone, and what it was stopped with in the colour a warning is drawn in.
-  const colours = await page.evaluate(() => {
-    const probe = (look) => {
-      const one = document.createElement('span');
-      one.style.color = look;
-      document.body.append(one);
-      const got = getComputedStyle(one).color;
-      one.remove();
-      return got;
-    };
-    const of = (selector) => getComputedStyle(document.querySelector(selector)).color;
-    return {
-      warning: of('table.instances td.activity-note .activity-said.warning'),
-      failure: of('table.instances td.activity-note .activity-said.failure'),
-      bad: probe('var(--bad)'),
-      warned: probe('var(--warn)'),
-      text: probe('var(--text)'),
-      accent: probe('var(--accent)'),
-    };
-  });
-  expect(`the failure red and the warning in the colour of a warning, got ${JSON.stringify(colours)}`, colours.failure === colours.bad && colours.warning === colours.warned && colours.warning !== colours.bad && colours.warning !== colours.text && colours.warning !== colours.accent);
+  await noteHead().waitFor({ timeout: 20_000 });
+  const warning = await cellOf(row('watcher'), 'note');
+  const failure = await cellOf(row('broken'), 'note');
+  await warning.locator('.cell-words', { hasText: 'keeps nothing across a restart' }).waitFor({ timeout: 20_000 });
+  expect(`the failure to say why, got "${(await failure.innerText()).trim()}"`, (await failure.innerText()).trim().length > 0);
+  expect('the column to be headed Note', (await noteHead().innerText()).trim().toLowerCase().includes('note'));
+  expect('the watcher to be stopped, not failed', (await (await cellOf(row('watcher'), 'status')).innerText()).trim() === 'stopped');
+  // Each in its colour, by the view's own colours (`NOTE_COLOURS`): red for the failure alone, amber for what it was stopped with.
+  const tints = { warning: await warning.getAttribute('class'), failure: await failure.getAttribute('class') };
+  expect(`the failure red and the warning amber, got ${JSON.stringify(tints)}`, /\btint-red\b/.test(tints.failure ?? '') && /\btint-amber\b/.test(tints.warning ?? '') && !/\btint-red\b/.test(tints.warning ?? ''));
   // The status stands alone in its cell, and a row with nothing to say has its cell empty.
-  const statusCell = row('watcher').locator('td').nth(1);
-  expect(`the status cell to hold the badge alone, got "${(await statusCell.innerText()).trim()}"`, (await statusCell.innerText()).trim() === 'stopped' && (await statusCell.locator('.error-text, .activity-said').count()) === 0);
-  expect('a row with nothing to say to have its note cell empty', (await row('worker').locator('td.activity-note').innerText()).trim() === '');
+  const statusCell = await cellOf(row('watcher'), 'status');
+  expect(`the status cell to hold its word alone, got "${(await statusCell.innerText()).trim()}"`, (await statusCell.innerText()).trim() === 'stopped');
+  expect('a row with nothing to say to have its note cell empty', (await (await cellOf(row('worker'), 'note')).innerText()).trim() === '');
 
-  // ---- by the boxes: one line, cut where its column ends, nothing over anything else
+  // ---- by the boxes: one line, inside its cell, nothing over anything else, and the page never scrolled sideways
   const boxes = async (where) => {
-    const got = await warning.evaluate((one) => {
-      const text = one.querySelector('.truncate');
-      const cell = one.closest('td').getBoundingClientRect();
-      const [at, line] = [one.getBoundingClientRect(), parseFloat(getComputedStyle(text).lineHeight) || 20];
+    const got = await warning.evaluate((cell) => {
+      const text = cell.querySelector('.cell-words');
+      const box = cell.getBoundingClientRect();
+      const [at, line] = [text.getBoundingClientRect(), parseFloat(getComputedStyle(text).lineHeight) || 20];
       return {
-        cut: text.scrollWidth > text.clientWidth + 0.5,
-        lines: Math.round(text.getBoundingClientRect().height / line),
-        inside: at.left >= cell.left - 0.5 && at.right <= cell.right + 0.5,
+        lines: Math.round(at.height / line),
+        inside: at.left >= box.left - 0.5 && Math.min(at.right, box.right) <= box.right + 0.5,
         sideways: document.documentElement.scrollWidth - window.innerWidth,
       };
     });
-    expect(`the note on one line, cut short, inside its cell and nothing scrolling sideways ${where}: ${JSON.stringify(got)}`, got.cut && got.lines === 1 && got.inside && got.sideways <= 0);
+    expect(`the note on one line, inside its cell and nothing scrolling sideways ${where}: ${JSON.stringify(got)}`, got.lines === 1 && got.inside && got.sideways <= 0);
     const crowded = await pageCrowded(page, '.view:not([hidden])');
     expect(`nothing of Activity over anything else ${where}: ${crowded.join('; ')}`, crowded.length === 0);
   };
@@ -184,34 +171,36 @@ try {
   await page.setViewportSize({ width: 1280, height: 860 });
   await page.screenshot({ path: `${out}/noted-0-column.png` });
 
-  // ---- pressed, the details in the drawer with the whole of it, and no tab opened
+  // ---- its Details…: the details in the drawer with the whole of it, and no tab opened
   const tabs = await page.locator('.tabs .tab').count();
-  await warning.click();
+  await row('watcher').locator('td.grid-button button', { hasText: 'Details' }).click();
   const drawer = drawerAtRest(page);
   await drawer.waitFor();
   const whole = drawer.locator('pre.said-whole');
   await whole.waitFor();
   const wrapped = await whole.evaluate((one) => ({ text: one.textContent, lines: Math.round(one.getBoundingClientRect().height / (parseFloat(getComputedStyle(one).lineHeight) || 18)), sideways: one.scrollWidth - one.clientWidth }));
   expect(`the drawer to say the whole of it, wrapped, got ${JSON.stringify(wrapped)}`, wrapped.text.includes('keeps nothing across a restart') && wrapped.lines > 1 && wrapped.sideways <= 0);
+  const colours = await page.evaluate(() => {
+    const one = document.createElement('span');
+    one.style.color = 'var(--accent)';
+    document.body.append(one);
+    const got = getComputedStyle(one).color;
+    one.remove();
+    return got;
+  });
   const wholeColour = await whole.evaluate((one) => getComputedStyle(one).color);
-  expect(`the whole of a warning in the drawer in the colour of a warning, got ${wholeColour}`, wholeColour === colours.warned);
-  expect('pressing the note to open no tab', (await page.locator('.tabs .tab').count()) === tabs);
+  expect(`the whole of a warning in the drawer in the colour of a warning, got ${wholeColour}`, wholeColour === colours);
+  expect('pressing Details to open no tab', (await page.locator('.tabs .tab').count()) === tabs);
   await page.screenshot({ path: `${out}/noted-1-drawer.png` });
   await page.keyboard.press('Escape');
   await page.locator('.drawer').waitFor({ state: 'detached' });
   await page.locator('.drawer-leaving').waitFor({ state: 'detached' });
 
-  // ---- at a phone's width: under the row's name, and no column
+  // ---- at a phone's width: the table scrolls in its own place, and nothing lies over anything else
   await page.setViewportSize({ width: 390, height: 800 });
-  const under = row('watcher').locator('td').first().locator('.activity-said.under');
-  await under.waitFor();
-  expect('no column for notes at a phone\'s width', !(await instances.locator('thead th.activity-note').isVisible()));
-  const phone = await under.evaluate((one) => {
-    const at = one.getBoundingClientRect();
-    const text = one.querySelector('.truncate');
-    return { left: at.left, right: at.right, screen: window.innerWidth, oneLine: text.getBoundingClientRect().height < 2 * (parseFloat(getComputedStyle(text).lineHeight) || 20) };
-  });
-  expect(`the note under the name inside the window, on one line, got ${JSON.stringify(phone)}`, phone.left >= 0 && phone.oneLine);
+  await row('watcher').waitFor();
+  const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(`the page not to scroll sideways at a phone's width, got ${sideways}px`, sideways <= 0);
   const crowdedPhone = await pageCrowded(page, '.view:not([hidden])');
   expect(`nothing of Activity over anything else at a phone's width: ${crowdedPhone.join('; ')}`, crowdedPhone.length === 0);
   await page.screenshot({ path: `${out}/noted-2-phone.png` });

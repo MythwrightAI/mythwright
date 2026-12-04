@@ -189,7 +189,7 @@ try {
   expect('nothing to be said to have gone wrong', (await page.locator('.toast.bad').count()) === 0);
   await framed('with the switch just turned on');
   expect('nothing of the page to move for the switch being pressed', (await places()) === before);
-  const fromTerminal = JSON.parse((await cli('instances', '--project', 'works', '--json')).stdout).instances.filter((one) => one.blueprint.split('@')[0] === 'std/ab');
+  const fromTerminal = JSON.parse((await cli('processes', '--project', 'works', '--json')).stdout).instances.filter((one) => one.blueprint.split('@')[0] === 'std/ab');
   expect(`one instance of A/B testing's blueprint to be alive for Works, told its project; got ${JSON.stringify(fromTerminal.map((one) => one.params))}`, fromTerminal.length === 1 && fromTerminal[0].params.project === 'works');
   await page.screenshot({ path: `${out}/detailswitch-5-turned-on.png` });
 
@@ -201,7 +201,7 @@ try {
   expect('a press on it to change nothing', await line.isChecked());
   await framed('with the switch on');
   await page.screenshot({ path: `${out}/detailswitch-6-on.png` });
-  expect('one instance of it still, however often the switch was pressed', JSON.parse((await cli('instances', '--project', 'works', '--all', '--json')).stdout).instances.filter((one) => one.blueprint.split('@')[0] === 'std/ab').length === 1);
+  expect('one instance of it still, however often the switch was pressed', JSON.parse((await cli('processes', '--project', 'works', '--all', '--json')).stdout).instances.filter((one) => one.blueprint.split('@')[0] === 'std/ab').length === 1);
 
   // Somebody who may not apply is told that it is on, on a page that followed it, and has nothing to press.
   await testsThere('works');
@@ -249,7 +249,7 @@ try {
   await page.waitForFunction(() => document.querySelector('.table-details input[role="switch"][aria-label="A/B testing"]')?.checked === true);
   await stateOf(used, 'std/ab').filter({ hasText: /^Running/ }).waitFor();
   // Read once the answer is in and what came of it is listed: a second asking would have reached the daemon long since.
-  const alive = JSON.parse((await cli('instances', '--project', 'works', '--json')).stdout).instances.filter((one) => one.blueprint.split('@')[0] === 'std/ab');
+  const alive = JSON.parse((await cli('processes', '--project', 'works', '--json')).stdout).instances.filter((one) => one.blueprint.split('@')[0] === 'std/ab');
   expect(`the daemon to have been asked once for two presses, and one instance of it to be alive; asked ${asked} times, ${alive.length} alive`, asked === 1 && alive.length === 1);
   await page.unroute('**/api/projects/works/starts');
   const kept = JSON.parse((await cli('record', 'list', 'works', 'contests', '--json')).stdout).records ?? [];

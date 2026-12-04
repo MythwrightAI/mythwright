@@ -109,7 +109,7 @@ function Row({ one, open }: { one: Listed; open: () => void }) {
     <tr class="blueprint-row" data-blueprint={one.name}>
       <td class="blueprint-name" data-label="Name">
         <div class="blueprint-named">
-          <button type="button" class="link" onClick={open} title={`${one.name}: what it says of itself, its instances and its runs`}>
+          <button type="button" class="link" onClick={open} title={`${one.name}: what it says of itself, its processes and its runs`}>
             {one.name}
           </button>
           <span class={state.running ? 'blueprint-state running' : 'blueprint-state faint'}>{state.says}</span>
@@ -185,7 +185,7 @@ function Details({ project, name }: { project: string; name: string }) {
         )}
         {settings.length > 0 && (
           <p class="faint blueprint-settings-how">
-            Each instance below is set on its own: Settings… beside one changes what it is set to from now. Who is on the team, what is done in each column, the pipelines' triggers and the flags are
+            Each process below is set on its own: Settings… beside one changes what it is set to from now. Who is on the team, what is done in each column, the pipelines' triggers and the flags are
             rows of {projectName(project)}'s tables, changed there or in its settings files (<code>{cli} settings export {project}</code>).
           </p>
         )}
@@ -205,7 +205,7 @@ function Details({ project, name }: { project: string; name: string }) {
         </section>
       )}
       <section class="stack">
-        <h3>Instances</h3>
+        <h3>Processes</h3>
         <ul class="blueprint-instances">
           {one.instances.map((ran) => (
             <li key={ran.id}>

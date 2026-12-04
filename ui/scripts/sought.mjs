@@ -222,7 +222,7 @@ try {
   expect('the keys that search everything said at the right of the empty box of Resources', (await resources.locator(':scope > .panel-seek .panel-seek-keys').innerText()).trim() === 'Ctrl K');
   // Something lately opened, and Shop folded away, as somebody leaves them.
   // Its page reads what it shows as it opens; that is in before anything is typed.
-  const read = Promise.all(['/api/collections?project=depot', '/api/instances?project=depot', '/api/runs?project=depot'].map((part) => page.waitForResponse((response) => response.url().includes(part))));
+  const read = Promise.all(['/api/collections?project=depot', '/api/processes?project=depot', '/api/runs?project=depot'].map((part) => page.waitForResponse((response) => response.url().includes(part))));
   await resources.locator('[data-project="depot"] > .nav-row .nav-item').click();
   await read;
   await page.getByRole('button', { name: 'Fold Shop', exact: true }).click();

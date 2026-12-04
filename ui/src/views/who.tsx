@@ -351,7 +351,7 @@ function Card({ member }: { member: Member }) {
       <>
         {head('bot')}
         <p class="who-note">A bot taking part in this channel. It answers by itself, the same way every time, with no model behind it.</p>
-        <p class="faint">Write @{handleOf(member.name)} to ask it. Stopping its instance, under Activity, takes it out.</p>
+        <p class="faint">Write @{handleOf(member.name)} to ask it. Stopping its process, under Activity, takes it out.</p>
       </>
     );
   }

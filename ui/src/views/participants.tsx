@@ -516,7 +516,7 @@ function AddBot({ channel, onClose, focus }: { channel: Channel; onClose: () => 
         </span>
       </label>
       <p class="muted">
-        It runs as an instance of the blueprint, listed under Activity; stopping that instance takes the bot out of the channel. A
+        It runs as a process of the blueprint, listed under Activity; stopping that process takes the bot out of the channel. A
         blueprint of your own that joins a channel and answers in it is a bot too.
       </p>
       {wrong && (

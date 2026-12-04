@@ -96,9 +96,9 @@ test('its row names the first few set and counts the rest, so a long setting nev
   assert.equal(settingsLine(many), 'a: one, b: two, c: three, d: four, 2 more set, 1 more as usual');
 });
 
-test('whether it runs, and on how many instances', () => {
+test('whether it runs, and as how many processes', () => {
   assert.deepEqual(stateOf(greeter), { running: true, says: 'Running' });
-  assert.deepEqual(stateOf({ live: 3, instances: [] }), { running: true, says: 'Running on 3 instances' });
+  assert.deepEqual(stateOf({ live: 3, instances: [] }), { running: true, says: 'Running as 3 processes' });
   assert.deepEqual(stateOf({ live: 0, instances: [ran('a', 'done')] }), { running: false, says: 'Not running' });
   assert.deepEqual(stateOf({ live: 0, instances: [ran('a', 'done'), ran('b', 'stopped')] }), { running: false, says: 'Not running (2 ended)' });
 });

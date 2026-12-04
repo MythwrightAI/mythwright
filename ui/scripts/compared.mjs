@@ -234,7 +234,7 @@ try {
   await panel.locator('.panel-head', { hasText: 'ended; everything goes mine' }).waitFor();
   // A fifth thing goes that way, and is not counted as part of what was compared.
   await want(5);
-  const fifth = JSON.parse((await cli('instances', '--all', '--json')).stdout).instances.find((one) => one.key === 'work-5');
+  const fifth = JSON.parse((await cli('processes', '--all', '--json')).stdout).instances.find((one) => one.key === 'work-5');
   expect(`the fifth thing to have gone their own way, got ${fifth?.blueprint}`, fifth?.blueprint === 'my-work@1');
   const shown = JSON.parse((await cli('compare', 'show', 'tones', '--json')).stdout);
   expect(`nothing more to be counted under it, got ${JSON.stringify(shown.comparison.ways.map((way) => way.went))}`, shown.comparison.ways.map((way) => way.went).join() === '2,2');
@@ -247,7 +247,7 @@ try {
   await panel.locator('.panel-head', { hasText: 'ended; everything goes as it is written' }).waitFor();
   expect('nothing more to be said of it from here once it says nothing of how the work is started', (await panel.getByRole('button').count()) === 0);
   await want(6);
-  const sixth = JSON.parse((await cli('instances', '--all', '--json')).stdout).instances.find((one) => one.key === 'work-6');
+  const sixth = JSON.parse((await cli('processes', '--all', '--json')).stdout).instances.find((one) => one.key === 'work-6');
   expect(`the sixth thing to have been done as it is written, got ${sixth?.blueprint}`, sixth?.blueprint === 'work@1');
 
   // What somebody decides from. A project whose fleet works cards: two who work, each a stand-in that says what its turn cost, and one who reviews.

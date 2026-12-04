@@ -45,7 +45,7 @@ try {
   await cli('channel', 'create', 'updates');
   await cli('apply', 'std/bot', '--key', 'bot-echo', '--param', 'channel=updates', '--param', 'name=echo');
   await cli('post', 'updates', '@echo are we there yet?');
-  const listed = JSON.parse((await cli('instances', '--json')).stdout).instances;
+  const listed = JSON.parse((await cli('processes', '--json')).stdout).instances;
   const bot = listed.find((one) => one.key === 'bot-echo');
   // A project's fleet runs a role for each kind of agent: a blueprint that takes many settings.
   await cli('project', 'create', 'Shop');

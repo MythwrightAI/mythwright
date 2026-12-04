@@ -87,8 +87,6 @@ a.run-mark { text-decoration: none; display: inline-flex; }
 a.run-mark .badge { font-variant-numeric: tabular-nums; }
 .pipeline-last { margin-left: 4px; white-space: nowrap; }
 .pipeline-run-button { flex: none; }
-button.pipelines-fold { display: flex; align-items: center; gap: 6px; width: 100%; height: auto; min-height: calc(40px * var(--tall)); padding: calc(6px * var(--density)) 14px; border: 0; background: transparent; color: var(--text); font-weight: 600; text-align: left; }
-.pipelines-others .pipelines-list { border-top: 1px solid var(--line); }
 
 @media (max-width: 640px) {
   button.stage-band { grid-template-columns: auto minmax(0, 1fr) auto; row-gap: 4px; }
@@ -98,12 +96,11 @@ button.pipelines-fold { display: flex; align-items: center; gap: 6px; width: 100
   .pipeline-strip { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; }
 }
 
-/* A project's pipelines as one table (`views/pipelines.tsx`), with what else runs folded under it. */
-.pipelines-page.split { grid-template-rows: auto minmax(0, 1fr) auto; }
+/* A project's pipelines as one table of its processes (`views/pipelines.tsx`). */
+.pipelines-page.split { grid-template-rows: auto minmax(0, 1fr); }
 /* The mark stands before the words, which are cut short where the head is narrow and never pushed out of it. */
 .pipelines-title { min-width: 8em; }
 .pipelines-mark { display: inline-flex; margin-right: 8px; vertical-align: -1px; color: var(--dim); }
-.pipelines-page .pipelines-others { margin: 0 20px 16px; }
 
 /* One pipeline in the drawer (`views/pipelinedrawer.tsx`): what it is, what can be done, and its steps as a quiet list. */
 .pipeline-about { gap: calc(12px * var(--density)); min-width: 0; }
@@ -138,7 +135,6 @@ textarea.contract-text { width: 100%; font-family: var(--mono, monospace); font-
 
 @media (max-width: 640px) {
   .pipeline-step { grid-template-columns: minmax(0, 1fr); row-gap: 2px; }
-  .pipelines-page .pipelines-others { margin: 0 8px 8px; }
 }
 /* What opens a round is words, never the accent. */
 .pipeline-about button.link, .pipeline-rounds button.link { color: var(--text); text-decoration: underline; text-decoration-color: var(--line-strong); }

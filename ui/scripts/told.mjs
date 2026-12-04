@@ -341,7 +341,7 @@ try {
 
   // ── Told about something running, and about nothing ──
   await page.mouse.move(760, 520);
-  const running = JSON.parse((await cli('instances', '--json')).stdout).instances.find((one) => one.blueprint.replace(/@[^@/]+$/, '') === 'std/fleet').id;
+  const running = JSON.parse((await cli('processes', '--json')).stdout).instances.find((one) => one.blueprint.replace(/@[^@/]+$/, '') === 'std/fleet').id;
   await cli('apply', 'nightly', '--key', 'one', '--param', `about=${running}`, '--param', 'says=The fleet is as its tables say.');
   await cli('apply', 'nightly', '--key', 'two', '--param', 'says=The night went well.');
   await waits(page, 2, 'once two more things were told');

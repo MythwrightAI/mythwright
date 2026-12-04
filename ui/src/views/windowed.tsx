@@ -32,7 +32,7 @@ import { heading, knownBy, named, said, sorted, titleField } from '../table.ts';
 import type { Field, Named, Row, Sort } from '../table.ts';
 import { openNamed } from './relation.tsx';
 import { signs } from './signs.tsx';
-import { classes } from '../util.ts';
+import { classes, many } from '../util.ts';
 import { anchorAt, drawn, keyOf, measured, paged, roomFor, rowAt, shifted, totalOf, yOf } from '../window.ts';
 import { markSaid, said as liveSaid } from '../rowslive.ts';
 import type { Mark } from '../rowslive.ts';
@@ -230,7 +230,7 @@ export function TableLayout(props: TableProps) {
   // What every row is drawn from beside its own record: a row is drawn again only where this or the row changed, so that a
   // table scrolled draws the rows coming into the window and none of those already in it.
   // What colours a row is one function while the view's rules are the same (`useTint`): rules changed draw every row again.
-  const shape = [...fields, ...buttons, pressing?.fields, props.groups, ...widths, stay, ...left, title, calledBy, calls, people, props.named, props.within, props.onChange, props.onOpen, props.of, what, hand, adds, editing, opened, props.tint, props.current];
+  const shape = [...fields, ...buttons, pressing?.fields, props.groups, ...widths, stay, ...left, title, calledBy, calls, people, props.named, props.within, props.onChange, props.onOpen, props.of, what, hand, adds, editing, opened, props.tint, props.current, props.depth];
   const shaped = useRef<{ was: unknown[]; turn: number }>({ was: [], turn: 0 });
   if (shape.length !== shaped.current.was.length || shape.some((one, at) => one !== shaped.current.was[at])) shaped.current = { was: shape, turn: shaped.current.turn + 1 };
   const turn = shaped.current.turn;
@@ -252,8 +252,16 @@ export function TableLayout(props: TableProps) {
             const value = valueOf(row, field);
             const writes = hand && !field.stamp;
             const here = editing?.row === row.id && editing.field === field.name && editing.band === band;
+            // Of rows that make a tree, its title is set in under the row it is under (`rowtree.ts`).
+            const deep = field === title ? (props.depth?.get(row.id) ?? 0) : 0;
             return (
-              <td key={field.name} style={put(nth)} class={cell(nth, classes(field === title && 'grid-title', field === title && props.within && 'grid-turns', here && 'editing', begins.has(field.name) && 'band-first', tintClass(tinted.cells[field.name], 'cell')))} aria-description={tinted.cells[field.name]?.said}>
+              <td
+                key={field.name}
+                style={deep > 0 ? [put(nth), `--depth:${deep}`].filter(Boolean).join(';') : put(nth)}
+                class={cell(nth, classes(field === title && 'grid-title', field === title && props.within && 'grid-turns', deep > 0 && 'grid-nested', here && 'editing', begins.has(field.name) && 'band-first', tintClass(tinted.cells[field.name], 'cell')))}
+                aria-description={tinted.cells[field.name]?.said}
+                data-depth={deep > 0 ? deep : undefined}
+              >
                 {field === title && props.within && (
                   <button
                     class="grid-turn"
@@ -442,7 +450,7 @@ export function TableLayout(props: TableProps) {
               )}
               <span class="grid-count faint" data-counted={reads ? (counted ? (counted.whole ? 'whole' : 'part') : 'not yet') : undefined}>
                 {counted && !counted.whole ? 'at least ' : ''}
-                {count.toLocaleString()} {count === 1 ? what : `${what}s`}
+                {count.toLocaleString()} {count === 1 ? what : many(what)}
               </span>
               {reads?.reading.error && <span class="grid-count faint grid-unread">{reads.reading.error}</span>}
               {/* Read a page at a time and gathered by no column, the pager stands at the table's foot, where it has more than one page; a band's beside its head. */}

@@ -27,9 +27,10 @@ import { filtered, readerNow } from '../filtering.ts';
 import type { Condition } from '../filtering.ts';
 import { listed, steps } from '../columns.ts';
 import { banded } from '../groups.ts';
+import { depthsOf } from '../rowtree.ts';
 import { columns as columnsOf, goes, sorted, layouts as layoutsOf, offered, leavingOut, leftOut, leftOutAtFirst, nameFor, said, titleField } from '../table.ts';
 import type { Change, Field, Layout, Row, Sort, View } from '../table.ts';
-import { classes } from '../util.ts';
+import { classes, many } from '../util.ts';
 import { arrangementOf } from '../slid.ts';
 import { useCardSlide } from './cardslide.ts';
 import { Bands, OrderLayout } from './ordered.tsx';
@@ -387,7 +388,7 @@ function Counted({ shown, of, what }: { shown?: number; of?: number; what: strin
   if (shown === undefined || of === undefined) return null;
   return (
     <p class="faint view-counted" role="status">
-      {shown.toLocaleString()} of {of.toLocaleString()} {what}s
+      {shown.toLocaleString()} of {of.toLocaleString()} {many(what)}
     </p>
   );
 }
@@ -412,10 +413,15 @@ interface LaidProps extends Rows {
   /** Laid out as a graph, what a thing of another table opens as, where it is no table the client opens, and what that table is called. */
   onBeside?: (of: string, id: string) => void;
   called?: (of: string) => string;
+  /**
+   * What each row is under, where the rows make a tree (a process and what it started): laid out as a table that is
+   * not sorted or gathered, each is set in under it (`rowtree.ts`), the rows being handed in the tree's order.
+   */
+  under?: (row: Row) => string | null;
 }
 
 /** A table's records, laid out as the view being looked at says. */
-export function Laid({ views, own, adding, onChange, onAdd, byHand, reads, unheld, current, onBeside, called, ...all }: LaidProps) {
+export function Laid({ views, own, adding, onChange, onAdd, byHand, reads, unheld, current, onBeside, called, under, ...all }: LaidProps) {
   const { layout, by } = views;
   // What colours each row, worked out once a row as rows are read (`colourpart.tsx`).
   const tint = useTint(views.colours, views.fields, sayIn(views.heads.fields)) ?? undefined;
@@ -444,6 +450,8 @@ export function Laid({ views, own, adding, onChange, onAdd, byHand, reads, unhel
   const shown = { ...rows, fields: rows.fields.filter((field) => !views.hides.includes(field.name)) };
   // A table draws what every row has that the view shows among its columns.
   if (layout === 'table') shown.fields = [...shown.fields, ...views.stamps];
+  // Rows that make a tree are set in under what they are under where the table is in the tree's order: neither sorted nor gathered.
+  if (layout === 'table' && under && views.sorts.length === 0 && !views.group) shown.depth = depthsOf(shown.rows, all.rows, under);
   if (layout === 'table') {
     return <TableLayout {...shown} of={views.of} heads={{ ...views.heads, rows: all.rows, named: all.named }} lines={views.lines} wrap={views.wrap} adding={adding ?? false} onChange={onChange ?? unchanged} onAdd={onAdd ?? unchanged} byHand={byHand} reads={reads} sought={views.find} current={current} />;
   }

@@ -70,6 +70,8 @@ export interface Rows {
   inOrder?: boolean;
   /** What colours each row and its cells, by the view's rules (`tinting.ts`), each row worked out once; not given, none is. */
   tint?: (row: Row) => Tinted;
+  /** How deep each row is set in under the one it is under, by its id, where the rows are a tree drawn as one (`rowtree.ts`). */
+  depth?: ReadonlyMap<string, number>;
 }
 
 /** What is in a cell, as it is read. */

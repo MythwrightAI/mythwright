@@ -12,6 +12,7 @@
 // first, and no more than `CHART_MOST` of them: the chart says so where it
 // draws fewer than the view shows, and a table layout reads every one.
 
+import { many } from '../util.ts';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { changedChart, choiceFor, chartColumns, CHART_MOST, latestFirst } from '../chartviews.ts';
 import { plotted } from '../charts.ts';
@@ -95,14 +96,14 @@ export function ChartLayout({ views, rows, of, what, onOpen }: { views: Views; r
   const plot = useMemo(() => (columns && choice ? plotted(columns, choice) : null), [columns, JSON.stringify(choice)]);
   if (!drawn || !columns || !choice || !plot) return <div class="empty">Reading the table</div>;
   const capped = rows === null && read?.capped === true;
-  const many = what === 'record' ? 'rows' : `${what}s`;
+  const several = what === 'record' ? 'rows' : many(what);
   const shown = plot.panels.length > 0 && plot.labels.length > 0;
   return (
     <div class="rows-page chart-layout" data-kind={choice.kind} data-time={plot.time ? '' : undefined}>
       <div class="chart-view">
         {capped && (
           <p class="faint chart-note chart-capped" role="note">
-            Drawn from the {CHART_MOST.toLocaleString()} most recent of {(of ?? drawn.length).toLocaleString()} {many}
+            Drawn from the {CHART_MOST.toLocaleString()} most recent of {(of ?? drawn.length).toLocaleString()} {several}
             {plot.time ? ` by ${plot.axis}` : ''}. Lay this view out as a table to read every one.
           </p>
         )}
@@ -113,7 +114,7 @@ export function ChartLayout({ views, rows, of, what, onOpen }: { views: Views; r
           </>
         ) : (
           <p class="faint chart-none">
-            {plot.labels.length === 0 ? `There are no ${many} to draw.` : 'Nothing of these rows is a number to draw. Choose what goes up the y axis, or count the rows, in the Layout of this view.'}
+            {plot.labels.length === 0 ? `There are no ${several} to draw.` : 'Nothing of these rows is a number to draw. Choose what goes up the y axis, or count the rows, in the Layout of this view.'}
           </p>
         )}
       </div>

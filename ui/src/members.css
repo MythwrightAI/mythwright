@@ -54,6 +54,11 @@
 .bots-listed .bot-runs { flex: none; margin-left: auto; font-size: calc(12px * var(--size)); }
 .bots-listed .bot-runs.running { color: var(--ok); }
 .bots-listed .bot-runs.still { color: var(--dim); }
+/* How much a conductor looks after, last on its line; at the right edge where nothing runs beside it (the factory's). */
+.bots-listed .bot-looks { flex: none; font-size: calc(12px * var(--size)); white-space: nowrap; }
+.bots-listed .bot-where + .bot-looks { margin-left: auto; }
+/* On a phone a project's conductor's line has no room for it beside the rest: its page says it. */
+@media (max-width: 560px) { .bots-listed .bot-blueprint ~ .bot-looks, .bots-listed .bot-runs ~ .bot-looks { display: none; } }
 .bots-listed .bots-none { padding: 0 14px 12px; margin: 0; }
 @media (pointer: coarse) {
   .bots-listed .bot-open { min-height: calc(46px * var(--tall)); }

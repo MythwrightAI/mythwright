@@ -63,7 +63,7 @@ async function device(name) {
     url,
     cli,
     stop: async () => {
-      const listed = await cli('instances', '--json').catch(() => ({ stdout: '{}' }));
+      const listed = await cli('processes', '--json').catch(() => ({ stdout: '{}' }));
       for (const instance of JSON.parse(listed.stdout).instances ?? []) {
         if (!instance.parent) await cli('stop', instance.id).catch(() => {});
       }

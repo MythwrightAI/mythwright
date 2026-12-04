@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { askedOf, asksFirst, asksTriggers, hasPipelines, triggered, isPipeline, LATEST, latestOf, othersOf, pipelinesOf, refusedOf, shortName, startsOf } from './pipelines.ts';
+import { askedOf, asksFirst, asksTriggers, hasPipelines, triggered, isPipeline, LATEST, latestOf, pipelinesOf, refusedOf, shortName, startsOf } from './pipelines.ts';
 
 const names = ['std/fleet', 'pipelines/check', 'std/run', 'std/fleet', 'pipelines/deploy', 'pipelines/check'];
 const uses = { applied: ['std/fleet', 'pipelines/check', 'std/run'] };
@@ -16,12 +16,6 @@ test('a project’s pipelines are what has run there under pipelines/, by name, 
 test('a project’s own blueprints and what its triggers name are its pipelines too, whatever they are called', () => {
   const ran = [...names, 'check', 'greeter', 'deploy', 'check'];
   assert.deepEqual(pipelinesOf(ran, ['check', 'deploy', 'nightly']), [{ name: 'check' }, { name: 'deploy' }, { name: 'pipelines/check' }, { name: 'pipelines/deploy' }]);
-  assert.deepEqual(othersOf(ran, ['check', 'deploy']), ['greeter', 'std/fleet', 'std/run']);
-});
-
-test('everything else that has run for a project is what is no pipeline, each once', () => {
-  assert.deepEqual(othersOf(names), ['std/fleet', 'std/run']);
-  assert.deepEqual(othersOf([]), []);
 });
 
 test('a pipeline’s row says what comes after the folder', () => {

@@ -167,13 +167,13 @@ try {
   };
   // The tabs on the page, the one showing marked.
   const tabs = () => page.locator('.tab').evaluateAll((all) => all.map((one) => `${one.querySelector('.truncate').textContent}${one.getAttribute('aria-selected') === 'true' ? '*' : ''}`).join(', '));
-  // The activity: whose each instance listed is, where the list says, and whether the factory's own log is there.
+  // The activity: whose each process listed is, by its project's name where the list says, and whether the factory's own log is there.
   const whose = async () => {
-    const table = page.locator('.view-body .panel').first().locator('table');
-    const heads = (await table.locator('thead th').allTextContents()).map((head) => head.trim());
-    const at = heads.indexOf('Project');
-    if (at < 0) return `no column, ${await table.locator('tbody tr').count() > 0 ? 'some' : 'none'} listed`;
-    const cells = await table.locator(`tbody tr td:nth-child(${at + 1})`).allTextContents();
+    const table = page.locator('.view-body .processes-panel table.grid');
+    const heads = await table.locator('thead tr').last().locator('th').evaluateAll((all) => all.map((one) => one.getAttribute('data-column')));
+    const at = heads.indexOf('project');
+    if (at < 0) return `no column, ${await table.locator('tbody tr[data-row]').count() > 0 ? 'some' : 'none'} listed`;
+    const cells = await table.locator(`tbody tr[data-row] td:nth-child(${at + 1})`).allTextContents();
     return [...new Set(cells.map((cell) => cell.trim() || '(nobody)'))].sort().join(', ');
   };
   // The factory's own log is a tab of Activity whatever is shown, and says it is the whole factory's where a workspace is.
@@ -214,7 +214,7 @@ try {
   // The activity has the factory's own log to show, which no project's is: there every workspace is a line.
   await open('Activity', '.view-head');
   await listed(lines, 'Print works* | Projects[Riverside Shop, Market Stall] | — | All workspaces', 'the activity\'s choice with one workspace');
-  await listed(whose, 'market-stall, riverside-shop', 'the activity to list what was applied for the workspace\'s projects');
+  await listed(whose, 'Market Stall, Riverside Shop', 'the activity to list what was applied for the workspace\'s projects');
   expect('the factory\'s own log offered for a workspace too', (await logged()) === 1);
   // Something applied for no project: it is listed under every workspace, and not for the workspace.
   await loaded(
@@ -228,7 +228,7 @@ try {
     }),
   );
   await cli('apply', 'nightly');
-  await listed(whose, 'market-stall, riverside-shop', 'what is nobody\'s not to be listed for a workspace');
+  await listed(whose, 'Market Stall, Riverside Shop', 'what is nobody\'s not to be listed for a workspace');
 
   // ---- two workspaces
   await cli('workspace', 'create', 'Annex');
@@ -237,7 +237,7 @@ try {
   await cli('workspace', 'put', 'annex', 'harbour-notes');
   await cli('workspace', 'put', 'annex', 'lantern');
   // The activity, opened in the first workspace: its projects' and not the other's.
-  await listed(whose, 'market-stall, riverside-shop', 'what was applied for the first workspace\'s projects alone');
+  await listed(whose, 'Market Stall, Riverside Shop', 'what was applied for the first workspace\'s projects alone');
   await listed(lines, 'Print works* | Projects[Riverside Shop, Market Stall] | — | All workspaces', 'the lines of the choice, in order');
   expect(`nothing to be kept with nothing chosen, got "${await kept()}"`, (await kept()) === '');
   await page.screenshot({ path: `${out}/narrowed-1-workspace.png` });
@@ -248,26 +248,26 @@ try {
   await toSpace('Annex');
   await listed(tabs, 'Start*', 'the other workspace to begin at the start page, with its own tabs');
   await open('Activity', '.view-head');
-  await listed(whose, 'harbour-notes, lantern', 'the activity opened in the other workspace to be of that workspace');
+  await listed(whose, 'Harbour Notes, Lantern', 'the activity opened in the other workspace to be of that workspace');
   await listed(lines, 'Annex* | Projects[Harbour Notes, Lantern] | — | All workspaces', 'the lines of the choice in the other workspace');
   expect(`the choice to say which workspace it is of, got "${await choice.getAttribute('aria-label')}"`, (await choice.getAttribute('aria-label')) === 'What is shown of Annex');
   await page.screenshot({ path: `${out}/narrowed-2-other-workspace.png` });
   await toSpace('Print works');
   await listed(tabs, 'Start, Activity*', 'the first workspace\'s tabs to be as they were left');
-  await listed(whose, 'market-stall, riverside-shop', 'the activity there to be of the first workspace');
+  await listed(whose, 'Market Stall, Riverside Shop', 'the activity there to be of the first workspace');
 
   // The activity, opened in each: of that workspace. And where it is the tab showing in both, it follows the panel.
   await toSpace('Annex');
   await open('Activity', '.view-head');
-  await listed(whose, 'harbour-notes, lantern', 'the activity to be of the workspace the panel is of');
+  await listed(whose, 'Harbour Notes, Lantern', 'the activity to be of the workspace the panel is of');
   await toSpace('Print works');
   await open('Activity', '.view-head');
-  await listed(whose, 'market-stall, riverside-shop', 'the activity in the first workspace to be of that one');
+  await listed(whose, 'Market Stall, Riverside Shop', 'the activity in the first workspace to be of that one');
   expect('the factory\'s own log offered for a workspace', (await logged()) === 1);
   await toSpace('Annex');
-  await listed(whose, 'harbour-notes, lantern', 'the activity to follow the panel');
+  await listed(whose, 'Harbour Notes, Lantern', 'the activity to follow the panel');
   await toSpace('Print works');
-  await listed(whose, 'market-stall, riverside-shop', 'and to follow it back');
+  await listed(whose, 'Market Stall, Riverside Shop', 'and to follow it back');
   await page.screenshot({ path: `${out}/narrowed-3-activity.png` });
   // Activity is a page of tables, and fills its tab (`filled.mjs`).
   await fillsPage(page, 'Activity', page.locator('.view-body').first(), { ready: page.locator('.view-head'), shot: `${out}/narrowed-activity-filled` });
@@ -359,7 +359,7 @@ try {
   await toSpace('Annex');
   await open('Activity', '.view-head');
   await listed(chosen, '', 'the other workspace to be shown whole: nothing was chosen there');
-  await listed(whose, 'harbour-notes, lantern', 'and its projects\' to be listed');
+  await listed(whose, 'Harbour Notes, Lantern', 'and its projects\' to be listed');
   await choice.selectOption({ label: 'Lantern' });
   await listed(kept, `{"${USUAL}":{"kind":"project","id":"market-stall"},"annex":{"kind":"project","id":"lantern"}}`, 'each workspace to keep its own');
   await toSpace('Print works');
@@ -372,7 +372,7 @@ try {
 
   // ---- every workspace: everything, with what is nobody's
   await choice.selectOption({ label: 'All workspaces' });
-  await listed(whose, '(nobody), harbour-notes, lantern, market-stall, riverside-shop', 'everything to be listed for every workspace');
+  await listed(whose, '(nobody), Harbour Notes, Lantern, Market Stall, Riverside Shop', 'everything to be listed for every workspace');
   expect('the factory\'s own log to be shown with everything', (await logged()) === 1);
   await page.screenshot({ path: `${out}/narrowed-5-everything.png` });
   await open('Measurements', '.tile');
