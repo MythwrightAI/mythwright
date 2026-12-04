@@ -99,6 +99,7 @@ async fn a_library_keeping_fields_beside_its_files_writes_none_into_them_and_kee
     set(&rig, "shop-docs:hours", json!({ "tags": [] })).await;
     assert_eq!(data(&rig, "shop-docs:hours").await["tags"], Value::Null);
     assert_eq!(on_disk(&dir, "docs/hours.md"), "# Opening hours\n\nTen to six.\n");
+    kept(&rig, "shop-docs:hours", "Ada took away the tags visiting and times").await;
     let history = rig.read("/api/records/shop-docs:hours/history").await;
     let said: Vec<&str> =
         history["history"].as_array().unwrap().iter().map(|line| line["said"].as_str().unwrap()).collect();
