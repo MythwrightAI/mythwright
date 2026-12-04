@@ -1016,9 +1016,10 @@ checks in `client-checks.md`.
 
 - **Above each group's outline, the workspace's own arrangement** (card 865, G3; `ui/src/tree.ts`,
   `views/treeview.tsx`, the daemon's `resources::tree`): its resource groups, its own pages and
-  channels, folders of its own (`w1`, ...) and links to any resource by address. It is read for
-  the workspace the panel is of and again as `workspace.arranged` (or a group or channel coming or
-  going) says. A tree nobody arranged (`nth` 0) is drawn as Projects always was; once arranged,
+  channels, folders of its own (`w1`, ...) and links to any resource by address. Each workspace's
+  tree is read as the workspaces are, whichever is shown, so that choosing one asks the daemon
+  nothing that says which is looked at (`tabbed.mjs`), and again as `workspace.arranged` (or a
+  group or channel coming or going) says. A tree nobody arranged (`nth` 0) is drawn as Projects always was; once arranged,
   Projects is the tree, each group drawn as always with its outline.
 - A folder is made by the folder button of Projects' heading (New folder, a dialog that names it,
   `NewFolderAsk`), for whoever may arrange the workspace; a group, a line or a folder is
