@@ -165,10 +165,10 @@ async fn a_fleet_works_one_card_at_a_time_and_the_next_waits_in_ready_and_says_w
     let_go(&gate).await;
     moved(&rig, &second, "review", now).await;
 
-    let said = history(&rig, &second, "conductor moved it from doing to review").await;
+    let said = history(&rig, &second, "Shop conductor moved it from doing to review").await;
     // As far as its coming to review: the fleet has nobody in the role that
     // reviews, so that it waits for a person may be said a moment after it.
-    let came = said.iter().position(|line| line == "conductor moved it from doing to review").unwrap();
+    let came = said.iter().position(|line| line == "Shop conductor moved it from doing to review").unwrap();
     let journey: Vec<&str> =
         said[..=came].iter().map(String::as_str).filter(|line| !line.starts_with("Ada ")).collect();
     assert_eq!(
@@ -176,10 +176,10 @@ async fn a_fleet_works_one_card_at_a_time_and_the_next_waits_in_ready_and_says_w
         [
             "it waits its turn: one card is worked at a time here",
             "its turn came",
-            "conductor assigned it to shop-worker-1 · by the rule for Ready",
-            "conductor moved it from ready to doing",
+            "Shop conductor assigned it to shop-worker-1 · by the rule for Ready",
+            "Shop conductor moved it from ready to doing",
             "shop-worker-1 worked on it",
-            "conductor moved it from doing to review",
+            "Shop conductor moved it from doing to review",
         ]
     );
     assert_eq!(turns(&rig).await, 2);
@@ -388,7 +388,7 @@ async fn a_card_asked_for_again_while_it_is_in_hand_is_not_told_that_it_waits_it
 
     // Nothing was said of its waiting, at any point: not on the card, and not in its history.
     assert_eq!(stands(&rig, &id).await, ("review".to_string(), String::new()));
-    let said = history(&rig, &id, "conductor moved it from doing to review").await;
+    let said = history(&rig, &id, "Shop conductor moved it from doing to review").await;
     let of_waiting: Vec<&String> = said
         .iter()
         .filter(|line| line.contains("waits its turn") || line.contains("its turn came"))

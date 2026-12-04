@@ -94,7 +94,7 @@ async fn what_came_after_a_cards_work_was_merged_is_counted_under_its_way_once_f
         said.starts_with(&format!("{cart}: Add a cart")) && said.ends_with(&format!("Item: {cart}")),
         "{said}"
     );
-    let way = if history(&rig, &cart, "conductor moved it from doing to review")
+    let way = if history(&rig, &cart, "Shop conductor moved it from doing to review")
         .await
         .iter()
         .any(|line| line == "shop-big-1 worked on it")

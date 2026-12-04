@@ -383,13 +383,14 @@ async fn a_turn_that_fails_says_so_in_the_channel() {
         (Some(false), Some("usage limit reached; resets at 14:00"))
     );
     // Said of the agent by the factory's bot, which is what says whatever
-    // the factory itself has to say in a channel.
+    // the factory itself has to say in a channel: in the project's, its
+    // conductor, called by the project's id where nothing told it its name.
     assert_eq!(
         rig.transcript().await[1],
-        "conductor: builder could not answer: usage limit reached; resets at 14:00"
+        "shop conductor: builder could not answer: usage limit reached; resets at 14:00"
     );
     let said = rig.studio.channels.messages(&crate::own(), "shop", None, 100).await.unwrap();
-    assert_eq!(said[1].author, "bot:conductor");
+    assert_eq!(said[1].author, "conductor:shop");
     let turn = rig.agents.turns("builder", 1).await.unwrap().remove(0);
     assert_eq!(
         (turn.status.as_str(), turn.error.as_deref()),

@@ -25,17 +25,28 @@ use std::sync::Arc;
 use answer::Answer;
 use conductor::Registry;
 
-/// What the conductors' actions and routes share: the answer, and the
-/// projects there are.
+/// What the conductors' actions and routes share: the answer, the
+/// projects there are, and the channels each project's conductor speaks in.
 #[derive(Clone)]
 pub struct Conducting {
     pub answer: Arc<Answer>,
     pub(crate) projects: projects::Projects,
+    pub(crate) channels: talk::Channels,
 }
 
 impl Conducting {
-    pub fn new(projects: projects::Projects) -> Conducting {
-        Conducting { answer: Arc::new(Answer::default()), projects }
+    pub fn new(projects: projects::Projects, channels: talk::Channels) -> Conducting {
+        Conducting { answer: Arc::new(Answer::default()), projects, channels }
+    }
+
+    /// Tells the factory's bot what each project is called, which each
+    /// project's conductor is named after: before anything is taken up,
+    /// so that what is said as a start takes work up says it so.
+    pub async fn named(&self) -> kernel::Result<()> {
+        for project in self.projects.list().await? {
+            self.channels.speaker.project_called(&project.id, Some(&project.name));
+        }
+        Ok(())
     }
 }
 

@@ -426,6 +426,34 @@ value said as `null` (`usual`) is said no more.
 
 ## The factory's bot
 
+### A project's own: its conductor (card 859, C4)
+
+- **The channel decides who speaks.** In a channel of project P the
+  factory's bot is P's conductor: `post_speaker` posts there as
+  `conductor:<P>`, named after the project and the bot ("Shop conductor",
+  `Speaker::name_in`, `Channels::speaking_in`), and in a channel of no
+  project as the factory's own (`bot:<name>`). A message keeps the author
+  and name it was said under.
+- **Membership is handed over, never taken.** As a project's conductor
+  starts (and at every start, for each that runs), the bot's place in each
+  of that project's channels, kept ones too, is handed to the conductor
+  (`Channels::hand_over`, through the daemon's own reader and under the
+  membership turn); where the bot was not a member, the conductor is not
+  either, until a member's process posts there. The same done twice does
+  nothing. `call_speaker` renames every conductor's member with the bot.
+- **What it answers to.** `@<project>-<bot>` (`@shop-conductor`, the slug
+  of its name, `Speaker::handle_in`) and `@<bot>` in the project's
+  channels reach it, as whoever spoke, held to the bot's ceiling
+  (`bidden::answer`). A blueprint's bot may be called neither
+  (`channel.join`).
+- **Credits by project, at read.** A record's history and what the bot did
+  lately say what the bot did in a project as that project's conductor
+  (`Collections::bot_in`, from the record's table, or from its id where
+  the row is gone, `Speaker::project_of`); what is stored is as it was. A
+  card's Members has `conductor:<project>` on what it moved.
+- The project names are told to the bot by `conducting` before anything
+  is taken up, and kept as projects come, are renamed and go.
+
 ### What blueprints post
 
 - Blueprints post through `channel.post` (`crates/studio/src/actions.rs`): as

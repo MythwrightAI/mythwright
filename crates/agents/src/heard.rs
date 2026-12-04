@@ -295,11 +295,11 @@ impl Agents {
         };
         let mut targets: Vec<&str> =
             members.iter().copied().filter(|name| mentioned.iter().any(|m| m == name)).collect();
-        // What names a bot or a council of the channel and no agent is said
-        // to it, which has its own way of hearing it: no agent takes it up.
+        // What names a bot, council or conductor there and no agent is its: no agent takes it up.
         let to_a_bot = channel.members.iter().any(|member| {
-            let (kind, called) = member.actor.split_once(':').unwrap_or_default();
-            matches!(kind, "bot" | "council") && mentioned.iter().any(|named| named == called)
+            let (kind, _) = member.actor.split_once(':').unwrap_or_default();
+            matches!(kind, "bot" | "council" | "conductor")
+                && mentioned.contains(&kernel::text::slug(&member.name))
         }) || mentioned.contains(&studio.channels.speaker.name());
         // Nor is what names an agent this factory does not start said to
         // whoever else is there: it was said to that one.

@@ -43,6 +43,14 @@ pub(super) const READS_AS_THE_DAEMON: &[(&str, &str, usize, &str)] = &[
     ),
     (
         "crates/talk/src/channels.rs",
+        "Channels::daemon(\"the factory's bot hands its place in a project's channels to its conductor\")",
+        1,
+        "the bot's place in a project's channels handed to its conductor, kept ones too, as a project's \
+         conductor starts: it leaves and the conductor joins only where it was a member, each said to that \
+         channel's members; whoever asked is handed how many, and nothing of any channel",
+    ),
+    (
+        "crates/talk/src/channels.rs",
         "Channels::daemon(\"the factory's bot is called something else in every channel it is in\")",
         1,
         "the bot renamed (the plan's row 25): it leaves and joins each channel it is in, and each is said to \

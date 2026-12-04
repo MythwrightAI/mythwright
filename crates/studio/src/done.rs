@@ -43,8 +43,6 @@ impl Collections {
     /// where somebody reads about the bot.
     pub async fn done_through(&self, by: &Principal, most: usize) -> Result<Vec<Done>> {
         let tables = self.list(None).await?;
-        let bot =
-            self.bot.get().map(|speaker| speaker.name()).unwrap_or_else(|| talk::speaker::DEFAULT.into());
         let mut done: Vec<Done> = Vec::new();
         for journal in self.factory().every_records() {
             let mut skip = 0;
@@ -78,6 +76,8 @@ impl Collections {
                     if table.may_read(by).is_err() {
                         continue;
                     }
+                    // Said as the bot is called in the table's project: its conductor there.
+                    let bot = self.bot_in(&table.project);
                     (line.who, line.said) = as_called(&line.who, &line.said, &line.data, &bot);
                     let (project, collection) = (table.project.clone(), table.name.clone());
                     done.push(Done { record, project, collection, line });

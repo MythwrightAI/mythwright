@@ -118,7 +118,7 @@ impl Agents {
                 }
                 return true;
             }
-            Some("bot" | "council" | "system") => "bot",
+            Some("bot" | "council" | "conductor" | "system") => "bot",
             _ => "agent",
         };
         let key = format!("started/{kind}/{}", channel.id);

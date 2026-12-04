@@ -185,7 +185,7 @@ async fn it_rings_a_bell_says_it_in_a_channel_and_sets_a_field_and_never_sets_it
     let messages = rig.read("/api/channels/shop/messages").await;
     let messages = messages["messages"].as_array().unwrap_or_else(|| panic!("{messages}")).clone();
     let said = messages.iter().find(|one| one["body"].as_str().unwrap().starts_with("gate took 1265"));
-    assert_eq!(said.unwrap_or_else(|| panic!("{messages:?}"))["author"], "bot:conductor");
+    assert_eq!(said.unwrap_or_else(|| panic!("{messages:?}"))["author"], "conductor:shop");
     // Its own setting of the field was heard by nothing: it acted once.
     let settled = build(&rig, "quick", 1).await;
     assert!(!settled.is_empty());

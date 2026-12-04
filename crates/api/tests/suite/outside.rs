@@ -508,7 +508,7 @@ async fn what_is_said_of_a_build_an_install_and_a_train_is_kept_by_the_insights_
     let history = rig.read(&format!("/api/records/{id}/history")).await;
     let lines: Vec<&Value> =
         history["history"].as_array().unwrap().iter().map(|line| &line["said"]).collect();
-    assert_eq!(lines, [&json!("conductor (Deployments) added it")], "{history}");
+    assert_eq!(lines, [&json!("Shop conductor (Deployments) added it")], "{history}");
     let row = rig.read(&format!("/api/records/{id}")).await;
     assert_eq!(row["created_by"], "system:Deployments", "{row}");
 
