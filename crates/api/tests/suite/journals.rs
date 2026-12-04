@@ -158,7 +158,13 @@ async fn a_project_from_before_stays_in_the_factorys_journal_with_its_cards_and_
     {
         let given =
             |event: &kernel::Event| event.data["collection"] == setting && event.data["project"] == project;
-        rig.event("record.created", given).await;
+        let made = rig.event("record.created", given).await;
+        // And the line of the command wall's row, which the keeper of histories writes as it reads the journal, after
+        // the row (the visuals' table keeps no history).
+        if setting == "command-wall" {
+            let id = made.data["id"].as_str().unwrap().to_string();
+            rig.event("collection.history", move |event| event.data["record"] == id.as_str()).await;
+        }
     }
     let (factory, yard) = (data.join("journal.db"), data.join("journals").join("yard.db"));
     let held = |file: &Path| ["collections", "records", "record_history"].map(|table| rows(file, table));
