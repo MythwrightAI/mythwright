@@ -2,7 +2,7 @@
 //! account, so that it follows them to every window and browser they
 //! sign in to.
 //!
-//! **A setting** is nine words: how big the text of what is read is
+//! **A setting** is eight words: how big the text of what is read is
 //! (`text`, the sizes a theme's look has: [`TEXT`]), how wide it is laid
 //! out (`width`: the usual measure, `standard`, or `wide`, the page's
 //! width up to a bound), whether the client is light, dark or as the
@@ -16,9 +16,9 @@
 //! `centred` in its middle, or `full` across all of it; nothing until it is
 //! chosen, when each page stands as it always did), and how many rows a
 //! page of a table shows where its view says nothing of it (`rows`: `25`,
-//! `50`, `75`, `100`, or `off`, read as it is scrolled), and whether a
-//! document's properties stand in a panel at its right or are hidden
-//! until asked for (`properties`: `shown`, `hidden`). Each not said is
+//! `50`, `75`, `100`, or `off`, read as it is scrolled). Whether a
+//! document's properties stood in a panel at its right (`properties`) went
+//! with the panel (card 840): kept before, it is read as nothing. Each not said is
 //! as it usually is, the first of [`SETTINGS`]' usual words. It is one row
 //! of `appearance`, the factory's own and never a project's, under the
 //! account it is of; a copy of the factory keeps it, as it keeps the
@@ -71,13 +71,11 @@ pub const FOLDS: &[&str] = &["boxes", "chevrons"];
 pub const PAGE: &[&str] = &["left", "centred", "full"];
 /// How many rows a page of a table shows where its view says nothing of its pages, or `off`: read as it is scrolled.
 pub const ROWS: &[&str] = &["25", "50", "75", "100", "off"];
-/// Whether a document's properties stand in a panel at its right, or are hidden until asked for.
-pub const PROPERTIES: &[&str] = &["shown", "hidden"];
 /// What a setting whose words are none until one is chosen is where nothing is said (`page`).
 pub const UNCHOSEN: &str = "";
 /// Each thing a setting says, its words, and the one it is where nothing is said: [`UNCHOSEN`] for one that is none
 /// of its words until it is chosen.
-pub const SETTINGS: [(&str, &[&str], &str); 9] = [
+pub const SETTINGS: [(&str, &[&str], &str); 8] = [
     ("text", TEXT, crate::themes::USUAL),
     ("width", WIDTH, "standard"),
     ("colour", COLOUR, "automatic"),
@@ -86,7 +84,6 @@ pub const SETTINGS: [(&str, &[&str], &str); 9] = [
     ("folds", FOLDS, "boxes"),
     ("page", PAGE, UNCHOSEN),
     ("rows", ROWS, "50"),
-    ("properties", PROPERTIES, "shown"),
 ];
 
 pub(crate) const SCHEMA: &[&str] = &["
@@ -120,9 +117,6 @@ pub struct Setting {
     /// Kept before it was a word of a setting, a setting says nothing of it: as usual.
     #[serde(default = "rows_usually")]
     pub rows: String,
-    /// Kept before it was a word of a setting, a setting says nothing of it: as usual.
-    #[serde(default = "properties_usually")]
-    pub properties: String,
 }
 
 fn contents_usually() -> String {
@@ -141,10 +135,6 @@ fn rows_usually() -> String {
     "50".to_string()
 }
 
-fn properties_usually() -> String {
-    "shown".to_string()
-}
-
 /// What somebody is handed of their setting.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Kept {
@@ -161,14 +151,14 @@ pub struct Kept {
 pub fn checked(said: &Value) -> std::result::Result<Setting, String> {
     let Some(said) = said.as_object() else {
         return Err(
-            "How what one reads looks is a mapping of `text`, `width`, `colour`, `contents`, `typeface`, `folds`, `page`, `rows` and `properties`."
+            "How what one reads looks is a mapping of `text`, `width`, `colour`, `contents`, `typeface`, `folds`, `page` and `rows`."
                 .to_string(),
         );
     };
     if let Some(other) = said.keys().find(|key| !SETTINGS.iter().any(|(name, ..)| name == key)) {
         return Err(format!(
             "`{other}` is nothing said of how what one reads looks: it says `text`, `width`, `colour`, `contents`, \
-             `typeface`, `folds`, `page`, `rows` and `properties`."
+             `typeface`, `folds`, `page` and `rows`."
         ));
     }
     let mut chosen = Vec::with_capacity(SETTINGS.len());
@@ -187,10 +177,10 @@ pub fn checked(said: &Value) -> std::result::Result<Setting, String> {
         };
         chosen.push(word.to_string());
     }
-    let [text, width, colour, contents, typeface, folds, page, rows, properties]: [String; 9] =
+    let [text, width, colour, contents, typeface, folds, page, rows]: [String; 8] =
         chosen.try_into().unwrap_or_default();
     let page = (page != UNCHOSEN).then_some(page);
-    Ok(Setting { text, width, colour, contents, typeface, folds, page, rows, properties })
+    Ok(Setting { text, width, colour, contents, typeface, folds, page, rows })
 }
 
 /// The account whose setting `by`'s is: a person's, or a key's maker's.

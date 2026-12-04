@@ -1,3 +1,5 @@
+<!-- public -->
+
 # Recording what happens around the factory
 
 Builds, deploys, releases and CI runs happen outside the factory, and are

@@ -17,6 +17,8 @@ use serde_json::{Value, json};
 use crate::stepped::{Stands, Steps, ended, meta, one_of, takes};
 
 pub const NAME: &str = "std/board";
+/// What it is for, in a sentence: shown where blueprints are listed.
+pub const DESCRIPTION: &str = "A project's board: its cards, its columns and where they are kept.";
 pub const VERSION: &str = "22";
 
 /// The columns a board starts with, left to right.
@@ -71,6 +73,7 @@ pub fn behaviour() -> Stands {
     let mut meta = meta(
         NAME,
         VERSION,
+        DESCRIPTION,
         takes,
         &["collection.ensure", "rows.defaults"],
         &["projects", "board", "records", "blueprints"],

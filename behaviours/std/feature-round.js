@@ -23,6 +23,7 @@
 var meta = {
   name: "std/feature-round",
   version: 5,
+  description: "One round of a feature's planning: its agent asks what it needs to know, says how it would be built, or leaves it as it is.",
   takes: [
     { name: "project", kind: "text", sentence: "The project it works in." },
     { name: "id", kind: "text", sentence: "The feature's id." },

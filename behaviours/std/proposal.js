@@ -25,6 +25,7 @@
 var meta = {
   name: "std/proposal",
   version: 7,
+  description: "Has an agent say how a card would be done, for somebody to accept, before anybody does it.",
   takes: [
     { name: "project", kind: "text", sentence: "The project it works in." },
     { name: "item", kind: "text", sentence: "The card's id." },

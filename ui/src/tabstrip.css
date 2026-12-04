@@ -16,7 +16,9 @@
   .tab[aria-selected='true']::after, .tab:hover::after, .tab:has(+ .tab[aria-selected='true'])::after, .tab:has(+ .tab:hover)::after { opacity: 0; }
   /* A tab pointed at, not the one shown: a rounded box inside it, nearly as tall as the row, as a browser draws one,
      under its words. The tab shown keeps its lifted ground. */
-  .tab:not([aria-selected='true']):hover { color: var(--text); }
+  /* The tab itself is no grey: what every button is given as it is pointed at (`button:hover`) would fill the tab's
+     whole shape (card 868, the owner: a pill, not a tab). */
+  .tab:not([aria-selected='true']):hover { color: var(--text); background: transparent; }
   .tab:not([aria-selected='true'])::before {
     content: ''; position: absolute; inset: calc(3px * var(--density)) 2px calc(4px * var(--density)); border-radius: calc(8px * var(--round));
     background: transparent; pointer-events: none; transition: background 0.12s;

@@ -15,6 +15,13 @@ declare module 'icons:set' {
   export const icons: import('./icons.ts').IconSet;
 }
 
+// A contract of the insights example (`examples/insights/*.toml`), handed over by the build as its text
+// (`loader` in `build.mjs`): a project's Insights starts a table from one (card 864, `views/insights.tsx`).
+declare module '*.toml' {
+  const text: string;
+  export default text;
+}
+
 // A script built on its own to be run as a worker, handed over by the
 // build as its text (`worker:` in `build.mjs`).
 declare module 'worker:*' {

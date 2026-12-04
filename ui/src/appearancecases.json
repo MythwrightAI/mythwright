@@ -7,8 +7,7 @@
     "typeface": ["sans", "serif"],
     "folds": ["boxes", "chevrons"],
     "page": ["left", "centred", "full"],
-    "rows": ["25", "50", "75", "100", "off"],
-    "properties": ["shown", "hidden"]
+    "rows": ["25", "50", "75", "100", "off"]
   },
   "cases": [
     [{}, null],
@@ -23,13 +22,13 @@
     [{ "page": "full", "width": "wide" }, null],
     [{ "rows": "75" }, null],
     [{ "rows": "off", "width": "wide" }, null],
-    [{ "properties": "hidden" }, null],
     [{ "text": "largest", "width": "standard", "colour": "light" }, null],
-    [{ "text": null, "width": null, "colour": null, "contents": null, "typeface": null, "folds": null, "page": null, "rows": null, "properties": null }, null],
-    ["wide", "How what one reads looks is a mapping of `text`, `width`, `colour`, `contents`, `typeface`, `folds`, `page`, `rows` and `properties`."],
-    [[], "How what one reads looks is a mapping of `text`, `width`, `colour`, `contents`, `typeface`, `folds`, `page`, `rows` and `properties`."],
-    [null, "How what one reads looks is a mapping of `text`, `width`, `colour`, `contents`, `typeface`, `folds`, `page`, `rows` and `properties`."],
-    [{ "letters": "serif" }, "`letters` is nothing said of how what one reads looks: it says `text`, `width`, `colour`, `contents`, `typeface`, `folds`, `page`, `rows` and `properties`."],
+    [{ "text": null, "width": null, "colour": null, "contents": null, "typeface": null, "folds": null, "page": null, "rows": null }, null],
+    [{ "properties": "hidden" }, "`properties` is nothing said of how what one reads looks: it says `text`, `width`, `colour`, `contents`, `typeface`, `folds`, `page` and `rows`."],
+    ["wide", "How what one reads looks is a mapping of `text`, `width`, `colour`, `contents`, `typeface`, `folds`, `page` and `rows`."],
+    [[], "How what one reads looks is a mapping of `text`, `width`, `colour`, `contents`, `typeface`, `folds`, `page` and `rows`."],
+    [null, "How what one reads looks is a mapping of `text`, `width`, `colour`, `contents`, `typeface`, `folds`, `page` and `rows`."],
+    [{ "letters": "serif" }, "`letters` is nothing said of how what one reads looks: it says `text`, `width`, `colour`, `contents`, `typeface`, `folds`, `page` and `rows`."],
     [{ "text": "huge" }, "`text` is one of smaller, usual, larger, largest, and \"huge\" is none of them."],
     [{ "text": 1.2 }, "`text` is one of smaller, usual, larger, largest, and 1.2 is none of them."],
     [{ "width": "full" }, "`width` is one of standard, wide, and \"full\" is none of them."],
@@ -44,7 +43,6 @@
     [{ "page": "wide" }, "`page` is one of left, centred, full, and \"wide\" is none of them."],
     [{ "page": "" }, "`page` is one of left, centred, full, and \"\" is none of them."],
     [{ "rows": 75 }, "`rows` is one of 25, 50, 75, 100, off, and 75 is none of them."],
-    [{ "rows": "60" }, "`rows` is one of 25, 50, 75, 100, off, and \"60\" is none of them."],
-    [{ "properties": "folded" }, "`properties` is one of shown, hidden, and \"folded\" is none of them."]
+    [{ "rows": "60" }, "`rows` is one of 25, 50, 75, 100, off, and \"60\" is none of them."]
   ]
 }

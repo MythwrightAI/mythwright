@@ -12,18 +12,3 @@ pub(crate) fn told(app: &App) -> served::told::Told {
         studio: app.studio.clone(),
     }
 }
-
-/// Which kind of table `name` of `project` is: its board, a library, or a table.
-pub(crate) async fn table_kind(app: &App, project: &str, name: &str) -> Option<&'static str> {
-    told(app).table_kind(project, name).await
-}
-
-/// What the thing `kind` and `thing` name is called, as a line says it.
-pub(crate) async fn title_of(app: &App, kind: &str, thing: &str) -> String {
-    told(app).title_of(kind, thing).await
-}
-
-/// What a row or a page is called where it says; nothing where it is gone.
-pub(crate) async fn label_of(app: &App, record: &str) -> String {
-    told(app).label_of(record).await
-}

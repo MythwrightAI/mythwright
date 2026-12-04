@@ -56,6 +56,7 @@ export const KINDS: [string, string[], string[]][] = [
   ['repo', ['project'], []],
   ['git', ['project'], []],
   ['environments', ['project'], []],
+  ['insights', ['project'], []],
   ['pipelines', ['project'], []],
   ['design', ['project'], []],
   ['blueprints', ['project'], []],

@@ -22,6 +22,7 @@
 var meta = {
   name: "std/contended",
   version: "7",
+  description: "One A/B test of a card, done: each contender works the card in a place of its own, the judges look, and the winner's work becomes the card's.",
   takes: [
     { name: "project", kind: "text", sentence: "The project it works in." },
     { name: "item", kind: "text", sentence: "The card." },

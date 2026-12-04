@@ -94,10 +94,18 @@ pub fn settings(row: &str) -> Vec<Setting> {
 /// What a stage says of itself: it stands, hears what `heard` says,
 /// takes one thing at a time but for what takes its turn by a card, and
 /// takes its row changed where it is.
-pub fn meta(name: &str, version: &str, row: &str, heard: &[Handler], does: &[&str]) -> Meta {
+pub fn meta(
+    name: &str,
+    version: &str,
+    description: &str,
+    row: &str,
+    heard: &[Handler],
+    does: &[&str],
+) -> Meta {
     Meta {
         name: name.into(),
         version: version.into(),
+        description: description.into(),
         takes: settings(row),
         hears: heard.iter().map(Handler::hears).collect(),
         does: does.iter().map(|one| one.to_string()).collect(),

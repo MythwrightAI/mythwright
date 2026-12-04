@@ -100,6 +100,7 @@ pub const SCRIPTS: &[(&str, &str)] = &[
     ("std/docs", include_str!("../../../behaviours/std/docs.js")),
     ("std/mockups", include_str!("../../../behaviours/std/mockups.js")),
     ("std/design-library", include_str!("../../../behaviours/std/design-library.js")),
+    ("std/insights", include_str!("../../../behaviours/std/insights.js")),
     ("std/topics", include_str!("../../../behaviours/std/topics.js")),
     ("std/automations", include_str!("../../../behaviours/std/automations.js")),
     ("std/fills", include_str!("../../../behaviours/std/fills.js")),

@@ -27,6 +27,7 @@
 var meta = {
   name: "std/told",
   version: 8,
+  description: "Tells somebody in their inbox of what waits for a person in a project: a question, a card to review, a plan to accept.",
   takes: [
     { name: "project", kind: "text", sentence: "The project whose fleet this is attached to." },
     { name: "channel", kind: "text", default: "", sentence: "Where the fleet reports; the project's own name, if empty." },

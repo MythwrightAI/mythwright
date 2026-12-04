@@ -332,7 +332,7 @@ pub fn events() -> Vec<EventSpec> {
         .field("project", String, "the project")
         .field("name", String, "the collection")
         .field("field", String, "the field, by the name records keep it under")
-        .field("did", String, "what was done: `added`, `called`, `retyped`, `options`, `filed` (whether its words name a file), `button` (what a press of it does), `coloured` (the colours of its options) or `removed`"),
+        .field("did", String, "what was done: `added`, `called`, `retyped`, `options`, `filed` (whether its words name a file), `shown` (whether the rows it names show the rows that name them), `button` (what a press of it does), `coloured` (the colours of its options) or `removed`"),
         EventSpec::new(
             "collection.indexed",
             "A column of a table was kept in order by an index from here on, so that a table of many rows is read a \

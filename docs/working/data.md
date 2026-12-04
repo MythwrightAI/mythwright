@@ -371,6 +371,28 @@ record, or anything that deletes.
   `ui/src/table.ts`, `views/within.tsx`); no table says what is inside
   another. Something new that nests records is a field that names, not a
   second mechanism.
+- What names a row is shown on it in two ways (card 851, the owner chose
+  both), and neither until somebody turns it on. A relation's column turned
+  on to show on the table it names (`shown_on`, its head's Show on Weeks:
+  `PATCH …/fields/{field}` with `shown_on`, `studio::added::Change::ShownOn`, `mw table column <project> <table> <field> --show-on on`,
+  any relation to a table, declared or added, kept when the table is
+  declared again as a chosen label is) shows, on each row it names, the rows
+  that name it as a property of theirs: a week its days, in Details of a
+  page's tool window after its own properties, and in a row's form. And a
+  page's **Linked entries** block, put in from its `/` menu (one line for
+  each column of the project's tables that names the row the page is: a
+  library's document), is a small table of those rows written as a block of
+  code (`linked`: `table`, `by`, `show`), its columns chosen with Columns on
+  it and written into its text. Both read `GET /api/records/{id}/named`
+  (with `table` and `field` for one relation, turned on or not), which reads
+  the rows that name the row as they are (`Collections::naming`, a
+  `records` column by `json_each`), of the tables whoever asks may read: so
+  nothing is kept for it and it is in step with the rows as they change; the
+  client reads it again as rows of the project are written. Not stored as a
+  reverse (`typed::depends::reversed`, which pairs two columns of one table
+  in the write that changes either): a reverse across tables would write a
+  line into the history of every row named. API suite `shownon.rs`, studio
+  suite `shownon.rs`, client `namedhere.ts` and check `namedhere.mjs`.
 
 ## A field that is pressed
 

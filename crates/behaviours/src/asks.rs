@@ -27,6 +27,8 @@ use serde_json::{Value, json};
 use crate::stepped::{Stands, Steps, ended, meta, one_of, takes};
 
 pub const NAME: &str = "std/asks";
+/// What it is for, in a sentence: shown where blueprints are listed.
+pub const DESCRIPTION: &str = "Says what a fleet's worker asks or reports for a person about a card, on the card or where its stage says.";
 pub const VERSION: &str = "1";
 
 pub fn behaviour() -> Stands {
@@ -84,6 +86,7 @@ pub fn behaviour() -> Stands {
     let mut meta = meta(
         NAME,
         VERSION,
+        DESCRIPTION,
         takes,
         &["record.ask", "channel.post", "board.get"],
         &["board", "records", "channels"],

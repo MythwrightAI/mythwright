@@ -21,6 +21,9 @@ use serde_json::{Value, json};
 
 /// What it is named, and the version that follows the text's last.
 pub const NAME: &str = "std/review";
+/// What it is for, in a sentence: shown where blueprints are listed.
+pub const DESCRIPTION: &str =
+    "One review of one card: so many agents look at what was done, and what they come to is said.";
 pub const VERSION: &str = "13";
 
 pub struct Review {
@@ -85,6 +88,7 @@ fn meta() -> Meta {
     Meta {
         name: NAME.into(),
         version: VERSION.into(),
+        description: DESCRIPTION.into(),
         takes: vec![
             setting("project", "text", None, "The project it works in."),
             setting("item", "text", None, "The card's id."),

@@ -17,6 +17,15 @@ pub fn heading(field: &Field) -> String {
     field.label_chosen.clone().unwrap_or_else(|| plain::reads(&field.name))
 }
 
+/// The relations shown on a row of `table` (card 851): of each table of
+/// `tables`, a project's, each column that names rows of `table` and is
+/// turned on to show there (`shown_on`), in the order the tables and their
+/// columns are in.
+pub fn shown_on<'a>(tables: &'a [Collection], table: &str) -> Vec<(&'a Collection, &'a Field)> {
+    let shown = |field: &&Field| field.shown_on && field.points_at() == Some(table);
+    tables.iter().flat_map(|one| one.fields.iter().filter(shown).map(move |field| (one, field))).collect()
+}
+
 /// The fields a table is declared with, beside what somebody added to
 /// the table there already is: what is declared is nobody's addition,
 /// and each added column whose name the declaration does not take
@@ -75,6 +84,7 @@ pub fn given_back(field: &mut Field, was: Option<&Field>) {
     // How somebody chose it be drawn and called is theirs, whatever the declaration says.
     field.icon_chosen = was.and_then(|was| was.icon_chosen.clone());
     field.label_chosen = was.and_then(|was| was.label_chosen.clone());
+    field.shown_on = was.is_some_and(|was| was.shown_on) && field.points_at().is_some();
     field.file_chosen = was.and_then(|was| was.file_chosen);
     field.blocked_start = was.and_then(|was| was.blocked_start.clone()).filter(|_| field.depends);
     field.colours_chosen = was.map(|was| was.colours_chosen.clone()).unwrap_or_default();

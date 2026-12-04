@@ -9,7 +9,8 @@
 
 var meta = {
   name: "jira/issues-timer",
-  version: "3",
+  version: "4",
+  description: "Asks Jira once a minute which issues changed, for a factory Jira cannot reach, and has the issues blueprint look when any did.",
   takes: [
     { name: "site", kind: "text", sentence: "The address of the Jira site." },
     { name: "jira_project", kind: "text", sentence: "The key of the Jira project." },

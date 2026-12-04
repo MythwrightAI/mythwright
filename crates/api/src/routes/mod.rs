@@ -248,6 +248,8 @@ async fn meta(State(app): State<App>, parts: axum::http::request::Parts) -> ApiR
         "name": brand::DISPLAY,
         "id": brand::ID,
         "cli": brand::CLI,
+        // What a script says a key in, before the command line's name (`<it>=<key> mw emit …`, card 864).
+        "token_var": brand::env_var("TOKEN"),
         // Where support is asked for, as whoever built this said: the empty
         // text where they said nowhere, and then the client draws no way there.
         "support": brand::SUPPORT,

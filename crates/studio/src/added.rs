@@ -103,6 +103,9 @@ pub enum Change {
     BlockedStart(String),
     /// What a press of a button somebody added does (`typed::button::read`).
     Button(serde_json::Value),
+    /// Whether the rows a relation names show the rows that name them
+    /// (`shown_on`, card 851): of a `record` or `records` column, any one.
+    ShownOn(bool),
     /// The colour each option of a choice is drawn in (`typed::hues::read`).
     Colours(serde_json::Value),
 }
@@ -151,7 +154,7 @@ pub(crate) fn carry(connection: &rusqlite::Connection, table: &mut Collection) -
 struct Done {
     /// The field it was of, by name.
     field: String,
-    /// What was done: `added`, `called`, `retyped`, `options`, `filed`, `coloured` or `removed`.
+    /// What was done: `added`, `called`, `retyped`, `options`, `filed`, `shown`, `coloured` or `removed`.
     did: &'static str,
     /// The views are written with the fields: one was changed, or went.
     views: bool,
@@ -687,6 +690,22 @@ impl Collections {
             }
             Change::File(_) => Err(Error::invalid(format!(
                 "`{field}` of `{name}` holds a `{}`, and only words (a `text`) say where a file is",
+                was.kind
+            ))),
+            // Said of a declared relation too: it is how the rows it names are shown, and gives nothing.
+            Change::ShownOn(on) if was.points_at().is_some() => {
+                self.reshape(&table, by, move |table| {
+                    let Some(one) = table.fields.iter_mut().find(|one| one.name == of) else {
+                        return Err(no_field(table, &of));
+                    };
+                    one.shown_on = on;
+                    Ok(Done::of(&of, "shown"))
+                })
+                .await
+            }
+            Change::ShownOn(_) => Err(Error::invalid(format!(
+                "`{field}` of `{name}` holds a `{}`, and only a relation to a table (a `record` or `records`) is \
+                 shown on the rows it names",
                 was.kind
             ))),
             // How the board goes is changed by whoever may change its cards' columns.

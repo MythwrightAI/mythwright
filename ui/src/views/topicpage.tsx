@@ -114,6 +114,7 @@ import { usePageWords } from './pagewords.tsx';
 import { useVisuals, VisualsOf } from './topicvisual.tsx';
 import { replyBegun } from './replies.tsx';
 import { PROPERTIES_ASKED } from '../propsasked.ts';
+import { sayPageRow } from '../pagerows.ts';
 import { propsOf } from '../docprops.ts';
 import { DocumentPlace, DocumentSource, DocumentTools, documentLive, FileOfPage, followed, libraryOf, useDocumentFile } from './pagefile.tsx';
 import type { FileOf, Shown } from './pagefile.tsx';
@@ -324,6 +325,10 @@ export function TopicPage({ id, wiki, document: filed }: { id: string; wiki?: st
   // (`page.properties`, `propsasked.ts`), the drawer opens there, or closes where it is open there already.
   const hasProps = filed?.of !== null && filed?.of !== undefined && propsOf(filed.of.library.fields).length > 0;
   const propsAsked = () => (open && pane === 'details' ? (drawer.value = null) : openAt('details'));
+  // The row of its library it is, for what is drawn in its text and offered by its `/` menu of what names it (card 851).
+  useEffect(() => {
+    if (topic) sayPageRow(topic.id, filed?.of ? { project: filed.file.project, table: filed.of.library.name, record: filed.of.record } : null);
+  }, [topic?.id, filed?.of?.record, filed?.of?.library.name]);
   // What was said on a few words of its article (`topicwords.tsx`): a card with no room beside them opens in Comments.
   const onWords = useTopicWords(topic?.id ?? null, topic?.body ?? '', parts?.article ?? false, () => openAt('comments'));
   // And on words of the page that are not written in an editor: its References, a table drawn, its info box (`pagewords.tsx`).

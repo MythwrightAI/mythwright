@@ -28,6 +28,8 @@ use crate::stage::{
 use crate::stepped::{Did, Stands, Steps, ended, shown, truthy};
 
 pub const NAME: &str = "std/working";
+/// What it is for, in a sentence: shown where blueprints are listed.
+pub const DESCRIPTION: &str = "A column where cards are worked by the fleet's agents.";
 pub const VERSION: &str = "22";
 
 const ROW: &str = "The stage's row of the project's `stages`, as the fleet read it, with what the fleet says of \
@@ -88,7 +90,7 @@ pub fn behaviour() -> Stands {
         "agent.assign",
         "text.put",
     ]);
-    Stands { meta: stage::meta(NAME, VERSION, ROW, &heard_by(), &does), next }
+    Stands { meta: stage::meta(NAME, VERSION, DESCRIPTION, ROW, &heard_by(), &does), next }
 }
 
 /// The same under the versions before: before what a card's worker asks

@@ -36,6 +36,8 @@ pub const GUIDES: &[(&str, &str)] = &[
     ("mockups", include_str!("../../../docs/mockups.md")),
     ("profiles", include_str!("../../../docs/profiles.md")),
     ("stores", include_str!("../../../docs/stores.md")),
+    // Recording what happens outside the factory: what a project's Insights guide links to (card 864).
+    ("recording", include_str!("../../../docs/recording.md")),
     // The daemon's HTTP API, for a program that connects to it.
     ("api", include_str!("../../../docs/api.md")),
 ];

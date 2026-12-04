@@ -3,7 +3,8 @@
 //! command line (`cli`) when that crate was at its ceiling; it asks
 //! nothing but what the route answered. So did how a kind of notice is
 //! printed (`mw notices kinds`), how a line of the inbox is (`mw inbox`),
-//! and how a message somebody saved is (`mw saved`).
+//! and how a message somebody saved is (`mw saved`), and an ask of a
+//! change, or of a run let go on, as `mw asked` prints it.
 
 use serde_json::Value;
 
@@ -140,4 +141,103 @@ pub fn saved(one: &Value) -> String {
     let under = if message["thread"].is_null() { "" } else { ", in a thread" };
     let words = text(message, "body").lines().next().unwrap_or_default();
     format!("{}  {within}{under}  [{}] {words}", text(message, "id"), text(message, "author_name"))
+}
+
+/// One ask as it is printed: its id, how it stands, the record and each
+/// cell from what it held to what it is to hold, with what it takes.
+pub fn ask(ask: &Value) -> String {
+    if text(ask, "kind") == "go" {
+        return go(ask);
+    }
+    let cells: Vec<String> = list(&ask["cells"])
+        .iter()
+        .map(|cell| {
+            let takes: Vec<String> = list(&cell["takes"])
+                .iter()
+                .map(|scope| match scope["held"] == true {
+                    true => text(scope, "scope").to_string(),
+                    false => format!("{} (not held)", text(scope, "scope")),
+                })
+                .collect();
+            let takes =
+                if takes.is_empty() { String::new() } else { format!("; takes {}", takes.join(", ")) };
+            format!("  {}: {} -> {}{takes}", text(cell, "name"), cell["before"], cell["after"])
+        })
+        .collect();
+    // What changing the record at all takes, where whoever asks does not hold all of it.
+    let whole: Vec<String> = list(&ask["takes"])
+        .iter()
+        .map(|scope| match scope["held"] == true {
+            true => text(scope, "scope").to_string(),
+            false => format!("{} (not held)", text(scope, "scope")),
+        })
+        .collect();
+    let whole = match whole.iter().any(|one| one.ends_with("(not held)")) {
+        true => format!("\n  changing it at all takes {}", whole.join(", ")),
+        false => String::new(),
+    };
+    let why = match text(ask, "why") {
+        "" => String::new(),
+        why => format!("\n  why: {why}"),
+    };
+    // Who decided it, and why where they said: the factory, for one stale, expired or of an asker taken away.
+    let decided = match (&ask["decided"], text(ask, "status")) {
+        (Value::Null, _) | (_, "waiting") => String::new(),
+        (decided, status) => {
+            let by = match text(decided, "name") {
+                "" => "the factory",
+                name => name,
+            };
+            let why = match text(decided, "why") {
+                "" => String::new(),
+                why => format!(": {why}"),
+            };
+            format!("\n  {status} by {by}{why}")
+        }
+    };
+    format!(
+        "{}  {}  {} of {}, asked by {}{why}\n{}{whole}{decided}",
+        text(ask, "ask"),
+        text(ask, "status"),
+        text(ask, "record"),
+        text(ask, "collection"),
+        text(&ask["asker"], "name"),
+        cells.join("\n")
+    )
+}
+
+/// A run that waits to be let go on, as it is printed: its id, how it
+/// stands, the run and what it runs, under which environment, what it says
+/// is to go on, and who decided it.
+fn go(ask: &Value) -> String {
+    let under = match text(ask, "environment") {
+        "" => String::new(),
+        environment => format!(" under {environment}"),
+    };
+    let says = match text(ask, "says") {
+        "" => String::new(),
+        says => format!("\n  {says}"),
+    };
+    let decided = match (&ask["decided"], text(ask, "status")) {
+        (Value::Null, _) | (_, "waiting") => String::new(),
+        (decided, status) => {
+            let by = match text(decided, "name") {
+                "" => "the factory",
+                name => name,
+            };
+            let why = match text(decided, "why") {
+                "" => String::new(),
+                why => format!(": {why}"),
+            };
+            format!("\n  {status} by {by}{why}")
+        }
+    };
+    format!(
+        "{}  {}  run {} of {}{under}, started by {}{says}{decided}",
+        text(ask, "ask"),
+        text(ask, "status"),
+        text(ask, "run"),
+        text(ask, "blueprint"),
+        text(&ask["asker"], "name")
+    )
 }

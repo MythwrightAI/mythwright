@@ -27,7 +27,7 @@ test('what is kept is worn word for word, and whatever is not one of its words i
     ['wide', USUAL_APPEARANCE],
     [[], USUAL_APPEARANCE],
     [{ width: 'wide' }, { ...USUAL_APPEARANCE, width: 'wide' }],
-    [{ text: 'largest', width: 'standard', colour: 'dark' }, { text: 'largest', width: 'standard', colour: 'dark', contents: 'shown', typeface: 'sans', folds: 'boxes', page: UNCHOSEN, rows: '50', properties: 'shown' }],
+    [{ text: 'largest', width: 'standard', colour: 'dark' }, { text: 'largest', width: 'standard', colour: 'dark', contents: 'shown', typeface: 'sans', folds: 'boxes', page: UNCHOSEN, rows: '50' }],
     [{ contents: 'hidden' }, { ...USUAL_APPEARANCE, contents: 'hidden' }],
     [{ contents: 'folded' }, USUAL_APPEARANCE],
     [{ typeface: 'serif' }, { ...USUAL_APPEARANCE, typeface: 'serif' }],
@@ -71,9 +71,9 @@ test('the text is drawn at a theme look\'s sizes, and the usual one at the theme
   assert.equal(readSize('larger'), '1.1');
   assert.equal(readSize('smaller'), '0.9');
   assert.equal(readSize('nonsense'), null);
-  const saved = savedOf({ text: 'largest', width: 'wide', colour: 'dark', contents: 'hidden', typeface: 'serif', folds: 'chevrons', page: 'full', rows: '75', properties: 'hidden' });
-  assert.deepEqual(saved, { text: 'largest', width: 'wide', colour: 'dark', contents: 'hidden', typeface: 'serif', folds: 'chevrons', page: 'full', rows: '75', properties: 'hidden', size: '1.2', face: STACKS.serif });
-  assert.deepEqual(appearanceOf(JSON.parse(JSON.stringify(saved))), { text: 'largest', width: 'wide', colour: 'dark', contents: 'hidden', typeface: 'serif', folds: 'chevrons', page: 'full', rows: '75', properties: 'hidden' }, 'read back as it was');
+  const saved = savedOf({ text: 'largest', width: 'wide', colour: 'dark', contents: 'hidden', typeface: 'serif', folds: 'chevrons', page: 'full', rows: '75' });
+  assert.deepEqual(saved, { text: 'largest', width: 'wide', colour: 'dark', contents: 'hidden', typeface: 'serif', folds: 'chevrons', page: 'full', rows: '75', size: '1.2', face: STACKS.serif });
+  assert.deepEqual(appearanceOf(JSON.parse(JSON.stringify(saved))), { text: 'largest', width: 'wide', colour: 'dark', contents: 'hidden', typeface: 'serif', folds: 'chevrons', page: 'full', rows: '75' }, 'read back as it was');
   assert.equal(savedOf(USUAL_APPEARANCE).face, null, 'sans is the page\'s own letters, and nothing is put on the page for it');
 });
 
@@ -97,7 +97,7 @@ test('the page is first drawn as it was kept: light, wide and its text, as index
   assert.deepEqual(run({}, false).marks, { theme: 'grid-iron' }, 'nothing kept: dark where the system is');
   assert.ok('light' in run({}, true).marks, 'and light where it asks for it');
   assert.ok(!('light' in run(saved({ ...USUAL_APPEARANCE, colour: 'dark' }), true).marks), 'dark where it was chosen');
-  const chosen = run(saved({ text: 'larger', width: 'wide', colour: 'light', contents: 'hidden', typeface: 'serif', folds: 'chevrons', page: 'centred', rows: '50', properties: 'hidden' }), false);
+  const chosen = run(saved({ text: 'larger', width: 'wide', colour: 'light', contents: 'hidden', typeface: 'serif', folds: 'chevrons', page: 'centred', rows: '50' }), false);
   assert.deepEqual(chosen.marks, { theme: 'grid-iron', light: '', readWidth: 'wide', readPage: 'centred', readText: '', readFace: 'serif', folds: 'chevrons' });
   assert.ok(!('folds' in run(saved(USUAL_APPEARANCE), false).marks), 'boxes are the page\'s own: nothing is put on it for them');
   assert.ok(!('readPage' in run(saved(USUAL_APPEARANCE), false).marks), 'where nothing was chosen, each page stands as it always did');

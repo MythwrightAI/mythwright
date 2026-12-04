@@ -3071,7 +3071,7 @@ is in scope.
 | A blueprint could | A behaviour now | |
 |---|---|---|
 | Be named, with a version of its own (`blueprint`, `version`) | Meta `name`, `version` (or its text's hash); `mw blueprint load`, `show`, `list` | same |
-| Say what it is for (`description`) | Meta `description`, shown by `mw blueprint show` and `GET /api/blueprints/{name}` | closed by 7d05f011 |
+| Say what it is for (`description`) | Meta `description`, shown by `mw blueprint show` and `GET /api/blueprints/{name}`; every one that ships says it in one sentence (a Rust one's `DESCRIPTION`), held by `shippedjs::every_blueprint_that_ships_says_what_it_is_for_in_one_sentence` | closed by 7d05f011 |
 | Take params, each with a type, a default, `required` and a `description` | Meta `takes`: `{ name, kind, default, optional, sentence }`; `mw apply --param`, the client's Settings…, a definition's file where a row names it | same |
 | A param that is one of a few values (`enum`) | `takes[].choices`, refused as it is applied; a default or a choice that does not fit the kind refused at load | closed by 75c7a644 for scripts, the refusals at load by 7d05f011 (Rust had it, 503e) |
 | A param of type `int` or `duration` | `kind: "int"`, `kind: "duration"` (any kind the runner reads), checked as a default at load and as a value when applied | closed by 75c7a644 for scripts (Rust had it) |

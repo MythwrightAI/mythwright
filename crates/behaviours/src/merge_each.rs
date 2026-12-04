@@ -24,6 +24,8 @@ use crate::merging;
 use crate::plan::{Plan, end, setting, text_at, view_of};
 
 pub const NAME: &str = "std/merge-each";
+/// What it is for, in a sentence: shown where blueprints are listed.
+pub const DESCRIPTION: &str = "Merges each card's branch as the card passes, one after another.";
 pub const VERSION: &str = "1";
 
 pub struct MergeEach {
@@ -97,6 +99,7 @@ fn meta() -> Meta {
     Meta {
         name: NAME.into(),
         version: VERSION.into(),
+        description: DESCRIPTION.into(),
         takes: takes(),
         does: [
             "record.list",

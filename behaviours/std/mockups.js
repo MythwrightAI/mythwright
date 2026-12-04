@@ -16,6 +16,7 @@
 var meta = {
   name: "std/mockups",
   version: 2,
+  description: "A project's mockups: folders of plain web files made to try an idea with.",
   takes: [
     { name: "folder", kind: "text", default: "mockups", says: "The folder of the project the mockups are in, from the top of the project. Each folder in it that holds an `index.html` is one." },
   ],

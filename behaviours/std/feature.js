@@ -35,6 +35,7 @@
 var meta = {
   name: "std/feature",
   version: 7,
+  description: "Carries one feature from being asked for, through its plan and its cards, to its last card done.",
   takes: [
     { name: "project", kind: "text", sentence: "The project it works in." },
     { name: "id", kind: "text", sentence: "The feature's id." },

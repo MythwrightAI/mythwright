@@ -16,6 +16,8 @@ use serde_json::{Value, json};
 use crate::stepped::{Stands, Steps, ended, meta, number, one_of, takes};
 
 pub const NAME: &str = "std/role";
+/// What it is for, in a sentence: shown where blueprints are listed.
+pub const DESCRIPTION: &str = "So many agents that do the same kind of work.";
 pub const VERSION: &str = "7";
 
 pub fn behaviour() -> Stands {
@@ -82,7 +84,8 @@ pub fn behaviour() -> Stands {
         ("signins", "list", list(), "What each draws its sign-in from, in order."),
     ]);
     let takes = one_of(one_of(takes, "permission", &["read", "edit", "full"]), "leave", &["finish", "now"]);
-    let mut meta = meta(NAME, VERSION, takes, &["text.put", "agent.stop"], &["agents", "blueprints"]);
+    let mut meta =
+        meta(NAME, VERSION, DESCRIPTION, takes, &["text.put", "agent.stop"], &["agents", "blueprints"]);
     // Kept as it goes, as its text: how many it brought up is kept.
     meta.keeps_nothing = false;
     Stands { meta, next }

@@ -9,7 +9,8 @@
 
 var meta = {
   name: "notion-pages/pages-timer",
-  version: "3",
+  version: "4",
+  description: "Asks Notion once a minute which pages of the database were edited, for a factory Notion cannot reach, and has the pages blueprint look when any were.",
   takes: [
     { name: "database", kind: "text", sentence: "The id of the database." },
     { name: "key", kind: "text", sentence: "A secret the factory keeps that the program acts as in Notion." },

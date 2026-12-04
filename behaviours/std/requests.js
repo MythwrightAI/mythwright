@@ -81,6 +81,7 @@ var RESPONSES = {
 var meta = {
   name: "std/requests",
   version: 2,
+  description: "A project's saved requests of an API, and the answer each sending was given.",
   does: ["collection.ensure"],
   ends: ["on"],
   cases: [

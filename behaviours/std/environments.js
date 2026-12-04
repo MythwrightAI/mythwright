@@ -7,6 +7,7 @@
 var meta = {
   name: "std/environments",
   version: "2",
+  description: "Makes the environments a project starts with, dev and prod, each a named set of variables and secrets.",
   takes: [
     {
       name: "names", kind: "list", default: ["dev", "prod"],

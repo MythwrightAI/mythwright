@@ -51,6 +51,7 @@ import { VisualPane } from './topicvisual.tsx';
 import type { Visuals } from './topicvisual.tsx';
 import { Details as FileDetails } from './doctools.tsx';
 import { DocProps } from './docprops.tsx';
+import { NamedLines } from './namedhere.tsx';
 import { propsOf } from '../docprops.ts';
 import type { DocLive } from './doctools.tsx';
 import { WikiMoved } from './wikimoved.tsx';
@@ -229,6 +230,8 @@ function Details({ now }: { now: TopicLive }) {
       <dl class="topic-details-list">
         {/* A document's properties first, rows of this list, changed here (card 840, `docprops.tsx`). */}
         {now.document?.of && <DocProps project={now.document.project} library={now.document.of.library} record={now.document.of.record} dirty={false} />}
+        {/* And what names it, of each relation turned on to show here (card 851). */}
+        {now.document?.of && <NamedLines project={now.document.project} record={now.document.of.record} inList />}
         <dt title="Discussion">Discussion</dt>
         <dd class="topic-details-discussion">
           <label title={on ? 'Replies, an answer, a status and followers are on' : 'Switch it on for replies, an answer, a status and followers'}>

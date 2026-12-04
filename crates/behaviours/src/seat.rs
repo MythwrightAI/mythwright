@@ -15,6 +15,8 @@ use serde_json::{Value, json};
 use crate::stepped::{Stands, Steps, ended, meta, takes};
 
 pub const NAME: &str = "std/seat";
+/// What it is for, in a sentence: shown where blueprints are listed.
+pub const DESCRIPTION: &str = "One seat of a council that reviews a card, asked in its agent's own queue.";
 pub const VERSION: &str = "1";
 
 pub fn behaviour() -> Stands {
@@ -48,7 +50,7 @@ pub fn behaviour() -> Stands {
         ),
     ]);
     let does = ["board.get", "place.changed", "text.put", "agent.task"];
-    let mut meta = meta(NAME, VERSION, takes, &does, &["board", "agents", "projects"]);
+    let mut meta = meta(NAME, VERSION, DESCRIPTION, takes, &does, &["board", "agents", "projects"]);
     meta.keeps_nothing = false;
     Stands { meta, next }
 }

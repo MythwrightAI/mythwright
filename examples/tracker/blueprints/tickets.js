@@ -17,7 +17,8 @@ var NAME = "tracker/tickets";
 
 var meta = {
   name: NAME,
-  version: "3",
+  version: "4",
+  description: "Keeps the cards of a project that are linked with a ticket of the tracker in step with it: its title, its body and whether it is closed.",
   takes: [
     { name: "key", kind: "text", default: "", sentence: "A secret the factory keeps that our tracker's command acts as. Left empty, it acts as whoever runs the daemon." },
     { name: "channel", kind: "text", default: "", sentence: "Where to say what could not be done. Left empty, the channel called what the project is." },

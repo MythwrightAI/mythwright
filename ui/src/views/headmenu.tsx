@@ -47,7 +47,7 @@ import { IconPick } from './iconpicker.tsx';
 import type { Choosing } from './iconpicker.tsx';
 import { FieldMark, stroke } from './mark.tsx';
 import { whatIs } from './running.tsx';
-import { AddColumn, duplicate, FileLine, Gone, huesBy, Kinds, NameBox, Options, ShapeMark, Takes, useButtonsAdded, useColumnsChanged, useShaping } from './shaping.tsx';
+import { AddColumn, duplicate, FileLine, Gone, huesBy, Kinds, NameBox, Options, ShapeMark, ShownOnLine, Takes, useButtonsAdded, useColumnsChanged, useShaping } from './shaping.tsx';
 import { ButtonEdit } from './buttonform.tsx';
 import { KEPT_SAID, turned } from '../stamps.ts';
 
@@ -516,6 +516,7 @@ function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, he
           {shaped.includes('type') && shape('type', 'Change type', 'What kind of thing this column holds; a kind is taken where every row fits it', () => setWithin('type'), kindCalled(field.kind), true)}
           {shaped.includes('options') && shape('options', 'Options', 'What this column offers to choose from, in what order and in what colours', () => setWithin('options'), String(field.of.length), true)}
           {choosing && heads && !known && !field.stamp && field.kind === 'text' && <FileLine of={choosing} field={field} />}
+          {choosing && heads && (field.kind === 'record' || field.kind === 'records') && field.of[0] && !field.of[0].startsWith('@') && <ShownOnLine of={choosing} field={field} />}
           {pressing && choosing && shape('button', 'What a press does', 'What pressing this button opens or does, for each row', () => setWithin('button'), '', true)}
           <div class="headmenu-rule" role="separator" />
           {all.filter((one) => one !== 'left' && one !== 'right').map(line)}
