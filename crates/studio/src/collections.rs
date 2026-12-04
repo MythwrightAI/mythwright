@@ -653,6 +653,25 @@ impl Collections {
         Err(missing())
     }
 
+    /// One record of a table its address names whole (`record:<group>/<table>/<id>`, the crate `resources`): within one
+    /// known table its id reads one way, whatever it holds, so nothing is tried in turn as `record` tries prefixes. A
+    /// document or a mockup is found by its file and held to be of this table; any other by the number at its end.
+    pub async fn record_in(&self, table: &Collection, id: &str) -> Result<Option<Record>> {
+        let ours = |found: Option<(Collection, Record)>| {
+            found
+                .filter(|(of, _)| of.project == table.project && of.name == table.name)
+                .map(|(_, record)| record)
+        };
+        match table.store {
+            Store::Documents => Ok(ours(self.document(id).await?)),
+            Store::Mockups => Ok(ours(self.mockup(id).await?)),
+            _ => match id.rsplit_once('-').and_then(|(_, number)| number.parse::<i64>().ok()) {
+                Some(number) if table.owns(id) => self.one(table, id, number).await,
+                _ => Ok(None),
+            },
+        }
+    }
+
     /// One record of a collection, without reading the rest. A card is
     /// looked up each time it is read, moved or written on; found by
     /// reading its whole board, a board of a thousand cards was read a

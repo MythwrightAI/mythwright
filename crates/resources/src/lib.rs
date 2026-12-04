@@ -1,0 +1,29 @@
+//! `resources`: what a resource is, wherever it is kept (card 865, the
+//! design `docs/design/primitives.md`, §1).
+//!
+//! A resource is named by **its address**, which says every part outright
+//! and is never read out of an id: `page:<topic id>`,
+//! `table:<group>/<name>`, `record:<group>/<table>/<id>`, `channel:<id>`,
+//! `repository:<group>` (its home folder), `library:<group>/<name>`,
+//! `agent:<name>`, `process:<instance id>` and `project:<id>`. People read
+//! a group as a "resource group"; the code, the API and the contract keep
+//! `project` ([`addresses`]).
+//!
+//! **Resolving one** asks first whether the reader may read it: the type's
+//! scope before anything is looked up, so that a reader without it learns
+//! nothing of what is there, and then the type's own check, every refusal
+//! of which is answered in the words of an address of nothing. What is
+//! kept from somebody is never named to them ([`resolved`]).
+//!
+//! **Its routes** are a router of its own state ([`Handles`]), merged by
+//! `api` under `/api/resources` behind one layer that says who is asking
+//! ([`Caller`]); its refusals are answered exactly as `api`'s are
+//! ([`Refused`]).
+
+pub mod addresses;
+mod http;
+mod resolved;
+
+pub use addresses::Address;
+pub use http::{Caller, Handles, Refused, routes};
+pub use resolved::{Resolved, resolve};
