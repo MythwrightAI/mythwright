@@ -2,8 +2,8 @@
 //! factory from before to a journal of its own (`journal::moved`).
 //!
 //! The move knows no table. It is handed each table a project's own
-//! journal keeps ([`crate::apart::KEPT_APART`]) with how a row of it
-//! says whose it is ([`crate::apart::TABLES`], which is what the rows
+//! journal keeps ([`studio::apart::KEPT_APART`]) with how a row of it
+//! says whose it is ([`studio::apart::TABLES`], which is what the rows
 //! are held to) and how much a journal has to keep for the table to be
 //! kept there: a project whose journal keeps less has its rows of that
 //! table in the factory's file, and they go when it is moved.
@@ -14,10 +14,13 @@
 //! keeps wherever it is kept. Nothing of a record is under way between
 //! two writes, so nothing kept here is in the way of a move beyond what
 //! the runner says is.
+//!
+//! It was `studio::moved`, and came here, beside the move it is for
+//! (`moved`), when the studio was at its ceiling.
 
 use journal::moved::Kept;
 
-use crate::apart::{KEPT_APART, TABLES};
+use studio::apart::{KEPT_APART, TABLES};
 
 /// Every table of a project's that is kept here, as the move is handed
 /// them, each with the level a journal keeps it from (`journal::keeps`).
@@ -41,5 +44,5 @@ pub fn tables() -> Vec<(i64, Kept)> {
 /// it starts, never by a move.
 pub fn knows() -> Vec<(&'static str, usize)> {
     let moved = ["collections", "projects"];
-    crate::copy::KNOWS.iter().filter(|(namespace, _)| moved.contains(namespace)).copied().collect()
+    crate::studio_copy::KNOWS.iter().filter(|(namespace, _)| moved.contains(namespace)).copied().collect()
 }

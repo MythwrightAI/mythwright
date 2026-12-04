@@ -125,6 +125,8 @@ pub(crate) struct Inner {
     pub words: Arc<std::sync::OnceLock<Arc<dyn crate::words::Words>>>,
     /// What the factory applies a behaviour with unless told, once installed ([`crate::words`]).
     pub defaults: Arc<std::sync::OnceLock<Arc<dyn crate::words::Defaults>>>,
+    /// Who looks after what is applied at the top, once installed ([`crate::supervised`]).
+    pub supervisors: Arc<std::sync::OnceLock<Arc<dyn crate::supervised::Supervisors>>>,
     /// Every conductor of the factory ([`crate::set`]).
     pub set: Arc<crate::set::Conductors>,
     /// How far this one has come ([`crate::set::standing`]).
@@ -194,6 +196,8 @@ pub(crate) struct Meta {
     pub heard: Option<String>,
     /// The environment of its project's it runs under, empty for none.
     pub environment: String,
+    /// The instance that looks after it, where one does ([`crate::supervised`]).
+    pub supervisor: Option<String>,
 }
 
 impl Live {
@@ -293,6 +297,7 @@ impl Engine {
                 most_decided: Default::default(),
                 words: Default::default(),
                 defaults: Default::default(),
+                supervisors: Default::default(),
                 set: Arc::default(),
                 standing: Default::default(),
             }),
@@ -335,6 +340,7 @@ impl Engine {
                 most_decided: inner.most_decided.clone(),
                 words: inner.words.clone(),
                 defaults: inner.defaults.clone(),
+                supervisors: inner.supervisors.clone(),
                 set: inner.set.clone(),
                 standing: Default::default(),
             }),
@@ -519,6 +525,7 @@ impl Engine {
                 labels: info.labels.clone(),
                 heard: info.heard.clone(),
                 environment: info.environment.clone(),
+                supervisor: info.supervisor.clone(),
             }),
             apply_lock: Default::default(),
             generation: AtomicU64::new(0),
@@ -656,9 +663,16 @@ impl Engine {
             // child for it would otherwise each find none and each make
             // one.
             let making = self.inner.making.lock().await;
-            if let Some(existing) =
-                self.inner.store.live_instance_by_key(request.parent.as_deref(), &key, project).await?
+            let existing =
+                self.inner.store.live_instance_by_key(request.parent.as_deref(), &key, project).await?;
+            // What the installed answer keeps for its own is refused anybody else, by what is there under the key.
+            let top = request.parent.is_none() && within.is_none();
+            let there = existing.as_ref().map(|existing| existing.behaviour.as_str());
+            if let Some(why) = self.refused(project, &read.shape.name, &key, &request.principal, (top, there))
             {
+                return Err(Error::denied(why));
+            }
+            if let Some(existing) = existing {
                 drop(making);
                 if let Some(asked) =
                     request.environment.as_deref().filter(|asked| *asked != existing.environment)
@@ -681,6 +695,11 @@ impl Engine {
             let seen = self.environment_view(project, &environment, &request.principal);
 
             let now = self.inner.own.now_ms();
+            // What is applied at the top is looked after by whom the installed answer says, from the write that makes it.
+            let supervisor = match request.parent {
+                None => request.supervisor.clone().or_else(|| self.supervisor_for(project, &shape.name)),
+                Some(_) => None,
+            };
             let info = InstanceInfo {
                 id: self.inner.own.new_id("in"),
                 behaviour: shape.name.clone(),
@@ -702,6 +721,8 @@ impl Engine {
                 labels: request.labels,
                 heard: crate::whose::taken(),
                 environment,
+                supervisor,
+                decided: None,
             };
             // What it is started under may be stopping as this is asked:
             // then it is not started (`Store::insert_instance`).

@@ -1,0 +1,248 @@
+//! What a conductor does, and only an installed one: each action declares
+//! no capability and asks for itself whether the step asking is the
+//! installed conductor of its project, read from the rows, running as its
+//! own `Bot`; the two that give and stop a project's conductor, whether
+//! it is the factory's.
+//!
+//! So a person's own blueprint, or a second `std/conductor` under another
+//! key, is refused each of them, and what a conductor may begin needs no
+//! more than it holds (`kernel::CONDUCTOR_SCOPES`).
+
+use std::sync::Arc;
+
+use behaviour::ActionSpec;
+use behaviour::ValueType as T;
+use behaviours::conducts::NAME;
+use conductor::{ActionCx, ActionError, ActionResult, Engine, InstanceInfo, Registry};
+use kernel::{BoxFut, Fields, Principal};
+use serde_json::{Value, json};
+
+use crate::Conducting;
+use crate::answer::live;
+
+pub fn register(registry: &mut Registry, conducting: &Conducting) {
+    let it = conducting.clone();
+    registry.add_fn(
+        ActionSpec::new(
+            "process.owed",
+            "What the conductor asking owes: the live processes at the top of its project that nothing live looks \
+             after; for the factory's, also each project's conductor that nothing live looks after, every project, \
+             those with no conductor, and the conductors of projects that are gone. Writes nothing.",
+        )
+        .output("adopt", "the processes to take up, by id")
+        .output("projects", "every project, by id (the factory's only)")
+        .output("unconducted", "the projects with no live conductor (the factory's only)")
+        .output("gone", "the projects that are gone whose conductor is live (the factory's only)")
+        .idempotent()
+        .deciding(),
+        move |cx, _| -> BoxFut<'static, ActionResult> {
+            let it = it.clone();
+            Box::pin(async move {
+                let me = it.installed(&cx).await?;
+                it.owed(&cx, &me).await.map_err(failed)
+            })
+        },
+    );
+
+    let it = conducting.clone();
+    registry.add_fn(
+        ActionSpec::new(
+            "process.adopt",
+            "Have the conductor asking look after a live process at the top of its project that nothing live looks \
+             after; the factory's also a project's conductor so. The same asked twice writes once.",
+        )
+        .required("instance", T::String, "the process, by its instance's id")
+        .output("adopted", "whether it wrote: false where the conductor looked after it already")
+        .idempotent(),
+        move |cx, args| -> BoxFut<'static, ActionResult> {
+            let it = it.clone();
+            Box::pin(async move {
+                let me = it.installed(&cx).await?;
+                it.adopt(&cx, &me, &text(&args, "instance")).await
+            })
+        },
+    );
+
+    let it = conducting.clone();
+    registry.add_fn(
+        ActionSpec::new(
+            "conductor.ensure",
+            "Give a project its conductor, as that conductor and looked after by the factory's: the factory's \
+             conductor alone asks it. Found where it is there already.",
+        )
+        .required("project", T::String, "the project, by its id")
+        .output("instance", "its conductor")
+        .output("created", "whether it was made now")
+        .idempotent(),
+        move |cx, args| -> BoxFut<'static, ActionResult> {
+            let it = it.clone();
+            Box::pin(async move {
+                let me = it.installed(&cx).await?;
+                factorys(&cx, "conductor.ensure")?;
+                let project = text(&args, "project");
+                it.projects.get(&project).await.map_err(failed)?;
+                let applied = ensure(cx.engine(), &it.answer, &project, &me.id).await.map_err(failed)?;
+                Ok(json!({ "instance": applied.instance, "created": applied.created }))
+            })
+        },
+    );
+
+    let it = conducting.clone();
+    registry.add_fn(
+        ActionSpec::new(
+            "conductor.stop",
+            "Stop the conductor of a project that is gone: the factory's conductor alone asks it.",
+        )
+        .required("project", T::String, "the project that is gone, by its id")
+        .output("stopped", "whether there was one to stop")
+        .idempotent(),
+        move |cx, args| -> BoxFut<'static, ActionResult> {
+            let it = it.clone();
+            Box::pin(async move {
+                it.installed(&cx).await?;
+                factorys(&cx, "conductor.stop")?;
+                let project = text(&args, "project");
+                if it.projects.get(&project).await.is_ok() {
+                    return Err(ActionError::new(format!(
+                        "the conductor of `{project}` was not stopped: the project is there, and it looks after it"
+                    )));
+                }
+                let found = live(cx.engine()).await.map_err(failed)?;
+                let Some(one) = found.into_iter().find(|one| one.project.as_deref() == Some(project.as_str())) else {
+                    return Ok(json!({ "stopped": false }));
+                };
+                cx.engine().stop(&one.id).await.map_err(failed)?;
+                it.answer.ended(&one.id);
+                Ok(json!({ "stopped": true }))
+            })
+        },
+    );
+}
+
+/// Whether something live looks after `one`.
+pub(crate) async fn looked_after(engine: &Engine, one: &InstanceInfo) -> bool {
+    match one.supervisor.as_deref() {
+        Some(supervisor) => engine.is_there(supervisor).await,
+        None => false,
+    }
+}
+
+fn text(args: &Fields, name: &str) -> String {
+    args.get(name).and_then(Value::as_str).unwrap_or_default().to_string()
+}
+
+fn failed(err: kernel::Error) -> ActionError {
+    ActionError::new(err.message)
+}
+
+/// Refuses all but the factory's conductor.
+fn factorys(cx: &ActionCx, action: &str) -> Result<(), ActionError> {
+    match cx.project() {
+        None => Ok(()),
+        Some(project) => Err(ActionError::new(format!(
+            "`{action}` is the factory's conductor's alone, and the conductor of `{project}` asked it"
+        ))),
+    }
+}
+
+impl Conducting {
+    /// The installed conductor the step asking is, read from the rows; a
+    /// refusal for anything else.
+    async fn installed(&self, cx: &ActionCx) -> Result<InstanceInfo, ActionError> {
+        let project = cx.project();
+        let refused = || {
+            ActionError::new(format!(
+                "only the installed conductor of {} does this: the live `{NAME}` there under its key, running as \
+                 its own, and `{}` is not it",
+                match project {
+                    Some(project) => format!("`{project}`"),
+                    None => "the factory".to_string(),
+                },
+                cx.instance(),
+            ))
+        };
+        if cx.principal().id != Principal::conductor(project).id {
+            return Err(refused());
+        }
+        match self.answer.installed(cx.engine(), project).await.map_err(failed)? {
+            Some(me) if me.id == cx.instance() => Ok(me),
+            _ => Err(refused()),
+        }
+    }
+
+    /// What `me` owes ([`process.owed`]).
+    async fn owed(&self, cx: &ActionCx, me: &InstanceInfo) -> kernel::Result<Value> {
+        let project = cx.project();
+        let mut adopt: Vec<String> = Vec::new();
+        for one in cx.engine().to_adopt(project).await? {
+            if one.id != me.id && crate::answer::named(&one.behaviour) != NAME {
+                adopt.push(one.id);
+            }
+        }
+        if project.is_some() {
+            return Ok(json!({ "adopt": adopt }));
+        }
+        let conductors: Vec<InstanceInfo> =
+            live(cx.engine()).await?.into_iter().filter(|one| one.project.is_some()).collect();
+        for one in &conductors {
+            if !looked_after(cx.engine(), one).await {
+                adopt.push(one.id.clone());
+            }
+        }
+        let projects: Vec<String> = self.projects.list().await?.into_iter().map(|one| one.id).collect();
+        let conducted: Vec<String> = conductors.iter().filter_map(|one| one.project.clone()).collect();
+        let unconducted: Vec<&String> = projects.iter().filter(|one| !conducted.contains(one)).collect();
+        let gone: Vec<&String> = conducted.iter().filter(|one| !projects.contains(one)).collect();
+        Ok(json!({ "adopt": adopt, "projects": projects, "unconducted": unconducted, "gone": gone }))
+    }
+
+    /// Has `me` take up `id` ([`process.adopt`]).
+    async fn adopt(&self, cx: &ActionCx, me: &InstanceInfo, id: &str) -> ActionResult {
+        let refused = |why: &str| ActionError::new(format!("`{id}` was not taken up: {why}"));
+        let row = cx.engine().instance(id).await.map_err(|_| refused("there is no such process"))?;
+        if row.supervisor.as_deref() == Some(me.id.as_str()) {
+            return Ok(json!({ "adopted": false }));
+        }
+        let project = cx.project();
+        let theirs = crate::answer::named(&row.behaviour) == NAME && row.project.is_some();
+        match () {
+            _ if !row.status.is_live() => return Err(refused("it is over")),
+            _ if row.parent.is_some() => {
+                return Err(refused("it was started by another, which looks after it"));
+            }
+            _ if row.id == me.id => return Err(refused("a conductor does not look after itself")),
+            _ if theirs && project.is_some() => {
+                return Err(refused("a conductor is looked after by the factory's"));
+            }
+            _ if !theirs && row.project.as_deref() != project => {
+                return Err(refused("it is of another project, whose conductor looks after it"));
+            }
+            _ if looked_after(cx.engine(), &row).await => {
+                return Err(refused("something live looks after it"));
+            }
+            _ => {}
+        }
+        let said = json!({ "process": row.id, "conductor": me.id, "project": row.project });
+        let says = vec![runs::to_say(crate::events::ADOPTED, cx.source(), said)];
+        let adopted = cx.engine().supervise(&row.id, &me.id, says).await.map_err(failed)?;
+        Ok(json!({ "adopted": adopted }))
+    }
+}
+
+/// The conductor of `project`, applied as that conductor and looked after
+/// by `by`: found where it is there.
+pub async fn ensure(
+    engine: &Engine,
+    answer: &Arc<crate::answer::Answer>,
+    project: &str,
+    by: &str,
+) -> kernel::Result<conductor::Applied> {
+    let mut apply = conductor::Apply::new(NAME, Principal::conductor(Some(project)));
+    apply.key = Some(behaviours::conducts::KEY.to_string());
+    apply.project = Some(project.to_string());
+    apply.params.insert("project".into(), json!(project));
+    apply.supervisor = Some(by.to_string());
+    let applied = engine.apply(apply).await?;
+    answer.set(Some(project), &applied.instance);
+    Ok(applied)
+}

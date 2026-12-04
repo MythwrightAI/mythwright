@@ -323,6 +323,7 @@ pub fn install(engine: &Engine) {
     engine.set_behaviours(found);
     engine.set_compared(crate::plays::compared::stand_in());
     crate::plays::steps::elsewhere(engine);
+    crate::plays::supervised::install(engine);
 }
 
 /// What an instance of the behaviour `name` keeps as its source.

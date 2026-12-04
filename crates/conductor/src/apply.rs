@@ -32,6 +32,10 @@ pub struct Apply {
     /// instance applies for itself, run under that instance's
     /// ([`crate::environs`]).
     pub environment: Option<String>,
+    /// What looks after it, where it is applied at the top and whoever
+    /// applies it says: the installed answer ([`crate::Supervisors`]) is
+    /// not asked then. Nothing for what is applied under a parent.
+    pub supervisor: Option<String>,
 }
 
 impl Apply {
@@ -48,6 +52,7 @@ impl Apply {
             force: false,
             labels: Labels::new(),
             environment: None,
+            supervisor: None,
         }
     }
 }

@@ -509,7 +509,7 @@ async fn a_factory_started_from_a_snapshot_holds_what_the_other_held_with_nobody
     // Nothing is running, and nothing was started: what was live is here
     // as stopped, in so many words, and the run it was in as cancelled.
     assert_eq!(
-        (&fleet["instances"], &fleet["services"], &fleet["routers"]),
+        (&crate::but_conductors(&fleet["instances"]), &fleet["services"], &fleet["routers"]),
         (&json!([]), &json!([]), &json!([]))
     );
     let was = dev.read(&format!("/api/instances/{keeper}")).await;
@@ -529,7 +529,9 @@ async fn a_factory_started_from_a_snapshot_holds_what_the_other_held_with_nobody
         counted(&dev, "SELECT count(*) FROM metrics WHERE name IN ('step', 'run', 'snapshot')").await,
         0
     );
-    assert_eq!(counted(&dev, "SELECT count(*) FROM places").await, 0);
+    // Where handlers are in what they hear, but those of the conductors the arrived factory began.
+    let conductors = "SELECT count(*) FROM places WHERE instance NOT IN (SELECT id FROM instances WHERE key = 'conductor')";
+    assert_eq!(counted(&dev, conductors).await, 0);
     // Search is built again, from what is here.
     dev.node().app.studio.search.catch_up().await.unwrap();
     let found = dev.read("/api/search?q=thoughts").await;

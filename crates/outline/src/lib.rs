@@ -6,7 +6,7 @@
 //! by the project's id), as where a project keeps its own behaviours is:
 //! it is how the project is shown, the factory's whatever journal keeps
 //! the project's records. So it goes into a copy of the factory
-//! (`studio::copy::KEPT`), stays where it is when a project is moved to a
+//! (`folders::studio_copy::KEPT`), stays where it is when a project is moved to a
 //! journal of its own, is kept with a project in the Trash, and goes with
 //! one deleted for good, as one made anew under its id begins with none
 //! (`studio`'s `placed.rs`, `trash.rs`). A project nobody arranged has no

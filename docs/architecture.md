@@ -127,7 +127,7 @@ are two; what is said of accounts is described where it is said
 it always was. Its tables are made by the same steps under the same
 name (`identity`), so a factory from before starts on them with
 nothing moved, and they are still listed with the studio's
-(`studio::copy`, `studio::apart`), where a copy of a factory and the
+(`folders::studio_copy`, `studio::apart`), where a copy of a factory and the
 move of a project read them. Its tests are in its own suite, on a
 journal in memory.
 
@@ -2005,7 +2005,7 @@ and is done:
   What the crates above the runner keep of the project goes too, in
   the same two writes, as more lines of the same list: its tables,
   their records, each record's history and what a scan last saw of its
-  files (`studio::moved::tables`, over `studio::apart::KEPT_APART`),
+  files (`folders::studio_moved::tables`, over `studio::apart::KEPT_APART`),
   and what its agents were asked (`agents::moved::tables`). Each line
   says the level a journal keeps its table from, and the move is handed
   those the project's journal does not keep yet (`tables(keeps)` in
