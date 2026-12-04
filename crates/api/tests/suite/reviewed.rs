@@ -76,7 +76,7 @@ async fn a_card_a_told_line_lists_is_passed_or_failed_from_it_and_failed_is_work
     let rig = &rig;
     shop_with(rig, &["draft", "ready", "doing", "staging", "done"], fleet()).await;
     // One the factory does not start, which holds its own box and the board.
-    let invited = rig.send("/api/agent/invite", json!({ "name": "scout" })).await;
+    let invited = rig.send("/api/agent/invite", json!({ "name": "scout" , "template": "helper" })).await;
     let joined = rig
         .call(Method::POST, "/api/agent/join", None, Some(json!({ "invitation": invited["invitation"] })))
         .await;

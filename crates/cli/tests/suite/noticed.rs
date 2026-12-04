@@ -18,7 +18,7 @@ async fn a_card_added_by_an_agent_rings_the_bell_of_whoever_works_in_its_project
     // Ada works in it: she is in one of its channels.
     rig.run(&["channel", "create", "shop-talk", "--project", "shop"]).await.ok();
     assert!(rig.run(&["notices"]).await.ok().starts_with("nothing has rung your bell"));
-    let invited = invitation(&rig.run(&["agent", "invite", "walls"]).await.ok());
+    let invited = invitation(&rig.run(&["agent", "invite", "walls", "--template", "helper"]).await.ok());
     handed(&rig.dir, &rig.url, &["agent", "join"], &invited).await.ok();
     let as_walls =
         async |args: &[&str]| run_in(&rig.dir, &rig.url, &[], &[&["--as", "walls"], args].concat()).await;

@@ -31,7 +31,7 @@ try {
     const done = Array.from({ length: 60 }, (_, n) => `Old job ${String(n + 1).padStart(2, '0')}`);
     for (let at = 0; at < done.length; at += 8) await Promise.all(done.slice(at, at + 8).map((title) => cli('board', 'add', p, title, '--status', 'done')));
   };
-  await cli('agent', 'add', 'helper');
+  await cli('agent', 'add', 'helper', '--template', 'helper', '--yes');
   for (const name of ['Shop', 'Store', 'Stall']) await made(name);
   const chrome = await browser();
 

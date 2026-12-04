@@ -26,7 +26,9 @@ async fn join(rig: &Rig, invitation: &str) -> (StatusCode, Value) {
 /// `walls`, invited by the owner with what an agent usually holds, and
 /// joined: its token.
 async fn joined(rig: &Rig) -> String {
-    let (status, invited) = invite(rig, &rig.token, json!({ "name": "walls", "project": "shop" })).await;
+    // From the template that gives what an agent usually holds, and its own inbox.
+    let asked = json!({ "name": "walls", "project": "shop", "template": "helper" });
+    let (status, invited) = invite(rig, &rig.token, asked).await;
     assert_eq!(status, StatusCode::OK, "{invited}");
     let (status, joined) = join(rig, invited["invitation"].as_str().unwrap()).await;
     assert_eq!(status, StatusCode::OK, "{joined}");
@@ -70,12 +72,13 @@ async fn somebody_who_may_not_add_agents_invites_nobody_and_whoever_may_gives_no
     assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
     assert!(said(&refused).contains("needs `agents:write`"), "{refused}");
     assert!(listed(&rig, "walls").await.is_null());
-    // One who may add agents and holds little: what an agent usually
-    // holds is more than they have, and what they have is theirs to give.
+    // One who may add agents and holds little: what one invited holds
+    // unless told (its own inbox, card 870) is more than they have, and
+    // what they have is theirs to give.
     let narrow = key(&rig, &["agents", "board:read"]).await;
     let (status, refused) = invite(&rig, &narrow, json!({ "name": "walls" })).await;
     assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
-    assert!(said(&refused).ends_with("cannot give an agent `projects`, not holding it"), "{refused}");
+    assert!(said(&refused).ends_with("cannot give an agent `inbox`, not holding it"), "{refused}");
     let (status, refused) =
         invite(&rig, &narrow, json!({ "name": "walls", "scopes": ["board:write"] })).await;
     assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
@@ -439,7 +442,8 @@ async fn a_copy_of_a_factory_keeps_an_external_agent_and_neither_its_token_nor_i
     let dev = shared.copy("dev2", &to).await;
     // Each is there as it was set up, and neither has joined this
     // factory or is invited to it.
-    for (name, scopes) in [("walls", json!(agents::external::usual())), ("gate", json!(["board:read"]))] {
+    let helper: Vec<&str> = kernel::principal::AGENT_SCOPES.iter().copied().chain(["inbox"]).collect();
+    for (name, scopes) in [("walls", json!(helper)), ("gate", json!(["board:read"]))] {
         let is = listed(&dev, name).await;
         assert_eq!(
             (&is["adapter"], &is["scopes"], &is["active"]),

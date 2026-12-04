@@ -15,6 +15,8 @@
 //!   applied with where nothing else is said, a line a setting.
 //! - `start/screen.toml`: what a window of the client shows where no tab
 //!   is open ([`crate::started`]).
+//! - `agents/<name>.toml`: an agent template, where a new agent starts
+//!   ([`crate::templates`]).
 
 use std::path::Path;
 
@@ -44,6 +46,7 @@ pub enum Kind {
     Theme,
     Setting,
     Start,
+    Template,
 }
 
 impl Kind {
@@ -56,6 +59,7 @@ impl Kind {
             Kind::Theme => "theme",
             Kind::Setting => "setting",
             Kind::Start => "start",
+            Kind::Template => "template",
         }
     }
 }
@@ -84,6 +88,7 @@ pub fn kind_of(path: &str) -> Option<Kind> {
         THEMES if rest.ends_with(".json") && !rest.contains('/') => Some(Kind::Theme),
         SETTINGS if rest.ends_with(".toml") => Some(Kind::Setting),
         crate::started::FOLDER if path == crate::started::SCREEN => Some(Kind::Start),
+        crate::templates::FOLDER if crate::templates::name_of(path).is_some() => Some(Kind::Template),
         _ => None,
     }
 }
@@ -158,6 +163,10 @@ pub fn shipped(packages: Option<&Path>) -> Vec<Part> {
     }
     for (name, text) in settings() {
         all.push(Part { path: of_setting(&name), kind: Kind::Setting, text });
+    }
+    for (name, text) in behaviours::TEMPLATES {
+        let path = crate::templates::path_of(name);
+        all.push(Part { path, kind: Kind::Template, text: text.to_string() });
     }
     all.push(Part {
         path: crate::started::SCREEN.to_string(),

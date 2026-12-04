@@ -25,13 +25,14 @@ fn within(until: i64, now: i64) -> String {
 /// list of agents: nothing of a program is said of it there.
 pub fn standing(agent: &Value, now: i64) -> String {
     let holds: Vec<&str> = list(&agent["scopes"]).iter().filter_map(Value::as_str).collect();
-    // What one is invited with where nothing is said: what an agent
-    // usually holds, and its own inbox.
-    let usual = agents::external::usual();
-    let holds = match holds.len() == usual.len() && usual.iter().all(|scope| holds.contains(&scope.as_str()))
-    {
-        true => "what an agent usually does, and its own inbox".to_string(),
-        false => holds.join(", "),
+    // What one was invited with where nothing was said, before card 870:
+    // what an agent usually holds, and its own inbox; and since, its inbox alone.
+    let usual: Vec<&str> = kernel::principal::AGENT_SCOPES.iter().copied().chain(["inbox"]).collect();
+    let same = |of: &[&str]| holds.len() == of.len() && of.iter().all(|scope| holds.contains(scope));
+    let holds = match (same(&usual), same(&["inbox"])) {
+        (true, _) => "what an agent usually does, and its own inbox".to_string(),
+        (_, true) => "its own inbox alone".to_string(),
+        _ => holds.join(", "),
     };
     format!("{}; holds {holds}", stands(agent, now))
 }
@@ -67,6 +68,8 @@ pub async fn invite(client: &Client, args: &Args) -> Result<(), String> {
         "project": args.value("project"),
         "scopes": if scopes.is_empty() { Value::Null } else { json!(scopes) },
         "expires": args.value("expires"),
+        // Where it starts: a template's holds, and its own inbox (card 870).
+        "template": args.value("template"),
     });
     let invited = client.post("/api/agent/invite", body).await?;
     show(client, &invited, || {

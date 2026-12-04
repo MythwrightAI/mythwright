@@ -15,22 +15,26 @@ use kernel::{BoxFut, Principal};
 use studio::Studio;
 
 use crate::adapter::{Adapter, Reply, Turn};
+use crate::real::{Whose, how};
 
 /// What gives a project the fleet that ships, as `fleet init` does,
 /// handed the project and whoever asks: whether it had one already, or
 /// why it could not be given one. It is the setting up's, which comes
 /// after this crate, and is handed in as the daemon starts
-/// ([`crate::Agents::sets_up_fleets`]).
+/// (`Agents::sets_up_fleets`).
 pub type FleetUp = Arc<dyn Fn(String, Principal) -> BoxFut<'static, Result<bool, String>> + Send + Sync>;
 
-pub(crate) struct Builtin {
+pub struct Builtin {
     studio: Studio,
     fleet: Arc<OnceLock<FleetUp>>,
+    /// The word an agent says its choice after (`deciding::chosen`, a
+    /// crate beside this one), handed in by whoever makes it.
+    decision: &'static str,
 }
 
 impl Builtin {
-    pub fn new(studio: Studio, fleet: Arc<OnceLock<FleetUp>>) -> Self {
-        Self { studio, fleet }
+    pub fn new(studio: Studio, fleet: Arc<OnceLock<FleetUp>>, decision: &'static str) -> Self {
+        Self { studio, fleet, decision }
     }
 }
 
@@ -201,23 +205,25 @@ fn introduction(slot: &str) -> String {
          - \"set up the fleet for <name>\"\n\
          - \"add a card <title>\"\n\n\
          For anything else this slot needs a real agent: {}. `{cli} agent adapters` lists what this device has.",
-        crate::real::how(slot, &crate::real::Whose::Unasked)
+        how(slot, &Whose::Unasked)
     )
 }
 
 /// How it begins when it is given work it cannot do. What follows says
 /// how its slot is given a program that can ([`cannot`]), and whoever
 /// knows whose the slot is says that more exactly ([`crate::real`]).
-pub(crate) const CANNOT: &str = "the built-in assistant cannot do this work";
+pub const CANNOT: &str = "the built-in assistant cannot do this work";
 
 /// Why work given to `slot` was not done, with what to do about it.
-pub(crate) fn cannot(slot: &str, whose: &crate::real::Whose) -> String {
-    format!("{CANNOT}; {}", crate::real::how(slot, whose))
+pub fn cannot(slot: &str, whose: &Whose) -> String {
+    format!("{CANNOT}; {}", how(slot, whose))
 }
 
 impl Adapter for Builtin {
     fn run(&self, turn: Turn) -> BoxFut<'static, Result<Reply, crate::adapter::Failure>> {
-        let assistant = Builtin { studio: self.studio.clone(), fleet: self.fleet.clone() };
+        let assistant =
+            Builtin { studio: self.studio.clone(), fleet: self.fleet.clone(), decision: self.decision };
+        let decision = self.decision;
         Box::pin(async move {
             let slot_project = turn.env.get(&brand::env_var("PROJECT")).cloned();
             let in_conversation = turn.kind == "message";
@@ -241,7 +247,7 @@ impl Adapter for Builtin {
                         .or(options.last());
                     format!(
                         "I cannot judge this without a language model, so I am choosing the cautious option.\n{}: {}",
-                        deciding::chosen::DECISION,
+                        decision,
                         choice.copied().unwrap_or_default()
                     )
                 }
@@ -250,7 +256,7 @@ impl Adapter for Builtin {
                 // says plainly that it did not do it: a reply would read as
                 // the work having been done.
                 (None, None) if in_conversation => introduction(&turn.slot),
-                (None, None) => return Err(cannot(&turn.slot, &crate::real::Whose::Unasked).into()),
+                (None, None) => return Err(cannot(&turn.slot, &Whose::Unasked).into()),
             };
             (turn.progress)(&text);
             Ok(Reply { text, ..Reply::default() })

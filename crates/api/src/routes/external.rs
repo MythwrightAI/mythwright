@@ -35,10 +35,21 @@ async fn invite(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>
         })?)),
         None => None,
     };
+    // From a template, where one is named: what it holds, where nothing else is said, and its own inbox.
+    let template = match text(&body, "template").filter(|name| !name.is_empty()) {
+        Some(name) => {
+            let mut holds = app.shaped.template_to_use(name)?.holds;
+            let inbox: Vec<String> =
+                agents::external::usual().into_iter().filter(|one| !holds.contains(one)).collect();
+            holds.extend(inbox);
+            Some(holds)
+        }
+        None => None,
+    };
     let asked = agents::Invite {
         name: required(&body, "name")?.to_string(),
         project: text(&body, "project").map(str::to_string),
-        scopes: strings(&body, "scopes"),
+        scopes: strings(&body, "scopes").or(template),
         lasts,
     };
     let invited = app.agents.invite(asked, &who).await?;

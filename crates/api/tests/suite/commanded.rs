@@ -146,7 +146,7 @@ async fn an_agent_that_asks_the_bot_gets_what_an_agent_holds_and_no_more() {
     let rig = Rig::owned(rig).await;
     shop(&rig).await;
     for (name, adapter) in [("helper", "worker"), ("asker", "asks")] {
-        let agent = json!({ "name": name, "adapter": adapter, "project": "shop", "channel": "floor" });
+        let agent = json!({ "name": name, "adapter": adapter, "project": "shop", "channel": "floor", "template": "helper" });
         rig.send("/api/agents", agent).await;
     }
     rig.send("/api/channels/floor/messages", json!({ "body": "@asker what now?" })).await;
@@ -538,7 +538,7 @@ async fn a_card_an_agent_adds_through_the_bot_is_the_agents_doing() {
     shop(&rig).await;
     rig.send(
         "/api/agents",
-        json!({ "name": "asker", "adapter": "asks", "project": "shop", "channel": "floor" }),
+        json!({ "name": "asker", "adapter": "asks", "project": "shop", "channel": "floor" , "template": "helper" }),
     )
     .await;
     rig.send("/api/channels/floor/messages", json!({ "body": "@asker add one" })).await;

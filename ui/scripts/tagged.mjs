@@ -378,7 +378,7 @@ try {
   await phone.screenshot({ path: `${out}/tagged-8-phone${looked}.png` });
 
   // ── Naming somebody in a topic's replies ─────────────────────────────────
-  await cli('agent', 'add', 'scout');
+  await cli('agent', 'add', 'scout', '--template', 'helper', '--yes');
   await cli('page', 'make', '--discussion', 'Which linker', '--body', 'The build links for minutes.');
   const unread = async () => Number(/(\d+) unread/.exec((await theirs.locator('.rail .rail-inbox').getAttribute('aria-label')) ?? '')?.[1] ?? 0);
   const toldBefore = await unread();

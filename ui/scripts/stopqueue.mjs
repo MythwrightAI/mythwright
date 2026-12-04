@@ -49,8 +49,8 @@ try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', '--bare', 'Shop');
   await cli('channel', 'create', 'workshop');
-  await cli('agent', 'add', 'maker', '--adapter', 'waits', '--project', 'shop', '--channel', 'workshop', '--on-stop', 'keep');
-  await cli('agent', 'add', 'idler', '--project', 'shop');
+  await cli('agent', 'add', 'maker', '--adapter', 'waits', '--project', 'shop', '--channel', 'workshop', '--on-stop', 'keep', '--template', 'helper', '--yes');
+  await cli('agent', 'add', 'idler', '--project', 'shop', '--template', 'helper', '--yes');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -114,7 +114,7 @@ try {
 
   // ---- added back, it takes what was kept ---------------------------------------------
   await writeFile(gate, '');
-  await cli('agent', 'add', 'maker');
+  await cli('agent', 'add', 'maker', '--template', 'helper', '--yes');
   await until('maker to have answered what was kept', async () => !(await statuses()).includes('queued') && (await statuses()).includes('done'));
 
   // ---- its setup says the two settings, and saves them ----------------------------------

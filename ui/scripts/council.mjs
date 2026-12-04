@@ -54,7 +54,7 @@ try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', '--bare', 'Shop');
   await cli('channel', 'create', 'shop', '--project', 'shop');
-  for (const agent of ['ann', 'bo']) await cli('agent', 'add', agent, '--project', 'shop', '--channel', 'shop');
+  for (const agent of ['ann', 'bo']) await cli('agent', 'add', agent, '--project', 'shop', '--channel', 'shop', '--template', 'helper', '--yes');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();

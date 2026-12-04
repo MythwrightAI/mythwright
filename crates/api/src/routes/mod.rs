@@ -191,6 +191,7 @@ pub fn router(app: App) -> Router {
         // A workspace's tree, by the same crate (G3).
         .route_service("/workspaces/{id}/tree", resourced::trees(&app))
         .nest_service("/types", resourced::types(&app))
+        .nest_service("/agent/templates", resourced::templates(&app))
         .fallback(no_such_route);
     Router::new()
         .nest("/api", api)

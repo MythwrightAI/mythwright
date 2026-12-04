@@ -248,7 +248,7 @@ async fn from_signing_up_to_a_running_fleet() {
 async fn the_assistant_asked_for_a_fleet_it_may_not_start_says_what_it_lacks_and_starts_nothing() {
     let rig = Rig::new().await;
     rig.send("/api/channels", json!({ "name": "general" })).await;
-    rig.send("/api/channels/general/agents", json!({ "name": "helper" })).await;
+    rig.send("/api/channels/general/agents", json!({ "name": "helper" , "template": "helper" })).await;
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
     rig.send("/api/channels/general/messages", json!({ "body": "Set up the fleet for Shop" })).await;
     rig.count("agent.turn.finished", 1).await;

@@ -267,7 +267,7 @@ async fn an_agent_that_writes_a_page_names_its_passages_and_each_is_made_a_visua
     {
         rig.send(
             "/api/agents",
-            json!({ "name": name, "adapter": "visualiser", "project": project, "role": role }),
+            json!({ "name": name, "adapter": "visualiser", "project": project, "role": role , "template": "helper" }),
         )
         .await;
     }
@@ -371,7 +371,7 @@ async fn visuals_picked_as_a_page_is_written_are_a_row_of_the_projects_settings_
     for (name, role) in [("tutor", "tutor"), ("writer", "writer")] {
         rig.send(
             "/api/agents",
-            json!({ "name": name, "adapter": "visualiser", "project": "learn", "role": role }),
+            json!({ "name": name, "adapter": "visualiser", "project": "learn", "role": role , "template": "helper" }),
         )
         .await;
     }

@@ -232,8 +232,8 @@ async fn an_agent_named_in_a_reply_answers_in_that_thread_and_following_holds_fo
         &[("plain", &["swallow", "say", "Noted."]), ("other", &["swallow", "say", "Seen."])],
     )
     .await;
-    rig.send("/api/agents", json!({ "name": "helper", "adapter": "plain" })).await;
-    rig.send("/api/agents", json!({ "name": "scout", "adapter": "other" })).await;
+    rig.send("/api/agents", json!({ "name": "helper", "adapter": "plain" , "template": "helper" })).await;
+    rig.send("/api/agents", json!({ "name": "scout", "adapter": "other" , "template": "helper" })).await;
     let id = card(&rig).await;
     // Named on the card, helper answers under what asked it, and follows the card.
     say(&rig, &id, "@helper hello", None).await;
@@ -273,7 +273,7 @@ async fn two_agents_that_name_each_other_in_a_thread_are_each_asked_once_there()
     )
     .await;
     for (name, adapter) in [("helper", "one"), ("scout", "two")] {
-        rig.send("/api/agents", json!({ "name": name, "adapter": adapter })).await;
+        rig.send("/api/agents", json!({ "name": name, "adapter": adapter , "template": "helper" })).await;
     }
     let id = card(&rig).await;
     say(&rig, &id, "The plan for mugs.", None).await;
@@ -307,7 +307,7 @@ impl Scenario for Replied {
         let (rig, at) = node_with_stand_ins("api-replied").await;
         rig.send("/api/projects", json!({ "name": "Shop" })).await;
         rig.send("/api/apply", json!({ "blueprint": "std/board", "project": "shop", "wait": true })).await;
-        rig.send("/api/agents", json!({ "name": "helper", "adapter": "critic" })).await;
+        rig.send("/api/agents", json!({ "name": "helper", "adapter": "critic", "template": "helper" })).await;
         let id = card(&rig).await;
         say(&rig, &id, TOP, None).await;
         said(&rig, &id, 1).await;

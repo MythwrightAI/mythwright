@@ -100,7 +100,7 @@ let page = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('package', 'add', assistant);
-  await cli('agent', 'add', 'assistant', '--adapter', 'stand-assistant');
+  await cli('agent', 'add', 'assistant', '--adapter', 'stand-assistant', '--template', 'helper', '--yes');
   await cli('project', 'create', '--bare', 'Shop');
   await cli('apply', 'std/board', '--project', 'shop');
   await cli('board', 'add', 'shop', 'Sell mugs', '--body', 'Mugs with the shop on them.');

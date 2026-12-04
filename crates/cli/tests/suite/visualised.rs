@@ -75,10 +75,36 @@ async fn a_comment_asking_in_plain_words_to_see_something_gets_a_simulation_made
     rig.run(&["project", "create", "--bare", "Learn"]).await.ok();
     let body = "# Scaling out\n\n## Load\n\nRequests queue when load rises past what one machine serves.\n";
     rig.run(&["page", "make", "Scaling", "out", "--body", body, "--project", "learn"]).await.ok();
-    rig.run(&["agent", "add", "helper", "--adapter", "helper", "--project", "learn"]).await.ok();
-    rig.run(&["agent", "add", "tutor", "--adapter", "tutor", "--project", "learn", "--role", "tutor"])
-        .await
-        .ok();
+    rig.run(&[
+        "agent",
+        "add",
+        "helper",
+        "--adapter",
+        "helper",
+        "--project",
+        "learn",
+        "--template",
+        "helper",
+        "--yes",
+    ])
+    .await
+    .ok();
+    rig.run(&[
+        "agent",
+        "add",
+        "tutor",
+        "--adapter",
+        "tutor",
+        "--project",
+        "learn",
+        "--role",
+        "tutor",
+        "--template",
+        "helper",
+        "--yes",
+    ])
+    .await
+    .ok();
 
     // A comment on the words of the section, naming the helper, asking in plain words.
     let before = now(&rig);

@@ -51,7 +51,8 @@ test('a bot has nothing to set yet', () => {
 });
 
 test('what was changed is kept while the same one is shown and begun again for another', () => {
-  assert.equal(sectionKey({ kind: 'agent', coming: 'new', usual: [] }), 'agent:new');
+  assert.equal(sectionKey({ kind: 'agent', coming: 'new', usual: [] }), 'agent:new:');
+  assert.equal(sectionKey({ kind: 'agent', coming: 'new', usual: [], from: 'worker' }), 'agent:new:worker');
   assert.equal(sectionKey({ kind: 'agent', coming: 'there', slot: { name: 'walls', scopes: [] } }), 'agent:walls');
   assert.equal(sectionKey({ kind: 'person', name: 'Grace', account: null }), 'person:Grace');
   assert.ok(sameScopes(['a', 'b'], ['b', 'a']));
