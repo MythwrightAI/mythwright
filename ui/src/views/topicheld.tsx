@@ -29,7 +29,7 @@ import type { DocName } from '../topicediting.ts';
 import { NOT_SAVED, savedSaid, sittingName } from '../topicsaving.ts';
 import type { SaveState } from '../topicsaving.ts';
 import type { Choosing, Version } from '../topicsread.ts';
-import { Formatting } from './formatting.tsx';
+import { FoldedTools } from './toolsfolded.tsx';
 import { runCommand } from '../commandlist.ts';
 import { contextsAt } from '../keyed.ts';
 import { HELD_HEAD } from '../write/placed.ts';
@@ -283,20 +283,19 @@ export function EditingTools({ held, onComment }: { held: ReturnType<typeof useH
   };
   const line = useRef<HTMLDivElement>(null);
   useOverColumn(line);
+  // On one row whatever its width, what does not fit under "…" at its end (`toolsfolded.tsx`), Comment last of all.
   return (
     <div ref={line} class="topic-editing-tools">
-      <Formatting apply={held.use} offers={TOOLS} />
-      {onComment && (
-        <>
-          <span class="format-rule" aria-hidden="true" />
-          <button type="button" class="ghost topic-comment-tool" title="Comment on the words chosen (Ctrl+Alt+M), or on the page" onMouseDown={(event) => event.preventDefault()} onClick={comment}>
-            <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
-            </svg>
-            Comment
-          </button>
-        </>
-      )}
+      <FoldedTools
+        offers={TOOLS}
+        apply={held.use}
+        comment={onComment ? comment : undefined}
+        commentMark={
+          <svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+          </svg>
+        }
+      />
     </div>
   );
 }
