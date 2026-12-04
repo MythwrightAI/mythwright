@@ -183,8 +183,8 @@ async fn what_a_new_project_may_start_with_is_one_list_that_the_daemon_hands_out
         for word in ["title", "said", "says", "blueprint"] {
             assert!(start[word].as_str().is_some_and(|said| !said.is_empty()), "{word} of {start}");
         }
-        let asked_for =
-            ["ab", "pipelines", "environments", "flags", "design", "insights"].contains(&start["name"].as_str().unwrap());
+        let asked_for = ["ab", "pipelines", "environments", "flags", "design", "insights"]
+            .contains(&start["name"].as_str().unwrap());
         assert_eq!(start["on"], !asked_for, "{start}");
         let on_the_board = start["name"] == "ab";
         // What it needs is something of the list, and it says why it needs it.
