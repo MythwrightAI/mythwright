@@ -301,7 +301,11 @@ test_run_s = 400
 # library besides: the conductors that look after what runs (card 859),
 # their actions, the answer the runner asks and what a start takes up,
 # kept out of `api` and `setup`, the first at its ceiling.
-packages = 483
+# Raised to 484 on 2026-12-03 for `mcp`, a crate of our own and no library
+# besides: the thin MCP door moved out of `cli` (card 865, G1), which leaves
+# the command line room under its ceiling; it knows nothing of the workspace
+# but the product's name.
+packages = 484
 
 # How much the Rust may grow, in percent, before a build has to be measured
 # again for the history to mean anything.

@@ -16,8 +16,8 @@ ceilings, one test binary per crate) are at the end.
   `comparisons`, `hosting`, `studio` → `deciding`, `trash`, `places`,
   `told`, `outline`, `topics`, `extensions`, `settings`, `analytics`, `sources` →
   `agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled` →
-  `setup`, `served`, `modules`, `requests`, `automations`, `conducting` → `shaped` → `api` →
-  `cli`.
+  `setup`, `served`, `modules`, `requests`, `automations`, `conducting` → `shaped` → `api`,
+  `mcp` → `cli`.
 - The `layers` gate checks this, dev-dependencies included: a crate may
   not take a crate above it even for its tests.
 - `desktop` is a workspace member but not a default one; plain
@@ -495,6 +495,14 @@ ceilings, one test binary per crate) are at the end.
   `conductor/since` kept once in the factory's `kv`, the answer
   installed, the factory's conductor applied. The routes
   (`api::routes::conductors`) and `mw conductor` ask `routes`.
+- **`mcp`** (card 865, G1): the command line as one MCP tool, the thin
+  door for an app with no terminal (`docs/architecture.md`, *The command
+  line, not MCP*), moved out of `cli` to leave it room. It depends on
+  `brand` alone: the agent it acts as, the factory's address, the version
+  it reports (`api::place::version`) and which commands it refuses
+  (`cli::offered::refused`) are handed in (`mcp::Asked`), and the check
+  on unused arguments stays in `cli`'s `main.rs`. Its tests run the
+  program, in the command line's suite (`mcp.rs`).
 - **`shaped`**: a factory's own parts (`shaped::Shaped`): what it runs
   that a person may change (the blueprints that ship as JavaScript, the
   words agents are told, the packages' manifests, the client's themes and
