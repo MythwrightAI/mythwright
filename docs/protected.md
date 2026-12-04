@@ -94,8 +94,21 @@ Read this before running it anywhere that matters.
   no bubblewrap, or will not let it work, an agent is not started until
   you install it or tell that agent to work with no wall (`--no-wall`);
   such an agent can read what you can read, and is work you would give a
-  person with your login. A command a blueprint runs, and a service it
-  hosts, have no wall.
+  person with your login.
+- **Commands run for a project are walled too, on Linux, yours among
+  them**: a fleet's `command`, `after` and `gates`, a pipeline's steps, a
+  deploy's build, and a service with its health check run on code others
+  may have written into the project, so each is started behind the same
+  kind of wall. It is shown the system, the toolchains found as the
+  factory starts, its project's folder to change and a home of its own,
+  and nothing of the factory's data, your home or your settings; the
+  project's `command-wall` setting shows it more, or says `wall = "off"`
+  for your own (`mw help wall`). Where no wall can be held, your commands
+  and services run as you, the step that starts each saying so in its
+  log, and anybody else's is not run unless the factory is started with
+  `mw up --walls off`, which runs everybody's as you. The factory's own
+  upkeep, its git and a package's own program run as you everywhere. What
+  is walled still reaches the network.
 - **The client and the command line are not encrypted by the daemon.**
   Started with `--listen` on an address other machines reach, passwords
   and credentials cross the network in the clear, and it says so as it
