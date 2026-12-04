@@ -584,8 +584,9 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 
 - **A table's, a library's and a board's page have a Tools panel beside them**, of the kind a
   channel and a document's comments have: `TableTools` in `ui/src/views/tabletools.tsx`, over
-  `ui/src/tabletools.ts` with cases. It is opened by the button at the end of the head's row (`tool`
-  of `TableActs`, handed to `PageActs`; those pages have no gear), at its list by a view tab's
+  `ui/src/tabletools.ts` with cases. It is opened by the gear at the end of the head's row (`tool`
+  of `TableActs`, handed to `PageActs`, called Page settings, its tip Settings; the owner, 2026-12-03: "make the side
+  panel a gear icon"), at its list by a view tab's
   Settings (`onTool` of `ViewsHead`) and by the palette's `tools.details` (both give it the
   keyboard, `askTools`), and at Layout by the drawer's popover's Open in the panel. Such a page's
   head has no Layout button (the owner, 2026-12-01): the layout is a line of the panel; a table in

@@ -27,6 +27,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { endsWithThis } from './ends.mjs';
+import { closeTools, openDetails, toolsOf } from './gear.mjs';
 import { offScreen, tooSmall } from './touched.mjs';
 import { saysWhere } from './where.ts';
 
@@ -159,7 +160,9 @@ try {
     const list = page.locator('.view:not([hidden]) .pipelines-page');
     await list.locator('tr[data-row="fill:Build times"]').waitFor();
     await seen('pipelines', { pressed: '.pipelines-page .view-head' });
-    const connect = list.getByRole('button', { name: 'Smart connect…', exact: true });
+    // Smart connect… is a line of the page's settings, in the panel its gear opens over the page on a phone (card 883).
+    await openDetails(page, 'tap');
+    const connect = toolsOf(page).locator('.table-detail').filter({ hasText: 'Smart connect…' });
     wrong('the pipelines', await offScreen(page, connect, 'Smart connect…'));
 
     // ── smart connect: a file chosen, the proposal, Approve ──
@@ -185,6 +188,9 @@ try {
     await view.locator('.connect-stage', { hasText: 'Made clients' }).waitFor();
     await seen('connect-made', { within: '.drawer', pressed: '.connect-view' });
     await close();
+    // Smart connect… was a step into the page's settings: put away, the panel it was pressed in is back over the page (card 881).
+    await toolsOf(page).locator('.table-details').waitFor();
+    await closeTools(page, 'tap');
 
     // ── synced from its row: Sync now on the screen, the drawer's steps, the round's Diff ──
     const row = list.locator('tr[data-row="fill:Clients"]');
