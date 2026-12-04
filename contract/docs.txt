@@ -287,6 +287,7 @@ page commands/read.md
 page commands/record.md
 page commands/register.md
 page commands/repack.md
+page commands/resource.md
 page commands/run.md
 page commands/runs.md
 page commands/save.md
@@ -704,6 +705,7 @@ page help/record.md
 page help/register.md
 page help/releases.md
 page help/repack.md
+page help/resource.md
 page help/rules.md
 page help/saved.md
 page help/search.md
