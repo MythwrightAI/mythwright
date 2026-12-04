@@ -112,6 +112,7 @@ dependencies = [
  "ran",
  "requests",
  "reqwest",
+ "resources",
  "runs",
  "rusqlite",
  "serde",
@@ -504,6 +505,7 @@ dependencies = [
  "journal",
  "kernel",
  "manual",
+ "mcp",
  "notify",
  "people",
  "reqwest",
@@ -2395,6 +2397,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "47e1ffaa40ddd1f3ed91f717a33c8c0ee23fff369e3aa8772b9605cc1d22f4c3"
 
 [[package]]
+name = "mcp"
+version = "0.3.0"
+dependencies = [
+ "brand",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
 name = "memchr"
 version = "2.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3315,6 +3326,21 @@ dependencies = [
  "wasm-bindgen-futures",
  "wasm-streams",
  "web-sys",
+]
+
+[[package]]
+name = "resources"
+version = "0.3.0"
+dependencies = [
+ "agents",
+ "axum",
+ "behaviour",
+ "conductor",
+ "journal",
+ "kernel",
+ "serde",
+ "serde_json",
+ "studio",
 ]
 
 [[package]]

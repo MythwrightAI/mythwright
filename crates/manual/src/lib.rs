@@ -22,6 +22,7 @@ mod help_notices;
 mod help_pins;
 mod help_pipeline;
 mod help_queue;
+mod help_resource;
 mod help_steps;
 mod help_table;
 mod help_who;

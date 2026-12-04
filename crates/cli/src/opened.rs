@@ -72,6 +72,22 @@ pub async fn open(client: &Client, args: &Args) -> Result<(), String> {
     Ok(())
 }
 
+/// The client at one of its paths (`/resource/table:shop/notes`), signed in by a link as `open` is: the link's secret
+/// after the `#`, so the path stays whole; where no link can be made, the path all the same, which says how to sign in.
+pub async fn open_at(client: &Client, args: &Args, path: &str) -> Result<(), String> {
+    match made(client, folder(args)).await {
+        Ok(made) => {
+            let once = made["once"].as_str().ok_or("the daemon made no link")?;
+            crate::serve::open_signed_in(&format!("{}{path}#once={once}", client.url));
+        }
+        Err(why) => {
+            eprintln!("no link that signs you in: {why}");
+            crate::serve::open_in_browser(&format!("{}{path}", client.url));
+        }
+    }
+    Ok(())
+}
+
 /// `login --here`: the command line signed in as the factory's owner, by
 /// proving this machine can read its data folder.
 pub async fn here(client: &Client, args: &Args) -> Result<Value, String> {

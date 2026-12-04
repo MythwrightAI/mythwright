@@ -86,6 +86,8 @@ import { CHANNELS_CALLED } from './sidepanel.ts';
 import { workspaces } from './spaces.ts';
 import { listed as listedIn } from './workspaces.ts';
 import { held } from './chosen.ts';
+import { covers } from './holds.ts';
+import { NewFolderAsk, newFolderFor } from './views/treeview.tsx';
 import { actorKind, classes, initials, isBot } from './util.ts';
 import { Standing, Who } from './views/who.tsx';
 import { Auth } from './views/auth.tsx';
@@ -170,6 +172,7 @@ export function App() {
         />
       )}
       <AskGroup />
+      <NewFolderAsk />
       <AskSpace />
       <AskToMake />
       <AskDoor />
@@ -549,9 +552,17 @@ function ResourcesSide() {
               label="Projects"
               held={searching}
               act={
-                <button class="ghost icon" aria-label="New project" title="New project" onClick={() => (asking.value = 'project')}>
-                  +
-                </button>
+                <>
+                  {/* A folder of the workspace's own tree (card 865, G3), where the panel is of one and its reader may arrange it. */}
+                  {held.value.kind === 'space' && covers(me.value?.principal.scopes ?? [], 'projects:write') && (
+                    <button class="ghost icon" aria-label="New folder" title="New folder in this workspace" onClick={() => (newFolderFor.value = held.value.kind === 'space' ? held.value.id : null)}>
+                      {signs.folder()}
+                    </button>
+                  )}
+                  <button class="ghost icon" aria-label="New project" title="New project" onClick={() => (asking.value = 'project')}>
+                    +
+                  </button>
+                </>
               }
             >
               {/* Those of the workspace the panel is of, where there is any; and all of them, as they always were, where there is none. */}

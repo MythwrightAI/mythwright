@@ -69,6 +69,7 @@ mod profiles;
 mod recordfiles;
 mod releases;
 mod renamed;
+mod resourced;
 mod reviewed;
 mod routed;
 mod rows;
@@ -183,6 +184,10 @@ pub fn router(app: App) -> Router {
         .merge(about::routes())
         .merge(workspaces::routes())
         .merge(crate::mockups::api())
+        // What an address names, by the crate below that resolves it (`resources`), behind who is asking.
+        .nest_service("/resources", resourced::routes(&app))
+        // A workspace's tree, by the same crate (G3).
+        .route_service("/workspaces/{id}/tree", resourced::trees(&app))
         .fallback(no_such_route);
     Router::new()
         .nest("/api", api)

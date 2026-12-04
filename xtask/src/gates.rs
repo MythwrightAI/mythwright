@@ -146,7 +146,8 @@ const LAYERS: &[&[&str]] = &[
     &["folders", "precompiled"],
     &["setup", "served", "modules", "requests", "automations", "conducting"],
     &["shaped"],
-    &["api"],
+    &["resources"],
+    &["api", "mcp"],
     &["cli", "desktop", "xtask", "kv-cache"],
 ];
 

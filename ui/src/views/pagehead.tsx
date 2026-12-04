@@ -31,7 +31,10 @@ import { edited as editedOf, lastOf, newest, saidOf } from '../edited.ts';
 import type { Edited, Last } from '../edited.ts';
 import { isPinned } from '../lately.ts';
 import { lately, pinThing } from '../latelykept.ts';
-import { narrowTo, openTab, projects, toast } from '../store.ts';
+import { attempt, me, narrowTo, openTab, projects, toast } from '../store.ts';
+import { held } from '../chosen.ts';
+import { covers } from '../holds.ts';
+import { addressOfTab, linkHere } from '../tree.ts';
 import type { Tab } from '../tab.ts';
 import { useEvents } from '../ui.tsx';
 import { offer, offeredBy, putAway } from './grouped.tsx';
@@ -242,6 +245,11 @@ export function PageActs({ tab, edited, blind, quiet, share, menu, more, last, t
   const lines = (): Lines => {
     const all: Lines = [];
     if (link && !own) all.push({ label: 'Copy link', mark: signs.link(), act: copyLink });
+    // Linked in the workspace the side panel is of, at the top of its tree, where it is not kept (card 865, G3).
+    const address = addressOfTab(tab);
+    const space = held.value.kind === 'space' ? held.value.id : null;
+    if (address && space && !own && covers(me.value?.principal.scopes ?? [], 'projects:write'))
+      all.push({ label: 'Link in this workspace', mark: signs.link(), act: () => void attempt(() => linkHere(space, address)) });
     all.push(...(menu?.() ?? []));
     // To a channel's Tools panel, for the reader or for everybody in it (`pinto.tsx`); not in a gear of the page's own lines.
     if (!own) all.push(...pinLines(tab).map((line, at) => (at === 0 ? { ...line, apart: all.length > 0 } : line)));

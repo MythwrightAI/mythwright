@@ -190,6 +190,8 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/places/src/merged.rs", 1, NOT_AN_ACTOR),
     ("crates/ran/src/pages.rs", 1, NOT_AN_ACTOR),
     ("crates/requests/src/written.rs", 1, NOT_AN_ACTOR),
+    // An address's type before its `:` (`agent:<name>` names a slot by its name); a conductor has no address of its own.
+    ("crates/resources/src/addresses.rs", 1, NOT_AN_ACTOR),
     ("crates/search/src/files.rs", 1, NOT_AN_ACTOR),
     ("crates/search/src/sources.rs", 1, TAIL_AS_NAME),
     ("crates/served/src/guard.rs", 1, NOT_AN_ACTOR),

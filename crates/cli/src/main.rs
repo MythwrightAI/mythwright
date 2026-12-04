@@ -47,7 +47,6 @@ mod inbox;
 mod joined;
 mod keymapped;
 mod kinded;
-mod mcp;
 mod membered;
 mod moved;
 mod noticed;
@@ -64,6 +63,7 @@ mod ran;
 mod records;
 mod removed;
 mod repack;
+mod resourced;
 mod routed;
 mod sent;
 mod serve;
@@ -78,6 +78,7 @@ mod studied;
 mod tabled;
 mod topics;
 mod trash;
+mod treed;
 mod work;
 mod workspaces;
 
@@ -310,7 +311,21 @@ async fn act(args: &Args) -> ExitCode {
         "design" => designed::run(&client, args).await,
         "keymap" => keymapped::run(&client, args).await,
         "code" => coded::run(&client, args).await,
-        "mcp" => mcp::serve(&client, args).await,
+        // The door over standard input and output is a crate of its own (`mcp`), handed what it needs of this program.
+        "resource" | "resources" => resourced::resource(&client, args).await,
+        "tree" => treed::tree(&client, args).await,
+        "mcp" => match args.heed().check() {
+            Ok(()) => {
+                mcp::serve(mcp::Asked {
+                    agent: client.agent.clone(),
+                    url: client.url.clone(),
+                    version: api::place::version(),
+                    refused: offered::refused,
+                })
+                .await
+            }
+            Err(why) => Err(why),
+        },
         other => return usage(&format!("`{other}` is not a command; `{} help` lists them", brand::CLI)),
     };
     match outcome {

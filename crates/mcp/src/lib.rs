@@ -6,7 +6,7 @@
 //! it saw (`docs/architecture.md`, *The command line, not MCP*). This is a
 //! door for what has no terminal to run it in, and so is kept thin: one
 //! tool, which runs one command of this program as an agent that joined
-//! from this machine (`crate::joined`) and answers what it printed. Every
+//! from this machine (the command line's `joined`) and answers what it printed. Every
 //! command is this same program started again, never a shell, so that
 //! what the app's model did is exactly what `--as <name>` would have done
 //! at a terminal, held to that agent's slot.
@@ -17,6 +17,10 @@
 //! itself, and one that begins with `initialize` (2025-11-25 and before)
 //! agrees a version for the process, as the specification's backward
 //! compatibility asks of a server that serves both.
+//!
+//! It knows nothing of the rest of the workspace but the product's name
+//! (`brand`): who it acts as, where, the version it reports and which
+//! commands it refuses are handed to it by the command line (`Asked`).
 
 use std::collections::HashMap;
 use std::process::Stdio;
@@ -27,9 +31,6 @@ use serde_json::{Value, json};
 use std::io::{BufRead, Write};
 
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWriteExt};
-
-use crate::args::Args;
-use crate::client::Client;
 
 /// The versions answered request by request, the newest first.
 const MODERN: &[&str] = &["2026-07-28"];
@@ -53,10 +54,25 @@ const VERSION_KEY: &str = "io.modelcontextprotocol/protocolVersion";
 const CAPABILITIES_KEY: &str = "io.modelcontextprotocol/clientCapabilities";
 const SERVER_INFO_KEY: &str = "io.modelcontextprotocol/serverInfo";
 
+/// What the command line hands the door: who it acts as and where, the version it reports, and which commands it
+/// refuses (those that act on this machine rather than the factory).
+pub struct Asked {
+    /// The agent that joined this factory from this machine, where one was said (`--as`).
+    pub agent: Option<String>,
+    /// Where the factory is.
+    pub url: String,
+    /// The version of the program, as the daemon's place says it.
+    pub version: String,
+    /// Says why a command's words are refused here, or nothing where they are run.
+    pub refused: fn(&[String]) -> Option<String>,
+}
+
 /// Who the door acts as, and where.
 struct Door {
     agent: String,
     url: String,
+    version: String,
+    refused: fn(&[String]) -> Option<String>,
     /// This program, started again for each command.
     program: std::path::PathBuf,
 }
@@ -66,7 +82,7 @@ impl Door {
         json!({
             "name": brand::CLI,
             "title": format!("{} command line", brand::DISPLAY),
-            "version": api::place::version(),
+            "version": self.version,
         })
     }
 
@@ -127,19 +143,18 @@ enum Era {
 
 /// Serves the protocol on standard input and output until standard input
 /// ends.
-pub async fn serve(client: &Client, args: &Args) -> Result<(), String> {
-    args.heed().check()?;
-    let Some(agent) = client.agent.clone() else {
+pub async fn serve(asked: Asked) -> Result<(), String> {
+    let Asked { agent, url, version, refused } = asked;
+    let Some(agent) = agent else {
         return Err(format!(
             "`{cli} mcp` acts as an agent that joined this factory from this machine: say which, `{cli} mcp --as \
              <name> --url {url}` (`{cli} help mcp`). An agent joins with `{cli} agent join` (`{cli} help invite`)",
             cli = brand::CLI,
-            url = client.url
         ));
     };
     let program = std::env::current_exe()
         .map_err(|err| format!("this program could not say where it is, to run its commands again: {err}"))?;
-    let door = Arc::new(Door { agent, url: client.url.clone(), program });
+    let door = Arc::new(Door { agent, url, version, refused, program });
     eprintln!(
         "{} mcp: answering on standard input and output as `{}` at {}; it ends when standard input does",
         brand::CLI,
@@ -383,7 +398,7 @@ async fn called(door: &Door, arguments: &Value) -> (String, bool) {
         }
         _ => return ("`input` is text, handed to the command on standard input.".to_string(), true),
     };
-    if let Some(refusal) = crate::offered::refused(&words) {
+    if let Some(refusal) = (door.refused)(&words) {
         return (refusal, true);
     }
     run(door, &words, input).await

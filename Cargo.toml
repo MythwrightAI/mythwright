@@ -74,7 +74,9 @@ sources = { path = "crates/sources" }
 served = { path = "crates/served" }
 modules = { path = "crates/modules" }
 shaped = { path = "crates/shaped" }
+resources = { path = "crates/resources" }
 api = { path = "crates/api" }
+mcp = { path = "crates/mcp" }
 
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
