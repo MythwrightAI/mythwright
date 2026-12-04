@@ -5,6 +5,8 @@
 // works it out again. This holds nothing of the page, so its tests can
 // read it.
 
+import { isBot } from './util.ts';
+
 /** One setting as it applies: what it is, and where that comes from. */
 export interface Applies {
   value: string | boolean | null;
@@ -15,8 +17,11 @@ export interface Applies {
 export interface OnCard {
   actor: string;
   name: string;
-  /** A bot is the factory's own, on a card it moved or gave to somebody: it has nothing to set there. */
-  kind: 'agent' | 'person' | 'bot';
+  /**
+   * A bot is the factory's own, on a card it moved or gave to somebody, and a conductor that bot as it is in the
+   * card's project: neither has anything to set there.
+   */
+  kind: 'agent' | 'person' | 'bot' | 'conductor';
   /** What counts them: `assignee`, `holding`, `seated`, `answering`, `reviewer`, `commented`, `following`, `member`, and of the bot `moved`, `assigned`. */
   marks: string[];
   /** What the card itself says of them, each setting by its name, nothing where unsaid. */
@@ -159,7 +164,7 @@ export function spendSaid(one: OnCard): string | null {
 
 /** What is said of somebody in a few words under their name: what they are and what counts them here. */
 export function kindSaid(one: OnCard, me: string | null): string {
-  const what = one.kind === 'agent' ? 'agent' : one.kind === 'bot' ? 'bot' : one.actor === me ? 'human · you' : 'human';
+  const what = one.kind === 'agent' || isBot(one.kind) ? one.kind : one.actor === me ? 'human · you' : 'human';
   return [what, ...marksSaid(one.marks)].join(' · ');
 }
 

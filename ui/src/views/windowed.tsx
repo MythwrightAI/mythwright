@@ -61,6 +61,7 @@ import { Twist } from '../ui.tsx';
 import { pagedDrawing, Pager, usePages } from './pagedrows.tsx';
 import { appearance } from '../appearancekept.ts';
 import { pageSize, pagesOf } from '../paging.ts';
+import { actorNamed } from '../actornamed.ts';
 import { PLAIN, tintClass } from '../tinting.ts';
 import type { PagedDrawing } from './pagedrows.tsx';
 
@@ -529,7 +530,7 @@ function useDrawing(reads: Reads | undefined, by: Field | undefined, props: Tabl
     head: (key) => {
       const said = bandsSaid?.find((one) => keyOf(one.key) === key);
       if (!said || !by) return null;
-      return <BandHead band={{ key: said.key, ...bandCalled(said.key, by, named, called), rows: [] }} count={said.count} by={by} shut={folds.shut(said.key)} onFold={() => folds.fold(said.key)} />;
+      return <BandHead band={{ key: said.key, ...bandCalled(said.key, by, named, called, actorNamed), rows: [] }} count={said.count} by={by} shut={folds.shut(said.key)} onFold={() => folds.fold(said.key)} />;
     },
     // Each row with the reader's own changes made over it until what is read has caught up with them (`rowsheld.ts`).
     rowAt: (key, rank) => {

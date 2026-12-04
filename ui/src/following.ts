@@ -127,8 +127,9 @@ export function oftenSaid(often: Often, at: string): string {
 }
 
 /** What a change a line told of says: `Ada changed a row: Basket`. */
-export function changeSaid(change: Change): string {
-  const who = change.from.slice(change.from.indexOf(':') + 1);
+export function changeSaid(change: Change, actorNamed: (actor: string) => string | undefined = () => undefined): string {
+  // Whoever it was by what the page calls them (a project's conductor: "Shop conductor"), else by the actor's tail.
+  const who = actorNamed(change.from) ?? change.from.slice(change.from.indexOf(':') + 1);
   const did = change.verb === 'said' ? `said a new ${change.noun}` : `${change.verb} ${change.noun === 'reply' ? 'a reply' : `a ${change.noun}`}`;
   return `${who} ${did}${change.label ? `: ${change.label}` : ''}`;
 }

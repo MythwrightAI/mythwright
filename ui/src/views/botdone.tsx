@@ -14,9 +14,9 @@ import { byDay } from '../agenthistory.ts';
 import { type Done, doneLately, doneWords, LATEST, type Lately } from '../botdone.ts';
 import { coalesce } from '../events.ts';
 import { hashed } from '../kept.ts';
-import { channels, openTab } from '../store.ts';
+import { channels, openTab, projectName } from '../store.ts';
 import { useEvents } from '../ui.tsx';
-import { clock } from '../util.ts';
+import { clock, isBot } from '../util.ts';
 import { showThing } from './inboxpage.tsx';
 
 /** Opens what a line is about: a record, by its id as a told line's is; or the channel, at what was said. */
@@ -30,7 +30,8 @@ export function BotDone() {
   const reload = useMemo(() => coalesce(() => void doneLately().then(setRead, () => setRead((was) => (was && was !== 'failed' ? was : 'failed'))), 300), []);
   useEffect(() => reload(), [reload]);
   useEvents(['collection.history', 'channel.message'], (event) => {
-    if (event.topic === 'collection.history' || event.data?.author_kind === 'bot') reload();
+    // What it says in a project's channel it says as that project's conductor.
+    if (event.topic === 'collection.history' || isBot(String(event.data?.author_kind ?? ''))) reload();
   });
   if (read === null) return <p class="faint">Reading</p>;
   if (read === 'failed') return <p class="faint">What it did could not be read.</p>;
@@ -49,7 +50,7 @@ export function BotDone() {
             <button key={`${line.kind}:${line.record ?? line.message}:${at}`} class="context-row bot-done-line" title={line.record ?? line.message} onClick={() => open(line)}>
               <span class="faint">{clock(line.ts)}</span>
               <span class="bot-done-words">
-                {doneWords(line, read.name, called)}
+                {doneWords(line, read.name, called, projectName)}
                 {line.via && <span class="faint"> · via {line.via}</span>}
               </span>
             </button>

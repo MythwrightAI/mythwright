@@ -241,8 +241,9 @@ export function InboxPage({ id }: { id: string }) {
   const now = Date.now();
   const told = toldWhen(line, now);
   const offered = offeredOf(line);
-  const bot = actorKind(line.from) === 'bot';
-  const from = line.kind === 'following' ? fromOf(line) : line.from.slice(line.from.indexOf(':') + 1);
+  const kind = actorKind(line.from);
+  // A project's conductor is said by the name its message says (`Shop conductor`): its actor names only its project.
+  const from = line.kind === 'following' || kind === 'conductor' ? fromOf(line) : line.from.slice(line.from.indexOf(':') + 1);
   const state = stateOf(line);
   // Whose words the bot tells, where the line kept that they are an agent's: never whoever has the card now.
   const agent = agentOf(line);
@@ -284,7 +285,8 @@ export function InboxPage({ id }: { id: string }) {
           <span class="inbox-page-said">
             <span class="inbox-page-from">
               <strong>{from}</strong>
-              {bot && <span class="faint"> · the factory's bot</span>}
+              {kind === 'bot' && <span class="faint"> · the factory's bot</span>}
+              {kind === 'conductor' && <span class="faint"> · the project's conductor</span>}
             </span>
             {agent && (
               <span class="inbox-page-agent faint">

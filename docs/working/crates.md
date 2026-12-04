@@ -493,7 +493,12 @@ ceilings, one test binary per crate) are at the end.
   installed conductor of the step's project, read from the rows.
   `take_up` is last before the door opens: `conductor/born` and
   `conductor/since` kept once in the factory's `kv`, the answer
-  installed, the factory's conductor applied. The routes
+  installed, the factory's conductor applied. `told` (C5): what a
+  conductor owes deciding of what failed (reads 2 and 3), `process.decided`,
+  `conductor.say` (its project's channel, never why) and `conductor.tell`
+  (the applier's inbox, with why), the policy being
+  `behaviours::conducts::policy`; `answer::follow` rings the owner's bell
+  once as the factory's conductor fails. The routes
   (`api::routes::conductors`) and `mw conductor` ask `routes`.
 - **`resources`** (card 865, G1; the design `docs/design/primitives.md`,
   §1): a resource's address, which says every part outright

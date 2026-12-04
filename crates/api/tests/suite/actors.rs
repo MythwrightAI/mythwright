@@ -4,9 +4,9 @@
 //! A conductor's actor is `conductor:<project>`, or `conductor:@` for the
 //! factory's: a kind no reader written before it knew. Each reader sends
 //! a kind it does not know down some arm of its own, and a conductor is
-//! neither a person nor an agent, so each was read for which arm that is.
-//! Those where it is right say why; those where it is not say "changed in
-//! C4" and what is wrong. The source is read, so a reader written later
+//! neither a person nor an agent, so each was read for which arm that is,
+//! and each says why that is right, those that were not having been
+//! changed to know it (card 859, C4). The source is read, so a reader written later
 //! fails here until somebody has decided what it makes of a conductor and
 //! said so in [`READERS`].
 //!
@@ -23,9 +23,13 @@
 //!   than the pattern being narrowed, which would pass by a new reader
 //!   whose actor is in a variable of another name.
 //! - TypeScript under `ui/src` (tests left out, which read nothing that
-//!   ships): `actorKind(` but its `function`, `startsWith` of the same
-//!   prefixes, and `kind === 'bot'`, `kind !== 'bot'`
-//!   (which `author_kind` and `one.kind` are counted under too).
+//!   ships): `actorKind(` and `isBot(` but their `function`s, `startsWith`
+//!   of the same prefixes and of `conductor:`, `kind === 'bot'`,
+//!   `kind !== 'bot'` (which `author_kind` and `one.kind` are counted under
+//!   too), and every `indexOf(':')` and `split(':')`, which the client
+//!   reads an actor's kind or its tail by as often as by a prefix. Those
+//!   are counted wherever they are, as a split in Rust is, and a file
+//!   whose splits read no actor is listed as [`NOT_AN_ACTOR`].
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -56,17 +60,21 @@ const KEPT_AS_SAID: &str = "keeps the kind as the actor says it (`conductor`), a
                             as a person or an agent";
 const HOLDS_NOTHING: &str = "looks up a person, a key or an agent and answers nobody, holding \
                              nothing, for any other kind: a conductor holds only what it runs with";
-const MEMBERED_C4: &str = "changed in C4: `kind` of anything but an agent, a bot or a council falls \
-                           to `person`, so a conductor on a card is said to be a person and offered \
-                           a person's notify";
-const HEARD_C4: &str = "changed in C4: what names a bot or a council of the channel is matched by \
-                        kind `bot` or `council` and the actor's tail, so a conductor in a channel \
-                        that is named is not heard as one that answers by itself";
-const CLIENT_KIND_C4: &str = "changed in C4: `actorKind` reads `conductor:<project>` as `system`, \
-                              the factory's own, and its callers key on `bot`";
-const CLIENT_PERSON_C4: &str = "changed in C4: anything that is not an agent or a bot (here a \
-                                conductor, read as `system` or as the daemon's `person`) is said, \
-                                sorted or offered as a person";
+const MEMBERED: &str = "a conductor on a card is said as `conductor`, with the bots, and is offered \
+                           no person's notify; the factory's bot on a card it moved is its project's \
+                           conductor";
+const HEARD_BY_HANDLE: &str = "what names a bot, a council or a conductor of the channel is matched by the \
+                        handle its name makes, so a conductor named (`@shop-conductor`) answers by \
+                        itself and no agent takes it up";
+const CLIENT_AS_A_BOT: &str = "reads `actorKind` (or the daemon's `kind`) and takes a conductor \
+                               (`conductor`) as a bot by `isBot`: shown, sorted, grouped and counted \
+                               with the bots, said as `conductor` where a kind is said, never as a \
+                               person";
+const CLIENT_NO_BOT_COUNTED: &str = "counts who is in a channel or a conversation but its bots, and \
+                                     leaves a conductor out with them (`isBot`)";
+const CLIENT_FACE: &str = "a face in the colour of the kind `actorKind` says, a conductor's as a \
+                           bot's (`.avatar.conductor`), and pressed, read about as the bot \
+                           (`readAbout`)";
 
 /// Each file with readers of an actor's kind (its path from the top of
 /// the repository), how many lines read one, and what they make of a
@@ -83,12 +91,11 @@ const READERS: &[(&str, usize, &str)] = &[
     (
         "crates/agents/src/discussing.rs",
         3,
-        "changed in C4: `may_start` counts every kind but a person, a bot, a council and `system` \
-         as an agent, so a conductor's messages take the agents' turns an hour; the `user:` filters \
-         are right",
+        "`may_start` counts a conductor's messages with the bots', never the agents' turns an hour; \
+         the `user:` filters are right",
     ),
     ("crates/agents/src/door.rs", 1, NO_AGENT),
-    ("crates/agents/src/heard.rs", 5, HEARD_C4),
+    ("crates/agents/src/heard.rs", 5, HEARD_BY_HANDLE),
     ("crates/agents/src/holding.rs", 2, NOT_AN_ACTOR),
     ("crates/agents/src/kept.rs", 1, NO_AGENT),
     ("crates/agents/src/lead.rs", 1, NO_AGENT),
@@ -104,7 +111,7 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/api/src/routes/conversed.rs", 2, PERSON_OR_AGENT),
     ("crates/api/src/routes/grouped.rs", 1, NO_AGENT),
     ("crates/api/src/routes/kept.rs", 1, PERSON_OR_AGENT),
-    ("crates/api/src/routes/membered.rs", 9, MEMBERED_C4),
+    ("crates/api/src/routes/membered.rs", 9, MEMBERED),
     (
         "crates/api/src/routes/outside.rs",
         1,
@@ -133,9 +140,9 @@ const READERS: &[(&str, usize, &str)] = &[
     (
         "crates/deciding/src/rules.rs",
         5,
-        "changed in C4: `a_person` is any assignee but an agent, and a card may be given \
-         `conductor:<project>` (`handle::assignee` passes any `kind:name` on), which then counts as \
-         a person's; `an_agent`, `Driver::of` and the rule lines are right",
+        "`a_person` is a `user:` assignee and no program: an agent, a bot, a council or a conductor \
+         given a card does not make it a person's; `an_agent`, `Driver::of` and the rule lines are \
+         right",
     ),
     ("crates/deciding/src/spent.rs", 4, NOT_AN_ACTOR),
     ("crates/deciding/src/timed.rs", 1, AS_THE_FACTORY),
@@ -221,17 +228,25 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/talk/src/actions.rs", 1, "the tail of a `bot:` or `council:` actor it has just made itself"),
     (
         "crates/talk/src/bots.rs",
-        2,
-        "changed in C4: a channel's bots are its members of kind `bot` or `council`, each read by \
-         its kind and tail, so a conductor in a channel is listed as no bot",
+        3,
+        "a channel's bots are its members of kind `bot`, `council` or `conductor`, each read by its \
+         kind, a conductor named by its name and run by its project's live `std/conductor`, and \
+         listed first",
     ),
     (
         "crates/talk/src/channels.rs",
-        4,
+        6,
         "`kind_of` itself, which reads a conductor as `conductor`; said as `author_kind` as it is, \
-         and only a person manages or comes in under the turn",
+         only a person manages or comes in under the turn, and a project's conductor is renamed \
+         with the bot, by the project its tail names",
     ),
     ("crates/talk/src/conversed.rs", 2, PERSON_OR_AGENT),
+    (
+        "crates/talk/src/reading.rs",
+        1,
+        "what the factory's bot said lately: under each name it had, and as each project's conductor \
+         (`conductor:`), which it is in that project's channels",
+    ),
     ("crates/talk/src/discussed.rs", 2, NO_PERSON),
     ("crates/talk/src/door.rs", 4, PERSON_OR_AGENT),
     ("crates/talk/src/inbox.rs", 1, PERSON_OR_AGENT),
@@ -258,43 +273,131 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/typed/src/mockups.rs", 1, NOT_AN_ACTOR),
     ("crates/windowed/src/files.rs", 1, NOT_AN_ACTOR),
     (
+        "ui/src/actornamed.ts",
+        1,
+        "names a project's conductor (`conductor:`) by its project and the bot, \"Shop conductor\", where a page \
+         holds only its actor; any other kind is left to whoever asks",
+    ),
+    (
         "ui/src/analytics.ts",
         1,
-        "changed in C4: a conductor is given no word, as a person is, where the factory's own is \
-         shown as its bot",
+        "the factory's own (`system`) is shown as its bot, and a conductor by its face and the word \
+         `conductor`, an agent as one, anybody else as a person",
     ),
     (
         "ui/src/app.tsx",
         3,
-        "changed in C4: a channel's members are shown in groups by `actorKind`, and a conductor \
-         (`system`) is in none",
+        "a channel's members are shown in groups by `actorKind`, a conductor among the bots \
+         (`isBot`) with the bots' mark",
     ),
-    ("ui/src/assigned.ts", 1, "an assignee of a kind it does not know is shown by its actor, as nobody's"),
-    ("ui/src/cardmembers.ts", 1, CLIENT_PERSON_C4),
+    (
+        "ui/src/assigned.ts",
+        2,
+        "an assignee by the kind before its `:`: a conductor said by its project's name and \
+         `conductor`, one of a kind it does not know by its actor, as nobody's",
+    ),
+    (
+        "ui/src/cardactions.ts",
+        1,
+        "who pressed by the name the press was kept with, the tail of the actor only where none was",
+    ),
+    ("ui/src/cardmembers.ts", 1, CLIENT_AS_A_BOT),
     ("ui/src/changed.ts", 1, "only an agent signed in is refused; a conductor never signs in to the client"),
-    ("ui/src/conversed.ts", 2, "a conversation is of people and agents only, as the daemon holds it"),
-    ("ui/src/council.ts", 1, "a council's seat as written (`person:`, `bot:`); a conductor is no seat"),
-    ("ui/src/direct.ts", 3, "lists people by `user` and counts a conversation's people and agents"),
+    ("ui/src/compare.ts", 1, NOT_AN_ACTOR),
+    ("ui/src/compared.ts", 1, NOT_AN_ACTOR),
+    ("ui/src/conversed.ts", 2, CLIENT_NO_BOT_COUNTED),
+    (
+        "ui/src/council.ts",
+        2,
+        "a council's seat as written (`person:`, `bot:`) by its kind and tail; a conductor is no seat",
+    ),
+    ("ui/src/designsite.ts", 1, NOT_AN_ACTOR),
+    ("ui/src/direct.ts", 3, CLIENT_NO_BOT_COUNTED),
+    ("ui/src/elevate.ts", 1, NOT_AN_ACTOR),
     (
         "ui/src/envmembers.ts",
         1,
         "an environment's members are people and agents only (`environments::members::named`)",
     ),
     ("ui/src/envrules.ts", 1, NO_PERSON),
-    ("ui/src/external.ts", 1, CLIENT_PERSON_C4),
+    (
+        "ui/src/external.ts",
+        1,
+        "says what is offered to be added to a channel, which is people and agents only (a conductor \
+         comes in by what it says), an agent as one and anybody else as a person",
+    ),
+    (
+        "ui/src/following.ts",
+        2,
+        "a followed line's place `kind:thing`, and who changed what is followed named by the tail of \
+         their actor, a conductor by its project's id",
+    ),
+    ("ui/src/heldin.ts", 1, NOT_AN_ACTOR),
+    ("ui/src/holds.ts", 2, NOT_AN_ACTOR),
+    (
+        "ui/src/inbox.ts",
+        1,
+        "who a line is from by the name its message says (a conductor's `Shop conductor`), the tail \
+         of the actor only where none is said",
+    ),
     ("ui/src/journey.ts", 2, NO_AGENT),
     ("ui/src/kept.ts", 1, NO_PERSON),
+    ("ui/src/keymoves.ts", 1, NOT_AN_ACTOR),
+    ("ui/src/library.ts", 2, NOT_AN_ACTOR),
+    ("ui/src/linemarks.ts", 1, NOT_AN_ACTOR),
     ("ui/src/managed.ts", 2, NO_PERSON),
-    ("ui/src/members.ts", 1, "takes `system` for nobody: neither a person nor an agent"),
-    ("ui/src/mentions.ts", 5, CLIENT_KIND_C4),
+    (
+        "ui/src/members.ts",
+        1,
+        "keeps the kind `actorKind` says, a conductor listed as `conductor` before the bots, and takes \
+         `system` for nobody",
+    ),
+    (
+        "ui/src/mentions.ts",
+        6,
+        "a conductor is offered with the bots, written to by the word its name is written as \
+         (`@shop-conductor`, `handleOfMember`), and said to take the bot's commands; the `user` \
+         filters are right",
+    ),
+    ("ui/src/mockups.ts", 1, NOT_AN_ACTOR),
+    ("ui/src/namedhere.ts", 1, NOT_AN_ACTOR),
+    ("ui/src/noticeof.ts", 1, NOT_AN_ACTOR),
+    (
+        "ui/src/ordered.ts",
+        1,
+        "groups rows by an actor field and names a group by the tail of its actor: a conductor by its \
+         project's id, as a key's or a bot's is by theirs",
+    ),
+    ("ui/src/outline.ts", 3, NOT_AN_ACTOR),
+    ("ui/src/pagecover.ts", 1, NOT_AN_ACTOR),
+    ("ui/src/pageicon.ts", 1, NOT_AN_ACTOR),
+    (
+        "ui/src/peoplegroups.ts",
+        1,
+        "a group's member is a person or an agent (`people::groups` refuses any other), shown by its \
+         actor where it is not known",
+    ),
     ("ui/src/peopletyping.ts", 1, NO_PERSON),
-    ("ui/src/present.ts", 1, CLIENT_PERSON_C4),
+    ("ui/src/present.ts", 1, "people first: an agent, a bot and a conductor (`isBot`) after them"),
+    ("ui/src/queried.ts", 1, NOT_AN_ACTOR),
+    (
+        "ui/src/stamps.ts",
+        2,
+        "a conductor by its project's name and the bot's (`conductorName`), anybody else nobody names \
+         by what follows the `:`",
+    ),
     (
         "ui/src/store.ts",
         1,
         "asks for the speaker again only where a bot joined; a conductor is not the speaker",
     ),
-    ("ui/src/util.ts", 4, CLIENT_KIND_C4),
+    ("ui/src/tryroute.ts", 1, NOT_AN_ACTOR),
+    (
+        "ui/src/util.ts",
+        7,
+        "`actorKind` itself, which reads `conductor:` as `conductor`; `isBot`, which takes it as a \
+         bot; `conductorName`, which names it by its project",
+    ),
     (
         "ui/src/views/addcouncil.tsx",
         2,
@@ -304,47 +407,63 @@ const READERS: &[(&str, usize, &str)] = &[
     (
         "ui/src/views/botdone.tsx",
         1,
-        "reads again what the factory's bot did on the bot's own messages; a conductor's \
-         (`author_kind` `conductor`) are not the bot's",
+        "reads again what the factory's bot did on what a bot or a conductor (`isBot`) says, the bot \
+         speaking as its project's conductor in a project's channels",
     ),
-    ("ui/src/views/cardmembers.tsx", 1, CLIENT_PERSON_C4),
-    ("ui/src/views/channel.tsx", 9, CLIENT_KIND_C4),
-    ("ui/src/views/context.tsx", 5, CLIENT_KIND_C4),
-    ("ui/src/views/conversed.tsx", 1, "a conversation is of people and agents only, as the daemon holds it"),
-    ("ui/src/views/inboxpage.tsx", 1, CLIENT_KIND_C4),
+    ("ui/src/views/cardactions.tsx", 1, "the kind of whoever is signed in, which a conductor never is"),
     (
-        "ui/src/views/journey.tsx",
-        2,
-        "a face of the kind `actorKind` says (`system`, the factory's) and a person's last words",
+        "ui/src/views/cardform.tsx",
+        1,
+        "who added a card, where its history does not say, as the kind its creator's actor says \
+         (`conductor`)",
     ),
-    ("ui/src/views/keptdoor.tsx", 1, CLIENT_PERSON_C4),
+    (
+        "ui/src/views/cardmembers.tsx",
+        2,
+        "a card's bot or conductor (`isBot`) is offered no role or Settings; the other line splits a \
+         thread's `kind:card`",
+    ),
+    ("ui/src/views/channel.tsx", 10, CLIENT_AS_A_BOT),
+    ("ui/src/views/context.tsx", 6, CLIENT_AS_A_BOT),
+    ("ui/src/views/conversed.tsx", 1, CLIENT_NO_BOT_COUNTED),
+    (
+        "ui/src/views/inboxpage.tsx",
+        3,
+        "a line from a conductor is said by the name its message says and marked the project's \
+         conductor, one from the bot marked the factory's bot",
+    ),
+    ("ui/src/views/journey.tsx", 2, CLIENT_FACE),
+    ("ui/src/views/keptdoor.tsx", 1, CLIENT_NO_BOT_COUNTED),
     ("ui/src/views/mentioned.tsx", 1, "says only of a bot that it takes commands"),
-    ("ui/src/views/participants.tsx", 4, CLIENT_PERSON_C4),
-    ("ui/src/views/present.tsx", 2, CLIENT_PERSON_C4),
+    ("ui/src/views/outline.tsx", 1, NOT_AN_ACTOR),
+    ("ui/src/views/participants.tsx", 4, CLIENT_AS_A_BOT),
+    ("ui/src/views/present.tsx", 2, CLIENT_AS_A_BOT),
+    ("ui/src/views/projecttree.tsx", 2, NOT_AN_ACTOR),
     ("ui/src/views/replies.tsx", 1, NO_PERSON),
     ("ui/src/views/rowsource.tsx", 1, NO_AGENT),
     (
         "ui/src/views/seen.tsx",
-        3,
-        "reads about nobody of kind `system`, which a conductor is read as, so the person's page \
-         after it is never reached for one",
+        4,
+        "reads about nobody of kind `system`; a conductor is read about as the factory's bot \
+         (`BotSeen`), said to be its project's and written to by its name now",
     ),
+    ("ui/src/views/table.tsx", 2, CLIENT_FACE),
     (
-        "ui/src/views/table.tsx",
-        2,
-        "a face of the kind `actorKind` says (`system`, the factory's), and an agent's mark",
+        "ui/src/views/toolsback.tsx",
+        1,
+        "a member by the name the channel has them under, the tail of the actor only where it has none",
     ),
     (
         "ui/src/views/topicdrawer.tsx",
-        1,
-        "changed in C4: anybody not known and no agent is `somebody no longer here`, which a \
-         conductor that replied is not",
+        2,
+        "somebody by the name the people read give them, an agent by its, a conductor by its \
+         project's and the bot's (`conductorName`); only anybody else is `somebody no longer here`",
     ),
     (
         "ui/src/views/who.tsx",
         6,
-        "changed in C4: a conductor (`system`) in a channel is shown as a notice posted by \
-         something running, with nothing to press, where a bot is read about",
+        "a conductor is pressed to be read about as a bot is (`isBot`), and shown pointed at as the \
+         factory's own voice in its project's channels, written to by its name now",
     ),
 ];
 
@@ -406,17 +525,29 @@ fn rust_readers(path: &str, text: &str) -> usize {
     text.lines().filter(|line| !comment(line) && reads(line)).count()
 }
 
-/// How many lines of a file of the client read an actor's kind.
+/// How many lines of a file of the client read an actor's kind, or what
+/// follows its `:`.
 fn client_readers(text: &str) -> usize {
-    let mut said: Vec<String> = vec!["actorKind(".into()];
-    for kind in KINDS {
+    let mut said: Vec<String> = vec!["actorKind(".into(), "isBot(".into()];
+    for kind in KINDS.iter().chain(&["conductor"]) {
         said.extend([format!("startsWith('{kind}:')"), format!("startsWith(\"{kind}:\")")]);
     }
     said.extend(
-        ["kind === 'bot'", "kind !== 'bot'", "kind === \"bot\"", "kind !== \"bot\""].map(String::from),
+        [
+            "kind === 'bot'",
+            "kind !== 'bot'",
+            "kind === \"bot\"",
+            "kind !== \"bot\"",
+            "indexOf(':')",
+            "split(':')",
+            "indexOf(\":\")",
+            "split(\":\")",
+        ]
+        .map(String::from),
     );
+    let written = ["function actorKind(", "function isBot("];
     let reads = |line: &str| {
-        !line.contains("function actorKind(") && said.iter().any(|one| line.contains(one.as_str()))
+        !written.iter().any(|one| line.contains(one)) && said.iter().any(|one| line.contains(one.as_str()))
     };
     text.lines().filter(|line| !comment(line) && reads(line)).count()
 }

@@ -170,7 +170,7 @@ try {
   // ── Ready's rule, in a sentence with the bot's name and face ────────────
   const ready = await opened('ready');
   letRules();
-  const sentence = 'When a worker is free, conductor moves the next card to Doing and gives it to a worker; on pass, to Review.';
+  const sentence = 'When a worker is free, Shop conductor moves the next card to Doing and gives it to a worker; on pass, to Review.';
   await ready.locator('.rule-said', { hasText: sentence }).waitFor();
   expect('the bot’s face beside its rule', (await ready.locator('.rule-said .avatar.face').count()) > 0);
   for (const heading of ['Rules', 'Filter', 'Sort']) await ready.locator('.menu-heading', { hasText: heading }).waitFor();
@@ -180,7 +180,7 @@ try {
 
   // ── Doing's menu says where its cards come from ─────────────────────────
   const doing = await opened('doing');
-  await doing.locator('.rule-said', { hasText: 'conductor brings cards here from Ready (0 at work, 1 worker free)' }).waitFor();
+  await doing.locator('.rule-said', { hasText: 'Shop conductor brings cards here from Ready (0 at work, 1 worker free)' }).waitFor();
   await shoot(page, '1-doing-menu');
   await shut();
   // Nothing at work and nothing waiting: Doing's head says nothing of it.
@@ -195,7 +195,7 @@ try {
   await column('ready').locator('.column-rule', { hasText: '3 wait while it is paused' }).waitFor();
   await column('doing').locator('.column-rule', { hasText: 'Paused' }).waitFor();
   const paused = await opened('ready');
-  await paused.locator('.rule-said', { hasText: 'Paused: conductor takes no card from Ready until the rule is resumed.' }).waitFor();
+  await paused.locator('.rule-said', { hasText: 'Paused: Shop conductor takes no card from Ready until the rule is resumed.' }).waitFor();
   await shoot(page, '2-paused');
   await shut();
   expect('the cards still in Ready', (await column('ready').locator('.card').count()) === 3);

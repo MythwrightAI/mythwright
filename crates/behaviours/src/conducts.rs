@@ -24,14 +24,29 @@ use serde_json::{Value, json};
 use crate::stage::{Handler, handler};
 use crate::stepped::{Stands, Steps, ended, takes};
 
+pub mod policy;
+
 pub const NAME: &str = "std/conductor";
-pub const VERSION: &str = "1";
+pub const VERSION: &str = "2";
+/// The version before it, which took up what nothing looked after and decided nothing of a failure.
+pub const WAS: &str = "1";
 /// The key every conductor is applied under, and nothing else.
 pub const KEY: &str = "conductor";
 
 /// What it does: its own actions. (`wait` is the runner's and no action: it is
 /// never named here, and nothing it does waits.)
-pub const DOES: &[&str] = &["process.owed", "process.adopt", "conductor.ensure", "conductor.stop"];
+pub const DOES: &[&str] = &[
+    "process.owed",
+    "process.adopt",
+    "conductor.ensure",
+    "conductor.stop",
+    "process.decided",
+    "conductor.say",
+    "conductor.tell",
+];
+
+/// What version 1 did, which did not decide what failed.
+const DID: &[&str] = &["process.owed", "process.adopt", "conductor.ensure", "conductor.stop"];
 
 fn heard_by() -> Vec<Handler> {
     // A project's coming and going names the project, so it is that
@@ -44,7 +59,32 @@ fn heard_by() -> Vec<Handler> {
     ]
 }
 
+/// What version 2 hears beside: the failure of what it looks after, as it
+/// is over, addressed to it by the row's supervisor. From every journal,
+/// since what the factory's looks after (each project's conductor) is in
+/// each project's; what failed is all it hears, so what finished or was
+/// stopped begins no run of it.
+fn heard_failing() -> Handler {
+    let addressed = json!({ "supervisor": "${instance.id}", "status": "failed" });
+    Handler { scope: Some("fleet"), ..handler("failed", "instance.finished", addressed) }
+}
+
+/// Version 2: as version 1, and what it looks after that failed is decided
+/// and, where it had stood, told ([`policy`]).
 pub fn behaviour() -> Stands {
+    let mut heard = heard_by();
+    heard.push(heard_failing());
+    let mut stands = was();
+    stands.meta.version = VERSION.into();
+    stands.meta.hears = heard.iter().map(Handler::hears).collect();
+    stands.meta.does = DOES.iter().map(|one| one.to_string()).collect();
+    stands.meta.cases = cases_v2();
+    stands.next = next;
+    stands
+}
+
+/// Version 1, registered for as long as instances may be on it.
+pub fn was() -> Stands {
     let takes = takes(&[(
         "project",
         "text",
@@ -54,14 +94,14 @@ pub fn behaviour() -> Stands {
     )]);
     let meta = Meta {
         name: NAME.into(),
-        version: VERSION.into(),
+        version: WAS.into(),
         description:
             "Looks after what is applied at the top of a project, or of nobody's: takes up what nothing \
                       live looks after, and, for the factory, gives each project its conductor."
                 .into(),
         takes,
         hears: heard_by().iter().map(Handler::hears).collect(),
-        does: DOES.iter().map(|one| one.to_string()).collect(),
+        does: DID.iter().map(|one| one.to_string()).collect(),
         ends: vec!["on".into()],
         // Its runs take turns: what one read is not read again by another under way.
         one_at_a_time: true,
@@ -70,11 +110,70 @@ pub fn behaviour() -> Stands {
         cases: cases(),
         ..Meta::default()
     };
-    Stands { meta, next }
+    Stands { meta, next: next_was }
 }
 
-/// What is next for `view`.
+/// What is next for `view`, in version 2: as in version 1, and what it
+/// looks after that failed decided once it has swept.
 pub fn next(view: &View) -> Value {
+    let mut steps = Steps::new(view);
+    let factory = steps.text("project").is_empty();
+    let came = match view.by.as_str() {
+        "" => owed(&mut steps).and_then(|owed| {
+            if factory {
+                for_each(&mut steps, &owed, "/projects", "ensure", "conductor.ensure", "project")?;
+            }
+            for_each(&mut steps, &owed, "/adopt", "adopt", "process.adopt", "instance")?;
+            decide(&mut steps, &owed)
+        }),
+        "started" => owed(&mut steps).and_then(|owed| {
+            if factory {
+                reconciled(&mut steps, &owed)?;
+            }
+            for_each(&mut steps, &owed, "/adopt", "adopt", "process.adopt", "instance")?;
+            decide(&mut steps, &owed)
+        }),
+        // Heard failing: what it owes is read again, the row being the truth, and decided.
+        "failed" => owed(&mut steps).and_then(|owed| decide(&mut steps, &owed)),
+        "created" | "removed" if factory => owed(&mut steps).and_then(|owed| reconciled(&mut steps, &owed)),
+        _ => Some(()),
+    };
+    match came {
+        Some(()) => ended(json!({})),
+        None => steps.answer(),
+    }
+}
+
+/// Each failure it owes a decision, one after another: what had stood is
+/// told in its project's channel (without why) and to whoever applied it
+/// (with why, which the action reads), and then decided; anything else is
+/// decided, and nothing is said. Each a decision that may fail: one that
+/// cannot be told is decided all the same, and one not decided is read
+/// again by the next sweep.
+fn decide(steps: &mut Steps, owed: &Value) -> Option<()> {
+    let all = owed.pointer("/owed").and_then(Value::as_array).cloned().unwrap_or_default();
+    for (nth, one) in all.iter().enumerate() {
+        let (instance, name) = (&one["instance"], one["name"].as_str().unwrap_or_default());
+        let decided = policy::decided(one["stood"] == true, one["newer"] == true);
+        if decided == policy::TOLD {
+            let said =
+                json!({ "instance": instance, "body": format!("`{name}` failed."), "about_run": one["run"] });
+            steps.step(&format!("say-{nth}"), "conductor.say", said)?;
+            let told = format!("`{name}` failed, and nothing begins it again.");
+            steps.step(
+                &format!("tell-{nth}"),
+                "conductor.tell",
+                json!({ "instance": instance, "body": told }),
+            )?;
+        }
+        let with = json!({ "instance": instance, "decided": decided });
+        steps.step(&format!("decided-{nth}"), "process.decided", with)?;
+    }
+    Some(())
+}
+
+/// What is next for `view`, in version 1.
+pub fn next_was(view: &View) -> Value {
     let mut steps = Steps::new(view);
     let factory = steps.text("project").is_empty();
     let came = match view.by.as_str() {
@@ -136,6 +235,34 @@ fn case(name: &str, view: Value, answer: Value) -> Case {
 
 /// What it answers, which holds that it decides nothing but its own
 /// actions: never `start`, `call`, `stop` or `emit`.
+/// Version 2's: a failure that had stood told and decided, and one that
+/// never stood decided and said nowhere.
+fn cases_v2() -> Vec<Case> {
+    let shop = json!({ "project": "shop" });
+    let owing = json!({ "adopt": [], "owed": [
+        { "instance": "in-a", "name": "std/board", "stood": true, "newer": false, "run": "run-a" },
+        { "instance": "in-b", "name": "mine", "stood": false, "newer": false },
+    ] });
+    let owed = done("owed", "process.owed", owing);
+    let read = json!({ "key": "owed", "do": "process.owed", "with": {}, "must": true });
+    let mut cases = cases();
+    cases.push(case(
+        "a failure that had stood is said, told and decided, and one that never stood only decided",
+        json!({ "about": shop, "by": "failed", "done": [
+            owed, done("say-0", "conductor.say", json!({})), done("tell-0", "conductor.tell", json!({})),
+            done("decided-0", "process.decided", json!({})),
+        ] }),
+        json!({ "do": [
+            read,
+            { "key": "say-0", "do": "conductor.say", "with": { "instance": "in-a", "body": "`std/board` failed.", "about_run": "run-a" } },
+            { "key": "tell-0", "do": "conductor.tell", "with": { "instance": "in-a", "body": "`std/board` failed, and nothing begins it again." } },
+            { "key": "decided-0", "do": "process.decided", "with": { "instance": "in-a", "decided": "told" } },
+            { "key": "decided-1", "do": "process.decided", "with": { "instance": "in-b", "decided": "nothing" } },
+        ] }),
+    ));
+    cases
+}
+
 fn cases() -> Vec<Case> {
     let shop = json!({ "project": "shop" });
     let factory = json!({ "project": "" });

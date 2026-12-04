@@ -417,6 +417,13 @@ remeasure_after_growth_percent = 10
 # plain card came to 895 and 897 frames in two runs, its writes and
 # commits as before (213). What a conductor has written beside the card is
 # not pinned down to a table yet; the other kinds are under their figures.
+#
+# Raised again to 910 on 2026-12-03 (card 859, C6): with the conductors
+# watching and telling (C5), a plain card came to 895, 896, 899 and 901
+# frames in four runs, a journal of the project's own and one for all, and
+# to 23 runs and 213 or 214 writes as before: no run and no stored event of
+# a conductor's per card. 900 sat inside that spread and failed now and
+# then; 910 is the spread and a little over, as the others are set.
 [card]
 plain_events = 231
 plain_stored = 65
@@ -425,7 +432,7 @@ plain_runs = 27
 plain_done = 620
 plain_writes = 215
 plain_commits = 215
-plain_frames = 900
+plain_frames = 910
 command_events = 240
 command_stored = 67
 command_instances = 11

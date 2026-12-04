@@ -1,7 +1,7 @@
 // A name said with `@` in what somebody wrote, drawn as who it names.
 //
 // Where the name is somebody known (a person with an account, an agent,
-// the factory's bot: `namedBy` in `mentions.ts`), it is underlined, and
+// the factory's bot, a project's conductor: `namedBy` in `mentions.ts`), it is underlined, and
 // pointed at or reached by the keyboard it shows the card the client shows
 // of anybody (`Who`); whoever cannot see the card is told who it is in its
 // name (`whoIs`). A name of nobody stays the words it was. Pressing it
@@ -12,8 +12,8 @@ import type { ComponentChildren } from 'preact';
 import { namedBy, saidIn, whoIs } from '../mentions.ts';
 import type { Named } from '../mentions.ts';
 import { peopleKnown } from '../peopleknown.ts';
-import { active, agents, speaker, working } from '../store.ts';
-import { agentState } from '../util.ts';
+import { active, agents, projectName, projects, speaker, working } from '../store.ts';
+import { agentState, conductorName } from '../util.ts';
 import { reads, runsOn, Who } from './who.tsx';
 
 /** Somebody named, underlined, with who they are shown as they are pointed at or have the keyboard. */
@@ -43,7 +43,10 @@ function Mention({ one, written }: { one: Named; written: string }) {
 export function withMentions(words: string, rest: (text: string) => ComponentChildren = (text) => text): ComponentChildren[] {
   const pieces = saidIn(words);
   if (pieces.length === 1 && typeof pieces[0] === 'string') return [rest(words)];
-  const known = { people: peopleKnown.value, agents: agents.value, bot: speaker.value?.name };
+  const bot = speaker.value?.name;
+  // Each project's conductor by its name now, which is how it is written to (`@shop-conductor`).
+  const conductors = bot ? projects.value.map((one) => ({ actor: `conductor:${one.id}`, name: conductorName(`conductor:${one.id}`, bot, projectName) })) : [];
+  const known = { people: peopleKnown.value, agents: agents.value, bot, conductors };
   // Words around a name of nobody are drawn as one, as they would be with no `@` in them.
   const drawn: ComponentChildren[] = [];
   let plain = '';

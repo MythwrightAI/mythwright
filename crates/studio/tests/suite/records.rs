@@ -304,7 +304,8 @@ async fn what_is_said_on_a_record_is_kept_in_its_history_whatever_it_is_a_record
             "ada added it to draft",
             "ada said: Customers keep asking for this.",
             // What a behaviour's step said is the factory's bot's saying.
-            "conductor said: Waiting on an answer.",
+            // The factory's bot in the record's project, its conductor: by the project's id, no name told here.
+            "shop conductor said: Waiting on an answer.",
         ]
     );
     assert_eq!(
@@ -417,7 +418,10 @@ async fn what_is_said_is_private_unless_it_is_marked_public_and_said_with_a_key_
     let lines = history_of(&rig, &sprint.id, 5).await;
     assert_eq!(lines[1..3], ["ada said: Between us.", "ada said: For everybody. (public)"], "{lines:?}");
     assert!(lines[3].ends_with("said: From a script. (public)"), "{lines:?}");
-    assert_eq!(lines[4], "conductor said: From a step. (public)", "a step's saying is the factory's bot's");
+    assert_eq!(
+        lines[4], "shop conductor said: From a step. (public)",
+        "a step's saying is the shop's conductor's"
+    );
     assert_eq!(history_of(&rig, &plan.id, 2).await, ["ada: Quietly.", "ada told everybody (true): Aloud."]);
     // And each line keeps what its event said, the mark with it.
     let kept = rig.studio.collections.history(&sprint.id).await.unwrap();

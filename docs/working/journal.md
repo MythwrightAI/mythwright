@@ -63,7 +63,9 @@ each point and restarted, then compared with a run never stopped.
 - What belongs to the factory for good stays in its journal whatever project
   it names: channels and messages (`Writing::say_here` for `channel.message`
   with its row, `Journal::emit_here` for other `channel.*`) and which
-  workspace a project is in (`project.placed`). Their topic prefixes are the
+  workspace a project is in (`project.placed`), and that a project was made
+  or removed (`project.created`, `project.removed`, said in the write of its
+  row, which is the factory's: card 861). Their topic prefixes are the
   list `journal::HERE`: `said_in` checks it, `say_here`/`emit_here` refuse a
   topic not on it in test builds, and moving a project apart leaves those
   events in place (`journal::moved::said`).

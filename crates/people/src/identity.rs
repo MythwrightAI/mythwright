@@ -916,6 +916,21 @@ impl Identity {
             .await
     }
 
+    /// The factory's owner, as an actor (`user:<id>`): who is told what
+    /// nobody else is there to be told. None before the owner is made.
+    pub async fn owner(&self) -> Result<Option<String>> {
+        let id: Option<String> = self
+            .journal
+            .db()
+            .call(|c| {
+                optional(
+                    c.query_row("SELECT id FROM accounts WHERE role = 'owner' LIMIT 1", [], |row| row.get(0)),
+                )
+            })
+            .await?;
+        Ok(id.map(|id| format!("user:{id}")))
+    }
+
     /// The tier of the installation: its owner's.
     pub async fn tier(&self) -> Result<Tier> {
         let tier: Option<String> = self

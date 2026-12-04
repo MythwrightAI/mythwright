@@ -25,7 +25,7 @@
 
 import { signal } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { projects } from '../store.ts';
+import { projectName, projects, speaker } from '../store.ts';
 import type { Drawer } from '../store.ts';
 import { goneBy } from '../drawerkept.ts';
 import { peopleKnown, usePeople } from '../peopleknown.ts';
@@ -38,7 +38,7 @@ import type { TopicPane } from '../topicdrawer.ts';
 import { statusChoices } from '../topicpage.ts';
 import type { Status, TopicWhole } from '../topicpage.ts';
 import { topics, topicsApi } from '../topicsread.ts';
-import { classes, when } from '../util.ts';
+import { actorKind, classes, conductorName, when } from '../util.ts';
 import type { Named } from '../wikipage.ts';
 import { useKept } from './returned.tsx';
 import { offer } from './rowmenu.tsx';
@@ -207,10 +207,11 @@ export function placeSaid(topic: Pick<TopicWhole, 'project' | 'workspace'>): str
   return workspaces.value.find((one) => one.id === topic.workspace)?.name ?? '';
 }
 
-/** Somebody by their actor, as the people read name them; an agent by its name; anybody else as somebody. */
+/** Somebody by their actor, as the people read name them; an agent by its name, a project's conductor by its; anybody else as somebody. */
 function nameOf(actor: string): string {
   const known = peopleKnown.value.find((one) => one.actor === actor)?.name;
   if (known) return known;
+  if (actorKind(actor) === 'conductor') return conductorName(actor, speaker.value?.name ?? 'conductor', projectName);
   return actor.startsWith('agent:') ? actor.slice('agent:'.length) : 'somebody no longer here';
 }
 

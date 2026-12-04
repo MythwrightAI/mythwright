@@ -86,11 +86,19 @@ pub async fn answer(channels: &Channels, routes: &dyn Routes, who: &Principal, m
     // In a project's channel the bot is that project's: what it is asked
     // there is about that project, and it does nothing to another's.
     let within = project.as_deref();
+    // Named as itself, or, in a project's channel, as that project's conductor; another project's is not it.
+    let mentioned = crate::channels::mentions(&message.body);
+    let handle = channels.speaker.handle_in(within);
+    let called = match (mentioned.contains(&name), within.is_some() && mentioned.contains(&handle)) {
+        (true, _) => name.clone(),
+        (false, true) => handle,
+        (false, false) => return,
+    };
     // What it may ask is a ceiling: it is done as whoever asked, held to
     // no more than that, and never more than they hold.
     let holds = channels.speaker.holds();
     let asking = holds.as_deref().map_or_else(|| who.clone(), |allow| who.within(allow));
-    let said = match Command::read(&words(after(&message.body, &name)), within) {
+    let said = match Command::read(&words(after(&message.body, &called)), within) {
         Ok(Command::Help) => help(&name, within),
         Ok(command) => {
             Doing::run(command, routes, &name, &asking, &message.channel, within).await.unwrap_or_else(

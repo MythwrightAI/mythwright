@@ -272,6 +272,11 @@ test('what a band the daemon counted is called: a record by what it is known by,
   assert.deepEqual(bandCalled('f-1', rec, others), { name: 'Checkout', gone: false });
   assert.deepEqual(bandCalled('f-9', rec, others), { name: 'f-9', gone: true });
   assert.deepEqual(bandCalled('agent:shop-worker-1', { name: 'who', kind: 'actor', of: [], required: false }, {}), { name: 'shop-worker-1', gone: false });
+  // A project's conductor's band by what the page calls it, not by its project's id.
+  const who: Parameters<typeof bandCalled>[1] = { name: 'who', kind: 'actor', of: [], required: false };
+  const named = (actor: string) => (actor === 'conductor:shop' ? 'Shop conductor' : undefined);
+  assert.deepEqual(bandCalled('conductor:shop', who, {}, {}, named), { name: 'Shop conductor', gone: false });
+  assert.deepEqual(bandCalled('agent:shop-worker-1', who, {}, {}, named), { name: 'shop-worker-1', gone: false });
   assert.deepEqual(bandCalled('ab-3', { name: 'note', kind: 'text', of: [], required: false }, {}, { 'ab-3': 'Looked up' }), { name: 'Looked up', gone: false });
   assert.deepEqual(bandCalled('ready', { name: 'status', kind: 'choice', of: ['ready'], required: false }, {}), { name: 'ready', gone: false });
   assert.deepEqual(bandCalled('', { name: 'status', kind: 'choice', of: ['ready'], required: false }, {}), { name: UNGROUPED, gone: false });

@@ -37,12 +37,20 @@ pub async fn take_up(
     if journal.kv_get(KEPT, SINCE).await?.is_none() {
         journal.kv_set(KEPT, SINCE, &json!(since)).await?;
     }
+    if let Some(kept) = self::since(journal).await {
+        let _ = conducting.since.set(kept);
+    }
     // What is said from here is followed, and what the rows say now is read after: nothing falls between.
     let after = journal.now();
+    conducting.named().await?;
     for one in crate::answer::live(engine).await? {
         conducting.answer.set(one.project.as_deref(), &one.id);
+        // Each project's conductor has the factory's bot's place in its channels, from before as from now.
+        if let Some(project) = one.project.as_deref() {
+            conducting.channels.hand_over(project).await?;
+        }
     }
-    let kept = tokio::spawn(crate::answer::follow(conducting.answer.clone(), journal.clone(), after));
+    let kept = tokio::spawn(crate::answer::follow(conducting.clone(), journal.clone(), after));
     engine.set_supervisors(conducting.answer.clone());
     let mut apply = Apply::new(NAME, Principal::conductor(None));
     apply.key = Some(KEY.to_string());

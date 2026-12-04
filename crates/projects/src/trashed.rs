@@ -342,8 +342,20 @@ impl Projects {
         // Its own files the factory keeps are back before it is, and back in the Trash where it is not.
         self.carry_place(&project.id, &entry.id, false)?;
         let workspace = entry.kept["workspace"].as_str().map(str::to_string);
+        // Its folder held, and what is there now written down, before it is said to be back (as `create` does).
+        self.hold_dir(&project.id, &dir, project.trusted);
+        if let Err(err) = self.snapshot(&project.id, false).await {
+            self.unmade(&project.id).await;
+            self.carry_place(&project.id, &entry.id, true)?;
+            return Err(err);
+        }
+        let data = json!({
+            "project": project.id, "name": project.name, "path": project.path,
+            "brownfield": project.brownfield, "restored": true,
+        });
         let (row, placing, out) = (project.clone(), self.placed.making(), entry.clone());
         let actor = by.actor();
+        // Its row back and that it was made again are one write, with its leaving the Trash.
         let written = self.journal.write(move |writing| {
             writing.transaction().execute(
                 &format!("INSERT INTO projects ({PROJECT}) VALUES (?1, ?2, ?3, ?4, ?5, ?6)"),
@@ -352,9 +364,12 @@ impl Projects {
             if let Some(placing) = placing {
                 placing(writing, &row.id, workspace.as_deref(), &Source::actor(&actor))?;
             }
-            take_out(writing, &out, "trash.restored", &actor, json!({}))
+            take_out(writing, &out, "trash.restored", &actor, json!({}))?;
+            writing.say_here("project.created", Source::actor(&actor), data)?;
+            Ok(())
         });
         if let Err(err) = written.await {
+            self.unmade(&project.id).await;
             self.carry_place(&project.id, &entry.id, true)?;
             return Err(match err.kind {
                 kernel::ErrorKind::Conflict => {
@@ -363,16 +378,6 @@ impl Projects {
                 _ => err,
             });
         }
-        self.dirs.lock().expect("projects lock").insert(project.id.clone(), dir);
-        if project.trusted {
-            self.trusted.lock().expect("projects lock").insert(project.id.clone());
-        }
-        self.snapshot(&project.id, false).await?;
-        let data = json!({
-            "project": project.id, "name": project.name, "path": project.path,
-            "brownfield": project.brownfield, "restored": true,
-        });
-        let _ = self.journal.emit("project.created", Source::actor(by.actor()), data).await;
         Ok(())
     }
 }

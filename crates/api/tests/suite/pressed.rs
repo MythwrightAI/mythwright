@@ -191,7 +191,7 @@ async fn the_bot_presses_as_whoever_asks_it_and_a_blueprints_step_as_whoever_app
     let asked = said["id"].as_str().unwrap().to_string();
     let answer = rig
         .event("channel.message", move |event| {
-            event.data["reply_to"] == asked.as_str() && event.data["author"] == "bot:conductor"
+            event.data["reply_to"] == asked.as_str() && event.data["author"] == "conductor:shop"
         })
         .await;
     assert_eq!(answer.data["body"], format!("`{first}`: signed is pressed, and nothing holds it now."));
