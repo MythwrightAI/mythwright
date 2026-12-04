@@ -174,6 +174,12 @@ let swallow = false;
 let area: HTMLElement | null = null;
 
 const percent = (share: number) => `${share * 100}%`;
+/**
+ * How wide what a group shows is: as its box is, and where its box reaches the workbench's right edge, narrower by the
+ * room an open drawer takes there (`--drawer-room`, on `.main` while one is open, `drawer.css`): the drawer is attached
+ * beside the page, which narrows, and does not lie over it.
+ */
+const besideDrawer = (box: { x: number; w: number }) => (box.x + box.w > 1 - EDGE ? `calc(${percent(box.w)} - var(--drawer-room, 0px))` : percent(box.w));
 
 /** Where a held tab's left edge is over a row, as wide as that row's tabs are: the pointer as far along it as where it was taken. */
 const leftIn = (row: Row, x: number, held: Carried) => x - held.dx * (row.width / held.w);
@@ -338,7 +344,7 @@ export function Workbench() {
           data-group={box.id}
           style={{
             left: percent(box.x),
-            width: percent(box.w),
+            width: besideDrawer(box),
             top: `calc(${percent(box.y)} + var(--strip))`,
             height: `calc(${percent(box.h)} - var(--strip))`,
           }}
@@ -356,7 +362,7 @@ export function Workbench() {
           class="view view-bare"
           data-group={bare.id}
           data-focused={focused.value === bare.id}
-          style={{ left: percent(bare.x), width: percent(bare.w), top: `calc(${percent(bare.y)} + var(--strip))`, height: `calc(${percent(bare.h)} - var(--strip))` }}
+          style={{ left: percent(bare.x), width: besideDrawer(bare), top: `calc(${percent(bare.y)} + var(--strip))`, height: `calc(${percent(bare.h)} - var(--strip))` }}
           onPointerDownCapture={() => focusGroup(bare.id)}
         >
           <StartScreen />
@@ -432,7 +438,8 @@ function Strip({ entry, box, open }: { entry: Group; box: Box; open: Map<string,
   // is moved across and laid out only when let go, and the row is laid out the narrower by as much as it was moved (`--side-slid`,
   // `views/sideedge.tsx`), so that its end, and Help and the bell at it, stay where they are, clear of the window's buttons.
   const across = top && topRight ? `${percent(box.w)} - ${CORNER}px` : percent(box.w);
-  const width = topRight ? `calc(${across} - var(--side-slid))` : percent(box.w);
+  // A row lower down at the right edge stands beside an open drawer, which is attached under the first row (`besideDrawer`).
+  const width = topRight ? `calc(${across} - var(--side-slid))` : box.y > EDGE ? besideDrawer(box) : percent(box.w);
   // On a phone the row is scrolled with a finger and its tabs do not shrink
   // to fit, so the one showing may be off the end of it: it is brought in.
   const row = useRef<HTMLDivElement>(null);

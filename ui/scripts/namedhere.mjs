@@ -5,7 +5,7 @@
 // Shop's library has Week 49, a document; its table Days has a Week (a document of the library) and a Month (a row of
 // Months), and Monday and Tuesday name Week 49 and December. Nothing names anything on either until it is turned on.
 // From the Week column's menu, Show on Docs is switched on, and Show on Months from Month's: Week 49's Details then has
-// Days among its properties, after Public and Tags and before Discussion, a chip each for Monday and Tuesday; a day
+// Days among its properties, after Public and Tags and before the page's settings, a chip each for Monday and Tuesday; a day
 // moved to Week 49 from the terminal comes in as it is, and a chip pressed opens its row. December's form has Days, its
 // chips the same. In Week 49's text, `/linked` offers Linked entries: Days by Week, which put in is a small table of
 // its days, a row added from the terminal coming in; Columns there shows Mood, written into the block's text and kept
@@ -132,7 +132,7 @@ try {
   const days = list.locator('> [data-named="days:week"]');
   await until(desk, () => [...document.querySelectorAll('.drawer [data-named="days:week"] .relation-link')].map((one) => one.textContent.trim()).join(',') === 'Monday,Tuesday', null, 'Monday and Tuesday on Week 49');
   const labels = await list.locator('dt').allInnerTexts();
-  expect(`Days after the properties and before Discussion, got ${labels}`, labels.indexOf('Days') === labels.indexOf('Tags') + 1 && labels.indexOf('Discussion') === labels.indexOf('Days') + 1);
+  expect(`Days among the properties, after Tags and before the page's Template, got ${labels}`, labels.indexOf('Days') === labels.indexOf('Tags') + 1 && labels.indexOf('Template') === labels.indexOf('Days') + 1);
   const columns = await list.locator('dt').evaluateAll((all) => all.map((dt) => [dt.getBoundingClientRect().left, dt.nextElementSibling.getBoundingClientRect().left]));
   expect(`Days at the list's columns, ${JSON.stringify(columns)}`, columns.every(([left, value]) => Math.abs(left - columns[0][0]) <= 0.5 && Math.abs(value - columns[0][1]) <= 0.5));
   // A day moved to the week from the terminal comes in as it is.

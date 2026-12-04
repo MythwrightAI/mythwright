@@ -219,7 +219,8 @@ export function ViewTabs({
       </div>
       <div class="menu-anchor" ref={box}>
         <button ref={addFrom} class="ghost icon" aria-label="Add a view" title="Save another view of this: the same records, laid out another way" aria-haspopup="menu" aria-expanded={adding} onClick={() => setAdding(!adding)}>
-          +
+          {/* Drawn as the other marks of the row are, in its grey: a + typed as a letter showed coloured at its edges. */}
+          {signs.plus()}
         </button>
         {adding && (
           <div class={leftward ? 'menu view-add view-add-leftward' : 'menu view-add'} role="menu" ref={addMenu}>

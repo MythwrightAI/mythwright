@@ -136,7 +136,7 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   registered lengths, so a width that does not change them restyles nothing in the tree. The
   Tools panel's edge (`views/edge.tsx`) is still laid out live: the channel beside it lays out
   only what is in sight, and slowed eight times its panel is at the pointer at every frame
-  (`tools.mjs`); the drawer lies over the workbench, so its edge lays out only the drawer.
+  (`tools.mjs`); the drawer's edge lays out the page beside it too, which narrows as it widens.
   `sideslow.mjs` checks the side panel's, frame by frame, beside a board and a long topic.
 - The side panel's edge is a `separator` that says its width (`aria-valuenow`, with the least
   and most): its line is lit a moment after the pointer rests on it and not while it is held;
@@ -1044,8 +1044,8 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   from the page's width, the column, the Contents at its left and the boxes or a card's room at its
   right, so that the column's middle is the page's where there is room for those. A page stands at
   the left until Left, Centred or Full width is chosen, a library's document as any page since card 735
-  (it stood in the middle of its own page before); a Markdown file of no library in the middle. The drawer lies over the page and moves
-  nothing; at a phone's width the three read the same (`pagewidth.mjs`). Settings has the same six,
+  (it stood in the middle of its own page before); a Markdown file of no library in the middle. The page beside an open drawer is the
+  narrower by it, and the column is placed in what is left; at a phone's width the three read the same (`pagewidth.mjs`). Settings has the same six,
   and Tree folds, which is the whole side panel's and so is not offered from a reading page's head
   (`settingsOnly`): Chevrons put `data-folds="chevrons"` on the page (`wear`, and `index.html`
   before anything is drawn), which `Twist` and the Topics tree go by; Boxes put nothing.
@@ -1120,6 +1120,15 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - The drawer is one element, drawn by the frame (`ui/src/app.tsx`), which also owns its width
   (`ui/src/drawer.ts`, `views/draweredge.tsx`): the width is a CSS property of the workbench,
   never wider than it. Whatever opens a drawer says what is in it and nothing about width.
+- **It is attached** (the owner, 2026-12-03): flush with the window's right edge, from under the
+  first row of tabs to the foot, square, with no shadow and one rule at its left. The page beside it
+  narrows and is never under it: the workbench takes `--drawer-room` off whatever group of tabs
+  reaches its right edge (`besideDrawer` in `workbench.tsx`), at once as it opens, given back at
+  once as it is put away while its still copy goes out over the room, as the Tools panel beside a
+  channel does; only where the workbench is 800 px wide or more (a container query on `.main`),
+  narrower than that it lies over the page as it did. Its width is as it was. Every drawer is this one element (a card's, a row's, a page's Details, an
+  environment's, a log, a person), so all are attached alike. On a phone it still has the screen,
+  over the page, which keeps its own width.
 - It slides in from the right (`ui/src/drawer.css`): `transform` only, about a quarter of a
   second, by the style sheet's animation, no timer, no relayout of the page under it, not kept
   after it ends, not done where reduced motion is asked for. It stays the same element while

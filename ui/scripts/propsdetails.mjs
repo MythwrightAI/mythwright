@@ -144,11 +144,27 @@ try {
   );
   const labels = lines.map((one) => one.label);
   expect(`Public said once, as a property, got ${labels}`, labels.filter((one) => one === 'Public').length === 1);
-  expect(`Public and Tags the first lines, before Discussion, got ${labels}`, labels.indexOf('Public') === 0 && labels.indexOf('Tags') === 1 && labels.indexOf('Discussion') === 2 && labels.includes('Made'));
+  expect(`Public and Tags the first lines, before the page's and Discussion, got ${labels}`, labels.indexOf('Public') === 0 && labels.indexOf('Tags') === 1 && labels.indexOf('Template') === 2 && labels.indexOf('Discussion') > labels.indexOf('Template') && labels.includes('Made'));
+  // Each group under a quiet heading of its own, Properties then Page, apart from what follows by a rule (the owner).
+  const groups = await details(desk).locator('.details-group').evaluateAll((all) => all.map((one) => [one.getAttribute('aria-label'), one.querySelector(':scope > .details-group-head')?.textContent ?? '', getComputedStyle(one).borderTopStyle]));
+  expect(`Properties, Page and the rest, each after the first ruled off, got ${JSON.stringify(groups)}`, JSON.stringify(groups.map(([name, head]) => [name, head])) === JSON.stringify([['Properties', 'Properties'], ['Page', 'Page'], ['About it', '']]) && groups.slice(1).every(([, , rule]) => rule === 'solid') && groups[0][2] === 'none');
   const first = lines[0];
   expect(`one label column and one value column, each label alike, ${JSON.stringify(lines)}`, lines.every((one) => Math.abs(one.left - first.left) <= 0.5 && Math.abs(one.valueLeft - first.valueLeft) <= 0.5 && one.size === first.size && one.colour === first.colour));
   expect(`each label's tip its whole name first, ${JSON.stringify(lines.map((one) => one.tip))}`, lines.every((one) => (one.tip ?? '').startsWith(one.label)));
   expect('each property a label and its value', (await prop(desk, 'public').getByRole('switch', { name: 'Public' }).count()) === 1 && (await prop(desk, 'tags').locator('.doc-prop-empty').innerText()) === 'Empty');
+  // The tool window attached (the owner): flush with the window's right edge from under the row of tabs to the foot,
+  // square, no shadow, one rule at its left, and the page beside it, never under it.
+  const attached = await desk.evaluate(() => {
+    const drawer = document.querySelector('.drawer');
+    const style = getComputedStyle(drawer);
+    const [box, row, view] = [drawer.getBoundingClientRect(), document.querySelector('.tabs').getBoundingClientRect(), document.querySelector('.view[data-focused="true"]') ?? document.querySelector('.view')];
+    return {
+      right: window.innerWidth - box.right, bottom: window.innerHeight - box.bottom, top: box.top - row.bottom,
+      corners: style.borderTopLeftRadius, shadow: style.boxShadow, left: style.borderLeftStyle, others: [style.borderTopStyle, style.borderRightStyle, style.borderBottomStyle],
+      page: view.getBoundingClientRect().right - box.left,
+    };
+  });
+  expect(`the drawer attached at the right, square, ruled at its left, the page beside it, got ${JSON.stringify(attached)}`, Math.abs(attached.right) <= 0.5 && Math.abs(attached.bottom) <= 0.5 && Math.abs(attached.top) <= 0.5 && attached.corners === '0px' && attached.shadow === 'none' && attached.left === 'solid' && attached.others.every((one) => one === 'none') && attached.page <= 0.5);
   await desk.screenshot({ path: `${out}/propsdetails-2-details-${scheme}.png` });
 
   // A tag written there, kept.

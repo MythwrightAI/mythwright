@@ -220,7 +220,8 @@
   button.modal-away { position: absolute; top: 4px; right: 4px; width: calc(40px * var(--tall)); height: calc(40px * var(--tall)); font-size: calc(16px * var(--size)); }
   .palette-input, .shortcuts-head { padding-right: 52px; }
 
-  /* A card, or whatever else is in the drawer, has the screen. */
+  /* A card, or whatever else is in the drawer, has the screen, over the page, which keeps its own. */
+  .main .panes { --drawer-room: 0px; }
   .drawer, .drawer-leaving {
     position: fixed; z-index: 12; inset: 0; width: auto; border: 0; border-radius: 0;
     padding: var(--top) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);

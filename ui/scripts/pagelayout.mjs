@@ -163,8 +163,8 @@ try {
   await page.frameLocator('.topic-post .laid-form iframe.laid-embed-frame').locator('form input[name="email"]').waitFor();
   await page.screenshot({ path: shot(`editor-${scheme}`), fullPage: true });
 
-  // ---- The Page tab: the template that ships, the widest width, the title over the cover, the header's colour.
-  const pane = await openPane(page, 'page', 'the Page tab opened');
+  // ---- The Page group of Details: the template that ships, the widest width, the title over the cover, the header's colour.
+  const pane = (await openPane(page, 'details', 'Details opened')).getByRole('region', { name: 'Page', exact: true });
   await pane.getByLabel('Template', { exact: true }).selectOption('article-page');
   const settled = async (field, want) => {
     for (let tries = 0; tries < 200; tries += 1) if ((await kept(page))[field] === want) return;
@@ -175,7 +175,7 @@ try {
   await settled('page_width', 'width.wide');
   await pane.getByLabel('Cover', { exact: true }).selectOption('title');
   await settled('page_hero', 'title');
-  await pane.locator('.topic-page-colours').getByLabel('Header', { exact: true }).selectOption('color.accent');
+  await pane.getByLabel('Header colour', { exact: true }).selectOption('color.accent');
   await settled('page_backgrounds', 'header=color.accent');
   const offered = await pane.getByLabel('Width', { exact: true }).locator('option').allTextContents();
   expect(`the widths the library's tokens offer (${offered})`, offered.join('|') === "The template's|narrow (600px)|reading (760px)|wide (1040px)|The whole width");
