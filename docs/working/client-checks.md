@@ -651,6 +651,14 @@ part of itself; that one is not run alone.
   stopped and started again on the same data, the screen over the page saying it waits for the daemon and fading out
   once the events arrive, the page signed in and answering a press; with less movement asked for, no frame between
   there and gone (`booting-*-<scheme>.png`).
+- `docpeek.mjs` (card 872): a library's document peeked at in the drawer: its line pressed, the page itself there,
+  the library beside it and never under it, its line marked, the drawer's head with no name of its own and Open in new
+  tab, no gear of the page's; Public switched on there kept, its title changed in its path the library's line's, words
+  typed in its text kept in its file; the arrows from its line taking the drawer to the next document and back,
+  another line pressed taking it there; Open in new tab opening the document's tab, the drawer put away; Ctrl and the
+  middle button on a line opening the tab at once; laid out as a table, Open in the row's own words (not in capitals)
+  opening the drawer, the row marked; a row of a table that is no page keeping its form
+  (`docpeek-*-<scheme>.png`).
 - `toolsaway.mjs` (card 873): the » at the start of a channel's Tools panel's row of tabs, by boxes: before the first
   tab on the tabs' line, inside the panel at its left, as big and as grey as the drawer's », never the accent, its tip
   `Close the tools panel (Ctrl Shift \)`; pressed, the panel folded away and the head's Tools button not pressed; the

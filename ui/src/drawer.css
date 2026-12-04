@@ -112,3 +112,7 @@
   .card-sliding, .card-flying { animation: none; }
   .card-landing { visibility: visible; }
 }
+/* A document peeked at in the drawer (`views/docpeek.tsx`, card 872): its page as it is, at the drawer's width. */
+.doc-peek { display: flex; flex-direction: column; min-width: 0; }
+.doc-peek > .topic-page { min-width: 0; }
+.doc-peek-props { padding: 0 calc(var(--page-pad, 20px)) calc(10px * var(--density)); }

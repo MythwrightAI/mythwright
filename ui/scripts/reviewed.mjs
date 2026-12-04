@@ -421,8 +421,8 @@ try {
   await first.locator('.told-card-open').click();
   await beside.locator('form.card-form').getByLabel('Title', { exact: true }).waitFor();
   const head = page.locator('.drawer-head');
-  const opensOut = head.getByRole('button', { name: 'Open in a tab', exact: true });
-  expect('the drawer to offer the card in a tab of its own, saying so where it is pointed at', (await opensOut.getAttribute('title')) === 'Open in a tab of its own');
+  const opensOut = head.getByRole('button', { name: 'Open in new tab', exact: true });
+  expect('the drawer to offer the card in a tab of its own, saying so where it is pointed at', (await opensOut.getAttribute('title')) === 'Open in new tab');
   expect('its arrow to say it closes, and how by the keyboard', (await head.getByRole('button', { name: 'Close', exact: true }).getAttribute('title')) === 'Close (Esc)');
   await opensOut.click();
   await page.locator('.tabs .tab[aria-selected="true"][data-key="board:storefront"]').waitFor();
