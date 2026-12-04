@@ -82,9 +82,10 @@ fn log_lines(log: &Value) -> Vec<String> {
 /// step's log and what it gave. In a factory started with `--handed` a
 /// step's log begins with what it was handed.
 pub async fn logs(client: &Client, args: &Args) -> Result<(), String> {
-    let (keep, folder, received) = (args.value("keep"), args.value("folder"), args.value("received-kept"));
-    if keep.is_some() || folder.is_some() || received.is_some() || args.word(1).is_none() {
-        return kept(client, keep, folder, received).await;
+    let (keep, folder) = (args.value("keep"), args.value("folder"));
+    let (received, stuck) = (args.value("received-kept"), args.value("stuck-after"));
+    if keep.is_some() || folder.is_some() || received.is_some() || stuck.is_some() || args.word(1).is_none() {
+        return kept(client, keep, folder, [received, stuck]).await;
     }
     let run = args.need(1, "the run's id")?;
     if let Some(step) = args.word(2) {
@@ -130,10 +131,10 @@ async fn kept(
     client: &Client,
     keep: Option<&str>,
     folder: Option<&str>,
-    received: Option<&str>,
+    [received, stuck]: [Option<&str>; 2],
 ) -> Result<(), String> {
-    let found = match (keep, folder, received) {
-        (None, None, None) => client.get("/api/system/logs").await?,
+    let found = match (keep, folder, received, stuck) {
+        (None, None, None, None) => client.get("/api/system/logs").await?,
         _ => {
             let mut asked = json!({});
             if let Some(keep) = keep {
@@ -158,6 +159,17 @@ async fn kept(
                         return Err(format!(
                             "`--received-kept` is a number of bytes, 0 for none, or `usual`, and `{received}` is none \
                              of those"
+                        ));
+                    }
+                };
+            }
+            if let Some(stuck) = stuck {
+                asked["stuck_after"] = match stuck.parse::<u64>() {
+                    Ok(times) => json!(times),
+                    Err(_) if stuck == "usual" => json!("usual"),
+                    Err(_) => {
+                        return Err(format!(
+                            "`--stuck-after` is a whole number of times, or `usual`, and `{stuck}` is neither"
                         ));
                     }
                 };
@@ -188,6 +200,12 @@ async fn kept(
             Some(bytes) => format!("Of what each step received, {bytes} bytes are kept once it has ended."),
             None => String::new(),
         });
+        if let Some(times) = found["stuck_after"].as_u64() {
+            lines.push(format!(
+                "A step still running is stuck past {times} times as long as it usually takes, and never sooner \
+                 than ten seconds."
+            ));
+        }
         lines.retain(|line| !line.is_empty());
         let before: Vec<&str> = list(&found["before"]).iter().filter_map(Value::as_str).collect();
         if !before.is_empty() {

@@ -573,8 +573,8 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `DELETE /api/system/names/{name}` | `admin` | Removes one. |
 | `GET /api/system/drain` | `fleet:read` | Whether the daemon is draining; `wait=true` answers when it is done. |
 | `POST /api/system/stop` | `admin` | Stops the daemon: at once, by draining (`drain`, `within`), or at a step. |
-| `GET /api/system/logs` | `admin` | How long steps' logs are kept, where, and how many bytes of what each step was handed are kept once it has ended (`received_kept`, `received_usual`). |
-| `POST /api/system/logs` | `admin` | Sets that: `days`, `folder`, `received_kept` (bytes, 0 for none, or `usual`). |
+| `GET /api/system/logs` | `admin` | How long steps' logs are kept, where, how many bytes of what each step was handed are kept once it has ended (`received_kept`, `received_usual`), and how many times its usual time a step may take before it is stuck (`stuck_after`, `stuck_after_usual`). |
+| `POST /api/system/logs` | `admin` | Sets that: `days`, `folder`, `received_kept` (bytes, 0 for none, or `usual`), `stuck_after` (1 to 100 times, or `usual`). |
 | `GET /api/system/across` | signed in | What is said across the top of every page. |
 | `POST /api/system/across` | `admin` | Sets that: `says`, `quiet`. |
 | `GET /api/experiments` | signed in | The features not finished yet, and which are on. |

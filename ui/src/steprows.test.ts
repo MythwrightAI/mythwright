@@ -107,3 +107,19 @@ test('a run with no step to draw says so: none begun yet, or how it ended with n
   assert.equal(noStepsSaid({ status: 'ok', outputs: null }), 'It ended with no steps of its own, answering nothing.');
   assert.equal(noStepsSaid({ status: 'failed', outputs: {} }), 'It ended failed with no steps of its own, answering nothing.');
 });
+
+test('a step says where it stands against what it is meant to reach, stuck once on track runs past its moment', async () => {
+  const { nextStuck, trackOf } = await import('./steprows.ts');
+  const step = (track: { track: import('./gave.ts').TrackWord; desired: string | null; stuck_at?: number | null }) => ({ track });
+  assert.equal(trackOf(step({ track: 'not_reached', desired: 'a row' }), 0), 'not reached');
+  assert.equal(trackOf(step({ track: 'on_track', desired: 'ended', stuck_at: 500 }), 499), 'on track');
+  assert.equal(trackOf(step({ track: 'on_track', desired: 'ended', stuck_at: 500 }), 500), 'stuck', 'no event says it: the page works it out');
+  assert.equal(trackOf({}, 0), null, 'a step the daemon judged nothing of');
+  assert.equal(nextStuck([step({ track: 'on_track', desired: 'x', stuck_at: 900 }), step({ track: 'on_track', desired: 'x', stuck_at: 400 }), step({ track: 'stuck', desired: 'x', stuck_at: 100 })], 200), 400);
+  assert.equal(nextStuck([step({ track: 'reached', desired: 'x' })], 200), null);
+});
+
+test('what a step is meant to reach and where it stands are columns only where some step says them', () => {
+  const said = stepRows(stepLines(fill, null, 200), null, 'main', 200);
+  assert.ok(!stepFields(said).some((one) => one.name === 'track' || one.name === 'desired'), 'a run from a daemon that judged nothing');
+});

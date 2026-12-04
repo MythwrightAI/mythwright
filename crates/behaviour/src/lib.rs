@@ -21,6 +21,7 @@
 pub mod around;
 pub mod at;
 pub mod catalog;
+pub mod desired;
 pub mod each;
 pub mod events;
 pub mod inside;

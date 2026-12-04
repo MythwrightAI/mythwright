@@ -47,7 +47,7 @@ function next(view) {
   var now = data.now || {};
   var about = data.id + " " + now.title;
   return { do: [
-    { key: "noted", do: "log", with: { message: about } },
+    { key: "noted", do: "log", with: { message: about }, desired: { says: "noted " + about } },
     { key: "held", do: "wait", with: { event: "life.never", where: "event.data.about == '" + about + "'" } },
   ] };
 }
@@ -106,6 +106,12 @@ async fn a_step_in_hand_is_handed_to_a_reader_its_run_is_kept_from_without_what_
     let noted = named(&whole, "noted");
     assert_eq!(noted["status"], "ok", "{whole}");
     assert_eq!(noted["decided"]["with"], json!({ "message": "life-moods-1 quince" }), "{whole}");
+    // What it was meant to reach, in its blueprint's words, which name the record (card 904).
+    assert_eq!(
+        noted["track"],
+        json!({ "track": "reached", "desired": "noted life-moods-1 quince", "stuck_at": null }),
+        "{whole}"
+    );
 
     let ask = |path: String| {
         let (rig, member) = (&rig, member.clone());
@@ -152,6 +158,15 @@ async fn a_step_in_hand_is_handed_to_a_reader_its_run_is_kept_from_without_what_
         assert_eq!(step["decided"], json!({ "key": "held", "do": "wait" }), "{path}: {shown}");
         let noted = named(&shown, "noted");
         assert_eq!(noted["decided"], json!({ "key": "noted", "do": "log" }), "{path}: {shown}");
+        // Read alone, where it stands, and not its blueprint's words of what it was meant to reach.
+        if path.ends_with(run.as_str()) {
+            assert_eq!(
+                noted["track"],
+                json!({ "track": "reached", "desired": null, "stuck_at": null }),
+                "{path}: {shown}"
+            );
+            assert_eq!(step["track"]["track"], "waiting", "{path}: {shown}");
+        }
     }
     // Nor is the step's log theirs, or anything said of it as it went.
     let (status, log) = ask(format!("/api/runs/{run}/steps/held/log")).await;

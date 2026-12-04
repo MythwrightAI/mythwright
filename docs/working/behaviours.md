@@ -216,6 +216,7 @@ done as a text's step was):
 | `measure` | A name its step's time and outcome are measured under too | `measure` |
 | `code` | What its failure is called, beside why (`error.data.code`) | `else` |
 | `description` | What it is for, shown with its step | `description` |
+| `desired` | The state its step is meant to reach (card 904): `says` (in at most 300 characters), and as may be `check` (a path of its output there once it is reached), `by` (how long, from its beginning) and `waits` (for a person or an event: never stuck). Nothing the runner does: kept with the step and read where a run is read alone (`runs::track`) | none |
 
 And two more of the runner's own: `end` (`{ "status": "ok" | "failed",
 "reason" }`), which ends the run where it is done, inside a list too;

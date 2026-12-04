@@ -115,6 +115,17 @@ impl Engine {
         Ok(now)
     }
 
+    /// Says how many times its usual time a step still running may take
+    /// before a run's page says it is stuck, and says so.
+    pub async fn keep_stuck_after(&self, times: Option<u32>, by: &Principal) -> Result<Keeping> {
+        let (was, now) = self.journal().keep_stuck_after(times, &by.name).await?;
+        let said = json!({
+            "stuck_after": now.stuck_after(), "was": was.stuck_after(), "by": by.actor(), "by_name": by.name,
+        });
+        self.emit("system.logs", Source::default(), said).await;
+        Ok(now)
+    }
+
     /// Lets go of what is older than the factory keeps, where it says,
     /// in every journal and every folder; `counted` is, for each journal
     /// by its name, the place a comparison counts from there, which

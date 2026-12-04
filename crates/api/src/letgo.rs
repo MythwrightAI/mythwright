@@ -47,7 +47,7 @@ async fn pass(app: &App) -> Result<Option<runner::letgo::LetGo>> {
 async fn shown(app: &App) -> Value {
     let (kept, written) = (app.engine.logs_kept().await, app.engine.logs_written().await);
     let usual = app.place.data.join("logs").to_string_lossy().into_owned();
-    let received = kept.received();
+    let (received, stuck_after) = (kept.received(), kept.stuck_after());
     // Who said last, of either.
     let (by, at) = match written.at > kept.at {
         true => (written.by, written.at),
@@ -56,6 +56,7 @@ async fn shown(app: &App) -> Value {
     json!({
         "days": kept.days, "went": kept.went, "folder": written.folder, "before": written.before,
         "received_kept": received, "received_usual": journal::letgo::RECEIVED_KEPT,
+        "stuck_after": stuck_after, "stuck_after_usual": journal::letgo::STUCK_AFTER,
         "usual": usual, "by": by, "at": at,
     })
 }
@@ -69,7 +70,8 @@ async fn said(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>>
 /// "received_kept": N | "usual" }`, each only where it is to change. Said
 /// how long, what is older is let go of at once, and the answer says what
 /// went. Said how many bytes of what each step was handed are kept, the
-/// steps that end from now keep so many.
+/// steps that end from now keep so many. `"stuck_after": N | "usual"`:
+/// how many times its usual time a step may take before it is stuck.
 async fn say(State(app): State<App>, Auth(who): Auth, Json(asked): Json<Value>) -> ApiResult<Json<Value>> {
     // Before anything is read of what was asked: whose this is to change.
     who.require("admin")?;
@@ -97,8 +99,22 @@ async fn say(State(app): State<App>, Auth(who): Auth, Json(asked): Json<Value>) 
             return Err(Error::invalid("`received_kept` is a number of bytes, 0 for none, or `usual`").into());
         }
     };
+    let stuck = match asked.get("stuck_after") {
+        None => None,
+        Some(Value::String(usual)) if usual == "usual" => Some(None),
+        Some(Value::Number(times)) if times.as_u64().is_some() => {
+            Some(Some(times.as_u64().map_or(0, |times| u32::try_from(times).unwrap_or(u32::MAX))))
+        }
+        Some(_) => return Err(Error::invalid("`stuck_after` is a whole number of times, or `usual`").into()),
+    };
     if let Some(folder) = folder {
         app.engine.write_logs_in(folder, &who).await?;
+    }
+    if let Some(times) = stuck {
+        app.engine.keep_stuck_after(times, &who).await?;
+    }
+    if let Some(bytes) = received {
+        app.engine.keep_received(bytes, &who).await?;
     }
     let mut let_go = None;
     if let Some(days) = days {
