@@ -133,32 +133,18 @@ pub(crate) fn item(record: Record) -> Item {
 /// fields, as the model has them. A behaviour that makes a board writes
 /// the same out, and is held to it.
 pub fn spec(columns: &[String], store: Store) -> Spec {
-    Spec {
-        fields: CARD
-            .fields
-            .iter()
-            .map(|has| has.field(if has.name == COLUMN { columns.to_vec() } else { Vec::new() }))
-            .collect(),
-        // The board. Whoever looks at it saves the other ways of laying
-        // the same records out: a table, a calendar and the rest.
-        views: vec![View {
-            name: BOARD.into(),
-            kind: "board".into(),
-            by: Some(COLUMN.into()),
-            ..View::default()
-        }],
-        history: rules(),
-        store,
-        at: None,
-        model: Some(CARD.name.into()),
-        takes: None,
-        reads: None,
-        steers: None,
-        fields_kept: Default::default(),
-        shown: Default::default(),
-        through: None,
-        anew: false,
-    }
+    let fields = CARD
+        .fields
+        .iter()
+        .map(|has| has.field(if has.name == COLUMN { columns.to_vec() } else { Vec::new() }))
+        .collect();
+    // The board. Whoever looks at it saves the other ways of laying
+    // the same records out: a table, a calendar and the rest.
+    let views =
+        vec![View { name: BOARD.into(), kind: "board".into(), by: Some(COLUMN.into()), ..View::default() }];
+    let mut spec = Spec::of(fields, views, store);
+    (spec.history, spec.model) = (rules(), Some(CARD.name.into()));
+    spec
 }
 
 /// What is kept of a card's journey across its board, and how it is said.
@@ -225,8 +211,8 @@ impl Board {
         // a board is when nothing is said, it would lose them, and what
         // its cards hold of those fields with them.
         let spec = match self.collections.find(project, BOARD).await? {
-            Some(board) => Spec {
-                fields: board
+            Some(board) => {
+                let fields = board
                     .fields
                     .iter()
                     .cloned()
@@ -244,20 +230,14 @@ impl Board {
                         },
                         _ => field,
                     })
-                    .collect(),
-                views: board.views.iter().filter(|view| !view.saved).cloned().collect(),
-                history: board.history.clone(),
-                store,
-                at: None,
-                model: board.model.clone(),
-                takes: board.takes.clone(),
-                reads: None,
-                steers: board.steers.clone(),
-                fields_kept: Default::default(),
-                shown: board.shown.clone(),
-                through: None,
-                anew: false,
-            },
+                    .collect();
+                let views = board.views.iter().filter(|view| !view.saved).cloned().collect();
+                let mut spec = Spec::of(fields, views, store);
+                (spec.history, spec.model, spec.takes) =
+                    (board.history.clone(), board.model.clone(), board.takes.clone());
+                (spec.steers, spec.shown) = (board.steers.clone(), board.shown.clone());
+                spec
+            }
             None => spec(&columns, store),
         };
         self.collections.ensure(project, BOARD, spec, owner, &Principal::system()).await?;

@@ -137,6 +137,8 @@ pub const KEPT: &[&str] = &[
     kernel::outline::NAMESPACE,
     // And how each workspace's resource groups, pages, channels, folders and links are arranged (card 865, G3).
     studio::workspaces::TREE,
+    // The resource types people made (card 865, G4; `resources::types`).
+    studio::typedrule::KEPT,
     // The setups new projects may be set up with (`setup::setups`), which `studio` names by its word.
     "project.setups",
     // Which of what is not yet whole the factory has turned on.

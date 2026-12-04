@@ -113,10 +113,12 @@ pub(crate) fn read_collection(row: &rusqlite::Row<'_>) -> rusqlite::Result<Colle
         steers: row.get(13)?,
         shown: crate::shown::Shown::read(row.get(14)?),
         fields_kept: ::typed::FieldsKept::read(row.get(15)?),
+        of_type: row.get(16)?,
+        type_version: row.get(17)?,
     })
 }
 
-pub(crate) const COLLECTION: &str = "project, name, fields, views, store, owner, created, updated, history, at, model, takes, reads, steers, beside, fields_kept";
+pub(crate) const COLLECTION: &str = "project, name, fields, views, store, owner, created, updated, history, at, model, takes, reads, steers, beside, fields_kept, type, type_version";
 /// What is said of a collection a project has not got.
 pub(crate) fn missing(project: &str, name: &str) -> Error {
     Error::not_found(format!("the project `{project}` has no collection called `{name}`"))
@@ -232,6 +234,11 @@ impl Collections {
             by.require("fleet:write")?;
         }
         let guarded = self.find(project, &name).await?;
+        // A table of a person's type is declared by that type alone (`resources::types::use_in`), whatever
+        // else asks, with `anew` or without: nothing takes it over, its type's own blueprint included.
+        if let Some(there) = guarded.as_ref().filter(|there| there.owner.as_deref() != owner) {
+            crate::typedrule::declared_by_its_type(there, by)?;
+        }
         // Made anew, a table is never declared over one the project has that something else declared: a
         // table somebody made from the side panel is not a fleet's, and a fleet's is not theirs.
         // One kept from whoever asks is refused in words that say nothing of it.
@@ -321,6 +328,7 @@ impl Collections {
             field.rewording = reworded.contains(&field.name);
         }
         let through = spec.through.clone();
+        let declared_type = spec.of_type().map(|(name, version)| (name.to_string(), version));
         let now = self.factory.now_ms();
         // The views people saved are theirs, and are kept: a shared one of
         // the same name as the behaviour's stands in its place, the rest
@@ -343,6 +351,14 @@ impl Collections {
             store: spec.store,
             at,
             owner: owner.map(str::to_string).or_else(|| existing.as_ref().and_then(|c| c.owner.clone())),
+            // Named by the door that uses a type alone, and carried by every other declaration.
+            of_type: declared_type
+                .as_ref()
+                .map(|(name, _)| name.clone())
+                .or(existing.as_ref().and_then(|c| c.of_type.clone())),
+            type_version: declared_type
+                .map(|(_, version)| version)
+                .or(existing.as_ref().and_then(|c| c.type_version)),
             takes: spec.takes,
             reads: spec.reads,
             steers: spec.steers,
@@ -359,6 +375,7 @@ impl Collections {
         let data = json!({
             "project": project, "name": name, "store": collection.store.as_str(), "at": collection.at,
             "owner": collection.owner, "made": existing.is_none(),
+            "type": collection.of_type, "type_version": collection.type_version,
         });
         let _ = self.factory.emit("collection.ensured", Source::actor(by.actor()), data).await;
         Ok(collection)
@@ -376,7 +393,7 @@ impl Collections {
             .call(move |connection| {
                 crate::added::carry(connection, &mut row)?;
                 connection.execute_kept(
-                    &format!("INSERT OR REPLACE INTO collections ({COLLECTION}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)"),
+                    &format!("INSERT OR REPLACE INTO collections ({COLLECTION}) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)"),
                     params![
                         row.project,
                         row.name,
@@ -393,7 +410,9 @@ impl Collections {
                         row.reads,
                         row.steers,
                         row.shown.kept(),
-                        row.fields_kept.kept()
+                        row.fields_kept.kept(),
+                        row.of_type,
+                        row.type_version
                     ],
                 )?;
                 Ok((row.fields, row.shown))

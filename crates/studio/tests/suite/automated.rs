@@ -24,6 +24,8 @@ fn builds() -> Collection {
         views: Vec::new(),
         store: studio::Store::Local,
         owner: None,
+        of_type: None,
+        type_version: None,
         created: 0,
         updated: 0,
         history: Vec::new(),

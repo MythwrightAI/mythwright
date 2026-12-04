@@ -60,6 +60,7 @@ pub mod views;
 pub mod when;
 pub mod whose;
 pub mod within;
+pub mod written;
 
 pub use collection::{Collection, FieldsKept, LAYOUTS, STAMPS, Store};
 pub use declared::Spec;
