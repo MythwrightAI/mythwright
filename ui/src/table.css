@@ -315,9 +315,9 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
 .field-read-long { white-space: pre-wrap; }
 .field-read-file { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
 
-/* What a table read a window at a time is searched by and gone about by (`views/rowsfind.tsx`), in its head. */
+/* What a table read a window at a time is searched by (`views/rowsfind.tsx`): a chart's magnifier and box
+   (`viewfind.css`, card 877), and how far the daemon has looked beside them. */
 .rows-find { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
-.rows-find input { width: calc(170px * var(--size)); min-width: 0; max-width: 100%; }
 .rows-find-said { font-size: calc(12px * var(--size)); }
 .rows-find-said .link { margin-left: 6px; }
 /* A view read a page at a time (`views/pagedrows.tsx`): Previous, which page of how many, Next. Under a table, beside a
@@ -326,6 +326,13 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
 .pager > .ghost.icon { width: calc(26px * var(--tall)); height: calc(26px * var(--tall)); padding: 0; color: var(--dim); }
 .pager > .ghost.icon:disabled { opacity: 0.4; }
 .pager-said { font-size: calc(12px * var(--size)); font-variant-numeric: tabular-nums; }
+/* The page's number, a field to type the page to go to: as quiet as the words beside it, an edge only while pointed at or
+   typed in. */
+.pager input.pager-at { box-sizing: border-box; min-width: calc(28px * var(--size)); height: calc(22px * var(--tall)); margin: 0 2px; padding: 0 5px; border: 1px solid transparent; border-radius: calc(5px * var(--round)); background: transparent; color: var(--text); font-size: calc(12px * var(--size)); font-variant-numeric: tabular-nums; text-align: center; }
+.pager input.pager-at:hover { border-color: var(--line); }
+.pager input.pager-at:focus { border-color: var(--dim); background: var(--bg0); }
+/* On a phone a field's text is never under 16 px, or the browser zooms the page as it is typed in. */
+@media (max-width: 760px) { .pager input.pager-at { height: calc(32px * var(--tall)); font-size: max(16px, calc(16px * var(--size))); } }
 .pager-size { height: calc(26px * var(--tall)); padding: 0 6px; gap: 4px; color: var(--dim); font-size: calc(12px * var(--size)); }
 .band-paged { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .band-paged > .pager { margin-left: auto; }

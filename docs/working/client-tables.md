@@ -335,7 +335,7 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   the same (`trash::could_delete`). What keeps a table takes its own rows away as before. The
   client offers none of it: mending is a deliberate act from `mw` or the API.
 - In the client it is one function (`offered` in `ui/src/byhand.ts`, with cases): no new row
-  (head button, `+ New`, inline add); no cell or form field to change (cells are text, ticks are
+  (the toolbar's New, `+ New`, inline add); no cell or form field to change (cells are text, ticks are
   disabled, fields closed with a reason, no Save, no carrying a row to another column or day);
   no column changes (`useColumnsChanged` in `views/shaping.tsx`: no rename, no Change type,
   Options, Insert, Duplicate or Delete; the `+` after the last head adds a button and nothing
@@ -499,6 +499,17 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   handle (pointer events, so a finger too) or moved by the up and down arrows on the handle,
   which keeps the keyboard. With nothing sorted, Sort first lists the columns to choose one from.
   One chip says all of it (`Points ↓`, `2 sorts`), as Notion's does, and opens the same panel.
+- **New at the row's right end** (card 885; the owner, 2026-12-03: "lets make an add record button at the top right
+  across from the search / filter / sort buttons (on the same line)"), as Notion's New: `NewButton` in
+  `views/viewfind.tsx`, handed to `ViewsHead` as `onNew` and drawn by `TuneRow` as `adds`, the primary button as tall as
+  the row's tools. It is named after the table's rows where it has a word for them (`newSaid` in `sits.ts`: New build,
+  New document, New mockup; New where a row is all a row is called) and stands in every layout, at the same place: on
+  a table it writes a row at the foot as `+ New` there does, elsewhere (a chart, a calendar, a board, a list, a gallery,
+  a graph, a study) the new row's name is asked above what is laid out (`NewRow` in `laid.tsx`); Enter adds it, Escape
+  gives it up. Only where people write the table's rows (`offered` of `byhand.ts`): a table its pipeline or blueprint
+  keeps has none. The page head has no button of its own for a new row. A draft's note (`DraftBar`) stands just before
+  it, measured from it, and goes under the row where there is no room. A board's page keeps its Add card at the right
+  of its tabs, which opens the card form in the drawer. `tablenew.mjs` checks it.
 - **The editors are drawn by whatever holds the view's filter and sort**: the dropdowns here, and
   the Filter and Sort lines of the Tools panel (`views/viewparts.tsx`), which draw the same
   components with the same props (`fields`, `rows`, `say`, the conditions or sorts, and what changes
@@ -553,6 +564,13 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   box where nothing is being typed into and the board is in the pane that has the keyboard
   (`asksToFind`); the box takes the keyboard as it is drawn (a layout effect), so a check types at
   once. Escape in the box is the box's alone: it clears it and puts it away, the drawer staying.
+- **A table's search is a chart's** (card 877; the owner, 2026-12-03: "the chart filter / sort / search is the muted
+  I'm looking for but the table is weirdly bright"). A table read a window at a time has the same magnifier and box
+  (`RowsFind` in `views/rowsfind.tsx` draws `FindBox`), not a field with an edge: its words are looked for by the daemon
+  a moment after the last letter (at once where nothing is left), how far it looked said beside it. The row's Filter,
+  Sort and magnifier are the muted grey (`--dim`) with nothing set, no edge and no ground, the words' colour pointed at,
+  open or set, the same button for button in every layout. Ctrl+F opens it where nothing is being typed into, and not
+  from what lies over the page (the drawer, a dialog), which may find in its own. `tablequiet.mjs` checks it.
 - **Search and filter find cards that were not read.** A board laid out in columns has only each
   column's first window in hand (`longcolumns.ts`); words typed in its search, a filter, sorts that
   come to no lane's order, a column's own filter or bands read the board whole once from the
@@ -941,7 +959,9 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   `span` handed to `want` in `rowsread.ts`), so a page of 50 is one reading of 50 at its rank. A row
   changed underneath is read again where the page is, never about the row at the top, which would
   read past it. The pager (`Pager`: Previous, `Page 2 of 120`, Next; `of at least` while the rows are
-  still being counted) stands at the table's foot where the view gathers by no column, and beside
+  still being counted; the page's number a small field, card 878, `PageTyped`: a page typed there is gone to by Enter,
+  one that is no page there is, `pageTyped` in `paging.ts`, let go of quietly and the number shown again, as Escape
+  and leaving it do; no edge until pointed at or typed in) stands at the table's foot where the view gathers by no column, and beside
   each band's head where it does. A page turned is seen from its top.
 - **A row added on another page is brought into view.** Added by the table's own New row, its page is
   turned to and it is scrolled to, where it is on a page not shown (`added` in `windowed.tsx`: read
@@ -1191,9 +1211,19 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 - Client: `ui/src/added.ts` (plain functions with cases: `shapes` for which menu lines,
   `mayShape` for who may, `placing` for where an inserted column goes, `filling` for what
   filling a column takes, `whose`), `ui/src/shaped.ts` (the requests), and `views/shaping.tsx`
-  (drawn inside the column menu, frameless). Every open page follows `collection.fields` and
+  (drawn inside the column menu, frameless; the form a column is added by, `AddColumn`, is drawn as the side panel's
+  menus are since card 884, below). Every open page follows `collection.fields` and
   re-reads rows, since renaming an option or removing a column emits no per-row event.
   `columned.mjs` checks it.
+
+- **The form a column is added by is in the client's look of today** (card 884; the owner, 2026-12-03: "this probably
+  needs to be reviewed and revised to match current styling"): its panel drawn as the side panel's menus are (`.row-menu`:
+  ground, edge, corners, shadow), its kinds lines of those menus (as tall, as far in, their icons in the same grey); every
+  field and select in it, the column's name among them, the client's one field (`input` and `select` of `style.css`, card
+  854), at one inset of 8 px from the panel's edges and one width; Opens and Does of a button the client's segmented
+  control (`.pills`); every label and hint one size in the faint grey; Add column the client's primary, over a rule at the
+  foot. In `shaping.css` (`.colform`) and `buttons.css` (`.buttonform`, which a button's column menu draws too).
+  `colformlook.mjs` checks it against the client's own, put beside it for the measure.
 
 ## The colours of a choice's options
 
