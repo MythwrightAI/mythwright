@@ -1,0 +1,70 @@
+# Architectural decisions
+
+This is the ledger of the decisions that shape Mythwright: each one with
+the reasons it was made, the alternatives that lost and why, and what it
+costs. It is here so that when a part of the design is questioned again
+("what about this component?"), the conversation already had is read
+first, and a change of mind is made in the open.
+
+[../architecture.md](../architecture.md) describes how the program is
+built. This ledger records the choices behind it, one per file, each
+dated and never rewritten.
+
+## Reading it
+
+- Read the entries that touch an area before you propose new structure
+  there.
+- An **accepted** decision holds. A proposal that goes against one says
+  so, names the entry, and argues for a new entry that supersedes it. A
+  change that quietly undoes an accepted decision is a fault even when
+  every test passes.
+- A **proposed** decision is still being designed or reviewed. Nothing
+  may rely on it yet.
+- A **superseded** decision no longer holds. It stays, so the reasons it
+  lost are still on record, and it links to the entry that replaced it.
+
+## Adding one
+
+1. Copy [template.md](template.md) to `NNNN-short-name.md`. Use the next
+   unused number, four digits, and a name of lowercase letters, digits
+   and dashes.
+2. Fill in every section. Keep it short: most entries fit on a screen.
+   Write the reasons the decision was made for, as they were given. A
+   reason found later belongs in a new entry, not in an old one.
+3. Add a row for it to the index below with the same status and date.
+
+## Superseding one
+
+A decision is never rewritten to say something it did not say, and its
+file is never deleted.
+
+1. Write the new decision as a new entry. Say in its Context which entry
+   it replaces and why.
+2. In the old entry, change only the Status, to
+   `superseded by [NNNN](NNNN-short-name.md)`, linking the new entry.
+3. Change the old entry's status in the index too.
+
+## The format
+
+Each entry has these sections, in this order:
+
+| Section | What it says |
+|---|---|
+| Status | `accepted`, `proposed`, or `superseded by [NNNN](NNNN-short-name.md)` |
+| Date | when it was decided, as `YYYY-MM-DD` |
+| Context | what was true, and what was asked, when it was decided |
+| Decision | what was decided, in a few plain sentences |
+| Reasons | why |
+| Alternatives considered | each alternative that was weighed, and why it lost |
+| Consequences | what follows from it: what it costs, what it rules out, what has to hold |
+| Where it lives | the files, crates, gates and docs that carry it out or enforce it |
+
+The `decisions` gate (`xtask/src/decisions.rs`, run by `cargo xtask
+check --fast`) checks that every entry has these sections and a valid
+status, that a superseded entry links an entry that exists, and that the
+index lists every entry with its status and date.
+
+## Index
+
+| Number | Title | Status | Date |
+|---|---|---|---|
