@@ -41,7 +41,7 @@ button.context-member:hover { background: var(--bg2); }
 .context-member-says > .row { min-width: 0; }
 .context-name { font-weight: 650; color: var(--agent); }
 .context-member.user .context-name { color: var(--text); }
-.context-member.bot .context-name { color: var(--info); }
+.context-member.bot .context-name, .context-member.conductor .context-name { color: var(--info); }
 .context-member.system .context-name { color: var(--accent); }
 /* An agent's name there is pressed to read about it: words, and not a box. */
 button.context-name { height: auto; padding: 0; border: 0; border-radius: calc(3px * var(--round)); background: transparent; font: inherit; font-weight: 650; cursor: pointer; }

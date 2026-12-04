@@ -67,4 +67,5 @@ test('the factory s bot is drawn by its own face and called the bot, an agent ca
   assert.deepEqual(faceOf('system', 'conductor'), { actor: 'bot:conductor', word: 'bot' });
   assert.deepEqual(faceOf('agent:builder', 'builder'), { actor: 'agent:builder', word: 'agent' });
   assert.deepEqual(faceOf('user:acct_1', 'Ada'), { actor: 'user:acct_1', word: null });
+  assert.deepEqual(faceOf('conductor:shop', 'Shop conductor'), { actor: 'conductor:shop', word: 'conductor' });
 });

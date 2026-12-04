@@ -6,13 +6,13 @@
 // channel, and putting the chosen name in.
 
 import type { Member } from './api.ts';
-import { actorKind } from './util.ts';
+import { actorKind, type ActorKind } from './util.ts';
 
 /** Someone who can be mentioned: what follows the `@`, and who that is. */
 export interface Mentionable {
   handle: string;
   name: string;
-  kind: 'agent' | 'bot' | 'council' | 'user' | 'system';
+  kind: ActorKind;
 }
 
 /**
@@ -31,6 +31,8 @@ export function under(one: Mentionable, about: { state?: 'working' | 'idle' | 's
     return [stands ?? 'agent', about.on].filter(Boolean).join(' · ');
   }
   if (one.kind === 'bot') return about.takes ? 'bot · takes commands' : 'bot · answers by itself';
+  // A project's conductor is the factory's bot in that project's channels, and takes its commands.
+  if (one.kind === 'conductor') return 'conductor · takes commands';
   if (one.kind === 'council') return 'council · several seats answer';
   return one.name;
 }
@@ -43,16 +45,20 @@ export function handleOf(name: string): string {
     .replace(/^-+|-+$/g, '');
 }
 
+/**
+ * What follows the `@` that names a member: an agent, a bot and a council the name they take part under; a person,
+ * and a project's conductor (`conductor:<project>`, called `Shop conductor`), the word their name is written as.
+ */
+export function handleOfMember(member: { actor: string; name: string }): string {
+  const kind = actorKind(member.actor);
+  return kind === 'agent' || kind === 'bot' || kind === 'council' ? member.actor.slice(member.actor.indexOf(':') + 1) : handleOf(member.name);
+}
+
 /** Who in a channel can be mentioned. Agents and bots first: they are who a mention does something to. */
 export function mentionable(members: Member[]): Mentionable[] {
-  const order = { agent: 0, bot: 1, council: 2, user: 3, system: 4 };
+  const order: Record<ActorKind, number> = { agent: 0, conductor: 1, bot: 1, council: 2, user: 3, system: 4 };
   return members
-    .map((member) => {
-      const kind = actorKind(member.actor);
-      // An agent, a bot and a council answer to the name they take part under; a person to their name.
-      const handle = kind === 'agent' || kind === 'bot' || kind === 'council' ? member.actor.slice(member.actor.indexOf(':') + 1) : handleOf(member.name);
-      return { handle, name: member.name, kind };
-    })
+    .map((member) => ({ handle: handleOfMember(member), name: member.name, kind: actorKind(member.actor) }))
     .filter((one) => one.handle !== '')
     .sort((a, b) => order[a.kind] - order[b.kind]);
 }
@@ -251,13 +257,20 @@ export type Named = Mentionable & { actor: string };
 
 /**
  * Who `@handle` names, of those known: an agent by its name, the
- * factory's bot by its name, else a person by the word their name is
- * written as (`handleOf`); `null` where it names nobody known.
+ * factory's bot by its name, a project's conductor (`conductors`, each
+ * with its name now) by the word its name is written as, else a person by
+ * the word their name is written as (`handleOf`); `null` where it names
+ * nobody known.
  */
-export function namedBy(handle: string, known: { people: readonly Member[]; agents: readonly { name: string }[]; bot: string | null | undefined }): Named | null {
+export function namedBy(
+  handle: string,
+  known: { people: readonly Member[]; agents: readonly { name: string }[]; bot: string | null | undefined; conductors?: readonly Member[] },
+): Named | null {
   const agent = known.agents.find((slot) => slot.name.toLowerCase() === handle);
   if (agent) return { handle, name: agent.name, kind: 'agent', actor: `agent:${agent.name}` };
   if (known.bot && known.bot.toLowerCase() === handle) return { handle, name: known.bot, kind: 'bot', actor: `bot:${known.bot}` };
+  const conductor = known.conductors?.find((one) => handleOf(one.name) === handle);
+  if (conductor) return { handle, name: conductor.name, kind: 'conductor', actor: conductor.actor };
   const person = known.people.find((one) => actorKind(one.actor) === 'user' && handleOf(one.name) === handle);
   return person ? { handle, name: person.name, kind: 'user', actor: person.actor } : null;
 }

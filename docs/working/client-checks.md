@@ -912,11 +912,13 @@ part of itself; that one is not run alone.
 - `renamed.mjs`: a channel renamed, seen on another page.
 - `details.mjs`: a channel's Details, Members and Settings, and its managers.
 - `reported.mjs`: whoever says something in a channel is a member; an agent outside is refused.
-- `botdone.mjs`: what the factory's bot did lately, and what it may ask.
+- `botdone.mjs`: what the factory's bot did lately, and what it may ask; in a project's channel
+  it is "Shop conductor", marked a conductor, read about as the project's conductor.
 - `bots.mjs`: the Members page's Bots tab: the factory's bot first (face, name, what it may ask,
   what it did), renamed there; a channel's `std/bot` with its channel, what it answers to,
   Running and its blueprint, pressed for its settings; the side panel's Members unfolded to the
-  bots, the same press; the factory's bot on a card it moved, marked a bot with no Settings; at a
+  bots, the same press; the factory's bot on a card it moved, marked a bot with no Settings; the
+  project conductors in a panel of their own above the channels' bots, renamed with the bot; at a
   desk and a phone.
 - `council.mjs`: a council added to a channel from Add or invite channel member (A council beside
   an agent, a person and a bot; a name, the channel's agents as seats, how they answer and what it

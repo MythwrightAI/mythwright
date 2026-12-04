@@ -31,6 +31,9 @@ test('what counts somebody on a card is said in words, in one order whatever ord
   // The factory's bot, on a card it moved and gave to somebody, is said as a bot with what it did.
   const bot: OnCard = { ...person, actor: 'bot:conductor', name: 'conductor', kind: 'bot', marks: ['moved', 'assigned'] };
   assert.equal(kindSaid(bot, 'user:1'), 'bot · Moved it · Gave it to somebody');
+  // A project's conductor, the factory's bot in the card's project, by its own word and never as a person.
+  const conductor: OnCard = { ...bot, actor: 'conductor:shop', name: 'Shop conductor', kind: 'conductor', marks: ['moved'] };
+  assert.equal(kindSaid(conductor, 'user:1'), 'conductor · Moved it');
 });
 
 test('each setting is offered with what applies where it is left unsaid first, and never more than an agent holds', () => {

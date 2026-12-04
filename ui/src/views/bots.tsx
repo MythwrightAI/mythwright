@@ -4,7 +4,11 @@
 // whoever manages the factory (`POST /system/speaker`, as `mw channel
 // speaker <name>`), what it may ask by area (`botholds.tsx`) and what it
 // did lately (`botdone.tsx`), as its page under the Tools panel's members
-// has them. Then every other bot of a channel whoever reads this reads
+// has them. Then each project's conductor, which is that bot as it speaks
+// in the project's channels (`conductor:<project>`, `Shop conductor`),
+// each with its channel, what it answers to and what runs it (the
+// project's `std/conductor`), in a panel of their own, first as the
+// daemon hands them. Then every other bot of a channel whoever reads this reads
 // (`std/bot`, or a blueprint of somebody's own that joins a channel as a
 // name), each with its channel and project, what it answers to, whether
 // what runs it runs and its blueprint; pressed, a channel's bot opens its
@@ -19,7 +23,7 @@
 import { signal } from '@preact/signals';
 import { useEffect, useState } from 'preact/hooks';
 import { call } from '../api.ts';
-import { type Bot, type Bots, HEARD, pressOf, runsSaid, whereSaid } from '../bots.ts';
+import { type Bot, type Bots, conducts, HEARD, pressOf, runsSaid, whereSaid } from '../bots.ts';
 import { coalesce, stream } from '../events.ts';
 import { attempt, channels, me, openTab, projectName, refreshSpeaker, toast } from '../store.ts';
 import { Empty, useFocus } from '../ui.tsx';
@@ -70,24 +74,39 @@ export function openBot(bot: Bot | null, actor: string, name: string): void {
   readAbout(actor, name);
 }
 
-/** The Bots tab: the factory's own, then every bot of a channel. */
+/** The Bots tab: the factory's own, then each project's conductor, then every bot of a channel. */
 export function BotsTab() {
   useEffect(() => void readBots(), []);
   const all = bots.value;
   if (!all) return <Empty title="Reading the bots" />;
+  const conductors = all.bots.filter(conducts);
+  const others = all.bots.filter((bot) => !conducts(bot));
   return (
     <div class="view-body stack bots-page" style="gap:20px">
       <OwnBot speaker={all.speaker} />
-      <div class="panel bots-listed">
+      {conductors.length > 0 && (
+        <div class="panel bots-listed bots-conductors">
+          <div class="panel-head">
+            <h2 class="grow">Conductors</h2>
+            <span class="muted">Each project's conductor: the factory's bot as it speaks in that project's channels, in those you read.</span>
+          </div>
+          <ul>
+            {conductors.map((bot) => (
+              <BotRow key={`${bot.actor}@${bot.channel}`} bot={bot} />
+            ))}
+          </ul>
+        </div>
+      )}
+      <div class="panel bots-listed bots-others">
         <div class="panel-head">
           <h2 class="grow">In channels</h2>
           <span class="muted">Every bot a project or a channel runs, in the channels you read.</span>
         </div>
-        {all.bots.length === 0 ? (
+        {others.length === 0 ? (
           <p class="faint bots-none">No other bot is in a channel you read. One is added from who is in a channel, at its head.</p>
         ) : (
           <ul>
-            {all.bots.map((bot) => (
+            {others.map((bot) => (
               <BotRow key={`${bot.actor}@${bot.channel}`} bot={bot} />
             ))}
           </ul>
@@ -118,7 +137,7 @@ function OwnBot({ speaker }: { speaker: Bots['speaker'] }) {
       {renaming && <Renaming was={speaker.name} done={() => setRenaming(false)} />}
       <div class="bots-own-body">
         <p class="muted bots-own-about">
-          What the factory's blueprints say in a channel is said by it, and it takes commands: write @{speaker.name} in a channel. It is in {within}.
+          What the factory's blueprints say in a channel is said by it, and it takes commands: write @{speaker.name} in a channel. In a project's channels it is that project's conductor, under Conductors. It is in {within}.
         </p>
         <BotAutomations />
         {/* Side by side where there is room, so that the bots of channels are not pushed far under its ceiling. */}
@@ -171,7 +190,7 @@ function BotRow({ bot }: { bot: Bot }) {
   // A council's sessions and seats, each a table of its channel's project, beside it.
   const tables = bot.kind === 'council' ? tablesOf(bot) : null;
   return (
-    <li class="bot-line" data-actor={bot.actor} data-channel={bot.channel}>
+    <li class="bot-line" data-actor={bot.actor} data-channel={bot.channel} data-kind={bot.kind ?? 'bot'}>
       <button type="button" class="bot-open" title={`Open ${bot.name}`} onClick={() => openBot(bot, bot.actor, bot.name)}>
         <Face actor={bot.actor} name={bot.name} />
         <strong class="bot-name truncate">{bot.name}</strong>
