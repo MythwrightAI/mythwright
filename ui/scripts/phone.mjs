@@ -56,7 +56,7 @@ async function furnish(page) {
     const project = (await (await fetch('/api/projects', { headers: mine })).json()).projects[0].id;
     const channel = await ask('POST', '/channels', { name: 'general', project });
     // More agents than fit across a phone, so that their row has to cope.
-    for (const name of ['builder', 'reviewer', 'planner', 'tester', 'writer']) await ask('POST', `/channels/${channel.id}/agents`, { name, adapter: 'builtin', model: name === 'reviewer' ? 'careful-1' : undefined });
+    for (const name of ['builder', 'reviewer', 'planner', 'tester', 'writer']) await ask('POST', `/channels/${channel.id}/agents`, { name, adapter: 'builtin', model: name === 'reviewer' ? 'careful-1' : undefined, template: 'helper' });
 
     const applied = await ask('POST', '/apply', { project, blueprint: 'std/board', wait: true });
     if (applied.finished?.status !== 'ok') throw new Error(`the board was not made: ${JSON.stringify(applied)}`);

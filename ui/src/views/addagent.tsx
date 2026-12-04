@@ -281,8 +281,6 @@ export function AddAgent({ channel, way: asked, onClose, focus = true, onInvited
 
   const form = (
     <form class={`stack add-agent${asks.invitation ? ' invite-agent' : ''}`} onSubmit={(event) => void submit(event)}>
-      {/* Drawn at once, with None alone until the templates are read, so that nothing under it moves as they come. */}
-      {starts && <StartFrom templates={templates ?? []} value={from} onChange={(name) => startFrom(name)} onVouched={read} />}
       {page ? (
         <label>
           Name
@@ -294,6 +292,9 @@ export function AddAgent({ channel, way: asked, onClose, focus = true, onInvited
       {!page && coming.kind === 'invited' && <CalledSaid typed={name} />}
       {/* What the way picked means, under the name: the line's title said what it is. */}
       {!page && <p class="muted add-agent-said">{WAYS.find(([one]) => one === way)![3]}</p>}
+      {/* Its name first, as in every form; then where it starts, above what that fills. Drawn at once, with None alone
+          until the templates are read, so that nothing under it moves as they come. */}
+      {starts && <StartFrom templates={templates ?? []} value={from} onChange={(name) => startFrom(name)} onVouched={read} />}
       {page && (
         <WhereFields
           project={project}
