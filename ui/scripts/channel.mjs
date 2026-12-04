@@ -202,7 +202,8 @@ try {
     const mine = { 'x-page-key': localStorage.getItem('page-key') ?? '' };
     const channels = await (await fetch('/api/channels', { headers: mine })).json();
     const body = JSON.stringify({ name: 'reviewer', adapter: 'builtin', model: 'careful-1' });
-    const added = await fetch(`/api/channels/${channels.channels[0].id}/agents`, { method: 'POST', headers: { ...mine, 'content-type': 'application/json' }, body });
+    const general = channels.channels.find((one) => one.name === 'general');
+    const added = await fetch(`/api/channels/${general.id}/agents`, { method: 'POST', headers: { ...mine, 'content-type': 'application/json' }, body });
     if (!added.ok) throw new Error(await added.text());
   });
   await counted(4).waitFor();
@@ -890,7 +891,7 @@ try {
     const offers = page.getByRole('listbox', { name: 'What conductor takes' });
     await offers.waitFor();
     const offered = async () => (await offers.getByRole('option').locator('code').allInnerTexts()).map((one) => one.trim());
-    expect(`all it takes to be offered once it is named, got ${(await offered()).join(' | ')}`, (await offered()).length === 37 && (await offered()).includes('board move <card> <column> [--note TEXT] [--give N]') && (await offered()).includes('board press <card> <action> [--back]'));
+    expect(`all it takes to be offered once it is named, got ${(await offered()).join(' | ')}`, (await offered()).length === 39 && (await offered()).includes('board move <card> <column> [--note TEXT] [--give N]') && (await offered()).includes('board press <card> <action> [--back]'));
     await page.keyboard.type('bo');
     expect(`what is typed to narrow them, got ${(await offered()).join(' | ')}`, (await offered()).join(' | ') === 'board <project> | board columns <project> [<column>...] | board add <project> <title...> [--body TEXT] [--status COLUMN] [--label L]... [--field name=value]... | board move <card> <column> [--note TEXT] [--give N] | board give <card> <agent>|<person>|nobody | board set <card> <field=value>... | board press <card> <action> [--back] | board history <card> | board cost <card>');
     await page.screenshot({ path: `${out}/channel-20-conductor-offers.png` });

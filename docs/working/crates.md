@@ -499,7 +499,12 @@ ceilings, one test binary per crate) are at the end.
   (the applier's inbox, with why), the policy being
   `behaviours::conducts::policy`; `answer::follow` rings the owner's bell
   once as the factory's conductor fails. The routes
-  (`api::routes::conductors`) and `mw conductor` ask `routes`.
+  (`api::routes::conductors`) and `mw conductor` ask `routes`. `greeted`
+  (C8): the factory's conductor's own channel, `#conductor`, made by
+  `take_up` as the owner, and what it says there once ever
+  (`conductor.say` with `once`, marked in the factory's `kv` in the write
+  that posts). `offered`: what a conductor's message offers, and taking it
+  (`api::routes::offered`, through `apply`'s own door).
 - **`resources`** (card 865, G1; the design `docs/design/primitives.md`,
   §1): a resource's address, which says every part outright
   (`page:<topic id>`, `table:<group>/<name>`, `record:<group>/<table>/<id>`,

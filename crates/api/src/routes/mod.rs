@@ -61,6 +61,7 @@ mod lanes;
 mod limits;
 mod machine;
 mod membered;
+mod offered;
 mod outlined;
 mod outside;
 mod parts;
@@ -122,6 +123,7 @@ pub fn router(app: App) -> Router {
         .merge(filled::routes())
         .merge(connected::routes())
         .merge(conductors::routes())
+        .merge(offered::routes())
         .merge(coded::routes())
         .merge(designed::routes())
         .merge(collab::routes())
@@ -288,6 +290,8 @@ async fn meta(State(app): State<App>, parts: axum::http::request::Parts) -> ApiR
         "needs_setup": app.studio.identity.needs_setup().await?,
         // The factory's own projects (`shaped`), which the first steps of a new factory are not about.
         "own_projects": if signed_in { json!([app.shaped.application(), app.shaped.state().internal]) } else { json!([]) },
+        // The factory's conductor's own channel, where it greets a new factory: what its first steps point to.
+        "conductor_channel": if signed_in { json!(app.conducting.own_channel()) } else { Value::Null },
         // What every page says across its top to whoever is signed in: a
         // copy of another factory, and of what (`folders::across`).
         "across": if signed_in { json!(folders::across::read(&app.journal, app.place.profile.as_deref()).await) } else { Value::Null },

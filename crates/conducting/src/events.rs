@@ -11,6 +11,8 @@ pub const TOLD: &str = "process.told";
 pub const LET_BE: &str = "process.let_be";
 /// Said in the write in which a conductor takes over a failure nothing live looked after.
 pub const TAKEN_OVER: &str = "process.taken_over";
+/// Said as somebody takes what a conductor's message offers (`offered`).
+pub const OFFER_TAKEN: &str = "message.offer.taken";
 
 pub fn events() -> Vec<EventSpec> {
     let all = vec![
@@ -31,6 +33,14 @@ pub fn events() -> Vec<EventSpec> {
             .field("conductor", String, "the conductor that looks after it now")
             .maybe("was", String, "the conductor that looked after it before, no longer live; none where nothing did")
             .maybe("project", String, "the process's project; none for what is nobody's"),
+        EventSpec::new(OFFER_TAKEN, "Somebody took what a conductor's message offers: what it began, or found begun by them already.")
+            .field("message", String, "the conductor's message")
+            .field("channel", String, "the channel it was said in")
+            .field("key", String, "which of its offers")
+            .field("blueprint", String, "the blueprint it begins")
+            .field("process", String, "the process it began, or found")
+            .field("found", Bool, "whether it was begun by them already, and nothing more was")
+            .field("by", String, "who took it, as an actor"),
     ];
-    behaviour::events::heard(all, &[("process", "blueprints:read")])
+    behaviour::events::heard(all, &[("process", "blueprints:read"), ("message", "channels:read")])
 }

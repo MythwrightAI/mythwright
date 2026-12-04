@@ -295,11 +295,18 @@ impl Node {
         requests::register(&mut registry, requests_later.clone());
         automations::register(&mut registry, &studio);
         let conducting = conducting::Conducting::new(
+            journal.clone(),
             studio.projects.clone(),
             studio.channels.clone(),
             studio.identity.clone(),
         );
         conducting::register(&mut registry, &conducting);
+        if let Some(version) = &config.conductor_at {
+            conducting.at(version);
+        }
+        if config.greets {
+            conducting.greets();
+        }
         // Boxed, as what the node's start awaits is held on whatever stack awaits the start.
         Box::pin(conducting.named()).await?;
         analytics::register(&mut registry);

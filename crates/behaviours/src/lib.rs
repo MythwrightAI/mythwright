@@ -123,6 +123,8 @@ pub const SCRIPTS: &[(&str, &str)] = &[
     ("std/feature-round", include_str!("../../../behaviours/std/feature-round.js")),
     ("std/proposal", include_str!("../../../behaviours/std/proposal.js")),
     ("std/proposal-round", include_str!("../../../behaviours/std/proposal-round.js")),
+    ("std/tutorial", include_str!("../../../behaviours/std/tutorial.js")),
+    ("std/starter", include_str!("../../../behaviours/std/starter.js")),
 ];
 
 /// Versions a behaviour that ships as JavaScript shipped at before, each
@@ -197,6 +199,7 @@ pub fn register(into: &mut Shipped) {
     into.add(Arc::new(later::behaviour()));
     into.add(Arc::new(asks::behaviour()));
     into.add(Arc::new(conducts::behaviour()));
+    into.add(Arc::new(conducts::before()));
     into.add(Arc::new(conducts::was()));
 }
 

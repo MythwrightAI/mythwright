@@ -87,3 +87,65 @@ fn one(found: &Value) -> String {
     }
     out.trim_end().to_string()
 }
+
+/// `offer [show] <message>|@` and `offer take <message>|@ <key>`: what a
+/// conductor's message offers to begin, each with what it begins; and one
+/// taken as you. `@` is what the factory's conductor offered as it first
+/// spoke in its channel.
+pub async fn offer(client: &Client, args: &Args) -> Result<(), String> {
+    let cli = brand::CLI;
+    match (args.word(1), args.word(2), args.word(3)) {
+        (Some("take"), Some(message), Some(key)) => take(client, message, key).await,
+        (Some("take"), ..) => {
+            Err(format!("say which message and which of its offers: `{cli} offer take <message> <key>`"))
+        }
+        (Some("show"), Some(message), _) | (Some(message), None, _) if message != "show" => {
+            let found = client.get(&format!("/api/messages/{}/offers", encode(message))).await?;
+            show(client, &found, || offers(&found));
+            Ok(())
+        }
+        _ => Err(format!(
+            "say which message: `{cli} offer <message>`, or `@` for what the factory's conductor offered"
+        )),
+    }
+}
+
+/// `tour`, and `begin a project`: what the factory's conductor offered as
+/// it first spoke, taken as you, by its key.
+pub async fn offered(client: &Client, args: &Args, key: &str) -> Result<(), String> {
+    if args.word(0) == Some("begin") && (args.word(1), args.word(2)) != (Some("a"), Some("project")) {
+        return Err(format!("`{} begin a project` is how it is said", brand::CLI));
+    }
+    take(client, "@", key).await
+}
+
+async fn take(client: &Client, message: &str, key: &str) -> Result<(), String> {
+    let path = format!("/api/messages/{}/offers/{}", encode(message), encode(key));
+    let taken = client.post(&path, serde_json::json!({})).await?;
+    show(client, &taken, || match taken["found"] == true {
+        true => format!("begun for you already: {}", text(&taken, "instance")),
+        false => format!("begun, as you: {} ({})", text(&taken, "instance"), text(&taken, "blueprint")),
+    });
+    Ok(())
+}
+
+fn offers(found: &Value) -> String {
+    let all = list(&found["offers"]);
+    if all.is_empty() {
+        return "it offers nothing".to_string();
+    }
+    let mut out = String::new();
+    for one in all {
+        out.push_str(&format!(
+            "{}  {}\n  {}\n  {}\n",
+            text(one, "key"),
+            text(one, "title"),
+            text(one, "says"),
+            text(one, "begins")
+        ));
+        if let Some(id) = one["process"]["id"].as_str() {
+            out.push_str(&format!("  begun for you already: {id} ({})\n", text(&one["process"], "status")));
+        }
+    }
+    out.trim_end().to_string()
+}

@@ -35,7 +35,8 @@ it listens at http://127.0.0.1:7700, on this machine only.
   --walls off                 no wall around agents' programs (`{cli} help wall`)
   --workspace off             a new factory is not given its workspace of the
                               parts it runs, nor one from before offered it
-                              (`{cli} help part`)
+                              (`{cli} help part`), nor its conductor's channel
+                              (`{cli} help conductor`)
   --way-lasts SECONDS         how long a way in to a project's page or a mockup
                               lasts, in place of an hour; a page left open asks
                               for a new one before its own runs out

@@ -7,6 +7,7 @@ import { LEAST_WIDTH, threadsOf, writtenOf } from '../context.ts';
 import { newline, toolFor } from '../format.ts';
 import { countDrawn } from '../drawn.ts';
 import { PANEL_WIDTH } from './edge.tsx';
+import { Offers } from './offers.tsx';
 import { command, commanding, complete, handleOfMember, matching, mention, mentionable, taking, typing, under } from '../mentions.ts';
 import type { Mentionable } from '../mentions.ts';
 import { phone, touched } from '../phone.ts';
@@ -533,6 +534,7 @@ function MessageRow(props: { message: Message; follows?: Message; flash: boolean
           </div>
         )}
         {(message.attachments?.length ?? 0) > 0 && <Attached attachments={message.attachments!} channel={message.channel} />}
+        {(message.offers?.length ?? 0) > 0 && <Offers message={message} />}
         <Receipts message={message.id} />
         {/* One that keeps more than it says (the whole of an error) says so where it can be seen without pointing. */}
         {more && (

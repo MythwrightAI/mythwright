@@ -305,6 +305,9 @@ secret is filled by the daemon and is never in what is kept or answered.
 | `GET /api/conductors` | `blueprints:read` | Each conductor, the factory's first: its `project` (`@` for the factory's), its `process`, the `actor` it runs as, and how many processes it `looks_after`. |
 | `GET /api/conductors/{project}` | `blueprints:read` | The conductor of a project (`@` for the factory's): its `process` and `actor`, what it `looks_after`, what of the project nothing live looks after (`unlooked`), and what of it failed: not decided yet (`undecided`), on its first run (`failed_first`), and before it was looked after (`failed_before`). |
 | `POST /api/conductors/{project}/apply` | `blueprints:run` | Applies the conductor of a project again now (`@` for the factory's), with its settings file as it stands: as that conductor, looked after by the factory's; whoever asks adds no authority. |
+| `GET /api/messages/{id}/offers` | `channels:read` | What a conductor's message offers to begin (`@` for what the factory's conductor offered as it first spoke): each offer's `key`, `title`, `says`, `blueprint`, `with`, what it `begins` in a sentence, and the `process` it began for whoever asks already, if any. Refused for a message that is no conductor's. |
+| `GET /api/messages/{id}/offers/{key}` | `channels:read` | One of them, the same. |
+| `POST /api/messages/{id}/offers/{key}` | `blueprints:run` | Takes it: its blueprint applied as whoever asks, through the same door as `POST /api/apply`, looked after by the factory's conductor; or what it began for them already, found by its key (`found`). Says `message.offer.taken`. |
 | `GET /api/runs` | `blueprints:read` | Recent runs, by `instance` or `project`, up to `limit`. |
 | `GET /api/runs/{id}` | `blueprints:read` | One run, with its steps. |
 | `GET /api/runs/{id}/steps/{step}/log` | `blueprints:read`, and being told of the run's event | What a step printed: `after`, `limit`, `tail`. |

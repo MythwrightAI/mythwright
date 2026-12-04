@@ -200,6 +200,12 @@ pub fn events() -> Vec<EventSpec> {
                 "said_by",
                 Object,
                 "for one a blueprint's step said: its `blueprint`, `instance`, `run` and `step`, and any `detail`",
+            )
+            .maybe(
+                "offers",
+                List,
+                "for a conductor's message, what it offers to begin: each `key`, `title`, `says`, the `blueprint` it \
+                 applies as whoever presses it and its `with`",
             ),
         EventSpec::new(
             "inbox.told",

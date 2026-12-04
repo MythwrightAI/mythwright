@@ -121,6 +121,13 @@ await page.goto(daemon ? await daemon.link() : process.env.LINK);
 await page.getByText('Setup Guide').waitFor();
 await shot('start-page');
 
+// The factory's conductor greets a new factory in its own channel, with what it offers to begin: the guide's first
+// step opens it (`greeting.mjs` takes each offer).
+await page.locator('[data-guide="setup"] [data-step="next"]').getByRole('button', { name: 'Open its channel', exact: true }).click();
+await page.locator('.message [data-offers] [data-offer="tutorial"]').waitFor();
+if ((await page.locator('.message [data-offers] [data-offer]').count()) !== 2) problems.push('the conductor greets a new factory with other than its two offers');
+await shot('greeted-by-the-conductor');
+
 // 5. First channel, and an agent brought into it.
 await side(page, 'Channels');
 await page.getByRole('button', { name: 'New channel' }).click();

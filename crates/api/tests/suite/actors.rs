@@ -235,10 +235,16 @@ const READERS: &[(&str, usize, &str)] = &[
     ),
     (
         "crates/talk/src/channels.rs",
-        6,
+        5,
         "`kind_of` itself, which reads a conductor as `conductor`; said as `author_kind` as it is, \
-         only a person manages or comes in under the turn, and a project's conductor is renamed \
-         with the bot, by the project its tail names",
+         only a person manages, and a project's conductor is renamed with the bot, by the project its \
+         tail names",
+    ),
+    (
+        "crates/talk/src/said.rs",
+        1,
+        "only a person comes into a channel by what they say under the membership turn; a conductor, \
+         as a bot, is in it already or brought in as the bot is",
     ),
     ("crates/talk/src/conversed.rs", 2, PERSON_OR_AGENT),
     (

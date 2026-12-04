@@ -86,12 +86,18 @@ part of itself; that one is not run alone.
 
 ### First run, daemon and window
 
-- `walkthrough.mjs`: the first-run story, about forty pictures: a project given its board by a
+- `walkthrough.mjs`: the first-run story, about forty pictures: the conductor's greeting opened
+  from the Setup Guide's first step, with its two offers; a project given its board by a
   press and set on its Blueprints page (the board's Settings…, its columns as tags), the
   assistant asked for the fleet (refused until it holds what a fleet takes, then set up as `fleet
   init` does), the fleet up in its channel and on the Blueprints page with its settings and runs,
   the research example loaded from the guide, and Measurements comparing two ways of a trial (a
   behaviour of the project's own calling each way labelled).
+- `greeting.mjs`: a new factory's conductor greets it in its own channel (`#conductor`): the
+  Setup Guide's first step opens it, the greeting is there once with its two offers, each says
+  what it begins before it does and Cancel begins nothing; the tour, begun, says its first step
+  under the greeting and checks it off as a line is said in a channel; the project, begun, is in
+  the side panel, and pressed again is found begun.
 - `shaped.mjs`: the factory's own workspace (`shaped`): a new factory's workspace named after the
   product offered at the side panel's foot beside the owner's, with its two projects; a prompt of
   the application project edited in its file's source and saved, and the daemon saying it is the
