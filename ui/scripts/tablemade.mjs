@@ -175,7 +175,8 @@ try {
   const tableOn = async (page, label, shot) => {
     const offered = await newOn(page, label, shot && `${shot}-menu`);
     // A table made from a file (smart connect, card 808) is offered beside it, and after them a channel or a page linked (card 810).
-    expect(`New… to offer a folder, a table, a table from a file and links, got ${offered.join(', ')}`, JSON.stringify(offered) === JSON.stringify(['Folder…', 'Table…', 'Table from a file…', 'Link a channel…', 'Link a page…']));
+    // And Insights, which a project may be given later from the same menu (card 864).
+    expect(`New… to offer a folder, a table, a table from a file, Insights and links, got ${offered.join(', ')}`, JSON.stringify(offered) === JSON.stringify(['Folder…', 'Table…', 'Table from a file…', 'Insights', 'Link a channel…', 'Link a page…']));
     await press(page, beside(page).getByRole('menuitem', { name: 'Table…', exact: true }));
     await dialog(page).waitFor();
     // The caret is in its name.
