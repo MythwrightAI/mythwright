@@ -248,7 +248,8 @@ part of itself; that one is not run alone.
   saying how it stands (a branch ahead of what it follows); an environment's state and the
   pipeline's last run changed from a terminal shown without reading the page again; each pressed
   opening its place (the Environments page, the Pipelines page with the pipeline's row marked, the
-  blueprint's drawer, the Git page at the branch's commits); Blueprints hidden by its menu, kept hidden after a reload and by Expand all,
+  blueprint's drawer, the Git page at the branch's commits, waited for as the list says it is of that branch, never
+  as a commit both branches hold); Blueprints hidden by its menu, kept hidden after a reload and by Expand all,
   and shown again from the project's menu. `SHOTS=<dir>` puts its pictures there too.
 - `lately.mjs`: Pinned and Recents at the top of Resources, holding still under the pointer.
 - `sought.mjs`: the search box of each side panel, narrowing without asking the daemon, and
@@ -714,7 +715,8 @@ part of itself; that one is not run alone.
 - `buttoncols.mjs` (card 882): a button column of three (an icon, an icon and words, words) set in their cells in every
   row by the boxes (on the row's middle, one inset, one size), one pressed doing what it says; its menu's list of
   buttons added to, moved, removed and saved; its heading hidden and shown; one pressed from `mw record press`; the
-  Pipelines page's Actions two icons (`buttoncols-*-<scheme>.png`).
+  Pipelines page's Actions two icons under a whole heading, Pause pressed on a row showing Resume with a play icon
+  there, and Pause again pressed (`buttoncols-*-<scheme>.png`).
 - `panefade.mjs` (card 871): a drawer's and a Tools panel's tabs giving way softly, read by every `animate` asked for,
   every still copy put on the page and every frame drawn: a page's drawer opening at rest with nothing fading; Comments
   pressed, and History by Enter, fading in by opacity alone over 120 to 160 ms while a fixed, unpressable copy of what
