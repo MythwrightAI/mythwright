@@ -153,18 +153,26 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 /* Only a save that failed is said, plainly, in the colour of what is wrong; saving and saved take no room (card 844). */
 .topic-saved { align-self: center; font-size: calc(12px * var(--size)); color: var(--faint); white-space: nowrap; text-align: right; }
 .topic-saved[data-said="Not saved"] { color: var(--bad); font-weight: 600; }
-.topic-editing-tools { display: flex; flex: 0 1 auto; min-width: 0; align-self: center; }
-/* Beginning where the article's reading column's text begins (`useOverColumn` in views/topicheld.tsx, which measures
-   where the column is): over the text, not over its Contents, however the page stands. */
-.topic-editing-tools.over-column { justify-content: flex-start; margin-left: var(--over-left); }
+.topic-editing-tools { display: flex; flex: 1 1 auto; min-width: 0; align-self: center; }
+/* One row, whatever its width (`views/toolsfolded.tsx`): what does not fit goes under "…" and nothing wraps, nor scrolls. */
+.tools-folded { display: flex; flex: 1 1 auto; align-items: center; min-width: 0; overflow: hidden; }
+.tools-folded > .format { flex: none; flex-wrap: nowrap; overflow: visible; }
+.tools-more { flex: none; color: var(--dim); letter-spacing: 0.05em; }
+.tools-more-menu button { display: flex; gap: 16px; justify-content: space-between; width: 100%; text-align: left; }
+/* Beginning and ending where the article's reading column's text does (`useOverColumn` in views/topicheld.tsx, which
+   measures where the column is): over the text, not over its Contents, however the page stands; what does not fit in
+   that width goes under "…". */
+.topic-editing-tools.over-column { justify-content: flex-start; margin-left: var(--over-left); margin-right: var(--over-right); }
 /* At a phone's width a line of its own, at the head's left, as it always was. */
 @media (max-width: 760px) { .topic-editing-tools { flex: 1 0 100%; margin-top: -4px; } }
 /* Its line is kept while no document has the keyboard, and shown as one has it: nothing under it moves as it comes. */
 .topic-page-head:not(.is-writing) > .topic-editing-tools { visibility: hidden; }
-/* The drawer lies over the right of the workbench, its head too: while it is open, the head's tools are left in the part
-   of it the drawer leaves in sight. */
+/* Where the workbench has no room for the drawer beside the page (under 800 px, `drawer.css`) it lies over the page's
+   right, its head too: while it is open, the head's tools are left in the part of it the drawer leaves in sight. */
 @media (min-width: 761px) {
-  .main:has(> aside.drawer) .topic-page-head.is-writing { padding-right: min(calc(var(--drawer-width, 400px) + 30px), 60%); }
+  @container main (max-width: 799px) {
+    .main:has(> aside.drawer) .topic-page-head.is-writing { padding-right: min(calc(var(--drawer-width, 400px) + 30px), 60%); }
+  }
 }
 /* Where a save and a change made elsewhere changed the same lines differently (views/topicchoose.tsx): over the document,
    each such place with both sides, a side chosen by a press on it. */
@@ -177,7 +185,7 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-choose-side > pre { margin: 0; font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
 .topic-choose-acts { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 /* Comment at the end of the tools of what is being written (views/topicheld.tsx): on the words chosen, or on the page. */
-.topic-editing-tools > .format-rule { flex: none; width: 1px; align-self: stretch; margin: 6px 6px; background: var(--line); }
+.tools-folded > .format-rule { flex: none; width: 1px; align-self: stretch; margin: 6px 6px; background: var(--line); }
 .topic-comment-tool { display: inline-flex; flex: none; align-items: center; gap: 6px; height: calc(30px * var(--tall)); padding: 0 8px; color: var(--dim); font-size: calc(12.5px * var(--size)); }
 .topic-comment-tool:hover { color: var(--text); }
 

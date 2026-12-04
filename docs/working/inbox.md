@@ -694,6 +694,13 @@ member views. Channels themselves are in `docs/working/channels.md`.
   page's width, the Contents, how the page is read (`data-read-page`) or
   the column itself change; a phone's width keeps it at the head's left.
   `toolsline.mjs` checks it.
+- **The tools line never wraps** (`FoldedTools` in `views/toolsfolded.tsx`,
+  the order in `toolsfold.ts` with its cases): measured as it is laid out,
+  what does not fit goes under "…" at the row's end, the block of code first
+  and the rest from the row's end inward, Comment last of all; given more
+  room, all are tried again. "…" opens a menu of what dropped (the kind of
+  line as Text and each heading), taken by the keys as the side panel's
+  menus are (`menukeys.ts`). `toolsfolded.mjs` checks it.
 - **The tools over an article** (`EditingTools`, `TOOLS` in `views/topicheld.tsx`) have Underline and
   Strikethrough after Italic, kept as `++` and `~~` (the owner, 2026-12-02); a card's box still has
   neither (`write/tooled.ts`).

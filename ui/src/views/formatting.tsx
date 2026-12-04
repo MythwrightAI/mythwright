@@ -125,6 +125,13 @@ const LINES: [Tool, string][] = [
   ['h3', 'Heading 3'],
 ];
 
+/** What a tool is called and its keys, as its button says them: what a row's "…" says of one off the row. */
+export function toolSaid(tool: Tool): { name: string; keys: string } {
+  const one = TOOLS.find(([each]) => each === tool);
+  if (one) return { name: one[1], keys: keysOf(tool, one[2]) };
+  return { name: LINES.find(([each]) => each === tool)?.[1] ?? tool, keys: '' };
+}
+
 /** The keys of a tool's command as the keymap has them now, the person's own among them; the composer's own where none is bound. */
 const keysOf = (tool: Tool, held: string[]) => {
   const all = boundTo(`format.${tool}`);
@@ -144,7 +151,7 @@ const stay = (event: Event) => event.preventDefault();
  * which of them there are, where that is not all of them; `tabbed` is false where the row is reached by its own key
  * and not by Tab, which goes on to the next input.
  */
-export function Formatting({ area, apply, offers, tabbed = true }: { area?: RefObject<HTMLTextAreaElement | null>; apply?: (tool: Tool) => void; offers?: Tool[]; tabbed?: boolean }) {
+export function Formatting({ area, apply, offers, tabbed = true, hide = [] }: { area?: RefObject<HTMLTextAreaElement | null>; apply?: (tool: Tool) => void; offers?: Tool[]; tabbed?: boolean; hide?: readonly string[] }) {
   // Each is the command of its name (`format.bold`), run on the box, as its keys and the palette run it; a box
   // written as a document is told by `apply`, and its own element answers the command (`write/boxed.ts`).
   const used = (tool: Tool) => {
@@ -164,7 +171,8 @@ export function Formatting({ area, apply, offers, tabbed = true }: { area?: RefO
       unvimmed();
     };
   }, [area?.current, apply]);
-  const offered = <T extends [Tool, ...unknown[]]>(tools: T[]) => (offers ? tools.filter(([tool]) => offers.includes(tool)) : tools);
+  // What is offered, less what is off the row under its "…" (`hide`, `views/toolsfolded.tsx`).
+  const offered = <T extends [Tool, ...unknown[]]>(tools: T[]) => (offers ? tools.filter(([tool]) => offers.includes(tool)) : tools).filter(([tool]) => !hide.includes(tool));
   const tab = tabbed ? undefined : -1;
   // What a tool is, with its keys: the composer draws its own (`composer.css`), and everywhere else it is said as any control's is (`tips.ts`).
   const tip = (words: string) => (apply ? { title: words } : { 'data-tip': words });
@@ -193,10 +201,12 @@ export function Formatting({ area, apply, offers, tabbed = true }: { area?: RefO
       {mark}
     </button>
   );
+  const [first, second, third] = [offered(TOOLS.slice(0, 4)), offered(TOOLS.slice(4, 7)), offered(TOOLS.slice(7))];
+  const lines = !hide.includes('lines');
   return (
     <div class="format" role="toolbar" aria-label="Formatting">
-      {offered(TOOLS.slice(0, 4)).map(button)}
-      <span class="format-lines" ref={menu}>
+      {first.map(button)}
+      {lines && <span class="format-lines" ref={menu}>
         <button ref={kindFrom} type="button" tabIndex={tab} class={classes('ghost icon wide', open && 'on')} aria-label="Kind of line" {...tip('Text, or a heading')} aria-haspopup="menu" aria-expanded={open} onMouseDown={stay} onClick={() => setOpen(!open)}>
           ¶<span class="faint">▾</span>
         </button>
@@ -220,11 +230,11 @@ export function Formatting({ area, apply, offers, tabbed = true }: { area?: RefO
             ))}
           </Floating>
         )}
-      </span>
-      <span class="format-rule" />
-      {offered(TOOLS.slice(4, 7)).map(button)}
-      <span class="format-rule" />
-      {offered(TOOLS.slice(7)).map(button)}
+      </span>}
+      {(first.length > 0 || lines) && second.length > 0 && <span class="format-rule" />}
+      {second.map(button)}
+      {(first.length > 0 || lines || second.length > 0) && third.length > 0 && <span class="format-rule" />}
+      {third.map(button)}
     </div>
   );
 }
