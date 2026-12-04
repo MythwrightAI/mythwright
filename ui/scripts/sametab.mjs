@@ -138,7 +138,7 @@ try {
       const panel = view.querySelector('.table-with > .table-tools');
       const body = panel?.querySelector('.table-tools-body');
       return {
-        sought: view.querySelector('.rows-find-box')?.value ?? null,
+        sought: view.querySelector('.rows-find .view-find-box')?.value ?? null,
         scrolled: Math.round(view.querySelector('.grid-scroll')?.scrollTop ?? -1),
         tools: panel ? (panel.querySelector('.tools-title')?.textContent ?? '') : null,
         part: body?.getAttribute('data-part') ?? null,
@@ -218,7 +218,9 @@ try {
     const page = await signedIn(windowed);
     await builds(page);
     // Left searched, scrolled down and with its panel at Automations.
-    await page.locator(TABLE).locator('.rows-find-box').fill('gate');
+    // The table's search is a chart's: its magnifier opens the box (card 877).
+    await page.locator(TABLE).locator('.rows-find .view-find-button').click();
+    await page.locator(TABLE).locator('.rows-find .view-find-box').fill('gate');
     await page.locator(TABLE).getByText('check gate · w2', { exact: true }).first().waitFor();
     await openPart(page, 'Automations');
     await fedBy(page).waitFor();

@@ -69,10 +69,21 @@ export function spanOf(page: number, count: number, size: number): { from: numbe
   return { from, to: Math.max(from, Math.min(count, from + size)) };
 }
 
-/** What the pager says: which page of how many, and of at least how many where the rows were not all counted yet. */
-export function pageSaid(page: number, count: number, size: number, whole = true): string {
-  const of = pagesOf(count, size);
-  return `Page ${(pageIn(page, count, size) + 1).toLocaleString()} of ${whole ? '' : 'at least '}${of.toLocaleString()}`;
+/** How many pages the pager says there are, after the page's number: of how many, and of at least how many while the rows are being counted. */
+export function pagesSaid(count: number, size: number, whole = true): string {
+  return `of ${whole ? '' : 'at least '}${pagesOf(count, size).toLocaleString()}`;
+}
+
+/**
+ * The page a reader typed to go to, counted from nought: a whole number
+ * from one to the last page there is (`count` rows at `size` a page), else
+ * nothing, and the pager stays where it is.
+ */
+export function pageTyped(typed: string, count: number, size: number): number | null {
+  const said = typed.trim();
+  if (!/^\d+$/.test(said)) return null;
+  const page = Number(said);
+  return page >= 1 && page <= pagesOf(count, size) ? page - 1 : null;
 }
 
 /**

@@ -12,11 +12,11 @@
 // size or view).
 
 import type { ComponentChildren } from 'preact';
-import { pageIn, pageSaid, pagesOf, spanOf, turned } from '../paging.ts';
+import { pageIn, pagesOf, pagesSaid, pageTyped, spanOf, turned } from '../paging.ts';
 import type { Pages } from '../paging.ts';
 import type { Span } from '../rowsread.ts';
 import type { Row } from '../table.ts';
-import { useEffect, useRef } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { PageSize } from './pagesize.tsx';
 import type { Sizes } from './pagesize.tsx';
 import { useKept } from './returned.tsx';
@@ -96,24 +96,72 @@ export function pagedDrawing(drawing: PagedDrawing, size: number, pages: PagesAt
  * Previous, which page of how many, Next, and how many a page shows: under a table, beside a
  * band's head, at the foot of a board's column. Its buttons are found by
  * the keys that turn a page (`view.page-next`, `view.page-prev` in
- * `commandlist.ts`), by `data-pager`.
+ * `commandlist.ts`), by `data-pager`. The page's number is a field: a
+ * page typed there is gone to by Enter (`pageTyped`), and one that is no
+ * page there is is let go of quietly, the number shown again.
  */
 export function Pager({ of, page, count, size, whole = true, go, what, sizes }: { of: string; page: number; count: number; size: number; whole?: boolean; go: (page: number) => void; what?: string; sizes?: Sizes }) {
   const at = pageIn(page, count, size);
-  const last = pagesOf(count, size) - 1;
-  const said = pageSaid(at, count, size, whole);
+  const pages = pagesOf(count, size);
+  const last = pages - 1;
+  const ofSaid = pagesSaid(count, size, whole);
   return (
     <span class="pager" role="group" aria-label={what ? `Pages of ${what}` : 'Pages'} data-pager={of} data-page={at}>
       <button type="button" class="ghost icon pager-prev" aria-label="Previous page" title="Previous page: Alt and Page Up" disabled={at <= 0} onClick={() => go(at - 1)}>
         {signs.back(14)}
       </button>
-      <span class="pager-said faint" aria-live="polite">
-        {said}
+      <span class="pager-said faint">
+        Page <PageTyped at={at} pages={pages} count={count} size={size} ofSaid={ofSaid} go={go} /> {ofSaid}
       </span>
       <button type="button" class="ghost icon pager-next" aria-label="Next page" title="Next page: Alt and Page Down" disabled={at >= last} onClick={() => go(at + 1)}>
         {signs.on(14)}
       </button>
       {sizes && <PageSize size={size} sizes={sizes} />}
     </span>
+  );
+}
+
+/** The page's number in the pager, as a field as wide as the last page's number: Enter goes to the page typed. */
+function PageTyped({ at, pages, count, size, ofSaid, go }: { at: number; pages: number; count: number; size: number; ofSaid: string; go: (page: number) => void }) {
+  const shown = String(at + 1);
+  // What is typed, on the page it was typed on: another page turned to (by the arrows, the keys, a row added on another)
+  // shows its own number, whatever was half typed. Said as it is drawn, not by an effect a moment later, which would
+  // put back the number over what was typed meanwhile.
+  const [half, setHalf] = useState<{ on: number; words: string } | null>(null);
+  const typed = half && half.on === at ? half.words : null;
+  const setTyped = (words: string | null) => setHalf(words === null ? null : { on: at, words });
+  const box = useRef<HTMLInputElement>(null);
+  return (
+    <input
+      ref={box}
+      type="text"
+      inputMode="numeric"
+      class="pager-at"
+      aria-label={`Page, ${ofSaid}`}
+      title={`Type a page from 1 to ${pages.toLocaleString()} and press Enter`}
+      spellcheck={false}
+      autocomplete="off"
+      value={typed ?? shown}
+      // As wide as the last page's number, so the pager does not move as one is typed.
+      style={`width:calc(${String(pages).length}ch + 12px)`}
+      onFocus={(event) => event.currentTarget.select()}
+      onInput={(event) => setTyped(event.currentTarget.value)}
+      onBlur={() => setTyped(null)}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && typed !== null) {
+          // The field's alone: what was typed is let go of, the drawer and the table staying.
+          event.preventDefault();
+          event.stopPropagation();
+          setTyped(null);
+          return;
+        }
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        const to = pageTyped(event.currentTarget.value, count, size);
+        setTyped(null);
+        if (to !== null && to !== at) go(to);
+        else box.current?.select();
+      }}
+    />
   );
 }

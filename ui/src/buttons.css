@@ -34,13 +34,15 @@
 .machinefile-wrap[aria-pressed='true'] { color: var(--text); background: var(--bg2); border-color: var(--line-strong); }
 
 /* What a press does, said in a column's menu and as a column is added (`views/buttonform.tsx`). */
-.buttonform { display: flex; flex-direction: column; gap: 8px; padding: 6px 8px; min-width: 0; }
-.buttonform label { display: flex; flex-direction: column; gap: 3px; font-size: calc(12px * var(--size)); min-width: 0; }
-.buttonform label > span { color: var(--dim); }
+/* Its fields and selects are the client's one field; its labels one size in the faint grey; Opens and Does the client's
+   segmented control (`.pills`, as Settings' Appearance has it), one ground with no box round each (card 884). */
+.buttonform { display: flex; flex-direction: column; gap: 8px; padding: 8px 4px 4px; min-width: 0; }
+.buttonform label { display: flex; flex-direction: column; gap: 4px; font-size: calc(12px * var(--size)); min-width: 0; }
+.buttonform label > span, .buttonform > p.faint { color: var(--faint); font-size: calc(12px * var(--size)); line-height: 1.35; }
+.buttonform > p.faint { margin: 0; }
 .buttonform input, .buttonform select, .buttonform textarea { width: 100%; min-width: 0; }
-.buttonform-ways { display: flex; gap: 4px; }
-.buttonform-ways > button { flex: 1 1 0; }
-.buttonform-ways > button[aria-pressed='true'] { color: var(--text); background: var(--bg2); border-color: var(--line-strong); }
+.buttonform-ways.pills { display: flex; flex-wrap: nowrap; }
+.buttonform-ways.pills > button { flex: 1 1 0; justify-content: center; }
 .buttonform .automation-step { margin: 0; }
 
 @media (pointer: coarse), (max-width: 760px) {

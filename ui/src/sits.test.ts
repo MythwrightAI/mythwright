@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { aboutOf, aboutThis, besideOf, counted, oneOf, rowWords, sitsBeside } from './sits.ts';
+import { aboutOf, aboutThis, besideOf, counted, newSaid, oneOf, rowWords, sitsBeside } from './sits.ts';
 import type { Sat, Sitting } from './sits.ts';
 import type { Field, Row } from './table.ts';
 
@@ -136,4 +136,11 @@ test('what a table called something for people counts its rows by is the last wo
   assert.equal(counted({ name: 'staff', title: 'Our status' }, rows(2)), '2 rows');
   assert.equal(counted({ name: 'git', title: 'Git' }, rows(1)), '1 row', 'a title that is only its name says nothing of a row');
   assert.deepEqual(rowWords({ name: 'entries', title: 'A/B attempts' }), { one: 'attempt', many: 'attempts' });
+});
+
+test('a table\'s New button is named after its rows where it has a word for them, and is New where they are rows', () => {
+  assert.equal(newSaid(rowWords({ name: 'builds' }).one), 'New build');
+  assert.equal(newSaid(rowWords({ name: 'entries', title: 'A/B attempts' }).one), 'New attempt');
+  assert.equal(newSaid(rowWords({ name: 'staff' }).one), 'New');
+  assert.equal(newSaid('document'), 'New document');
 });

@@ -57,7 +57,8 @@
   .view-tools .view-tune-icon, .view-tools .view-find-button { width: 44px; height: 44px; }
   /* A menu's lines are as tall on a tablet as on a phone. */
   [role="menu"] > button { min-height: 40px; }
-  .rows-find-box { height: 44px; }
+  .view-tools .view-find-box { height: 44px; }
+  .view-tools > .view-new { height: 44px; }
   .format button.icon { width: 40px; height: 40px; }
   /* What a row is called stops short of what opens it, which is there without the row being pointed at. */
   .grid td.grid-title .cell { width: calc(100% - 36px - 26px * var(--tall)); }

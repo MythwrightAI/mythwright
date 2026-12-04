@@ -40,11 +40,11 @@ export function ButtonSettings({ of, value, onChange, own }: { of: Choosing; val
         <span>Words on it</span>
         <input type="text" aria-label="Words on the button" placeholder="Its column’s name" maxLength={64} value={value.label ?? ''} onInput={(event) => put({ label: event.currentTarget.value })} />
       </label>
-      <div class="buttonform-ways" role="group" aria-label="A press">
-        <button type="button" class="ghost" aria-pressed={!does} onClick={() => does && onChange({ label: value.label, ...USUAL })}>
+      <div class="pills buttonform-ways" role="group" aria-label="A press">
+        <button type="button" aria-pressed={!does} onClick={() => does && onChange({ label: value.label, ...USUAL })}>
           Opens
         </button>
-        <button type="button" class="ghost" aria-pressed={does} onClick={() => !does && table && onChange({ label: value.label, do: stepOf('tell', usual(table, [])) })}>
+        <button type="button" aria-pressed={does} onClick={() => !does && table && onChange({ label: value.label, do: stepOf('tell', usual(table, [])) })}>
           Does
         </button>
       </div>
