@@ -586,6 +586,12 @@ export interface ChartSaid {
   colour?: string | null;
   count?: boolean;
   log?: boolean;
+  /** Where its y axis is held from and to, where it is (`chartzoom.ts`): numbers. */
+  y_from?: number | null;
+  y_to?: number | null;
+  /** Where its x axis is held from and to: a number, or along a time a day with the time of day or not (`2026-11-22T09:30`). */
+  x_from?: number | string | null;
+  x_to?: number | string | null;
 }
 
 /** What one column of a board shows of its cards: those held to `only` and with `text` in them, in the order `sort` says. */

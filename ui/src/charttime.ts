@@ -132,13 +132,14 @@ export interface TimeScale extends Scale {
  * A scale of time from `lo` to `hi`, ruled at about `count` places (at most
  * so many) by the shortest step that keeps to that: a little room either
  * side, so that the first and the last point are not on its edge, and a
- * day's room round one time alone.
+ * day's room round one time alone. Held to a range (`chartzoom.ts`), it is
+ * from `lo` to `hi` exactly (`room` false).
  */
-export function timeScale(lo: number, hi: number, count = 5): TimeScale {
+export function timeScale(lo: number, hi: number, count = 5, room = true): TimeScale {
   let [min, max] = lo === hi ? [lo - DAY / 2, hi + DAY / 2] : [lo, hi];
-  const room = (max - min) * 0.03;
-  min -= room;
-  max += room;
+  const extra = room ? (max - min) * 0.03 : 0;
+  min -= extra;
+  max += extra;
   const most = Math.max(2, count);
   const step = STEPS.find((one) => (max - min) / lengthOf(one) <= most) ?? STEPS[STEPS.length - 1]!;
   let ticks = ticksOf(min, max, step);

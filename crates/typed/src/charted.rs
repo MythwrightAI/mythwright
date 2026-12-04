@@ -3,8 +3,10 @@
 //! axis (where that is a day, the column of text that says the time of
 //! day on it), the columns of numbers drawn up the y axis, the column
 //! whose values colour its points, whether its rows are counted by the x
-//! axis, and a log scale. The client draws it (`ui/src/chartviews.ts`);
-//! the daemon keeps it, and says what is wrong with it as it is saved.
+//! axis, a log scale, and the range each axis is held to where somebody
+//! set one (card 879: `y_from: 75, y_to: 150`, so that it opens zoomed).
+//! The client draws it (`ui/src/chartviews.ts`); the daemon keeps it, and
+//! says what is wrong with it as it is saved.
 //!
 //! What it names is checked against the table's columns as it is
 //! declared or saved (`fits`), never as it is kept: a column changed
@@ -54,6 +56,52 @@ pub struct Chart {
     /// Its y axis by powers of ten.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub log: bool,
+    /// Where its y axis starts, held there whatever its rows say: a number.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub y_from: Option<Value>,
+    /// Where its y axis ends, held there: a number.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub y_to: Option<Value>,
+    /// Where its x axis starts, held there: a number, or where the x axis
+    /// is a time, a day written `2026-11-22` with the time of day after it
+    /// or not (`2026-11-22T09:00`), read on the clock the axis is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub x_from: Option<Value>,
+    /// Where its x axis ends, held there: as `x_from`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub x_to: Option<Value>,
+}
+
+/// An end of an axis's range as it is said: a number, or a day with the time of day or not.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum End {
+    Number(f64),
+    Time,
+}
+
+/// An end of a range as it is said, or nothing where it is not one: a number, or a day (`2026-11-22`), with the time of
+/// day after a `T` or a space (`2026-11-22T09:00`, `2026-11-22 09:00:30`).
+fn end_of(said: &Value) -> Option<End> {
+    if let Some(number) = said.as_f64() {
+        return number.is_finite().then_some(End::Number(number));
+    }
+    let text = said.as_str()?.trim();
+    let digits =
+        |part: &str, many: usize| part.len() == many && part.bytes().all(|byte| byte.is_ascii_digit());
+    let (day, clock) = match text.split_once(['T', ' ']) {
+        Some((day, clock)) => (day, Some(clock)),
+        None => (text, None),
+    };
+    let mut parts = day.split('-');
+    let dated = matches!((parts.next(), parts.next(), parts.next(), parts.next()), (Some(y), Some(m), Some(d), None) if digits(y, 4) && digits(m, 2) && digits(d, 2));
+    let timed = clock.is_none_or(|clock| {
+        let mut parts = clock.split(':');
+        let (hour, minute, second, more) = (parts.next(), parts.next(), parts.next(), parts.next());
+        matches!((hour, minute), (Some(h), Some(m)) if digits(h, 2) && digits(m, 2))
+            && second.is_none_or(|s| digits(s, 2))
+            && more.is_none()
+    });
+    (dated && timed).then_some(End::Time)
 }
 
 impl Chart {
@@ -66,7 +114,7 @@ impl Chart {
             Some(said) => {
                 let chart: Chart = serde_json::from_value(said.clone()).map_err(|_| {
                     Error::invalid(format!(
-                        "the view `{view}` says `chart`, which is what it draws as a chart: any of `kind` ({}), `x` (a column), `time` (where `x` is a date, the text column of the time of day), `y` (a list of columns of numbers), `colour` (a column), `count` and `log` (true or false), as in `chart: {{ kind: scatter, x: date, time: began, y: [seconds], colour: kind }}`",
+                        "the view `{view}` says `chart`, which is what it draws as a chart: any of `kind` ({}), `x` (a column), `time` (where `x` is a date, the text column of the time of day), `y` (a list of columns of numbers), `colour` (a column), `count` and `log` (true or false), and `y_from`, `y_to`, `x_from` and `x_to` (where an axis is held), as in `chart: {{ kind: scatter, x: date, time: began, y: [seconds], colour: kind, y_from: 75, y_to: 150 }}`",
                         KINDS.join(", ")
                     ))
                 })?;
@@ -91,17 +139,92 @@ impl Chart {
             time: word(self.time),
             y: (!y.is_empty()).then_some(y),
             colour: word(self.colour),
+            y_from: self.y_from.filter(|said| !said.is_null()),
+            y_to: self.y_to.filter(|said| !said.is_null()),
+            x_from: self.x_from.filter(|said| !said.is_null()),
+            x_to: self.x_to.filter(|said| !said.is_null()),
             ..self
         }
     }
 
+    /// Says what is wrong with the range an axis is held to: `x` is whether the x axis is a time (`Some(true)`), numbers
+    /// (`Some(false)`) or words, which are held to no range (`None`).
+    fn held(&self, view: &str, x: Option<bool>) -> Result<()> {
+        let number = |said: &Option<Value>, name: &str| -> Result<Option<f64>> {
+            match said.as_ref().map(end_of) {
+                None => Ok(None),
+                Some(Some(End::Number(number))) => Ok(Some(number)),
+                Some(_) => Err(Error::invalid(format!(
+                    "{view} holds its y axis {name} `{}`, which is no number; it is held as `y_from: 75, y_to: 150`",
+                    said.as_ref().map(Value::to_string).unwrap_or_default()
+                ))),
+            }
+        };
+        let (from, to) = (number(&self.y_from, "from")?, number(&self.y_to, "to")?);
+        if let (Some(from), Some(to)) = (from, to)
+            && from >= to
+        {
+            return Err(Error::invalid(format!(
+                "{view} holds its y axis from {from} to {to}, and where it starts is under where it ends"
+            )));
+        }
+        if self.log && from.or(to).is_some_and(|end| end <= 0.0) {
+            return Err(Error::invalid(format!(
+                "{view} holds its y axis at nothing or less on a log scale, which places only what is above nothing"
+            )));
+        }
+        let (start, end) = (&self.x_from, &self.x_to);
+        if start.is_none() && end.is_none() {
+            return Ok(());
+        }
+        let Some(time) = x else {
+            return Err(Error::invalid(format!(
+                "{view} holds its x axis to a range, and an x axis of words is held to none: only numbers and times are"
+            )));
+        };
+        let ends = [start, end].map(|said| said.as_ref().map(end_of));
+        for said in ends {
+            match (said, time) {
+                (None, _) | (Some(Some(End::Time)), true) | (Some(Some(End::Number(_))), false) => {}
+                (_, true) => {
+                    return Err(Error::invalid(format!(
+                        "{view} holds its x axis, which is a time, to what is no day: say one as `2026-11-22`, or with the time of day as `2026-11-22T09:00`"
+                    )));
+                }
+                (_, false) => {
+                    return Err(Error::invalid(format!(
+                        "{view} holds its x axis, which is numbers, to what is no number"
+                    )));
+                }
+            }
+        }
+        // Days and times written alike are in order as text.
+        let ordered = match (ends, start, end) {
+            ([Some(Some(End::Number(a))), Some(Some(End::Number(b)))], _, _) => a < b,
+            (_, Some(a), Some(b)) if time => {
+                a.as_str().unwrap_or_default().replace(' ', "T")
+                    < b.as_str().unwrap_or_default().replace(' ', "T")
+            }
+            _ => true,
+        };
+        if !ordered {
+            return Err(Error::invalid(format!(
+                "{view} holds its x axis from {} to {}, and where it starts is under where it ends",
+                start.as_ref().map(Value::to_string).unwrap_or_default(),
+                end.as_ref().map(Value::to_string).unwrap_or_default()
+            )));
+        }
+        Ok(())
+    }
+
     /// Says what is wrong with what it names, for a table with these
-    /// fields, as it is declared or saved: `kinds` is every column the
+    /// fields, as it is declared or saved, `view` being what it is said
+    /// of (the view `timed`, say): `kinds` is every column the
     /// table has with its kind, what every row has among them.
     pub fn fits(&self, view: &str, fields: &[Field], kinds: &[(&str, &str)]) -> Result<()> {
         if let Some(kind) = self.kind.as_deref().filter(|kind| !KINDS.contains(kind)) {
             return Err(Error::invalid(format!(
-                "the view `{view}` is drawn as a `{kind}` chart, which is no kind of chart; there are: {}",
+                "{view} is drawn as a `{kind}` chart, which is no kind of chart; there are: {}",
                 KINDS.join(", ")
             )));
         }
@@ -112,7 +235,7 @@ impl Chart {
             && kind_of(x).is_none_or(|kind| kind == "record" || kind == "records")
         {
             return Err(Error::invalid(format!(
-                "the view `{view}` draws its chart along `{x}`, which is no column a chart can be drawn along; it has: {}",
+                "{view} draws its chart along `{x}`, which is no column a chart can be drawn along; it has: {}",
                 columns()
             )));
         }
@@ -120,21 +243,21 @@ impl Chart {
             let dated = self.x.as_deref().and_then(field).is_some_and(|field| field.kind == "date");
             if !dated || field(time).is_none_or(|field| field.kind != "text") {
                 return Err(Error::invalid(format!(
-                    "the view `{view}` reads the time of day on its x axis from `{time}`, which is for an x axis that is a date and names a text column that says the time, as in `x: date, time: began`"
+                    "{view} reads the time of day on its x axis from `{time}`, which is for an x axis that is a date and names a text column that says the time, as in `x: date, time: began`"
                 )));
             }
         }
         let y = self.y.as_deref().unwrap_or_default();
         if y.len() > MOST_Y {
             return Err(Error::invalid(format!(
-                "the view `{view}` draws {} columns up its y axis, and a chart draws at most {MOST_Y}, each its own colour",
+                "{view} draws {} columns up its y axis, and a chart draws at most {MOST_Y}, each its own colour",
                 y.len()
             )));
         }
         for one in y {
             if !field(one).is_some_and(|field| field.kind == "number" || field.kind == "text") {
                 return Err(Error::invalid(format!(
-                    "the view `{view}` draws `{one}` up its y axis, which is no column of numbers; it draws a `number` field, or a `text` one written as numbers"
+                    "{view} draws `{one}` up its y axis, which is no column of numbers; it draws a `number` field, or a `text` one written as numbers"
                 )));
             }
         }
@@ -142,10 +265,16 @@ impl Chart {
             && !field(colour).is_some_and(|field| COLOURS.contains(&field.kind.as_str()))
         {
             return Err(Error::invalid(format!(
-                "the view `{view}` colours its points by `{colour}`, which is no column that says one of a few things: a `choice`, `text`, `actor` or `flag`"
+                "{view} colours its points by `{colour}`, which is no column that says one of a few things: a `choice`, `text`, `actor` or `flag`"
             )));
         }
-        Ok(())
+        // Along a day or when a row was made, a time; along numbers, or text written as numbers, a number.
+        let x = self.x.as_deref().and_then(kind_of).and_then(|kind| match kind {
+            "date" | "time" => Some(true),
+            "number" | "text" => Some(false),
+            _ => None,
+        });
+        self.held(view, x)
     }
 
     /// Takes what it says of the column `name` out of it: the column is gone.
@@ -154,6 +283,8 @@ impl Chart {
             self.x = None;
             self.time = None;
             self.count = false;
+            self.x_from = None;
+            self.x_to = None;
         }
         self.time.take_if(|time| time == name);
         self.colour.take_if(|colour| colour == name);
