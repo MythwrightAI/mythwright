@@ -97,7 +97,7 @@ try {
   await cli('agent', 'add', 'loose', '--no-wall', '--template', 'helper', '--yes');
   await cli('agent', 'add', 'idle', '--template', 'helper', '--yes');
   await cli('agent', 'stop', 'idle');
-  await cli('agent', 'invite', 'scout');
+  await cli('agent', 'invite', 'scout', '--template', 'helper');
   await cli('agent', 'add', 'shop-worker', '--project', 'shop', '--template', 'helper', '--yes');
   await cli('agent', 'add', 'depot-worker', '--project', 'depot', '--template', 'helper', '--yes');
   const bot = /`([^`]+)`/.exec((await cli('channel', 'speaker')).stdout)?.[1];

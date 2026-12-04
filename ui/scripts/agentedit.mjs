@@ -67,7 +67,7 @@ try {
   await cli('project', 'create', 'Shop');
   await cli('project', 'create', '--bare', 'Cafe');
   await cli('agent', 'add', 'helper', '--project', 'shop', '--instructions', 'Be brief.', '--template', 'helper', '--yes');
-  await cli('agent', 'invite', 'walls', '--project', 'shop');
+  await cli('agent', 'invite', 'walls', '--project', 'shop', '--template', 'helper');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();

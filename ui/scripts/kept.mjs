@@ -57,7 +57,7 @@ try {
   for (const name of ['general', 'lobby']) await cli('channel', 'create', name);
   await cli('agent', 'add', 'helper', '--template', 'helper', '--yes');
   // One the factory does not start, which is offered as such where somebody is added to a channel.
-  await cli('agent', 'invite', 'outsider');
+  await cli('agent', 'invite', 'outsider', '--template', 'helper');
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
   const browser = await chromium.launch({
