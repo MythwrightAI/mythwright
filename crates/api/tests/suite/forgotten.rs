@@ -63,7 +63,8 @@ async fn running_for_shop(rig: &Rig) -> Vec<String> {
         ..conductor::InstanceFilter::default()
     };
     let live = rig.node().app.engine.instances(filter).await.unwrap();
-    live.into_iter().map(|one| one.key).collect()
+    // But its conductor, which comes as the project does and is the factory's to stop.
+    live.into_iter().map(|one| one.key).filter(|key| key != "conductor").collect()
 }
 
 #[tokio::test]

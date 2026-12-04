@@ -203,6 +203,7 @@ impl Settings {
             let mut params = fleet.params.clone();
             params.insert("channel".into(), json!(handed));
             let request = Apply {
+                supervisor: None,
                 behaviour: fleet.behaviour.clone(),
                 source: None,
                 params,

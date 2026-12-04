@@ -6,4 +6,5 @@
 
 mod catalog;
 mod merged;
+mod sheet;
 mod started;

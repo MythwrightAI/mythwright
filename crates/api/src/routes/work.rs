@@ -237,7 +237,9 @@ async fn still_running(app: &App, project: &str, who: &kernel::Principal) -> Val
         };
         let applied = app.engine.instances(filter).await.unwrap_or_default();
         let one = |one: &conductor::InstanceInfo| json!({ "id": one.id, "blueprint": one.behaviour, "key": one.key });
-        still["instances"] = json!(applied.iter().map(one).collect::<Vec<_>>());
+        // But its conductor, which nobody applied and which the factory's stops as the project goes.
+        let applied = applied.iter().filter(|one| one.key != behaviours::conducts::KEY);
+        still["instances"] = json!(applied.map(one).collect::<Vec<_>>());
     }
     if who.can("agents:read") {
         let slots = app.agents.slots().await.unwrap_or_default();
@@ -368,6 +370,7 @@ async fn apply(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>)
     let mut params = body.get("params").and_then(Value::as_object).cloned().unwrap_or_default();
     let name = setup::given::named(name.to_string(), project.as_deref(), &mut params);
     let request = Apply {
+        supervisor: None,
         behaviour: name,
         source: None,
         params,
@@ -455,6 +458,7 @@ async fn instances(
         roots_only: query.roots.unwrap_or(false),
         behaviour: query.behaviour.clone(),
         environment: query.environment.clone(),
+        supervisor: None,
         // One more than is handed, so that whether there are more is said and not guessed.
         limit: listed + 1,
     };

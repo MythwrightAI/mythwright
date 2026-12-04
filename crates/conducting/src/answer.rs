@@ -1,0 +1,149 @@
+//! The installed answer (`conductor::Supervisors`): who looks after what
+//! is applied at the top of a project, or of nobody's, which is the live
+//! `std/conductor` under the key `conductor` there, and what is kept for
+//! the conductors alone.
+//!
+//! The runner asks it as it writes a row, which cannot wait on a read, so
+//! it answers from what it keeps by place: filled from the rows as it is
+//! installed, written as a conductor is applied here, and kept by what is
+//! said as one starts and ends ([`follow`]). Where it names one that has
+//! ended since, nothing is lost: a supervisor that is not live is nobody,
+//! and the next conductor's sweep takes the row up. Whether a step is an
+//! installed conductor's is never answered from here but from the rows
+//! ([`Answer::installed`]).
+
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
+
+use behaviours::conducts::{KEY, NAME};
+use conductor::{Engine, InstanceFilter, InstanceInfo};
+use kernel::{Principal, PrincipalKind, Result};
+
+/// The place of a project, or of nobody's, as it is kept here.
+type Place = Option<String>;
+
+/// What answers, and what it keeps: each place's conductor, by its id.
+#[derive(Default)]
+pub struct Answer {
+    known: Mutex<HashMap<Place, String>>,
+}
+
+impl conductor::Supervisors for Answer {
+    fn of(&self, project: Option<&str>, behaviour: &str) -> Option<String> {
+        // A conductor is looked after by whom applies it, never by the answer.
+        if named(behaviour) == NAME {
+            return None;
+        }
+        self.known.lock().expect("answer lock").get(&project.map(str::to_string)).cloned()
+    }
+
+    fn refuses(
+        &self,
+        project: Option<&str>,
+        behaviour: &str,
+        key: &str,
+        principal: &Principal,
+        (top, there): (bool, Option<&str>),
+    ) -> Option<String> {
+        let its_own =
+            principal.kind == PrincipalKind::Bot && principal.id == Principal::conductor(project).id;
+        let (behaviour, there) = (named(behaviour), there.map(named));
+        if behaviour == NAME && !(top && key == KEY && its_own) {
+            return Some(format!(
+                "`{NAME}` is applied only by the factory, as each project's conductor and its own, at the top under \
+                 the key `{KEY}`: nobody else applies it. `mw conductor` says what each looks after"
+            ));
+        }
+        match there {
+            // What held the key from before the conductors goes on as it is, and keeps it from them.
+            Some(there) if behaviour == NAME && there != NAME => Some(format!(
+                "the conductor was not applied: `{there}` holds the key `{KEY}` there from before conductors were. \
+                 It goes on as it is; with it stopped, the conductor is applied as the daemon next starts"
+            )),
+            _ if behaviour != NAME && top && key == KEY && there != Some(behaviour) => Some(format!(
+                "`{behaviour}` was not applied: the key `{KEY}` is kept for the conductor of each project. Apply \
+                 it under another key"
+            )),
+            _ => None,
+        }
+    }
+}
+
+/// A behaviour's name, without the version it may be said with (`std/conductor@1`).
+pub fn named(behaviour: &str) -> &str {
+    behaviour.split_once('@').map_or(behaviour, |(name, _)| name)
+}
+
+impl Answer {
+    /// What answers, filled from the rows: each place's live conductor.
+    pub async fn read(engine: &Engine) -> Result<Arc<Answer>> {
+        let answer = Arc::new(Answer::default());
+        for one in live(engine).await? {
+            answer.set(one.project.as_deref(), &one.id);
+        }
+        Ok(answer)
+    }
+
+    /// `id` is the conductor of `project` (None: the factory's), from the
+    /// write that made it.
+    pub fn set(&self, project: Option<&str>, id: &str) {
+        self.known.lock().expect("answer lock").insert(project.map(str::to_string), id.to_string());
+    }
+
+    /// `id` ended: no place keeps it.
+    pub fn ended(&self, id: &str) {
+        self.known.lock().expect("answer lock").retain(|_, kept| kept != id);
+    }
+
+    /// Who it says looks after what is applied at the top of `project`.
+    pub fn said(&self, project: Option<&str>) -> Option<String> {
+        self.known.lock().expect("answer lock").get(&project.map(str::to_string)).cloned()
+    }
+
+    /// The installed conductor of `project` (None: the factory's) as the
+    /// rows say it now, kept here as they say: the one live `std/conductor`
+    /// at the top there, under its key, running as its own.
+    pub async fn installed(&self, engine: &Engine, project: Option<&str>) -> Result<Option<InstanceInfo>> {
+        let found = live(engine).await?.into_iter().find(|one| {
+            one.project.as_deref() == project && one.principal.id == Principal::conductor(project).id
+        });
+        match &found {
+            Some(one) => self.set(project, &one.id),
+            None => self.known.lock().expect("answer lock").retain(|place, _| place.as_deref() != project),
+        }
+        Ok(found)
+    }
+}
+
+/// Every live conductor, of every project and of nobody's, as the rows say.
+pub async fn live(engine: &Engine) -> Result<Vec<InstanceInfo>> {
+    let filter = InstanceFilter {
+        live_only: true,
+        roots_only: true,
+        behaviour: Some(NAME.to_string()),
+        limit: 100_000,
+        ..InstanceFilter::default()
+    };
+    let all = engine.instances(filter).await?;
+    Ok(all.into_iter().filter(|one| one.key == KEY && one.parent.is_none()).collect())
+}
+
+/// Keeps `answer` by what is said as a conductor starts and ends, in
+/// every journal, from `after`, for as long as the daemon runs.
+pub async fn follow(answer: Arc<Answer>, journal: journal::Journal, after: journal::Places) {
+    let mut follow = journal.follow_every(after, "instance.started,instance.finished,instance.stopped");
+    while let Ok(event) = follow.next().await {
+        let Some(id) = event.source.instance.clone() else { continue };
+        match event.topic.as_str() {
+            "instance.started"
+                if event.data["blueprint"].as_str().map(named) == Some(NAME)
+                    && event.data["key"] == KEY
+                    && event.data["parent"].is_null() =>
+            {
+                answer.set(event.data["project"].as_str(), &id);
+            }
+            "instance.finished" | "instance.stopped" => answer.ended(&id),
+            _ => {}
+        }
+    }
+}

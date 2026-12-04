@@ -1241,7 +1241,7 @@ environment deployment)". Nothing is in both.
 - **Stored.** One step at the end of the inbox's list (`notices::STEP`, `contract/steps.txt`
   `inbox 5`): `inbox.bell` (0 for every line there was), `project`, `takes`, `hears`, the index
   `inbox_bell`, and the tables `notice_kinds` and `notice_choices`, the factory's own (listed in
-  `studio::copy::TABLES` and `studio::apart`, so a copy keeps them). Nothing is rewritten.
+  `folders::studio_copy::TABLES` and `studio::apart`, so a copy keeps them). Nothing is rewritten.
 - **Settings** (`views/noticespanel.tsx`, after Following): two lists, by whether a kind rings where
   nobody chose (`told`): Rings unless you turn it off, then Choose what else rings ("Card moves,
   merges, pages you follow: each is off until you turn it on."). Each kind, what it is said from, a
@@ -1266,7 +1266,7 @@ environment deployment)". Nothing is in both.
 - A person saves a message to come back to (Slack's Save): a row of `saved_messages` (`talk::saved`, a table step
   at the end of the channels' list: who, the message, its channel, when), the factory's own, kept with its channel:
   into the Trash and back with it (`trashed::HELD`), gone with it for good (`Channels::remove`), in a copy
-  (`studio::copy::TABLES`, `studio::apart`). At most `saved::MOST` (1,000) a person.
+  (`folders::studio_copy::TABLES`, `studio::apart`). At most `saved::MOST` (1,000) a person.
 - Whose: always the asker's (`Principal::actor`; a key's is its maker's), a person's only. Saving takes
   `inbox:write` and reading the message (`may_read_message`: one kept from them is no message); listing takes
   `inbox:read`; unsaving takes `inbox:write` alone, so what is hidden can still be taken off.

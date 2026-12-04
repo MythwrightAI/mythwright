@@ -35,6 +35,7 @@ pub mod asks;
 pub mod board;
 pub mod builders;
 pub mod cards;
+pub mod conducts;
 pub mod councils;
 pub mod events;
 pub mod fleet;
@@ -194,6 +195,7 @@ pub fn register(into: &mut Shipped) {
     into.add(Arc::new(project::was()));
     into.add(Arc::new(later::behaviour()));
     into.add(Arc::new(asks::behaviour()));
+    into.add(Arc::new(conducts::behaviour()));
 }
 
 /// Every behaviour that ships.

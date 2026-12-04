@@ -7,7 +7,9 @@
 
 mod analysed;
 mod applied;
-mod args;
+// How the command line reads its words came out of this crate when it was at its ceiling
+// (`manual::args`), and is offered here under the name it had.
+use manual::args;
 mod asked;
 mod attached;
 mod behaved;
@@ -19,6 +21,7 @@ mod coded;
 mod collab;
 mod committed;
 mod compare;
+mod conducted;
 mod connected;
 mod created;
 mod credential;
@@ -259,6 +262,7 @@ async fn act(args: &Args) -> ExitCode {
         "actions" => work::actions(&client, args).await,
         "channel" | "channels" => channels::channel(&client, args).await,
         "bots" => bots::bots(&client).await,
+        "conductor" | "conductors" => conducted::conductor(&client, args).await,
         "read" => channels::read(&client, args).await,
         "post" => channels::post(&client, args).await,
         "attachment" => attached::attachment(&client, args).await,

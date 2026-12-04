@@ -10,7 +10,7 @@
 //!   failed, in so many words, so that no agent of the new factory takes
 //!   up work it was never given.
 //! - **Credentials.** The one each agent had was for the other factory,
-//!   and none is copied (`studio::copy`); the file it was kept in is in
+//!   and none is copied (`folders::studio_copy`); the file it was kept in is in
 //!   the folder of slots, which is not copied either. An agent in the new
 //!   factory is given one of that factory's when it is next about to work
 //!   (`Agents::credential`), and nothing fails for the want of one before.

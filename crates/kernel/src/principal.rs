@@ -13,6 +13,10 @@ pub enum PrincipalKind {
     Agent,
     Device,
     System,
+    /// A program of the factory's own that is neither the factory itself
+    /// nor anybody's: a conductor (`conductor:@`, `conductor:<project>`).
+    /// Its actor is its id, whole, and it holds only what it is given.
+    Bot,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -341,6 +345,9 @@ pub fn covers(held: &[String], scope: &str) -> bool {
     held.iter().any(|held| held == "*" || held == scope || held == area)
 }
 
+/// What a conductor holds ([`Principal::conductor`]).
+pub const CONDUCTOR_SCOPES: &[&str] = &["blueprints:run", "blueprints:read", "projects:read"];
+
 impl Principal {
     pub fn system() -> Self {
         Self {
@@ -348,6 +355,26 @@ impl Principal {
             id: "system".into(),
             name: "system".into(),
             scopes: vec!["*".into()],
+            key: None,
+            held_back: Vec::new(),
+        }
+    }
+
+    /// The conductor of `project` (None: the factory's), as it runs: a
+    /// [`PrincipalKind::Bot`] holding no more than running and reading
+    /// blueprints and reading projects, so that nothing it begins can
+    /// need more. The factory's is `conductor:@`, at the factory's own
+    /// place, which no project's id can be.
+    pub fn conductor(project: Option<&str>) -> Self {
+        let place = project.unwrap_or(crate::place::FACTORY);
+        Self {
+            kind: PrincipalKind::Bot,
+            id: format!("conductor:{place}"),
+            name: match project {
+                Some(project) => format!("the conductor of {project}"),
+                None => "the factory's conductor".to_string(),
+            },
+            scopes: CONDUCTOR_SCOPES.iter().map(|scope| scope.to_string()).collect(),
             key: None,
             held_back: Vec::new(),
         }
@@ -400,6 +427,7 @@ impl Principal {
             PrincipalKind::Agent => format!("agent:{}", self.id),
             PrincipalKind::Device => format!("device:{}", self.id),
             PrincipalKind::System => "system".to_string(),
+            PrincipalKind::Bot => self.id.clone(),
         }
     }
 

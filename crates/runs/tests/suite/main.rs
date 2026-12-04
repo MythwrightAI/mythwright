@@ -18,6 +18,7 @@ mod holes;
 mod moved;
 mod ordered;
 mod places;
+mod supervised;
 mod texts;
 mod unless;
 
@@ -60,6 +61,8 @@ fn instance(id: &str) -> InstanceInfo {
         previous: None,
         heard: None,
         environment: String::new(),
+        supervisor: None,
+        decided: None,
     }
 }
 

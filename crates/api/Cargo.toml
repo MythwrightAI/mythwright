@@ -33,6 +33,7 @@ projects = { workspace = true }
 talk = { workspace = true }
 pages = { workspace = true }
 automations = { workspace = true }
+conducting = { workspace = true }
 requests = { workspace = true }
 served = { workspace = true }
 told = { workspace = true }

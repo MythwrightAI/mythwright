@@ -487,7 +487,7 @@ async fn a_snapshot_that_was_not_made_as_a_factory_makes_one_still_arrives_signe
     assert_eq!(status, StatusCode::UNAUTHORIZED);
     assert_eq!(dev.read("/api/credentials").await["credentials"], json!([]));
     let fleet = dev.read("/api/fleet").await;
-    assert_eq!((&fleet["instances"], &fleet["services"]), (&json!([]), &json!([])));
+    assert_eq!((&crate::but_conductors(&fleet["instances"]), &fleet["services"]), (&json!([]), &json!([])));
     assert_eq!(dev.read(&format!("/api/instances/{keeper}")).await["instance"]["status"], "stopped");
     // No project is left where the snapshot says it was: that is the
     // other factory's directory. It has one of its own, with nothing in it.
@@ -529,7 +529,7 @@ async fn a_copy_has_none_of_the_variables_of_the_factory_it_was_made_from_until_
     assert_eq!(read(&dev).await, json!({ "api": "http://localhost", "replicas": null, "all": {} }));
     assert_eq!(counted(&dev, KEPT).await, 0);
     assert_eq!(
-        dev.read("/api/instances?live=true").await["instances"],
+        crate::but_conductors(&dev.read("/api/instances?live=true").await["instances"]),
         json!([]),
         "and nothing is there to set them"
     );

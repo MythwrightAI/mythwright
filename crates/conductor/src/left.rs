@@ -159,7 +159,8 @@ impl Engine {
         }
         let ids: Vec<String> = runs.iter().map(|(id, _)| id.clone()).collect();
         let stopped = json!({ "blueprint": info.behaviour, "why": "restarted" });
-        let over = json!({ "status": "stopped", "key": info.key });
+        let over =
+            crate::supervised::said(json!({ "status": "stopped", "key": info.key }), info.supervisor.clone());
         let says = vec![
             to_say("instance.stopped", Source::instance(&info.id), stopped),
             to_say("instance.finished", Source::instance(&info.id), over),

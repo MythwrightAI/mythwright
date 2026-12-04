@@ -536,13 +536,9 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     // says of a card is in the card's history with the rest.
     let id = card["id"].as_str().unwrap().to_string();
     rig.event("collection.history", |event| event.data["record"] == id.as_str()).await;
-    let running = rig.read("/api/instances").await;
-    let mut running: Vec<&str> = running["instances"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|one| one["blueprint"].as_str().unwrap())
-        .collect();
+    let running = crate::but_conductors(&rig.read("/api/instances").await["instances"]);
+    let mut running: Vec<&str> =
+        running.as_array().unwrap().iter().map(|one| one["blueprint"].as_str().unwrap()).collect();
     running.sort_unstable();
     assert_eq!(
         running,
