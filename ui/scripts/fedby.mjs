@@ -8,7 +8,8 @@
 // a build and two moves of a train said by a script (`--from gate.sh`).
 // Held here, on one page that is never read again:
 //
-//   - the Pipelines page lists both as rows of one table: its kind, its
+//   - the Pipelines page lists both as rows of one table: what it does
+//     (`build.ran → Build times`, card 901), its
 //     source saying the event, the key that said it, the script and the
 //     device, the table it fills, On, how many today and its contract's
 //     version; a row opened, the drawer has its four steps: Source with
@@ -127,7 +128,7 @@ try {
   // What the script said is filled as its rounds end, and the table follows them as they do.
   await row('Merge trains').waitFor();
   await cellSays('Build times', 'today', '1');
-  expect(`what it does, not a kind (card 901), got "${await cell('Build times', 'does')}"`, String(await cell('Build times', 'does')).includes('build.ran'));
+  expect(`what it does, got "${await cell('Build times', 'does')}"`, (await cell('Build times', 'does')) === 'build.ran → Build times');
   expect(`what it fills, got "${await cell('Build times', 'fills')}"`, (await cell('Build times', 'fills')) === 'Build times');
   expect(`that it is on, got "${await cell('Build times', 'state')}"`, (await cell('Build times', 'state')) === 'On');
   expect(`its contract's version, got "${await cell('Build times', 'contract')}"`, (await cell('Build times', 'contract')) === '1');

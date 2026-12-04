@@ -26,7 +26,7 @@
 
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { ApiError, api, bringFile } from '../api.ts';
-import { IMPORTS, ask, connectable, decide, kindWords, planWords, proposedBy, readConnect, readWords, stageWords, syncedWords } from '../connect.ts';
+import { IMPORTS, ask, decide, offeredFiles, kindWords, planWords, proposedBy, readConnect, readWords, stageWords, syncedWords } from '../connect.ts';
 import type { Connect } from '../connect.ts';
 import { worn } from '../clock.ts';
 import { coalesce } from '../events.ts';
@@ -62,10 +62,12 @@ function Choose({ project }: { project: string }) {
   const [when, setWhenChosen] = useState<When>(whenChosen('asked', whenOf('asked')));
   const [wrong, setWrong] = useState('');
   const [busy, setBusy] = useState(false);
+  // The folder's files as read, with what was brought from this computer meanwhile: a read begun before a file was
+  // brought, and answered after it, would leave the file chosen with no line of the list, and so not chosen.
   useEffect(() => {
     void api.tree(project).then(
-      (entries) => setFiles(entries.filter((one) => !one.dir && connectable(one.path)).map((one) => one.path).sort()),
-      () => setFiles([]),
+      (entries) => setFiles((was) => offeredFiles(entries, was)),
+      () => setFiles((was) => was ?? []),
     );
   }, [project]);
   const go = async (chosen: string) => {
