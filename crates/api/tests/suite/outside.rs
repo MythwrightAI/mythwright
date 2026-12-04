@@ -505,6 +505,8 @@ async fn what_is_said_of_a_build_an_install_and_a_train_is_kept_by_the_insights_
     assert_eq!(deployments[0]["data"]["built"], "built from abcdef01 of release", "{deployments:?}");
     // A row is the factory's own doing for the pipeline, and not whoever applied it (card 824).
     let id = deployments[0]["id"].as_str().unwrap();
+    // Its line is written by the keeper of histories as it reads the journal, after the row.
+    rig.event("collection.history", |event| event.data["record"] == id).await;
     let history = rig.read(&format!("/api/records/{id}/history")).await;
     let lines: Vec<&Value> =
         history["history"].as_array().unwrap().iter().map(|line| &line["said"]).collect();

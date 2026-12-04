@@ -165,7 +165,13 @@ async fn a_refused_file_is_sent_back_once_with_its_sentence_and_what_comes_back_
     assert_eq!(asked["turns"].as_f64(), Some(2.0), "one more turn, with the sentence");
     assert_eq!(asked["said"], "Put right.");
     assert_eq!(asked["why"], "", "the refusal is over once what came back checks");
-    // How it stood while it was asked again: the refusal, in the file route's sentence.
+    // How it stood while it was asked again: the refusal, in the file route's sentence, written by the keeper of
+    // histories as it reads the journal.
+    rig.event("collection.history", |event| {
+        event.data["record"] == "shop-designs-1"
+            && event.data["said"].as_str().is_some_and(|said| said.contains("Asking again"))
+    })
+    .await;
     let history = rig.read("/api/records/shop-designs-1/history").await.to_string();
     assert!(history.contains("Asking again: `design/screens/welcome.json` was refused"), "{history}");
     assert!(history.contains("which is no token"), "{history}");
