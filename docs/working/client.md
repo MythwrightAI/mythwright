@@ -586,9 +586,10 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   them): its name and what it runs on, as the names offered after an `@` are said, how it stands
   (answering, or at work on a card, which is pressed to open it) with its bar, Ask (its name put in
   the box) and Details (it, read about in the Tools panel). With none at work the list says so, over
-  any with something waiting, with the way to everybody in the channel. The keyboard opens it at its
-  first line, the arrows go from line to line, Escape puts it away and gives the chip the keyboard
-  back. Checked by `planbar.mjs`, `carried.mjs`, `channel.mjs`, `tools.mjs`, `phone.mjs` and
+  any with something waiting, with the way to everybody in the channel. Opened by the keyboard or a
+  press, the keyboard is at its first line as it is drawn (a layout effect: given a frame later, an
+  Escape pressed at once went to what held the keyboard before, and the list stayed), the arrows go
+  from line to line, Escape puts it away and gives the words the keyboard back. Checked by `planbar.mjs`, `carried.mjs`, `channel.mjs`, `tools.mjs`, `phone.mjs` and
   `external.mjs`.
 
 ## Changes made in turn
@@ -1064,7 +1065,10 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   (`GET /api/parts/style`, `204` for none or off) in a `<style id="own-style">` at the end of the
   body, after every style of the client's, including those an editor adds to the head later.
   Saved by anything (the client's editor, `mw file write`, an agent, another program), it is worn
-  at once with no reload; the plain values are `ownstyle.ts`, with cases.
+  at once with no reload; the plain values are `ownstyle.ts`, with cases. A read of how it stands
+  that a `part.style` overtook on its way is not drawn over what the event said (it is read again),
+  and the sheet's text is read once more where the browser dropped it (`sentOnce`): either, under
+  load, left the page wearing nothing until the next save.
 - It is the factory's alone: nothing of it ships, so an upgrade never writes or merges it, and
   nothing refuses it. A sheet that breaks the client is left out of every page by `mw part css off`
   (or Off in Settings › Appearance, which says a custom stylesheet is in use, with its file and the
