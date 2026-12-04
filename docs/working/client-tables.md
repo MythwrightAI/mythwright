@@ -948,7 +948,9 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   `span` handed to `want` in `rowsread.ts`), so a page of 50 is one reading of 50 at its rank. A row
   changed underneath is read again where the page is, never about the row at the top, which would
   read past it. The pager (`Pager`: Previous, `Page 2 of 120`, Next; `of at least` while the rows are
-  still being counted) stands at the table's foot where the view gathers by no column, and beside
+  still being counted; the page's number a small field, card 878, `PageTyped`: a page typed there is gone to by Enter,
+  one that is no page there is, `pageTyped` in `paging.ts`, let go of quietly and the number shown again, as Escape
+  and leaving it do; no edge until pointed at or typed in) stands at the table's foot where the view gathers by no column, and beside
   each band's head where it does. A page turned is seen from its top.
 - **A row added on another page is brought into view.** Added by the table's own New row, its page is
   turned to and it is scrolled to, where it is on a page not shown (`added` in `windowed.tsx`: read
