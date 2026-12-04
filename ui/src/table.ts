@@ -44,6 +44,8 @@ export interface Field {
   label_chosen?: string | null;
   /** Of a relation: the rows it names show the rows that name them, as a property of theirs (card 851, `namedhere.ts`). */
   shown_on?: boolean;
+  /** Of a relation shown so: the chart the rows that name a row are drawn as there, rather than listed (card 886, `shownchart.ts`). */
+  shown_chart?: ChartSaid | null;
   /** Of a choice, the colour each option is drawn in, by the option: as its table declared, and as somebody chose, which stands over that (`hues.ts`). */
   colours?: Record<string, string>;
   colours_chosen?: Record<string, string>;
@@ -586,6 +588,12 @@ export interface ChartSaid {
   colour?: string | null;
   count?: boolean;
   log?: boolean;
+  /** Where its y axis is held from and to, where it is (`chartzoom.ts`): numbers. */
+  y_from?: number | null;
+  y_to?: number | null;
+  /** Where its x axis is held from and to: a number, or along a time a day with the time of day or not (`2026-11-22T09:30`). */
+  x_from?: number | string | null;
+  x_to?: number | string | null;
 }
 
 /** What one column of a board shows of its cards: those held to `only` and with `text` in them, in the order `sort` says. */

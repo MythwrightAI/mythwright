@@ -8,8 +8,13 @@
 // colour alone. Rulings are faint, the baseline a step stronger. The
 // colours are the eight of the palette in a fixed order, one set for
 // light and one for dark (`--chart-1` … in `charts.css`), never a colour
-// twice. Pointing anywhere over a panel reads off the nearest place along
-// the x axis, every series there with the value as it was written.
+// twice, its orange (the page's accent) last, for an eighth series alone. Pointing near a mark reads it off (`chartzoom.ts`, card 879): a
+// point within a few pixels, a bar, or along a line the nearest place on
+// the x axis over the plot, every series there with the value as it was
+// written; nothing over empty plot. The arrows go from mark to mark too.
+// A box dragged over a panel zooms it to that range, x and y, until it is
+// double-clicked or Reset; a view may hold either axis to a range of its
+// own (`held`), which the panel's head says.
 //
 // Along a time (`charttime.ts`) the x axis is ruled in hours, days, weeks
 // or months as its span asks. Coloured by a column, each of its values is
@@ -18,11 +23,14 @@
 // opens the row (`onPick`), where the page says what opening one is.
 
 import type { ComponentChildren } from 'preact';
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { extentOf, MOST_COLOURS, scaleOf, shareOf, tickSaid } from '../charts.ts';
 import type { Kind, Panel, Plotted, Scale, Series } from '../charts.ts';
 import { timeScale } from '../charttime.ts';
+import { barAt, DRAGGED, draggedAlong, heldRange, heldScale, keptNumber, nearestAlong, nearestPoint, overPlot, placesAlong, rangeSaid, timeSaid, valueAt } from '../chartzoom.ts';
+import type { Bar, Held, Plot, Range, Spot } from '../chartzoom.ts';
 import { hueVar, isHue } from '../hues.ts';
+import { classes } from '../util.ts';
 
 /** How tall a panel is drawn where it is read among words; in full screen it takes the room there is. */
 const HEIGHT = 240;
@@ -36,14 +44,14 @@ const LONGEST = 18;
 /** The shape each series' points are drawn as, in the order of the palette. */
 const SHAPES = ['circle', 'square', 'triangle', 'diamond', 'down', 'plus', 'cross', 'bar'] as const;
 
-/** A series' colour, as a property its marks are drawn with. */
-export const colourOf = (slot: number) => ({ '--c': `var(--chart-${(slot % 8) + 1})` });
-
 /**
  * The colours of the values a chart's points are coloured by, in order: the palette's but its orange, which is the
  * page's own accent and would read as something chosen. Other, the rest of them, is the page's quiet colour.
  */
 const TONES = [1, 3, 7, 5, 8, 6, 4];
+
+/** A series' colour, as a property its marks are drawn with: in the order of `TONES`, the orange only for an eighth. */
+export const colourOf = (slot: number) => ({ '--c': `var(--chart-${[...TONES, 2][slot % 8]})` });
 
 /**
  * A series' colour: where its points are coloured by a column, its value's, the colour its option is drawn in where the
@@ -108,63 +116,102 @@ export function panelTitle(panel: Panel): string {
   return `${names.join(', ')}${unit}`;
 }
 
+/** What a panel is zoomed to by a box dragged over it: each axis, where it is. */
+interface Zoom {
+  x?: Range;
+  y?: Range;
+}
+
+/** What a page that keeps a chart's range does with a zoom kept: of an x axis of words, nothing of x. */
+export type Keep = (range: { x?: Range; y?: Range }) => void;
+
+/** How many panels have been drawn, which names each one's clip uniquely on the page. */
+let clips = 0;
+
 /** One panel: the series of one unit, on one scale. */
-function PanelChart({ plot, panel, kind, log, tall, onPick }: { plot: Plotted; panel: Panel; kind: Kind; log: boolean; tall: boolean; onPick?: (row: number) => void }) {
+function PanelChart({ plot, panel, kind, log, tall, small, onPick, held, onKeep }: { plot: Plotted; panel: Panel; kind: Kind; log: boolean; tall: boolean; small?: number; onPick?: (row: number) => void; held?: Held; onKeep?: Keep }) {
   const host = useRef<HTMLDivElement>(null);
   const { width, height: room } = useBox(host);
   const [hover, setHover] = useState<{ at: number; x: number; y: number } | null>(null);
+  const [zoom, setZoom] = useState<Zoom | null>(null);
+  // The box being dragged, in the plot's pixels, from where it was begun to where the pointer is.
+  const [box, setBox] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
+  const begun = useRef<{ x: number; y: number } | null>(null);
+  // A drag ends in a click, which is no press of a point.
+  const dragged = useRef(false);
+  const clip = useMemo(() => `chart-clip-${++clips}`, []);
   const stacked = kind === 'stacked';
   const logged = log && !stacked;
-  const height = tall ? Math.max(HEIGHT, room) : HEIGHT;
-  const extent = extentOf(panel, stacked, logged) ?? { lo: 0, hi: logged ? 10 : 1 };
-  const scale: Scale = scaleOf(extent.lo, extent.hi, { log: logged, zero: kind === 'bars' || stacked, count: height > 420 ? 7 : 4 });
+  const height = tall ? Math.max(HEIGHT, room) : (small ?? HEIGHT);
+  const count = plot.labels.length;
+  const xs = plot.xs && plot.xs.length > 0 ? plot.xs : null;
+  const lowest = xs ? xs.reduce((a, b) => Math.min(a, b)) : 0;
+  const highest = xs ? xs.reduce((a, b) => Math.max(a, b)) : 0;
+  // Zoomed, an axis is drawn over what the box took in; else over what the view holds it to, where it holds it.
+  const xHeld = xs ? (zoom?.x ?? heldRange(held?.x, { lo: lowest, hi: highest })) : null;
+  const win = xs ? null : (zoom?.x ?? { lo: 0, hi: Math.max(0, count - 1) });
+  const extent = extentOf(panel, stacked, logged);
+  const yWanted = zoom?.y ?? heldRange(held?.y, extent);
+  // A log scale places nothing at or under nothing: a range reaching there is drawn as the rows take it.
+  const yHeld = yWanted && (!logged || yWanted.lo > 0) ? yWanted : null;
+  const reach = extent ?? { lo: 0, hi: logged ? 10 : 1 };
+  const yCount = height > 420 ? 7 : height < 200 ? 3 : 4;
+  // A held end's words want about 18 pixels of room from the next ruling's, of a plot about this tall.
+  const scale: Scale = yHeld ? heldScale(yHeld.lo, yHeld.hi, { log: logged, count: yCount, clear: 18 / Math.max(60, height - TOP - 42) }) : scaleOf(reach.lo, reach.hi, { log: logged, zero: kind === 'bars' || stacked, count: yCount });
   const ticks = scale.ticks.map((tick) => tickSaid(tick, scale, panel.unit));
   const left = 12 + Math.max(...ticks.map((tick) => tick.length)) * LETTER;
   const plotW = Math.max(40, width - left - RIGHT);
-  const count = plot.labels.length;
-  const band = plotW / Math.max(1, count);
-  const xs = plot.xs;
+  const first = win?.lo ?? 0;
+  const places = win ? win.hi - win.lo + 1 : count;
+  const band = plotW / Math.max(1, places);
+  const inWindow = (at: number) => !win || (at >= win.lo && at <= win.hi);
   // Along a time, ruled at what a person reads (`timeScale`); each ruling's words are wider than a number's.
   const xCount = Math.max(2, Math.min(6, Math.floor(plotW / (plot.time ? 84 : 70))));
-  const lowest = xs && xs.length > 0 ? xs.reduce((a, b) => Math.min(a, b)) : 0;
-  const highest = xs && xs.length > 0 ? xs.reduce((a, b) => Math.max(a, b)) : 0;
-  const timed = xs && xs.length > 0 && plot.time ? timeScale(lowest, highest, xCount) : null;
-  const xScale = timed ?? (xs && xs.length > 0 ? scaleOf(lowest, highest, { count: xCount }) : null);
-  const longest = Math.min(LONGEST, Math.max(1, ...plot.labels.map((label) => label.length)));
+  const timed = xs && plot.time ? (xHeld ? timeScale(xHeld.lo, xHeld.hi, xCount, false) : timeScale(lowest, highest, xCount)) : null;
+  const xScale = timed ?? (xs ? (xHeld ? heldScale(xHeld.lo, xHeld.hi, { count: xCount, clear: 40 / plotW }) : scaleOf(lowest, highest, { count: xCount })) : null);
+  const drawnLabels = win ? plot.labels.slice(win.lo, win.hi + 1) : plot.labels;
+  const longest = Math.min(LONGEST, Math.max(1, ...drawnLabels.map((label) => label.length)));
   // Places too many to be written side by side are written slanted, and every so many where even that has no room.
   const slanted = !xScale && longest * LETTER > band - 6;
   const every = slanted ? Math.max(1, Math.ceil(13 / band)) : 1;
   const bottom = 24 + (slanted ? Math.min(96, longest * LETTER * 0.72 + 12) : 18);
   const plotH = Math.max(40, height - TOP - bottom);
+  const area: Plot = { left, top: TOP, width: plotW, height: plotH };
+  // Held, a value past an end is drawn past it and cut off there (`clip`), never piled on the edge.
   const yOf = (value: number) => {
     const share = shareOf(scale, value);
-    return share === null ? null : TOP + plotH - Math.max(0, Math.min(1, share)) * plotH;
+    return share === null ? null : TOP + plotH - (yHeld ? share : Math.max(0, Math.min(1, share))) * plotH;
   };
-  const xOf = (at: number) => (xScale && xs ? left + (shareOf(xScale, xs[at]!) ?? 0) * plotW : left + band * (at + 0.5));
-  const base = logged ? TOP + plotH : yOf(0)!;
+  const xOf = (at: number) => (xScale && xs ? left + (shareOf(xScale, xs[at]!) ?? 0) * plotW : left + band * (at - first + 0.5));
+  const base = logged ? TOP + plotH : Math.max(TOP, Math.min(TOP + plotH, yOf(0)!));
+  const clipped = xHeld !== null || yHeld !== null;
 
+  // What the pointer is near: each point's middle and each bar's box, as drawn.
+  const spots: Spot[] = [];
+  const bars: Bar[] = [];
   const marks: ComponentChildren[] = [];
   if (kind === 'bars') {
     const many = panel.series.length;
     const barW = Math.max(1, Math.min(24, (band * 0.8 - (many - 1) * 2) / many));
     const group = many * barW + (many - 1) * 2;
     panel.series.forEach((one, nth) => {
-      const bars = one.values.map((value, at) => {
+      const drawn = one.values.map((value, at) => {
         const end = value === null ? null : yOf(value);
-        if (value === null || value === 0 || end === null) return null;
+        if (value === null || value === 0 || end === null || !inWindow(at)) return null;
         const x = xOf(at) - group / 2 + nth * (barW + 2);
+        bars.push({ at, left: x, right: x + barW, top: Math.min(base, end), bottom: Math.max(base, end) });
         return <path key={at} class="chart-bar" d={barPath(x, base, end, barW)} data-series={one.name} data-at={at} data-value={value} />;
       });
       marks.push(
         <g key={one.name} style={toneOf(one)}>
-          {bars}
+          {drawn}
         </g>,
       );
     });
   } else if (stacked) {
     const barW = Math.max(1, Math.min(24, band * 0.6));
     const segments: ComponentChildren[][] = panel.series.map(() => []);
-    for (let at = 0; at < count; at++) {
+    for (let at = first; at < count && inWindow(at); at++) {
       let up = 0;
       let down = 0;
       // The last series with something on each side has the rounded end.
@@ -183,7 +230,9 @@ function PanelChart({ plot, panel, kind, log, tall, onPick }: { plot: Plotted; p
         const start = yOf(from)! + (from !== 0 ? inward : 0);
         let end = yOf(to)! - (last ? 0 : inward);
         if ((end - start) * inward < 0) end = start;
-        segments[nth]!.push(<path key={at} class="chart-bar" d={barPath(xOf(at) - barW / 2, start, end, barW, last)} data-series={one.name} data-at={at} data-value={value} />);
+        const x = xOf(at) - barW / 2;
+        bars.push({ at, left: x, right: x + barW, top: Math.min(start, end), bottom: Math.max(start, end) });
+        segments[nth]!.push(<path key={at} class="chart-bar" d={barPath(x, start, end, barW, last)} data-series={one.name} data-at={at} data-value={value} />);
       });
     }
     panel.series.forEach((one, nth) =>
@@ -195,7 +244,10 @@ function PanelChart({ plot, panel, kind, log, tall, onPick }: { plot: Plotted; p
     );
   } else {
     panel.series.forEach((one) => {
-      const points = one.values.map((value, at) => (value === null ? null : yOf(value)) === null ? null : { x: xOf(at), y: yOf(value!)!, at, value: value! });
+      const points = one.values.map((value, at) => {
+        const y = value === null || !inWindow(at) ? null : yOf(value);
+        return y === null ? null : { x: xOf(at), y, at, value: value! };
+      });
       let path = '';
       let gone = true;
       for (const point of points) {
@@ -205,6 +257,8 @@ function PanelChart({ plot, panel, kind, log, tall, onPick }: { plot: Plotted; p
         }
         path += `${gone ? 'M' : 'L'}${point.x.toFixed(1)},${point.y.toFixed(1)}`;
         gone = false;
+        // A point held off the plot is drawn at its edge and cut off there; the pointer finds none of it.
+        if (overPlot(area, point.x, point.y, 1) && (!yHeld || (point.value >= scale.min && point.value <= scale.max))) spots.push({ at: point.at, x: point.x, y: point.y });
       }
       marks.push(
         <g key={one.name} style={toneOf(one)} data-series={one.name}>
@@ -215,72 +269,149 @@ function PanelChart({ plot, panel, kind, log, tall, onPick }: { plot: Plotted; p
     });
   }
 
-  const nearest = (x: number, y: number): number | null => {
-    if (count === 0) return null;
-    if (kind === 'scatter') {
-      let best: number | null = null;
-      let far = Infinity;
-      for (const one of panel.series) {
-        one.values.forEach((value, at) => {
-          const py = value === null ? null : yOf(value);
-          if (py === null) return;
-          const away = Math.hypot(xOf(at) - x, py - y);
-          if (away < far) [best, far] = [at, away];
-        });
-      }
-      return best;
-    }
-    if (!xScale) return Math.max(0, Math.min(count - 1, Math.floor((x - left) / band)));
-    let best = 0;
-    for (let at = 1; at < count; at++) if (Math.abs(xOf(at) - x) < Math.abs(xOf(best) - x)) best = at;
-    return best;
+  // The pointer says a row only near a mark: on a bar, by a point, or along a line over the plot (`chartzoom.ts`).
+  const near = (x: number, y: number): number | null => {
+    if (kind === 'bars' || stacked) return barAt(bars, x, y);
+    if (kind === 'scatter') return nearestPoint(spots, x, y);
+    return overPlot(area, x, y) ? nearestAlong(spots, x) : null;
   };
-  const shown = hover && hover.at < count ? hover.at : null;
-  const title = panelTitle(panel);
-  // A point is pressed where it is near, and opens its row; anywhere else nothing is.
+  // A press opens the row of the mark it is on: along a line, of a point it is by.
   const picked = (x: number, y: number): number | null => {
     if (!onPick || !plot.rows) return null;
-    const at = nearest(x, y);
-    if (at === null) return null;
-    const near = panel.series.some((one) => {
-      const value = one.values[at];
-      const py = value === null || value === undefined ? null : yOf(value);
-      return py !== null && Math.hypot(xOf(at) - x, py - y) <= 14;
-    });
-    return near ? at : null;
+    return kind === 'lines' ? nearestPoint(spots, x, y) : near(x, y);
   };
+  // The places the keyboard goes through, left to right, each where its first mark is.
+  const stops = [...spots.map((one) => ({ at: one.at, x: one.x, y: one.y })), ...bars.map((one) => ({ at: one.at, x: (one.left + one.right) / 2, y: one.top }))]
+    .sort((a, b) => a.x - b.x || a.y - b.y)
+    .filter((one, nth, all) => all.findIndex((other) => other.at === one.at) === nth);
+  const shown = hover && hover.at < count && inWindow(hover.at) ? hover.at : null;
+  const title = panelTitle(panel);
+  const local = (event: { clientX: number; clientY: number; currentTarget: EventTarget | null }) => {
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+  };
+  // A box dragged far enough along an axis zooms it to what the box took in; the other axis stays as it was drawn.
+  const zoomed = (drawn: { x0: number; y0: number; x1: number; y1: number }): Zoom | null => {
+    const x = xScale ? draggedAlong(drawn.x0 - left, drawn.x1 - left, plotW, (share) => valueAt(xScale, share)) : placesAlong(drawn.x0 - left, drawn.x1 - left, band, first, count);
+    const y = draggedAlong(TOP + plotH - drawn.y0, TOP + plotH - drawn.y1, plotH, (share) => valueAt(scale, share));
+    if (!x && !y) return null;
+    const tidy = (range: Range | null, keep: boolean) => (range && keep ? { lo: keptNumber(range.lo), hi: keptNumber(range.hi) } : range);
+    const next: Zoom = {};
+    const nx = tidy(x, !!xs && !plot.time) ?? zoom?.x ?? (xHeld && xs ? xHeld : undefined);
+    const ny = tidy(y, true) ?? zoom?.y ?? yHeld ?? undefined;
+    if (nx) next.x = nx;
+    if (ny) next.y = ny;
+    return next;
+  };
+  const xSaid = (value: number) => (plot.time ? timeSaid(value) : xs ? tickSaid(value, xScale!) : (plot.labels[value] ?? ''));
+  const parts = [yHeld && `Y ${rangeSaid(yHeld, (value) => tickSaid(value, scale, panel.unit))}`, (zoom?.x ?? xHeld) && `${plot.axis || 'X'} ${rangeSaid((zoom?.x ?? xHeld)!, xSaid)}`].filter(Boolean);
+  const keeps = onKeep && zoom && (zoom.y || (zoom.x && xs));
 
   return (
     <div class="chart-panel">
-      <div class="chart-panel-title">{title}</div>
+      <div class="chart-panel-head">
+        <div class="chart-panel-title">{title}</div>
+        {parts.length > 0 && (
+          <span class="chart-held faint" title={zoom ? 'Zoomed in by a box dragged over it: double-click the chart or Reset zoom to go back' : "Held to this range in the view's chart settings"}>
+            {zoom ? 'Zoomed' : 'Held'}: {parts.join(' · ')}
+          </span>
+        )}
+        <span class="grow" />
+        {keeps && (
+          <button type="button" class="ghost chart-keep" title="Hold this chart to this range in its view's settings, so that it opens so" onClick={() => (onKeep!({ ...(zoom.x && xs ? { x: zoom.x } : {}), ...(zoom.y ? { y: zoom.y } : {}) }), setZoom(null))}>
+            Keep range
+          </button>
+        )}
+        {zoom && (
+          <button type="button" class="ghost chart-reset" onClick={() => setZoom(null)}>
+            Reset zoom
+          </button>
+        )}
+      </div>
       <div
         ref={host}
         class="chart-plot"
-        style={tall ? undefined : { height: `${HEIGHT}px` }}
+        style={tall ? undefined : { height: `${height}px` }}
+        tabIndex={stops.length > 0 ? 0 : undefined}
+        role="group"
+        aria-roledescription="chart"
+        aria-label={`${title}: the arrows go from mark to mark${onPick && plot.rows ? ', Enter opens its row' : ''}; drag a box over it to zoom in`}
+        onPointerDown={(event) => {
+          if (event.button !== 0 || event.pointerType === 'touch') return;
+          const at = local(event);
+          if (!overPlot(area, at.x, at.y)) return;
+          begun.current = at;
+          dragged.current = false;
+          event.currentTarget.setPointerCapture(event.pointerId);
+        }}
         onPointerMove={(event) => {
-          const box = event.currentTarget.getBoundingClientRect();
-          const x = event.clientX - box.left;
-          const y = event.clientY - box.top;
-          const at = nearest(x, y);
+          const { x, y } = local(event);
+          const from = begun.current;
+          if (from && (box || Math.abs(x - from.x) >= DRAGGED || Math.abs(y - from.y) >= DRAGGED)) {
+            setBox({ x0: from.x, y0: from.y, x1: Math.max(left, Math.min(left + plotW, x)), y1: Math.max(TOP, Math.min(TOP + plotH, y)) });
+            setHover(null);
+            return;
+          }
+          const at = near(x, y);
           setHover(at === null ? null : { at, x, y });
         }}
-        onPointerLeave={() => setHover(null)}
+        onPointerUp={() => {
+          begun.current = null;
+          if (!box) return;
+          dragged.current = true;
+          setBox(null);
+          const next = zoomed(box);
+          if (next) setZoom(next);
+        }}
+        onPointerCancel={() => {
+          begun.current = null;
+          setBox(null);
+        }}
+        onPointerLeave={() => !begun.current && setHover(null)}
         onClick={(event) => {
-          const box = event.currentTarget.getBoundingClientRect();
-          const at = picked(event.clientX - box.left, event.clientY - box.top);
+          if (dragged.current) {
+            dragged.current = false;
+            return;
+          }
+          const { x, y } = local(event);
+          const at = picked(x, y);
           if (at !== null && plot.rows) onPick?.(plot.rows[at]!);
         }}
+        onDblClick={() => setZoom(null)}
+        onKeyDown={(event) => {
+          const now = shown === null ? -1 : stops.findIndex((one) => one.at === shown);
+          const step = { ArrowRight: now + 1, ArrowLeft: now < 0 ? stops.length - 1 : now - 1, Home: 0, End: stops.length - 1 }[event.key];
+          if (step !== undefined && stops.length > 0) {
+            event.preventDefault();
+            const stop = stops[Math.max(0, Math.min(stops.length - 1, step))]!;
+            setHover({ at: stop.at, x: stop.x, y: stop.y });
+          } else if (event.key === 'Enter' && shown !== null && onPick && plot.rows) {
+            event.preventDefault();
+            onPick(plot.rows[shown]!);
+          } else if (event.key === 'Escape' && shown !== null) {
+            event.stopPropagation();
+            setHover(null);
+          } else if (event.key === '0' && zoom) setZoom(null);
+        }}
+        onBlur={() => setHover(null)}
         data-picks={onPick && plot.rows ? '' : undefined}
+        data-zoomed={zoom ? '' : undefined}
+        data-held={!zoom && clipped ? '' : undefined}
       >
         {width > 0 && (
           <svg width={width} height={height} role="img" aria-label={`${title}, ${kind === 'stacked' ? 'stacked bars' : kind} over ${count} ${plot.axis || 'places'}`} data-kind={kind} data-scale={scale.log ? 'log' : 'linear'}>
-            {shown !== null && !xScale && kind !== 'scatter' && <rect class="chart-band" x={left + band * shown} y={TOP} width={band} height={plotH} />}
+            <defs>
+              <clipPath id={clip}>
+                <rect x={left - 5} y={TOP - 5} width={plotW + 10} height={plotH + 10} />
+              </clipPath>
+            </defs>
+            {shown !== null && !xScale && kind !== 'scatter' && <rect class="chart-band" x={left + band * (shown - first)} y={TOP} width={band} height={plotH} />}
             {scale.ticks.map((tick, nth) => {
               const y = yOf(tick);
               if (y === null) return null;
               return (
                 <g key={tick}>
-                  <line class={tick === 0 || (scale.log && nth === 0) ? 'chart-base' : 'chart-grid'} x1={left} x2={left + plotW} y1={y} y2={y} />
+                  <line class={tick === 0 || ((scale.log || yHeld) && nth === 0) ? 'chart-base' : 'chart-grid'} x1={left} x2={left + plotW} y1={y} y2={y} />
                   <text class="chart-tick" x={left - 6} y={y + 4} text-anchor="end">
                     {ticks[nth]}
                   </text>
@@ -298,7 +429,7 @@ function PanelChart({ plot, panel, kind, log, tall, onPick }: { plot: Plotted; p
                   );
                 })
               : plot.labels.map((label, at) =>
-                  at % every !== 0 ? null : slanted ? (
+                  !inWindow(at) || (at - first) % every !== 0 ? null : slanted ? (
                     <text key={at} class="chart-tick chart-label" x={xOf(at)} y={TOP + plotH + 12} text-anchor="end" transform={`rotate(-40 ${xOf(at)} ${TOP + plotH + 12})`}>
                       {shortened(label)}
                     </text>
@@ -308,8 +439,12 @@ function PanelChart({ plot, panel, kind, log, tall, onPick }: { plot: Plotted; p
                     </text>
                   ),
                 )}
-            {shown !== null && (xScale || kind === 'lines') && kind !== 'scatter' && <line class="chart-cross" x1={xOf(shown)} x2={xOf(shown)} y1={TOP} y2={TOP + plotH} />}
-            {marks}
+            {shown !== null && (xScale || kind === 'lines') && kind !== 'scatter' && kind !== 'bars' && !stacked && <line class="chart-cross" x1={xOf(shown)} x2={xOf(shown)} y1={TOP} y2={TOP + plotH} />}
+            {/* Drawn anew as it is zoomed, which settles in where motion is welcome (`charts.css`). */}
+            <g key={JSON.stringify(zoom)} class={classes('chart-marks', zoom && 'chart-zoomed')} clip-path={clipped ? `url(#${clip})` : undefined}>
+              {marks}
+            </g>
+            {box && <rect class="chart-zoom-box" x={Math.min(box.x0, box.x1)} y={Math.min(box.y0, box.y1)} width={Math.abs(box.x1 - box.x0)} height={Math.abs(box.y1 - box.y0)} />}
             <text class="chart-axis" x={left + plotW / 2} y={height - 6} text-anchor="middle">
               {plot.axis}
             </text>
@@ -380,12 +515,15 @@ export function Legend({ plot, kind }: { plot: Plotted; kind: Kind }) {
   );
 }
 
-/** A chart's panels, a unit each, side by side as there is room. */
-export function Panels({ plot, kind, log, tall, onPick }: { plot: Plotted; kind: Kind; log: boolean; tall: boolean; onPick?: (row: number) => void }) {
+/**
+ * A chart's panels, a unit each, side by side as there is room. `held` is the range its view holds each axis to, where it
+ * holds one, and `onKeep` keeps a zoom as that range; `small` is how tall a panel is where it is read among other things.
+ */
+export function Panels({ plot, kind, log, tall, small, onPick, held, onKeep }: { plot: Plotted; kind: Kind; log: boolean; tall: boolean; small?: number; onPick?: (row: number) => void; held?: Held; onKeep?: Keep }) {
   return (
     <div class="chart-panels" data-panels={plot.panels.length}>
       {plot.panels.map((panel) => (
-        <PanelChart key={`${panel.unit}:${panel.series.map((one) => one.name).join(',')}`} plot={plot} panel={panel} kind={kind} log={log} tall={tall} onPick={onPick} />
+        <PanelChart key={`${panel.unit}:${panel.series.map((one) => one.name).join(',')}`} plot={plot} panel={panel} kind={kind} log={log} tall={tall} small={small} onPick={onPick} held={held} onKeep={onKeep} />
       ))}
     </div>
   );

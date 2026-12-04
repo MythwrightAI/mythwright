@@ -4,6 +4,7 @@
 
 import type { Place } from './added.ts';
 import type { Button } from './buttons.ts';
+import type { ChartSaid } from './table.ts';
 import { call } from './api.ts';
 import type { Collection } from './api.ts';
 
@@ -64,6 +65,11 @@ export function markFile(project: string, table: string, field: string, file: bo
 /** Says whether the rows a relation names show the rows that name them (`shown_on`, card 851). */
 export function showOn(project: string, table: string, field: string, on: boolean): Promise<Collection> {
   return call('PATCH', at(project, table, field), { shown_on: on });
+}
+
+/** Says the chart the rows that name a row are drawn as there, of a relation shown on it, or with nothing that they are listed (`shown_chart`, card 886). */
+export function showChart(project: string, table: string, field: string, chart: ChartSaid | null): Promise<Collection> {
+  return call('PATCH', at(project, table, field), { shown_chart: chart });
 }
 
 /** Turns a table's dependencies on: two columns, Blocked by and Blocking, each the other's reverse (`blocked.ts`). */
