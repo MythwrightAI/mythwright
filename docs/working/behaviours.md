@@ -1335,8 +1335,14 @@ departs from above, and why:
 - **What a step's record keeps** (one table step at the end, `conductor` 22:
   `steps.decided`, `runs.asked_again`): what it was decided as, whole the
   first time it is written in hand (what it is taken up as after a stop,
-  `with` and all), and only its key and action once it has ended, which
-  is all a view shows of it. A run taken up at a start with nothing in
+  `with` and all), and once it has ended its key, its action, its
+  `timeout` and what it was handed (`with`, `each`) cut to the owner's
+  `received_kept` (16 KB unless said; its largest values first, each made
+  `… cut: <n> bytes`, so the row still reads as a decision), written once,
+  by the first write that says it settled (`runs::received`, card 904). A
+  view shows only its key and action; a run's page shows the rest as the
+  step's Received, and whoever the run is kept from is handed its key and
+  action alone (`runs::asked::key_and_action`, card 906). A run taken up at a start with nothing in
   hand (so an asking was due or under way) is counted, in a write of its
   own; at the third time running it fails with the sentence of section 1,
   and the count begins again once an asking after a start is answered.

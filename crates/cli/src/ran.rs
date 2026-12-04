@@ -82,9 +82,9 @@ fn log_lines(log: &Value) -> Vec<String> {
 /// step's log and what it gave. In a factory started with `--handed` a
 /// step's log begins with what it was handed.
 pub async fn logs(client: &Client, args: &Args) -> Result<(), String> {
-    let (keep, folder) = (args.value("keep"), args.value("folder"));
-    if keep.is_some() || folder.is_some() || args.word(1).is_none() {
-        return kept(client, keep, folder).await;
+    let (keep, folder, received) = (args.value("keep"), args.value("folder"), args.value("received-kept"));
+    if keep.is_some() || folder.is_some() || received.is_some() || args.word(1).is_none() {
+        return kept(client, keep, folder, received).await;
     }
     let run = args.need(1, "the run's id")?;
     if let Some(step) = args.word(2) {
@@ -123,11 +123,17 @@ pub async fn logs(client: &Client, args: &Args) -> Result<(), String> {
     Ok(())
 }
 
-/// `logs --keep <days>|always --folder <folder>|usual`, either or both;
-/// alone, how long runs' steps' detail is kept and where it is written.
-async fn kept(client: &Client, keep: Option<&str>, folder: Option<&str>) -> Result<(), String> {
-    let found = match (keep, folder) {
-        (None, None) => client.get("/api/system/logs").await?,
+/// `logs --keep <days>|always --folder <folder>|usual --received-kept
+/// <bytes>|usual`, any of them; alone, how long runs' steps' detail is
+/// kept, where it is written and how much of what each step received.
+async fn kept(
+    client: &Client,
+    keep: Option<&str>,
+    folder: Option<&str>,
+    received: Option<&str>,
+) -> Result<(), String> {
+    let found = match (keep, folder, received) {
+        (None, None, None) => client.get("/api/system/logs").await?,
         _ => {
             let mut asked = json!({});
             if let Some(keep) = keep {
@@ -143,6 +149,18 @@ async fn kept(client: &Client, keep: Option<&str>, folder: Option<&str>) -> Resu
             }
             if let Some(folder) = folder {
                 asked["folder"] = json!(folder);
+            }
+            if let Some(received) = received {
+                asked["received_kept"] = match received.parse::<u64>() {
+                    Ok(bytes) => json!(bytes),
+                    Err(_) if received == "usual" => json!("usual"),
+                    Err(_) => {
+                        return Err(format!(
+                            "`--received-kept` is a number of bytes, 0 for none, or `usual`, and `{received}` is none \
+                             of those"
+                        ));
+                    }
+                };
             }
             client.post("/api/system/logs", asked).await?
         }
@@ -165,6 +183,12 @@ async fn kept(client: &Client, keep: Option<&str>, folder: Option<&str>) -> Resu
             Some(folder) => format!("It is written in {folder}."),
             None => format!("It is written in the data folder, {}.", text(&found, "usual")),
         });
+        lines.push(match found["received_kept"].as_u64() {
+            Some(0) => "Of what each step received, nothing is kept once it has ended.".to_string(),
+            Some(bytes) => format!("Of what each step received, {bytes} bytes are kept once it has ended."),
+            None => String::new(),
+        });
+        lines.retain(|line| !line.is_empty());
         let before: Vec<&str> = list(&found["before"]).iter().filter_map(Value::as_str).collect();
         if !before.is_empty() {
             lines.push(format!("What was written before is read where it is: {}.", before.join(", ")));

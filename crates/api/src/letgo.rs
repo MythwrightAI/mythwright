@@ -47,6 +47,7 @@ async fn pass(app: &App) -> Result<Option<runner::letgo::LetGo>> {
 async fn shown(app: &App) -> Value {
     let (kept, written) = (app.engine.logs_kept().await, app.engine.logs_written().await);
     let usual = app.place.data.join("logs").to_string_lossy().into_owned();
+    let received = kept.received();
     // Who said last, of either.
     let (by, at) = match written.at > kept.at {
         true => (written.by, written.at),
@@ -54,6 +55,7 @@ async fn shown(app: &App) -> Value {
     };
     json!({
         "days": kept.days, "went": kept.went, "folder": written.folder, "before": written.before,
+        "received_kept": received, "received_usual": journal::letgo::RECEIVED_KEPT,
         "usual": usual, "by": by, "at": at,
     })
 }
@@ -63,9 +65,11 @@ async fn said(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>>
     Ok(Json(shown(&app).await))
 }
 
-/// `{ "days": N | "always", "folder": "<folder>" | "usual" }`, each only
-/// where it is to change. Said how long, what is older is let go of at
-/// once, and the answer says what went.
+/// `{ "days": N | "always", "folder": "<folder>" | "usual",
+/// "received_kept": N | "usual" }`, each only where it is to change. Said
+/// how long, what is older is let go of at once, and the answer says what
+/// went. Said how many bytes of what each step was handed are kept, the
+/// steps that end from now keep so many.
 async fn say(State(app): State<App>, Auth(who): Auth, Json(asked): Json<Value>) -> ApiResult<Json<Value>> {
     // Before anything is read of what was asked: whose this is to change.
     who.require("admin")?;
@@ -82,6 +86,16 @@ async fn say(State(app): State<App>, Auth(who): Auth, Json(asked): Json<Value>) 
         Some(Value::String(usual)) if usual == "usual" => Some(None),
         Some(Value::String(folder)) => Some(Some(folder.as_str())),
         Some(_) => return Err(Error::invalid("`folder` is a folder, said whole, or `usual`").into()),
+    };
+    let received = match asked.get("received_kept") {
+        None => None,
+        Some(Value::String(usual)) if usual == "usual" => Some(None),
+        Some(Value::Number(bytes)) if bytes.as_u64().is_some() => {
+            Some(Some(bytes.as_u64().map_or(0, |bytes| usize::try_from(bytes).unwrap_or(usize::MAX))))
+        }
+        Some(_) => {
+            return Err(Error::invalid("`received_kept` is a number of bytes, 0 for none, or `usual`").into());
+        }
     };
     if let Some(folder) = folder {
         app.engine.write_logs_in(folder, &who).await?;

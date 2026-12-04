@@ -60,6 +60,7 @@ pub mod moved;
 mod places;
 pub mod ran;
 mod read;
+pub mod received;
 mod runs;
 mod schema;
 pub mod sink;
