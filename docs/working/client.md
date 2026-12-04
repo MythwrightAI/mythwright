@@ -1136,6 +1136,14 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   changed in place as the breadcrumb renames it (`views/titleline.tsx`). Every other drawer (a
   card, a row, a person, a run) shows a thing the page behind it does not, and keeps its heading;
   so does a page's on a phone, where it lies over the whole page.
+- **Its tabs give way softly** (card 871, `ui/src/panefade.ts`), and the Tools panels' too: a tab
+  pressed (a click or a key), what it shows fades in while a still copy of what showed before
+  (`still.ts`), fixed where it was seen, fades out over it, opacity alone, 140 ms. Nothing is laid
+  out differently for it: the row of tabs and the content stand where they would at once. Only a
+  press fades: a drawer opening, given back at rest, or handed other contents simply is there, and
+  nothing fades where less movement is asked for. What a tab row shows is what follows it
+  (`.view-tabs`, `.context-tabs`) in its parent; past 3,000 elements no copy is made and what came
+  before goes at once.
 - It slides in from the right (`ui/src/drawer.css`): `transform` only, about a quarter of a
   second, by the style sheet's animation, no timer, no relayout of the page under it, not kept
   after it ends, not done where reduced motion is asked for. It stays the same element while
