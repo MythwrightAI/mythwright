@@ -13,7 +13,9 @@
 // fourth, which moved up stands third, and removed is gone; one renamed and saved is kept for everybody, in order.
 // Hide heading leaves the column's head empty, as wide as it was, its name its buttons' still; Show heading brings it
 // back. `mw record press <row> actions 1` presses Mark done from a terminal. On the Pipelines page, Sync now and Pause
-// or resume are one Actions column of two icons, each a square on its row's middle, each called by its words.
+// are one Actions column of two icons, each a square on its row's middle, each called by its words, under its whole
+// heading; Pause pressed, that row's second button shows its other face, Resume with a play icon, and pressed again,
+// Pause.
 // Pictures, dark and (`SCHEME=light`) light. The environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
@@ -196,9 +198,24 @@ try {
   const piped = await cells(pipelines, 'actions');
   aligned('the Pipelines’ Actions', piped);
   const [sync, pause] = piped[0];
-  expect(`Sync now and Pause or resume two squares, called by their words, got ${JSON.stringify(piped[0])}`, [sync, pause].every((one) => one.icon && one.words === null && Math.abs(one.width - one.height) <= 1) && /^Sync now, for /.test(sync.name) && /^Pause or resume, for /.test(pause.name));
+  expect(`Sync now and Pause two squares, called by their words, got ${JSON.stringify(piped[0])}`, [sync, pause].every((one) => one.icon && one.words === null && Math.abs(one.width - one.height) <= 1) && /^Sync now, for /.test(sync.name) && /^Pause, for /.test(pause.name));
+  // The column's heading is whole: the column is as wide as its word, not cut to "Ac…".
+  const headed = await pipelines.locator('thead th.grid-button[data-column="actions"] .grid-head .truncate').evaluate((one) => ({ words: one.textContent, cut: one.scrollWidth > one.clientWidth + 0.5 }));
+  expect(`the Actions heading whole, got ${JSON.stringify(headed)}`, headed.words === 'Actions' && !headed.cut);
   await page.mouse.move(0, 0);
   await page.screenshot({ path: `${out}/buttoncols-4-pipelines-${scheme}.png` });
+  // Paused, its row's second button shows its other face: Resume, with a play icon; pressed, Pause again (card 882).
+  const trains = pipelines.locator('tr[data-row="fill:Merge trains"]');
+  await trains.getByRole('button', { name: 'Pause, for Merge trains' }).click();
+  await page.locator('.toast', { hasText: 'is paused' }).first().waitFor();
+  const resume = trains.getByRole('button', { name: 'Resume, for Merge trains' });
+  await resume.locator('svg[data-icon="circle-play"]').waitFor();
+  expect('the State of the row to say Paused', (await trains.locator('td').filter({ hasText: /^Paused$/ }).count()) >= 1);
+  expect('Build times, still on, showing Pause', (await pipelines.locator('tr[data-row="fill:Build times"]').getByRole('button', { name: 'Pause, for Build times' }).locator('svg[data-icon="circle-pause"]').count()) === 1);
+  await page.mouse.move(0, 0);
+  await page.screenshot({ path: `${out}/buttoncols-5-paused-${scheme}.png` });
+  await resume.click();
+  await trains.getByRole('button', { name: 'Pause, for Merge trains' }).locator('svg[data-icon="circle-pause"]').waitFor();
 
   if (problems.length) throw new Error(`the page reported errors: ${problems.join(' | ')}`);
   console.log(`buttoncols: buttons set in their cells, several in one column, each words, an icon or both, a heading hidden and shown (${scheme})`);

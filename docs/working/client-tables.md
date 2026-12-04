@@ -297,7 +297,12 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   /api/records/{id}/press/{field}/{which}`, `mw record press <row> <column> <which>`). The column's menu's *What a press
   does* lists them (`ButtonEdit` in `views/buttonform.tsx`): each pressed to say what it does under the list (with
   *Shown as* Words, Icon or Both, and its icon chosen in the column icons' picker), moved up or down, removed; Add a
-  button at the foot. The Pipelines page's Sync now and Pause or resume are one Actions column of two icons.
+  button at the foot. The Pipelines page's Sync now and Pause are one Actions column of two icons.
+- **A button's other face** (`face`, `typed::button::Face`; `facing` in `buttons.ts`): on a row whose column `field` says
+  one of `is`, it shows other words and another icon, and does what it always does. The Pipelines page's Pause reads
+  Resume, with a play icon, on a pipeline whose State says Paused (`ACTIONS` in `pipelinerows.ts`). Kept and checked by
+  the daemon as any of what a button says, so a table of one's own may say it too (`--button`, a blueprint's `button`);
+  the column's menu offers it nowhere yet.
 - **Set in their cells** (card 882; "button alignment is off here"): every button on its row's middle at one inset
   from its cell's left in every row, each of words as wide as any other whatever it says, an icon alone square
   (`.row-buttons` in `buttons.css`). `buttoncols.mjs` checks it by the boxes.
@@ -307,8 +312,9 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   press for its menu, and the column's name still what its buttons are called.
 - **Held at the right edge** (`pinned`; `.grid-button` in `ui/src/buttons.css`): a button's cells and head are drawn
   after every other column (and after the `+`), `position: sticky` at the scroller's right, the last at the edge and each
-  before it as far in as those after it are wide (`--right`, `heldAt`), each column as wide as its buttons (`--bw`,
-  `columnWidth`), on every table and at a phone's width; the last paints the scroller's room at its right in its own
+  before it as far in as those after it are wide (`--right`, `heldAt`), each column as wide as its buttons and, where
+  its heading shows, never narrower than its heading's word wants (`--bw`, `columnWidth`, `--button-head`: a column of
+  two icons headed Actions is not cut to "Ac…"), on every table and at a phone's width; the last paints the scroller's room at its right in its own
   ground, so nothing scrolled under it shows beside it. The view's order
   says which button is first among them; nothing is inserted beside one. The table's body is a stacking of its own
   (`z-index: 0` in `table.css`), so nothing held in it is drawn over the drawer a press opens.

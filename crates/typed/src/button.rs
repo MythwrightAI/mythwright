@@ -46,7 +46,7 @@ pub const SHOWS: [&str; 3] = ["words", "icon", "both"];
 /// The most buttons one column holds.
 pub const MOST: usize = 6;
 /// What is said of one.
-const KEYS: [&str; 8] = ["label", "open", "field", "link", "in", "do", "icon", "shows"];
+const KEYS: [&str; 9] = ["label", "open", "field", "link", "in", "do", "icon", "shows", "face"];
 /// The longest web address one makes, before the row's cells are put in.
 const LONGEST_LINK: usize = 2000;
 
@@ -79,6 +79,22 @@ pub struct Button {
     /// How it is drawn, one of [`SHOWS`]: its words where nothing is said.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub shows: String,
+    /// The other face it shows on a row whose column `field` says one of
+    /// `is`: other words, and another icon (a Pause that reads Resume, with
+    /// a play icon, on a row that is paused). What a press does is the same.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub face: Option<Face>,
+}
+
+/// The other face of a button, shown on a row whose column `field` says
+/// one of `is` (any of them, where the column holds several things).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Face {
+    pub field: String,
+    pub is: Vec<String>,
+    pub label: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub icon: String,
 }
 
 /// The buttons of one column, in the order they stand in its cells: one
@@ -231,7 +247,72 @@ pub fn read(name: &str, said: &Value, fields: &[Field]) -> Result<Button> {
         }
         shows => shows,
     };
-    Ok(Button { label, open, field, link, within, does, icon, shows })
+    let face = match said.get("face").filter(|face| !face.is_null()) {
+        None => None,
+        Some(face) => Some(faced(name, face, fields)?),
+    };
+    Ok(Button { label, open, field, link, within, does, icon, shows, face })
+}
+
+/// The other face a button says, checked: a column of the row that holds
+/// words, the things it says that show it, and its own words.
+fn faced(name: &str, said: &Value, fields: &[Field]) -> Result<Face> {
+    let shape = || {
+        wrong(
+            name,
+            "says `face` as a mapping of the column it goes by, what that says to show it and its words: \
+             `{field: state, is: [paused], label: Resume, icon: play}`"
+                .into(),
+        )
+    };
+    let Value::Object(face) = said else { return Err(shape()) };
+    if let Some(other) = face.keys().find(|key| !["field", "is", "label", "icon"].contains(&key.as_str())) {
+        return Err(wrong(
+            name,
+            format!("says `{other}` of its face, which a face does not: it says field, is, label, icon"),
+        ));
+    }
+    let words = |key: &str| face.get(key).map(kernel::text::display).unwrap_or_default().trim().to_string();
+    let said_field = words("field");
+    let field = match fields
+        .iter()
+        .find(|one| one.name == said_field || heading(one).eq_ignore_ascii_case(&said_field))
+    {
+        Some(one) if one.kind != KIND => one.name.clone(),
+        _ => {
+            let offered: Vec<&str> =
+                fields.iter().filter(|one| one.kind != KIND).map(|one| one.name.as_str()).collect();
+            return Err(wrong(
+                name,
+                format!(
+                    "shows its face by `{said_field}`, which is no column of the row; there are: {}",
+                    offered.join(", ")
+                ),
+            ));
+        }
+    };
+    let is: Vec<String> = match face.get("is") {
+        Some(Value::Array(all)) => all
+            .iter()
+            .map(|one| kernel::text::display(one).trim().to_string())
+            .filter(|one| !one.is_empty())
+            .collect(),
+        Some(Value::String(one)) if !one.trim().is_empty() => vec![one.trim().to_string()],
+        _ => Vec::new(),
+    };
+    if is.is_empty() {
+        return Err(shape());
+    }
+    let label = match words("label") {
+        empty if empty.is_empty() => return Err(shape()),
+        label => kernel::added::label(&label)?,
+    };
+    let icon = match words("icon") {
+        empty if empty.is_empty() => empty,
+        icon => crate::icons::name(&icon)
+            .map_err(|err| wrong(name, format!("says `icon` of its face, and {}", err.message)))?,
+    };
+    Ok(Face { field, is, label, icon })
 }
 
 /// What the presses of the column `name` do, as `said` writes them: one

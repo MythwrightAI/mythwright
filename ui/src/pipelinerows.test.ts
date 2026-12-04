@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { facing } from './buttons.ts';
 import type { Fill } from './fills.ts';
 import { CONNECTED, CONNECTING, FILLS, ON, ONCE, PAUSED, PIPELINE_FIELDS, WAITS, actionOf, RUNS, SOURCES, SYNCED, SYNCING, TABLES, fillSource, pausedOf, pipelineRows, rowIdOf, runningOf } from './pipelinerows.ts';
 import { rowGraph } from './rowgraph.ts';
@@ -138,7 +139,11 @@ test('a file kept in sync is its file, a row of its own kind, and says where a r
   assert.deepEqual(drawn([round('synced', false)]).map((one) => one.data.state), [ON]);
   // Sync now is the first of the Actions column's two icon buttons, Pause or resume the second.
   const actions = PIPELINE_FIELDS.find((one) => one.name === 'actions' && one.kind === 'button');
-  assert.deepEqual(Array.isArray(actions?.button) ? actions.button.map((one) => [one.label, one.shows]) : null, [['Sync now', 'icon'], ['Pause or resume', 'icon']]);
+  assert.deepEqual(Array.isArray(actions?.button) ? actions.button.map((one) => [one.label, one.shows]) : null, [['Sync now', 'icon'], ['Pause', 'icon']]);
+  // Pause reads Resume, with a play icon, on a pipeline whose State says it is paused.
+  const pause = (Array.isArray(actions?.button) ? actions.button : [])[1]!;
+  assert.deepEqual([facing(pause, { state: PAUSED }).label, facing(pause, { state: PAUSED }).icon], ['Resume', 'circle-play']);
+  assert.deepEqual([facing(pause, { state: ON }).label, facing(pause, { state: ON }).icon], ['Pause', 'circle-pause']);
   assert.deepEqual([actionOf(1), actionOf(2)], ['sync', 'switch']);
 });
 

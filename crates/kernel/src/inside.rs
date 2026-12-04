@@ -182,6 +182,12 @@ pub const FIELDS: &[Row] = &[
         "how it is drawn: `words` (the usual), `icon` (its icon alone, its words its tip and its name to whoever hears \
          it read out) or `both`",
     ),
+    (
+        "*.button.face",
+        "object",
+        "its other face, on a row whose column `field` says one of `is`: other words (`label`) and another icon \
+         (`icon`), as a Pause that reads Resume on a row that is paused; a press does the same",
+    ),
 ];
 
 /// What a table's `views` hold: each way of looking at it by its name.

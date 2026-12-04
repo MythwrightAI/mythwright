@@ -35,6 +35,16 @@ export interface Button {
   /** The icon it is drawn with, by its name. */
   icon?: string;
   shows?: Shows | string;
+  /** Its other face, on a row whose column `field` says one of `is`: other words and another icon (`typed::button::Face`). */
+  face?: Face;
+}
+
+/** The other face of a button: shown on a row whose column `field` says one of `is`. */
+export interface Face {
+  field: string;
+  is: string[];
+  label: string;
+  icon?: string;
 }
 
 /** How each is offered, in order (card 882: "icon buttons preferably but I guess we shouldn't force a user to pick that"). */
@@ -85,6 +95,18 @@ export const pressOf = (field: Field, which = 1): Button => buttonsOf(field)[whi
 /** The words on a button: as it says, else its column's heading. */
 export const buttonCalled = (field: Field, which = 1): string => pressOf(field, which).label?.trim() || heading(field);
 
+/**
+ * The face a button shows for a row: its own, or its other one where the column the face goes by says one of what it
+ * names (a list where any of its things does). What a press does is the same either way.
+ */
+export function facing(button: Button, data: Record<string, unknown>): Button {
+  const face = button.face;
+  if (!face) return button;
+  const value = data[face.field];
+  const said = (Array.isArray(value) ? value : [value]).filter((one) => one !== null && one !== undefined).map(String);
+  return said.some((one) => face.is.includes(one)) ? { ...button, label: face.label, icon: face.icon || button.icon } : button;
+}
+
 /** How a button is drawn: an icon only where it names one. */
 export function shownAs(button: Button): Shows {
   if (!button.icon) return 'words';
@@ -93,18 +115,21 @@ export function shownAs(button: Button): Shows {
 
 /**
  * How wide a column of buttons is, as the style sheet works it out: each button of words as wide as a column of one
- * always was (`--button-w`, less the cell's room), each icon alone as wide as an icon button, a little room between them.
+ * always was (`--button-w`, less the cell's room), each icon alone as wide as an icon button, a little room between them;
+ * and where its heading is shown, never narrower than that heading's word wants (`--button-head`), so a column of two
+ * icons is not headed "Ac…". One whose heading is hidden (`unheaded`) is as narrow as its buttons.
  */
-export function columnWidth(all: Button[]): string {
+export function columnWidth(all: Button[], headed = true): string {
   const icons = all.filter((one) => shownAs(one) === 'icon').length;
   const words = all.length - icons;
-  return `calc(var(--button-pad) + ${words} * (var(--button-w) - var(--button-pad)) + ${icons} * var(--button-icon) + ${all.length - 1} * var(--button-gap))`;
+  const buttons = `calc(var(--button-pad) + ${words} * (var(--button-w) - var(--button-pad)) + ${icons} * var(--button-icon) + ${all.length - 1} * var(--button-gap))`;
+  return headed ? `max(var(--button-head), ${buttons})` : buttons;
 }
 
 /** Where each button column stands from the right edge: the widths of those after it, as the style sheet adds them. */
-export function heldAt(columns: Button[][]): string[] {
+export function heldAt(columns: { buttons: Button[]; headed: boolean }[]): string[] {
   return columns.map((_, at) => {
-    const after = columns.slice(at + 1).map(columnWidth);
+    const after = columns.slice(at + 1).map((one) => columnWidth(one.buttons, one.headed));
     return after.length === 0 ? '0px' : `calc(${after.join(' + ')})`;
   });
 }

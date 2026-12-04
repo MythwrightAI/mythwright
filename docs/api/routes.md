@@ -273,7 +273,10 @@ the row (nothing said is that); `"in"` is `drawer` (the usual), `same` or
 `ask` (the agent named in the project's channel by whoever presses it).
 `label` is the words on it; `icon` an icon's name (`refresh-cw`) and
 `shows` whether it is drawn as its `words` (the usual), its `icon` alone
-(its words its tip and its name to a screen reader) or `both`. A column
+(its words its tip and its name to a screen reader) or `both`; `face`
+its other face on a row whose column `field` says one of `is` (`{ "field":
+"state", "is": ["paused"], "label": "Resume", "icon": "play" }`), a press
+doing the same. A column
 holds several buttons side by side where `button` is a list of them, from
 one to six, each with its own `label`; a column of one is written as the
 one. A view may stand a column with no heading (`unheaded`, a list of

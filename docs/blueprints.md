@@ -659,6 +659,7 @@ How to read the table:
 | `collection.ensure` | `fields.*.button.do` | object | in place of `open`, one of the things an automation does (`{do: set, field: state, to: done}`, `tell`, `ring`, `say`, `ask`), done for the row as whoever presses it and with what they may do |
 | `collection.ensure` | `fields.*.button.icon` | string | the icon it is drawn with, by its name, as in `refresh-cw` |
 | `collection.ensure` | `fields.*.button.shows` | string | how it is drawn: `words` (the usual), `icon` (its icon alone, its words its tip and its name to whoever hears it read out) or `both` |
+| `collection.ensure` | `fields.*.button.face` | object | its other face, on a row whose column `field` says one of `is`: other words (`label`) and another icon (`icon`), as a Pause that reads Resume on a row that is paused; a press does the same |
 | `collection.ensure` | `views.*` | each | a way of looking at the collection, by its name |
 | `collection.ensure` | `views.*.kind` | string | how its records are laid out: `table` where it is not said |
 | `collection.ensure` | `views.*.kind.table` | word | rows and columns |
@@ -746,6 +747,7 @@ How to read the table:
 | `record.add` | `declaring.*.button.do` | object | in place of `open`, one of the things an automation does (`{do: set, field: state, to: done}`, `tell`, `ring`, `say`, `ask`), done for the row as whoever presses it and with what they may do |
 | `record.add` | `declaring.*.button.icon` | string | the icon it is drawn with, by its name, as in `refresh-cw` |
 | `record.add` | `declaring.*.button.shows` | string | how it is drawn: `words` (the usual), `icon` (its icon alone, its words its tip and its name to whoever hears it read out) or `both` |
+| `record.add` | `declaring.*.button.face` | object | its other face, on a row whose column `field` says one of `is`: other words (`label`) and another icon (`icon`), as a Pause that reads Resume on a row that is paused; a press does the same |
 | `compare.start` | `ways.name` | string | what the way is called: a word, such as `otter`, which a start names as its `way` |
 | `compare.start` | `ways.share` | int | its part of the things where they are shared out; a start that names its way is given it whatever the shares (default 1) |
 | `compare.start` | `ways.blueprint` | string | a blueprint started in place of the one compared |
