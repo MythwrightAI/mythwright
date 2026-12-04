@@ -71,6 +71,12 @@ async fn a_table_removed_is_read_nowhere_until_it_is_given_back_whole_from_the_t
         .await;
     let id = row["id"].as_str().unwrap().to_string();
     rig.send(&format!("/api/records/{id}/comments"), json!({ "body": "Read it twice." })).await;
+    // Its line is written by the keeper of histories as it reads the journal: it is there before the table goes.
+    rig.event("collection.history", |event| {
+        event.data["record"] == id.as_str()
+            && event.data["said"].as_str().is_some_and(|said| said.contains("Read it twice."))
+    })
+    .await;
     let before = table(&rig, "reading").await.expect("the table is there");
 
     let (status, gone) = remove(&rig, &rig.token, "reading").await;
