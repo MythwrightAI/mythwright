@@ -131,7 +131,7 @@ pub async fn apply(engine: &Engine, conducting: &crate::Conducting, project: &st
                      daemon again, which applies it",
                 ));
             };
-            crate::actions::ensure(engine, &conducting.answer, project, &factory).await?
+            crate::actions::ensure(engine, conducting, project, &factory).await?
         }
         None => crate::take_up::factorys(engine, conducting).await?,
     };

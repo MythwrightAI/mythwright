@@ -4,6 +4,9 @@ pub fn conductor() -> String {
     let cli = brand::CLI;
     format!(
         "{cli} conductor [<project>|@] | conductor apply [<project>|@]
+{cli} offer [show] <message>|@ | offer take <message>|@ <key>
+{cli} tour
+{cli} begin a project
 
 What looks after what runs. Every project has a conductor of its own, and
 the factory has one, `@`, for what is nobody's and for each project's
@@ -39,7 +42,26 @@ be. Nothing is begun again.
 for the factory's), with its settings file as it stands: as that conductor,
 looked after by the factory's, and with no more than it holds, whoever asks.
 
+The factory's conductor has a channel of its own, `conductor`, kept to
+you and it, where it says what of the factory failed. As it first speaks
+there it says once what the factory is, with what it offers to begin: on a
+new factory a greeting, on one from before a note. What it offers, and its
+words, are files of the application project (`settings/std/conductor.toml`,
+`prompts/conductor/greeting.md` and `note.md`).
+
+`offer <message>` says what a conductor's message offers, each with what it
+begins and whether it began it for you already; `@` is the message the
+factory's conductor offered as it first spoke. `offer take <message> <key>`
+takes one: its blueprint applied as you, as `apply` would, and looked after
+by the factory's conductor. Taken again, it finds what it began for you and
+begins nothing more. `tour` is `offer take @ tutorial`: each step said in
+the channel, checked off as you do it. `begin a project` is `offer take @
+template`: a project with a board, a library and a fleet. In the channel,
+`@conductor tour` and `@conductor begin a project` do the same.
+
 `--json` has each as the API hands it (`GET /api/conductors`, `GET
-/api/conductors/<project>`, `POST /api/conductors/<project>/apply`)."
+/api/conductors/<project>`, `POST /api/conductors/<project>/apply`, `GET
+/api/messages/<message>/offers`, `POST
+/api/messages/<message>/offers/<key>`)."
     )
 }

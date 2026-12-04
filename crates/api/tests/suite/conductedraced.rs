@@ -1,0 +1,106 @@
+//! `std/conductor` 3 raced against 2 (card 860): 3 is 2 with the factory's
+//! conductor saying once ever, in its own channel, what the factory is and
+//! what it offers. Everything else 2 does, 3 is to do the same.
+//!
+//! The same work is played twice, each in a new factory of its own whose
+//! every conductor is applied at the version raced (`Config::conductor_at`):
+//! a project given its conductor; a process of it looked after from the
+//! moment it is made; that process, having stood, failing at a later start
+//! and told once, in the project's channel and to whoever applied it; and
+//! a start after that, at which nothing more is told. A conductor is
+//! applied by the factory alone, as itself, so the two ways are two
+//! factories rather than two ways of one comparison. Counted and never
+//! scored, and to come out the same but for what 3 adds: the greeting,
+//! said once across both starts.
+
+use serde_json::{Value, json};
+
+use crate::Rig;
+use crate::conductors::conducted;
+use crate::watched::{its_text_gone, said_in_the_shop};
+
+/// What one way came to: each conductor's version, and what was done.
+async fn played(label: &str, version: Option<&str>) -> Value {
+    let mut data = std::path::PathBuf::new();
+    let mut rig = Rig::with(label, |config, _| {
+        config.makes_owner = true;
+        config.greets = true;
+        config.conductor_at = version.map(str::to_string);
+        data = config.data_dir.clone();
+    })
+    .await;
+    rig.token = rig.node().made.as_ref().expect("the start made the owner").token.clone();
+    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    rig.send("/api/channels", json!({ "name": "shop", "project": "shop" })).await;
+    let shops = conducted(&rig, "shop").await["process"]["id"].as_str().unwrap().to_string();
+    crate::projectbots::said_by_a_step(&rig, "shop", Some("shop"), "The shop is open.").await;
+    let applied = rig
+        .send("/api/apply", json!({ "source": crate::apart::COUNTER, "project": "shop", "wait": true }))
+        .await;
+    assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+    let counter = applied["instance"].as_str().unwrap().to_string();
+    let looked_after =
+        rig.read(&format!("/api/processes/{counter}")).await["instance"]["supervisor"] == shops.as_str();
+
+    // Having stood, it fails at the next start, and is told; and at the one after, nothing more is.
+    rig.stop().await;
+    its_text_gone(&data, &counter);
+    let mark = rig.mark();
+    rig.start().await;
+    rig.event("process.told", |event| event.seq > mark && event.data["process"] == counter.as_str()).await;
+    let again = rig.mark();
+    rig.restart().await;
+    let factorys = conducted(&rig, "@").await["process"]["id"].as_str().unwrap().to_string();
+    rig.event("run.finished", |event| {
+        event.seq > again
+            && event.data["flow"] == "on.started"
+            && event.source.instance.as_deref() == Some(factorys.as_str())
+    })
+    .await;
+    conducted(&rig, "shop").await;
+
+    let shops_now = conducted(&rig, "shop").await["process"]["id"].as_str().unwrap().to_string();
+    let mut versions = Vec::new();
+    for id in [&factorys, &shops_now] {
+        versions.push(rig.read(&format!("/api/processes/{id}")).await["instance"]["version"].clone());
+    }
+    let told = rig.count_of("process.told").await;
+    let let_be = rig.count_of("process.let_be").await;
+    let said = said_in_the_shop(&rig, 0).await.len();
+    let inbox = rig.read("/api/inbox?all=true").await;
+    let told_to =
+        inbox["lines"].as_array().unwrap().iter().filter(|line| line["about"] == counter.as_str()).count();
+    let query = journal::EventQuery { topics: "channel.message".into(), limit: 10_000, ..Default::default() };
+    let offered = rig.said(query).await.iter().filter(|event| event.data["offers"].is_array()).count();
+    json!({
+        "versions": versions,
+        "the shop has a conductor": !shops.is_empty(),
+        "what it applied is looked after": looked_after,
+        "told": told, "let be": let_be, "said in the shop": said, "told to whoever applied it": told_to,
+        "offered": offered,
+    })
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn version_three_does_what_version_two_did_and_greets_once_besides() {
+    let two = played("api-conducted-2", Some(behaviours::conducts::BEFORE)).await;
+    let three = played("api-conducted-3", None).await;
+    assert_eq!(two["versions"], json!(["2", "2"]), "{two}");
+    assert_eq!(three["versions"], json!(["3", "3"]), "{three}");
+    for counted in [
+        "the shop has a conductor",
+        "what it applied is looked after",
+        "told",
+        "let be",
+        "said in the shop",
+        "told to whoever applied it",
+    ] {
+        assert_eq!(two[counted], three[counted], "`{counted}`: 2 came to {two}, 3 to {three}");
+    }
+    assert_eq!((two["told"].as_u64(), two["said in the shop"].as_u64()), (Some(1), Some(1)), "{two}");
+    assert_eq!(
+        (two["offered"].as_u64(), three["offered"].as_u64()),
+        (Some(0), Some(1)),
+        "2 {two}, 3 {three}"
+    );
+}

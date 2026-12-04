@@ -146,6 +146,16 @@ pub struct Config {
     /// looks at what is done past the limit without making hundreds of
     /// things to get there. Never said for a factory that is run.
     pub most_decided: Option<usize>,
+    /// The version of `std/conductor` every conductor is applied at,
+    /// where it is not the newest: for a factory that races one version
+    /// against the one before it (`api`'s suite, `conductedraced.rs`).
+    /// Never said for a factory that is run.
+    pub conductor_at: Option<String>,
+    /// Whether the factory's conductor has a channel of its own, made as
+    /// the owner, where it says once what it offers (`conducting::greeted`):
+    /// said by every program that runs one. Unsaid, it has none, which is
+    /// how a test's own node is, whose channels its tests count.
+    pub greets: bool,
 }
 
 impl Config {
@@ -182,6 +192,8 @@ impl Config {
             held: None,
             way_lasts_ms: None,
             most_decided: None,
+            conductor_at: None,
+            greets: false,
         }
     }
 }

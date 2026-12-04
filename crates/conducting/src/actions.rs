@@ -8,8 +8,6 @@
 //! key, is refused each of them, and what a conductor may begin needs no
 //! more than it holds (`kernel::CONDUCTOR_SCOPES`).
 
-use std::sync::Arc;
-
 use behaviour::ActionSpec;
 use behaviour::ValueType as T;
 use behaviours::conducts::NAME;
@@ -34,6 +32,7 @@ pub fn register(registry: &mut Registry, conducting: &Conducting) {
         .output("unconducted", "the projects with no live conductor (the factory's only)")
         .output("gone", "the projects that are gone whose conductor is live (the factory's only)")
         .output("owed", "the failures to decide, each with its `instance`, `name`, whether it had `stood`, whether a `newer` one is under its key, and the `run` that failed")
+        .output("greet", "what the factory's owes saying once ever in its own channel: `greeting` on a new factory, `note` on one from before, nothing once either is said (the factory's only)")
         .idempotent()
         .deciding(),
         move |cx, _| -> BoxFut<'static, ActionResult> {
@@ -82,7 +81,7 @@ pub fn register(registry: &mut Registry, conducting: &Conducting) {
                 factorys(&cx, "conductor.ensure")?;
                 let project = text(&args, "project");
                 it.projects.get(&project).await.map_err(failed)?;
-                let applied = ensure(cx.engine(), &it.answer, &project, &me.id).await.map_err(failed)?;
+                let applied = ensure(cx.engine(), &it, &project, &me.id).await.map_err(failed)?;
                 Ok(json!({ "instance": applied.instance, "created": applied.created }))
             })
         },
@@ -195,9 +194,11 @@ impl Conducting {
         let conducted: Vec<String> = conductors.iter().filter_map(|one| one.project.clone()).collect();
         let unconducted: Vec<&String> = projects.iter().filter(|one| !conducted.contains(one)).collect();
         let gone: Vec<&String> = conducted.iter().filter(|one| !projects.contains(one)).collect();
-        Ok(
-            json!({ "adopt": adopt, "owed": owed, "projects": projects, "unconducted": unconducted, "gone": gone }),
-        )
+        let greet = self.greet_owed().await?;
+        Ok(json!({
+            "adopt": adopt, "owed": owed, "projects": projects, "unconducted": unconducted, "gone": gone,
+            "greet": greet,
+        }))
     }
 
     /// Has `me` take up `id` ([`process.adopt`]).
@@ -237,11 +238,12 @@ impl Conducting {
 /// by `by`: found where it is there.
 pub async fn ensure(
     engine: &Engine,
-    answer: &Arc<crate::answer::Answer>,
+    conducting: &Conducting,
     project: &str,
     by: &str,
 ) -> kernel::Result<conductor::Applied> {
-    let mut apply = conductor::Apply::new(NAME, Principal::conductor(Some(project)));
+    let answer = &conducting.answer;
+    let mut apply = conductor::Apply::new(conducting.blueprint(), Principal::conductor(Some(project)));
     apply.key = Some(behaviours::conducts::KEY.to_string());
     apply.project = Some(project.to_string());
     // The daemon's own, applied by no person: under none of the project's

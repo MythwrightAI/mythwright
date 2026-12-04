@@ -176,4 +176,10 @@ pub(crate) const SCHEMA: &[&str] = &[
     );
     CREATE INDEX saved_messages_channel ON saved_messages (channel);
 ",
+    // What a conductor's message offers to begin (`conductor.say`'s
+    // `offers`, as JSON): each a button that applies a blueprint as whoever
+    // presses it. Nothing on any other message.
+    "
+    ALTER TABLE messages ADD COLUMN offers TEXT;
+",
 ];

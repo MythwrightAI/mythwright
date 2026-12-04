@@ -23,6 +23,12 @@ pub const WORDS: &[(&str, &str)] = &[
     ("std/prompts/card/reads.md", include_str!("../../../behaviours/std/prompts/card/reads.md")),
     ("std/prompts/chain.md", include_str!("../../../behaviours/std/prompts/chain.md")),
     ("std/prompts/chain/answer.md", include_str!("../../../behaviours/std/prompts/chain/answer.md")),
+    // What the factory's conductor says once ever in its own channel, read by `std/conductor` (`Meta.words`).
+    (
+        "std/prompts/conductor/greeting.md",
+        include_str!("../../../behaviours/std/prompts/conductor/greeting.md"),
+    ),
+    ("std/prompts/conductor/note.md", include_str!("../../../behaviours/std/prompts/conductor/note.md")),
     ("std/prompts/connect.md", include_str!("../../../behaviours/std/prompts/connect.md")),
     ("std/prompts/connect/again.md", include_str!("../../../behaviours/std/prompts/connect/again.md")),
     ("std/prompts/connect/names.md", include_str!("../../../behaviours/std/prompts/connect/names.md")),
