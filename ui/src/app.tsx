@@ -16,6 +16,7 @@ import { sideWidth } from './side.ts';
 import { saidOf } from './standing.ts';
 import { DRAWER_WIDTH, DrawerEdge } from './views/draweredge.tsx';
 import { PanelHead } from './views/panelhead.tsx';
+import { AboutMark, drawerAbout } from './views/aboutmark.tsx';
 import { SideEdge } from './views/sideedge.tsx';
 import { Draining } from './views/draining.tsx';
 import { Restarting } from './views/restarting.tsx';
@@ -206,12 +207,15 @@ export function App() {
               class="drawer-head"
               title={(pageOfDrawer(drawer.value) && !phone.value) || drawer.value.untitled ? null : drawer.value.title}
               acts={
-                // What it holds opened on its own page, in a tab, where it has one that is not the page showing (`drawerpage.ts`).
-                opensOut(drawer.value.page, active.value) && (
-                  <button class="ghost icon drawer-out" aria-label="Open in new tab" title="Open in new tab" onClick={() => openedOut(drawer.value?.page)}>
-                    {signs.openOut()}
-                  </button>
-                )
+                <>
+                  {drawerAbout(drawer.value) && <AboutMark about={drawerAbout(drawer.value)!} />}
+                  {/* What it holds opened on its own page, in a tab, where it has one that is not the page showing (`drawerpage.ts`). */}
+                  {opensOut(drawer.value.page, active.value) && (
+                    <button class="ghost icon drawer-out" aria-label="Open in new tab" title="Open in new tab" onClick={() => openedOut(drawer.value?.page)}>
+                      {signs.openOut()}
+                    </button>
+                  )}
+                </>
               }
               away={{ class: 'drawer-fold', label: 'Close', title: 'Close (Esc)', onPress: () => (drawer.value = null) }}
             />
