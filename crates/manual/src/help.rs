@@ -18,18 +18,18 @@ running it
      [--from FOLDER]                  with --profile: a new factory, started from a snapshot of another (help profile)
   serve | open                        the daemon itself, in the foreground | open the client in a browser, signed in
   down [--drain [--within T]]        stop the daemon, at once or once what is in hand is done (help down)
-  repack [--look] | apart [<project>] [--look]     a stopped factory's database written out as one is made now | its resource groups from before moved to journals of their own (help repack, help apart)
+  repack [--look] | apart [<project>] [--look]     a stopped factory's database written out as one is made now | its projects from before moved to journals of their own (help repack, help apart)
   status | names [add|remove <name>]  what is running here | the names this daemon answers to besides its address
   profiles | folders [add <folder> [--reader R] | remove <folder>]     the factories here that have a profile, as prod and dev1 (help profile) | the folders of this machine whose files a table opens in a tab, and who reads each (help folders)
 
 signing in
   register | login | logout [--everywhere] | whoami | elevate [<code>] [--end] | elevations [--all] [--limit N] | key <name> [--scope S]... | keys | key revoke <id> [--leave] | key roll <id> | give <email> <scope> [--not] | group list|make|add|remove|hold ... | invite [<email>] [--expires 3d] | keymap [set|unbind|reset <keys> [<command>] [--context C] | vim [on|off]]   who you are | what is held only for minutes, confirmed again, and the record of it (help elevate) | keys for scripts | more than a role holds (help key) | people and agents given scopes together (help group) | a person invited to register | the keys you bound to the client's commands yourself (help keymap)
 
-resource groups
+projects
   project list | project trust|distrust <name> | project environment <project> [<env> [add|remove|set K=V...|unset K...|agents K...|deploy B|approve WHO...|branches B...|run BRANCH]] | project branches <name> [--fetch] | project git <name> [--branch B] [--parts] | git show <project> <commit> | flag list|set|unset|ways <project> ... | settings list|show|versions|export|apply|follow <project> [<kind>] [--from FILE] [--force] [--off] | pipeline list|show|set|on|pause|remove <project> ... | pipeline round <run> | connect <project> <file> [--names-only] [--agent A] | connect list|show|accept|refuse ...     whether its own files may stand in for what ships | where they are (help project) | its environments, as dev and prod, each loaded from a branch | the branches of its repository (help environments) | its repository as it stands, with what its packages show (help git) | one commit of it, with its message and what it changed (help git) | its feature flags in each environment (help flag) | its team, board, pipelines, pages and hosting as TOML files of its folder, each written from the other (help settings) | its pipelines that fill a table, each with its steps, and what a round wrote (help pipeline) | a file of it made a table once, from a contract an agent proposes and you approve (help connect) | each being connected, what it proposes, and your answer (help connect)
-  project create <name> [--path DIR] [--workspace W] [--channel C] [--setup NAME] [--bare | --without board|fleet|docs | --with ab|pipelines|environments|flags|design]...   a new resource group with a board, a fleet and a library, or an existing directory (the owner's to adopt; not trusted at first); its fleet reporting in a channel there is, and none made for it
-  project tree <project> | project rename <project> <name> | project move <project> <dir> | project outline <project> [--folder F] [--put KEY... [--in F|--top]] [--link-to channel:C|page:P] ... | project forget <project> | workspace list|create|rename|remove|put|take     its files | what people call it | where its folder is | how its things are arranged in the side panel (help project) | take it out of the factory, its files left where they are | resource groups that belong together (help workspace)
-  fleet init <project> | fleet channel <project> [<channel> | --own] | file write|read|remove|mkdir <project> <path> [--from FILE] | design init|ask|accept|changes|reject <project or card> [<words...>]     give the resource group the fleet that ships, which works its board | where its fleet reports: its own channel, or one several resource groups' fleets share (help fleet) | one of its files, byte for byte from standard input, to standard output, or to the Trash, or a folder made (help file) | its design library: tokens, light and dark, and components as files, and its designer asked for screens or changes, to review (help design)
+  project create <name> [--path DIR] [--workspace W] [--channel C] [--setup NAME] [--bare | --without board|fleet|docs | --with ab|pipelines|environments|flags|design]...   a new project with a board, a fleet and a library, or an existing directory (the owner's to adopt; not trusted at first); its fleet reporting in a channel there is, and none made for it
+  project tree <project> | project rename <project> <name> | project move <project> <dir> | project outline <project> [--folder F] [--put KEY... [--in F|--top]] [--link-to channel:C|page:P] ... | project forget <project> | workspace list|create|rename|remove|put|take     its files | what people call it | where its folder is | how its things are arranged in the side panel (help project) | take it out of the factory, its files left where they are | projects that belong together (help workspace)
+  fleet init <project> | fleet channel <project> [<channel> | --own] | file write|read|remove|mkdir <project> <path> [--from FILE] | design init|ask|accept|changes|reject <project or card> [<words...>]     give the project the fleet that ships, which works its board | where its fleet reports: its own channel, or one several projects' fleets share (help fleet) | one of its files, byte for byte from standard input, to standard output, or to the Trash, or a folder made (help file) | its design library: tokens, light and dark, and components as files, and its designer asked for screens or changes, to review (help design)
 
 what runs
   apply <name> [--project P [--environment E]] [--param k=v]... [--label k=v]... [--key K] [--force] [--no-wait]     start a blueprint, or apply it again (help apply)
@@ -40,21 +40,21 @@ what runs
 
 working together
   channel list | channel create <name> [--project P | --workspace W] [--kept] | channel keep|open|add|leave|alone|from|archive|unarchive|rename|docs|end|limits <channel> ... | channel belongs <name> ... | channel remove <name> [--force] | channel speaker [name]     (help channel)
-  bots | conductor [<project>|@] | conductor apply [<project>|@] | offer [show] <message>|@ | offer take <message>|@ <key> | tour | begin a project     every bot: the factory's own, and each bot of a channel you read, where it is, what it answers to, whether it runs, and its blueprint (help bots) | what looks after what runs, each resource group's and the factory's (help conductor) | what a conductor's message offers to begin, and one taken as you | the tour, and a resource group begun, that the factory's conductor offers (help conductor)
-  read <channel> [--limit N] | read <channel> --thread <message> | inbox [--all] | inbox read <line>|--all | inbox away <line> | inbox parts|pass|fail <line> ... | to <who>[,<who>...] [--subject S] <words...> | notices [--after <notice>] | notices read <notice>|--all | notices kinds | notices on|off|usual <kind> [--project P] [--everybody] | notices kind <kind> ... | saved [--after <message>] | save <message> | unsave <message>     recent messages | a message and what was said under it | what was addressed to you | a conversation written to somebody (help inbox) | what happened, on your bell, and which of it you are told (help notices) | messages you saved to come back to (help saved) | page list|make|show|discussion|reply|answer|move|follow|icon|cover ...: pages beside the channels, each a wiki's, each with a discussion or without (help page) | follow <kind>:<thing> [--with-pages] [--often once|hourly|daily|off] [--at HH:MM] | unfollow <kind>:<thing> | following: be told when a page, a wiki, a board, a table, a library, a channel or a resource group changes, and how often (help follow)
-  post <channel> <message...> [--thread <message> | --top] [--attach FILE]... [--copy] | attachment <id> [--out FILE]     say it, under a message or in the channel itself; a resource group's file attached is posted as that file (help channel) | what is attached to a message or a record, as you may read it
+  bots | conductor [<project>|@] | conductor apply [<project>|@] | offer [show] <message>|@ | offer take <message>|@ <key> | tour | begin a project     every bot: the factory's own, and each bot of a channel you read, where it is, what it answers to, whether it runs, and its blueprint (help bots) | what looks after what runs, each project's and the factory's (help conductor) | what a conductor's message offers to begin, and one taken as you | the tour, and a project begun, that the factory's conductor offers (help conductor)
+  read <channel> [--limit N] | read <channel> --thread <message> | inbox [--all] | inbox read <line>|--all | inbox away <line> | inbox parts|pass|fail <line> ... | to <who>[,<who>...] [--subject S] <words...> | notices [--after <notice>] | notices read <notice>|--all | notices kinds | notices on|off|usual <kind> [--project P] [--everybody] | notices kind <kind> ... | saved [--after <message>] | save <message> | unsave <message>     recent messages | a message and what was said under it | what was addressed to you | a conversation written to somebody (help inbox) | what happened, on your bell, and which of it you are told (help notices) | messages you saved to come back to (help saved) | page list|make|show|discussion|reply|answer|move|follow|icon|cover ...: pages beside the channels, each a wiki's, each with a discussion or without (help page) | follow <kind>:<thing> [--with-pages] [--often once|hourly|daily|off] [--at HH:MM] | unfollow <kind>:<thing> | following: be told when a page, a wiki, a board, a table, a library, a channel or a project changes, and how often (help follow)
+  post <channel> <message...> [--thread <message> | --top] [--attach FILE]... [--copy] | attachment <id> [--out FILE]     say it, under a message or in the channel itself; a project's file attached is posted as that file (help channel) | what is attached to a message or a record, as you may read it
   board <project> | board columns <project> [<column>...] | board add <project> <title...> [--body TEXT] [--status COLUMN] [--label L]... [--field name=value]...
   board kinds <project> | board kinds add <project> <name> [--description D] [--colour C] [--icon I] | board kinds take|decline <project> <name>... | board parts <card>     the kinds its cards may be, and those that ship offered to it; what a card is part of and its parts, with how many are done (help kinds); the releases its cards go out in (help releases)
   board move <card> <column> [--note TEXT] [--give N]   with what is said as it is moved; from review to doing sends it back; --give: N more rounds than its stage allows (help record)
   board give <card> <agent>|<person>|nobody | board route <card> <stage> [--why W] | board train cancel <project> <stage> [--why W] | board set <card> <field=value>... | board history <card> | board press <card> <action> [--back] | board cost <card> | board path <card> [field=value]... [--log] | board review <card> | board asks <card> | board diff <card> [--whole] | board talking <card> | board members <card> [add|set|remove <who> --role R --follows F --may M --model M --turns N --cost X --notify N] | board holding <project> | board rules <project> | board activity <project> [--by WHO] [--kind K] [--since 7d] [--views] [--counts] [--times]     who works a card; what it holds; what has happened to it; what its column offers, pressed (help record); what each round of it cost (help cost); where it has been and is expected to go (help path); what its review is under; where what its worker asks goes; what its work changed on its branch; which agents follow what is said on it (help record); who is on it and what each does there (help record); who has each card just now; what the factory's bot does with each column's cards, a rule a sentence (help rules); everything that happened to its cards, who looked, who did what (help analytics)
-  record list <project> <collection> | add ... | show <record> | set ... | remove <record> | title <project> <collection> <words>|--usual | views|share <project> <collection> [<view>] | trash [restore <id> [--beside] | forget <id>] [--keep DAYS|always] | table remove <project> <table> | table column <project> <table> <field> [--label W | --file on|off|declared | --show-on on|off | ...]     what else a resource group keeps, what a table is called for people, and its views, shared or yours alone (help record) | what was deleted, given back or deleted for good, and how long it is kept (help trash) | a table, a library or mockups into the Trash whole; a column of it, said or changed as its menu does (help table)
+  record list <project> <collection> | add ... | show <record> | set ... | remove <record> | title <project> <collection> <words>|--usual | views|share <project> <collection> [<view>] | trash [restore <id> [--beside] | forget <id>] [--keep DAYS|always] | table remove <project> <table> | table column <project> <table> <field> [--label W | --file on|off|declared | --show-on on|off | ...]     what else a project keeps, what a table is called for people, and its views, shared or yours alone (help record) | what was deleted, given back or deleted for good, and how long it is kept (help trash) | a table, a library or mockups into the Trash whole; a column of it, said or changed as its menu does (help table)
   record comment <record> <words...> | earlier <record> <number> | attach <record> <file>... | attachments <record> | detach <record> <id> | ask <record> <field=value>... [--to WHO] [--why W] | asked [<ask>] | approve <ask> | decline <ask> [--why W]     say something on a record or a card; on a card that asks something, the answer | what is attached to it (help record) | a change you may not make, asked of whoever could (help ask)
   study <project> <table> [--filter field=value]... [--answer FIELD]     its rows that are due, a card at a time: what each is called, Enter for its answer (`answer`, else `body`), then 1 to 4 to grade it again, hard, good or easy; the schedule applied to the table (std/spaced) gives it its next day
   agent list | agent adapters | agent try <name> [--channel C] | agent stop <name> [--idle|--queue W] | agent remove <name> [--look] | agent move <name> <project>|--none | agent invite <name> [--template T] | agent join --url U | mcp --as <name>     try: start its program where it will work, and ask it nothing; --idle: when it has finished what it has in hand; --queue: what becomes of what waits for it (help queue); remove: take it away for good (help agent); invite, join: an agent this factory does not start, asked as with --as <name> (help invite); mcp: only for an app that cannot run commands, this command line as one MCP tool on standard input and output, while anything with a shell runs `{cli}` itself (help mcp)
   agent add <name> [--template T [--yes]] [--adapter A] [--project P [--environment E]] [--channel C] [--model M] [--permission read|edit|full] [--scope S]... [--no-scopes] [--signin S]... [--secret VAR=NAME]... [--role R] [--no-wall] [--outlives] [--web] [--steps] [--on-stop W] [--order W] | agent templates | agent template show|vouch|remove|save <template> [--from <agent> [--title T] | --file <file>]     a new agent holds nothing unless given scopes or made from a template, where it starts (help agent, templates, wall, outlives, web, steps, queue)
   signin list | add <name> ... | remove <name> | restore <name>     what agents' programs sign in with (help signin)
   package list | add <folder> | update <name>|--all | remove <name> | code [on|off] | code block <page> <n> | code page <page> | code shown <project> [all|own]     what agents can run on, and blueprints for other products | a page's blocks of code run behind the wall (help code)
-  package models <name> [--fresh] | part [show <path>] | part take|keep|leave|hand <path> | part set-up [--internal <project>]|decline | part css [on|off] | part start     the models it offers | the parts this factory runs, as files of its application resource group: how each stands | what becomes of one whose new version waits | the workspace offered | its own stylesheet, worn by every page, or switched off | the start screen a window shows with no tab open (help part)
+  package models <name> [--fresh] | part [show <path>] | part take|keep|leave|hand <path> | part set-up [--internal <project>]|decline | part css [on|off] | part start     the models it offers | the parts this factory runs, as files of its application project: how each stands | what becomes of one whose new version waits | the workspace offered | its own stylesheet, worn by every page, or switched off | the start screen a window shows with no tab open (help part)
 
 finding and measuring
   search <words...> [--kind KIND] [--project P] [--in P] | search --settings | search --set NAME=VALUE   everything you may read, held to the filters it says (kind: project: by: label: before: after: field:value) | its settings
@@ -71,7 +71,7 @@ more than one device
   device join <invitation> | device leave | device remove <name>     on the device: join that hub's fleet | leave it | take one out
 
   help views                          how to show a chart or a page in a channel
-  help stores                         keeping a table in a database of a resource group's own
+  help stores                         keeping a table in a database of a project's own
   help packages                       how agents other than the built-in one, and other products, are added
   help <command> | help --json | version | docs export <folder>     this, for one command | every command, its flags and topics | this program | all of this written out as pages (help docs)
 
@@ -114,7 +114,7 @@ the body from standard input. A refusal is said as the daemon says it. The
 client's API page (Factory, in Resources) lists every route and tries one,
 and copies what it tried as this command.
 
-A request saved there, from Try, is kept in its resource group, in a folder:
+A request saved there, from Try, is kept in its project, in a folder:
 `requests` lists them, `run` sends one (by its id or its title) and prints
 what came back, which the factory keeps, and `answers` lists what each
 sending of it was answered. `{{{{name}}}}` in one is filled as it is sent
@@ -174,8 +174,8 @@ Then `{cli} agent add <name> --adapter <package> [--model <id>]`, or pick
 both when bringing an agent into a channel. The program must be installed and
 signed in on the daemon's device, as whoever runs the daemon.
 
-An agent of a fleet runs on what its row of the resource group's `agents`
-says, in the cell `adapter`, and is changed there:
+An agent of a fleet runs on what its row of the project's `agents` says, in
+the cell `adapter`, and is changed there:
 
   {cli} record list <project> agents                       the rows, each by its id
   {cli} record set <project>-agents-2 adapter=<package>  the agents of that row, from their next piece of work
@@ -219,14 +219,14 @@ described in docs/extensions.md."
 {cli} record views <project> <collection>
 {cli} record share <project> <collection> <view>
 
-A resource group keeps the tables its blueprints declare with
-`collection.ensure`: its board, and whatever else, such as its sprints.
-These are the records of anything but the board; a board's cards are read
-here and written with `{cli} board`, because moving a card is an event of
-its own. What a card holds is set with `{cli} board set <card>
-<field=value>...`, in the words `set` takes here; where it is and whose it
-is are `board move` and `board give`, which takes an agent by its name, a
-person by their handle or email, or `nobody`.
+A project keeps the tables its blueprints declare with `collection.ensure`:
+its board, and whatever else, such as its sprints. These are the records of
+anything but the board; a board's cards are read here and written with
+`{cli} board`, because moving a card is an event of its own. What a card
+holds is set with `{cli} board set <card> <field=value>...`, in the words
+`set` takes here; where it is and whose it is are `board move` and
+`board give`, which takes an agent by its name, a person by their handle
+or email, or `nobody`.
 
 What a field of words (a card's body, a record's text, a document field)
 said before a change is kept with the change, as a wiki page's revisions
@@ -284,7 +284,7 @@ A table is called something for people with `title`, for everybody who
 opens it: what the blueprint that declared it calls it (`title` of `collection.ensure`)
 until somebody calls it something else, and `--usual` goes back to that,
 or to its name. Its name is what blueprints, scripts and its address
-know it by, and never changes. It takes writing the resource group's files, and
+know it by, and never changes. It takes writing the project's files, and
 changing the table; a board, a library and mockups keep their words.
 
 `kept` says a table's rows are written only by what keeps it: the
@@ -434,7 +434,7 @@ factory's own (`{cli} blueprint load`), by its name alone for its current
 version, or `name@version`. A file is refused: a blueprint of your own is
 loaded first (`{cli} help blueprint`), and then applied by its name.
 
-  --project P     the resource group it belongs to (default: ${prefix}_PROJECT)
+  --project P     the project it belongs to (default: ${prefix}_PROJECT)
   --param k=v     a setting; the value is read as JSON if it parses, else as
                   text, so a map is given as `--param 'vars={{\"api\":\"https://api.example\"}}'`
   --label k=v     a label that everything measured under the instance carries,
@@ -491,16 +491,15 @@ processors and a great deal going on at once; say fewer to hold it to less.
             "{cli} trash | trash restore <id> [--beside] | trash forget <id> | trash --keep DAYS | always
 
 What is deleted goes to the Trash: a row of a table or a card, a file or a
-folder of a resource group (a document, a mockup), a resource group
-forgotten, and a channel removed with everything said and attached in it. It
-is left out of everything that lists or reads what it was of, and is given
-back where it was: a card in its column and its place there, or at the
-bottom of the column where its place is taken; a file at its path, or with
-`--beside` beside whatever is there now, as `name (restored).md`; a resource
-group in its workspace, or the usual one where that is gone; a channel
-whole, a private one to the same members, as `#name-2` where its name is
-taken. What was said on a record or a document is kept with it, and is its
-again.
+folder of a project (a document, a mockup), a project forgotten, and a
+channel removed with everything said and attached in it. It is left out of
+everything that lists or reads what it was of, and is given back where it
+was: a card in its column and its place there, or at the bottom of the
+column where its place is taken; a file at its path, or with `--beside`
+beside whatever is there now, as `name (restored).md`; a project in its
+workspace, or the usual one where that is gone; a channel whole, a private
+one to the same members, as `#name-2` where its name is taken. What was
+said on a record or a document is kept with it, and is its again.
 
 `{cli} trash` lists what whoever asks could read, the latest first, each
 with who deleted it and when it goes for good. Giving it back, and
@@ -774,10 +773,10 @@ Names include `step`, `run`, `http`, `agent.turn`, `service.health`,
 own (a line `::measure {{\"name\": \"checkout.done\"}}` in a service's output, a
 `measure` decision). `--by` splits the result: `{cli} metrics step --by action`,
 `{cli} metrics http --by route,caller`. `--project` counts only what ran for
-that resource group: `{cli} metrics run --project shop`. Requests to the
-daemon and a device's own numbers belong to no resource group. A run that
-was cancelled, its instance stopped or applied over, is counted and is not
-one that failed, and neither is an agent's turn that somebody called off.
+that project: `{cli} metrics run --project shop`. Requests to the daemon and
+a device's own numbers belong to no project. A run that was cancelled, its
+instance stopped or applied over, is counted and is not one that failed, and
+neither is an agent's turn that somebody called off.
 
 What a decision's `labels` said (or `--label` of `apply`) is split by and
 narrowed to in the same way: `{cli} metrics agent.turn --by variant --label experiment=cart-12` sets
@@ -797,7 +796,7 @@ there are, with the values of each."
 
 Has one blueprint started several ways, to see which does
 better. Nothing is written in any of them: from when it is started, wherever
-the resource group starts `--of`, the daemon starts it one of the ways.
+the project starts `--of`, the daemon starts it one of the ways.
 
   --way a             a way. Alone, it is the work as it is written
   --way js=council    a way that starts a blueprint the factory keeps in its
@@ -882,7 +881,7 @@ what that instance runs with.
   {cli} compare start models --project shop --of std/lane-round --per item \\
       --way one --with one.role=first --way two --with two.role=second
 
-`first` and `second` there are two roles of the resource group's `agents`, a row
+`first` and `second` there are two roles of the project's `agents`, a row
 for each, with its own model: a card whose way names a role no row has
 stays in doing, and the channel says that no agent is available."
         ),

@@ -4,10 +4,10 @@
 
 How work goes in a factory is said in two kinds of thing:
 
-- **Settings**: rows of a resource group's tables, for what exists and who does
+- **Settings**: rows of a project's tables, for what exists and who does
   what. Who is on the team, what is done with a card in each column, what
   runs a pipeline, which flags there are. Each kind is also a plain TOML
-  file in the resource group's folder ([settings.md](settings.md)).
+  file in the project's folder ([settings.md](settings.md)).
 - **Blueprints**: what decides what happens next. How a card's round
   goes, what a review comes to, when a pipeline runs, what a bot says.
 
@@ -48,13 +48,13 @@ turn (`std/lane-round`, `std/work`, `std/turn`, `std/keep`, `std/send`,
 `std/run`). The rest ships as JavaScript (`behaviours/std/` in the
 repository, built into the program as text): the pipelines, flags,
 hosting, bots, discussions, watches, A/B tests and their judges, told
-lines, chains, plans, proposals and features, a resource group's tables and
+lines, chains, plans, proposals and features, a project's tables and
 documents. A blueprint of your own is JavaScript, run in a sandbox held
 to its fuel, memory and time.
 
-Who is in a resource group's fleet, what is done with a card in each column and
+Who is in a project's fleet, what is done with a card in each column and
 anything more done with one there are rows ([fleet.md](fleet.md)); what
-a resource group starts with, its board's columns, its pipelines and its flags
+a project starts with, its board's columns, its pipelines and its flags
 are rows too ([settings.md](settings.md)).
 
 ## Seeing what one does
@@ -77,9 +77,9 @@ of a blueprint opens on a page that says what the blueprint says of
 itself, what its newest run decided, and its runs, each of which opens
 with all its steps.
 
-Under each resource group in which something runs, **Blueprints** lists what
+Under each project in which something runs, **Blueprints** lists what
 runs there: a row a blueprint, with its version, its settings as the
-resource group has them and its latest runs. Pressing a name opens it at the
+project has them and its latest runs. Pressing a name opens it at the
 side, with what it is written in (Rust, JavaScript) and where it is from
 (the program, a package, the factory's own), what it says of itself,
 its instances and its runs, each opening its own page. There:
@@ -87,7 +87,7 @@ its instances and its runs, each opening its own page. There:
 - **Settings…** on an instance shows what it was started with, as a form
   drawn from what the blueprint takes, and starts it again by its name
   with what the form says: the same instance, told otherwise, as `mw
-  apply <name> --key <key> --param ...` does. A resource group's own tables
+  apply <name> --key <key> --param ...` does. A project's own tables
   (its team, its board's stages and steps) are changed where tables are
   changed, or in its settings files (below).
 - **Compare…** on a blueprint starts a comparison of it with another way
@@ -274,7 +274,7 @@ each with its cases:
 
 | Example | What it does |
 |---|---|
-| `research/` | Questions put to an agent of a resource group, each answer kept as a document, with two ways of asking (`words`) to compare. Built into the program: `mw example add research` loads it, and `mw help example` walks through comparing the two ways. |
+| `research/` | Questions put to an agent of a project, each answer kept as a document, with two ways of asking (`words`) to compare. Built into the program: `mw example add research` loads it, and `mw help example` walks through comparing the two ways. |
 | `compare-agents/` | The same work given to two agents, each on a card of its own, and measured side by side by variant. |
 | `kv-cache/` | A small cache built, hosted behind a stable address and rolled out to each new version as a canary, by the slot that ships (`kv-cache.js`); and a service with a log feed attached (`logged-service.js`). |
 | `period-notes/` | A person's notes by year, quarter, month, week and day, five tables each naming the one it is in, the days kept private. |
@@ -283,9 +283,9 @@ each with its cases:
 
 ### A table whose rows name pages
 
-A field that names records names rows of a table of its own resource group
+A field that names records names rows of a table of its own project
 (`of: sprints`). One that says `of: '@pages'` names pages instead: a page
-of a wiki (`@-topics-12`) or a document of a resource group's library
+of a wiki (`@-topics-12`) or a document of a project's library
 (`learn-docs:practice:rates`), wherever it is, as long as whoever writes
 the row may read it:
 
@@ -298,7 +298,7 @@ the row may read it:
 ```
 
 `@pages` is no table's name (a table's name is a slug, which holds no
-`@`), so a resource group's own table called `pages` is still named by `of:
+`@`), so a project's own table called `pages` is still named by `of:
 pages`. A row is written with a page's id, as `mw page list` prints it;
 one the writer may not read, or that is not there, is refused in the same
 sentence. The client shows each by its title and icon, as a link to it,
@@ -306,7 +306,7 @@ and a page whoever looks may not read as a hidden page, never by its
 title. A wiki's pages are named anywhere, not only in the table's
 workspace: pages are the factory's own, and the page a row comes from (a
 quiz's question, a card's reading) is often in another workspace than the
-resource group the table is in.
+project the table is in.
 
 ### Running a page's block, and its hidden tests
 
@@ -342,17 +342,17 @@ other text under a version that is kept is refused. What is already
 running keeps the version it began with; what begins after a load uses
 the new one. Nothing is restarted.
 
-**Saved in a resource group's folder.** Where a resource group's files are followed
+**Saved in a project's folder.** Where a project's files are followed
 (`mw settings follow <project>`, as for its settings files), a blueprint
-saved as `mythwright/blueprints/<name>.js` in the resource group's folder is
+saved as `mythwright/blueprints/<name>.js` in the project's folder is
 loaded as `mw blueprint load <name> <file> --project <project>` loads it,
 with no command: as whoever follows the files, and never with what a file
 heard changed is not applied with (`shell`, secrets, managing the
 factory). One under a name with a `/` is in a folder of that name
 (`mythwright/blueprints/std/lane-round.js`), and the words it reads are
 in `prompts/` beside it. Saved so that it does not load, nothing changes:
-what ran there runs still, and why is said in the resource group's channel, or
-in the inbox of whoever follows the files where the resource group has none
+what ran there runs still, and why is said in the project's channel, or
+in the inbox of whoever follows the files where the project has none
 (`blueprint.refused`). A file is loaded once for each text it is saved
 with, so a version made current by hand stays current until the file is
 saved again; a file taken away takes nothing away (`mw blueprint remove`
@@ -376,11 +376,11 @@ ends with).
 
 ## Making one that ships your own
 
-Any blueprint that ships can be replaced in one resource group by one of your
+Any blueprint that ships can be replaced in one project by one of your
 own of the same name, while the factory runs: the card's round
 (`std/lane-round`), its review (`std/review`), a stage (`std/working`,
 `std/reviewing`, `std/planning`), the fleet and the board, and every one
-that ships as JavaScript. Other resource groups go on with what ships.
+that ships as JavaScript. Other projects go on with what ships.
 
 ```sh
 mw blueprint show std/lane-round --source > round.js   # what to begin from
@@ -421,15 +421,15 @@ mw blueprint remove std/lane-round --project shop       # what ships, again
   runs until it is applied again by hand: `mw blueprint take <name>
   --project <project>` applies again each of that name there that runs
   another version, and `mw apply --process <id> --take` one. Nothing else
-  moves it, a change of the resource group's rows included.
-- **Taken away** (`mw blueprint remove`), what begins in the resource group finds
+  moves it, a change of the project's rows included.
+- **Taken away** (`mw blueprint remove`), what begins in the project finds
   what ships again; what stands keeps yours until it is taken.
-- Loaded with no `--project`, it is the factory's, for every resource group that
+- Loaded with no `--project`, it is the factory's, for every project that
   has none of its own of the name.
 
 Loading one needs what it may use besides `blueprints:run`, since it runs
 as whoever started what it is used in (the person who applied the fleet).
-The resource group's **Blueprints** page says of each whether it is the resource group's
+The project's **Blueprints** page says of each whether it is the project's
 own or as it ships, with its version, and what new work there runs.
 
 ## Racing two ways on real work
@@ -489,9 +489,9 @@ A blueprint makes a page as a person does (`page make`, New page), with
 ```
 
 It gives the page's `id`, its `title`, and for a document its `file`, with
-the page whole as `page`. Under a resource group's library (`learn-docs`), or a
+the page whole as `page`. Under a project's library (`learn-docs`), or a
 folder of one (`learn-docs:practice`), it is a document of the library: a
-Markdown file of the resource group, as `page make --under` makes one. Under
+Markdown file of the project, as `page make --under` makes one. Under
 nothing, it is a wiki of its own, of the `project` or `workspace` it says,
 or of the usual workspace. It is said as the person's is
 (`record.created`). `record.add` on `topics` refuses `parent`, which only a
@@ -499,7 +499,7 @@ page's own doors write.
 
 It asks for a visual of a page as Visualise and Simulate do, with
 `topic.visualise`: a moving picture of a passage, or with `simulation:
-true` a simulation of a section's ideas at work, made by the resource group's
+true` a simulation of a section's ideas at work, made by the project's
 tutor (or the `agent` named) in one turn, through `std/visualise`, kept with
 the page and marked beside its words or its heading:
 

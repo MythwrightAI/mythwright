@@ -75,7 +75,7 @@ try {
   await greeting.getByText('I am its conductor').waitFor();
   if ((await greeting.count()) !== 1) problems.push(`the greeting is said ${await greeting.count()} times`);
   const offers = await greeting.locator('[data-offer]').allInnerTexts();
-  if (offers.join(' | ') !== 'Take the tour | Start a resource group') problems.push(`the greeting offers "${offers.join(' | ')}"`);
+  if (offers.join(' | ') !== 'Take the tour | Start a project') problems.push(`the greeting offers "${offers.join(' | ')}"`);
   await shot('greeted');
 
   // Pressed, an offer says what it begins first; Cancel begins nothing.

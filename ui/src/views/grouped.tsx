@@ -522,7 +522,7 @@ export function GroupedChannels(props: { row: (channel: Channel, more: Component
           group.name,
           inside,
           <More label={`More for ${group.name}`} items={() => forGroup(group)} />,
-          `${group.name}: a group of your own${theirs.length > 0 ? `, with the channels of the resource group ${theirs.join(' and ')}` : ''}`,
+          `${group.name}: a group of your own${theirs.length > 0 ? `, with the channels of the project ${theirs.join(' and ')}` : ''}`,
           locked,
         ),
       )}

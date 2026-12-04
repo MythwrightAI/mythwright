@@ -46,13 +46,13 @@ export function addableOf(typed: string, agents: readonly string[], people: read
 /** What the page's members come to, in a sentence. */
 export function pageSaid(members: string[] | undefined): string {
   const many = members?.length ?? 0;
-  if (many === 0) return 'Open: whoever may read the resource group sees its environments. Add members to keep them to those you name.';
+  if (many === 0) return 'Open: whoever may read the project sees its environments. Add members to keep them to those you name.';
   return `Kept to ${many === 1 ? 'one member' : `${many} members`} and whoever manages environments: nobody else sees this page or its environments.`;
 }
 
 /** What an environment's members come to, in a sentence. */
 export function oneSaid(name: string, members: string[] | undefined): string {
   const many = members?.length ?? 0;
-  if (many === 0) return `Open: whoever sees the resource group's environments sees ${name}, and may run it as their scopes let them.`;
+  if (many === 0) return `Open: whoever sees the project's environments sees ${name}, and may run it as their scopes let them.`;
   return `Kept to ${many === 1 ? 'one member' : `${many} members`} and whoever manages environments: only they see its variables, use its secrets and run it.`;
 }

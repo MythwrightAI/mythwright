@@ -523,7 +523,7 @@ refused when the package is read.
 Before each turn, the factory writes into this file what the agent is
 and how it stands:
 
-- its name, its resource group and the folder it works in;
+- its name, its project and the folder it works in;
 - the factory's command, and what its wall shows it;
 - the variables its keys are under;
 - what its slot lets it do, in words: by area of the factory, on the
@@ -694,9 +694,9 @@ not take) is refused when the package is checked, with where.
 - **With the same environment a `shell` step's command gets**:
   `FACTORY_URL`, `FACTORY_CLI`, `FACTORY_ENVIRONMENT`, and the `env` of
   the blueprint (its meta's `env`). Its standard input is empty. It runs in the
-  folder of the resource group its instance was applied to, which is how a
+  folder of the project its instance was applied to, which is how a
   program that finds a repository from where it runs finds the
-  resource group's.
+  project's.
 - **All its output is read**, up to 4 MB on each of its two streams. A
   program that prints more is stopped, and the step fails, saying so.
   Each line goes into the step's log as it is printed
@@ -815,7 +815,7 @@ needs to know where the daemon is. A package's action reads it as
 
 ### Example: a pull request for each branch a lane sends
 
-A resource group's lane commits what its agent changed on a branch of its own,
+A project's lane commits what its agent changed on a branch of its own,
 and with `push` sends that branch to the repository's remote. What happens to the
 branch there is up to the service that hosts the repository, and the
 application knows none of them: their names are kept in
@@ -827,11 +827,11 @@ sent: `card.pushed`, with the `card`, the `project`, the `branch`, the
 The package in `extensions/github/` is the one for GitHub, and its
 program is that service's own command-line tool, `gh`. It declares three
 actions (`github.account`, `.find` and `.open`). Its blueprint, applied
-once to a resource group, listens for `card.pushed` for that resource group and opens
+once to a project, listens for `card.pushed` for that project and opens
 a pull request for the branch, with the card's title as its title and the
 card's body and id in its description, unless the branch already has
 one: a card sent back from review and pushed again stays in the pull
-request it had. Where the pull request is gets posted in the resource group's
+request it had. Where the pull request is gets posted in the project's
 channel and said of the card (`card.proposed`), so the card's history
 keeps it. A pull request that could not be opened is reported in the
 channel, with why.
@@ -857,7 +857,7 @@ that program calls it.
 
 ### Example: cards kept in step with issues
 
-The same package keeps the cards of a resource group that are **linked** to an
+The same package keeps the cards of a project that are **linked** to an
 issue of its repository in step with that issue, one ticket at a time
 (`github/issues`; its README says how to turn it on). It is the example
 of a package that reaches a service and is reached by it, and it shows
@@ -901,7 +901,7 @@ is written for another tracker, is *Keeping a tracker in step*, below.
 
 ## Keeping a tracker in step
 
-Three packages here keep the cards of a resource group in step with tickets kept
+Three packages here keep the cards of a project in step with tickets kept
 somewhere else: `github/issues` (a repository's issues on GitHub),
 `jira/issues` (a Jira project's issues) and `notion-pages/pages` (a Notion
 database's pages); and `examples/tracker` is the shape of one for a
@@ -948,7 +948,7 @@ action's own `out` does it from what the service answers.
 
 ### The table of links
 
-Nothing crosses unless it is linked. A link is a row of the resource group's
+Nothing crosses unless it is linked. A link is a row of the project's
 table `links`, which the blueprint declares as it is applied:
 
 | Field | |
@@ -1057,7 +1057,7 @@ link for a person, saying so, and makes no second card.
 
 ### Where it says what it did
 
-In a channel of the resource group (`channel`, the one called what the resource group is
+In a channel of the project (`channel`, the one called what the project is
 unless said), which it makes sure of as it is applied. Nothing it does
 rests on that being said: a line that cannot be posted is let be.
 
@@ -1122,7 +1122,7 @@ mw record add shop links card=shop-12
 
 ## What a package shows of a repository
 
-A resource group whose folder is a git repository of its own has a **Git**
+A project whose folder is a git repository of its own has a **Git**
 page: the branch the folder is on and how it stands against the branch
 it tracks, what is changed and what of that is staged, the commits of a
 branch, its branches and its remotes. That page is the application's,
@@ -1150,7 +1150,7 @@ repository:
   package whose condition holds for no remote is not offered.
 - **Each part is an action of the package** that needs no arguments and
   outputs `rows`: a list, each row a mapping. It runs as a step would, in
-  the resource group's folder, with no shell and nothing passed to it, so its
+  the project's folder, with no shell and nothing passed to it, so its
   program acts as the user who runs the daemon, signed in there or not.
   Its `fails` say what a program that is not signed in, or does not know
   the repository, comes to, and that sentence is shown in the part's
@@ -1173,7 +1173,7 @@ repository:
   asks to read it again. Never on a timer, never because the repository
   changed, and never for a tab nobody opened. Reading one needs what
   using the package's actions needs (`extensions:<package>`), as well as
-  reading the resource group. Someone who does not hold it is told so where the
+  reading the project. Someone who does not hold it is told so where the
   parts would be, and the program is not run for them.
 - It only reads. Doing something from the page (a comment, a merge)
   would be a package action checked against whoever asks, and is not
@@ -1237,7 +1237,7 @@ gpu:
 - **What is kept**: the last run of each block, with the page: what it
   printed, its errors, how it ended, how long it took, who ran it and
   when. Kept for whoever reads the page, or each to who ran it, as the
-  resource group says (`mw code shown <project> all|own`, `all` unless said).
+  project says (`mw code shown <project> all|own`, `all` unless said).
 - **Asked once**: running with no wall, the GPU, and a block of a page
   somebody else wrote in, for each block as it is written. An agent is
   asked nothing and is refused where a person would be asked about the
@@ -1279,7 +1279,7 @@ with two kinds of file:
   must then hold. A step can apply a blueprint with some settings and say
   what it outputs or the sentence it is refused with; stop an instance;
   restart the daemon; run the command line (which is how a case creates
-  the resource group or card a blueprint needs, and emits the event a blueprint
+  the project or card a blueprint needs, and emits the event a blueprint
   waits for); and check how the program was called and what the stand-in
   is left holding.
 

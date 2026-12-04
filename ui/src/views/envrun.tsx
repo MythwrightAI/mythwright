@@ -124,7 +124,7 @@ export function Loaded({ project, environment }: { project: string; environment:
             </button>
           )}
         </div>
-        <span class="faint">A branch of the resource group's repository: its own, or a remote's once fetched.</span>
+        <span class="faint">A branch of the project's repository: its own, or a remote's once fetched.</span>
       </div>
       <div class="envs-field envs-builder" data-builder={builder.kind}>
         <span>Builder</span>
@@ -136,7 +136,7 @@ export function Loaded({ project, environment }: { project: string; environment:
             </button>
           )}
         </div>
-        <span class="faint">How it is built and run: a blueprint of the resource group's that takes the branch.</span>
+        <span class="faint">How it is built and run: a blueprint of the project's that takes the branch.</span>
       </div>
       {making && builders && (
         <NewBuilder

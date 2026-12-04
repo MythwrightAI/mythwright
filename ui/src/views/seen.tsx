@@ -181,7 +181,7 @@ export function BotSeen({ member, messages, onSay, project }: { member: Member; 
           {/* A project's channel is where that project is asked about: the daemon holds it to that, and this says so. */}
           {of && (
             <p class="muted">
-              {conducts ? `It is ${projectName(of)}'s conductor, the factory's bot in that resource group's channels` : `In this channel it is ${projectName(of)}'s`}: what it is asked here is about that resource group, and it does nothing to another's.
+              {conducts ? `It is ${projectName(of)}'s conductor, the factory's bot in that project's channels` : `In this channel it is ${projectName(of)}'s`}: what it is asked here is about that project, and it does nothing to another's.
             </p>
           )}
           {conducts && (

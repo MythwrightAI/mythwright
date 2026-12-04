@@ -2,7 +2,7 @@
 
 # Example: choosing a model, or a prompt, on your real work
 
-Say your team's agents work the cards of a resource group called `shop`, and you
+Say your team's agents work the cards of a project called `shop`, and you
 wonder whether another model would do better, or whether the worker would
 do better told something else. A benchmark answers that for somebody
 else's work. This answers it for yours: two setups side by side, each
@@ -13,7 +13,7 @@ scored: Mythwright counts, and which setup did better is yours to say.
 
 ## 1. Two setups, as two rows
 
-Who works the cards is a row of the resource group's `agents` table: a role, how
+Who works the cards is a row of the project's `agents` table: a role, how
 many there are of it, what runs them and on which model, and what they are
 told. A setup is a row of its own. Say the two models are called otter and
 slate:
@@ -30,7 +30,7 @@ run by the device's usual agent program unless the row says `adapter`.
 To try two versions of the instructions instead, keep the model the same
 and change what each row is told: one row says what the worker is told
 now, the other the words you want to try. A row may also name a longer
-file of the resource group's own words (`prompt`), read before `told`.
+file of the project's own words (`prompt`), read before `told`.
 
 ## 2. Have reviewers look
 

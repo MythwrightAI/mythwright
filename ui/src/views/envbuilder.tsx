@@ -130,7 +130,7 @@ export function NewBuilder({ project, environment, builders, onMade, onClose }: 
             setName(event.currentTarget.value);
           }}
         />
-        <span class="faint">Kept as a blueprint of the resource group's own, which you can read and change.</span>
+        <span class="faint">Kept as a blueprint of the project's own, which you can read and change.</span>
       </label>
       {wrong && <p class="faint envs-newbuilder-wrong">{wrong}</p>}
       <div class="row envs-foot">

@@ -68,7 +68,7 @@ export function BlueprintsView({ project }: { project: string }) {
           <div class="empty">Reading what runs in {name}</div>
         ) : listed.every((one) => one.name === 'std/conductor') ? (
           <Empty title={asTexts ? `No blueprint runs in ${name}` : `Nothing runs in ${name} yet`}>
-            <p class="muted">{asTexts ?? 'What a resource group runs begins with its board, its fleet or a pipeline. Open its page to give it one, and what it starts is listed here.'}</p>
+            <p class="muted">{asTexts ?? 'What a project runs begins with its board, its fleet or a pipeline. Open its page to give it one, and what it starts is listed here.'}</p>
             <button onClick={() => openTab(asTexts ? { kind: 'activity' } : { kind: 'project', id: project })}>{asTexts ? 'Open Activity' : `Open ${name}`}</button>
           </Empty>
         ) : (
@@ -117,7 +117,7 @@ function Row({ one, open }: { one: Listed; open: () => void }) {
       </td>
       <td data-label="Version">
         <code>{one.version ?? '—'}</code>
-        {one.from === 'project' && <span class="blueprint-own faint"> This resource group's own</span>}
+        {one.from === 'project' && <span class="blueprint-own faint"> This project's own</span>}
         {newWorkSaid(one) && <div class="blueprint-new faint">{newWorkSaid(one)}</div>}
       </td>
       <td class="blueprint-settings" data-label="Settings">
@@ -140,7 +140,7 @@ function RunLink({ run }: { run: Run }) {
 /** One blueprint in the drawer, as last read: it follows what the page reads. */
 function Details({ project, name }: { project: string; name: string }) {
   const one = (blueprintsOf.value[project] ?? []).find((listed) => listed.name === name);
-  if (!one) return <Empty title={`${name} runs here no longer`}>It is not among what the resource group runs now.</Empty>;
+  if (!one) return <Empty title={`${name} runs here no longer`}>It is not among what the project runs now.</Empty>;
   const settings = settingsOf(one);
   const runs = covers(me.value?.principal.scopes ?? [], 'blueprints:run');
   const cli = about.value?.cli ?? '';

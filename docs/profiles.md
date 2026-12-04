@@ -11,13 +11,13 @@ Before 0.1.0 a profile was called an environment: `mw up --env dev1`,
 takes `--env`, `MW_ENV` and `mw env`, and says once that they are the old
 spelling; the list of factories on a device is still kept in
 `environments.json`, which every version reads. The word environment is
-kept for what a resource group has of its own (`dev`, `staging`, `prod`):
+kept for what a project has of its own (`dev`, `staging`, `prod`):
 [environments.md](environments.md).
 
 ## What a profile is, and is not
 
 A **factory** is one daemon with its own data folder: its own database, its
-own accounts and credentials, its own resource groups, channels, boards, events and
+own accounts and credentials, its own projects, channels, boards, events and
 measurements, and its own address. That is what there always was; a second
 factory is a second daemon on a second data folder.
 
@@ -260,7 +260,7 @@ mw up --profile dev2 --from /somewhere/prod-copy                       # a new f
 member, script or agent holds that unless the owner gave it). That factory
 is only read, and carries on with what it is doing meanwhile. `to` is a
 folder said by its whole path, that does not exist yet or is empty, outside
-the factory's data and its resource groups. It is made readable by its owner only.
+the factory's data and its projects. It is made readable by its owner only.
 
 **The second** starts a factory that does not exist yet. `--from` is refused,
 with a sentence saying what to do instead:
@@ -299,7 +299,7 @@ is not waited for past five seconds; the snapshot then fails, saying which
 journal was busy, and is asked for again.
 
 **Treat the folder as you treat the factory's own data.** It holds
-everything said in every channel, every card and every file of the resource groups
+everything said in every channel, every card and every file of the projects
 copied, and people's password hashes. And **it is not a backup**: a factory
 cannot be put back from it as it was, because its credentials and what it
 was running are not in it.
@@ -311,13 +311,13 @@ was running are not in it.
 | Accounts | As they were, password hashes among them: the same people sign in with the passwords they have. |
 | Sessions, credentials, invitations | None. Everyone signs in again; a key for a script, a device's credential and an invitation are not good in the new factory. |
 | Channels, messages, what was attached | As they were. Something attached to a message that was never posted is not copied. |
-| Tables, their records and histories; boards | As they were, for a table kept in the factory's database or as files in a resource group that was copied. |
+| Tables, their records and histories; boards | As they were, for a table kept in the factory's database or as files in a project that was copied. |
 | A table kept by a store service | The table is declared, and **has no store**: its address is not copied, since it is the other factory's store, and the copy's board would read and write that factory's cards. It says so until a store is hosted in the new factory and the table's blueprint is applied again with its address. |
-| Resource groups inside the factory's `projects` folder | With their files, in the new factory's own `projects` folder. |
-| A resource group made from a directory elsewhere (`--path`) | It is a resource group in the new factory, with **an empty directory of its own**. Its files are not copied: two factories never share a directory, and the directory is the other factory's. `snapshot.json` and the new factory name the resource group and the directory. |
-| In a copied resource group | No working directories of lanes (`.lanes`), no list of a repository's other working directories (`.git/worktrees`), no `.git` file that says the repository is elsewhere, no link that leads by its whole path into the factory copied, and nothing that is not a file, a folder or a link. Branches stay. A link is copied as a link and never followed. `snapshot.json` lists what was left. |
+| Projects inside the factory's projects folder | With their files, in the new factory's own projects folder. |
+| A project made from a directory elsewhere (`--path`) | It is a project in the new factory, with **an empty directory of its own**. Its files are not copied: two factories never share a directory, and the directory is the other factory's. `snapshot.json` and the new factory name the project and the directory. |
+| In a copied project | No working directories of lanes (`.lanes`), no list of a repository's other working directories (`.git/worktrees`), no `.git` file that says the repository is elsewhere, no link that leads by its whole path into the factory copied, and nothing that is not a file, a folder or a link. Branches stay. A link is copied as a link and never followed. `snapshot.json` lists what was left. |
 | Events | As they were: the journal is the history, and the sequence the rest refers to. |
-| Agents | Each slot as it was set up, and what each has done. Not its credential: each is given one of the new factory's by itself, when it next works. Not the folder of its slot, so what an agent with no resource group wrote there is left behind (`snapshot.json` says which agents). |
+| Agents | Each slot as it was set up, and what each has done. Not its credential: each is given one of the new factory's by itself, when it next works. Not the folder of its slot, so what an agent with no project wrote there is left behind (`snapshot.json` says which agents). |
 | Instances, runs and steps | As history. An instance that was live is `stopped`, saying that a copy starts nothing; a run or step that had not finished is `cancelled`. No hook runs and nothing is torn down: nothing is running in a copy. |
 | Services and routers | None. A daemon finds its processes again from those rows, and the processes are the other factory's. |
 | Agents' turns | As history. One that was waiting or under way is `failed`, saying so: the new factory's agents do not take up the other's work. |
@@ -338,8 +338,8 @@ had to be.
 **What to do in the new factory.** Sign in again. Say what is true of its
 profile: `mw --profile dev2 apply std/profile --param 'vars={...}'`.
 Start again what you want running there: `mw --profile dev2 apply
-std/board --project <project>` gives a resource group its board's life back, and
-`mw --profile dev2 fleet init <project>` its fleet. Put files into a resource group that came without them.
+std/board --project <project>` gives a project its board's life back, and
+`mw --profile dev2 fleet init <project>` its fleet. Put files into a project that came without them.
 
 **Agents, and what they spend.** An agent in the copy answers what is said
 to it there. Its credential for the new factory is made by itself. What its
@@ -365,10 +365,10 @@ in the copy reads them to act on; a person who starts one of those again gives i
 factory.
 
 **Files are copied as they are found.** The database is taken whole at one
-moment, whatever is being written to it. A resource group's files are not: one
+moment, whatever is being written to it. A project's files are not: one
 being written at that moment is copied as far as it had been. That includes
-a store's database kept in a resource group (`std/store` keeps its in the
-resource group's `.data`), which goes with the resource group's files; stop what writes
+a store's database kept in a project (`std/store` keeps its in the
+project's `.data`), which goes with the project's files; stop what writes
 there first if the copy must be exact.
 
 ## The boundary: what it is, and what it is not
@@ -380,7 +380,7 @@ there first if the copy must be exact.
   factory's own.
 - A data folder belongs to one profile for good (the stamp, above).
 - Two daemons cannot run on one data folder (the lock there always was).
-- **A directory belongs to one profile.** A resource group can be made from an
+- **A directory belongs to one profile.** A project can be made from an
   existing directory (`mw project create <name> --path <dir>`), and two
   factories that adopted the same one would share its files, and with them
   whatever is kept as files there: settings, a board kept as files. So a
@@ -413,7 +413,7 @@ nothing of another factory. What is started with no wall is not kept in.
 So:
 
 - **A `shell` step in `dev1`, or an agent there that was told to work with
-  no wall, can read `prod`'s files on disk**: its database, its resource groups,
+  no wall, can read `prod`'s files on disk**: its database, its projects,
   the credentials of its slots, the values of the sign-ins it holds
   (`signins` in its data folder: files only their owner can read, and the
   owner is the same user), and the session files in your configuration
@@ -465,7 +465,7 @@ across; file permissions are what keeps them apart, which is the point.
 - **A backup.** A snapshot leaves out credentials and what is running, on
   purpose; a factory cannot be put back from one as it was.
 - **Choosing what goes into a snapshot.** It is the whole factory, less
-  what is listed above: not one resource group, and not without the channels.
+  what is listed above: not one project, and not without the channels.
 - **Moving a snapshot.** It is a folder; getting it to another user or
   device is copying the folder, by whatever means is trusted with it.
 - **An address by name** for each profile (`dev1.` something). A factory

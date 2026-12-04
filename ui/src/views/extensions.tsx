@@ -252,7 +252,7 @@ export function ExtensionView({ name }: { name: string }) {
           <div class="panel">
             <div class="panel-head">
               <h2>Blueprints</h2>
-              <span class="muted grow">{here ? 'applied to a resource group by name, as any other is' : 'there to be applied once it is installed'}</span>
+              <span class="muted grow">{here ? 'applied to a project by name, as any other is' : 'there to be applied once it is installed'}</span>
             </div>
             <table>
               <tbody>

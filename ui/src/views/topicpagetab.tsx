@@ -62,9 +62,9 @@ export function PageGroup({ topic, mayChange, set }: { topic: TopicWhole; mayCha
   return (
     <section class="details-group topic-page-settings" aria-label="Page">
       <h3 class="details-group-head">Page</h3>
-      <p class="faint topic-page-said">How it is drawn where a site of {project ? 'its resource group' : 'a resource group'} shows it.</p>
+      <p class="faint topic-page-said">How it is drawn where a site of {project ? 'its project' : 'a project'} shows it.</p>
       {project && design === null && <p class="faint">Reading the design library</p>}
-      {!project && <p class="faint">It is of no resource group, so its template, width and colours are the site's that shows it.</p>}
+      {!project && <p class="faint">It is of no project, so its template, width and colours are the site's that shows it.</p>}
       <dl class="topic-details-list">
         <Choice id={id('template')} label="Template" value={settings.template ?? ''} options={templateOptions} disabled={!mayChange} onChoose={choose(TEMPLATE)} />
         <Choice id={id('width')} label="Width" value={settings.width ?? ''} options={widthOptions} disabled={!mayChange} onChoose={choose(WIDTH)} />

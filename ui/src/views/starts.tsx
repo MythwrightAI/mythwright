@@ -45,7 +45,7 @@ const giving = new Set<string>();
 const GIVING = 'It is being given: what it is is being applied.';
 
 /** What is said of something that is on, where a line can only say it. */
-const ON = 'On for this resource group. Stopping what runs it, under Activity, ends what it does and keeps what it made.';
+const ON = 'On for this project. Stopping what runs it, under Activity, ends what it does and keeps what it made.';
 
 /** What a page of `where` lists first in its Details for `project`: under each thing a project may be given there, a switch and what it is. */
 export function startDetails(project: string, where: string): Detail[] {
@@ -59,7 +59,7 @@ export function startDetails(project: string, where: string): Detail[] {
     if (on()) {
       // Whoever could not have turned it on is only told; whoever could sees the switch, which does not turn off here.
       if (may) groups.push({ heading: start.title, lines: [{ label: start.title, on, closed: 'It is on, and is not turned off here: what runs it is stopped under Activity.', act: () => {} }, note(ON)] });
-      else groups.push({ heading: start.title, lines: [note('On for this resource group.')] });
+      else groups.push({ heading: start.title, lines: [note('On for this project.')] });
       continue;
     }
     if (!may) continue;

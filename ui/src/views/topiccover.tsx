@@ -381,10 +381,10 @@ function LibraryPictures({ topic, chosen, onChoose }: { topic: TopicWhole; chose
       gone = true;
     };
   }, [project]);
-  if (!project) return <p class="coverpick-none faint">This page is in a workspace, which has no library. Upload a picture instead, or move the page into a resource group.</p>;
+  if (!project) return <p class="coverpick-none faint">This page is in a workspace, which has no library. Upload a picture instead, or move the page into a project.</p>;
   if (failed) return <p class="coverpick-none error-text">The library could not be read: {failed}</p>;
   if (paths === null) return <p class="coverpick-none faint">Reading the library</p>;
-  if (paths.length === 0) return <p class="coverpick-none faint">The resource group's library has no pictures yet. Put one in it, or upload one here.</p>;
+  if (paths.length === 0) return <p class="coverpick-none faint">The project's library has no pictures yet. Put one in it, or upload one here.</p>;
   return (
     <div class="coverpick-library">
       {paths.map((path) => {

@@ -32,7 +32,7 @@ export const COMMANDS: CommandSpec[] = [
   // The workspace's things and what links them, as a graph (`views/graph.tsx`), also opened from the Pages panel's head.
   { id: 'graph.open', name: 'Open the graph of the workspace', context: 'anywhere' },
   // A project's Blueprints page, which has no line of the side panel (the owner, 2026-12-01): from any page of the project.
-  { id: 'blueprints.open', name: 'Open the blueprints of this resource group', context: 'anywhere' },
+  { id: 'blueprints.open', name: 'Open the blueprints of this project', context: 'anywhere' },
   // A tab at the end of the row at the start page, its search taking the keyboard, as the + after the last tab opens (`blanktab.ts`).
   { id: 'tab.new', name: 'New tab', context: 'anywhere' },
   // The start page, which closes as any tab does (a window with none open shows the start screen, `views/startscreen.tsx`).

@@ -554,7 +554,7 @@ function ResourcesSide() {
           {(!searching || projectsShown) && (
             <Section
               at={SECTIONS.projects}
-              label="Resource groups"
+              label="Projects"
               held={searching}
               act={
                 <>
@@ -564,7 +564,7 @@ function ResourcesSide() {
                       {signs.folder()}
                     </button>
                   )}
-                  <button class="ghost icon" aria-label="New resource group" title="New resource group" onClick={() => (asking.value = 'project')}>
+                  <button class="ghost icon" aria-label="New project" title="New project" onClick={() => (asking.value = 'project')}>
                     +
                   </button>
                 </>
@@ -574,7 +574,7 @@ function ResourcesSide() {
               <ProjectsListed tree={(project, more) => (shows(found, ofProject.project(project.id)) ? <ProjectTree key={project.id} project={project} more={more} /> : null)} />
               {projects.value.length === 0 && !searching && (
                 <p class="faint" style="padding:2px 8px;font-size:calc(12px * var(--size))">
-                  Resource groups appear here. Ask an agent to set one up, or add one with +.
+                  Projects appear here. Ask an agent to set one up, or add one with +.
                 </p>
               )}
             </Section>

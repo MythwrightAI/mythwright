@@ -162,7 +162,7 @@ function Cell(props: { flag: Flag; environment: string; may: boolean; waits?: st
         disabled={!may}
         aria-pressed={flag.kind === 'switch' ? lit : undefined}
         aria-label={`${flag.name} in ${environment}: ${shown}`}
-        title={may ? `Change what ${flag.name} says in ${environment}` : 'Changing a flag takes writing the resource group'}
+        title={may ? `Change what ${flag.name} says in ${environment}` : 'Changing a flag takes writing the project'}
         onClick={press}
       >
         {shown}
@@ -188,7 +188,7 @@ export function FlagsIn({ project, environment }: { project: string; environment
           </div>
         ))}
       </div>
-      <p class="faint">Changed as a flag, beside the environments on the resource group's Environments page.</p>
+      <p class="faint">Changed as a flag, beside the environments on the project's Environments page.</p>
     </section>
   );
 }

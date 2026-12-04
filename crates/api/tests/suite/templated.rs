@@ -338,7 +338,7 @@ async fn a_shipped_template_changed_here_and_in_the_new_version_waits_on_a_card_
     let now = std::fs::read_to_string(folder.join(path)).unwrap();
     // What shipped before said less of itself; the factory then ranked its workers higher.
     let was = now.replace(
-        "says = \"Works the cards of one resource group's board, one at a time.\"",
+        "says = \"Works the cards of one project's board, one at a time.\"",
         "says = \"Works cards.\"",
     );
     assert_ne!(was, now);
@@ -366,7 +366,7 @@ async fn a_shipped_template_changed_here_and_in_the_new_version_waits_on_a_card_
         (&json!(true), &json!(2)),
         "{taken}"
     );
-    assert_eq!(taken["template"]["says"], "Works the cards of one resource group's board, one at a time.");
+    assert_eq!(taken["template"]["says"], "Works the cards of one project's board, one at a time.");
     rig.send("/api/projects", json!({ "name": "shop" })).await;
     let made = rig.send("/api/agents", json!({ "name": "w", "template": "worker", "project": "shop" })).await;
     assert_eq!(made["rank"], 2, "{made}");

@@ -13,8 +13,8 @@ pub fn topic(name: &str) -> Option<String> {
 A column of a table whose words say where a file is (its menu's \"Opens a
 file\", or `file: true` where the table is declared) shows an Open beside
 each: the file opens in a tab of its own, its last part first, searched,
-and followed as it is written. A file in a resource group's folder is the
-resource group's; anything else on this machine is read only from a folder said
+and followed as it is written. A file in a project's folder is the
+project's; anything else on this machine is read only from a folder said
 here, and only by whoever that folder's reader takes: a scope
 (`records:read` for everybody who reads tables), or the members of a group
 (`group:<id>`). Left out, it is whoever manages the factory, who reads

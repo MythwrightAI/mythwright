@@ -217,7 +217,7 @@ try {
   const card = page.locator('.who-card');
   await card.waitFor();
   const cardSaid = (await card.innerText()).replace(/\s+/g, ' ');
-  expect(`pointed at, the factory's own voice there, written to by its name, got "${cardSaid}"`, cardSaid.includes('conductor') && cardSaid.includes("The factory's own voice in this resource group's channels") && cardSaid.includes('Write @shop-foreman'));
+  expect(`pointed at, the factory's own voice there, written to by its name, got "${cardSaid}"`, cardSaid.includes('conductor') && cardSaid.includes("The factory's own voice in this project's channels") && cardSaid.includes('Write @shop-foreman'));
   await page.screenshot({ path: `${out}/bots-6-conductor.png` });
 
   // ── The card it moved: the bot among its Members ────────────────────────────

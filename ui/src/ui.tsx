@@ -46,7 +46,7 @@ export function Badge({ status, children, says }: { status: string; children?: C
 export function NotTrusted({ project, brief }: { project: string; brief?: boolean }) {
   const found = projects.value.find((one) => one.id === project);
   if (!found || found.trusted !== false) return null;
-  const why = `${found.name} was made of a folder that was already there. Nobody who manages this factory has said it is trusted: Trust this resource group, in the gear of its page, or ${meta.value?.cli ?? ''} project trust ${found.id}`;
+  const why = `${found.name} was made of a folder that was already there. Nobody who manages this factory has said it is trusted: Trust this project, in the gear of its page, or ${meta.value?.cli ?? ''} project trust ${found.id}`;
   return (
     <span class={classes('badge plain warning not-trusted', brief && 'brief')} title={why} aria-label={`${found.name} is not trusted`}>
       not trusted

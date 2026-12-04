@@ -42,8 +42,8 @@ export function SavedBox({ place, onPlace, onSave, saving }: { place: Place; onP
       <legend>{place.saved ? 'Saved' : 'Save and environment'}</legend>
       <div class="try-param">
         <label class="try-field">
-          <span>Resource group</span>
-          <select aria-label="Resource group" value={place.project} disabled={!!place.saved} onChange={(event) => onPlace({ project: event.currentTarget.value, environment: '' })}>
+          <span>Project</span>
+          <select aria-label="Project" value={place.project} disabled={!!place.saved} onChange={(event) => onPlace({ project: event.currentTarget.value, environment: '' })}>
             {projects.value.map((project) => (
               <option key={project.id} value={project.id}>
                 {project.name}

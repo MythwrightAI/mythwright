@@ -78,7 +78,7 @@ export function draftOf(shape: Shape): Record<string, string> {
 export function nameRefused(name: string, builders: Builder[]): string | null {
   if (name === '') return 'Name it: lowercase letters, digits and -, such as site.';
   if (!/^[a-z][a-z0-9-]{0,59}$/.test(name) || name === 'std') return 'A name is lowercase letters, digits and -, beginning with a letter.';
-  if (builders.some((one) => one.own && one.name === name)) return `${name} is a builder of the resource group's already: choose another name.`;
+  if (builders.some((one) => one.own && one.name === name)) return `${name} is a builder of the project's already: choose another name.`;
   return null;
 }
 

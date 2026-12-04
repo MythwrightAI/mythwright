@@ -70,7 +70,7 @@ export function MockupsView({ project, name }: { project: string; name: string }
   if (!kept) {
     return (
       <Empty title="There are no mockups here">
-        A resource group has them once a blueprint makes a folder of it theirs: <code>std/mockups</code> does. A mockup is then a folder there that holds an <code>index.html</code>.
+        A project has them once a blueprint makes a folder of it theirs: <code>std/mockups</code> does. A mockup is then a folder there that holds an <code>index.html</code>.
       </Empty>
     );
   }
@@ -140,7 +140,7 @@ export function MockupsView({ project, name }: { project: string; name: string }
             <CommentIcon />
             Comments
           </button>
-          <button class="ghost" title={`Open it by itself, as on a phone: ${location.origin}${addressOf(open.id)} for whoever is signed in and may read this resource group`} onClick={() => window.open(saying(addressOf(open.id)), '_blank', 'noopener')}>
+          <button class="ghost" title={`Open it by itself, as on a phone: ${location.origin}${addressOf(open.id)} for whoever is signed in and may read this project`} onClick={() => window.open(saying(addressOf(open.id)), '_blank', 'noopener')}>
             Its address
           </button>
         </div>
@@ -160,7 +160,7 @@ export function MockupsView({ project, name }: { project: string; name: string }
       {rows === null && <p class="faint">Reading</p>}
       {rows?.length === 0 && (
         <Empty title="No mockups yet">
-          Begin one here, ask an agent for one in the resource group's channel, or put a folder with an <code>index.html</code> in {folder ? <code>{folder}/</code> : 'the resource group'}: it is a mockup as soon as it is there.
+          Begin one here, ask an agent for one in the project's channel, or put a folder with an <code>index.html</code> in {folder ? <code>{folder}/</code> : 'the project'}: it is a mockup as soon as it is there.
         </Empty>
       )}
       {rows !== null && rows.length > 0 && shown.length === 0 && <p class="faint">No mockup here fits this view's search and filter.</p>}
@@ -199,7 +199,7 @@ export function MockupsView({ project, name }: { project: string; name: string }
             </span>
           )}
           <span class="faint truncate" title="Each folder here that holds an index.html is a mockup">
-            in {folder ? `${folder}/` : 'the resource group itself'}
+            in {folder ? `${folder}/` : 'the project itself'}
           </span>
         </Titled>
         <span class="grow" />
@@ -277,7 +277,7 @@ function Making({ project, kept, of, taken, onClose, onMade }: { project: string
         <p class="faint">
           {of
             ? `It begins as a copy of everything in ${folder ? `${folder}/` : ''}${nameOf(of)}/, in a folder of its own, to be changed.`
-            : `It is a folder in ${folder ? `${folder}/` : 'the resource group'} named by what it is called, with a plain page to begin from.`}
+            : `It is a folder in ${folder ? `${folder}/` : 'the project'} named by what it is called, with a plain page to begin from.`}
         </p>
         <div class="row">
           <span class="grow" />

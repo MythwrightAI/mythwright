@@ -111,7 +111,7 @@ try {
   await drawer.locator('.try-wrong', { hasText: 'choose one' }).waitFor();
 
   // Saved in Shop, in Cards, called The card, under dev.
-  expect('Shop chosen to save in', (await drawer.getByRole('combobox', { name: 'Resource group' }).inputValue()) === 'shop');
+  expect('Shop chosen to save in', (await drawer.getByRole('combobox', { name: 'Project' }).inputValue()) === 'shop');
   await drawer.getByRole('combobox', { name: 'Environment' }).selectOption('dev');
   await drawer.getByLabel('Folder').fill('Cards');
   await drawer.getByLabel('Title').fill('The card');

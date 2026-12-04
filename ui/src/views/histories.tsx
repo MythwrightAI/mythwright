@@ -132,10 +132,10 @@ export function HistoryTab() {
         <h2>History</h2>
         <span class="muted">
           {of.kind === 'everything'
-            ? 'every line of every history you may read, of every resource group and the factory’s pages'
+            ? 'every line of every history you may read, of every project and the factory’s pages'
             : of.kind === 'projects' && of.project
-              ? 'every line of every history of this resource group you may read'
-              : 'every line of every history you may read, of this workspace’s resource groups and pages'}
+              ? 'every line of every history of this project you may read'
+              : 'every line of every history you may read, of this workspace’s projects and pages'}
         </span>
       </div>
       <div class="analytics-pad stack">

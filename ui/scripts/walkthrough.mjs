@@ -35,7 +35,7 @@ import { saysWhere } from './where.ts';
 async function blueprintsPage(page) {
   await page.keyboard.press('Control+Shift+P');
   await page.locator('.commands-dialog').waitFor();
-  await page.keyboard.type('blueprints of this resource group');
+  await page.keyboard.type('blueprints of this project');
   await page.waitForFunction(() => document.querySelector('.command-line[aria-selected="true"]')?.getAttribute('data-command') === 'blueprints.open');
   await page.keyboard.press('Enter');
 }
@@ -199,7 +199,7 @@ if ((await nav.getByText('Repo', { exact: true }).count()) !== 0) problems.push(
 if ((await nav.getByText('Blueprints', { exact: true }).count()) !== 0) problems.push('the side panel lists blueprints');
 const factoryNames = await page.locator('.nav > h3, .nav > .tree > *').evaluateAll((all) => all.map((one) => (one.querySelector('.truncate') ?? one.firstChild ?? one).textContent.trim()));
 // The projects come first, then the factory's, whose last line is its Trash (`SECTIONS`).
-const projectsAt = factoryNames.indexOf('Resource groups');
+const projectsAt = factoryNames.indexOf('Projects');
 const trashAt = factoryNames.indexOf('Trash', factoryNames.indexOf('Factory', projectsAt));
 if (projectsAt < 0 || trashAt !== factoryNames.length - 1) problems.push(`the factory's is not last, after the projects: ${factoryNames.join(', ')}`);
 await page.locator('.tab', { hasText: 'Riverside Shop board' }).click();
@@ -678,7 +678,7 @@ await side(page, 'Resources');
 await page.locator('.nav').getByText('Activity', { exact: true }).click();
 await page.locator('table tbody tr').first().waitFor();
 await show('Riverside Shop');
-await page.getByRole('columnheader', { name: 'Resource group' }).waitFor({ state: 'detached' });
+await page.getByRole('columnheader', { name: 'Project' }).waitFor({ state: 'detached' });
 await shot('activity-of-one-project');
 
 await page.locator('.nav').getByText('Measurements', { exact: true }).click();

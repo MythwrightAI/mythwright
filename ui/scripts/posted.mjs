@@ -6,7 +6,7 @@
 // tab, and added to the channel's documents, which a second page never
 // read again follows; pressed by somebody who may not write in the
 // channel, it is read there and not added. A copy attached from outside
-// the project offers Add to resource group…, which asks a folder of the
+// the project offers Add to project…, which asks a folder of the
 // project (its library first) and a name, writes it there, and the
 // message names that file from then on, on both pages, and opens the
 // same way. Nothing of the chips, the panel or the dialog lies over
@@ -184,7 +184,7 @@ try {
   await pantry(less);
   const prices = chip(less, 'shop/docs/prices.md');
   await prices.waitFor();
-  expect('no Add to resource group… offered to whoever may not write in the channel', (await less.getByRole('button', { name: 'Add to resource group…' }).count()) === 0);
+  expect('no Add to project… offered to whoever may not write in the channel', (await less.getByRole('button', { name: 'Add to project…' }).count()) === 0);
   await prices.click();
   await tools(less).frameLocator('iframe.page-frame').getByText('By the river').waitFor();
   await back(tools(less));
@@ -197,11 +197,11 @@ try {
   await cli('post', 'pantry', '--attach', brief, 'A', 'brief.');
   const copy = page.locator('.attached-copy', { hasText: 'brief.md' }).first();
   await copy.waitFor();
-  await copy.getByRole('button', { name: 'Add to resource group…' }).click();
+  await copy.getByRole('button', { name: 'Add to project…' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByRole('heading', { name: 'Add brief.md to a resource group' }).waitFor();
+  await dialog.getByRole('heading', { name: 'Add brief.md to a project' }).waitFor();
   const options = () => dialog.getByLabel('Folder').locator('option').allInnerTexts();
-  await until("the project's library offered first, then its top and its folders", async () => (await options()).slice(0, 2), ['docs (library)', 'The top of the resource group']);
+  await until("the project's library offered first, then its top and its folders", async () => (await options()).slice(0, 2), ['docs (library)', 'The top of the project']);
   await page.screenshot({ path: `${out}/posted-3-adding${looked}.png` });
   const asked = await pageCrowded(page, '.modal');
   expect(`nothing of the dialog over anything else at 1280: ${asked.join('; ')}`, asked.length === 0);
@@ -241,7 +241,7 @@ try {
     if ((await awayButton.count()) > 0) await awayButton.click();
     await chip(page, 'shop/docs/brief.md').waitFor();
     // The pointer and the keyboard off the messages: what is done with a message is shown over it while it is pointed at
-    // or has the keyboard, and a dialog closed gives the keyboard back to what opened it (Add to resource group…, in a message).
+    // or has the keyboard, and a dialog closed gives the keyboard back to what opened it (Add to project…, in a message).
     await page.mouse.move(1, height - 1);
     await page.evaluate(() => (document.activeElement instanceof HTMLElement && document.activeElement.closest('.message') ? document.activeElement.blur() : undefined));
     const channel = await pageCrowded(page);
@@ -260,7 +260,7 @@ try {
     await cli('post', 'pantry', '--attach', brief, `Again at ${width}.`);
     const again = page.locator('.message', { hasText: `Again at ${width}.` }).locator('.attached-copy');
     await again.waitFor();
-    await again.getByRole('button', { name: 'Add to resource group…' }).click();
+    await again.getByRole('button', { name: 'Add to project…' }).click();
     await until('its folders to be read', async () => (await page.getByRole('dialog').getByLabel('Folder').locator('option').allInnerTexts())[0], 'docs (library)');
     const modal = await pageCrowded(page, '.modal');
     expect(`nothing of the dialog over anything else or outside the window at ${width}: ${modal.join('; ')}`, modal.length === 0);

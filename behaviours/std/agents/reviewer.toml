@@ -3,7 +3,7 @@
 # Nothing follows the template once the agent is made.
 
 title = "Reviewer"
-says = "Looks over work others did on one resource group's cards, and changes nothing itself."
+says = "Looks over work others did on one project's cards, and changes nothing itself."
 project = "ask"  # its resource group: "ask" or "none"
 role = "reviewer"
 holds = ["projects", "channels", "board", "records", "blueprints:read", "agents:read", "fleet:read", "search"]

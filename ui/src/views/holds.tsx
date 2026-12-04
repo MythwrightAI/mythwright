@@ -133,7 +133,7 @@ export function AgentHolds({ slot }: { slot: Slot }) {
       <h3>What it may ask of the factory</h3>
       {scopes.length === 0 && <p class="holds-nothing">Nothing: it answers what it is asked, and asks nothing of the factory.</p>}
       <HoldsTable scopes={scopes} onChange={may ? change : undefined} giver={mine} />
-      <p class="faint holds-reach">What it holds reaches every resource group it may read, whatever resource group it works on.</p>
+      <p class="faint holds-reach">What it holds reaches every project it may read, whatever project it works on.</p>
       <p class="faint holds-where">
         {row === null
           ? rows === null

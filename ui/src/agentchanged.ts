@@ -82,7 +82,7 @@ export function maySaid(to: string, means: string, wall: boolean): string[] {
     said.push(
       wall
         ? 'Behind its wall that is its work and a home of its own: nothing else of this device is shown it.'
-        : 'It has no wall, so that is this device as whoever runs the daemon sees it: their keys, the sign-in of the person at the client, the factory’s own secret, every other resource group.',
+        : 'It has no wall, so that is this device as whoever runs the daemon sees it: their keys, the sign-in of the person at the client, the factory’s own secret, every other project.',
     );
   }
   return said;
@@ -119,7 +119,7 @@ export function webSaid(on: boolean, full: boolean): string[] {
 export function worksOnSaid(from: string | null, to: string | null, active: boolean): string[] {
   const where = to
     ? `From its next piece of work its wall shows its program ${to}’s folder, and it is listed under ${to}.`
-    : 'From its next piece of work its wall shows its program a home of its own and no resource group’s folder, and it is listed under no resource group.';
+    : 'From its next piece of work its wall shows its program a home of its own and no project’s folder, and it is listed under no project.';
   const held = from ? `${from}’s folder` : 'its own folder';
   return [
     where,

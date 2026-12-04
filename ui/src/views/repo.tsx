@@ -65,7 +65,7 @@ export function RepoView({ project: id }: { project: string }) {
   }, [id, about?.path, version]);
 
   const making = mayMake();
-  if (!project) return <Empty title="This resource group is gone" />;
+  if (!project) return <Empty title="This project is gone" />;
   return (
     <div>
       <div class="view-head">

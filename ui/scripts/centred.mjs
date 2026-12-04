@@ -145,9 +145,9 @@ try {
       const rail = page.locator('.rail').getByRole('button', { name: 'Resources', exact: true });
       if (phone) await page.locator('.tabs-side, .placebar .tabs-side').first().click().catch(() => {});
       if ((await rail.getAttribute('aria-pressed')) !== 'true') await rail.click();
-      await page.locator('.sidebar').getByRole('button', { name: /^New resource group/ }).first().click();
+      await page.locator('.sidebar').getByRole('button', { name: /^New project/ }).first().click();
       await page.locator('.scrim .modal').waitFor();
-      await held(page, `New resource group at ${where}`, phone);
+      await held(page, `New project at ${where}`, phone);
       await shot('newproject');
       await closed(page);
 

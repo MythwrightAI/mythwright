@@ -207,13 +207,13 @@ try {
   await listed(showing, 'Print works', 'the panel to be of the one workspace there is');
   // No agent is of no project: every workspace would show the same on the agents' page, and it is no line there.
   await open('Agents', '.agents-listed');
-  await listed(lines, 'Print works* | Resource groups[Riverside Shop, Market Stall]', 'the agents\' choice with one workspace and no agent that is nobody\'s');
-  expect(`the choice to say what it is of, got "${await choice.getAttribute('aria-label')}" and "${await choice.getAttribute('title')}"`, (await choice.getAttribute('aria-label')) === 'What is shown of Print works' && /All of Print works, one resource group of it\./.test(await choice.getAttribute('title')));
+  await listed(lines, 'Print works* | Projects[Riverside Shop, Market Stall]', 'the agents\' choice with one workspace and no agent that is nobody\'s');
+  expect(`the choice to say what it is of, got "${await choice.getAttribute('aria-label')}" and "${await choice.getAttribute('title')}"`, (await choice.getAttribute('aria-label')) === 'What is shown of Print works' && /All of Print works, one project of it\./.test(await choice.getAttribute('title')));
   await page.getByRole('button', { name: 'Close Members', exact: true }).click();
   await page.locator('.tabs .tab', { hasText: 'Members' }).waitFor({ state: 'detached' });
   // The activity has the factory's own log to show, which no project's is: there every workspace is a line.
   await open('Activity', '.view-head');
-  await listed(lines, 'Print works* | Resource groups[Riverside Shop, Market Stall] | — | All workspaces', 'the activity\'s choice with one workspace');
+  await listed(lines, 'Print works* | Projects[Riverside Shop, Market Stall] | — | All workspaces', 'the activity\'s choice with one workspace');
   await listed(whose, 'Market Stall, Riverside Shop', 'the activity to list what was applied for the workspace\'s projects');
   expect('the factory\'s own log offered for a workspace too', (await logged()) === 1);
   // Something applied for no project: it is listed under every workspace, and not for the workspace.
@@ -238,7 +238,7 @@ try {
   await cli('workspace', 'put', 'annex', 'lantern');
   // The activity, opened in the first workspace: its projects' and not the other's.
   await listed(whose, 'Market Stall, Riverside Shop', 'what was applied for the first workspace\'s projects alone');
-  await listed(lines, 'Print works* | Resource groups[Riverside Shop, Market Stall] | — | All workspaces', 'the lines of the choice, in order');
+  await listed(lines, 'Print works* | Projects[Riverside Shop, Market Stall] | — | All workspaces', 'the lines of the choice, in order');
   expect(`nothing to be kept with nothing chosen, got "${await kept()}"`, (await kept()) === '');
   await page.screenshot({ path: `${out}/narrowed-1-workspace.png` });
 
@@ -249,7 +249,7 @@ try {
   await listed(tabs, 'Start*', 'the other workspace to begin at the start page, with its own tabs');
   await open('Activity', '.view-head');
   await listed(whose, 'Harbour Notes, Lantern', 'the activity opened in the other workspace to be of that workspace');
-  await listed(lines, 'Annex* | Resource groups[Harbour Notes, Lantern] | — | All workspaces', 'the lines of the choice in the other workspace');
+  await listed(lines, 'Annex* | Projects[Harbour Notes, Lantern] | — | All workspaces', 'the lines of the choice in the other workspace');
   expect(`the choice to say which workspace it is of, got "${await choice.getAttribute('aria-label')}"`, (await choice.getAttribute('aria-label')) === 'What is shown of Annex');
   await page.screenshot({ path: `${out}/narrowed-2-other-workspace.png` });
   await toSpace('Print works');
@@ -307,7 +307,7 @@ try {
   await open('Agents', '.agents-listed');
   await listed(banded, 'Riverside Shop[shop-hand] | Market Stall[stall-hand] | Factory[roamer]', 'the agents of the workspace\'s projects and the factory\'s own, which work for any (card 870), and none of another\'s');
   await listed(whoseList, 'Print works', 'the list to say it is of the workspace');
-  await listed(lines, 'Print works* | Resource groups[Riverside Shop, Market Stall] | — | All workspaces', 'the agents\' choice, the same as the other two\'s');
+  await listed(lines, 'Print works* | Projects[Riverside Shop, Market Stall] | — | All workspaces', 'the agents\' choice, the same as the other two\'s');
   await page.screenshot({ path: `${out}/narrowed-4a-agents.png` });
   // The other workspace's tabs: the page opened there is of that workspace; and the tab showing in both follows the panel.
   await toSpace('Annex');
@@ -326,7 +326,7 @@ try {
   // A project of the workspace with no agent: said to be so, and where the rest are.
   await choice.selectOption({ label: 'Riverside Shop' });
   await cli('agent', 'remove', 'shop-hand');
-  await page.getByText('No agent is of this resource group.').waitFor();
+  await page.getByText('No agent is of this project.').waitFor();
   await cli('agent', 'add', 'shop-hand', '--project', 'riverside-shop', '--template', 'helper', '--yes');
   // Every workspace: every agent, those of no project last, under the side panel's word for the factory's own.
   await choice.selectOption({ label: 'All workspaces' });
@@ -386,7 +386,7 @@ try {
   await listed(chosen, 'market-stall', 'the project to be the one chosen');
   await cli('workspace', 'put', 'annex', 'market-stall');
   await listed(chosen, '', 'the page to come to the workspace when what was chosen is another workspace\'s');
-  await listed(lines, 'Print works* | Resource groups[Riverside Shop] | — | All workspaces', 'the project to be a line no longer');
+  await listed(lines, 'Print works* | Projects[Riverside Shop] | — | All workspaces', 'the project to be a line no longer');
   await listed(kept, '', 'and what was kept of it to be gone');
 
   // ---- what a browser kept from before: one project for the whole factory
@@ -395,7 +395,7 @@ try {
   await page.locator('.view-head').first().waitFor();
   await listed(showing, 'Print works', 'the panel to be of the workspace it was of');
   // It is another workspace's project: the workspace showing is shown whole, and not that project.
-  await listed(lines, 'Print works* | Resource groups[Riverside Shop] | — | All workspaces', 'what was kept before not to be taken for this workspace\'s choice');
+  await listed(lines, 'Print works* | Projects[Riverside Shop] | — | All workspaces', 'what was kept before not to be taken for this workspace\'s choice');
   await listed(chosen, '', 'nothing to be chosen here');
   await listed(() => page.evaluate(() => String(localStorage.getItem('client.factory.project'))), 'null', 'what was kept before to be read once and gone');
   await listed(kept, '{"annex":{"kind":"project","id":"harbour-notes"}}', 'it to be the choice of its project\'s own workspace');
@@ -403,7 +403,7 @@ try {
   await open('Activity', '.view-head');
   await listed(chosen, 'harbour-notes', 'the project to be chosen in its own workspace');
   await listed(whose, 'no column, some listed', 'and to be what is listed there');
-  await listed(lines, 'Annex | Resource groups[Market Stall, Harbour Notes*, Lantern] | — | All workspaces', 'the lines there, with the project that was put there');
+  await listed(lines, 'Annex | Projects[Market Stall, Harbour Notes*, Lantern] | — | All workspaces', 'the lines there, with the project that was put there');
   await choice.selectOption('');
   await toSpace('Print works');
 

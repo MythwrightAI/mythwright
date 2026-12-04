@@ -63,7 +63,7 @@ export function WherePanel() {
       </div>
       <div class="stack" style="padding:14px">
         <p class="muted where-about">
-          This is the <strong>{name}</strong> factory. Each profile on this device is a factory of its own, with its own resource groups, channels, accounts and data. Nothing is shared between them, so each is
+          This is the <strong>{name}</strong> factory. Each profile on this device is a factory of its own, with its own projects, channels, accounts and data. Nothing is shared between them, so each is
           signed in to separately.
         </p>
         <Listed />

@@ -12,7 +12,7 @@
 // 44 px each way where a finger is all there is to press it with (`touched.mjs`):
 //
 //   - the rail and its mark, the side panel;
-//   - Shop's New… with Link a channel… and Link a page…, the picker; Show in a resource group… from #design; Linked here on
+//   - Shop's New… with Link a channel… and Link a page…, the picker; Show in a project… from #design; Linked here on
 //     Shop's page;
 //   - the table: Filter and Sort as their marks, the Filter dialog; a choice's dropdown with the swatch beside each
 //     option, the colours of one; the column's Options with their colours; the board by result, its chips;
@@ -208,10 +208,10 @@ try {
     await page.keyboard.press('Escape');
     await picker.waitFor({ state: 'detached' });
 
-    // ── Show in a resource group… from #design ──
+    // ── Show in a project… from #design ──
     await side('Channels');
     await page.getByRole('navigation', { name: 'Channels', exact: true }).getByRole('button', { name: 'More for #design', exact: true }).tap();
-    await rowMenu.getByRole('menuitem', { name: 'Show in a resource group…', exact: true }).tap();
+    await rowMenu.getByRole('menuitem', { name: 'Show in a project…', exact: true }).tap();
     await page.waitForFunction(() => getComputedStyle(document.querySelector('.row-beside')).visibility !== 'hidden');
     await over(beside, 'the projects offered');
     await seen('show-in-project', { within: '.sidebar', pressed: '.row-menu', least: 40 });

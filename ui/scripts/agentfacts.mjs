@@ -251,7 +251,7 @@ try {
   await until('maker to use the web', async () => (await ask('maker')).web === true || (await ask('maker')).web);
   await until('the model it was given to stay', async () => (await ask('maker')).model === 'quick' || (await ask('maker')).model);
   await lineOf(page, 'works').click();
-  await facts(page).getByLabel('The resource group it works in').selectOption({ label: 'Cafe' });
+  await facts(page).getByLabel('The project it works in').selectOption({ label: 'Cafe' });
   await facts(page).getByRole('button', { name: 'Change…', exact: true }).click();
   await asked(page).waitFor();
   const moved = await asked(page).locator('.fact-asked-said').allInnerTexts();

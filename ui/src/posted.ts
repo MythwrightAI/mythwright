@@ -45,7 +45,7 @@ export function chipOf(one: Posted): Chip | null {
     case 'gone':
       return { said: one.name, note: `${where} · no longer there`, opens: false };
     case 'kept':
-      return { said: one.name, note: 'a file of a resource group that is not yours to read', opens: false };
+      return { said: one.name, note: 'a file of a project that is not yours to read', opens: false };
     case 'there':
       return { said: one.name, note: `${where} · ${fileSize(one.size)}`, opens: true };
     default:
@@ -83,7 +83,7 @@ export function foldersOf(tree: Entry[], libraries: { name: string; at?: string 
   const theirs = new Set(kept.map((one) => one.path));
   const folders = tree.filter((entry) => entry.dir && !theirs.has(entry.path)).map((entry) => ({ path: entry.path, said: `${entry.path}/` }));
   folders.sort((a, b) => a.path.localeCompare(b.path));
-  return [...kept, ...(theirs.has('') ? [] : [{ path: '', said: 'The top of the resource group' }]), ...folders];
+  return [...kept, ...(theirs.has('') ? [] : [{ path: '', said: 'The top of the project' }]), ...folders];
 }
 
 /** Where a copy called `name` is written in `folder`: refused, as `null`, where the name is no file's name. */

@@ -38,7 +38,7 @@ function KindLine({ kind, project, manages, changed }: { kind: Kind; project: st
       )}
       {project && manages && (
         <label class="notice-kind-switch">
-          <input type="checkbox" aria-label={`${kind.label}: rings for everybody of the resource group`} checked={whole} onChange={(event) => choose(event.currentTarget.checked, true)} />
+          <input type="checkbox" aria-label={`${kind.label}: rings for everybody of the project`} checked={whole} onChange={(event) => choose(event.currentTarget.checked, true)} />
           <span class="faint">Everybody</span>
         </label>
       )}
@@ -65,7 +65,7 @@ export function NoticesPanel({ at }: { at?: RefObject<HTMLDivElement | null> }) 
         <label class="row notices-where">
           <span class="faint">In</span>
           <select aria-label="Where these choices hold" value={project} onChange={(event) => setProject(event.currentTarget.value)}>
-            <option value="">Every resource group</option>
+            <option value="">Every project</option>
             {projects.value.map((one) => (
               <option key={one.id} value={one.id}>
                 {one.name}
@@ -96,7 +96,7 @@ export function NoticesPanel({ at }: { at?: RefObject<HTMLDivElement | null> }) 
             </ul>
           </>
         )}
-        <span class="faint">You are never told what you did yourself, nor of what you may not read. Everybody: for everybody of the resource group, where they did not choose themselves.</span>
+        <span class="faint">You are never told what you did yourself, nor of what you may not read. Everybody: for everybody of the project, where they did not choose themselves.</span>
       </div>
     </div>
   );

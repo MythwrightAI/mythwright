@@ -243,7 +243,7 @@ function unlinkLine(project: Project, thing: string): Offered {
  */
 export function hideLine(project: Project, thing: string, apart: boolean): Offered {
   return {
-    label: "Hide from this resource group's tree",
+    label: "Hide from this project's tree",
     mark: signs.out(),
     apart,
     act: () => {
@@ -388,7 +388,7 @@ export function OutlineAsked() {
       <Named
         key={`project-${project.id}`}
         title={`Rename ${project.name}`}
-        label="Resource group name"
+        label="Project name"
         typed={project.name}
         says={`What everybody reads it as. Its id, ${project.id}, which everything knows it by, stays as it is.`}
         check={(typed) => {

@@ -3,7 +3,7 @@
 # Nothing follows the template once the agent is made.
 
 title = "Helper"
-says = "Holds what an agent added by hand held before templates: it may set up resource groups, work boards and records, and talk in channels. Of no resource group."
+says = "Holds what an agent added by hand held before templates: it may set up projects, work boards and records, and talk in channels. Of no project."
 project = "none"  # its resource group: "ask" or "none"
 works = "asked"   # where an agent of no project works: "asked" or "own"
 holds = ["projects", "channels", "board", "records", "blueprints:read", "agents:read", "fleet:read", "search"]

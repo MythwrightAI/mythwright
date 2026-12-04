@@ -163,7 +163,7 @@ export interface AgentLine {
  * nothing where nothing is to be said.
  */
 export function agentLine(slot: Offerable, about: { project: string | null; on: string | null; here: boolean }): AgentLine {
-  const said = [about.project ?? (slot.project ? slot.project : 'no resource group')];
+  const said = [about.project ?? (slot.project ? slot.project : 'no project')];
   if (isExternal(slot)) said.push('external');
   else if (about.on) said.push(about.on);
   if (!slot.active) said.push('stopped');

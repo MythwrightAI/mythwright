@@ -12,7 +12,7 @@ pub fn topic(name: &str) -> Option<String> {
 What cannot be put back, what hands power on and reading what is kept from
 you are held only for a few minutes after you confirm it's you: deleting
 for good from the Trash, removing a channel for good, starting a profile
-over, giving a scope, changing a group, trusting a resource group's own files,
+over, giving a scope, changing a group, trusting a project's own files,
 letting an agent past its wall, and reading a kept channel you are not in
 (the scopes `elevated:erase`, `elevated:grant` and `elevated:read`). A key,
 an agent and what a blueprint runs with never hold them.
