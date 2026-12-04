@@ -12,7 +12,7 @@
 
 import { useEffect, useState } from 'preact/hooks';
 import { api } from '../api.ts';
-import { buttonCalled, buttonsOf, doneSaid, opening, press, pressOf, shownAs } from '../buttons.ts';
+import { buttonCalled, buttonsOf, doneSaid, facing, opening, press, pressOf, shownAs } from '../buttons.ts';
 import type { Button } from '../buttons.ts';
 import { iconSet, wantIcons } from '../iconset.ts';
 import { fileName } from '../machinefile.ts';
@@ -148,9 +148,11 @@ export function ButtonCell({ field, row, at, class: more }: { field: Field; row:
 }
 
 /** One button of a cell. */
-function RowButton({ field, button, which, row, at, class: more }: { field: Field; button: Button; which: number; row: Row; at: Pressing; class?: string }) {
+function RowButton({ field, button: own, which, row, at, class: more }: { field: Field; button: Button; which: number; row: Row; at: Pressing; class?: string }) {
   const [busy, setBusy] = useState(false);
-  const called = buttonCalled(field, which);
+  // The face it shows for this row: its own, or its other where the row says so (a Pause that reads Resume).
+  const button = facing(own, row.data);
+  const called = button.label?.trim() || buttonCalled(field, which);
   const of = calledOf(row, at.fields);
   const shows = shownAs(button);
   // A column of one button of words with no icon of its own is drawn with the column's icon, as it always was.

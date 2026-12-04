@@ -65,10 +65,11 @@ export const connectedOnce = once;
 
 const field = (name: string, kind: string, more: Partial<Field> = {}): Field => ({ name, kind, of: [], required: false, ...more });
 
-/** What a pipeline's row is pressed for, in the order its buttons stand: Sync now, then Pause or resume. */
+/** What a pipeline's row is pressed for, in the order its buttons stand: Sync now, then Pause, or Resume where it is paused. */
 export const ACTIONS: Button[] = [
   { label: 'Sync now', icon: 'refresh-cw', shows: 'icon', open: 'row', in: 'drawer' },
-  { label: 'Pause or resume', icon: 'circle-pause', shows: 'icon', open: 'row', in: 'drawer' },
+  // Pause on a pipeline that runs, Resume with a play icon on one that is paused (its State says Paused).
+  { label: 'Pause', icon: 'circle-pause', shows: 'icon', open: 'row', in: 'drawer', face: { field: 'state', is: ['Paused'], label: 'Resume', icon: 'circle-play' } },
 ];
 
 /** Which of them a press of the `which`th button of the Actions column is, counted from 1. */

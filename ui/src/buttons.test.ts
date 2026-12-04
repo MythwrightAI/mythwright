@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buttonCalled, buttonsOf, columnWidth, doneSaid, heldAt, keptAs, linkOf, opening, openedBy, pinned, pressOf, shownAs, USUAL } from './buttons.ts';
+import { buttonCalled, buttonsOf, columnWidth, doneSaid, facing, heldAt, keptAs, linkOf, opening, openedBy, pinned, pressOf, shownAs, USUAL } from './buttons.ts';
 import type { Field } from './table.ts';
 
 const field = (name: string, kind: string, more: Partial<Field> = {}): Field => ({ name, kind, of: [], required: false, ...more });
@@ -83,10 +83,21 @@ test('a button is its words unless it names an icon to be shown, alone or with t
   assert.equal(shownAs({ label: 'Go', icon: 'play', shows: 'both' }), 'both');
 });
 
-test('a column of buttons is as wide as its buttons, and each stands in from the edge by those after it', () => {
+test('a column of buttons is as wide as its buttons, the word of its heading where it shows one, and each stands in from the edge by those after it', () => {
   const icons = [{ label: 'A', icon: 'play', shows: 'icon' }, { label: 'B', icon: 'pause', shows: 'icon' }];
-  assert.equal(columnWidth([USUAL]), 'calc(var(--button-pad) + 1 * (var(--button-w) - var(--button-pad)) + 0 * var(--button-icon) + 0 * var(--button-gap))');
-  assert.equal(columnWidth(icons), 'calc(var(--button-pad) + 0 * (var(--button-w) - var(--button-pad)) + 2 * var(--button-icon) + 1 * var(--button-gap))');
-  const at = heldAt([[USUAL], icons]);
-  assert.deepEqual(at, [`calc(${columnWidth(icons)})`, '0px']);
+  const narrow = 'calc(var(--button-pad) + 0 * (var(--button-w) - var(--button-pad)) + 2 * var(--button-icon) + 1 * var(--button-gap))';
+  assert.equal(columnWidth(icons, false), narrow);
+  assert.equal(columnWidth(icons), `max(var(--button-head), ${narrow})`);
+  assert.equal(columnWidth([USUAL], false), 'calc(var(--button-pad) + 1 * (var(--button-w) - var(--button-pad)) + 0 * var(--button-icon) + 0 * var(--button-gap))');
+  assert.deepEqual(heldAt([{ buttons: [USUAL], headed: true }, { buttons: icons, headed: false }]), [`calc(${narrow})`, '0px']);
+});
+
+test('a button shows its other face on a row whose column says one of what the face names, and its own on any other', () => {
+  const pause = { label: 'Pause', icon: 'pause', shows: 'icon', face: { field: 'state', is: ['Paused', 'Held'], label: 'Resume', icon: 'play' } };
+  assert.deepEqual([facing(pause, { state: 'Paused' }).label, facing(pause, { state: 'Paused' }).icon], ['Resume', 'play']);
+  assert.equal(facing(pause, { state: 'On' }).label, 'Pause');
+  assert.equal(facing(pause, {}).label, 'Pause');
+  // A column of several things shows the face where any of them is named; one with no icon of its own keeps the button's.
+  assert.equal(facing(pause, { state: ['Late', 'Held'] }).label, 'Resume');
+  assert.equal(facing({ label: 'Go', icon: 'play', face: { field: 'done', is: ['true'], label: 'Again' } }, { done: true }).icon, 'play');
 });

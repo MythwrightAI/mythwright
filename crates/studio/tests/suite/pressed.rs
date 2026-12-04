@@ -187,3 +187,40 @@ fn several_buttons_each_say_their_words_and_an_icon_shown_is_named() {
         json!({ "label": "Sync", "open": "row", "in": "drawer", "icon": "pause" })
     );
 }
+
+#[test]
+fn a_button_shows_its_other_face_by_what_a_column_of_the_row_says_and_a_face_said_wrong_is_refused() {
+    let kept = several(json!({ "label": "Pause", "icon": "pause", "shows": "icon", "face": { "field": "Log", "is": ["paused", " "], "label": " Resume ", "icon": "play" } })).unwrap();
+    assert_eq!(kept["face"], json!({ "field": "log", "is": ["paused"], "label": "Resume", "icon": "play" }));
+    // One thing it says is a list of one; nothing said is no face.
+    let one =
+        several(json!({ "label": "Pause", "face": { "field": "log", "is": "paused", "label": "Resume" } }))
+            .unwrap();
+    assert_eq!(one["face"], json!({ "field": "log", "is": ["paused"], "label": "Resume" }));
+    assert!(several(json!({ "label": "Pause", "face": null })).unwrap().get("face").is_none());
+    let cases = [
+        (json!({ "face": "paused" }), "says `face` as a mapping"),
+        (json!({ "face": { "field": "log", "is": [], "label": "Resume" } }), "says `face` as a mapping"),
+        (json!({ "face": { "field": "log", "is": ["paused"] } }), "says `face` as a mapping"),
+        (
+            json!({ "face": { "field": "gone", "is": ["paused"], "label": "Resume" } }),
+            "which is no column of the row; there are: title, log",
+        ),
+        (
+            json!({ "face": { "field": "logs", "is": ["paused"], "label": "Resume" } }),
+            "which is no column of the row",
+        ),
+        (
+            json!({ "face": { "field": "log", "is": ["paused"], "label": "Resume", "when": 1 } }),
+            "says `when` of its face",
+        ),
+        (
+            json!({ "face": { "field": "log", "is": ["paused"], "label": "Resume", "icon": "Play Now" } }),
+            "says `icon` of its face",
+        ),
+    ];
+    for (said, words) in cases {
+        let why = several(said.clone()).map(|kept| panic!("{said} was kept as {kept}")).unwrap_err();
+        assert!(why.contains(words), "{said}: {why}");
+    }
+}

@@ -5,7 +5,7 @@
 /* A cell's buttons sit on the row's middle at one inset from its left in every row, side by side with a little room
    between, each of words as wide as any other whatever it says, each icon alone square (card 882; the owner: "button
    alignment is off here"). */
-.grid { --button-w: 8.5rem; --button-pad: 12px; --button-gap: 4px; --button-icon: calc(26px * var(--tall)); }
+.grid { --button-w: 8.5rem; --button-pad: 12px; --button-gap: 4px; --button-icon: calc(26px * var(--tall)); --button-head: calc(6.5rem * var(--size)); }
 .grid th.grid-button, .grid td.grid-button {
   position: sticky; right: var(--right, 0px); z-index: 2;
   min-width: var(--bw, var(--button-w)); width: var(--bw, var(--button-w)); max-width: var(--bw, var(--button-w));
