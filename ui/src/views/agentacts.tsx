@@ -58,8 +58,8 @@ export function agentActs(slot: Slot): Offered[] {
   if (slot.active && admin) items.push({ label: 'Stop', mark: signs.stop(), act: () => void stop() });
   // One a fleet counts has its fleet's project, and is moved in its row.
   if (mayMove(slot, scopes)) items.push({ label: 'Move to project…', mark: signs.move(), act: () => (moving.value = slot) });
-  // Where new agents start (card 870): its settings saved as a template, by whoever may change agents.
-  if (!isExternal(slot) && (scopes.includes('*') || scopes.includes('agents') || scopes.includes('agents:write')))
+  // Where new agents start (card 870): its settings saved as a template, by the owner and whoever manages the factory.
+  if (!isExternal(slot) && admin)
     items.push({ label: 'Save as template…', mark: signs.copy(), act: () => (saving.value = slot) });
   // Removing one is for good, and is asked about first: set apart from what is done every day.
   if (mayTakeAway(who.principal)) items.push({ label: 'Remove…', mark: signs.bin(), apart: true, look: 'grave', act: () => (taking.value = slot.name) });

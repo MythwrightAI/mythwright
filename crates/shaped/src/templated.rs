@@ -8,7 +8,8 @@
 //! template is used only where its text is one somebody vouched for:
 //! - what ships, unchanged, is vouched for by shipping;
 //! - saving one through its routes vouches for the text saved, as the
-//!   saver, who holds `agents:write` and every scope it gives;
+//!   saver, who manages the factory (`admin`) and holds `agents:write` and
+//!   every scope it gives;
 //! - one written another way (an editor, an agent, a merge) is vouched for
 //!   by somebody holding the same, after reading it (`vouch`), and taking an
 //!   upgrade's merge of one vouches as whoever takes it, where they may.
@@ -259,10 +260,20 @@ impl Shaped {
     }
 }
 
-/// Whether `who` may vouch for what `template` gives: holding
-/// `agents:write` and everything it gives, since whoever adds an agent
-/// from it may hold more than whoever wrote it.
+/// Whether `who` may save or vouch for what `template` gives: the factory's
+/// owner or whoever manages it (`admin`, the owner's word), since a template
+/// is where every agent made from it starts, and is held as the factory's
+/// own settings are; and holding `agents:write` and everything it gives,
+/// since whoever adds an agent from it may hold more than whoever wrote it.
 fn may_vouch(template: &Template, who: &Principal) -> Result<()> {
+    if !who.can("admin") {
+        return Err(Error::denied(format!(
+            "{} may not save an agent template or vouch for one: only the factory's owner and whoever manages it \
+             (`admin`) do, since a template is where every agent made from it starts. Ask one of them, or add the \
+             agent from a template as it is",
+            who.name
+        )));
+    }
     who.require("agents:write")?;
     match template.holds.iter().find(|scope| !who.can(scope)) {
         Some(beyond) => Err(Error::denied(format!(
