@@ -14,7 +14,7 @@ import { hereAfter, marksOf, presentOn, talkersIn } from '../present.ts';
 import type { Present, Talker } from '../present.ts';
 import { me, working } from '../store.ts';
 import { useEvents } from '../ui.tsx';
-import { actorKind, classes } from '../util.ts';
+import { actorKind, classes, isBot } from '../util.ts';
 import { facesOf } from '../faced.ts';
 import type { Faced } from '../faced.ts';
 import { Assignee, useAssigned } from './assignee.tsx';
@@ -34,7 +34,7 @@ function useNameOf(): (actor: string) => string | null {
 /** What somebody here is, in fewer words, and why they count. */
 function kindOf(one: Present): string {
   const kind = actorKind(one.actor);
-  const what = kind === 'agent' ? 'agent' : kind === 'bot' ? 'bot' : one.actor === me.value?.actor ? 'human · you' : 'human';
+  const what = kind === 'agent' || isBot(kind) ? kind : one.actor === me.value?.actor ? 'human · you' : 'human';
   return `${what} · ${marksOf(one)}`;
 }
 

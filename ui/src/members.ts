@@ -2,13 +2,14 @@
 //
 // People, agents and bots take part in a channel alike, and are read
 // about in one place. The list is in an order that does not move as
-// somebody joins: people, then agents, then bots, then councils, each in the order the
-// channel has them; and each says what kind it is.
+// somebody joins: people, then agents, then a project's conductor (the factory's bot in
+// that project's channels), then bots, then councils, each in the order the channel has
+// them; and each says what kind it is.
 
 import { actorKind } from './util.ts';
 
 /** What kind somebody is, as it is said beside them. */
-export type Kind = 'person' | 'agent' | 'bot' | 'council' | 'nobody';
+export type Kind = 'person' | 'agent' | 'conductor' | 'bot' | 'council' | 'nobody';
 
 export interface Listed {
   actor: string;
@@ -24,7 +25,7 @@ export function kindOf(actor: string): Kind {
   return kind === 'user' ? 'person' : kind === 'system' ? 'nobody' : kind;
 }
 
-const ORDER: Kind[] = ['person', 'agent', 'bot', 'council', 'nobody'];
+const ORDER: Kind[] = ['person', 'agent', 'conductor', 'bot', 'council', 'nobody'];
 
 /** The members of a channel as they are listed: by kind, and within a kind as the channel has them. */
 export function listed(members: { actor: string; name: string }[]): Listed[] {

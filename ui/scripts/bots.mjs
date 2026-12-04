@@ -6,20 +6,28 @@
 //
 // Ada owns the factory. A bot of `std/bot` called uptime is applied in
 // #general, and a blueprint of hers adds a card to Shop's board, moves it
-// to ready and says something in #general as the factory's bot. The
-// Members page has People, Agents and Bots; Bots shows the factory's bot
-// first, its face and name (conductor), what it may ask by area and what
-// it did lately, then uptime with #general, @uptime, Running and its
-// blueprint. Renamed there (foreman), its name changes on the page and
-// in what the daemon says, and what it said as conductor is still among
-// what it did lately. Pressing uptime opens its settings in the
-// drawer, the form the channel's Running here opens. The Members line in
-// the Resources panel, unfolded, lists the people, then foreman (the
-// factory's bot) and uptime (bot · #general); pressing uptime there opens
-// the same settings. The card's Members has foreman, marked a bot that
-// moved it, with no Settings. Nothing on the tab lies over anything else
-// at the desk's width and a phone's. The environment variables are those
-// of walkthrough.mjs.
+// to ready and says something in #general as the factory's bot, and in
+// Shop's #counter, where the factory's bot is Shop's conductor (`Shop
+// conductor`, `conductor:shop`). The Members page has People, Agents and
+// Bots; Bots shows the factory's bot first, its face and name
+// (conductor), what it may ask by area and what it did lately; then,
+// under Conductors and before every other bot, Shop conductor, said to be
+// Shop's conductor in #counter and answering to @shop-conductor; then
+// uptime with #general, @uptime, Running and its blueprint. Renamed there
+// (foreman), its name changes on the page and in what the daemon says,
+// Shop's conductor is called Shop foreman, and what it said as conductor
+// is still among what it did lately. Pressing uptime opens its settings
+// in the drawer, the form the channel's Running here opens. The Members
+// line in the Resources panel, unfolded, lists the people, then foreman
+// (the factory's bot), Shop foreman (conductor · #counter) and uptime
+// (bot · #general); pressing uptime there opens the same settings. In
+// #counter, what Shop's conductor said is said as Shop conductor, the
+// name it had then, drawn as a bot is and marked conductor, never as a
+// person; pointed at, it is the factory's own voice there, written to by
+// its name now, @shop-foreman. The card's Members has
+// foreman, marked a bot that moved it, with no Settings. Nothing on the
+// tab lies over anything else at the desk's width and a phone's. The
+// environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -56,6 +64,7 @@ const MOVES = blueprint({
     { key: 'card', do: 'board.add', with: { project: 'shop', title: 'Ledger' } },
     { key: 'moved', do: 'board.move', with: ({ out }) => ({ id: out.card.id, to: 'ready' }) },
     { key: 'said', do: 'channel.post', with: { channel: 'general', body: 'The ledger is ready.' } },
+    { key: 'there', do: 'channel.post', with: { channel: 'counter', body: 'The till is open.' } },
   ],
 });
 
@@ -65,6 +74,7 @@ try {
   await cli('project', 'create', '--bare', 'Shop');
   await cli('apply', 'std/board', '--project', 'shop');
   await cli('channel', 'create', 'general');
+  await cli('channel', 'create', 'counter', '--project', 'shop');
   await cli('apply', 'std/bot', '--key', 'bot-uptime', '--param', 'channel=general', '--param', 'name=uptime', '--param', 'run=');
   await loaded(cli, home, MOVES);
   await cli('apply', 'moves', '--project', 'shop');
@@ -126,14 +136,25 @@ try {
   expect('the factory bot named with its face', (await own.locator('.bots-own-name').innerText()).trim() === 'conductor' && (await own.locator('.avatar.bot').count()) === 1);
   await own.locator('.holds-table').waitFor();
   await own.locator('.bot-done .bot-done-line', { hasText: 'moved shop-1 from backlog to ready' }).waitFor();
-  const uptime = tab.locator('.bot-line[data-actor="bot:uptime"]');
+  // Shop's conductor first, in a panel of its own over every other bot, said to be Shop's.
+  const conductors = tab.locator('.bots-conductors');
+  const shop = conductors.locator('.bot-line[data-actor="conductor:shop"]');
+  await shop.waitFor();
+  const shopSaid = (await shop.innerText()).replace(/\s+/g, ' ').trim();
+  for (const part of ['Shop conductor', "Shop's conductor · #counter", '@shop-conductor']) expect(`"${part}" on Shop's conductor's line, got "${shopSaid}"`, shopSaid.includes(part));
+  expect('the conductor drawn as a bot is', (await shop.locator('.avatar.conductor').count()) === 1);
+  expect('the conductors headed so', (await conductors.getByRole('heading', { name: 'Conductors' }).count()) === 1);
+  expect('only Shop among the conductors', (await conductors.locator('.bot-line').count()) === 1);
+  const uptime = tab.locator('.bots-others .bot-line[data-actor="bot:uptime"]');
   await uptime.waitFor();
   const said = (await uptime.innerText()).replace(/\s+/g, ' ').trim();
   for (const part of ['uptime', '#general', '@uptime', 'Running', 'std/bot@4']) expect(`"${part}" on uptime's line, got "${said}"`, said.includes(part));
-  expect('no bot but uptime among those of channels', (await tab.locator('.bot-line').count()) === 1);
+  expect('no bot but uptime among those of channels', (await tab.locator('.bots-others .bot-line').count()) === 1);
+  const [above, below] = await Promise.all([conductors.boundingBox(), tab.locator('.bots-others').boundingBox()]);
+  expect(`the conductors over the bots of channels, got ${above?.y} and ${below?.y}`, above && below && above.y + above.height <= below.y);
   await crowded(page, 'at the desk');
   await page.screenshot({ path: `${out}/bots-1-tab.png` });
-  await tab.locator('.bots-listed').scrollIntoViewIfNeeded();
+  await tab.locator('.bots-conductors').scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${out}/bots-1-tab-channels.png` });
 
   // ── Renamed there ────────────────────────────────────────────────────────────
@@ -145,8 +166,9 @@ try {
   await own.locator('.bots-own-name', { hasText: /^foreman$/ }).waitFor();
   expect('the daemon to call it foreman', (await cli('channel', 'speaker')).stdout.includes('foreman'));
   expect('the Rename… button back', await own.getByRole('button', { name: 'Rename…' }).isVisible());
-  // What it said as conductor is still among what it did lately, under its new name.
+  // What it said as conductor is still among what it did lately, under its new name; Shop's conductor is named after it.
   await own.locator('.bot-done .bot-done-line', { hasText: 'said in #general: The ledger is ready.' }).waitFor();
+  await conductors.locator('.bot-line[data-actor="conductor:shop"] .bot-name', { hasText: /^Shop foreman$/ }).waitFor();
   await own.scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${out}/bots-3-renamed.png` });
 
@@ -166,7 +188,7 @@ try {
   if ((await twist.getAttribute('aria-expanded')) !== 'true') await twist.click();
   await part.locator('.member-bot[data-actor="bot:uptime"]').waitFor();
   const lines = await part.locator('.member-line').evaluateAll((all) => all.map((line) => `${line.querySelector('.truncate').textContent.trim()} (${line.querySelector('.member-said')?.textContent.trim() ?? ''})`).join(' | '));
-  expect(`Ada, then the factory's bot, then uptime, got "${lines}"`, lines === "Ada (you) | foreman (the factory's bot) | uptime (bot · #general)");
+  expect(`Ada, then the factory's bot, Shop's conductor and uptime, got "${lines}"`, lines === "Ada (you) | foreman (the factory's bot) | Shop foreman (conductor · #counter) | uptime (bot · #general)");
   await page.screenshot({ path: `${out}/bots-5-panel.png` });
   await part.locator('.member-bot[data-actor="bot:uptime"]').click();
   await drawer.waitFor();
@@ -174,17 +196,37 @@ try {
   await drawer.getByRole('button', { name: 'Not now' }).click();
   await page.locator('.drawer').waitFor({ state: 'detached' });
 
+  // ── In Shop's channel: what its conductor said, as a bot's, and pointed at, the factory's own voice ──
+  await page.locator('.rail').getByRole('button', { name: 'Channels', exact: true }).click();
+  await sideSettled(page);
+  const listed = page.getByRole('navigation', { name: 'Channels' });
+  const unfold = listed.getByRole('button', { name: 'Unfold Shop', exact: true });
+  if ((await unfold.count()) > 0) await unfold.click();
+  await listed.locator('.nav-item .truncate', { hasText: /^counter$/ }).first().click();
+  const till = page.locator('.message', { hasText: 'The till is open.' });
+  await till.waitFor();
+  const head = (await till.locator('.who').first().innerText()).trim();
+  expect(`what it said to be Shop's conductor's, under the name it had then, got "${head}"`, head === 'Shop conductor');
+  expect('its face drawn as a bot is, and marked conductor', (await till.locator('.avatar.conductor').count()) === 1 && (await till.locator('.when', { hasText: /^conductor$/ }).count()) === 1);
+  await till.locator('.avatar').first().hover();
+  const card = page.locator('.who-card');
+  await card.waitFor();
+  const cardSaid = (await card.innerText()).replace(/\s+/g, ' ');
+  expect(`pointed at, the factory's own voice there, written to by its name, got "${cardSaid}"`, cardSaid.includes('conductor') && cardSaid.includes("The factory's own voice in this project's channels") && cardSaid.includes('Write @shop-foreman'));
+  await page.screenshot({ path: `${out}/bots-6-conductor.png` });
+
   // ── The card it moved: the bot among its Members ────────────────────────────
   await page.evaluate(() => (location.hash = '#/board/shop'));
   await page.locator('.board .card', { hasText: 'Ledger' }).click();
-  const card = drawerAtRest(page);
-  await card.locator('.card-tabs [role="tablist"]').first().getByRole('tab', { name: /^Members/ }).click();
-  const bot = card.locator('.card-member[data-actor="bot:foreman"]');
+  const drawn = drawerAtRest(page);
+  await drawn.locator('.card-tabs [role="tablist"]').first().getByRole('tab', { name: /^Members/ }).click();
+  // In a project, the factory's bot that moved the card is the project's conductor.
+  const bot = drawn.locator('.card-member[data-actor="conductor:shop"]');
   await bot.waitFor();
   const kind = (await bot.locator('.card-member-kind').innerText()).trim();
-  expect(`the bot marked as one that moved the card, got "${kind}"`, kind === 'bot · Moved it');
+  expect(`the project's conductor marked as one that moved the card, got "${kind}"`, kind === 'conductor · Moved it');
   expect('no Settings for the bot', (await bot.locator('.card-member-open').count()) === 0);
-  await page.screenshot({ path: `${out}/bots-6-card.png` });
+  await page.screenshot({ path: `${out}/bots-7-card.png` });
 
   // ── A phone's width, by touch ───────────────────────────────────────────────
   const phone = await signedIn({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
@@ -193,9 +235,9 @@ try {
   await small.locator('.bot-done .bot-done-line').first().waitFor();
   await sideSettled(phone);
   await crowded(phone, "at a phone's width");
-  await phone.screenshot({ path: `${out}/bots-7-phone.png` });
-  await small.locator('.bots-listed').scrollIntoViewIfNeeded();
-  await phone.screenshot({ path: `${out}/bots-8-phone-channels.png` });
+  await phone.screenshot({ path: `${out}/bots-8-phone.png` });
+  await small.locator('.bots-conductors').scrollIntoViewIfNeeded();
+  await phone.screenshot({ path: `${out}/bots-9-phone-channels.png` });
 
   await browser.close();
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);

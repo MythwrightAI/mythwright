@@ -85,7 +85,7 @@ import { CHANNELS_CALLED } from './sidepanel.ts';
 import { workspaces } from './spaces.ts';
 import { listed as listedIn } from './workspaces.ts';
 import { held } from './chosen.ts';
-import { actorKind, classes, initials } from './util.ts';
+import { actorKind, classes, initials, isBot } from './util.ts';
 import { Standing, Who } from './views/who.tsx';
 import { Auth } from './views/auth.tsx';
 import { AskUpdate } from './views/came.tsx';
@@ -378,7 +378,8 @@ function ChannelTree({ channel, more }: { channel: Channel; more?: ComponentChil
   const current = active.value === tabKey(tab);
   const count = unread.value[channel.id];
   const called = calledOf(channel);
-  const of = (kind: string) => channel.members.filter((member) => actorKind(member.actor) === kind);
+  // A project's conductor, the factory's bot in this project's channels, is among the bots.
+  const of = (kind: string) => channel.members.filter((member) => (isBot(actorKind(member.actor)) ? 'bot' : actorKind(member.actor)) === kind);
   const group = (label: string, kind: string) => {
     const members = of(kind);
     if (members.length === 0 && (kind === 'bot' || kind === 'council')) return null;

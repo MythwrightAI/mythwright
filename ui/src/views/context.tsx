@@ -33,7 +33,7 @@ import { phone } from '../phone.ts';
 import { Assignee } from './assignee.tsx';
 import { agents, collections, contextAt, contextCard, contextFront, contextMember, contextTab, contextTabs, hasBoard, me, openTab, projectName, projects, setContextTabs, setContextWidth, showContextTab, showMember, speaker, working } from '../store.ts';
 import { Modal, useEvents } from '../ui.tsx';
-import { actorKind, classes, fileSize, initials, when } from '../util.ts';
+import { actorKind, classes, fileSize, initials, isBot, when } from '../util.ts';
 import { Docs } from './channeldocs.tsx';
 import { Edge } from './edge.tsx';
 import { drawn } from '../drawer.ts';
@@ -368,12 +368,14 @@ function PersonRow({ member }: { member: Member }) {
 /** A bot where everybody is listed: the factory's own, or a blueprint's taking part under a name of its own. */
 function BotRow({ member }: { member: Member }) {
   const own = speaker.value?.name === member.actor.slice('bot:'.length);
+  // A project's conductor is the factory's bot as it is in this project's channels, and says so by its own word.
+  const said = actorKind(member.actor) === 'conductor' ? 'conductor' : own ? "the factory's bot" : 'bot';
   return (
     <MemberCard member={member}>
       <span class="row">
         <span class="context-name truncate">{member.name}</span>
         <span class="grow" />
-        <span class="faint">{own ? "the factory's bot" : 'bot'}</span>
+        <span class="faint">{said}</span>
       </span>
     </MemberCard>
   );
@@ -540,7 +542,7 @@ function Members({ channel, messages, onSay }: { channel: Channel; messages: Mes
         </nav>
         {kind === 'agent' && <RemoveAgent channel={channel} slot={member.actor.slice('agent:'.length)} />}
         {kind === 'agent' && <AgentSeen slot={member.actor.slice('agent:'.length)} />}
-        {kind === 'bot' && <BotSeen member={member} messages={messages} onSay={onSay} project={channel.project ?? null} />}
+        {isBot(kind) && <BotSeen member={member} messages={messages} onSay={onSay} project={channel.project ?? null} />}
         {kind === 'council' && <CouncilSeen member={member} channel={channel.id} />}
         {kind === 'user' && <PersonSeen channel={channel} member={member} messages={messages} />}
       </div>
@@ -559,7 +561,7 @@ function Members({ channel, messages, onSay }: { channel: Channel; messages: Mes
             <AgentRow key={one.actor} member={one} slot={one.slot} />
           ) : one.kind === 'person' ? (
             <PersonRow key={one.actor} member={one} />
-          ) : one.kind === 'bot' ? (
+          ) : isBot(one.kind) ? (
             <BotRow key={one.actor} member={one} />
           ) : one.kind === 'council' ? (
             <MemberCard key={one.actor} member={one}>
