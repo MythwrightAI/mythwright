@@ -38,6 +38,7 @@ import type { Choosing } from './iconpicker.tsx';
 import { FieldMark } from './mark.tsx';
 import { openRow } from './records.tsx';
 import { whatIs } from './running.tsx';
+import { typeOf } from '../typesof.ts';
 import { AddColumn, duplicate, Gone, huesBy, Kinds, NameBox, Options, ShapeMark, Takes, useColumnsChanged, useShaping } from './shaping.tsx';
 import { AutomationEditor, AutomationsList } from './automations.tsx';
 import { RowSource } from './rowsource.tsx';
@@ -96,8 +97,9 @@ export function EditPart({ at, table, view, rows, open, then }: EditProps) {
     const shaped = shapes({ may: may && changed, shapes: shaping && may, added: field.added === true, kind: field.kind, known });
     // A choice's options are given colours by whoever may change the columns, of a table not written by hand too.
     if (field.kind === 'choice' && !shaped.includes('options') && huesBy(of)) shaped.unshift('options');
-    const owner = table.owner ? whatIs(table.owner) : undefined;
-    const its = whose(field, owner && owner !== 'gone' ? nameOf(owner.blueprint) : null);
+    const typed = typeOf(table.owner);
+    const owner = table.owner && !typed ? whatIs(table.owner) : undefined;
+    const its = whose(field, owner && owner !== 'gone' ? nameOf(owner.blueprint) : null, typed);
     return (
       <div class="tools-part-lines tools-column" aria-label={heading(field)}>
         <div class="tools-column-head">

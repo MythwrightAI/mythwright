@@ -5,7 +5,7 @@
 //! and is never read out of an id: `page:<topic id>`,
 //! `table:<group>/<name>`, `record:<group>/<table>/<id>`, `channel:<id>`,
 //! `repository:<group>` (its home folder), `library:<group>/<name>`,
-//! `agent:<name>`, `process:<instance id>` and `project:<id>`. People read
+//! `agent:<name>`, `process:<instance id>`, `project:<id>` and `type:<name>`. People read
 //! a group as a "resource group"; the code, the API and the contract keep
 //! `project` ([`addresses`]).
 //!

@@ -10,10 +10,12 @@ import { api, ApiError } from '../api.ts';
 import { asked, known, named, parts, tell } from '../running.ts';
 import type { Known } from '../running.ts';
 import { openTab } from '../store.ts';
+import { OWNED } from '../typesof.ts';
 
 /** Reads what an id is, once. One the daemon says is not there is gone; one that could not be read is left as its id. */
 function learn(id: string): void {
-  if (asked.has(id)) return;
+  // A table's owner that is a type (`type:<name>`, `typesof.ts`) is no instance, and is never asked of the daemon as one.
+  if (asked.has(id) || id.startsWith(OWNED)) return;
   asked.add(id);
   api.instance(id).then(
     ({ instance }) => tell(id, { blueprint: instance.blueprint, key: instance.key, project: instance.project }),

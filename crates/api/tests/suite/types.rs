@@ -309,6 +309,9 @@ async fn a_type_keeps_its_version_for_one_meaning_and_what_is_kept_is_said_in_it
          (`version = 2`)"
     );
     assert_eq!(save(&rig, &rig.token, experiment(2, changed, None)).await.0, StatusCode::OK);
+    // Its address names it, and opens its page; once it is taken away, nothing is there.
+    let resolved = rig.read("/api/resources/type:experiment").await;
+    assert_eq!((&resolved["type"], &resolved["open"]), (&json!("type"), &json!("/resource/type:experiment")));
     // Taken away, it is said, and its tables would stay.
     let mark = rig.mark();
     let (status, _) = rig.call(Method::DELETE, "/api/types/experiment", Some(&rig.token), None).await;
@@ -316,6 +319,7 @@ async fn a_type_keeps_its_version_for_one_meaning_and_what_is_kept_is_said_in_it
     rig.event("type.removed", |event| event.seq > mark && event.data["name"] == "experiment").await;
     let (status, _) = rig.get("/api/types/experiment").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
+    assert_eq!(rig.get("/api/resources/type:experiment").await.0, StatusCode::NOT_FOUND);
     // A member who writes records writes no type.
     let (clerk, _) = key(&rig, &["projects:read", "records:write"]).await;
     let (status, refused) = save(&rig, &clerk, experiment(1, first_fields(), None)).await;

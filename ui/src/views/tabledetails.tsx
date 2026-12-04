@@ -43,6 +43,8 @@ import { openAside } from './records.tsx';
 import { offer, offeredBy, putAway } from './rowmenu.tsx';
 import type { Offered, Said } from './rowmenu.tsx';
 import { whatIs } from './running.tsx';
+import { saveLine, typeLine } from './typeused.tsx';
+import { typeOf } from '../typesof.ts';
 import { signs } from './signs.tsx';
 import { removeDetail } from './tableremoved.tsx';
 import type { Sat } from '../sits.ts';
@@ -63,6 +65,8 @@ export const BLIND = 'The newest change among its records and its views; a recor
 
 /** The line that opens the instance whose blueprint declared `table`, by that blueprint's name where it is known; none where nothing declared it. */
 export function blueprintLine(table: Collection): ToolLine | null {
+  // A table of a type is said as the type's, and its owner is never asked of the daemon as an instance (`typeused.tsx`).
+  if (typeOf(table.owner)) return typeLine(table);
   const declared = table.owner ? whatIs(table.owner) : 'gone';
   if (!table.owner || declared === 'gone') return null;
   const places: Tab = { kind: 'instance', id: table.owner };
@@ -83,11 +87,12 @@ export function writtenLine(tab: Tab, table: Collection): ToolLine | null {
     if (kept) collections.value = { ...collections.value, [table.project]: kept.map((one) => (one.name === table.name ? switched(one, by_hand) : one)) };
   };
   const may = mayShape(me.value?.principal.scopes ?? [], table);
+  const typed = typeOf(table.owner);
   return {
     label: WRITTEN_BY,
     mark: signs.person(),
     hint: byHand(table) ? BY_PEOPLE : BY_KEEPER,
-    closed: may ? undefined : 'Saying who writes its rows takes changing its columns.',
+    closed: typed ? `A table of the type ${typed} is always written by hand: people and its blueprint write its rows.` : may ? undefined : 'Saying who writes its rows takes changing its columns.',
     sub: writtenChoices(table).map((one) => ({ label: one.label, chosen: one.chosen, closed: one.closed, act: () => void write(one.by_hand) })),
     act: () => {},
   };
@@ -177,7 +182,7 @@ export function TableDetails({ tab, table, rows, what = 'record', every, lead, d
     lines: [
       ...(settings ?? []),
       ...(own?.() ?? []),
-      ...[writtenLine(tab, table)].filter((line) => line !== null),
+      ...[typeLine(table), writtenLine(tab, table), tab.kind === 'table' ? saveLine(table) : null].filter((line) => line !== null),
       { label: 'Edit properties', mark: signs.pencil(), hint: `${changeable} ${changeable === 1 ? 'property' : 'properties'}`, opens: 'edit', act: () => open('edit') },
       { label: 'Automations', mark: signs.bolt(), opens: 'automations', act: () => open('automations') },
       { label: `View archived ${what}s`, mark: signs.archive(), opens: 'archived', act: () => open('archived') },
