@@ -99,7 +99,8 @@ try {
   expect('no document to be called by its file name about', (await page.locator('.library-line .rows-line > .truncate:first-child', { hasText: /^about$/ }).count()) === 0);
 
   // Opened in Write: Public and Tags, each a row, Tags saying Empty, Public off.
-  await line('Opening hours').locator('.rows-line').click();
+  // In a tab of its own, as Ctrl opens it: a press alone peeks at it in the drawer (card 872, docpeek.mjs).
+  await line('Opening hours').locator('.rows-line').click({ modifiers: ['Control'] });
   // At the top of Details in its drawer (card 840).
   const props = await propsOf(page);
   const prop = (name) => props.locator(`[data-prop="${name}"]`);
@@ -137,7 +138,7 @@ try {
   expect('the guides to be unchanged on disk by their tags', (await onDisk('guides/prices.md')) === '# Prices\n\nFair.\n');
   await page.locator('.nav').getByRole('button', { name: 'Docs', exact: true }).first().click();
   await page.getByRole('heading', { name: 'Shop docs', level: 1 }).waitFor();
-  await line('What is the shop').locator('.rows-line').click();
+  await line('What is the shop').locator('.rows-line').click({ modifiers: ['Control'] });
   await page.locator('.topic-page[data-file$="about.md"]').waitFor();
   const guide = (await propsOf(page)).locator('[data-prop="public"]').getByRole('switch', { name: 'Public' });
   expect('the guide marked public to show Public on', await guide.isChecked());

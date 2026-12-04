@@ -61,7 +61,8 @@ export interface Rows {
   people: Person[];
   /** What the fields that name a record of another collection can name, by that collection. */
   named?: Named;
-  onOpen: (row: Row) => void;
+  /** Opens a row: where it is asked to be apart (Ctrl or Cmd, or the middle button, on its Open), in a tab of its own where it has one. */
+  onOpen: (row: Row, apart?: boolean) => void;
   /** What a row is opened into, under it, where the rows of other tables name it. */
   within?: (row: Row) => ComponentChildren;
   /** The table's columns in groups, where it says any: a table is drawn with their headings over its heads (`groups.ts`). */

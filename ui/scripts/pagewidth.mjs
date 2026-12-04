@@ -133,7 +133,8 @@ try {
     await on.getByRole('navigation', { name: 'Resources', exact: true }).waitFor();
     await unfoldAll(on);
     await on.locator('.nav [data-project]').getByRole('button', { name: 'Docs', exact: true }).click();
-    await on.locator('.library-line', { hasText: 'Welcome' }).locator('.rows-line').click();
+    // In a tab of its own, as Ctrl opens it: a press alone peeks at it in the drawer (card 872, docpeek.mjs).
+    await on.locator('.library-line', { hasText: 'Welcome' }).locator('.rows-line').click({ modifiers: ['Control'] });
     await shown(on.locator(`${DOC_PAGE} .topic-post .ProseMirror`, { hasText: 'quinces' }), 'the document, a page');
   };
 

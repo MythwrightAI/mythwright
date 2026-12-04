@@ -82,7 +82,10 @@
    shown then (`visibility`): shown by `display` instead, the pointer moving down the rows laid the whole table out again
    at each row it crossed. */
 .grid .cell-opens { cursor: pointer; }
-.grid-open { position: absolute; right: 6px; top: 6px; display: inline-flex; visibility: hidden; height: calc(22px * var(--tall)); padding: 0 7px; font-size: calc(11px * var(--size)); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--dim); background: var(--bg2); }
+/* A row's Open, as the row's other actions read: its word as it is written, at the size of what is beside it, never in
+   capitals (card 872). */
+.grid-open { position: absolute; right: 6px; top: 6px; display: inline-flex; visibility: hidden; height: calc(22px * var(--tall)); padding: 0 8px; font-size: calc(12px * var(--size)); font-weight: normal; color: var(--dim); background: var(--bg2); }
+.grid-open:hover { color: var(--text); }
 .grid tr:hover .grid-open, .grid-open:focus-visible { visibility: visible; }
 .grid-open-mark { display: none; }
 /* A relation's own way to what it names (`views/relation.tsx`): drawn as a row's, shown only while its cell is pointed at. */
@@ -155,6 +158,8 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
 .library-shelf h2 { margin: 14px 0 0; padding: 0 9px; font: 600 calc(12px * var(--size)) var(--mono); color: var(--dim); }
 .library-line { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--line); }
 .library-line .rows-line { flex: 1; min-width: 0; border-bottom: 0; }
+/* The document peeked at in the drawer beside the library (`docpeek.tsx`): its line in grey, as a row of a table is. */
+.library-line.peeked { background: var(--bg3); }
 .rows-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
 .rows-card { display: grid; align-content: start; gap: 7px; height: auto; min-height: 96px; padding: 12px; text-align: left; white-space: normal; border: 1px solid var(--line); border-radius: calc(10px * var(--round)); background: var(--bg1); }
 .rows-card:hover { background: var(--bg2); }

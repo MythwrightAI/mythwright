@@ -1157,6 +1157,14 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   nothing fades where less movement is asked for. What a tab row shows is what follows it
   (`.view-tabs`, `.context-tabs`) in its parent; past 3,000 elements no copy is made and what came
   before goes at once.
+- **A library's document is peeked at in the drawer** (card 872, `views/docpeek.tsx`), as
+  Notion's side peek: its line or its Open pressed, the page itself in the drawer, written in place
+  there (its title in its path, its properties over its text, `peekprops.tsx`, its text), with no
+  drawer of its own: what that would show opens the page in a tab. The drawer's head says no name
+  and offers Open in new tab; Ctrl or Cmd, or the middle button, on a line or its Open opens the tab
+  at once. While it is open, another line pressed or the arrows up and down (where nothing written
+  in has the keyboard; in a table, the keyboard's row) take it to that row. On a phone the page is
+  opened, the drawer having the whole screen there. A row of any other table keeps its form.
 - **A channel's Tools panel folds away from its own row** (card 873, `views/context.tsx`): a »
   at the start of its row of tabs, the drawer's own in the same grey, its tip saying its keys as
   the keymap has them (`tools.fold`); on a phone, where the panel lies over the channel, the way

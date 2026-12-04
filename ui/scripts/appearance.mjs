@@ -313,7 +313,8 @@ try {
   await toPanel(page, 'Resources');
   await unfoldAll(page);
   await page.locator('.nav [data-project]').getByRole('button', { name: 'Docs', exact: true }).click();
-  await page.locator('.library-line', { hasText: 'Welcome' }).locator('.rows-line').click();
+  // In a tab of its own, as Ctrl opens it: a press alone peeks at it in the drawer (card 872, docpeek.mjs).
+  await page.locator('.library-line', { hasText: 'Welcome' }).locator('.rows-line').click({ modifiers: ['Control'] });
   // A library's document is a page as every page is (card 735).
   const DOC = '.topic-page.reading-column[data-file] .topic-post .ProseMirror[contenteditable="true"]';
   await page.locator(DOC, { hasText: 'quinces' }).waitFor();
