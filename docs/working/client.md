@@ -592,6 +592,19 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   from line to line, Escape puts it away and gives the words the keyboard back. Checked by `planbar.mjs`, `carried.mjs`, `channel.mjs`, `tools.mjs`, `phone.mjs` and
   `external.mjs`.
 
+## The composer's Send, and what waits to go
+
+- **Send is the composer's primary** (card 896; the owner, 2026-12-04: "send button should be orange"): an arrow on
+  the accent's ground, as a primary button is (`.composer-box .send`), fainter while there is nothing to send. It is
+  one of the few places the accent is worn.
+- **What waits to go is a small square each, in a row over the box** (`Attaching` in `views/attaching.tsx`): a picture
+  a small one of itself, anything else a sheet's mark over its kind (`kindOf` in `filekind.ts`, with cases: what its
+  name ends in, else its type), each called by its name and size where it is pointed at and to a screen reader, with
+  × on its corner. Several wrap, and the row scrolls in itself past three lines. A long bar with the name in it read
+  as something else; the name is a hover away.
+- **On a phone the box has no edge or ground of its own**, as at a desk: it is part of the channel.
+- `attaching.mjs` checks all three.
+
 ## Changes made in turn
 
 - A change to something the daemon keeps whole is computed from the thing as it is when the

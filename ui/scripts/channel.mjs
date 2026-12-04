@@ -382,7 +382,7 @@ try {
   const requests = [];
   page.on('request', (request) => requests.push(request.url()));
   await composer.getByLabel('Files to attach').setInputFiles([{ name: 'build-times.html', mimeType: 'text/html', buffer: Buffer.from(chart) }]);
-  await composer.locator('.attaching-one', { hasText: 'build-times.html' }).waitFor();
+  await composer.locator('.attaching-one[title^="build-times.html ("]').waitFor();
   await composer.getByLabel('Message').fill('build times this week');
   await page.keyboard.press('Enter');
   const shown = inChannel.filter({ hasText: 'build times this week' }).locator('iframe.view-frame');

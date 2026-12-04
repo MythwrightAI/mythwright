@@ -20,6 +20,7 @@ import type { Attachment } from '../api.ts';
 import { api } from '../api.ts';
 import { dataOf, drawnAgain, PICTURES, pasteOf, pasteSaid, pastedName } from '../pasted.ts';
 import { fileSize } from '../util.ts';
+import { kindOf } from '../filekind.ts';
 
 export function Clip() {
   return (
@@ -29,7 +30,11 @@ export function Clip() {
   );
 }
 
-/** What is waiting to go with the message: a picture as a small one of itself, anything else by its name, each with what takes it off. */
+/**
+ * What is waiting to go with the message, each a small square in a row over the box (card 896): a picture as a small
+ * one of itself, anything else as its kind (`PDF`, `TXT`), each called by its name and size where it is pointed at and
+ * to a screen reader, with what takes it off on its corner. Several wrap, and scroll in the row past three lines.
+ */
 export function Attaching({ attached, arriving, onRemove }: { attached: Attachment[]; arriving: number; onRemove: (one: Attachment) => void }) {
   const strip = useRef<HTMLDivElement>(null);
   const shown = attached.length > 0 || arriving > 0;
@@ -49,27 +54,35 @@ export function Attaching({ attached, arriving, onRemove }: { attached: Attachme
   return (
     <div class="attaching" aria-label="Attached" ref={strip}>
       {attached.map((one) => {
-        const drop = (
-          <button class="ghost icon" aria-label={`Remove ${one.name}`} title="Do not attach it" onClick={() => onRemove(one)}>
-            ×
-          </button>
-        );
-        return PICTURES.includes(one.media) ? (
-          <span key={one.id} class="attaching-picture" title={`${one.name} · ${fileSize(one.size)}`}>
-            <img src={api.attachmentUrl(one.id)} alt={one.name} />
-            {drop}
-          </span>
-        ) : (
-          <span key={one.id} class="attaching-one">
-            <Clip />
-            <span class="truncate">{one.name}</span>
-            <span class="faint">{fileSize(one.size)}</span>
-            {drop}
+        const called = `${one.name} (${fileSize(one.size)})`;
+        const picture = PICTURES.includes(one.media);
+        return (
+          <span key={one.id} class={picture ? 'attaching-tile attaching-picture' : 'attaching-tile attaching-one'} title={called}>
+            {picture ? (
+              <img src={api.attachmentUrl(one.id)} alt={one.name} />
+            ) : (
+              <span class="attaching-kind" role="img" aria-label={called}>
+                <FileMark />
+                <span class="attaching-kind-word">{kindOf(one.name, one.media)}</span>
+              </span>
+            )}
+            <button class="ghost icon attaching-off" aria-label={`Remove ${one.name}`} title="Do not attach it" onClick={() => onRemove(one)}>
+              ×
+            </button>
           </span>
         );
       })}
       {arriving > 0 && <span class="faint">{arriving === 1 ? 'Attaching a file' : `Attaching ${arriving} files`}</span>}
     </div>
+  );
+}
+
+/** A sheet with its corner turned: a file that is no picture, over the word for its kind. */
+function FileMark() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+      <path d="M4.5 1.8h6l3.6 3.6v10.2a.9.9 0 0 1-.9.9H4.5a.9.9 0 0 1-.9-.9V2.7a.9.9 0 0 1 .9-.9z M10.5 1.8v3.6h3.6" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" />
+    </svg>
   );
 }
 
