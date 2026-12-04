@@ -196,7 +196,8 @@ try {
     const row = list.locator('tr[data-row="fill:Clients"]');
     await row.waitFor();
     await page.waitForFunction(() => !document.querySelector('.view:not([hidden]) .pipelines-page tr[data-row^="connect:"]'));
-    const syncRow = row.locator('.grid-button button', { hasText: 'Sync now' });
+    // The first of the row's Actions, an icon called Sync now (card 882).
+    const syncRow = row.locator('.grid-button').getByRole('button', { name: /^Sync now, for / });
     // On a phone no button is held at the edge (card 823): each is a column as any other, whole once scrolled to. The
     // row's title has its room, and its Open is an arrow a finger's size at the title's end.
     const open = row.getByRole('button', { name: 'Open Clients', exact: true });
@@ -213,7 +214,8 @@ try {
     await syncRow.scrollIntoViewIfNeeded();
     wrong("the row's Sync now", await offScreen(page, syncRow, "the row's Sync now, scrolled to"));
     wrong("the row's Sync now", await tooSmall(page, '.view:not([hidden]) .pipelines-page tr[data-row="fill:Clients"] .grid-button', 36));
-    if (await syncRow.locator('.row-button-words').evaluate((words) => words.scrollWidth > words.clientWidth + 0.5)) problems.push(`${width}: Sync now cut short`);
+    const square = await syncRow.boundingBox();
+    if (!square || Math.abs(square.width - square.height) > 1) problems.push(`${width}: Sync now an icon as wide as it is tall, got ${JSON.stringify(square)}`);
     await list.locator('.grid-scroll').evaluate((one) => one.scrollTo(0, 0));
     await seen('pipelines-synced', { within: '.view:not([hidden]) .pipelines-page' });
     await file(project, head + ada(40) + grace + edsger + barbara);

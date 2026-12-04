@@ -261,3 +261,75 @@ steps:
     let applied = apply(wrong).await;
     assert!(applied.to_string().contains("only a button says what a press does"), "{applied}");
 }
+
+#[tokio::test]
+async fn a_column_holds_several_buttons_each_pressed_by_which_it_is_and_a_view_may_show_no_heading_over_them()
+{
+    let rig = &Rig::new().await;
+    shop(rig).await;
+    let row = build(rig, "nightly").await;
+    let seen = json!({ "do": "set", "field": "state", "to": "seen" });
+    let held = json!({ "do": "set", "field": "state", "to": "held" });
+    let actions = json!([
+        { "label": "Seen", "icon": "check", "shows": "icon", "do": seen },
+        { "label": "Hold", "icon": "pause", "shows": "both", "do": held },
+        { "label": "Logs", "open": "file", "field": "log" },
+    ]);
+    let added = rig.send(FIELDS, json!({ "label": "Actions", "kind": "button", "button": actions })).await;
+    assert_eq!(added["field"], "actions", "{added}");
+    let kept = field(rig, "actions").await;
+    let words: Vec<&str> =
+        kept["button"].as_array().unwrap().iter().map(|one| one["label"].as_str().unwrap()).collect();
+    assert_eq!(words, ["Seen", "Hold", "Logs"], "{kept}");
+    assert_eq!(
+        (kept["button"][0]["icon"].as_str(), kept["button"][0]["shows"].as_str()),
+        (Some("check"), Some("icon"))
+    );
+
+    // The column's own press is its first; each other is pressed by which it is, counted from 1.
+    rig.send(&format!("/api/records/{row}/press/actions"), json!({})).await;
+    assert_eq!(rig.read(&format!("/api/records/{row}")).await["data"]["state"], "seen");
+    let mark = rig.mark();
+    let pressed = rig.send(&format!("/api/records/{row}/press/actions/2"), json!({})).await;
+    assert_eq!(pressed["did"], json!({ "set": "state" }));
+    let updated = rig.event("record.updated", |event| event.seq > mark && event.data["id"] == row).await;
+    assert_eq!(updated.data["pressed"], "actions");
+    assert_eq!(rig.read(&format!("/api/records/{row}")).await["data"]["state"], "held");
+    let (status, refused) = rig.post(&format!("/api/records/{row}/press/actions/3"), json!({})).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    assert!(said(&refused).contains("opens something"), "{refused}");
+    let (status, refused) = rig.post(&format!("/api/records/{row}/press/actions/4"), json!({})).await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "{refused}");
+    assert!(said(&refused).contains("has 3 buttons, and no button 4"), "{refused}");
+
+    // Changed to one, it is kept as one; several without words each are refused, and nothing changes.
+    let (status, why) = change(
+        rig,
+        "actions",
+        json!({ "button": [{ "label": "Seen" }, { "icon": "pause", "shows": "icon" }] }),
+    )
+    .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{why}");
+    assert!(said(&why).contains("its button 2 says no words"), "{why}");
+    assert_eq!(field(rig, "actions").await["button"].as_array().map(Vec::len), Some(3));
+    let (status, _) = change(rig, "actions", json!({ "button": [{ "label": "Seen", "do": seen }] })).await;
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(field(rig, "actions").await["button"]["label"], "Seen");
+
+    // A view stands the column with no heading, said only of a table, and the column taken away takes that with it.
+    let view = json!({ "name": "Plain", "kind": "table", "unheaded": ["actions"] });
+    let (status, saved) =
+        rig.call(Method::POST, "/api/collections/shop/builds/views", Some(&rig.token), Some(view)).await;
+    assert_eq!(status, StatusCode::OK, "{saved}");
+    let all = rig.read("/api/collections?project=shop").await;
+    let builds =
+        all["collections"].as_array().unwrap().iter().find(|one| one["name"] == "builds").cloned().unwrap();
+    let plain =
+        builds["views"].as_array().unwrap().iter().find(|one| one["name"] == "Plain").cloned().unwrap();
+    assert_eq!(plain["unheaded"], json!(["actions"]), "{plain}");
+    let gallery = json!({ "name": "Tiles", "kind": "gallery", "unheaded": ["actions"] });
+    let (status, why) =
+        rig.call(Method::POST, "/api/collections/shop/builds/views", Some(&rig.token), Some(gallery)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{why}");
+    assert!(said(&why).contains("says `unheaded`, which is for a table"), "{why}");
+}

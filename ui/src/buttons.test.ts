@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buttonCalled, doneSaid, linkOf, opening, openedBy, pinned, pressOf, USUAL } from './buttons.ts';
+import { buttonCalled, buttonsOf, columnWidth, doneSaid, heldAt, keptAs, linkOf, opening, openedBy, pinned, pressOf, shownAs, USUAL } from './buttons.ts';
 import type { Field } from './table.ts';
 
 const field = (name: string, kind: string, more: Partial<Field> = {}): Field => ({ name, kind, of: [], required: false, ...more });
@@ -60,4 +60,33 @@ test('what a press did is said in a few words', () => {
   assert.equal(doneSaid({ do: { do: 'tell', to: ['user:a', 'user:b'], says: 'x' } }, { told: ['user:a', 'user:b'] }, 'Tell'), 'Tell: told 2.');
   assert.equal(doneSaid({ do: { do: 'say', channel: 'shop', says: 'x' } }, { said: 'shop' }, 'Say'), 'Say: said in #shop.');
   assert.equal(doneSaid({ do: { do: 'ask', agent: 'ada', says: 'x' } }, { said: 'shop', asked: 'ada' }, 'Ask'), 'Ask: asked ada in #shop.');
+});
+
+test('a column holds one button or several, each pressed and called by which it is, and is kept as the daemon keeps it', () => {
+  const several = field('actions', 'button', { button: [{ label: 'Sync now', icon: 'refresh-cw', shows: 'icon' }, { label: 'Logs', open: 'file', field: 'log' }] });
+  assert.equal(buttonsOf(several).length, 2);
+  assert.deepEqual([buttonCalled(several), buttonCalled(several, 2)], ['Sync now', 'Logs']);
+  assert.equal(pressOf(several, 3), USUAL);
+  assert.deepEqual(buttonsOf(field('x', 'button')), [USUAL]);
+  assert.deepEqual(buttonsOf(field('x', 'button', { button: [] })), [USUAL]);
+  assert.deepEqual(opening(several, { log: '/var/run/1.log' }, fields, 'shop', projects, 2), { open: 'machine', path: '/var/run/1.log', in: 'drawer' });
+  // One is kept as itself, several as a list.
+  assert.deepEqual(keptAs([USUAL]), USUAL);
+  assert.deepEqual(keptAs(buttonsOf(several)), buttonsOf(several));
+});
+
+test('a button is its words unless it names an icon to be shown, alone or with them', () => {
+  assert.equal(shownAs({ label: 'Go' }), 'words');
+  assert.equal(shownAs({ label: 'Go', shows: 'icon' }), 'words');
+  assert.equal(shownAs({ label: 'Go', icon: 'play' }), 'words');
+  assert.equal(shownAs({ label: 'Go', icon: 'play', shows: 'icon' }), 'icon');
+  assert.equal(shownAs({ label: 'Go', icon: 'play', shows: 'both' }), 'both');
+});
+
+test('a column of buttons is as wide as its buttons, and each stands in from the edge by those after it', () => {
+  const icons = [{ label: 'A', icon: 'play', shows: 'icon' }, { label: 'B', icon: 'pause', shows: 'icon' }];
+  assert.equal(columnWidth([USUAL]), 'calc(var(--button-pad) + 1 * (var(--button-w) - var(--button-pad)) + 0 * var(--button-icon) + 0 * var(--button-gap))');
+  assert.equal(columnWidth(icons), 'calc(var(--button-pad) + 0 * (var(--button-w) - var(--button-pad)) + 2 * var(--button-icon) + 1 * var(--button-gap))');
+  const at = heldAt([[USUAL], icons]);
+  assert.deepEqual(at, [`calc(${columnWidth(icons)})`, '0px']);
 });

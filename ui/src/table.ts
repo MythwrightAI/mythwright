@@ -61,7 +61,7 @@ export interface Field {
   /** Of a board's dependency, what moving a blocked card to Doing does: `warn` or `refuse`; nothing for `allow`. */
   blocked_start?: string;
   /** Of a button, what a press of it does (`buttons.ts`); a button with nothing said opens its row in the drawer. */
-  button?: Button | null;
+  button?: Button | Button[] | null;
 }
 
 /** What a table says of how it is shown, as its blueprint declared it (`sits.ts`). */
@@ -553,6 +553,8 @@ export interface View {
   figures?: Record<string, string> | null;
   /** How wide a column is: for each field named, whole pixels at the usual size of text (`widths.ts`). */
   widths?: Record<string, number> | null;
+  /** The columns whose heading is not shown, a column of buttons that its cells say enough of (`buttons.ts`). */
+  unheaded?: string[] | null;
   /** Which of what every row has and nobody writes it shows; nothing said, it was made before a view could say, and is offered them (`stamps.ts`). */
   stamps?: string[] | null;
   /** For a board: what each of its columns shows of its cards, by the column's name (`lanes.ts`). */
@@ -690,6 +692,7 @@ export function goes(kind: string, fields: Field[], view: View, all: View[] = []
   // What it is frozen up to, the figures at its columns' feet and how wide each is are a table's alone.
   const figures = Object.entries((kind === 'table' && view.figures) || {}).filter(([name]) => shows(name));
   const widths = Object.entries((kind === 'table' && view.widths) || {}).filter(([name]) => shows(name));
+  const unheaded = ((kind === 'table' && view.unheaded) || []).filter(shows);
   // What each column of a board shows of its cards goes with a board, and nowhere else.
   const lanes = kind === 'board' && view.lanes && Object.keys(view.lanes).length > 0 ? view.lanes : null;
   // And the order it shows its records in, however it is laid out: a board's order from before as the columns it comes to.
@@ -697,7 +700,7 @@ export function goes(kind: string, fields: Field[], view: View, all: View[] = []
   // What it draws as a chart goes with it however it is laid out, as a table keeps what it went by; and what colours
   // its rows, less the rules of a column that is gone.
   const colours = (view.colours ?? []).filter((rule) => there(rule.field) && (!rule.cell || there(rule.cell)));
-  const shown = { chart: view.chart ?? null, colours: colours.length > 0 ? colours : null, ...(lanes ? { lanes } : {}), ...(view.pages !== null && view.pages !== undefined ? { pages: view.pages } : {}), sorts: sorting.length > 0 ? sorting : null, sort: null, stamps: view.stamps ?? null, columns: order.length > 0 ? order : null, freezes: kind === 'table' && view.freezes && shows(view.freezes) ? view.freezes : null, figures: figures.length > 0 ? Object.fromEntries(figures) : null, widths: widths.length > 0 ? Object.fromEntries(widths) : null };
+  const shown = { chart: view.chart ?? null, colours: colours.length > 0 ? colours : null, ...(lanes ? { lanes } : {}), ...(view.pages !== null && view.pages !== undefined ? { pages: view.pages } : {}), sorts: sorting.length > 0 ? sorting : null, sort: null, stamps: view.stamps ?? null, columns: order.length > 0 ? order : null, freezes: kind === 'table' && view.freezes && shows(view.freezes) ? view.freezes : null, figures: figures.length > 0 ? Object.fromEntries(figures) : null, widths: widths.length > 0 ? Object.fromEntries(widths) : null, ...(unheaded.length > 0 ? { unheaded } : view.unheaded ? { unheaded: null } : {}) };
   // A table, a list and a gallery go by nothing, and keep what the view went by, so that laid out as a board or a
   // calendar again it goes by what it went by before, and a round trip through a table comes back to the same view.
   const kept = ['table', 'list', 'gallery'].includes(kind) && view.by ? view.by : null;
@@ -721,6 +724,7 @@ export interface Carried {
   freezes: string | null;
   figures: Record<string, string> | null;
   widths: Record<string, number> | null;
+  unheaded?: string[] | null;
   stamps: string[] | null;
   pages?: number | null;
   chart?: ChartSaid | null;
@@ -744,6 +748,7 @@ export interface Saved {
   freezes?: string | null;
   figures?: Record<string, string> | null;
   widths?: Record<string, number> | null;
+  unheaded?: string[] | null;
   lanes?: Record<string, Lane> | null;
   sort?: Lane['sort'];
   stamps?: string[] | null;

@@ -76,7 +76,7 @@ export function startBlocked(project: string, table: string, field: string, star
   return call('PATCH', at(project, table, field), { blocked_start: start });
 }
 
-/** Says what a press of a button somebody added does. */
-export function pressButton(project: string, table: string, field: string, button: Button): Promise<Collection> {
+/** Says what a press of a button somebody added does: of each of its column's, where it holds several. */
+export function pressButton(project: string, table: string, field: string, button: Button | Button[]): Promise<Collection> {
   return call('PATCH', at(project, table, field), { button });
 }

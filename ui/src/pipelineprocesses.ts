@@ -22,7 +22,7 @@ import type { Field, Named, Row, View } from './table.ts';
 const PROCESS_ONLY = ['decided', 'key', 'environment', 'looked', 'under', 'holds', 'labels', 'details'];
 
 /** What only a pipeline says: hidden in the All processes view, where most rows are no pipeline. */
-const PIPELINE_ONLY = ['kind', 'source', 'fills', 'state', 'last', 'today', 'refused', 'failed', 'contract', 'syncs', 'next', 'sync', 'switch'];
+const PIPELINE_ONLY = ['kind', 'source', 'fills', 'state', 'last', 'today', 'refused', 'failed', 'contract', 'syncs', 'next', 'actions'];
 
 /**
  * The page's columns: a process's, with a pipeline's after its status; a project's own page says no project. What a

@@ -35,7 +35,7 @@ import { namesOf } from '../envsheld.ts';
 import { KEPT_HERE, listTable } from '../listviews.ts';
 import { pipelinesOf } from '../pipelines.ts';
 import { heldToPipelines, noPipelines, pipelinesAmong, PAGE_VIEWS, pageFields, pageRows } from '../pipelineprocesses.ts';
-import { calledList, PIPELINES_LIST, pipelineRows, rowIdOf, runningOf } from '../pipelinerows.ts';
+import { actionOf, calledList, PIPELINES_LIST, pipelineRows, rowIdOf, runningOf } from '../pipelinerows.ts';
 import type { Connecting, Tally } from '../pipelinerows.ts';
 import { TRIGGERS_TABLE, connectsOf, pipelineAsked, pipelineNames, talliesOf } from '../pipelinesheld.ts';
 import { drawnFields, labelsAmong, processRows, underRow } from '../processrows.ts';
@@ -150,10 +150,10 @@ export function PipelinesView({ project, at }: { project: string; at?: string })
   // A row's Sync now, and its Pause or resume: as the drawer's, for the pipeline the row is; its Details…, the process's.
   useEffect(() => {
     const at = `${project}/${PIPELINES_LIST}`;
-    listPressed.set(at, async (field, row) => {
+    listPressed.set(at, async (field, row, which) => {
       const one = processAt(row);
       if (field.name === 'details') return one ? showDetails(one) : toast(`${String(row.data.title ?? '')} has not run yet: there is no process to say more of.`, true);
-      return pressedRow(project, fills ?? [], field.name, String(row.data.title ?? ''), row.id);
+      return pressedRow(project, fills ?? [], actionOf(which), String(row.data.title ?? ''), row.id);
     });
     return () => void listPressed.delete(at);
   }, [project, fills, byId, listed]);

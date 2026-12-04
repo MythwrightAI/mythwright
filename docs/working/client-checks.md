@@ -711,6 +711,10 @@ part of itself; that one is not run alone.
 - `pipelinesettings.mjs` (card 883): the Pipelines page's head its link, pin and gear alone; the gear's panel View
   settings, Pipelines (New pipeline that fills a table, Smart connect…), Pin and Activity; its Layout a graph and a table
   again; what it makes, and a row, opening in the drawer as the panel gives way (`pipelinesettings-*-<scheme>.png`).
+- `buttoncols.mjs` (card 882): a button column of three (an icon, an icon and words, words) set in their cells in every
+  row by the boxes (on the row's middle, one inset, one size), one pressed doing what it says; its menu's list of
+  buttons added to, moved, removed and saved; its heading hidden and shown; one pressed from `mw record press`; the
+  Pipelines page's Actions two icons (`buttoncols-*-<scheme>.png`).
 - `panefade.mjs` (card 871): a drawer's and a Tools panel's tabs giving way softly, read by every `animate` asked for,
   every still copy put on the page and every frame drawn: a page's drawer opening at rest with nothing fading; Comments
   pressed, and History by Enter, fading in by opacity alone over 120 to 160 ms while a fixed, unpressable copy of what

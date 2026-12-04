@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { carried, carries, frozen, landing, lefts, lines, listed, sortedBy, staying, stepped, steps } from './columns.ts';
+import { carried, carries, frozen, landing, lefts, lines, listed, sortedBy, staying, stepped, steps, unheading } from './columns.ts';
 import { banded, headings } from './groups.ts';
 import { changed, columns } from './table.ts';
 import type { Field, Group, View } from './table.ts';
@@ -160,7 +160,15 @@ test('everybody sorts, and only whoever may save a view is offered what changes 
   assert.deepEqual(lines({ ...all, holds: 'unshared', gathers: false, right: false }), ['unshared', 'up', 'down', 'figure', 'freeze', 'hide', 'left']);
   // A view is never held by a number or a day: there is no line to say so.
   assert.deepEqual(lines({ ...all, holds: 'never', gathers: false }), ['up', 'down', 'figure', 'freeze', 'hide', 'left', 'right']);
-  // A button holds nothing to sort, hold or count, and stands at the right edge: it is only left out.
-  assert.deepEqual(lines({ ...all, button: true }), ['hide']);
+  // A button holds nothing to sort, hold or count, and stands at the right edge: it is only left out, or its heading is.
+  assert.deepEqual(lines({ ...all, button: true }), ['hide', 'heading']);
   assert.deepEqual(lines({ ...all, may: false, button: true }), []);
+});
+
+test('a column stands with no heading once, and shown again stands with one', () => {
+  assert.deepEqual(unheading(null, 'actions', false), ['actions']);
+  assert.deepEqual(unheading(['logs'], 'actions', false), ['logs', 'actions']);
+  assert.deepEqual(unheading(['actions'], 'actions', false), ['actions']);
+  assert.deepEqual(unheading(['logs', 'actions'], 'actions', true), ['logs']);
+  assert.equal(unheading(['actions'], 'actions', true), null);
 });
