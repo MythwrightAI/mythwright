@@ -63,6 +63,7 @@ mod ran;
 mod records;
 mod removed;
 mod repack;
+mod resourced;
 mod routed;
 mod sent;
 mod serve;
@@ -310,6 +311,7 @@ async fn act(args: &Args) -> ExitCode {
         "keymap" => keymapped::run(&client, args).await,
         "code" => coded::run(&client, args).await,
         // The door over standard input and output is a crate of its own (`mcp`), handed what it needs of this program.
+        "resource" | "resources" => resourced::resource(&client, args).await,
         "mcp" => match args.heed().check() {
             Ok(()) => {
                 mcp::serve(mcp::Asked {

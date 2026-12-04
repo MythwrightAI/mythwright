@@ -945,6 +945,11 @@ checks in `client-checks.md`.
   document). Not of a project: `run/<id>`, `instance/<id>`, `inbox/<line>`. (`reference` and
   `blueprint` stay words no project takes, and `blueprints` a word under a project that is no
   table's, so that an address of the Reference or of a blueprint from before opens nothing.)
+- **An address of a resource** (card 865, `resource/<address>`: `/resource/table:shop/notes`,
+  `ui/src/resourced.ts`) is asked of the daemon (`GET /api/resources/<address>`) as it is opened,
+  and the page it says opens it (`open`) is opened, the bar saying that page's address; what is
+  kept from the reader is said as nothing there. `mw resource <address> --open` opens a browser
+  at it, signed in, its link's secret after the `#`. `resource` is a word no project takes.
 - After `#`: a view by name (`ui/src/viewshown.ts`), a line (`L12`), a document's comments
   (`comments`), a card and a comment of it (`shop-17/c-482`), or a row of another table by id
   (`shop-test-runs-4`, valid only for that project and table), which opens the row's form over its

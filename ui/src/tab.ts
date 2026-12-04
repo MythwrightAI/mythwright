@@ -332,7 +332,7 @@ export const RESERVED = {
   /** The folders the client's own files are served from (`ui/build.mjs`). */
   client: ['assets', 'lib'],
   /** The grammar's own, for what is no project's (`addressOf`). */
-  grammar: ['run', 'instance', 'inbox', 'reference', 'topic', 'page'],
+  grammar: ['run', 'instance', 'inbox', 'reference', 'topic', 'page', 'resource'],
   /**
    * The factory's own pages (`settings`, `activity`, ...), a channel (`channels/<id>`) and a package's page (`packages/<name>`),
    * one taken out (`fleet`), and the agents' (`agents`), which opens the Members page at its Agents tab: kept so that no project

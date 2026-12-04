@@ -65,6 +65,7 @@ mod records;
 mod renamed;
 mod reporting;
 mod researched;
+mod resource;
 mod restarted;
 mod ruled;
 mod savedpinned;
