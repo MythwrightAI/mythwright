@@ -180,8 +180,9 @@ try {
   expect('the moods in their column', (await block.locator('td[data-column="mood"]').allInnerTexts()).join(',') === 'calm,busy,slow,fine');
   expect('Columns still open, Mood ticked', await block.locator('.linked-choice', { hasText: 'Mood' }).locator('input').isChecked());
   const file = join(docs, 'week-49.md');
-  await desk.waitForFunction(() => document.querySelector('.topic-top .topic-saved')?.textContent === 'Saved' && document.querySelector('.topic-post .linked th[data-column="mood"]') !== null, null, { timeout: 30000 }).catch(async () => {
-    throw new Error(`expected the head to say Saved, got ${await desk.locator('.topic-top .topic-saved').textContent().catch(() => null)}`);
+  // Saved, as the head's mark stands for it (`data-said`: the words are gone, card 844).
+  await desk.waitForFunction(() => document.querySelector('.topic-top .topic-saved')?.dataset.said === 'Saved' && document.querySelector('.topic-post .linked th[data-column="mood"]') !== null, null, { timeout: 30000 }).catch(async () => {
+    throw new Error(`expected the head's mark to stand for Saved, got ${await desk.locator('.topic-top .topic-saved').getAttribute('data-said').catch(() => null)}`);
   });
   const kept = await readFile(file, 'utf8');
   expect(`the block kept in the file, got ${JSON.stringify(kept)}`, kept.includes('```linked\ntable: days\nby: week\nshow: mood\n```'));

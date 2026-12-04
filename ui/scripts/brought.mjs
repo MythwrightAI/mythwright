@@ -152,7 +152,7 @@ try {
     throw new Error(`expected the chapter saved by itself, it says ${JSON.stringify(await readFile(chapter, 'utf8'))}`);
   };
   let saved = await savedWith((now) => now.includes('![](chapter-one/') && now.indexOf('![](chapter-one/') !== now.lastIndexOf('![](chapter-one/'));
-  await page.locator('.topic-page[data-file] .topic-top .topic-saved[data-said="Saved"]').waitFor();
+  await page.locator('.topic-page[data-file] .topic-top .topic-saved[data-said="Saved"]').waitFor({ state: 'attached' });
   const written = [...saved.matchAll(/!\[\]\((chapter-one\/[^)]+)\)/g)].map((one) => one[1]);
   expect(`both pictures written in the chapter where the caret was, after its words, got ${JSON.stringify(saved)}`, written.length === 2 && saved.indexOf('before the road.') < saved.indexOf('![](chapter-one/'));
   expect(`the second kept under its name made safe, got ${written}`, written.includes('chapter-one/Map-of-the-coast.png') && /^chapter-one\/pasted-\d{8}-\d{6}\.png$/.test(written[0]));

@@ -134,7 +134,7 @@ try {
   await page.waitForTimeout(150);
   await page.keyboard.type(' the shop');
   // A document saves itself a second after typing stops (`views/docpage.tsx`): its tab is never marked not saved.
-  await view('about.md').locator('.topic-saved[data-said="Saved"]').waitFor();
+  await view('about.md').locator('.topic-saved[data-said="Saved"]').waitFor({ state: 'attached' });
   expect('the tab not to say it is not saved', (await tab('about.md').getByLabel('not saved').count()) === 0);
   await carry('about.md', point(await view('notes.md').boundingBox(), 0.5, 0.95));
   await said('a third group, under the second', 'Start* | notes.md* | about.md*');

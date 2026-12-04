@@ -149,10 +149,12 @@ try {
       warning: of('table.instances td.activity-note .activity-said.warning'),
       failure: of('table.instances td.activity-note .activity-said.failure'),
       bad: probe('var(--bad)'),
-      warned: probe('var(--accent)'),
+      warned: probe('var(--warn)'),
+      text: probe('var(--text)'),
+      accent: probe('var(--accent)'),
     };
   });
-  expect(`the failure red and the warning in the colour of a warning, got ${JSON.stringify(colours)}`, colours.failure === colours.bad && colours.warning === colours.warned && colours.warning !== colours.bad);
+  expect(`the failure red and the warning in the colour of a warning, got ${JSON.stringify(colours)}`, colours.failure === colours.bad && colours.warning === colours.warned && colours.warning !== colours.bad && colours.warning !== colours.text && colours.warning !== colours.accent);
   // The status stands alone in its cell, and a row with nothing to say has its cell empty.
   const statusCell = row('watcher').locator('td').nth(1);
   expect(`the status cell to hold the badge alone, got "${(await statusCell.innerText()).trim()}"`, (await statusCell.innerText()).trim() === 'stopped' && (await statusCell.locator('.error-text, .activity-said').count()) === 0);

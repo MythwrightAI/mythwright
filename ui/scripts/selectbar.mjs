@@ -171,7 +171,7 @@ try {
   const head = article.locator('.topic-page-head');
   const writer = article.locator('.topic-post .ProseMirror');
   const bar = page.locator('.select-bar:not([hidden])');
-  const savedHere = (on) => on.waitForFunction(() => document.querySelector('.topic-top .topic-saved')?.textContent === 'Saved', null, { timeout: 15000 });
+  const savedHere = (on) => on.waitForFunction(() => document.querySelector('.topic-top .topic-saved')?.dataset.said === 'Saved', null, { timeout: 15000 });
 
   // ── Written in place: a word chosen has the bar above it ────────────────
   await shown(writer.locator('p', { hasText: 'The first paragraph' }), 'the article, written in place');

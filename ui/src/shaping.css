@@ -53,7 +53,7 @@ button.headmenu-whose .grow { flex: 1 1 0; min-width: 0; white-space: normal; ov
 .colform-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 6px 4px 2px; }
 .colform-foot .faint { min-width: 0; font-size: calc(12px * var(--size)); }
 .colform-of { display: flex; align-items: center; gap: 8px; padding: 4px 8px; }
-.colform-of select { flex: 1; min-width: 0; height: calc(28px * var(--tall)); border: 0; background: var(--bg0); box-shadow: none; }
+.colform-of select { flex: 1; min-width: 0; height: calc(28px * var(--tall)); border: 0; background-color: var(--bg0); box-shadow: none; }
 
 /* The place a column is added from: a narrow column after the last, with
    nothing in its cells. */

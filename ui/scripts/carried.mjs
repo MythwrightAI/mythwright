@@ -231,18 +231,20 @@ try {
   await page.getByRole('button', { name: /^Remove pasted-/ }).click();
   await page.locator('.composer-over .attaching').waitFor({ state: 'detached' });
   // Beside the words three dots move, so that the line is seen: inside
-  // the line's own room, before its words, in a colour of the theme; and
+  // the line's own room, before its words, in the theme's grey of its words (`--dim`), never the accent; and
   // they are seen to move while everything else stays where it is.
   const dots = () =>
     page.evaluate(() => {
       const line = document.querySelector('.channel > .split .typing-line');
       const all = [...line.querySelectorAll('.typing-dots i')];
       const within = line.getBoundingClientRect();
-      const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
       const probe = document.createElement('span');
-      probe.style.color = accent;
       line.append(probe);
-      const theme = getComputedStyle(probe).color;
+      const colour = (said) => {
+        probe.style.color = said;
+        return getComputedStyle(probe).color;
+      };
+      const [theme, accent] = [colour('var(--dim)'), colour('var(--accent)')];
       probe.remove();
       return {
         count: all.length,
@@ -252,7 +254,7 @@ try {
         }),
         moving: all.map((dot) => getComputedStyle(dot).animationName),
         running: all.every((dot) => dot.getAnimations().some((one) => one.playState === 'running')),
-        themed: all.every((dot) => getComputedStyle(dot).backgroundColor === theme),
+        themed: theme !== accent && all.every((dot) => getComputedStyle(dot).backgroundColor === theme),
         looks: all.map((dot) => `${getComputedStyle(dot).opacity} ${getComputedStyle(dot).transform}`).join('|'),
         said: line.textContent,
       };
@@ -261,7 +263,7 @@ try {
   expect(`three dots beside the words while somebody is writing, got ${first.count}`, first.count === 3);
   expect('the dots to be inside the line\'s own room', first.inside);
   expect(`the dots to move, got ${first.moving.join()}`, first.running && first.moving.every((name) => name === 'typing-dot'));
-  expect('the dots to be in the theme\'s own colour', first.themed);
+  expect('the dots to be in the theme\'s grey, never the accent', first.themed);
   expect(`the dots to say nothing of their own, got "${first.said}"`, first.said.trim() === 'Nell is typing…');
   await page.waitForFunction((was) => [...document.querySelectorAll('.channel > .split .typing-line .typing-dots i')].map((dot) => `${getComputedStyle(dot).opacity} ${getComputedStyle(dot).transform}`).join('|') !== was, first.looks, { timeout: 3000 });
   const moved = await placed();

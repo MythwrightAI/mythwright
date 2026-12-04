@@ -110,8 +110,7 @@ try {
   const WRITER = '.topic-page[data-file="docs/install.md"] .topic-post .ProseMirror';
   const doc = page.locator(WRITER);
   await doc.locator('p', { hasText: 'Read this first' }).waitFor();
-  // Its properties over it, read after it: where words are is asked once they are there, as nothing then moves the text.
-  await article.locator('.doc-props').waitFor();
+  // Nothing of its properties is on the page (they are in its drawer's Details, card 840), so nothing read after its text moves it.
   // The page's bar over words chosen in its editor (a page has another for words chosen elsewhere on it).
   const bar = page.locator('.select-bar:not(.page-words-bar)');
   const card = page.locator('.topic-margin-card.active');
@@ -131,7 +130,7 @@ try {
     await page.locator('.drawer-leaving').waitFor({ state: 'detached' });
   };
   // A page saves itself, and at once on Ctrl and S: the mark by its title says when all of it is.
-  const saved = () => article.locator('.topic-top .topic-saved[data-said="Saved"]').waitFor();
+  const saved = () => article.locator('.topic-top .topic-saved[data-said="Saved"]').waitFor({ state: 'attached' });
 
   /** Where `needle` is in the block of the editor that says `inside`: the first and last boxes of its words. */
   const wordsAt = (needle, inside, root = WRITER) =>

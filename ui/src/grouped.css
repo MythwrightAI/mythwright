@@ -54,3 +54,6 @@
    A line begins where the lines under Factory begin; its name gives way before what says whose it is does. */
 .nav-row.lately-line .nav-item, .nav-row.lately-line .nav-item:hover, .nav-row.lately-line .nav-item[aria-current="true"] { padding-left: var(--mark-in, 8px); }
 .lately-whose { flex: 0 1 auto; min-width: 28px; max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font-size: calc(11.5px * var(--size)); }
+/* A channel's `#` begins where its glyph's room begins, as a group's name under it does: the two line up at any size of
+   text and density, which a `#` centred in its room did not, by half of what its room has over it (card 846). */
+.grouped-channel > div > .nav-row > .nav-item > .glyph { text-align: left; }

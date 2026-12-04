@@ -122,7 +122,7 @@ try {
   };
   /** Waits until the page's head says all it holds is saved. */
   const savedOn = (on, what) =>
-    on.waitForFunction(() => document.querySelector('.topic-top .topic-saved')?.textContent === 'Saved', null, { timeout: 15000 }).catch(() => {
+    on.waitForFunction(() => document.querySelector('.topic-top .topic-saved')?.dataset.said === 'Saved', null, { timeout: 15000 }).catch(() => {
       throw new Error(`expected ${what}: the head saying Saved`);
     });
   const shown = async (on, locator, what) => {
