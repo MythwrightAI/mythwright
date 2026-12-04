@@ -10,7 +10,7 @@ part is a blueprint or a setting you can read and change.
 
 ## 1. Build the change, or two versions of it
 
-The change is a card on the project's board, worked by an agent on a
+The change is a card on the resource group's board, worked by an agent on a
 branch of its own and reviewed before it is merged.
 
 If you are not sure which way to make it, have two agents each build a
@@ -20,7 +20,7 @@ says how.
 
 ## 2. Deploy it under environments
 
-A project's environments (for example `dev`, `staging` and `prod`) each
+A resource group's environments (for example `dev`, `staging` and `prod`) each
 hold their own variables and secrets. A pipeline can deploy a branch when
 it moves, and an environment can say who has to approve before anything
 runs there, so nothing reaches `prod` without a person's go-ahead.
@@ -30,7 +30,7 @@ runs there, so nothing reaches `prod` without a person's go-ahead.
 
 Two ways, depending on what you are changing.
 
-**A feature flag with a percentage.** The project keeps the flag for each
+**A feature flag with a percentage.** The resource group keeps the flag for each
 environment, and the service is handed it as a variable
 (`FLAG_RESTOCK_V2`), for example `10` in `prod`. Your service decides
 which customers fall in that ten percent. Turning a flag on or wider in an

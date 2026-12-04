@@ -22,7 +22,7 @@ that, each changed while the daemon runs and holding from then on.
                       (`{cli} agent add <name>`, or its fleet applied again);
                       a daemon started meanwhile keeps them waiting still
             hand_on   each goes to another agent of the same role in the same
-                      project that is at work, the one with least in hand
+                      resource group that is at work, the one with least in hand
                       first; one that no other may take is kept
   order     oldest    the oldest first
             people_first  what a message asked for (in a channel, a topic or
@@ -33,7 +33,7 @@ that, each changed while the daemon runs and holding from then on.
 `{cli} agent stop <name> --queue <word>` says it for that one stop, over the
 slot's; what the agent has in hand is stopped where it is, whichever is
 said, and it says what became of each. `--idle` lets it finish all of it
-instead. In a fleet each is a cell of the agent's row in the project's
+instead. In a fleet each is a cell of the agent's row in the resource group's
 `agents` table, and the agent's setup in the client says them under What
 waits for it; its Stop asks which where something waits."
         ),

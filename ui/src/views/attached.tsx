@@ -44,8 +44,8 @@ export function Attached({ attachments, channel }: { attachments: Attachment[]; 
   const known = channels.value.find((one) => one.id === channel);
   const places = !!known && mayPlace({ channel: known, by: writer() });
   const add = (one: Attachment) => (
-    <button class="ghost link attached-add" onClick={() => setPlacing(one)} title="Write it among a project's files, so that this message names that file">
-      Add to project…
+    <button class="ghost link attached-add" onClick={() => setPlacing(one)} title="Write it among a resource group's files, so that this message names that file">
+      Add to resource group…
     </button>
   );
   return (
@@ -80,7 +80,7 @@ export function Attached({ attachments, channel }: { attachments: Attachment[]; 
                         close();
                       }}
                     >
-                      Add to project…
+                      Add to resource group…
                     </button>
                   )}
                   <a href={api.attachmentUrl(one.id)} download={one.name}>
@@ -121,7 +121,7 @@ export function Attached({ attachments, channel }: { attachments: Attachment[]; 
                     setOpened(null);
                   }}
                 >
-                  Add to project…
+                  Add to resource group…
                 </button>
               )}
               <a href={api.attachmentUrl(opened.id)} download={opened.name}>
@@ -241,15 +241,15 @@ function AddToProject({ one, channel, project, onClose }: { one: Attachment; cha
   };
   return (
     <Modal onClose={onClose}>
-      <h2>Add {one.name} to a project</h2>
+      <h2>Add {one.name} to a resource group</h2>
       <form class="stack attached-placing" onSubmit={add}>
         {offered.length === 0 ? (
-          <p class="faint">There is no project here to add it to.</p>
+          <p class="faint">There is no resource group here to add it to.</p>
         ) : (
           <>
             {offered.length > 1 && (
               <label>
-                Project
+                Resource group
                 <select value={which} onChange={(event) => setWhich(event.currentTarget.value)}>
                   {offered.map((entry) => (
                     <option key={entry.id} value={entry.id}>

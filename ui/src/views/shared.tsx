@@ -28,7 +28,7 @@ const USUAL = { library: 'docs', to: 'site', publish: 'marked' };
 
 const holds = (scope: string) => covers(me.value?.principal.scopes ?? [], scope);
 const unfolded = (address: string) => window.open(address, '_blank', 'noopener');
-const READ_BY = 'It is read by whoever is signed in here and may read this project.';
+const READ_BY = 'It is read by whoever is signed in here and may read this resource group.';
 
 /** Whether a library's documents say of themselves that they are written out with it. */
 export function marksPublic(library: Collection): boolean {
@@ -48,7 +48,7 @@ export async function libraryShare(project: string, library: Collection): Promis
     const [to, which] = [String(writes.params.to ?? USUAL.to), String(writes.params.publish ?? USUAL.publish) === 'all' ? 'every document' : 'the documents marked public'];
     lines.push(
       { label: 'What writes it out', mark: glyph('◈'), hint: `${to}/`, apart: true, act: () => openTab({ kind: 'instance', id: writes.id }) },
-      note(`It is written out to ${to}/ in the project as pages anything can serve, ${which}, and again whenever one changes.`),
+      note(`It is written out to ${to}/ in the resource group as pages anything can serve, ${which}, and again whenever one changes.`),
     );
     return lines;
   }
@@ -56,11 +56,11 @@ export async function libraryShare(project: string, library: Collection): Promis
     const applied = await attempt(() => api.apply({ project, blueprint: WRITES, params: { library: library.name }, wait: true }));
     if (!applied) return;
     if (applied.finished && applied.finished.status !== 'ok') toast(applied.finished.error ?? 'It could not be written out.', true);
-    else toast(`Written out to ${USUAL.to}/ in the project, and again whenever a document changes.`);
+    else toast(`Written out to ${USUAL.to}/ in the resource group, and again whenever a document changes.`);
   };
   lines.push(
     { label: 'Write it out as pages', mark: signs.sheets(), apart: true, closed: holds('blueprints:run') ? undefined : 'Writing it out is applying a blueprint, which takes blueprints:run.', act: () => void out() },
-    note(`Writes the documents marked public to ${USUAL.to}/ in the project, as pages anything can serve, and again whenever one changes.`),
+    note(`Writes the documents marked public to ${USUAL.to}/ in the resource group, as pages anything can serve, and again whenever one changes.`),
   );
   return lines;
 }

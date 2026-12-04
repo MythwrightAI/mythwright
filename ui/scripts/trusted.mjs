@@ -99,7 +99,7 @@ try {
   // The mark at the head of Shop's page, and the one in its row of the side panel.
   const headMark = (page) => page.locator('.view-head .not-trusted');
   const rowMark = (page) => page.locator('[data-project="shop"] > .nav-row .not-trusted');
-  const TRUST = 'Trust this project…';
+  const TRUST = 'Trust this resource group…';
   const STOP = 'Stop trusting…';
   // The boxes of what `selector` picks inside `within`: none lies over another, each is inside `within`, and that inside the window.
   const apart = async (within, selector, what) => {

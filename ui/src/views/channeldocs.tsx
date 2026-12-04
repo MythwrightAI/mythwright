@@ -138,7 +138,7 @@ export function Docs({ channel, messages }: { channel: Channel; messages: Messag
       <p class="faint docs-group-says">Kept to hand for everybody in this channel, and told to its agents.</p>
       {wrong && <p class="error-text">{wrong}</p>}
       {docs === null && !wrong && <p class="faint">Reading the documents</p>}
-      {docs?.length === 0 && <p class="faint">This channel keeps no documents to hand yet.{changes ? ' Add one from a library or a project\'s files.' : ''}</p>}
+      {docs?.length === 0 && <p class="faint">This channel keeps no documents to hand yet.{changes ? ' Add one from a library or a resource group\'s files.' : ''}</p>}
       {docs?.map((one) => {
         const { said, where } = lineOf(one);
         return (

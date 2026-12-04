@@ -167,7 +167,7 @@ function Opened({ project, name }: { project: string; name: string }) {
             </button>
           </form>
         )}
-        <p class="faint">Nothing is handed to an agent unless it is marked for agents. A variable is not for secrets: it is shown to whoever may read the project.</p>
+        <p class="faint">Nothing is handed to an agent unless it is marked for agents. A variable is not for secrets: it is shown to whoever may read the resource group.</p>
       </section>
 
       <FlagsIn project={project} environment={environment.name} />

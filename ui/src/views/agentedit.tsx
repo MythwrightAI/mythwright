@@ -172,7 +172,7 @@ function ByHand({ slot, closed }: { slot: Listed; closed: Closed }) {
       <Check
         quiet={!!all}
         label="Ask it to list its steps before it starts"
-        about="On, the words of the prompt prompts/steps.md (as it ships, one sentence asking it to write its steps as a to-do list and keep it current) are added to what it is told before each turn, and its program's own list is turned on where its package says how: that changes how the agent is told to work. Change the words in the factory's file prompts/steps.md, or a project's own, and the next turn is told them. Off, nothing is added. Either way, a list its program keeps is shown as it goes."
+        about="On, the words of the prompt prompts/steps.md (as it ships, one sentence asking it to write its steps as a to-do list and keep it current) are added to what it is told before each turn, and its program's own list is turned on where its package says how: that changes how the agent is told to work. Change the words in the factory's file prompts/steps.md, or a resource group's own, and the next turn is told them. Off, nothing is added. Either way, a list its program keeps is shown as it goes."
         on={form.steps}
         closed={all}
         onChange={(steps) => write({ ...form, steps })}
@@ -209,7 +209,7 @@ function ByHand({ slot, closed }: { slot: Listed; closed: Closed }) {
       <Lines quiet={!!all} label="What else it may read there, a folder or file a line" value={form.reads} closed={shut(closed.device, false)} onChange={(reads) => write({ ...form, reads })} />
       <Lines quiet={!!all} label="What else it may change there, a line each" value={form.changes} closed={shut(closed.device, false)} onChange={(changes) => write({ ...form, changes })} />
       <label>
-        Its project's repository
+        Its resource group's repository
         <select value={form.git} disabled={!!all} title={all ?? undefined} onChange={(event) => write({ ...form, git: event.currentTarget.value })}>
           <option value="off">off: it is not there</option>
           <option value="read">read: what it changes is committed for it</option>
@@ -226,7 +226,7 @@ function ByHand({ slot, closed }: { slot: Listed; closed: Closed }) {
       <HoldsTable scopes={form.holds} onChange={all ? undefined : (area, verbs) => write({ ...form, holds: scopesAfter(form.holds, areas, area, verbs) })} giver={mine} />
       {more.params.length > 0 && (
         <>
-          <h3>What its project's fork of its text takes beside</h3>
+          <h3>What its resource group's fork of its text takes beside</h3>
           {more.params.map((param) => (
             <fieldset key={param.name} class="field-closed" disabled={!!all}>
               <ParamField param={param} now={form.more[param.name] ?? ''} known={more.known} onSet={(text) => write({ ...form, more: { ...form.more, [param.name]: text } })} />
@@ -235,7 +235,7 @@ function ByHand({ slot, closed }: { slot: Listed; closed: Closed }) {
         </>
       )}
       <SaidLine said={said} />
-      {envMissing && !all && <p class="faint setup-closed">Choose the environment it works under: its project has some.</p>}
+      {envMissing && !all && <p class="faint setup-closed">Choose the environment it works under: its resource group has some.</p>}
       <div class="row setup-foot">
         <button type="button" disabled={!typed} onClick={() => setTyped(null)}>
           Put back
@@ -300,7 +300,7 @@ function InItsRow({ slot, setup, closed }: { slot: Listed; setup: Extract<Setup,
       {row === null ? (
         <p class="faint">Reading its row</p>
       ) : row === 'gone' ? (
-        <p class="faint">Its row cannot be read here: whoever may read the project's tables changes it there.</p>
+        <p class="faint">Its row cannot be read here: whoever may read the resource group's tables changes it there.</p>
       ) : (
         <One project={slot.project!} name={setup.table} row={row} closed={whole} closedFor={closedFor} />
       )}
@@ -334,7 +334,7 @@ function Outside({ slot, closed }: { slot: Listed; closed: Closed }) {
   };
   return (
     <form class="stack setup-form" onSubmit={(event) => void save(event)}>
-      <p class="muted setup-about">An agent from outside is a program somebody runs for themselves: this factory starts nothing for it, so what is set up here is what it may ask of the factory and the project it works in.</p>
+      <p class="muted setup-about">An agent from outside is a program somebody runs for themselves: this factory starts nothing for it, so what is set up here is what it may ask of the factory and the resource group it works in.</p>
       <AllClosed why={all} />
       <h3>What it may ask of the factory</h3>
       <HoldsTable scopes={form.holds} onChange={all ? undefined : (area, verbs) => setTyped({ ...form, holds: scopesAfter(form.holds, areas, area, verbs) })} giver={me.value!.principal.scopes} />

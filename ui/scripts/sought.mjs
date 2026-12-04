@@ -34,7 +34,7 @@
 // of any panel lies over anything else, leaves the panel or scrolls
 // sideways, at three widths, with the panel dragged as narrow as it goes,
 // and at a phone's width, touched, at 390 and 412 wide, where each
-// heading's button (the `+` of Projects) is inside its heading and over no
+// heading's button (the `+` of Resource groups) is inside its heading and over no
 // row, there are no keys to say and the line is still offered. The
 // environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
@@ -232,7 +232,7 @@ try {
   asked = [];
   const whole = await linesOf('Resources');
   await type('Resources', 'pricing');
-  await until(() => linesOf('Resources'), 'Projects | Shop | Repo | src | deep | pricing.md', 'a file a few folders down shown with what it is under, and nothing else');
+  await until(() => linesOf('Resources'), 'Resource groups | Shop | Repo | src | deep | pricing.md', 'a file a few folders down shown with what it is under, and nothing else');
   const arrow = page.getByRole('button', { name: 'Fold Shop', exact: true });
   expect('Shop to be held open, its arrow saying so', (await arrow.getAttribute('aria-disabled')) === 'true');
   await arrow.click({ force: true });
@@ -241,7 +241,7 @@ try {
   await page.screenshot({ path: `${out}/sought-1-resources.png` });
   await type('Resources', 'shop board');
   // Its board, and nothing of Depot's.
-  await until(() => linesOf('Resources'), 'Projects | Shop | Board', "`shop board` to find Shop's board and nothing of Depot");
+  await until(() => linesOf('Resources'), 'Resource groups | Shop | Board', "`shop board` to find Shop's board and nothing of Depot");
   await type('Resources', 'measurements');
   await until(async () => (await linesOf('Resources')).split(' | ').slice(0, 2).join(' | '), 'Factory | Measurements', 'the Factory\'s Measurements');
   // Everybody here is under the Members line of the Factory, found by name with the line held open.
@@ -249,9 +249,9 @@ try {
   await until(() => linesOf('Resources'), 'Factory | Members | Nell', 'a person found under the Members line of the Factory, held open though it was folded');
   await type('Resources', 'depot');
   // The project says it itself, so it is shown as it was left: unfolded, with its Repo folded.
-  await until(() => linesOf('Resources'), 'Recents | Depot | Projects | Depot | Repo', 'what was lately opened found by what it is called, beside the project as it was left');
+  await until(() => linesOf('Resources'), 'Recents | Depot | Resource groups | Depot | Repo', 'what was lately opened found by what it is called, beside the project as it was left');
   await type('Resources', 'nothing says this');
-  await until(() => linesOf('Resources'), 'Nothing listed here says “nothing says this”. A project\'s files are looked in as far as the page has read them.', 'one line where nothing is found');
+  await until(() => linesOf('Resources'), 'Nothing listed here says “nothing says this”. A resource group\'s files are looked in as far as the page has read them.', 'one line where nothing is found');
   expect('Resources to offer what was typed to be searched for everywhere', (await resources.locator(':scope > .panel-seek .panel-everywhere-says').innerText()).trim() === 'Search everything for “nothing says this”');
   await laid('Resources', 'with nothing found');
   await page.screenshot({ path: `${out}/sought-2-nothing.png` });
@@ -463,7 +463,7 @@ try {
   // ---- at a phone's width, touched -------------------------------------------------
   // Held in the hand: a finger, and no keys.
   // A heading's button is a finger's height there, and drawn back into the heading's room: drawn back by more than
-  // the room under the heading, the `+` of Projects lay over the first project's row. So each panel is held by the
+  // the room under the heading, the `+` of Resource groups lay over the first project's row. So each panel is held by the
   // boxes as a whole, and each heading's buttons to their heading, with the box empty and with something found.
   const headed = (phone, name) =>
     phone.getByRole('navigation', { name }).evaluate((nav) =>
@@ -502,7 +502,7 @@ try {
         const heads = await headed(phone, name);
         const out = heads.find((one) => !one.inside || one.tall < 36);
         expect(`each heading's button of ${name} inside its heading and a finger's height at ${width} wide, ${where}, and this is not: ${JSON.stringify(out)}`, !out);
-        if (name === 'Resources') expect(`the Projects heading's + to be there at ${width} wide, ${where}: ${JSON.stringify(heads)}`, heads.some((one) => one.button === 'New project'));
+        if (name === 'Resources') expect(`the Resource groups heading's + to be there at ${width} wide, ${where}: ${JSON.stringify(heads)}`, heads.some((one) => one.button === 'New resource group'));
       }
       // Held in the hand there are no keys to say, and the line that searches everything is offered under the box.
       const got = await nav.evaluate((one) => {

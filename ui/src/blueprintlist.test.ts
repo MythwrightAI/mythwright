@@ -31,7 +31,7 @@ test('what a blueprint is written in and where it comes from are said as people 
   assert.equal(fromSaid({ from: 'program' }), 'Comes with the program');
   assert.equal(fromSaid({ from: 'package' }), 'Comes with an installed package');
   assert.equal(fromSaid({ from: 'factory' }), 'Loaded into this factory');
-  assert.equal(fromSaid({ from: 'project' }), "This project's own");
+  assert.equal(fromSaid({ from: 'project' }), "This resource group's own");
 });
 
 test('a setting is what its running instances were given, else its default, else that nothing is said', () => {
@@ -126,7 +126,7 @@ test('what new work runs is said only where it is not what runs now: a project\'
   assert.equal(newWorkSaid({ version: '19', from: 'program' }), null);
   assert.equal(
     newWorkSaid({ version: '19', from: 'program', finds: { version: '5aa1', from: 'project' } }),
-    "New work here runs this project's own, version 5aa1.",
+    "New work here runs this resource group's own, version 5aa1.",
   );
   assert.equal(
     newWorkSaid({ version: '5aa1', from: 'project', finds: { version: '19', from: 'program' } }),

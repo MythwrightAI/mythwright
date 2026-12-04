@@ -71,7 +71,7 @@ export function TrashView() {
         <p class="muted trash-kept">{keptSaid(days)}</p>
         {all && all.length === 0 && (
           <Empty title="The Trash is empty">
-            <p class="muted">What is deleted (a row, a card, a file, a project, a channel) comes here, and can be given back from here.</p>
+            <p class="muted">What is deleted (a row, a card, a file, a resource group, a channel) comes here, and can be given back from here.</p>
           </Empty>
         )}
         {all &&

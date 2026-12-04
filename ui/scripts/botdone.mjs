@@ -209,7 +209,7 @@ try {
   await till.locator('.avatar').first().click();
   const conducting = toolsAtRest(page);
   const about = conducting.locator('.context-about');
-  await about.getByText("It is Shop's conductor, the factory's bot in that project's channels", { exact: false }).waitFor();
+  await about.getByText("It is Shop's conductor, the factory's bot in that resource group's channels", { exact: false }).waitFor();
   expect('it to be said a conductor', (await about.locator('.row .faint').first().innerText()).trim() === 'conductor');
   expect('its commands written to it by its name', (await about.locator('.context-command code').first().innerText()).trim().startsWith('@shop-conductor '));
   await conducting.locator('.bot-done .bot-done-line', { hasText: 'moved shop-1 from backlog to ready' }).waitFor();

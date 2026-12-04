@@ -25,10 +25,10 @@ sentence asking it to write the steps it will take as a to-do list before
 it starts and to keep it current as it goes); and where its program keeps
 such a list only when told to, its package turns that on for its turns.
 The words are a part of the factory, the file `prompts/steps.md` of its
-application project (`{cli} help part`), and a project may have its own,
-`prompts/steps.md` among its own files, read first: changed, they are told
-from the next turn, with nothing started again, and emptied, nothing is
-added. That changes what the agent is told, and so may
+application resource group (`{cli} help part`), and a resource group may
+have its own, `prompts/steps.md` among its own files, read first: changed,
+they are told from the next turn, with nothing started again, and emptied,
+nothing is added. That changes what the agent is told, and so may
 change how it works, which is why it is off unless said. `--no-steps` turns
 it off again: nothing is added. In a fleet it is the cell `steps` of the
 agent's row (`on` or `off`), and the agent's setup in the client says it

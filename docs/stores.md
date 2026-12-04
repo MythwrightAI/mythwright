@@ -3,7 +3,7 @@
 # Stores
 
 A table's records are kept where whatever declared it says: in this installation's
-own database (`local`), as files in the project (`files`), or by a **store
+own database (`local`), as files in the resource group (`files`), or by a **store
 service** (`service`). This page is about the third.
 
 A store service is a process that keeps records and answers a small
@@ -48,7 +48,7 @@ mw blueprint load tracker.js
 mw apply tracker --project shop
 ```
 
-The first makes `.data/cards.db` in the project, if it is not there,
+The first makes `.data/cards.db` in the resource group, if it is not there,
 and hosts the program that serves it; the second declares the board and
 says its cards are kept there. Started again, both find what they made: the
 database is left as it is, with the cards in it.
@@ -105,8 +105,8 @@ serves it is `mw` itself.
 
 | Setting | Meaning |
 |---|---|
-| `name` | The store's name (default `store`). With the project's, the name of its address on this device, `shop-store`, and of the service behind it: `shop-store-g1`, then `-g2` when it is replaced. |
-| `file` | The database file, relative to the project. Left out, `.data/<name>.db`, a folder that is not listed among the project's files. |
+| `name` | The store's name (default `store`). With the resource group's, the name of its address on this device, `shop-store`, and of the service behind it: `shop-store-g1`, then `-g2` when it is replaced. |
+| `file` | The database file, relative to the resource group. Left out, `.data/<name>.db`, a folder that is not listed among the resource group's files. |
 | `port` | The port of its address. `0`, the default, picks a free one and keeps it until the store is stopped. |
 | `ready_timeout` | How long it has to start answering (default `60s`). |
 
@@ -185,7 +185,7 @@ A record is exactly what `mw` keeps of one itself:
 
 `data` holds the table's fields and is the table's to define: a store keeps
 it as it is given and does not look inside. `number` counts the records of
-one table of one project from 1; `position` orders them where they are
+one table of one resource group from 1; `position` orders them where they are
 shown; the two times are milliseconds since 1970. `id` is unique across
 everything a store keeps, and is the same in the path and in the body.
 

@@ -286,7 +286,7 @@ export function InboxPage({ id }: { id: string }) {
             <span class="inbox-page-from">
               <strong>{from}</strong>
               {kind === 'bot' && <span class="faint"> · the factory's bot</span>}
-              {kind === 'conductor' && <span class="faint"> · the project's conductor</span>}
+              {kind === 'conductor' && <span class="faint"> · the resource group's conductor</span>}
             </span>
             {agent && (
               <span class="inbox-page-agent faint">

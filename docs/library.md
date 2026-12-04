@@ -2,14 +2,14 @@
 
 # A library
 
-A library is a project's documents: the Markdown files of one folder,
+A library is a resource group's documents: the Markdown files of one folder,
 listed, written in, commented on, searched, and read as pages. It is a
 table like a board, but its records are not kept in a database or in
 files the factory made. They are the files already in the folder.
 
 A library is also a wiki in the factory's one tree of pages: its folders
 and documents are the pages under it, each document still the file it is.
-[Pages](pages.md#a-projects-library-documents-as-pages) says how.
+[Pages](pages.md#a-resource-groups-library-documents-as-pages) says how.
 
 ## Making a library
 
@@ -20,11 +20,11 @@ mw apply std/docs --project shop --param folder=.      # the whole project
 mw apply std/docs --project shop --param fields_kept=beside  # tags kept beside the files
 ```
 
-The project then has **Docs** beside its board in the side panel.
+The resource group then has **Docs** beside its board in the side panel.
 
-A project added by hand gets `std/docs` applied for it, unless its
+A resource group added by hand gets `std/docs` applied for it, unless its
 library was turned off (`--without docs`, or the switch in the dialog
-that adds a project). Any other project has no library until you apply
+that adds a resource group). Any other resource group has no library until you apply
 it. Stopping the instance does not touch any file.
 
 `std/docs` is a few lines around the action `collection.ensure`, which
@@ -99,7 +99,7 @@ a blueprint of your own decides as it is:
   line, and turned off it loses it; nothing else of the file is written.
 
 Nothing is added to a file to make it a document. A file written in an
-editor, by an agent, or arriving with a change to the project is in the
+editor, by an agent, or arriving with a change to the resource group is in the
 library the next time the folder is read.
 
 ## A document's id
@@ -145,7 +145,7 @@ never writes over a document that is already there.
 
 A library holds more than its documents: any file in its folder is part
 of it, and the library's page lists each folder's other files under its
-documents, with how large each is. (A library that is the whole project,
+documents, with how large each is. (A library that is the whole resource group,
 `folder=.`, lists only the files that are with its documents: in a
 folder that holds one, or in the folder beside one.) Pictures and files
 come in the way they do in a channel, by pasting or dropping them, and
@@ -261,8 +261,8 @@ was read is drawn only where it is that large. A model or a picture that
 cannot be read as it is now stays drawn as it was, with why over it, until
 it is saved again. One that is deleted, moved or renamed says so in its
 place, and is shown again if it comes back. Only files in a library's
-folder (or a project's mockups) are followed as they change; any other is
-read again when the project's files are next looked over.
+folder (or a resource group's mockups) are followed as they change; any other is
+read again when the resource group's files are next looked over.
 
 A text file opens to be read as before. Nothing a file holds runs on the
 page, and nothing is fetched from anywhere but the daemon: each is handed
@@ -299,17 +299,17 @@ private (`reads`, below) keeps its pictures and files private too: they
 are read only by whoever reads its documents, and by nobody else in any
 way, as listed files, as files read, as the pictures of its pages, by
 searching, in what is said as they are written, or from behind the wall
-of an agent working in the project. Nobody who may not read the library
+of an agent working in the resource group. Nobody who may not read the library
 can put a file in it either.
 
 ## A page that runs, among the words
 
-A link to an `.html` file of the project, on a line of its own, has the
+A link to an `.html` file of the resource group, on a line of its own, has the
 page run there, as the factory serves it: `[The simulator](../web/index.html)`
 under a write-up shows the simulator itself, with a bar over it and a
 foot to make it taller by, and the same link in a sentence opens it in a
 tab. What a page may reach, and the rest, is in
-[Mockups](mockups.md#any-page-of-a-project).
+[Mockups](mockups.md#any-page-of-a-resource-group).
 
 ## Other views of a library
 
@@ -324,7 +324,7 @@ with none under a band of their own. Any view can be filtered to some
 tags (**Filter**, under the view's tabs), as any table's view is. A saved view belongs to the
 library, so the next person to open the page has it too; which view you
 are looking at is kept in your browser. The same holds for any table a
-blueprint declares, and for a project's mockups.
+blueprint declares, and for a resource group's mockups.
 
 ### Opening a row into what names it
 
@@ -350,7 +350,7 @@ apply period-notes --project life`).
 
 ### One tree in the side panel
 
-Tables that name one another are one line of their project in the side
+Tables that name one another are one line of their resource group in the side
 panel, as Notion shows sub-pages: the five tables of notes by period are
 **Notes**, which unfolds into the years, a year into the quarters that
 name it, and so on down to the days. A table is drawn under the table
@@ -394,9 +394,9 @@ A library may say who reads it, with `reads: private:journal` on its
 `collection.ensure`. Its
 documents are then read only by whoever holds that scope: the factory's
 owner, who holds every scope, and anyone given it. Someone who may only
-read the project cannot read them in any way: not in the library, not as
+read the resource group cannot read them in any way: not in the library, not as
 files in its folder, not as pages, not by searching, and not from behind
-the wall of an agent working in the project. To let an agent read them, give it
+the wall of an agent working in the resource group. To let an agent read them, give it
 the scope in its row (`holds`), or with `scopes` when it is added.
 
 This does not hide them from anything that reads the disk as the user
@@ -412,13 +412,13 @@ the change is the document's, and whoever saved it is named.
 
 **Changes made by another program are not history lines**, because
 nobody saw who made them. The change is in the library at once and the
-search finds it; whatever keeps the project's history (git, for example)
+search finds it; whatever keeps the resource group's history (git, for example)
 has the rest.
 
 ### A document's page
 
 In the client, a document opens as a page of a wiki does. Its top row has
-where it is at the left (its project, each folder, and its name) and how
+where it is at the left (its resource group, each folder, and its name) and how
 saving stands beside that; at the right, **Pictures** where it has any,
 **Share** where its library marks documents public, **Source**, then
 **Aa** (how it is read), its address, its pin, and the gear.
@@ -442,7 +442,7 @@ The gear opens the drawer beside the page, with three tabs:
   many comments it has. Under that, what can be done with it:
   **Preview as published** (the page it would be published as, until
   **Preview** at the top row is pressed again), **Duplicate**,
-  **Export as Markdown**, **Copy path**, **Copy link**, the project's
+  **Export as Markdown**, **Copy path**, **Copy link**, the resource group's
   activity and measurements, and **Delete this file…**.
 - **Comments**: every comment, with who said it, when, and the words,
   newest last. Under them, while its discussion is on, is **Add a comment** (Enter sends; Shift+Enter
@@ -535,13 +535,13 @@ mw apply std/watch --project shop --param collection=docs --param channel=genera
 
 Every library's folder is watched: the operating system reports changes,
 and nothing polls (see [architecture.md](architecture.md), *Being told,
-not looking*). When something changes, the project's files are scanned
+not looking*). When something changes, the resource group's files are scanned
 once, as after a run, and the change is reported as usual
 (`project.file.changed`). The search and every open page follow that
 event.
 
 When the system cannot watch (its limit on watched folders is used up),
-a change is found at the next scan of the project's files: after a run,
+a change is found at the next scan of the resource group's files: after a run,
 or with `mw project scan`.
 
 ## Reading a library as pages
@@ -583,7 +583,7 @@ http://127.0.0.1:7700/library/<project>/<library>/
 - **Nothing in a page runs.** A document may contain anything, so its
   page is sent with a policy that allows no script and fetches nothing
   but pictures from the library.
-- **Only for whoever may read the project's records**: someone signed
+- **Only for whoever may read the resource group's records**: someone signed
   in, or a credential that holds `records:read`. None of it is public.
 - **Kept inside the folder.** A path containing `..`, a path from the
   top of the disk, and a link in the folder that leads out of it are all
@@ -603,7 +603,7 @@ mw apply std/site --project shop --param publish=all    # every document
 mw apply std/site --project shop --param to=public      # into `public`, not `site`
 ```
 
-`std/site` writes the library out once, into a folder of the project
+`std/site` writes the library out once, into a folder of the resource group
 (`site`, unless `to` says another), and again whenever a library file is
 added, changed or removed, for as long as it runs. A blueprint of your
 own can do the same with one decision, `library.export`.
@@ -662,12 +662,12 @@ library is written and opens the instance that writes it.
   wrote in the folder (`.exported`). A folder that holds anything not on
   that list is left exactly as it is, and the export fails, naming the
   file: move it out, or choose another folder.
-- **Beside the library, inside the project.** The folder is given from
-  the top of the project. A folder outside the project, inside the
+- **Beside the library, inside the resource group.** The folder is given from
+  the top of the resource group. A folder outside the resource group, inside the
   library's own folder, or around it is refused. So a library that is
-  the whole project (`folder=.`) cannot be written out until it has a
+  the whole resource group (`folder=.`) cannot be written out until it has a
   folder of its own.
-- **Who may**: whoever may read the library and write the project's files
+- **Who may**: whoever may read the library and write the resource group's files
   (`records:read` and `projects:write`).
 
 ### Putting it on a host
@@ -680,7 +680,7 @@ Hosting it is not something the application does. If the folder is
 inside a repository and should not be part of its history, add it to
 `.gitignore`, or write it into a folder that already is.
 
-When several files change at once (a change to the project bringing
+When several files change at once (a change to the resource group bringing
 many documents), the library is written out once per file, one after
 another. The first does the work; the rest find the folder already as it
 would be written and leave it.
@@ -689,11 +689,11 @@ would be written and leave it.
 
 - Hosting the output, and a list of what would be published before it
   is. See [roadmap.md](roadmap.md), *Publishing*.
-- A project's own page template: every page is drawn one way.
+- A resource group's own page template: every page is drawn one way.
 - Searching within the output; a site map or a feed.
 - A check of the output against names that must not appear in it.
 - Following a moved file.
-- A library kept anywhere but in a project's files.
+- A library kept anywhere but in a resource group's files.
 - Thumbnails made smaller on the daemon: a gallery fetches each picture
   whole.
 - Files larger than 32 MB: each file is read whole into memory as it is

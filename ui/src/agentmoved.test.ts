@@ -24,10 +24,10 @@ test('what a move is said to do is of its wall where its program is started here
     'Nothing else of it changes: it holds what it held.',
     'One with work in hand is not moved until that is over.',
   ]);
-  assert.match(movingSaid({ external: false, active: false }, null)[0] ?? '', /a home of its own and no project’s folder/);
+  assert.match(movingSaid({ external: false, active: false }, null)[0] ?? '', /a home of its own and no resource group’s folder/);
   assert.equal(movingSaid({ external: false, active: false }, null)[1], 'Nothing else of it changes: it holds what it held, and it stays stopped.');
-  assert.equal(movingSaid({ external: true, active: true }, 'Cafe')[0], 'It is listed under Cafe, and offered that project’s cards.');
-  assert.equal(movingSaid({ external: true, active: true }, null)[0], 'It is listed under no project.');
+  assert.equal(movingSaid({ external: true, active: true }, 'Cafe')[0], 'It is listed under Cafe, and offered that resource group’s cards.');
+  assert.equal(movingSaid({ external: true, active: true }, null)[0], 'It is listed under no resource group.');
   assert.equal(movedSaid('helper', 'Cafe'), 'helper works in Cafe from its next piece of work.');
-  assert.equal(movedSaid('helper', null), 'helper works in no project from its next piece of work.');
+  assert.equal(movedSaid('helper', null), 'helper works in no resource group from its next piece of work.');
 });

@@ -292,7 +292,7 @@ export function ChannelView({ id }: { id: string }) {
           <Empty title="Nothing has been said here yet">
             <span>
               {agentsHere.length === 0
-                ? 'Add an agent, then ask it for something, for example to set up a new project.'
+                ? 'Add an agent, then ask it for something, for example to set up a new resource group.'
                 : `Say what you need. ${agentsHere[0]!.name} is listening.`}
             </span>
             {agentsHere.length === 0 && mayChange(me.value?.principal.scopes ?? [], false) && (
@@ -511,7 +511,7 @@ function MessageRow(props: { message: Message; follows?: Message; flash: boolean
             )}
             {(isBot(kind) || kind === 'council') && <span class="when">{kind}</span>}
             {about && (
-              <span class="when about-project" title={`Of the project ${about}`}>
+              <span class="when about-project" title={`Of the resource group ${about}`}>
                 {about}
               </span>
             )}

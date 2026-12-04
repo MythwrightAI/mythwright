@@ -19,7 +19,7 @@ A page has a title, a post and a summary of what is known now kept at its
 top, and, with its discussion on, replies under it ([pages.md](pages.md)). A
 page may hold pages under it, to any depth, and one with nothing above it is
 a wiki.
-Make the handbook a wiki of the project's:
+Make the handbook a wiki of the resource group's:
 
 ```sh
 mw page make "Handbook" --project shop --body "How we build, ship and run the shop." --discussion
@@ -45,14 +45,14 @@ in the handbook that is not for everybody here.
 
 ## 2. Somebody to keep it
 
-Add a role to the project's fleet whose agents keep the handbook and do
-nothing else. It is a row of the project's `agents`:
+Add a role to the resource group's fleet whose agents keep the handbook and do
+nothing else. It is a row of the resource group's `agents`:
 
 ```sh
 mw record add shop agents title=writer role=writer count=1 permission=read told="You keep the team's handbook, a wiki of pages, true to the code. You change pages and nothing else."
 ```
 
-`permission=read` lets its program read the project's files and change
+`permission=read` lets its program read the resource group's files and change
 none of them; it changes pages with the factory's own command, which is
 held by what its agent may ask of the factory. No stage gives this role
 cards, so it is asked only by what is below.
@@ -60,7 +60,7 @@ cards, so it is asked only by what is below.
 ## 3. Ask it after each merge
 
 A pipeline is a blueprint that a row of the table `triggers` names (`mw
-project create shop --with pipelines` gives a new project that table).
+project create shop --with pipelines` gives a new resource group that table).
 This one is run when `main` moves: it reads what the merge changed and
 asks the writer to bring the pages up to date.
 
@@ -110,10 +110,10 @@ mw blueprint load wiki.js
 mw record add shop triggers title=wiki pipeline=wiki on=branch branch=main
 ```
 
-A row that says `on=branch` has the project's branches followed: when
-`main` moves in the project's repository, by a merge of the fleet's or
+A row that says `on=branch` has the resource group's branches followed: when
+`main` moves in the resource group's repository, by a merge of the fleet's or
 a commit of anybody's, the pipeline is run and handed the branch and the commit it moved to. The
-writer says in the project's channel which pages it changed and why, and
+writer says in the resource group's channel which pages it changed and why, and
 each change of a page is kept as a revision, so one you disagree with is
 seen, and can be put back.
 

@@ -15,7 +15,7 @@ test('a file of a project is a chip that opens while it is there, says where it 
   assert.equal(chipOf({ id: 'att_2', name: 'copy.md', media: 'text/markdown', size: 3 }), null, 'a copy is no such chip');
   assert.deepEqual(chipOf(file('there')), { said: 'distribution.md', note: 'shop/docs/distribution.md · 2.0 kB', opens: true });
   assert.deepEqual(chipOf(file('gone')), { said: 'distribution.md', note: 'shop/docs/distribution.md · no longer there', opens: false });
-  assert.deepEqual(chipOf(file('kept')), { said: 'distribution.md', note: 'a file of a project that is not yours to read', opens: false });
+  assert.deepEqual(chipOf(file('kept')), { said: 'distribution.md', note: 'a file of a resource group that is not yours to read', opens: false });
   assert.deepEqual(chipOf(file()), { said: 'distribution.md', note: 'shop/docs/distribution.md', opens: false }, 'not yet read for this reader: named, and opened once it is');
 });
 
@@ -36,7 +36,7 @@ test('the folders offered are the libraries\', the top and every folder, a libra
     foldersOf(tree, [{ name: 'docs', at: 'docs/' }]).map((one) => [one.path, one.said]),
     [
       ['docs', 'docs (library)'],
-      ['', 'The top of the project'],
+      ['', 'The top of the resource group'],
       ['docs/guides', 'docs/guides/'],
       ['src', 'src/'],
     ],

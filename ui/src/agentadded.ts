@@ -45,13 +45,13 @@ export function takenBy<A extends { name: string }>(typed: string, agents: A[]):
  */
 export function addClosed(taken: string | null, environments: string[], under: string): string | null {
   if (taken) return `There is already an agent called ${taken}. It is brought into a channel from the channel, and moved from its line here.`;
-  if (environments.length > 0 && !environments.includes(under)) return 'Choose the environment it works under: this project has some, and an agent of it works under one of them.';
+  if (environments.length > 0 && !environments.includes(under)) return 'Choose the environment it works under: this resource group has some, and an agent of it works under one of them.';
   return null;
 }
 
 /** What is said of it once it is added. */
 export function addedSaid(name: string, project: string | null, under: string | null): string {
-  if (!project) return `${name} is added, and works in no project.`;
+  if (!project) return `${name} is added, and works in no resource group.`;
   return under ? `${name} is added, and works in ${project} under ${under}.` : `${name} is added, and works in ${project}.`;
 }
 

@@ -2,11 +2,11 @@
 
 # The fleet: who is in it and what is done with each card
 
-A project's fleet is its agents and what each of them does with the cards
-on its board. Both are settings: rows of two tables of the project,
+A resource group's fleet is its agents and what each of them does with the cards
+on its board. Both are settings: rows of two tables of the resource group,
 `agents` and `stages`, with a third, `segments`, for anything more done
 with a card in a column. Change a row and the fleet follows. The rows are
-also a file of the project's folder (`mythwright/teams/<project>.toml`
+also a file of the resource group's folder (`mythwright/teams/<project>.toml`
 and `mythwright/boards/<project>.toml`), changed and applied as
 [settings.md](settings.md) says. What decides what happens to a card is
 blueprints, named by those rows ([blueprints.md](blueprints.md)): those
@@ -16,25 +16,25 @@ that ship, and any of your own.
 
 Nothing in the factory is about architects, workers or reviewers. Which
 role gets what, when, and what it is told, is blueprints and table rows.
-The fleet that ships (`std/fleet`) brings a project's agents up from its
+The fleet that ships (`std/fleet`) brings a resource group's agents up from its
 `agents` rows and keeps a stage for each row of `stages`.
 
-A project added with `mw project create` (or the client's +) is given its
-fleet, unless it was added with `--bare` or `--without fleet`. A project
+A resource group added with `mw project create` (or the client's +) is given its
+fleet, unless it was added with `--bare` or `--without fleet`. A resource group
 that has none is given it with:
 
 ```sh
 mw fleet init shop
 ```
 
-which starts the fleet that ships for the project, told the project and
-to report in its channel, and writes nothing into the project's folder.
+which starts the fleet that ships for the resource group, told the resource group and
+to report in its channel, and writes nothing into the resource group's folder.
 Asked in a channel, the built-in assistant sets it up the same way, where
 its slot holds what starting a fleet takes (it says what it lacks where
 it does not).
 
 Who is in a fleet, and what they do with a card, are two tables of the
-project. The fleet declares them (`collection.ensure`) and fills them the
+resource group. The fleet declares them (`collection.ensure`) and fills them the
 first time. You change them where tables are changed: in the client,
 from the board's page, from the terminal, or in the settings files.
 
@@ -51,7 +51,7 @@ A row of **`agents`** is so many agents of one role:
 
 | Field | Says |
 |---|---|
-| `title` | what they are called. Each name gets its project before it and its number after: `shop-worker-1`. An agent's name is unique in the whole factory, so two rows may not have the same title |
+| `title` | what they are called. Each name gets its resource group before it and its number after: `shop-worker-1`. An agent's name is unique in the whole factory, so two rows may not have the same title |
 | `role` | the word their work is given by, which a stage names. A row that says none is of the role its title names |
 | `count` | how many there are. One if not said; 0 means none, the row waiting for when there should be some |
 | `rank` | how they rank among everyone of their role, higher first; 0 if not said. Read only by a stage whose `picks` is `rank` |
@@ -63,8 +63,8 @@ A row of **`agents`** is so many agents of one role:
 | `wall` | `on` or `off`: whether each one's program works behind a wall, shown its work and a home of its own and nothing else of the device. `on` if not said. `off` starts it seeing the device as whoever runs the daemon sees it (`mw help wall`) |
 | `reads`, `changes` | what else its program may read behind its wall, and what else it may change: lists of folders or files, each written from the top or from the home of whoever runs the daemon (`~/.cargo`). A toolchain it builds with goes in `reads` |
 | `secrets` | the keys its program is handed: secrets the factory keeps (`mw secret set`), each under a variable of the program's environment, written `VARIABLE=name` (`GH_TOKEN=github-bot`). This is how an agent gets a key for another service, and that key says what it may do there. Changing the cell takes `secrets:use` |
-| `git` | what its program may do with the project's repository behind its wall: `off` (the repository is not there), `read` (it reads it, and what it changes is committed for it; the default), `commit` (it commits its own work, in a card's worktree, on the card's branch and not the project's) or `write` (everything). In every case the repository's settings and hooks are not its to change |
-| `listens` | whether they listen in the project's channel |
+| `git` | what its program may do with the resource group's repository behind its wall: `off` (the repository is not there), `read` (it reads it, and what it changes is committed for it; the default), `commit` (it commits its own work, in a card's worktree, on the card's branch and not the resource group's) or `write` (everything). In every case the repository's settings and hooks are not its to change |
+| `listens` | whether they listen in the resource group's channel |
 | `plans` | whether they are told how to write a plan so that its tickets become cards |
 | `told` | what each is told on every turn |
 
@@ -113,7 +113,7 @@ gives.
 All three of the fleet's tables say `beside: board`, and `stages` also
 says `about: column`. They are how the board is worked, so the client
 reaches them from the board's page and lists none of them under the
-project, and a column's head shows the stage that is about it. This
+resource group, and a column's head shows the stage that is about it. This
 affects only how they are shown.
 
 ### How `agents` groups its columns
@@ -181,12 +181,12 @@ row:
 | `decides` | for a review, when the verdict is given: `enough`, as soon as enough have approved or enough no longer can, the rest called off; `all`, once every seat has marked it. Unsaid, `all` where seats are taken `each` and `enough` where they are taken `together` |
 | `next` | which waiting card in the column is taken next when there is room: `first` (default), the first to arrive; `last`, the last; `priority`, the one whose `priority` stands highest, and among equals the first to arrive. See *Priority*, below this table |
 | `at_once` | how many cards are taken at once: as many as the role's agents can take (the default, or with 0), and never more. So `1` with two agents is one at a time |
-| `next_after` | where cards are worked, when the next card is taken: `handed` (default), as soon as the last is handed on; `merged`, only once no card worked from here waits unmerged, in `doing` or in the column it was handed on to (`pass`, or `review` where that says none). A card's branch is cut from the project's as it is when the card is taken, so with `handed` a card taken while the one before it is in review has nothing of that one's work. `merged` is one card at a time whatever `at_once` says; a card that waits says so (`waiting`: *no work is being started here for now: shop-1, worked from here, is not merged yet*) and is taken once that card is done, sent back to the column, put aside or taken off the board. A card left for a person in review or in `doing` holds the next back until somebody moves it |
+| `next_after` | where cards are worked, when the next card is taken: `handed` (default), as soon as the last is handed on; `merged`, only once no card worked from here waits unmerged, in `doing` or in the column it was handed on to (`pass`, or `review` where that says none). A card's branch is cut from the resource group's as it is when the card is taken, so with `handed` a card taken while the one before it is in review has nothing of that one's work. `merged` is one card at a time whatever `at_once` says; a card that waits says so (`waiting`: *no work is being started here for now: shop-1, worked from here, is not merged yet*) and is taken once that card is done, sent back to the column, put aside or taken off the board. A card left for a person in review or in `doing` holds the next back until somebody moves it |
 | `review` | for a review, the blueprint that reviews one card here: the fleet's `review` (`std/review`) by default. One of the factory's own takes the settings `std/review` takes and says `review.passed`, `review.failed` or `review.undecided` |
 | `proposal` | for a planning stage, the blueprint that plans one card here: the fleet's `proposal` (`std/proposal`) by default, held to the same rule as `review` |
 | `rounds` | how many times a card may be sent back from here before it is left for a person: 2 by default. The stage counts it wherever it sends the card, so workers and reviewers never go round forever. A card left that way is reported where the stage reports and as an event, `card.left` (`card`, `project`, `rounds`, and `words`, what it was last sent back with), once each time it is left; that is also a line of the card's history. Raised, a card left under the limit it had is looked at again. One card alone is given more with a move that says so (`give`), as *Sent back* below says |
 | `most` | the most things done with a card here in one pass through its list (*How many things at most*, under *Something more done with a card where it is*): 6 where cards are worked and 5 otherwise, by default; with 0, no bound but the list's own length. A card whose list holds more is left for a person, and the message gives the command that raises it on this row |
-| `merge` | whether a card's branch is merged into the project's when it passes here |
+| `merge` | whether a card's branch is merged into the resource group's when it passes here |
 | `by_hand` | what happens to a card's branch when a person passes the card themselves, moving it on from here: `merge` (the default where the row says `merge`), it is merged as an agent-approved one is, if whoever moved the card holds `projects:write`; `leave` (the default otherwise), the branch is left as it is |
 | `in_flight` | what happens to a review in session when the row is changed: `finish` (default) or `restart` |
 | `reports` | what the stage says where the fleet reports, beyond what goes wrong: `trouble` (default), nothing more; `verdicts`, also what each review of a card came to, with who looked and what each said |
@@ -240,9 +240,9 @@ list of rows), read once.
 
 A fleet reports in a channel: what becomes of its cards is said there,
 its agents are in it, and those whose row `listens` answer what is said
-there. Unless its team says otherwise, that is the project's own channel,
-called after the project. Several projects' fleets may report in one
-channel instead, a workspace's say, and then each project needs no channel
+there. Unless its team says otherwise, that is the resource group's own channel,
+called after the resource group. Several resource groups' fleets may report in one
+channel instead, a workspace's say, and then each resource group needs no channel
 of its own:
 
 ```sh
@@ -255,8 +255,8 @@ mw fleet channel physics --own                          # back to #physics
 
 It is the team's setting: the team's file says it (`channel =
 "self-education"` in `teams/<project>.toml`, `mw help settings`), left out
-for the project's own. The channel must be there, open (not kept to its
-members, since everybody who works on the project is to read what its
+for the resource group's own. The channel must be there, open (not kept to its
+members, since everybody who works on the resource group is to read what its
 fleet says) and not archived, and whoever names it must read it. Moving
 the fleet applies it again, as whoever moved it: its agents are made
 members of the new channel, its stages report there from then on, and
@@ -265,21 +265,21 @@ says the rest of what it has to say where it began. The channel it left
 is then a channel like any other, to be archived or removed.
 
 In a channel several fleets share, each line a fleet or one of its agents
-says there is marked with its project (beside who said it, in the client
+says there is marked with its resource group (beside who said it, in the client
 and in what an agent is shown of the channel), and an agent asked there
-answers for its own project: it is told so. Who answers what names no
+answers for its own resource group: it is told so. Who answers what names no
 agent is plain only where one agent listens; where several do (an
-architect of each project), what names nobody is for the one whose
-project it names, by its id (`statistics`, `#statistics`) or by what the
-project is called, and for nobody where it names none or several. Begin
+architect of each resource group), what names nobody is for the one whose
+resource group it names, by its id (`statistics`, `#statistics`) or by what the
+resource group is called, and for nobody where it names none or several. Begin
 with `@` and the agent's name to be sure.
 
 ### What each kind of stage does
 
-**Planning.** The agents of a row that `listens` hear the project's
+**Planning.** The agents of a row that `listens` hear the resource group's
 channel. With one such agent, anything said there that names nobody is
 for it. An agent whose row says `plans` is told, when asked for a plan,
-to write it as a document in the project (`docs/plans/`) that ends with
+to write it as a document in the resource group (`docs/plans/`) that ends with
 its tickets. It writes a file and runs nothing. A plan written there, by
 it or by a person, has its tickets added to the board as cards by
 `std/plan` (below), each saying which cards it waits on. The fleet's
@@ -304,7 +304,7 @@ reads the card and ends its turn one of three ways:
 - It *proposes*: what it wrote is kept on the card as its `plan`, which
   whoever works the card and whoever reviews the work are shown with
   it. The card goes to the stage's `pass`, or stays for a person to
-  accept by moving it. (Where the project's `segments` adds something
+  accept by moving it. (Where the resource group's `segments` adds something
   after the plan, the planner says the card has a plan and its stage
   hands it on once that is done.)
 - It *leaves* the card as it is.
@@ -360,7 +360,7 @@ A card that names an agent as its assignee (set on the board, or with
 `mw board give <card> <agent>` before it is made ready) is worked by
 that agent whatever the stage says. If that agent is not up, it is given
 to nobody else, and the channel is told. A stage takes the name only
-where it is one of its own role in its own project: a card given to the
+where it is one of its own role in its own resource group: a card given to the
 agent that planned it is worked by one of the workers, as if it named
 nobody. Once a card has been begun, every round of it is the same
 agent's.
@@ -387,7 +387,7 @@ function next(view) {
 ```
 
 It is asked from the next piece of work after it is loaded, and shown
-the project, so one rule may go by each.
+the resource group, so one rule may go by each.
 
 **Reviewing.** A card that reaches a stage that reviews is looked at by
 the agents of its role, side by side, each on its own, each a different
@@ -405,7 +405,7 @@ a card waiting for its review says so. A role with nobody in it, or too
 few for the stage's `seats` and `needed`, reviews nothing. The card
 waits there for a person, which is said once each time it comes
 (`card.waits`, `kind: review`), written as a line of its history, and
-told to whoever the project's `tells` says (`review`). When the row is
+told to whoever the resource group's `tells` says (`review`). When the row is
 changed and there is somebody, they take up what was waiting.
 
 **Sent back** (`review.failed`: too few approved, and someone said what
@@ -429,10 +429,10 @@ A review that did not pass with nobody saying what is wrong
 
 **Passed** (`review.passed`). The card records who approved it and why
 (`card.approved`, a line of its history). Where the stage says `merge`,
-its branch is merged into the branch the project's folder has checked
+its branch is merged into the branch the resource group's folder has checked
 out, as a commit that names the card. Then it moves to the stage's
 `pass`. A branch that no longer merges is not forced: the merge is
-called off, and the project's branch is merged into the card's where it
+called off, and the resource group's branch is merged into the card's where it
 was worked instead. Where nothing conflicts that way, that merge is made
 and the card's branch goes in, with nobody asked anything. Otherwise the
 merge is left under way, with what conflicts marked in each file, and
@@ -453,7 +453,7 @@ branch is the row's `by_hand`:
   `by_hand` comes to, it is merged for them (`std/pass-by-hand`) by what
   merges an agent-approved card (`std/merge`), and the card's history
   says so and who passed it (`card.merged`). A branch that no longer
-  merges has the project's branch merged into it for its worker and the
+  merges has the resource group's branch merged into it for its worker and the
   card goes back to them, uncounted, as an approved one does.
 - With `leave`, which is what a row that does not merge comes to, the
   branch is left as it is, for that person to merge.
@@ -519,7 +519,7 @@ changed, for as long as it is wrong:
 
 A column may offer a button a person presses on a card in it:
 `Approve`, `Signed`, whatever you call it. Each is a row of the
-project's `actions`, a fourth table of the fleet's, which starts empty
+resource group's `actions`, a fourth table of the fleet's, which starts empty
 and sits beside the board, about a column:
 
 | Cell | What it says |
@@ -553,7 +553,7 @@ the card is held. The answer comes from the rows, the card's presses,
 and the count of its moves, which says which time it came there
 (`work.due`, `review.owed`, `work.owed` answer `held`). A held card asks
 for no place and nothing is started for it. It says so once each time
-it comes (`board.item.held`, in its history and to whoever the project's
+it comes (`board.item.held`, in its history and to whoever the resource group's
 `tells` says is told of `held`), and is due at once when the last thing
 holding it is pressed.
 
@@ -568,11 +568,11 @@ holding it is pressed.
 ## Something more done with a card where it is: segments
 
 A stage does a usual thing with each card in its column. To do more
-there, add a row to the project's third table, `segments`. A row names
+there, add a row to the resource group's third table, `segments`. A row names
 one small thing (a *segment*), the stage whose list it joins, and where
 in that list it goes.
 
-For example, run the project's tests before anybody looks at a card:
+For example, run the resource group's tests before anybody looks at a card:
 
 ```sh
 mw record add shop segments title=Tests stage=review order=5 does=std/run command='cargo test'
@@ -650,7 +650,7 @@ mw record add shop segments title='Second look' stage=work order=15 does=std/tur
 mw record add shop segments title=Release stage=work order=25 does=std/turn role=reviewer seats=2 needed=2 yes=ship no=hold
 ```
 
-1. **Tidy** tidies what an agent leaves with the project's own command
+1. **Tidy** tidies what an agent leaves with the resource group's own command
    before it is committed. It runs in the card's place between the work
    and the commit, so what it leaves is in the commit. If it fails, the
    card goes back to whoever worked it, told what was printed, as often
@@ -710,8 +710,8 @@ A command a row runs (`std/run`) gets the card in its environment:
 | `CARD_LABELS` | Its labels, with a comma between; empty where it has none. |
 
 It runs where the card was worked: the card's own worktree, or the
-project's folder where the card is worked there. A row that says
-`in=project` in `with` runs it in the project's own folder instead. For
+resource group's folder where the card is worked there. A row that says
+`in=project` in `with` runs it in the resource group's own folder instead. For
 example, a line in `CHANGELOG.md` for each card that is done, laid after
 the merge where cards are reviewed:
 
@@ -722,7 +722,7 @@ mw record add shop segments title=Changelog stage=review order=25 does=std/run w
 ### A table of test runs, by saying where
 
 A row that runs a command may name a table to keep each run in
-(`record_to`). Here the project's tests run before anybody looks at a
+(`record_to`). Here the resource group's tests run before anybody looks at a
 card, and each run, passed or failed, is a row of `test-runs`:
 
 ```sh
@@ -730,7 +730,7 @@ mw record add shop segments title=Tests stage=review order=5 does=std/run comman
 ```
 
 The table is made the first time a run is kept, as a table of the
-project, listed under it in the side panel. It fills as cards come to
+resource group, listed under it in the side panel. It fills as cards come to
 the command. Its rows are the command's and are not written by hand
 (`by_hand: false`): the client offers no row or column to write there,
 and the daemon refuses a row added, changed or taken away by anybody but
@@ -757,7 +757,7 @@ Rules:
   card goes on, back, or is left exactly as it would with nothing kept.
   A run that cannot be kept (the table refuses it) changes nothing of
   that either.
-- If the project already has a table of that name, it keeps its own
+- If the resource group already has a table of that name, it keeps its own
   fields, and only the fields of these it has are filled.
 - A table is never written to if it says what writing or reading it
   takes, says what its rows steer, or is a model's (the board, a
@@ -777,7 +777,7 @@ Rules:
 A row that runs a command may say how long it may run before somebody
 is told (`warn_after`, a time such as `20m` or `1h30m`; nobody is told
 where it says none). Here a run of the whole test suite that is still
-going after twenty minutes is told to whoever the project's `tells`
+going after twenty minutes is told to whoever the resource group's `tells`
 names for `slow`. That is whoever applied the fleet, unless a row of
 `tells` says otherwise:
 
@@ -809,19 +809,19 @@ mw record add shop tells title=lead whom=@grace of=slow
 Where a card is to be worked in a worktree of its own and has none (a
 row before the work, at an order under 10 where cards are worked, or one
 after its worktree was tidied away), the command is not run. The card is
-left for a person, saying so. A row meant for the project's folder says
+left for a person, saying so. A row meant for the resource group's folder says
 `in=project`.
 
-The command is never run in the project's folder instead: somebody may
+The command is never run in the resource group's folder instead: somebody may
 be working there, and a command meant for a card's own copy of the work
 (one that tidies or rewrites files) would run over what they have in
 hand. Where a card is never worked here (it is planned, or reviewed
-having come there by hand), the project's folder is where it runs.
+having come there by hand), the resource group's folder is where it runs.
 
 On Windows the command is read by that system's shell, which puts what
 a `%NAME%` holds into the line before it reads the line: what a card is
 called would be read as part of the command. So a command there reads
-the variable in a program of its own (a script, or the project's tool),
+the variable in a program of its own (a script, or the resource group's tool),
 and is never `echo %CARD_TITLE%`. On Linux and macOS the shell reads the
 line first, and nothing a `$NAME` holds is run ([status.md](status.md),
 *Systems*).
@@ -868,8 +868,8 @@ mw record add shop segments title=Lint stage=plan order=15 does=std/run command=
 | `stage` | The stage whose list it is in, by what that row of `stages` is called. A row that names none runs nowhere. |
 | `order` | Where in the list. Where cards are reviewed, the review is at 10 and the merge at 20: a row at 5 runs before anybody looks, one at 15 once the card is approved and before it is merged. Where they are worked, the work is at 10, the keeping at 20 and the sending at 30. Where they are planned, or handed to a blueprint of the row's naming, that one thing is at 10. |
 | `does` | The blueprint that does it: one that ships (`std/run`, `std/work`, `std/turn`, `std/keep`, `std/send`, `std/merge`, `std/review`) or one of the factory's own. |
-| `command` | A command of the project's own, for `std/run`. It runs as whoever applied the fleet, so writing one takes `shell`. |
-| `record_to` | A table each run of `command` is kept in as a row, for `std/run`, made the first time as a table of the project (*A table of test runs, by saying where*, above). What the command printed is written there as whoever applied the fleet, so writing it takes `shell`, as `command` does. |
+| `command` | A command of the resource group's own, for `std/run`. It runs as whoever applied the fleet, so writing one takes `shell`. |
+| `record_to` | A table each run of `command` is kept in as a row, for `std/run`, made the first time as a table of the resource group (*A table of test runs, by saying where*, above). What the command printed is written there as whoever applied the fleet, so writing it takes `shell`, as `command` does. |
 | `warn_after` | How long `command` may run before whoever `tells` names for `slow` is told, once, for `std/run`: a time such as `20m` (*A command that runs long, told once*, above). It stops nothing. It is a time, so writing one takes no more than writing the row. |
 | `with` | Anything else the blueprint has a setting for, each `name=value`. Not a cell the row has (that goes in its cell), nor what the stage hands it of itself (below). It is handed to what runs as whoever applied the fleet, and may be a command or the name of a secret the factory keeps, so writing it takes `shell` and `secrets:use`. |
 | `role`, `picks`, `seats`, `needed` | For a review a row names: who looks and how many have to approve. Also for a segment that asks agents, where it has settings of those names (`std/turn` with `seats` has that many look at once, a council). The stage's, where a row says none. |
@@ -878,7 +878,7 @@ mw record add shop segments title=Lint stage=plan order=15 does=std/run command=
 | `rounds` | How often its segment is given again at most before the card is left for a person; 2 if not said. |
 | `item`, `labelled`, `part_of` | Held to one card, to cards with a label, or to the cards that are part of one card. Of two rows at one order, the one held to more stands. |
 
-The rows are changes to the usual list, not the list. So a project with
+The rows are changes to the usual list, not the list. So a resource group with
 no row does exactly what it did:
 
 - a row at an order between two usual things goes between them;
@@ -1070,7 +1070,7 @@ Not there yet:
 
 ## A plan's tickets become cards
 
-`std/plan` takes a document of the project that ends with its tickets as
+`std/plan` takes a document of the resource group that ends with its tickets as
 a block,
 
 ````markdown
@@ -1175,7 +1175,7 @@ says one of `review.passed`, `review.failed` (`card`, `project`, `by`,
 `std/review` is; one that does not ends itself.
 
 Whatever reviews, what it comes to is on the card and in its history.
-It is said in the project's channel too, where the stage's row says
+It is said in the resource group's channel too, where the stage's row says
 `reports: verdicts`. This is the same for the fleet's own agents and for
 a blueprint that has cards looked at somewhere else and says what was
 said there as `by` and `words`.
@@ -1189,23 +1189,23 @@ each card is what its row names (`review`, `proposal`, `merges`, a
 ## How a stage merges, and where a card goes next
 
 Where a stage's row says `merge` (the review stage's does), how the cards
-it passes are put into the project's branch is a blueprint its `merges`
+it passes are put into the resource group's branch is a blueprint its `merges`
 cell names, and where each card goes once it is merged is a blueprint its
 `routes` cell names. What each is set to are more cells of the same row
 of `stages`, written as lines of that stage's `[[stages]]` in the board's
 file (`mythwright/boards/<project>.toml`, [settings.md](settings.md)) or
 set with `mw record set`. A row that says none of them merges each card
-as it passes onto the branch the project's folder has checked out, and
+as it passes onto the branch the resource group's folder has checked out, and
 sends it on to its `pass`, as before.
 
 | Cell | What it says | Where it says nothing |
 |---|---|---|
-| `merges` | how cards are merged: `std/merge-each`, `std/merge-train`, or a blueprint of the project's own. Takes `projects:write` | `std/merge-each` |
-| `into` | the branch merged onto; made from the project's branch where it is not there yet. Takes `projects:write` | the branch the project's folder has checked out |
-| `merge_as` | how a card's branch goes into the project's: `merge`, `squash` or `rebase` (*Limits a stage says*). Takes `projects:write` | `merge` |
+| `merges` | how cards are merged: `std/merge-each`, `std/merge-train`, or a blueprint of the resource group's own. Takes `projects:write` | `std/merge-each` |
+| `into` | the branch merged onto; made from the resource group's branch where it is not there yet. Takes `projects:write` | the branch the resource group's folder has checked out |
+| `merge_as` | how a card's branch goes into the resource group's: `merge`, `squash` or `rebase` (*Limits a stage says*). Takes `projects:write` | `merge` |
 | `message` | what the commit that puts it there says, a template of `${item}` and `${title}` | `${item}: ${title}` |
 | `branch` | of the stage that works cards: what a card's branch is called as its place is made, a template of `${item}` and `${title}` | `lane/${item}` |
-| `after` | a command run in the project's folder after each merge, handed the card as `CARD`. Takes `shell` | nothing is run |
+| `after` | a command run in the resource group's folder after each merge, handed the card as `CARD`. Takes `shell` | nothing is run |
 | `after_fail` | what a failure of `after` does: `card` or `revert` | `card` |
 | `size` | of a train: how many cards make one | 4 |
 | `wait` | of a train: how long its first card waits for more before a smaller train goes | `15m` |
@@ -1215,7 +1215,7 @@ sends it on to its `pass`, as before.
 | `routes` | the blueprint that says where a merged card goes | `std/next-column`: the row's `pass` |
 | `reroute` | what a change of `routes` does to cards it routed already: `new`, `waiting` or `unlanded` | `new` |
 
-A project made by 0.1.0 has a `stages` table without these cells, and a
+A resource group made by 0.1.0 has a `stages` table without these cells, and a
 file or a `record set` that names one is refused (*`stages` has no
 column `merges`*) until the fleet is applied again: `mw apply fleet
 --project <project> --force`.
@@ -1413,7 +1413,7 @@ applied again and no other card is touched:
 Each change taken in is a line of the card's history saying the policy
 and whose each field is (*it is reviewed by 3 seats (this card's), 2 of
 them to approve (this card's), each taken when its agent is ready (its
-column's); …*). A project whose `stages` table was made before there were
+column's); …*). A resource group whose `stages` table was made before there were
 `seating` and `decides` has the two cells once its fleet is applied again.
 
 Routing a card to another review stage by hand (`mw board route`) is no
@@ -1451,8 +1451,8 @@ it, and what its work changed where it has a branch of its own (its
 commits and git's summary; `mw board diff shop-12 --whole` shows the
 whole change). Its answer is said on the card as its own comment, under
 the one that asked it, and while it works the Comments say it is typing.
-The factory's own agents, those of no project such as an `assistant`
-added with `mw agent add assistant`, are named on any project's card the
+The factory's own agents, those of no resource group such as an `assistant`
+added with `mw agent add assistant`, are named on any resource group's card the
 same way.
 
 From then it follows what people say on the card: a comment that names
@@ -1482,7 +1482,7 @@ once somebody decides it. An agent is asked only where it may read the
 card, and only by whoever holds everything it holds: naming an agent
 gives it work, and nobody gets by an agent what they do not hold. The
 factory says on the card why one named was not asked. What it is told is
-the words that ship, `std/prompts/card.md`, or a project's own
+the words that ship, `std/prompts/card.md`, or a resource group's own
 `prompts/card.md` beside its other words.
 
 ## Where a worker's questions and reports go

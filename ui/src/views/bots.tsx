@@ -101,7 +101,7 @@ export function BotsTab() {
         <div class="panel bots-listed bots-conductors">
           <div class="panel-head">
             <h2 class="grow">Conductors</h2>
-            <span class="muted">The factory's, and each project's: the factory's bot as it speaks in that project's channels, in those you read. Each opens what it looks after.</span>
+            <span class="muted">The factory's, and each resource group's: the factory's bot as it speaks in that resource group's channels, in those you read. Each opens what it looks after.</span>
           </div>
           <ul>
             {factory && <FactoryConductor conducting={factory} called={all.speaker.name} />}
@@ -114,7 +114,7 @@ export function BotsTab() {
       <div class="panel bots-listed bots-others">
         <div class="panel-head">
           <h2 class="grow">In channels</h2>
-          <span class="muted">Every bot a project or a channel runs, in the channels you read.</span>
+          <span class="muted">Every bot a resource group or a channel runs, in the channels you read.</span>
         </div>
         {others.length === 0 ? (
           <p class="faint bots-none">No other bot is in a channel you read. One is added from who is in a channel, at its head.</p>
@@ -151,7 +151,7 @@ function OwnBot({ speaker }: { speaker: Bots['speaker'] }) {
       {renaming && <Renaming was={speaker.name} done={() => setRenaming(false)} />}
       <div class="bots-own-body">
         <p class="muted bots-own-about">
-          What the factory's blueprints say in a channel is said by it, and it takes commands: write @{speaker.name} in a channel. In a project's channels it is that project's conductor, under Conductors. It is in {within}.
+          What the factory's blueprints say in a channel is said by it, and it takes commands: write @{speaker.name} in a channel. In a resource group's channels it is that resource group's conductor, under Conductors. It is in {within}.
         </p>
         <BotAutomations />
         {/* Side by side where there is room, so that the bots of channels are not pushed far under its ceiling. */}

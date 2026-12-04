@@ -252,7 +252,7 @@ export function DesignView({ project }: { project: string }) {
       <div class="view-body design-body design-scroll">
         {!has ? (
           <Empty title="No design library yet">
-            <p class="muted">A design library is the project's tokens (colours, type, spacing, light and dark) and its components drawn with them, as files of its design folder that people and agents change alike.</p>
+            <p class="muted">A design library is the resource group's tokens (colours, type, spacing, light and dark) and its components drawn with them, as files of its design folder that people and agents change alike.</p>
             {holds('blueprints:run') && (
               <button class="primary" type="button" disabled={busy} onClick={() => void make()}>
                 Make a design library

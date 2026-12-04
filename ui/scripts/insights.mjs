@@ -97,7 +97,7 @@ try {
   if ((await resources.getAttribute('aria-pressed')) !== 'true') await resources.click();
   await unfoldAll(desk);
   expect('nothing of Insights filled as Shop was made', (await tables('shop')).length === 0);
-  await desk.locator('.sidebar').getByRole('button', { name: /^New project/ }).first().click();
+  await desk.locator('.sidebar').getByRole('button', { name: /^New resource group/ }).first().click();
   const offeredSwitch = desk.locator('.scrim .modal').getByRole('switch', { name: 'Insights', exact: true });
   await offeredSwitch.waitFor();
   expect('Insights offered as a project is made, not on', !(await offeredSwitch.isChecked()));

@@ -518,7 +518,7 @@ async function walk(browser, url, width, whole, problems) {
     await page.getByRole('navigation', { name: 'Resources' }).waitFor();
     // Everything the Resources panel lists starts folded (`folded.mjs`): its parts are unfolded and Shop in them, as a
     // person would, and nothing more.
-    for (const name of ['Projects', 'Factory', 'Shop']) {
+    for (const name of ['Resource groups', 'Factory', 'Shop']) {
       const fold = nav.getByRole('button', { name: `Unfold ${name}`, exact: true });
       if ((await fold.count()) > 0) await fold.tap();
     }

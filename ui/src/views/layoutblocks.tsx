@@ -169,7 +169,7 @@ export function DesignEmbed({ embed, record = null }: { embed: Embed; record?: s
       watching?.disconnect();
     };
   }, [html]);
-  if (!project) return <p class="faint laid-said">A {embed.is === 'component' ? 'component' : 'form'} is drawn from the design library of the page's project: this page is of no project.</p>;
+  if (!project) return <p class="faint laid-said">A {embed.is === 'component' ? 'component' : 'form'} is drawn from the design library of the page's resource group: this page is of no resource group.</p>;
   if (missing) return <p class="faint laid-said">The design library has no component {name}.</p>;
   if (tree && 'wrong' in tree) return <p class="faint laid-said">{tree.wrong}</p>;
   if (html === null) return <p class="faint laid-said">Reading the design library</p>;

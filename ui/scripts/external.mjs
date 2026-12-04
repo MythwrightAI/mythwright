@@ -225,7 +225,7 @@ try {
   expect('nothing to invite with until it has a name', await dialog.getByRole('button', { name: 'Invite', exact: true }).isDisabled());
   await dialog.getByLabel("The agent's name").fill('Walls');
   expect(`what it will be called to be said where that is not what was typed, got "${await dialog.locator('.invite-called').innerText()}"`, (await dialog.locator('.invite-called').innerText()) === 'It will be called walls.');
-  await dialog.getByLabel('The project it is listed with').selectOption({ label: 'Shop' });
+  await dialog.getByLabel('The resource group it is listed with').selectOption({ label: 'Shop' });
   // What it may ask, by area, as the Tools panel draws it: what an agent usually holds, and a line of it changed.
   const table = dialog.locator('.holds-table');
   const lines = async (within) =>
@@ -534,7 +534,7 @@ try {
   await nameHere('walls');
   const thereWords = await inChannel.locator('.add-agent-there').innerText();
   expect(`one from outside that is there to be said as that, got "${thereWords}"`, thereWords === 'walls is an agent from outside (joined). Adding it brings it into this channel, and nothing else of it changes.');
-  for (const asked of ['Runs on', 'Model', 'May do, unasked', 'Standing instructions (optional)', 'Project', 'The invitation works for'])
+  for (const asked of ['Runs on', 'Model', 'May do, unasked', 'Standing instructions (optional)', 'Resource group', 'The invitation works for'])
     expect(`nothing else to be asked of it, and "${asked}" is`, (await inChannel.locator('label, .field', { hasText: new RegExp(`^${asked.replace(/[()]/g, '\\$&')}`) }).count()) === 0);
   await atWidths(page, 'the channel’s dialog adding one from outside that is there', '11-channel-there');
   await inChannel.getByRole('button', { name: 'Add agent', exact: true }).click();
@@ -555,7 +555,7 @@ try {
   expect(`one from outside to be said in a sentence, got "${meant}"`, meant.startsWith('An agent from outside is a program somebody runs for themselves') && meant.includes('This factory starts nothing for it'));
   expect('nothing of a program to be asked of it', (await inChannel.locator('label', { hasText: 'Runs on' }).count()) === 0);
   expect('nothing to invite until it has a name', await inChannel.getByRole('button', { name: 'Invite', exact: true }).isDisabled());
-  expect('it to begin on the channel’s project', (await inChannel.getByLabel('The project it is listed with').inputValue()) === 'shop');
+  expect('it to begin on the channel’s project', (await inChannel.getByLabel('The resource group it is listed with').inputValue()) === 'shop');
   await nameHere('Gate Keeper');
   expect(`what it will be called to be said, got "${await inChannel.locator('.invite-called').innerText()}"`, (await inChannel.locator('.invite-called').innerText()) === 'It will be called gate-keeper.');
   expect(`its own inbox to be offered, got ${JSON.stringify(await lines(inChannel.locator('.holds-table')))}`, (await lines(inChannel.locator('.holds-table'))).inbox === 'read and change');
@@ -567,15 +567,15 @@ try {
   await atWidths(page, 'the channel’s dialog inviting one from outside', '11-channel-invite');
   // What the daemon refuses is said in its sentence, with the dialog staying: a project gone as it was open.
   await cli('project', 'create', 'Shed', '--bare');
-  await until('Shed to be offered', async () => (await inChannel.getByLabel('The project it is listed with').locator('option').allInnerTexts()).includes('Shed'));
-  await inChannel.getByLabel('The project it is listed with').selectOption({ label: 'Shed' });
+  await until('Shed to be offered', async () => (await inChannel.getByLabel('The resource group it is listed with').locator('option').allInnerTexts()).includes('Shed'));
+  await inChannel.getByLabel('The resource group it is listed with').selectOption({ label: 'Shed' });
   await cli('project', 'forget', 'shed');
   await inChannel.getByRole('button', { name: 'Invite', exact: true }).click();
   await inChannel.locator('.error-text').waitFor();
   expect(`the daemon's refusal to be said, got "${await inChannel.locator('.error-text').innerText()}"`, (await inChannel.locator('.error-text').innerText()).includes('shed'));
   expect('nobody to have been invited for it', !/^gate-keeper\b/m.test((await cli('agent', 'list')).stdout));
   await atWidths(page, 'the channel’s dialog, refused', '11-channel-refused');
-  await inChannel.getByLabel('The project it is listed with').selectOption({ label: 'Shop' });
+  await inChannel.getByLabel('The resource group it is listed with').selectOption({ label: 'Shop' });
   await inChannel.getByRole('button', { name: 'Invite', exact: true }).click();
   const invitedHere = page.locator('.modal .invited-agent[data-agent="gate-keeper"]');
   await invitedHere.getByRole('heading', { name: 'gate-keeper is invited' }).waitFor();
@@ -615,14 +615,14 @@ try {
     return (await on.getByRole('menuitem').allInnerTexts()).map((one) => one.trim());
   };
   const offeredHelper = await menuOf(page, 'helper');
-  expect(`one added by hand to be offered moving it, got ${offeredHelper}`, offeredHelper.join('|') === 'Edit…|History|Stop|Move to project…|Save as template…|Remove…');
-  await page.getByRole('menuitem', { name: 'Move to project…', exact: true }).click();
+  expect(`one added by hand to be offered moving it, got ${offeredHelper}`, offeredHelper.join('|') === 'Edit…|History|Stop|Move to resource group…|Save as template…|Remove…');
+  await page.getByRole('menuitem', { name: 'Move to resource group…', exact: true }).click();
   const moving = page.locator('.modal .agent-move[data-agent="helper"]');
-  await moving.getByRole('heading', { name: 'Move helper to another project' }).waitFor();
-  const choice = moving.getByLabel('The project it is to work in');
+  await moving.getByRole('heading', { name: 'Move helper to another resource group' }).waitFor();
+  const choice = moving.getByLabel('The resource group it is to work in');
   const choices = await choice.locator('option').allInnerTexts();
   const every = JSON.parse((await cli('project', 'list', '--json')).stdout).projects.map((one) => one.name);
-  expect(`no project and every project to be offered, got ${choices} of ${every}`, choices[0] === 'No project' && [...choices.slice(1)].sort().join() === [...every].sort().join() && every.includes('Cafe'));
+  expect(`no project and every project to be offered, got ${choices} of ${every}`, choices[0] === 'No resource group' && [...choices.slice(1)].sort().join() === [...every].sort().join() && every.includes('Cafe'));
   expect('it to be where it is now, with nothing to move to', (await choice.inputValue()) === 'shop' && (await moving.getByRole('button', { name: 'Move it' }).isDisabled()));
   await choice.selectOption({ label: 'Cafe' });
   const movingWords = await moving.locator('.agent-move-said').allInnerTexts();
@@ -635,9 +635,9 @@ try {
   // What the daemon refuses is said in its sentence, with the dialog staying: a project gone as the dialog was open.
   await cli('project', 'create', 'Attic', '--bare');
   await menuOf(page, 'helper');
-  await page.getByRole('menuitem', { name: 'Move to project…', exact: true }).click();
-  await until('Attic to be offered', async () => (await moving.getByLabel('The project it is to work in').locator('option').allInnerTexts()).includes('Attic'));
-  await moving.getByLabel('The project it is to work in').selectOption({ label: 'Attic' });
+  await page.getByRole('menuitem', { name: 'Move to resource group…', exact: true }).click();
+  await until('Attic to be offered', async () => (await moving.getByLabel('The resource group it is to work in').locator('option').allInnerTexts()).includes('Attic'));
+  await moving.getByLabel('The resource group it is to work in').selectOption({ label: 'Attic' });
   await cli('project', 'forget', 'attic');
   await moving.getByRole('button', { name: 'Move it', exact: true }).click();
   await moving.locator('.error-text').waitFor();
@@ -648,8 +648,8 @@ try {
   await moving.waitFor({ state: 'detached' });
   // Moved to no project, it works in none, and is listed so, by the page and by the daemon.
   await menuOf(page, 'helper');
-  await page.getByRole('menuitem', { name: 'Move to project…', exact: true }).click();
-  await moving.getByLabel('The project it is to work in').selectOption({ label: 'No project' });
+  await page.getByRole('menuitem', { name: 'Move to resource group…', exact: true }).click();
+  await moving.getByLabel('The resource group it is to work in').selectOption({ label: 'No resource group' });
   await moving.getByRole('button', { name: 'Move it', exact: true }).click();
   await moving.waitFor({ state: 'detached' });
   await page.locator('.agents-of[data-of="cafe"] .agent-line[data-agent="helper"]').waitFor({ state: 'detached' });
@@ -657,11 +657,11 @@ try {
   expect(`the daemon to have helper in no project, got ${JSON.stringify(nowhere?.project)}`, nowhere && nowhere.project === null && nowhere.active === true);
   // One this factory does not start moves the same way, and what is said is of where it is listed.
   await menuOf(page, 'walls');
-  await page.getByRole('menuitem', { name: 'Move to project…', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Move to resource group…', exact: true }).click();
   const walled = page.locator('.modal .agent-move[data-agent="walls"]');
-  await walled.getByLabel('The project it is to work in').selectOption({ label: 'No project' });
+  await walled.getByLabel('The resource group it is to work in').selectOption({ label: 'No resource group' });
   const wallsSaid = (await walled.locator('.agent-move-said').allInnerTexts())[0];
-  expect(`what is said of one from outside to be where it is listed, got "${wallsSaid}"`, wallsSaid === 'It is listed under no project.');
+  expect(`what is said of one from outside to be where it is listed, got "${wallsSaid}"`, wallsSaid === 'It is listed under no resource group.');
   await walled.getByRole('button', { name: 'Move it', exact: true }).click();
   await walled.waitFor({ state: 'detached' });
   await until('walls to be listed with no project', async () => /^walls\b/m.test((await cli('agent', 'list')).stdout) && !(await page.locator('.agents-of[data-of="shop"] .agent-line[data-agent="walls"]').count()));
@@ -671,7 +671,7 @@ try {
   await cli('apply', 'std/role', '--project', 'shop', '--key', 'workers', '--param', 'role=worker', '--param', 'name=shop-worker', '--param', 'count=1');
   await line(page, 'shop-worker-1').waitFor();
   const counted = await menuOf(page, 'shop-worker-1');
-  expect(`one a fleet counts to be offered no moving, got ${counted}`, !counted.includes('Move to project…'));
+  expect(`one a fleet counts to be offered no moving, got ${counted}`, !counted.includes('Move to resource group…'));
   // A menu listens for Escape a moment after it is drawn.
   await page.waitForTimeout(200);
   await page.keyboard.press('Escape');
@@ -698,9 +698,9 @@ try {
   const head = await page.locator('.agents-listed > .panel-head .muted').innerText();
   expect(`the head to say agents are added here as from a channel, got "${head}"`, head === 'Add one here or from a channel’s members. Each works from its own slot.');
   await openAdding();
-  const projectsOffered = await addOf('The project it works in').locator('option').allInnerTexts();
-  expect(`no project and the projects of the workspace showing to be offered, and none of another's, got ${projectsOffered}`, projectsOffered.join('|') === 'No project|Shop|Cafe' || projectsOffered.join('|') === 'No project|Cafe|Shop');
-  expect('it to begin on no project with every workspace shown', (await addOf('The project it works in').inputValue()) === '');
+  const projectsOffered = await addOf('The resource group it works in').locator('option').allInnerTexts();
+  expect(`no project and the projects of the workspace showing to be offered, and none of another's, got ${projectsOffered}`, projectsOffered.join('|') === 'No resource group|Shop|Cafe' || projectsOffered.join('|') === 'No resource group|Cafe|Shop');
+  expect('it to begin on no project with every workspace shown', (await addOf('The resource group it works in').inputValue()) === '');
   expect('no environment to be asked of no project', (await addOf('The environment it works under').count()) === 0);
   expect('nothing to say what is known of a channel', (await addDialog.locator('datalist').count()) === 0);
   await addOf('Name').fill('Porter');
@@ -714,9 +714,9 @@ try {
   await page.getByRole('heading', { name: 'Shop', level: 2 }).waitFor();
   await openAdding();
   // It begins on None (card 870), which is of no project; a template that asks for one begins on the one in view.
-  expect('it to begin on no project, starting from None', (await addOf('The project it works in').inputValue()) === '');
-  await addOf('The template it starts from').selectOption({ label: 'Project worker' });
-  expect('Project worker to begin on the project the page is narrowed to', (await addOf('The project it works in').inputValue()) === 'shop');
+  expect('it to begin on no project, starting from None', (await addOf('The resource group it works in').inputValue()) === '');
+  await addOf('The template it starts from').selectOption({ label: 'Resource group worker' });
+  expect('Resource group worker to begin on the resource group the page is narrowed to', (await addOf('The resource group it works in').inputValue()) === 'shop');
   await addOf('Name').fill('Helper');
   const takenSaid = await addDialog.locator('.add-agent-closed').innerText();
   expect(`a name an agent has to be said, got "${takenSaid}"`, takenSaid.startsWith('There is already an agent called helper.') && (await addDialog.getByRole('button', { name: 'Add agent', exact: true }).isDisabled()));
@@ -731,8 +731,8 @@ try {
   await narrowing.selectOption('cafe');
   await page.getByRole('heading', { name: 'Cafe', level: 2 }).waitFor();
   await openAdding();
-  await addOf('The template it starts from').selectOption({ label: 'Project worker' });
-  expect('it to begin on Cafe', (await addOf('The project it works in').inputValue()) === 'cafe');
+  await addOf('The template it starts from').selectOption({ label: 'Resource group worker' });
+  expect('it to begin on Cafe', (await addOf('The resource group it works in').inputValue()) === 'cafe');
   await until('its environments to be offered', async () => (await addOf('The environment it works under').count()) === 1 || 'not yet');
   const envs = await addOf('The environment it works under').locator('option').allInnerTexts();
   expect(`its environments to be offered with none chosen, got ${envs}`, envs[0] === 'Choose an environment' && [...envs.slice(1)].sort().join() === 'prod,staging' && (await addOf('The environment it works under').inputValue()) === '');
@@ -750,8 +750,8 @@ try {
   // What the daemon refuses is said in its sentence, with the dialog staying: a project gone as the dialog was open.
   await cli('project', 'create', 'Loft', '--bare');
   await openAdding();
-  await until('Loft to be offered', async () => (await addOf('The project it works in').locator('option').allInnerTexts()).includes('Loft'));
-  await addOf('The project it works in').selectOption({ label: 'Loft' });
+  await until('Loft to be offered', async () => (await addOf('The resource group it works in').locator('option').allInnerTexts()).includes('Loft'));
+  await addOf('The resource group it works in').selectOption({ label: 'Loft' });
   await addOf('Name').fill('Joiner');
   await cli('project', 'forget', 'loft');
   await addDialog.getByRole('button', { name: 'Add agent', exact: true }).click();
@@ -769,7 +769,7 @@ try {
   await line(page, 'walls').getByRole('button', { name: 'More that can be done with walls', exact: true }).click();
   await page.getByRole('menu').waitFor();
   const offered = await page.getByRole('menuitem').allInnerTexts();
-  expect(`its menu to offer its history, stopping it and taking it away, as any agent's, got ${offered}`, offered.join('|') === 'Edit…|History|Stop|Move to project…|Remove…');
+  expect(`its menu to offer its history, stopping it and taking it away, as any agent's, got ${offered}`, offered.join('|') === 'Edit…|History|Stop|Move to resource group…|Remove…');
   await page.getByRole('menuitem', { name: 'Stop', exact: true }).click();
   await until('the list to say that it is stopped', async () => (await doing(page, 'walls')) === 'stopped' || (await doing(page, 'walls')));
   const stopped = await asWalls('whoami');

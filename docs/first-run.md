@@ -28,22 +28,22 @@ invitation.
 
 The factory also has its first workspace, called **Unnamed workspace**
 until you give your name, and then after you (Ada's workspace). The foot
-of the side panel shows it, and every project you add goes into one. In
+of the side panel shows it, and every resource group you add goes into one. In
 the desktop app each workspace keeps its own open tabs; in a browser one
 thing shows at a time, and the browser's tabs and Back move between
 things.
 
 Beside it is the **Mythwright workspace**, the factory's own, chosen at
-the same foot. Its first project holds the parts the factory runs as
+the same foot. Its first resource group holds the parts the factory runs as
 files you can change, yourself or with an agent: the blueprints written
 in JavaScript, the words agents are told, the packages' manifests, the
 themes, and what the blueprints written in Rust are applied with. A file
 changed there is what the factory runs from then on, with no restart.
 When Mythwright is upgraded, a file you left alone takes the new
 version; one you changed is never replaced without your word, and where
-its new version changed too, a card on that project's board shows both
+its new version changed too, a card on that resource group's board shows both
 changes and the two put together, for you to take, keep yours, or hand
-to an agent (`mw help part`, or **Settings**). Its second project is
+to an agent (`mw help part`, or **Settings**). Its second resource group is
 yours, a library and a board for notes on how you shaped the factory.
 A factory from before is offered the workspace once, in your inbox and
 in Settings, and is given it only if you say yes.
@@ -54,7 +54,7 @@ Create a channel (**+** beside *Channels*). From the list of who is in
 it, at its head, choose **Add a person, agent or bot** and add an agent,
 starting from the template **Helper** (*Start from*). An agent started
 from **None** holds nothing: it answers what it is asked, and asks
-nothing of the factory itself, so it could not set a project up for you.
+nothing of the factory itself, so it could not set a resource group up for you.
 Helper gives it what it needs for that; `mw help templates` says what
 each template gives, and how to make your own.
 Out of the box it runs on a small built-in assistant that needs no model
@@ -76,18 +76,18 @@ the factory is given sign-ins of its own to share among its agents
 An agent's program runs as you on your machine.
 [protected.md](protected.md) says what that means.
 
-## 3. A project
+## 3. A resource group
 
-Ask the agent: *set up a new project called Shop*. The project appears
+Ask the agent: *set up a new resource group called Shop*. The resource group appears
 under **Resources**, on the rail at the left, with nothing under it yet.
 No folder was given, so the factory keeps its files in a folder of its
-own and lists no **Repo**; its files are on the project's own page
-(**Its repo**). A project added with a folder (the dialog's **Folder**,
+own and lists no **Repo**; its files are on the resource group's own page
+(**Its repo**). A resource group added with a folder (the dialog's **Folder**,
 or `mw project create <name> --path <folder>`) uses that folder, and
 lists its **Repo**.
 
 Added by hand (the **+** beside Resources, or `mw project create <name>`),
-a project starts with a board, a fleet and a library of its documents.
+a resource group starts with a board, a fleet and a library of its documents.
 The dialog adds it to the workspace the side panel shows, and asks its
 name (and, for the factory's owner, a folder). It has a switch for each
 of the three, with its settings folded under it (the board's columns,
@@ -97,31 +97,31 @@ the board off turns the fleet off too. Features come later (step 10).
 With the board and the fleet left on, the next two sections are already
 done: read them for what was made and how to change it.
 
-A project an agent adds is added alone, because an agent may not start a
+A resource group an agent adds is added alone, because an agent may not start a
 blueprint unless its settings allow it. What an agent may do is shown
 under its name in the tools panel beside a channel, an area per line,
 and changed there (`mw help agent`).
 
-A project made over a folder that already exists (`mw project create
+A resource group made over a folder that already exists (`mw project create
 <name> --path <folder>`, which only the owner may do) is not trusted
-until its owner says so (**Trust this project…** in the gear of its
+until its owner says so (**Trust this resource group…** in the gear of its
 page, or `mw project trust <name>`).
 
 ## 4. Its board
 
-How work goes in a factory is said in settings (rows of the project's
+How work goes in a factory is said in settings (rows of the resource group's
 tables, which are also TOML files of its folder) and blueprints (what
-decides what happens next: [blueprints.md](blueprints.md)). A project
+decides what happens next: [blueprints.md](blueprints.md)). A resource group
 added by hand has its board already; one the agent added has none until
 it is given one. The Setup Guide's **Give it a board** gives it the board
 that ships (`std/board`), with the usual columns, and **Board** appears
-under the project, empty:
+under the resource group, empty:
 
 ```sh
 mw apply std/board --project shop
 ```
 
-Something runs in the project now, so it has a **Blueprints** line: what
+Something runs in the resource group now, so it has a **Blueprints** line: what
 runs there, each with its version, its settings and its runs. Pressing
 `std/board` there opens it at the side: what it says of itself, its
 instance and its runs. **Settings…** on its instance shows what it was
@@ -130,27 +130,27 @@ with what you change.
 
 ## 5. Its fleet
 
-Ask the agent: *set up the fleet for Shop*. It gives the project the
-fleet that ships (`std/fleet`), told the project and to report in its
+Ask the agent: *set up the fleet for Shop*. It gives the resource group the
+fleet that ships (`std/fleet`), told the resource group and to report in its
 channel, as `mw fleet init shop` does, and says what it set up. It may do
 so only where its slot holds what starting a fleet takes (starting
 things, bringing agents up, running commands), which an agent is given
 only when somebody says so; where it does not, it says what it lacks, and
 `mw fleet init shop` does it as you. Nothing is written into the
-project's folder: the fleet is a blueprint, and the project's Blueprints
+resource group's folder: the fleet is a blueprint, and the resource group's Blueprints
 page lists it once it runs.
 
-A fleet gives work to agents: who works the project's board, and how.
+A fleet gives work to agents: who works the resource group's board, and how.
 Who is in it and what they do with a card
-are two tables of the project, **Agents** and **Stages**, which sit
+are two tables of the resource group, **Agents** and **Stages**, which sit
 beside its board once the fleet is applied. The gear at the right of the
 board's head lists them under **Its tables**; each opens beside the
 board (and from there in a tab of its own), and each column's head shows
 the stage for that column. Both tables are settings: `mw settings export
-shop` writes them as files of the project's folder, and either changes
+shop` writes them as files of the resource group's folder, and either changes
 the other ([settings.md](settings.md)).
 
-At first there is an architect to talk to in the project's channel and
+At first there is an architect to talk to in the resource group's channel and
 one worker. A card that reaches *ready* gets a lane of its own, and once
 it is worked it waits in *review* for you. Open **Agents** and give the
 reviewers' row a count of 1: an agent comes up and reviews the work.
@@ -173,7 +173,7 @@ shortcuts.
 
 ## 7. A card, taken by an agent
 
-Add a card to the project's **Board** and drag it to *ready*. The fleet
+Add a card to the resource group's **Board** and drag it to *ready*. The fleet
 opens a lane for it and hands it to a worker.
 
 - **Who does it.** A fleet's agents run on what could run an agent when
@@ -181,20 +181,20 @@ opens a lane for it and hands it to a worker.
   program there (step 2) that is the package. Brought up before, as a
   fleet is by the steps above, they are on the built-in assistant and
   stay on it when a package is installed later: the card is taken, stays
-  in *doing*, and the project's channel says that the assistant cannot do
+  in *doing*, and the resource group's channel says that the assistant cannot do
   this work. Say then what a row of **Agents** runs on (its `adapter`:
   `mw record set shop-agents-2 adapter=claude` for the workers, as
   `mw record list shop agents` lists them), and move the card to *ready*
   again.
-- **Where the work is done.** In a project that is a git repository with
+- **Where the work is done.** In a resource group that is a git repository with
   a commit the lane works on a branch of its own, `lane/<card>`, in a
   worktree of its own, and keeps what the agent changed as a commit
   there, written by the agent and committed by whoever git is set up as.
-  A project whose folder the factory made has a commit from the start:
+  A resource group whose folder the factory made has a commit from the start:
   the files it was started with, committed as it is made. Where git has
   not been told who you are (`git config --global user.name` and
   `user.email`), nothing is committed, `mw project create` says so, and
-  the work is done in the project's folder until you commit those files. Started with `push`
+  the work is done in the resource group's folder until you commit those files. Started with `push`
   (`mw apply std/fleet --project <project> --param project=<project>
   --param channel=<project> --param push=true`) it also sends that branch
   to the repository's remote, and says in the channel whether
@@ -213,15 +213,15 @@ opens a lane for it and hands it to a worker.
   when it is opened, and goes round again when you answer there (or `mw
   record comment <card> <words...>`).
 - **Done.** Moved from *review* to *done*, the card's branch is merged
-  into the project's own, as one a reviewer approves is, and its history
+  into the resource group's own, as one a reviewer approves is, and its history
   says you passed it; you merge nothing yourself. A branch that no longer
-  merges goes back to its agent, with the project's branch being merged
+  merges goes back to its agent, with the resource group's branch being merged
   into it and the files that conflict named, and waits in *review* for
   you again once put right. Then the lane's worktree is removed, and its
-  branch when the work is on the remote or in the project's own branch.
+  branch when the work is on the remote or in the resource group's own branch.
 - **Pull requests.** To have one opened for each branch that is sent,
   install the package for the service that hosts the repository and start
-  its blueprint for the project once (`mw package add github`, then `mw
+  its blueprint for the resource group once (`mw package add github`, then `mw
   apply github/pull-requests --project <project>`;
   [extensions.md](extensions.md)).
 
@@ -229,7 +229,7 @@ opens a lane for it and hands it to a worker.
 columns shop backlog ready doing review done`). The board's columns are a
 setting: `mw settings export
 shop board` writes them, with the stages and steps, into
-`mythwright/boards/shop.toml` of the project's folder, and a change to
+`mythwright/boards/shop.toml` of the resource group's folder, and a change to
 that file is applied with `mw settings apply shop board`
 ([settings.md](settings.md)).
 
@@ -241,9 +241,9 @@ of itself (what it takes, what it is begun for, what it may do and end
 with) and on what its runs decided, a step a decision. Like
 **Measurements** beside it, and the agents on the **Agents** tab of
 **Members**, it shows the workspace the side panel shows; the choice in
-its head narrows it to one project, or widens it to **All workspaces**,
-which adds what was started for no project and the factory's own log. A
-project's **Blueprints** page lists what runs in that project alone.
+its head narrows it to one resource group, or widens it to **All workspaces**,
+which adds what was started for no resource group and the factory's own log. A
+resource group's **Blueprints** page lists what runs in that resource group alone.
 `mw processes` says the same.
 
 ## 9. An experiment: two ways of asking
@@ -252,8 +252,8 @@ An agent is told words, and whether other words would do better is
 something to try, not to argue about. The program comes with an example
 that is not code work, `research` (`mw example list`): two blueprints
 written as JavaScript. `research` puts some questions to an agent of a
-project, one after another, and `research-answer` asks one question and
-keeps the answer as a document of the project's library. How the agent
+resource group, one after another, and `research-answer` asks one question and
+keeps the answer as a document of the resource group's library. How the agent
 is asked is one of `research-answer`'s settings, `words`: `brief` asks
 for five lines from what it already knows, and `careful` asks it to say
 first what it would need to check, and to mark what it is unsure of. The
@@ -262,7 +262,7 @@ load` loads one of yours; `mw blueprint show research-answer` says what
 it takes, and in the repository they are `examples/research`. They are
 short.
 
-With a project called Shop that has its fleet and its library (step 3;
+With a resource group called Shop that has its fleet and its library (step 3;
 one the agent added there has no library until it is given one, `mw apply
 std/docs --project shop`), from wherever the program is, a package you
 unpacked included:
@@ -323,7 +323,7 @@ were trying to find out, and reading the two kinds of document side by
 side is the other half of it. The same screen is in the client: the
 comparison's panel under **Measurements**.
 
-What you see depends on what the project's agents run on.
+What you see depends on what the resource group's agents run on.
 
 - **On the built-in assistant**, which needs no model, everything runs and
   nothing is answered: each question is given its way, `show` counts
@@ -353,7 +353,7 @@ is a row, so two ways of working the board's own cards are set side by
 side the same way, on the cards you would have added anyway. A way may
 also name a blueprint of your own that takes what the round takes
 ([blueprints.md](blueprints.md), *Racing two ways on real work*). Here the two ways differ
-in who is given a card: the row of workers the project started with, or a
+in who is given a card: the row of workers the resource group started with, or a
 second row that is told something more. That second row is where another
 model would be said (the row's `model`), or another agent package (its
 `adapter`).
@@ -395,7 +395,7 @@ done with it.
 On the built-in assistant there is this much to see and no more: each
 card is given its way and taken (`moved ready>doing` is 1 under both),
 each way's one turn is counted as failed, and both cards stay in *doing*
-while the project's channel says, of each agent by name, the command that
+while the resource group's channel says, of each agent by name, the command that
 gives its row a program that can work (step 7). The comparison is real
 all the same: give the rows their `adapter`, put the cards back in
 *ready*, and they are worked under the ways they were given.
@@ -468,7 +468,7 @@ Search everything: Ctrl-K, or Ctrl-Shift-F as an editor searches its
 files (⌘ on a Mac), opens one search over the page. It finds what is
 written in files, the library's documents (opened at the heading nearest
 what matched), every table's rows, pages and their replies (a reply
-opens the page's comments at it), messages and cards, and projects,
+opens the page's comments at it), messages and cards, and resource groups,
 channels, people, agents and runs by what they are called: each with
 what it is and where, and only what you may read. The pills under the
 box narrow it to one kind; the arrows and Enter open one. `mw search

@@ -6,7 +6,7 @@
 // Ada owns the factory, with a wiki and four projects: Shop and Till, each
 // with one library; Life, with three, Days, Weeks and Diary, the diary kept
 // private; and Safe, with one, kept private. Nell is a member, who holds
-// nothing private. Ada's panel has the wiki and Project documents, closed,
+// nothing private. Ada's panel has the wiki and Resource group documents, closed,
 // and nothing called Docs; opened, Life, Safe, Shop and Till by name. Shop's
 // line has its documents directly under it and opens its library; Life's
 // folds its libraries, each opening its own. A document's crumbs, a library's
@@ -114,7 +114,7 @@ try {
     await page.locator('.rail').waitFor();
     await side(page, 'Pages');
     const panel = page.getByRole('navigation', { name: 'Pages', exact: true });
-    await shown(panel.locator('.nav-item[aria-expanded="false"]', { hasText: 'Project documents' }), `${email} shown Project documents, closed`);
+    await shown(panel.locator('.nav-item[aria-expanded="false"]', { hasText: 'Resource group documents' }), `${email} shown Resource group documents, closed`);
     return { page, panel };
   };
   /** The lines of the panel as they read, each a dash in for each line it is under. */
@@ -135,18 +135,18 @@ try {
     }
   };
   const unfold = (panel, name) => panel.getByRole('button', { name: `Unfold ${name}`, exact: true }).click();
-  const section = (panel) => panel.locator('.nav-item[aria-expanded="false"]', { hasText: 'Project documents' }).click();
+  const section = (panel) => panel.locator('.nav-item[aria-expanded="false"]', { hasText: 'Resource group documents' }).click();
 
   // ── Closed to begin with, after the wiki, and nothing of it called Docs ─
   const { page, panel } = await signedIn('ada@example.com');
-  await reads(panel, ['Handbook', 'Project documents'], 'the wiki, and the documents in one line after it');
+  await reads(panel, ['Handbook', 'Resource group documents'], 'the wiki, and the documents in one line after it');
   await section(panel);
-  await reads(panel, ['Handbook', 'Project documents', '-Life', '-Safe', '-Shop', '-Till'], 'a line a project, by name');
+  await reads(panel, ['Handbook', 'Resource group documents', '-Life', '-Safe', '-Shop', '-Till'], 'a line a project, by name');
   await unfold(panel, 'Shop');
   await unfold(panel, 'Life');
   await reads(
     panel,
-    ['Handbook', 'Project documents', '-Life', '--Days', '--Diary', '--Weeks', '-Safe', '-Shop', '--About it', '--guides', '--Welcome', '-Till'],
+    ['Handbook', 'Resource group documents', '-Life', '--Days', '--Diary', '--Weeks', '-Safe', '-Shop', '--About it', '--guides', '--Welcome', '-Till'],
     'the documents of a project of one library directly under it, and a line for each library of one of several',
   );
   const crowded = await pageCrowded(page, '.sidebar');
@@ -220,7 +220,7 @@ try {
   await shown(line('shop-docs:welcome:hours'), 'and unfolded there');
 
   // ── What was open is open again, and the panel's buttons have it ────────
-  const open = ['Handbook', 'Project documents', '-Life', '--Days', '--Diary', '--Weeks', '-Safe', '-Shop', '--About it', '--guides', '--Welcome', '---The hours', '-Till'];
+  const open = ['Handbook', 'Resource group documents', '-Life', '--Days', '--Diary', '--Weeks', '-Safe', '-Shop', '--About it', '--guides', '--Welcome', '---The hours', '-Till'];
   await reads(panel, open, 'the welcome directly under Shop');
   // The page is loaded again while the pages are being read: that reading is given up as the page goes, and says nothing
   // of which pages there are, so what was open is not let go of for it.
@@ -249,11 +249,11 @@ try {
   expect('the handbook still among what was lately opened', (await recents()) > 0);
 
   await panel.getByRole('button', { name: 'Collapse all', exact: true }).click();
-  await reads(panel, ['Handbook', 'Project documents'], 'the section folded by Collapse all');
+  await reads(panel, ['Handbook', 'Resource group documents'], 'the section folded by Collapse all');
   await panel.getByRole('button', { name: 'Expand all', exact: true }).click();
   await reads(
     panel,
-    ['Handbook', 'Project documents', '-Life', '--Days', '---Monday', '--Diary', '---Told nobody', '--Weeks', '---The first week', '-Safe', '--Sums', '-Shop', '--About it', '--guides', '---Installing it', '--Welcome', '---The hours', '-Till', '--Welcome'],
+    ['Handbook', 'Resource group documents', '-Life', '--Days', '---Monday', '--Diary', '---Told nobody', '--Weeks', '---The first week', '-Safe', '--Sums', '-Shop', '--About it', '--guides', '---Installing it', '--Welcome', '---The hours', '-Till', '--Welcome'],
     'every line of it unfolded by Expand all',
   );
   await panel.getByRole('button', { name: 'Collapse all', exact: true }).click();
@@ -261,25 +261,25 @@ try {
   // ── The panel's box finds a project's documents by the project ─────────
   const box = panel.getByRole('searchbox');
   await box.fill('till welcome');
-  await reads(panel, ['Project documents', '-Till', '--Welcome'], "Till's welcome found by its project, held open");
+  await reads(panel, ['Resource group documents', '-Till', '--Welcome'], "Till's welcome found by its project, held open");
   await box.fill('weeks');
-  await reads(panel, ['Project documents', '-Life', '--Weeks'], 'a library of several found by its name');
+  await reads(panel, ['Resource group documents', '-Life', '--Weeks'], 'a library of several found by its name');
   await box.fill('');
-  await reads(panel, ['Handbook', 'Project documents'], 'folded again once nothing is typed');
+  await reads(panel, ['Handbook', 'Resource group documents'], 'folded again once nothing is typed');
 
   // ── A project called something else is called so there at once ─────────
   await section(panel);
   await cli('project', 'rename', 'shop', 'The stall');
-  await reads(panel, ['Handbook', 'Project documents', '-Life', '-Safe', '-The stall', '-Till'], 'the project by its new name, in its place');
+  await reads(panel, ['Handbook', 'Resource group documents', '-Life', '-Safe', '-The stall', '-Till'], 'the project by its new name, in its place');
   await page.waitForFunction(() => document.querySelector('.topic-line[data-topic="shop-docs"] > .nav-row .nav-item')?.title === 'The stall Docs');
 
   // ── Nell is told nothing of what is kept private ───────────────────────
   const other = await signedIn('nell@example.com');
-  await reads(other.panel, ['Handbook', 'Project documents'], "Nell's panel");
+  await reads(other.panel, ['Handbook', 'Resource group documents'], "Nell's panel");
   await section(other.panel);
   await unfold(other.panel, 'Life');
-  await reads(other.panel, ['Handbook', 'Project documents', '-Life', '--Days', '--Weeks', '-The stall', '-Till'], 'no line for Safe and none for the diary');
-  expect('three projects counted', (await other.panel.locator('.nav-item', { hasText: 'Project documents' }).locator('.nav-hint').innerText()) === '3');
+  await reads(other.panel, ['Handbook', 'Resource group documents', '-Life', '--Days', '--Weeks', '-The stall', '-Till'], 'no line for Safe and none for the diary');
+  expect('three projects counted', (await other.panel.locator('.nav-item', { hasText: 'Resource group documents' }).locator('.nav-hint').innerText()) === '3');
   await other.page.screenshot({ path: `${out}/projectdocs-02-nell${looked}.png` });
 
   expect(`no errors on the page: ${problems.join('; ')}`, problems.length === 0);

@@ -64,7 +64,7 @@ export function AddCouncil({ channel, onClose, focus }: { channel: Channel; onCl
       </label>
       <fieldset class="council-seats">
         <legend>Who sits on it</legend>
-        {choices.length === 0 && <p class="faint">No agent is in this channel or its project yet. Add one first.</p>}
+        {choices.length === 0 && <p class="faint">No agent is in this channel or its resource group yet. Add one first.</p>}
         {choices.map((name) => (
           <label key={name} class="row">
             <input

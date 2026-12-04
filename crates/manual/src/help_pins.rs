@@ -13,7 +13,7 @@ pub fn topic(name: &str) -> Option<String> {
 
 Beside a channel the client has a Tools panel, with tabs of its own
 (Media, Channel, Board, Docs) and any page of the factory somebody pins
-there to have to hand: Activity, Measurements, the API page, a project's
+there to have to hand: Activity, Measurements, the API page, a resource group's
 board, a table or one of its views, a library's document, a wiki's page.
 A tab is said by the line it is known by: `activity`, `metrics`, `api`,
 `project:<project>`, `board:<project>`, `table:<project>:<table>`, with a

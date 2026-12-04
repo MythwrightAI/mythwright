@@ -364,7 +364,7 @@ function Plan({ channel, fixed }: { channel: Channel; fixed?: string }) {
     contextCard.value = null;
     contextAt.value = null;
   };
-  if (!project) return <p class="faint">No project of this workspace has a board yet. Open a project and give it one with Give it a board.</p>;
+  if (!project) return <p class="faint">No resource group of this workspace has a board yet. Open a resource group and give it one with Give it a board.</p>;
   if (asked) {
     const item = board?.items.find((one) => one.id === asked);
     return (

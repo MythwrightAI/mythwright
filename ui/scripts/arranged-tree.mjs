@@ -401,7 +401,7 @@ try {
   // Hiding a line from the tree is theirs alone, and is all a table line's menu offers them.
   await menuOf(lacking, 'Notes: more');
   const ofNotes = await lines(lacking);
-  expect(`a table line's menu to offer them only hiding it, got ${ofNotes.join(', ')}`, ofNotes.join() === "Hide from this project's tree");
+  expect(`a table line's menu to offer them only hiding it, got ${ofNotes.join(', ')}`, ofNotes.join() === "Hide from this resource group's tree");
   await lacking.keyboard.press('Escape');
   const key = JSON.parse((await cli('key', 'reader', '--scope', 'projects:read', '--json')).stdout).token;
   const asked = (method, path, body) =>

@@ -147,7 +147,7 @@ export function SitePanel({ project, text: told, screens, components = null, wri
             button sized to its words (the owner, 2026-12-02: a box with a full-width orange button was too much). */}
         <div class="empty design-site-none">
           <strong>No site yet</strong>
-          <span>Publish this project's screens as pages, each at its own address, with breakpoints, forms and pages drawn from its tables.</span>
+          <span>Publish this resource group's screens as pages, each at its own address, with breakpoints, forms and pages drawn from its tables.</span>
           {writes && (
             <button type="button" disabled={screens.length === 0} title={screens.length === 0 ? 'Make a screen on the canvas first' : undefined} onClick={() => void write(started(screens))}>
               Make a site

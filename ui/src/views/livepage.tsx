@@ -165,7 +165,7 @@ export function PageView({ project, path }: { project: string; path: string }) {
         <button type="button" class="ghost" title={`Its source, to read and write in: ${path}`} onClick={() => openTab({ kind: 'file', project, path })}>
           Source
         </button>
-        <button type="button" class="ghost" title={`Open it by itself, in a tab of the browser's own: ${location.origin}${servedAt(project, path)}, for whoever is signed in and may read this project`} onClick={() => openApart(project, path)}>
+        <button type="button" class="ghost" title={`Open it by itself, in a tab of the browser's own: ${location.origin}${servedAt(project, path)}, for whoever is signed in and may read this resource group`} onClick={() => openApart(project, path)}>
           Open in a browser tab
         </button>
         <LinkButton tab={tab} />

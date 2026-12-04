@@ -1,12 +1,12 @@
 <!-- public -->
 
-# A project's settings as files
+# A resource group's settings as files
 
-How a project's work goes is said by rows of its tables: who is in its
+How a resource group's work goes is said by rows of its tables: who is in its
 fleet, what is done with a card in each column, what more is done with
 one, what is pressed on one, who is told what, what runs its pipelines,
 and its flags. You can change any of them in the client, a cell at a
-time. You can also have them as plain TOML files in the project's folder,
+time. You can also have them as plain TOML files in the resource group's folder,
 read them as one text, change them as text (yourself, or an agent on a
 card), see the change as a diff, and apply it.
 
@@ -15,24 +15,24 @@ the file: change either and the other follows.
 
 ## The files
 
-Each kind of setting is a file of the project's folder, under
+Each kind of setting is a file of the resource group's folder, under
 `mythwright/`:
 
 | File | Its rows |
 |---|---|
-| `mythwright/teams/shop.toml` | `agents`: who works the board, a row so many agents of one role; and `channel`, where its fleet reports, where that is not the project's own |
+| `mythwright/teams/shop.toml` | `agents`: who works the board, a row so many agents of one role; and `channel`, where its fleet reports, where that is not the resource group's own |
 | `mythwright/boards/shop.toml` | the board's `columns`, `blocked_start` where it is not the usual, and `kinds` (each a `[[kinds]]` row: `title`, `colour`, `icon`); `stages`, `steps` (the table `segments`), `actions`, `tells`, `chain`: how work goes on the board |
-| `mythwright/pipelines/shop.toml` | `triggers`: what runs the project's pipelines, and when |
+| `mythwright/pipelines/shop.toml` | `triggers`: what runs the resource group's pipelines, and when |
 | `mythwright/pages/shop.toml` | `page-visuals`: one row, `Visuals picked as a page is written`, whether a page's writer picks the passages a moving picture would help most as it writes or revises the page (`on`) and how many at most a page (`most`, 0 to 10; on and 3 to begin with). Asking for a visual at will is never limited by it |
-| `mythwright/hosting/shop.toml` | `flags`: the project's feature flags (what one says in an environment is kept there) |
+| `mythwright/hosting/shop.toml` | `flags`: the resource group's feature flags (what one says in an environment is kept there) |
 
-Each is a definition called after the project (`shop` here), and says
+Each is a definition called after the resource group (`shop` here), and says
 so: it begins with `kind`, `name` and `version`. A file that says another
-project's `name` is refused.
+resource group's `name` is refused.
 
-A file says only the tables the project has. A table kept private is
+A file says only the tables the resource group has. A table kept private is
 never written to a file, since a file is read by whoever reads the
-project's files.
+resource group's files.
 
 ```toml
 kind = "team"
@@ -54,7 +54,7 @@ role = "reviewer"
 
 - **A row is `[[table]]`**, with a cell to a line after it. It is known
   by its title (a flag by its name), so the file names no record's number
-  and can be copied to another project.
+  and can be copied to another resource group.
 - **A cell that says nothing is left out**, and so is what the factory
   keeps of a row for itself (where a card is in its list, who last wrote
   an environment). Its title comes first, and its other cells in the
@@ -80,10 +80,10 @@ role = "reviewer"
   *Dependencies*), so the file says it whatever changed it, and changed in
   the file it is written after the rows. Said of a board with no
   dependencies, the whole file is refused.
-- **`channel`**, in the team's file, is the channel the project's fleet
-  reports in, by its name, where it is not the project's own: one several
-  projects' fleets share, say (`channel = "self-education"`). Left out, it
-  reports in the project's own. Changed, the fleet is applied again with
+- **`channel`**, in the team's file, is the channel the resource group's fleet
+  reports in, by its name, where it is not the resource group's own: one several
+  resource groups' fleets share, say (`channel = "self-education"`). Left out, it
+  reports in the resource group's own. Changed, the fleet is applied again with
   it, as whoever applied the file, after the rows: its agents are made
   members there and the move is said in both channels. A channel that is
   not there, private or archived refuses the whole file (`mw help fleet`,
@@ -104,9 +104,9 @@ mw settings show shop board
 `export` writes each file from the rows. From then on the file is kept
 with them: a row changed anywhere (the client, `mw record set`, a
 blueprint's decision) has the file written again, at the next version. A
-project that never asked has no files written into its folder.
+resource group that never asked has no files written into its folder.
 
-The files are the project's: commit them with the rest of it, and a
+The files are the resource group's: commit them with the rest of it, and a
 change to how work goes is reviewed like a change to the code.
 
 ## Changing a file
@@ -151,7 +151,7 @@ mw settings follow shop
 mw settings follow shop --off
 ```
 
-With the files followed, a file saved in the project's folder (by an
+With the files followed, a file saved in the resource group's folder (by an
 editor, or a card's work merged there) is applied as it is heard, with
 nobody running `apply`. The factory cannot tell who changed a file on the
 disk, so it is applied as whoever turned following on, and never with
@@ -159,7 +159,7 @@ what lets a program at your device run more (`shell`), uses or names a
 secret (`secrets:use`, `environments:secrets`), or manages the factory
 (`admin`). A row that takes one of those is refused, as anything wrong
 with the file is: nothing of it is written, the file stays as it was
-written, and what is wrong is said once in the project's channel. Apply
+written, and what is wrong is said once in the resource group's channel. Apply
 it yourself with `mw settings apply` to write it.
 
 Whoever turns following on vouches for what lands in the folder within
@@ -183,5 +183,5 @@ starts: nothing is half applied, and nothing is lost.
 
 What the work writes is never in a file: cards, an A/B test of a card,
 what a flag says in each environment, secrets' values, and
-comparisons under way. A project's environments are not in a file yet:
+comparisons under way. A resource group's environments are not in a file yet:
 they are changed as `mw project environment` says.

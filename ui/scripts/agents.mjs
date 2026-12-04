@@ -307,7 +307,7 @@ try {
   await more(page, 'helper');
   const offered = await page.getByRole('menuitem').evaluateAll((items) => items.map((item) => [item.innerText.trim(), item.className, item.querySelectorAll('.menu-sign svg').length]));
   const [said, grave] = [offered.map(([words]) => words).join('|'), offered[5]?.[1] ?? ''];
-  expect(`the menu to offer Edit…, History, Stop, moving it, saving it as a template (card 870), then set apart and grave taking away, each with its drawing, got ${JSON.stringify(offered)}`, said === 'Edit…|History|Stop|Move to project…|Save as template…|Remove…' && offered[2][1] === '' && grave.includes('apart') && grave.includes('menu-grave') && offered.every((item) => item[2] === 1));
+  expect(`the menu to offer Edit…, History, Stop, moving it, saving it as a template (card 870), then set apart and grave taking away, each with its drawing, got ${JSON.stringify(offered)}`, said === 'Edit…|History|Stop|Move to resource group…|Save as template…|Remove…' && offered[2][1] === '' && grave.includes('apart') && grave.includes('menu-grave') && offered.every((item) => item[2] === 1));
   // Opened by the pointer it has the keyboard too, at its first line, and pressed again it is put away.
   await page.waitForFunction(() => document.activeElement?.closest('.row-menu') !== null, null, { timeout: 5000 }).catch(() => undefined);
   expect('the menu to have the keyboard at Edit…', await page.getByRole('menuitem', { name: 'Edit…', exact: true }).evaluate((one) => document.activeElement === one));
@@ -401,7 +401,7 @@ try {
   expect(`the same on a second page, got ${await listed(second)}`, (await listed(second)).join() === stopped.join());
   // One that is stopped is not offered stopping.
   await more(page, 'mapper');
-  expect('a stopped one to be offered moving and taking away, and no stopping', (await page.getByRole('menuitem').allInnerTexts()).join('|') === 'Edit…|History|Move to project…|Save as template…|Remove…');
+  expect('a stopped one to be offered moving and taking away, and no stopping', (await page.getByRole('menuitem').allInnerTexts()).join('|') === 'Edit…|History|Move to resource group…|Save as template…|Remove…');
   // A menu listens for Escape a moment after it is drawn.
   await page.waitForTimeout(200);
   await page.keyboard.press('Escape');
@@ -898,7 +898,7 @@ try {
   await line(member, 'loner').getByRole('button', { name: 'More that can be done with loner', exact: true }).click();
   const memberMay = (await member.getByRole('menuitem').allInnerTexts()).map((one) => one.trim());
   // Saving one as a template is the owner's and whoever manages the factory's (card 870): a member is not offered it.
-  expect(`a member to be offered its history and moving it, and neither stopping one, saving it as a template nor taking one away, got ${memberMay}`, memberMay.join('|') === 'Edit…|History|Move to project…');
+  expect(`a member to be offered its history and moving it, and neither stopping one, saving it as a template nor taking one away, got ${memberMay}`, memberMay.join('|') === 'Edit…|History|Move to resource group…');
   await member.waitForTimeout(200);
   await member.keyboard.press('Escape');
   await member.getByRole('menu').waitFor({ state: 'detached' });
@@ -961,7 +961,7 @@ try {
   dialog = await ask(phone, 'loner', 'tap');
   await dialog.getByText('This cannot be put back.').waitFor();
   const alone = await dialog.locator('.take-away-goes li').allInnerTexts();
-  expect(`one in no project to be told its folder holds what it wrote, got ${JSON.stringify(alone)}`, alone.length === 3 && alone[2].includes('since it works in no project, whatever it wrote there'));
+  expect(`one in no project to be told its folder holds what it wrote, got ${JSON.stringify(alone)}`, alone.length === 3 && alone[2].includes('since it works in no resource group, whatever it wrote there'));
   await within(phone, dialog, 'the question on a phone');
   await phone.screenshot({ path: `${out}/agents-18-phone-asked.png` });
   await dialog.getByRole('button', { name: 'Remove it', exact: true }).tap();

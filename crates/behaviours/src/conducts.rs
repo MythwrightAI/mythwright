@@ -87,8 +87,8 @@ pub fn offers() -> Value {
             "with": { "channel": "{channel}", "thread": "{message}", "person": "{taker}" },
         },
         {
-            "key": "template", "title": "Start a project", "blueprint": "std/starter",
-            "says": "A project with a board, a library and a fleet, ready for a first card.",
+            "key": "template", "title": "Start a resource group", "blueprint": "std/starter",
+            "says": "A resource group with a board, a library and a fleet, ready for a first card.",
             "with": { "set_up": ["board", "docs", "fleet"] },
         },
     ])

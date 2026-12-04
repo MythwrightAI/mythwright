@@ -8,7 +8,7 @@ that started failing, a warning that crept in. You would rather find those
 done, or waiting for one decision, when you come in. This is how Mythwright
 does that: a check of your own runs at two in the morning, each thing it
 finds becomes a card, agents work the cards and a council of agents reviews
-them, what passes is merged, and in the morning the project's channel says
+them, what passes is merged, and in the morning the resource group's channel says
 what happened and your inbox holds only what needs you.
 
 Each part is a blueprint or a row of a table, and you can read and change
@@ -36,13 +36,13 @@ at most.
 adding one twice, working and reviewing the cards, merging, and telling
 you.
 
-## 1. The project, with pipelines
+## 1. The resource group, with pipelines
 
 ```sh
 mw project create shop --path ~/src/shop --with pipelines
 ```
 
-This gives the project its board, its fleet (an architect, a worker, and a
+This gives the resource group its board, its fleet (an architect, a worker, and a
 row of reviewers with nobody in it yet), its library, and the table of what
 runs its pipelines, `triggers`. Put your check in the repository, for
 example as `scripts/nightly-check`.
@@ -52,7 +52,7 @@ example as `scripts/nightly-check`.
 A pipeline is a blueprint that a row of `triggers` names. This one runs
 your check, adds a card for each line where the board has none of that
 title yet (so that a thing found again tomorrow is not a second card),
-and says in the project's channel what it found:
+and says in the resource group's channel what it found:
 
 ```js
 // nightly.js
@@ -128,7 +128,7 @@ mw record add shop triggers title=nightly-now pipeline=nightly on=hand
 mw emit pipeline.asked project=shop pipeline=nightly
 ```
 
-The run is listed with the others under the project's **Pipelines**, with
+The run is listed with the others under the resource group's **Pipelines**, with
 what each decision printed.
 
 ## 4. Agents work the cards, and a council reviews them
@@ -145,10 +145,10 @@ mw record set shop-stages-2 seats=3 needed=2 reports=verdicts
 ```
 
 (`mw record list shop stages` says which row is the review stage's.) A card
-the council passes is merged into the project's branch and moved to `done`;
+the council passes is merged into the resource group's branch and moved to `done`;
 one it fails goes back to the worker that did it, with what those against
 it said, as often as the stage's `rounds` allows (two, as it starts). One
-whose branch no longer merges has the project's branch merged into it,
+whose branch no longer merges has the resource group's branch merged into it,
 and goes back to its worker only for the files that conflict, which is
 not counted against `rounds`. `reports=verdicts`
 has the stage say in the channel what each review came to and who looked.
@@ -156,7 +156,7 @@ has the stage say in the channel what each review came to and who looked.
 The agents need a real program to do any of this: out of the box they run
 on a small built-in assistant that cannot work a card
 ([extensions.md](extensions.md) says how to add one). Each works behind a
-wall that shows it the project and little else of the machine.
+wall that shows it the resource group and little else of the machine.
 
 ## 5. What you wake up to
 

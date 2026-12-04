@@ -67,7 +67,7 @@ export function kindsListed(kinds: Kind[]): Kind[] {
 /** What a kind's switch says of where its state comes from, for whoever reads it out. */
 export function choiceSaid(kind: Kind): string {
   if (kind.mine !== null) return 'you chose';
-  if (kind.project !== null) return 'the project chose';
+  if (kind.project !== null) return 'the resource group chose';
   return kind.told ? 'on unless you say' : 'off unless you say';
 }
 

@@ -64,7 +64,7 @@ let page = null;
 async function blueprintsPage(page) {
   await page.keyboard.press('Control+Shift+P');
   await page.locator('.commands-dialog').waitFor();
-  await page.keyboard.type('blueprints of this project');
+  await page.keyboard.type('blueprints of this resource group');
   await page.waitForFunction(() => document.querySelector('.command-line[aria-selected="true"]')?.getAttribute('data-command') === 'blueprints.open');
   await page.keyboard.press('Enter');
 }

@@ -134,7 +134,7 @@ try {
   const refused = dialog.getByRole('alert');
   await refused.waitFor();
   const says = (await refused.innerText()).trim();
-  expect(`it to say which has the name and what to do, got "${says}"`, says.includes('the channels of the project Orchard are listed under that name already') && says.includes('Call the group something else'));
+  expect(`it to say which has the name and what to do, got "${says}"`, says.includes('the channels of the resource group Orchard are listed under that name already') && says.includes('Call the group something else'));
   const [inBox, box] = [await refused.boundingBox(), await dialog.boundingBox()];
   expect(`the sentence inside the dialog, at ${JSON.stringify(inBox)} in ${JSON.stringify(box)}`, inBox.x >= box.x && inBox.y >= box.y && inBox.x + inBox.width <= box.x + box.width + 0.5 && inBox.y + inBox.height <= box.y + box.height + 0.5);
   expect('the name it was given to be marked as refused', (await dialog.getByLabel('Name').getAttribute('aria-invalid')) === 'true');
@@ -164,7 +164,7 @@ try {
   await until('Orchard[orchard-review] | Work[orchard project-updates work-talk]', "the project work's channel in the group Work");
   await noTwoAlike('with a project named as a group');
   const tip = await panel.locator('.group-name', { hasText: 'Work' }).getAttribute('title');
-  expect(`the group's heading to say it holds the project's channels, got "${tip}"`, tip === 'Work: a group of your own, with the channels of the project work');
+  expect(`the group's heading to say it holds the project's channels, got "${tip}"`, tip === 'Work: a group of your own, with the channels of the resource group work');
   await page.screenshot({ path: `${out}/samename-3-one-heading.png` });
 
   // ── What is private, from both sides ─────────────────────────────────

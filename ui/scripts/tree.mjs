@@ -4,7 +4,7 @@
 //   DAEMON=../target/debug/factory node scripts/tree.mjs [out-dir]
 //
 // Ada has Shop and Mill in her workspace, Mill with a table of notes and one of days kept to `private:journal`. Before
-// anything is arranged, Resources' Projects draws Shop and Mill as it always did. New folder from its heading, Making,
+// anything is arranged, Resources' Resource groups draws Shop and Mill as it always did. New folder from its heading, Making,
 // Create: the folder is drawn; Shop dragged onto it is in it, unfolded under the folder's row and in from its left. Mill's notes and its
 // days, linked from a terminal (`mw tree`), are drawn as links by their own names and marks, and the notes' link
 // pressed opens the table. Nell, invited, who holds no `private:journal`, sees the folder and the notes' link and not

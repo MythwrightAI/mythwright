@@ -32,7 +32,7 @@ test('a channel can be moved to each workspace and then, under a heading, each p
     { kind: 'workspace', id: 'ledger', name: 'Ledger', here: true },
     { kind: 'workspace', id: 'mw', name: 'Garden', here: false },
     { kind: 'workspace', id: 'move-to', name: 'Move to', here: false },
-    { kind: 'heading', said: 'Projects' },
+    { kind: 'heading', said: 'Resource groups' },
     { kind: 'project', id: 'notes', name: 'Notes', here: false },
     { kind: 'project', id: 'garden', name: 'Garden', here: false },
   ]);
@@ -62,7 +62,7 @@ test('moving a channel to a workspace makes it that one\'s own, and says when it
   });
   assert.equal(
     channelQuestion('#talk', { kind: 'workspace', name: 'Annex' }, 'Shop').says,
-    "#talk is Annex's own from now on, and is listed there for everybody. It is Shop's no longer, and the factory's bot there is no project's. Nothing else of it changes: what was said in it stays, and nobody is let in or kept out by where it is listed.",
+    "#talk is Annex's own from now on, and is listed there for everybody. It is Shop's no longer, and the factory's bot there is no resource group's. Nothing else of it changes: what was said in it stays, and nobody is let in or kept out by where it is listed.",
   );
 });
 

@@ -18,7 +18,7 @@ credentials and address. It can be given a profile, a name such as `prod` or
 `dev1` (a lowercase word: letters, digits, dashes). Factories share nothing.
 Before 0.1.0 a profile was called an environment: `--env`, {prefix}_ENV and
 `{cli} env` are still taken, and say they are the old spelling. The word
-environment is a project's own (dev, staging, prod): `help environments`.
+environment is a resource group's own (dev, staging, prod): `help environments`.
 
   {cli} up --profile dev1         its data is beside the usual folder, with the name
                                 added; its address is a free port on this device,
@@ -58,7 +58,7 @@ A value is text, a number, or true or false; one that was not set reads as
 nothing. They are not for secrets: they are shown, and kept as they are. A
 copy of a factory does not carry them.
 
-A directory that is a project in a factory of one profile is refused to a
+A directory that is a resource group in a factory of one profile is refused to a
 factory of another. That, and the rest of what keeps two profiles apart,
 and what does not, is in docs/profiles.md.
 
@@ -68,13 +68,13 @@ one way, into a factory that does not exist yet:
                                 the owner asks prod for a copy of itself, in a folder
   {cli} up --profile dev2 --from /somewhere/prod-copy
                                 a new factory, dev2, starts with what prod held
-The copy has prod's accounts (and passwords), channels, tables, projects and
-agents; it has none of its sessions or credentials, and nothing in it is
-running. `--from` is refused where there already is a factory, without
-`--profile`, and under the name the snapshot was made from. Every page of the
-copy says across its top its profile, what it is a copy of and when it was
-taken, until its owner says it may stop; `--banner WORDS` as a factory is
-started has it say that instead, copy or not. The folder
+The copy has prod's accounts (and passwords), channels, tables, resource
+groups and agents; it has none of its sessions or credentials, and nothing
+in it is running. `--from` is refused where there already is a factory,
+without `--profile`, and under the name the snapshot was made from. Every
+page of the copy says across its top its profile, what it is a copy of and
+when it was taken, until its owner says it may stop; `--banner WORDS` as a
+factory is started has it say that instead, copy or not. The folder
 holds everything said in every channel and people's password hashes: keep it
 as you keep the factory's own data.",
             prefix = brand::ENV_PREFIX
@@ -82,15 +82,15 @@ as you keep the factory's own data.",
         "apart" => format!(
             "{cli} apart [<project>] [--look] [--profile NAME | --data DIR] [--json]
 
-Moves the projects of a stopped factory that an earlier program made to
-journals of their own. A project this program adds has a file of its own
+Moves the resource groups of a stopped factory that an earlier program made to
+journals of their own. A resource group this program adds has a file of its own
 for what is kept of it, written by a conductor of its own, so that one
-project with a great deal to do does not hold up another. A project from
-before has neither: it stays whole in the factory's own journal until this
-is asked. Named, one project is moved; with none named, every one that can
-be.
+resource group with a great deal to do does not hold up another. A resource
+group from before has neither: it stays whole in the factory's own journal
+until this is asked. Named, one resource group is moved; with none named,
+every one that can be.
 
-What is moved is what is kept of what was run for the project: its
+What is moved is what is kept of what was run for the resource group: its
 instances and what each was given, their runs and steps, and where each
 of its handlers has got to; what is kept beside those: which texts its
 trees are held to, what was vouched for them of its own files, and what
@@ -104,11 +104,11 @@ started, and goes on from where it was; whatever follows what is said
 hears nothing twice and misses nothing; every card is where it was with
 its history as it was.
 
-A project whose journal keeps less than that (an earlier program made
-it, or moved the project when less was moved) is taken the rest of the
+A resource group whose journal keeps less than that (an earlier program made
+it, or moved the resource group when less was moved) is taken the rest of the
 way: `--look` says what its journal keeps and what is left.
 
-A project is moved at rest. One with a run under way, or with a turn of
+A resource group is moved at rest. One with a run under way, or with a turn of
 one of its agents waiting, running or answered and not yet ended, is left
 where it is, and what is in the way is said by name: start the factory,
 let it finish or stop it (`{cli} stop <instance>`, `{cli} agent stop
@@ -121,16 +121,16 @@ database while it is done, and does nothing where there is not the room.
 by it: `{cli} repack` does that afterwards.
 
 The factory has to be stopped (`{cli} down`), and none can be started on
-it meanwhile. A project's file is written whole beside the database and
+it meanwhile. A resource group's file is written whole beside the database and
 read back, and then one write of the database decides it: cut off at any
-moment, by anything, a project is as it was or it is moved, never between,
-and asking again goes on with those that were not. What a cut left beside
-the database is taken away when it is asked again, or by the daemon as it
-next starts. The daemon that next starts says what was done
+moment, by anything, a resource group is as it was or it is moved, never
+between, and asking again goes on with those that were not. What a cut left
+beside the database is taken away when it is asked again, or by the daemon
+as it next starts. The daemon that next starts says what was done
 (`system.moved_apart`).
 
 It cannot be gone back on: an earlier program refuses the journal as this
-one keeps it, and nothing puts a project back. Take a copy of the factory
+one keeps it, and nothing puts a resource group back. Take a copy of the factory
 first: the data folder copied while the factory is stopped, or
 `{cli} apply std/snapshot --param to=<folder>` (`{cli} help profile`)."
         ),
@@ -167,7 +167,7 @@ the data folder copied while the factory is stopped, or
 
 The search index is a file of its own beside the database (`search.db`),
 and is left as it is. It is a small part of what a factory writes, and it
-keeps nothing that is not read again from the projects' files, what was
+keeps nothing that is not read again from the resource groups' files, what was
 said and the cards. To have it made as one is made now too, take the file
 away while the factory is stopped (with `search.db-wal` and `search.db-shm`
 where they are there): the daemon makes it again as it starts, reading

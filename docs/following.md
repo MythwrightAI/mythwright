@@ -3,8 +3,8 @@
 # Following
 
 Following something tells you in your inbox when it changes. You can
-follow a page of a wiki (alone, or with every page under it), a project's
-board, one of its tables, its library, a channel, or a whole project, and
+follow a page of a wiki (alone, or with every page under it), a resource group's
+board, one of its tables, its library, a channel, or a whole resource group, and
 say for each how often you are told: at once, once an hour, once a day,
 or not at all.
 
@@ -42,7 +42,7 @@ rest.
 - **A board, a table or a library** tells of a row (a card, a document)
   added, changed or taken away, and something said on one.
 - **A channel** tells of each message.
-- **A project** tells of all of those in its tables, its library and its
+- **A resource group** tells of all of those in its tables, its library and its
   channels, and of its being renamed or moved.
 
 Nothing you do yourself is told you, by any key of yours either.
@@ -62,7 +62,7 @@ Nothing you do yourself is told you, by any key of yours either.
   zone your browser said first), else UTC.
 - **Off**: followed, and told nothing. It is there to turn back on.
 
-A line of a digest, or of a board, table, library, channel or project
+A line of a digest, or of a board, table, library, channel or resource group
 told at once, opens a list of the changes it told of, each with what it
 changed and who.
 

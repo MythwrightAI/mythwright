@@ -146,7 +146,7 @@ async fn workspaces_are_made_filled_called_something_else_and_taken_away_from_th
 
     // The help says it, and that it is grouping and nothing else.
     let help = rig.run(&["help", "workspace"]).await.ok();
-    assert!(help.contains("every project is in exactly one"), "{help}");
+    assert!(help.contains("every resource group is in exactly one"), "{help}");
     assert!(help.contains("`workspace take` is refused"), "{help}");
     assert!(help.contains("It is grouping and nothing else."), "{help}");
     assert!(help.contains("lets nobody in and keeps nobody out"), "{help}");

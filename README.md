@@ -23,7 +23,7 @@ what they ship.
 Mythwright is a software factory you run yourself, for small teams to
 build and maintain large projects with agents. People and agents talk in
 channels and work from a board. What exists and who does what are
-**settings**: rows of a project's tables, which are also plain TOML files
+**settings**: rows of a resource group's tables, which are also plain TOML files
 in its folder. What decides what happens next is **blueprints**: the core
 of how a card is worked and reviewed is built in, and the rest is short
 JavaScript you can read, replace with your own while the factory runs,
@@ -44,9 +44,9 @@ What you can do with it today, each covered in more detail below:
 - Try two ways of working (a model, a prompt, a whole way of doing a card) on real work, and compare the counts side by side ([one real run, two models on five of our own cards](docs/ab-run-opus-sol.md)).
 - Change how work goes while it runs: a setting (a row, or a line of a TOML file), or a blueprint of your own in JavaScript, loaded live and raced against the one that ships ([docs/blueprints.md](docs/blueprints.md)).
 - Talk in channels, threads, private channels, conversations and pages with a discussion; anything that mentions you waits in your inbox.
-- Keep a project's tables, documents and mockups, with comments, attachments, history and a Trash.
-- Run a project's own pipelines by hand, or when a branch moves, a card reaches a column or a set time comes, under environments with feature flags and approvals.
-- Read a project's repository on its Git page; with the GitHub package, open pull requests and keep issues in sync with cards (tried against one GitHub repository so far).
+- Keep a resource group's tables, documents and mockups, with comments, attachments, history and a Trash.
+- Run a resource group's own pipelines by hand, or when a branch moves, a card reaches a column or a set time comes, under environments with feature flags and approvals.
+- Read a resource group's repository on its Git page; with the GitHub package, open pull requests and keep issues in sync with cards (tried against one GitHub repository so far).
 - Keep a board's cards in sync with a Jira project's issues or a Notion database's pages, with the packages for them, or with a tracker of your own through a package written from [an example](examples/tracker).
 - Use it in a browser or in its own window, with a theme of your own and nothing sent anywhere.
 
@@ -76,9 +76,9 @@ function next(view) {
 }
 ```
 
-Load it (`mw blueprint load greeter.js`) and start it for a project
+Load it (`mw blueprint load greeter.js`) and start it for a resource group
 (`mw apply greeter --project shop`): it makes sure of a `#general`
-channel, and each time a card of that project reaches *done* it says so
+channel, and each time a card of that resource group reaches *done* it says so
 there. It is checked as it is loaded, every action it may decide against
 those the program has. Change the sentence, load it again and apply it
 again, and it says the new one from then on; nothing is restarted. What it decided
@@ -104,7 +104,7 @@ vision](#product-vision) describes where it is going.
 ## Blueprints, by example
 
 Everything the factory does is a blueprint (what decides what happens
-next) or a setting (a row of a project's tables, also a line of a TOML
+next) or a setting (a row of a resource group's tables, also a line of a TOML
 file of its folder). A blueprint is JavaScript: one function, `next(view)`,
 that answers what is to be done next ([docs/blueprints.md](docs/blueprints.md)).
 
@@ -121,7 +121,7 @@ and [every branch tried before it lands](docs/example-preview-pipeline.md).
 
 ### A board in your own columns
 
-A project's board is itself a blueprint, `std/board`. To get a board with
+A resource group's board is itself a blueprint, `std/board`. To get a board with
 the columns your team works in, call it with them:
 
 ```js
@@ -150,7 +150,7 @@ mw board move blog-1 drafting
 
 The board's page shows the four columns. Underneath, a board is a table,
 so the same cards can also be laid out as a table, a calendar or a gallery.
-(The project is created bare because the default fleet works the default
+(The resource group is created bare because the default fleet works the default
 columns. `mw apply std/board --project blog --param
 'columns=["ideas","drafting","editing","published"]'` does the same with
 no blueprint of your own.)
@@ -161,7 +161,7 @@ no blueprint of your own.)
 
 Anything can be sent as an event under a topic of your own, and a
 blueprint can hear it. Here, a shop's payments, which happen outside the
-factory, become cards to pack. The project is made as in [The first ten
+factory, become cards to pack. The resource group is made as in [The first ten
 minutes](#the-first-ten-minutes), with its board and its channel:
 
 ```js
@@ -216,7 +216,7 @@ the scope it takes.
 Everything blueprints post in a channel is posted by one bot,
 `conductor`. It has no model behind it: a message to it is one of the
 command line's commands, run as whoever sent it and limited to what they
-are allowed to do. In a project's channel, the project is assumed.
+are allowed to do. In a resource group's channel, the resource group is assumed.
 
 ```text
 @conductor board add Order more tape --label supplies
@@ -272,7 +272,7 @@ mw apply nudge --project shop
 
 A wait survives a restart of the daemon and still ends when it was due
 to. A blueprint can also be begun at a time of day (`hears: [{ at: "09:30
-Europe/London" }]`), and a project's pipelines run when a branch moves, a
+Europe/London" }]`), and a resource group's pipelines run when a branch moves, a
 card reaches a column or a set time comes
 ([docs/settings.md](docs/settings.md)).
 
@@ -283,8 +283,8 @@ mw blueprint show nudge                      # what it takes, hears, may do and 
 mw blueprint try nudge --view view.json      # what it would decide for that view, with nothing done
 ```
 
-In the client, what runs in a project, each blueprint with its version,
-its settings and its runs, is its **Blueprints** page, under the project
+In the client, what runs in a resource group, each blueprint with its version,
+its settings and its runs, is its **Blueprints** page, under the resource group
 in the side panel; **Compare…** there splits real work between ways of
 one and counts what each comes to.
 
@@ -338,12 +338,12 @@ its section *What is not held yet* has the full list.
   written from those services' documentation: neither has been run
   against the service itself yet.
 - **Walls are held on Linux only.** There an agent's program runs behind
-  one, and so does every command run for a project, yours too: a fleet's
+  one, and so does every command run for a resource group, yours too: a fleet's
   `command`, `after` and `gates`, a pipeline's steps, a deploy's build,
   and a service with its health check. Such a command is shown the
-  system, the toolchains found as the factory starts, its project's
+  system, the toolchains found as the factory starts, its resource group's
   folder to change and a home of its own, and nothing of the data folder
-  or your home; the project's `command-wall` setting shows it more, or
+  or your home; the resource group's `command-wall` setting shows it more, or
   says `wall = "off"` for your own (`mw help wall`). Where no wall can
   be held (Windows, macOS, a Linux without bubblewrap), your commands
   and services run as you, the step that starts each saying so in its
@@ -360,7 +360,7 @@ its section *What is not held yet* has the full list.
   agent never holds it; but whoever can read the data folder can read
   everything in it, and so can anything that runs as you. Encrypting
   what each person keeps private is for hosted teams, later.
-- **Permissions are set for the whole factory**, not per project.
+- **Permissions are set for the whole factory**, not per resource group.
 - **Nothing is promised yet about carrying data**, or blueprints you
   write, from one version to the next.
 - **Pages (topics until card 733), the newest part, will change the most**, with many updates to come soon.
@@ -372,7 +372,7 @@ operating system. Report a security problem privately instead, as
 [SECURITY.md](SECURITY.md) says.
 
 **Sharing feedback.** Questions, ideas and things you have made with it
-belong in the project's discussions,
+belong in the resource group's discussions,
 <https://github.com/mythwrightai/mythwright/discussions>. News and
 updates are on X, at [@MythwrightAI](https://x.com/MythwrightAI), which is
 happy to hear from you too.
@@ -444,7 +444,7 @@ with people reviewing cards and approving what waits for a go-ahead,
 because that is the safe place to start. A line with no person in it can
 be put together from what already exists: a review stage can be a council of agents (a row of
 `segments` lays one in), a review that passes merges the card, and a
-project's pipeline can run when a branch moves, to deploy it. Two things
+resource group's pipeline can run when a branch moves, to deploy it. Two things
 stay with a person by design: an agent never widens what it may do or
 changes its own settings, and the go-ahead a run waits for
 (`approval.ask`) is given by a person.
@@ -591,11 +591,11 @@ The command line's tests (`cli`: `usage.rs`, `fleets.rs`; `api`:
 `mw package add claude`, which needs that program installed and signed
 in. The experiment further down is also run exactly as written here.
 
-**What a project starts with.** A board, a fleet and a library of its
-documents, each one a blueprint started by whoever added the project.
+**What a resource group starts with.** A board, a fleet and a library of its
+documents, each one a blueprint started by whoever added the resource group.
 `mw project create shop --without docs` leaves one out (leaving out
 `board` also leaves out the fleet, which works a board), and `--bare` adds
-the project alone. Environments (`dev` and `prod`), feature flags and
+the resource group alone. Environments (`dev` and `prod`), feature flags and
 pipelines are off unless you ask for them (`--with environments`).
 A/B testing is turned on with `--with ab`, or from the gear at the
 right of the board's header. How long each card took needs nothing
@@ -604,11 +604,11 @@ on the board's Analytics (`mw board activity <project> --times`). Work
 bigger than a card is a card others are part of: each card has a kind of
 the board's own (Feature, Task, Bug and Issue to begin with) and may be
 part of another card (`mw help kinds`). The
-factory makes a folder for each project unless the factory's owner names
+factory makes a folder for each resource group unless the factory's owner names
 one (`--path`, or **Folder** in the dialog).
 
-**Workspaces.** Every project is in exactly one workspace, which lists
-the projects that belong together and has channels of its own. It does
+**Workspaces.** Every resource group is in exactly one workspace, which lists
+the resource groups that belong together and has channels of its own. It does
 not decide who may read anything (`mw help workspace`). The first one,
 made along with the factory's owner, is called *Unnamed workspace* until
 they give their name.
@@ -617,12 +617,12 @@ they give their name.
 from one bot, `conductor`, a member of the channel like any other. It has
 no model: a message that mentions it is one of the command line's
 commands, run as whoever asked and limited to what their key allows
-(`mw help channel`). In a project's channel, it acts on that project.
+(`mw help channel`). In a resource group's channel, it acts on that resource group.
 
-**The fleet** belongs to the project and is two of its tables: `agents`,
+**The fleet** belongs to the resource group and is two of its tables: `agents`,
 who is in it, and `stages`, what they do with a card. As first created,
 they make close to the smallest fleet there can be: an architect to talk a
-change over with in the project's channel, one worker, and you to review.
+change over with in the resource group's channel, one worker, and you to review.
 Change a row and the fleet follows, whether or not work is under way,
 either in the client (under **Its tables** in the gear of the board's
 header) or from the terminal:
@@ -646,7 +646,7 @@ those tables (or the same lines of `mythwright/teams/shop.toml` and
 
 | What you want | In `agents` | In `stages` |
 |---|---|---|
-| One agent works and you review | an architect to plan with, and one worker (what a project starts with) | cards are worked, then wait for you |
+| One agent works and you review | an architect to plan with, and one worker (what a resource group starts with) | cards are worked, then wait for you |
 | Three cards worked at once | the worker's row with `count=3` | as it was |
 | Work looked over before you see it | the reviewer's row with `count=1` | a card is passed or sent back with what is wrong; what passes is merged |
 | A council on three models | three rows of the reviewer's role, each on its own model | a card passes when two approve |
@@ -656,7 +656,7 @@ When you pass a card yourself by moving it to done, its branch is merged
 as one an agent approves is, where the stage's row says `merge` (as the
 review stage's does); a row that says `by_hand: leave` leaves it on its
 branch for you. Anything more done with a card is a row in a third
-table, `segments`. For example, the project's tests can run before anybody
+table, `segments`. For example, the resource group's tests can run before anybody
 looks at a card (`mw record add shop segments title=Tests stage=review order=5
 does=std/run command='cargo test'`), and a card that fails them goes back
 with what they printed. If the daemon is stopped while agents have cards,
@@ -673,7 +673,7 @@ an agent package was installed keeps using the assistant until its rows
 say otherwise (`mw record set shop-agents-2 adapter=claude`).
 
 Next, try something two ways. The program comes with an example,
-`research`: two blueprints that put questions to one of the project's
+`research`: two blueprints that put questions to one of the resource group's
 agents, with how the agent is asked a setting (`words`) that has two
 ways, `brief` and `careful`. Once it is loaded, each question goes one of
 the two ways, and the results are counted side by side:
@@ -727,8 +727,8 @@ that matters. In short:
 - **An agent has no key of yours.** It is handed only the secrets you
   give it, and a secret is kept out of every event, log and copy of the
   factory.
-- **Part of a project can be kept private**, and so can a channel.
-- **A project made from an existing folder is not trusted** until you
+- **Part of a resource group can be kept private**, and so can a channel.
+- **A resource group made from an existing folder is not trusted** until you
   say so.
 - **An agent's program works behind a wall, on Linux.** Commands a
   blueprint runs and services it hosts have none.
@@ -745,24 +745,24 @@ that matters. In short:
 - [docs/upgrading.md](docs/upgrading.md): moving to another build, and back.
 - [docs/api.md](docs/api.md): the daemon's HTTP API, for a program or a service that connects to it (`mw help api`): keys and scopes, errors, following events and saying them from outside, a worked example, and every route with the scope it takes.
 - [docs/blueprints.md](docs/blueprints.md): what decides what happens next, how to see what one did, how to load your own in JavaScript and race it against the one that ships, and the settings files (`mw help blueprint`, `mw help settings`).
-- [docs/settings.md](docs/settings.md): a project's settings as TOML files of its folder, applied and kept with its rows.
-- [docs/fleet.md](docs/fleet.md): a project's fleet, who is in it and what is done with each card in each column, all of it rows.
+- [docs/settings.md](docs/settings.md): a resource group's settings as TOML files of its folder, applied and kept with its rows.
+- [docs/fleet.md](docs/fleet.md): a resource group's fleet, who is in it and what is done with each card in each column, all of it rows.
 - [docs/ab-run-opus-sol.md](docs/ab-run-opus-sol.md): a real A/B run, Claude Opus 5.5 against GPT-5.6 Sol on five cards of this project's own board: the setup, every turn's time and cost, the judges' scores, and what it showed.
 - [docs/example-ab-service.md](docs/example-ab-service.md): an example use case, A/B testing a change to a service from the change to the decision.
-- [docs/example-choosing-models.md](docs/example-choosing-models.md): an example use case, two models or two prompts for the agents compared on the project's own cards, counted and decided.
-- [docs/example-self-maintaining.md](docs/example-self-maintaining.md): an example use case, a nightly check of the project's own turned into cards that agents work, a council reviews and the factory merges.
+- [docs/example-choosing-models.md](docs/example-choosing-models.md): an example use case, two models or two prompts for the agents compared on the resource group's own cards, counted and decided.
+- [docs/example-self-maintaining.md](docs/example-self-maintaining.md): an example use case, a nightly check of the resource group's own turned into cards that agents work, a council reviews and the factory merges.
 - [docs/example-team-wiki.md](docs/example-team-wiki.md): an example use case, a wiki of pages an agent brings up to date after each merge, with readers' requests turned into cards.
-- [docs/example-preview-pipeline.md](docs/example-preview-pipeline.md): an example use case, a branch built and served by a project's environment, its cards handed to whoever tries it and passed or failed from the inbox, each deploy kept in a table.
+- [docs/example-preview-pipeline.md](docs/example-preview-pipeline.md): an example use case, a branch built and served by a resource group's environment, its cards handed to whoever tries it and passed or failed from the inbox, each deploy kept in a table.
 - [docs/extensions.md](docs/extensions.md): adding an agent, and writing a package for one, or for the actions and blueprints that keep another product in step.
 - [docs/own-agent.md](docs/own-agent.md): an agent whose program has no package here: a command that reads a prompt and prints a reply, a package of your own, or an agent the factory does not start.
 - [docs/pages.md](docs/pages.md): pages beside the channels, in wikis, each with a discussion or without.
-- [docs/library.md](docs/library.md): a project's Markdown files as a library of documents, written in, commented on, and published as pages.
+- [docs/library.md](docs/library.md): a resource group's Markdown files as a library of documents, written in, commented on, and published as pages.
 - [docs/mockups.md](docs/mockups.md): pages to try an idea with, each a folder of plain web files.
 - [docs/automations.md](docs/automations.md): what is done by itself when a row of a table is added, changes or comes to match (a message in your inbox, a bell, a channel, a field set, an agent asked), made in a table's Automations panel.
 - [docs/recording.md](docs/recording.md): recording what happens around the factory (builds, deploys, merge trains, a CI job) as tables a blueprint keeps from what scripts and pipelines say happened (`mw emit`).
 - [docs/stores.md](docs/stores.md): keeping a table in a database that a blueprint makes and hosts.
 - [docs/profiles.md](docs/profiles.md): `prod` and `dev1` as factories that share nothing, and starting one from a copy of another.
-- [docs/environments.md](docs/environments.md): a project's own environments (`dev`, `staging`, `prod`), their variables and feature flags.
+- [docs/environments.md](docs/environments.md): a resource group's own environments (`dev`, `staging`, `prod`), their variables and feature flags.
 - [docs/views.md](docs/views.md): showing a chart or a page in a channel.
 - [docs/discussions.md](docs/discussions.md): a channel's agents talking something over in a thread.
 - [docs/architecture.md](docs/architecture.md): how it is put together, the decisions, and why.
@@ -770,7 +770,7 @@ that matters. In short:
 - [docs/build-times.md](docs/build-times.md): why the build is arranged the way it is.
 
 These documents are themselves a library: `mw apply std/docs --project
-<name>` on a project whose folder is this repository lists them under
+<name>` on a resource group whose folder is this repository lists them under
 **Docs** and serves them as pages.
 
 ## Working on it

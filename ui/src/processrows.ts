@@ -62,7 +62,7 @@ export function processFields(labels: readonly string[] = ['pipeline', 'conducto
     field('note', 'text', { label_chosen: 'Note' }),
     field('labels', 'list', { of: [...labels], label_chosen: 'Labels' }),
     field('key', 'text', { label_chosen: 'Key' }),
-    field('project', 'text', { label_chosen: 'Project' }),
+    field('project', 'text', { label_chosen: 'Resource group' }),
     field('environment', 'text', { label_chosen: 'Environment' }),
     field('looked', 'text', { label_chosen: 'Looked after by' }),
     field('under', 'record', { of: [PROCESSES_LIST], label_chosen: 'Under' }),

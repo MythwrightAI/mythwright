@@ -97,9 +97,9 @@ export function InviteFields({ asking, onChange, holds = true }: { asking: Askin
   const areas = meta.value?.scopes ?? [];
   return (
     <>
-      <Field label="Project">
-        <select value={asking.project} onChange={(event) => onChange({ ...asking, project: event.currentTarget.value })} aria-label="The project it is listed with">
-          <option value="">No project</option>
+      <Field label="Resource group">
+        <select value={asking.project} onChange={(event) => onChange({ ...asking, project: event.currentTarget.value })} aria-label="The resource group it is listed with">
+          <option value="">No resource group</option>
           {projects.value.map((one) => (
             <option key={one.id} value={one.id}>
               {one.name}
@@ -330,7 +330,7 @@ export function ExternalSeen({ slot }: { slot: External }) {
       <AgentHolds slot={slot} />
       <h3>Cards given to it</h3>
       {cards.length === 0 ? (
-        <p class="faint">None that is not done{slot.project ? '' : ': it is listed with no project'}.</p>
+        <p class="faint">None that is not done{slot.project ? '' : ': it is listed with no resource group'}.</p>
       ) : (
         <ul class="external-cards">
           {cards.map((card) => (

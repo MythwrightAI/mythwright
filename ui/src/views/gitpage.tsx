@@ -138,7 +138,7 @@ export function GitView({ project: id }: { project: string }) {
   useEffect(() => sayGitShowing(id, showingAt), [id, showingAt]);
   useEvents(['project.git.changed', 'project.file.changed'], (event) => event.data?.project === id && readAgain(), [id]);
 
-  if (!project) return <Empty title="This project is gone" />;
+  if (!project) return <Empty title="This resource group is gone" />;
   // Git read again, and every part forgotten: the one that shows is read again now, each other as it is next shown.
   const everything = () => {
     readAgain();

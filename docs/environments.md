@@ -1,11 +1,11 @@
 <!-- public -->
 
-# A project's environments
+# A resource group's environments
 
 An **environment** is a named set of variables that belongs to one
-project, such as `dev`, `staging` and `prod`. What is started for the
-project runs under one of them, so one blueprint can do the right thing
-in each. Each project has its own list, and a project may have none.
+resource group, such as `dev`, `staging` and `prod`. What is started for the
+resource group runs under one of them, so one blueprint can do the right thing
+in each. Each resource group has its own list, and a resource group may have none.
 
 An environment is not a **profile**. A profile is a whole separate copy
 of the factory: a daemon with a data folder of its own
@@ -14,22 +14,22 @@ environment.
 
 You can make environments, give them variables and secrets, mark what
 agents may see, read them and remove them, from a terminal or the
-client. Whatever is applied for a project runs under one of its
+client. Whatever is applied for a resource group runs under one of its
 environments, and so does an agent working there. An environment can
-also say how it is loaded from a branch of the project's repository, and
+also say how it is loaded from a branch of the resource group's repository, and
 be run for a branch ([Loaded from a branch](#loaded-from-a-branch)).
 
-## Starting a project with environments
+## Starting a resource group with environments
 
-A new project can start with environments. Ask for them when you add it
-(the Environments switch in the dialog that adds a project, or
+A new resource group can start with environments. Ask for them when you add it
+(the Environments switch in the dialog that adds a resource group, or
 `mw project create shop --with environments`): `std/environments` then
 makes `dev` and `prod`, with no variables, or the names its `names`
 param gives.
 
 This is off unless asked for, because from then on everything applied
-for the project must say which environment it runs under. What the
-project starts with is applied under none.
+for the resource group must say which environment it runs under. What the
+resource group starts with is applied under none.
 
 ## From a terminal
 
@@ -57,9 +57,9 @@ mw secret remove stripe --project shop --environment staging
 
 ## In the client
 
-A project's environments have a page of their own. Open it from the gear
-of the project's page (**Environments**, with how many it has) or, once
-the project has one, from its line under the project in the side panel.
+A resource group's environments have a page of their own. Open it from the gear
+of the resource group's page (**Environments**, with how many it has) or, once
+the resource group has one, from its line under the resource group in the side panel.
 
 The page is a table with a row per environment, showing how many
 variables and secrets it has, how many of those agents are handed, how
@@ -78,24 +78,24 @@ in the drawer beside the table:
 Nothing on the page can show a secret's value: the daemon never sends
 one.
 
-When you start something for a project that has environments, it is
+When you start something for a resource group that has environments, it is
 started under one of them, said as it is started (`mw apply <name>
 --project P --environment E`), or it is refused naming them. Starting it
 again over something that already runs keeps the environment it runs
 under, and asks nothing. Activity and an
 instance's page show which environment something runs under, or
-*under no environment* where its project has some.
+*under no environment* where its resource group has some.
 
 ## Members
 
-Open by default: whoever may read the project sees its Environments page
+Open by default: whoever may read the resource group sees its Environments page
 and every environment, and may run what their scopes let them. Members
 keep them to people and agents you name, at two levels:
 
-- **The page**, the project's environments as a whole: **Members** in the
+- **The page**, the resource group's environments as a whole: **Members** in the
   page's head opens who they are kept to in the drawer. Once anybody is
   named, only they see the page and its environments; for anybody else
-  the project has no Environments line in the side panel, and the page
+  the resource group has no Environments line in the side panel, and the page
   and the API say, in a sentence, that they are kept to their members.
 - **One environment**: the **Members** part of its drawer. Once anybody
   is named, only they see its variables, use its secrets and run it; for
@@ -134,10 +134,10 @@ that.
 ## Loaded from a branch
 
 An environment is loaded the way a deploy service loads one: from a
-**source** (a branch of the project's repository, either a local branch
+**source** (a branch of the resource group's repository, either a local branch
 (`dev`) or one as a remote holds it (`origin/dev`); a tag or a commit
-later) by a **builder**: a blueprint of the project's that takes the
-branch (the project's own, or one the factory keeps), which builds and
+later) by a **builder**: a blueprint of the resource group's that takes the
+branch (the resource group's own, or one the factory keeps), which builds and
 runs it.
 
 ```
@@ -155,7 +155,7 @@ mw project environment shop dev builder --none
 
 Beside the drawer's **Builder** picker, **New…** opens a small builder:
 choose what it does, fill in its few fields, name it, and **Make it**.
-It is written as a JavaScript blueprint of the project's own, loaded as
+It is written as a JavaScript blueprint of the resource group's own, loaded as
 any of yours is (checked, its case run, kept as a version), and chosen as
 the environment's builder. It is yours to read and change afterwards
 (`mw blueprint show <name>`, `mw blueprint load`).
@@ -168,7 +168,7 @@ the environment's builder. It is yours to read and change afterwards
 | Build a container image | the Dockerfile's path, the image's name, the program (`docker`) | runs `docker build -f <Dockerfile> -t <image>:<commit> .` |
 
 Each first checks the branch (its commit, where Run hands one) out as a
-git worktree of the project's repository in `.builds/<environment>`,
+git worktree of the resource group's repository in `.builds/<environment>`,
 which git is told to leave out (`.builds/.gitignore`), and works there,
 so your own checkout is never switched. What you typed is written as the
 defaults of the blueprint's settings, never as code, so a run may be
@@ -183,7 +183,7 @@ With no builder chosen, the drawer says Run has nothing to run and what
 to do; one it names that is not there any more (or no longer takes a
 branch) is said to be missing, with **New…** beside it.
 
-Run starts that blueprint for the project under the environment, as
+Run starts that blueprint for the resource group under the environment, as
 whoever pressed it, through the same path as every start: it needs what
 starting needs, and what the blueprint holds is asked of that person.
 
@@ -246,8 +246,8 @@ order, it is:
    loaded by, if it names none.
 
 It never says that nothing ran while something runs under it. What is
-read for it is bounded like a list of runs: the project's latest 200 runs
-and the instances alive or recently made (500). A project with more says
+read for it is bounded like a list of runs: the resource group's latest 200 runs
+and the instances alive or recently made (500). A resource group with more says
 what it found among those, never "never run". Someone who may not see
 what runs (`blueprints:read`) is told only what was loaded through Run,
 or what the environment says of itself, and nothing of what was applied
@@ -263,7 +263,7 @@ picker, each builder by its name and what it says it does, with
 steps as they go, each shown by its description, with its output when it
 is over.
 
-A project that is not a repository of its own has no branches and no
+A resource group that is not a repository of its own has no branches and no
 Run. Fetching talks to the remotes, which is the network: it is done
 only when someone asks, as the user who runs the daemon, and never
 prompts. A remote that wants a password is reported as having refused,
@@ -272,7 +272,7 @@ in git's own words.
 ## Events of a load
 
 A load emits events any blueprint can hear. Each carries the
-project, the environment, the branch, the commit, the blueprint, the
+resource group, the environment, the branch, the commit, the blueprint, the
 instance, and the run the load began:
 
 - `project.environment.ready`: the run ended well. It says how long the
@@ -311,7 +311,7 @@ way just because nobody thought of agents. A name the application sets
 itself in a program's environment (`PATH`, `HOME`, `FACTORY_…`, `MW_…`)
 is never marked.
 
-An agent works under one environment of its project, or none:
+An agent works under one environment of its resource group, or none:
 
 - An agent brought up by a fleet, or by anything applied under an
   environment, works under that environment.
@@ -321,7 +321,7 @@ An agent works under one environment of its project, or none:
   mw agent add helper --project shop --environment prod
   ```
 
-  In a project that has environments, naming none is refused, with the
+  In a resource group that has environments, naming none is refused, with the
   names listed. `mw agent list` shows which environment each agent is
   under.
 
@@ -342,7 +342,7 @@ under it.
 
 ## Running under an environment
 
-Anything applied for a project that has environments is applied under
+Anything applied for a resource group that has environments is applied under
 one of them, named as it is applied:
 
 ```
@@ -350,18 +350,18 @@ mw apply deploy --project shop --environment prod
 ```
 
 - Naming none is refused, with a sentence listing the environments there
-  are. A project with no environments runs as before.
+  are. A resource group with no environments runs as before.
 - An instance runs under the environment it was applied under for its
   whole life (`mw processes` shows which), and so does everything it
   starts: what a step calls or spawns, and what it applies for itself.
 - Applying it again under another environment is refused: stop it, or
   apply it under another key.
-- An instance applied before its project had environments goes on under
+- An instance applied before its resource group had environments goes on under
   none.
-- What a project starts with (its board, fleet, library, features),
+- What a resource group starts with (its board, fleet, library, features),
   given when it is added or later, runs under no environment, and says
-  so, even in a project that has some. It looks after the project's
-  tables, which belong to the project whatever it deploys to.
+  so, even in a resource group that has some. It looks after the resource group's
+  tables, which belong to the resource group whatever it deploys to.
 
 What runs under an environment is told it:
 
@@ -369,7 +369,7 @@ What runs under an environment is told it:
   environment's name.
 - `{ secret: "stripe" }` in a decision's `env` is the environment's `stripe` if it lists one,
   and the factory's otherwise. A secret name containing `/` is refused,
-  so nothing can name another project's secret. What a program prints of
+  so nothing can name another resource group's secret. What a program prints of
   one is written as `[the secret `stripe` of the `prod` environment]`.
 - What an agent starts reads only the variables marked for agents, and
   is handed only secrets marked for agents. An unmarked secret is
@@ -430,9 +430,9 @@ program needs and nothing else should see.
   own that is never listed with the factory's
   (`secrets/@projects/<project>/<environment>/<name>`). It is sealed with
   a key of this installation under that whole name, so a file moved into
-  another environment's or another project's place does not open.
+  another environment's or another resource group's place does not open.
 - A name a blueprint gives is never taken for one of these: whatever
-  reads an environment's secret says which project and environment it is
+  reads an environment's secret says which resource group and environment it is
   for.
 
 What an agent is handed a secret as is set per secret
@@ -449,11 +449,11 @@ values) shows as not set, and is set again there.
 
 ## Feature flags
 
-A project can keep feature flags with `std/flags`, one of the things a
-project can be set up with: `mw project create <name> --with environments
---with flags`, or its switch in the dialog that adds a project.
+A resource group can keep feature flags with `std/flags`, one of the things a
+resource group can be set up with: `mw project create <name> --with environments
+--with flags`, or its switch in the dialog that adds a resource group.
 
-Each flag is a row of the project's `flags` table: its name, what it is
+Each flag is a row of the resource group's `flags` table: its name, what it is
 for, its owner, the day it is due to be removed, and the kind of value it
 holds:
 
@@ -468,12 +468,12 @@ What a flag says in each environment is that environment's variable
 one write with its event, `project.flag.changed`, which names the flag's
 row, so the row's history keeps each change.
 
-That variable is the only place the value is kept. An app the project
+That variable is the only place the value is kept. An app the resource group
 deploys reads it like any setting, so nothing is fetched and nothing is
 sent. Where an environment says nothing of a flag, it is off.
 
 A flag's variable is changed only as the flag (`mw flag set`, or the
-**Flags** part of the project's Environments page), never directly: the
+**Flags** part of the resource group's Environments page), never directly: the
 route that sets a variable refuses a name starting with `FLAG_`. Like any
 variable, it is not handed to agents unless marked for them.
 
@@ -483,7 +483,7 @@ Turning a flag on, or wider (a larger percentage, another word), in an
 environment whose rule names who approves, waits for one of them, unless
 the person asking is one of them:
 
-1. The change is reported to what looks after the project's flags
+1. The change is reported to what looks after the resource group's flags
    (`project.flag.asked`).
 2. That asks for a go-ahead (`approval.ask`) under the environment.
 3. Once one of the approvers lets it through, the change is written, as
@@ -531,17 +531,17 @@ way is counted, never scored, as in any comparison (`mw compare show`).
 
 | Action | Needs |
 |---|---|
-| See a project's environments and variables | `projects:read`; an agent sees only the marked variables |
+| See a resource group's environments and variables | `projects:read`; an agent sees only the marked variables |
 | Make an environment; set, remove or mark a variable; remove an environment | `projects:write`, `shell` and `secrets:use`: a variable's value reaches the commands and secret names of what is started, run as whoever started it |
-| See an environment's secrets by name | `secrets:use` as well as reading the project; an agent sees those marked for it |
+| See an environment's secrets by name | `secrets:use` as well as reading the resource group; an agent sees those marked for it |
 | Choose its builder | what changing it needs |
 | Make a builder with New | `blueprints:run`, and what the builder holds (`shell`, `projects:write`; `fleet` for a service or a site); choosing it for the environment as it is made, what changing it needs |
 | Say who the page, or one environment, is kept to | `environments:secrets` |
 | Set who approves what runs under it, and which branches it runs | `environments:secrets` |
-| See the project's branches | `projects:read` |
+| See the resource group's branches | `projects:read` |
 | Fetch them from its remotes | `projects:write` and `shell`: git starts whatever the repository's settings name to reach a remote |
 | Run it for a branch | `blueprints:run` and `projects:read`, and whatever the blueprint holds |
-| See the project's flags and what each says in each environment | `projects:read` and reading its records; an agent sees only what is marked for agents |
+| See the resource group's flags and what each says in each environment | `projects:read` and reading its records; an agent sees only what is marked for agents |
 | Set what a flag says in an environment, or remove its variable | `projects:write`, nothing more: a flag only ever says on, off, a percentage or a plain word. Turning one on or wider where the rule names approvers waits for one of them |
 | Start a percentage flag as a comparison | `blueprints:run` |
 | Set, replace, remove or mark a secret, or remove an environment that lists any | `environments:secrets`. The factory's owner holds it without being given it, and can give it to anyone (Settings, People; `mw give <email> environments:secrets`). Holding it never shows anyone a value |
@@ -549,26 +549,26 @@ way is counted, never scored, as in any comparison (`mw compare show`).
 ## Where it is kept
 
 Each environment is kept whole in the journal of the conductor that runs
-what is applied for the project (`runs::beside::PROJECT_ENVIRONMENTS`),
-so it goes with the project:
+what is applied for the resource group (`runs::beside::PROJECT_ENVIRONMENTS`),
+so it goes with the resource group:
 
 - into a copy of the factory, with its secrets' names and none of their
   values;
-- into the project's own journal when the project is moved apart
+- into the resource group's own journal when the resource group is moved apart
   (`mw apart`);
-- away with the project when the project is deleted for good, from the
-  Trash or at once, along with its secrets' values. While the project is
+- away with the resource group when the resource group is deleted for good, from the
+  Trash or at once, along with its secrets' values. While the resource group is
   in the Trash they stay, so it comes back whole.
 
 Every change is reported by name, never by value:
 `project.environment.made`, `.changed` (variables and secrets set,
 changed, removed or marked, the blueprint it is loaded by, and who it is
 kept to), `.members` (who the page is kept to), `.ran` and `.removed`,
-heard by whoever may read the project. Who the page is kept to is kept
-beside the environments, by the project
+heard by whoever may read the resource group. Who the page is kept to is kept
+beside the environments, by the resource group
 (`runs::beside::PROJECT_ENVIRONMENTS_MEMBERS`), and goes where they go.
 An event names an environment kept to members to whoever may read the
-project, never with a value.
+resource group, never with a value.
 
 Variables are not for secrets: they are shown to whoever may read the
-project, stored as they are, and may be printed by whatever reads them.
+resource group, stored as they are, and may be printed by whatever reads them.

@@ -39,7 +39,7 @@ test('New asks each field of the shape, a port left empty is a free one, and a n
   assert.equal(formRefused(service, { start: 'npm start', port: '8080' }), null);
   assert.equal(nameFor(service, [site]), 'service');
   assert.equal(nameFor({ ...service, shape: 'site' }, [site]), 'site-2');
-  assert.equal(nameRefused('site', [site]), "site is a builder of the project's already: choose another name.");
+  assert.equal(nameRefused('site', [site]), "site is a builder of the resource group's already: choose another name.");
   assert.equal(nameRefused('Site', [site]), 'A name is lowercase letters, digits and -, beginning with a letter.');
   assert.equal(nameRefused('deploy', [deploy]), null);
 });
