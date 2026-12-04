@@ -113,7 +113,9 @@ try {
   await openPane(page, 'details', "its drawer opened at Details");
   await shown(toggle(), 'Discussion in its Details');
   expect('its discussion off', !(await toggle().isChecked()));
-  expect('Discussion said first in its Details', (await details().locator('dt').first().innerText()).trim() === 'Discussion');
+  // Details opens with the page's properties and its Page group (card 840); Discussion leads the lines after them.
+  const terms = (await details().locator('dt').allInnerTexts()).map((one) => one.trim());
+  expect(`Discussion said in its Details after Title and the Page group, got ${terms.join(', ')}`, terms.includes('Discussion') && terms[0] === 'Title');
   expect('nothing of a status or followers while it is off', (await details().locator('.topic-details-status, .topic-details-followers').count()) === 0);
   expect('no Follow at its head', (await follow().count()) === 0);
   const crowded = await pageCrowded(page, '.drawer');
