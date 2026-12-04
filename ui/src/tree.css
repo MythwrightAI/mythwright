@@ -1,0 +1,8 @@
+/* A workspace's tree in the side panel (`views/treeview.tsx`, card 865): folders and lines as the panel's own, a link's way
+   out shown as it is pointed at. */
+.workspace-tree { display: grid; min-width: 0; }
+.tree-line { position: relative; }
+.tree-unlink { visibility: hidden; flex: none; }
+.tree-line:hover .tree-unlink, .tree-unlink:focus-visible { visibility: visible; }
+.tree-gone { gap: 6px; padding: 2px 8px; font-size: calc(12px * var(--size)); }
+.tree-node[draggable="true"], .tree-folder[draggable="true"] { min-width: 0; }
