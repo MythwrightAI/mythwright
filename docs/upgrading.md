@@ -89,8 +89,10 @@ ends. Nothing is to be applied again.
 ## From 0.3 to 0.4
 
 A factory 0.3.0 or 0.3.1 made is taken up by 0.4.0 as it starts, with its
-work in hand. This was played on a factory a build between 0.3.0 and
-0.4.0 made, the last before the conductors: a project whose fleet had two
+work in hand. It was played on a factory 0.3.1 itself made, with a
+fleet's five cards in hand: stopped, and started by 0.4.0 on its data, it
+finished every card and none failed. It was also played on a factory a
+build between 0.3.0 and 0.4.0 made, the last before the conductors: a project whose fleet had two
 workers and a reviewer on stand-ins for agents' programs, a card being
 worked and one in review with their turns in hand, automations with one
 due, a table filled by a pipeline, a file kept in sync, a package's
