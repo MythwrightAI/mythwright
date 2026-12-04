@@ -410,6 +410,8 @@ const ITS_OWN_WORD: &[(&str, &str)] = &[
     ("project", "git"),
     // A group's own tree of what it holds (`project tree`), beside a workspace's arrangement (`tree`).
     ("project", "tree"),
+    // A resource type kept from its file or a table (`type save`), beside a message saved to come back to (`save`).
+    ("type", "save"),
     ("settings", "apply"),
     ("settings", "follow"),
     ("site", "serve"),

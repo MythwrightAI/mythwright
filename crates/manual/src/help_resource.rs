@@ -64,3 +64,41 @@ unlink. Changing it takes what placing a project in a workspace takes
 /api/workspaces/<id>/tree`)."
     )
 }
+
+pub fn types() -> String {
+    let cli = brand::CLI;
+    format!(
+        "{cli} type list
+{cli} type show <type>
+{cli} type save <file>|-
+{cli} type save <type> --from <group>/<table> [--says <words>]
+{cli} type remove <type> [--yes]
+{cli} type use <group> <type> [--yes]
+{cli} type update <group> <type> [--yes]
+
+A resource type is a table with a shape that you make once and use in any
+resource group: its fields, views and buttons (`actions`), what it is
+called and says, a version, and optionally a blueprint pinned as
+`name@version` that keeps a table of it. The factory keeps it; where it
+has an application project it is also the file `types/<name>.toml` there,
+which you or an agent may write: a file that reads is taken, and a wrong
+line is refused by its line, the kept type standing.
+
+`save` keeps a type from its file, or from a group's table as it is
+declared now (Save as type), at the type's next version. A change of a
+type is a new version: a changed type that keeps its version is refused.
+A type takes no name the factory itself uses for a table or a thing.
+Writing one takes `projects:write` or `admin`.
+
+`use` gives a group the type's table, owned by the type and written by
+hand, and starts its blueprint there under the key `type.<name>`, as you.
+`update` brings the table to the type's version: a field it no longer has
+is kept, hidden and not needed, and what people added and saved is kept.
+Each shows what it comes to and asks yes first (`--yes` goes on without).
+Using a type takes `projects:write`, and `blueprints:run` where it has a
+blueprint. Nothing but its type declares a typed table again, and its rows
+are always written by hand. `remove` takes a type away and leaves its
+tables, owned by it: saved again, `update` takes them up. `--json` has
+each as the API hands it (`/api/types`)."
+    )
+}

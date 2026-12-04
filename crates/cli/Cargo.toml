@@ -30,6 +30,7 @@ agents = { workspace = true }
 manual = { workspace = true }
 mcp = { workspace = true }
 people = { workspace = true }
+resources = { workspace = true }
 search = { workspace = true }
 told = { workspace = true }
 typed = { workspace = true }
