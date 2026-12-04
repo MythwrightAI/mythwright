@@ -61,7 +61,9 @@ async fn a_card_the_rule_takes_is_given_to_a_worker_by_the_bot_and_its_history_s
     moved(&rig, &id, "review", 0).await;
     assert_eq!(card(&rig, &id).await["assignee"], "agent:shop-worker-1");
     let line = "Shop conductor assigned it to shop-worker-1 · by the rule for Ready";
-    let said = history(&rig, &id, line).await;
+    history(&rig, &id, line).await;
+    // Both lines are waited for: each is written by the keeper of histories as it reads the journal.
+    let said = history(&rig, &id, "Shop conductor moved it from ready to doing").await;
     let at = |line: &str| said.iter().position(|one| one == line).unwrap();
     assert!(
         at(line) < at("Shop conductor moved it from ready to doing"),
