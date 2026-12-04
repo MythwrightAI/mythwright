@@ -202,21 +202,49 @@ try {
     const moved = frames.filter(([left, width]) => !near(left, centred.x) || !near(width, centred.width));
     expect(`every frame ${what} to have the column at ${centred.x}, ${centred.width} wide; ${moved.length} of ${frames.length} did not: ${JSON.stringify(moved.slice(0, 4))}`, moved.length === 0);
   };
+  // Frames taken while `act` happens: the column is in at most two places, where it was and where it settles, and the
+  // last frame is where it settled (a jump, never a drift).
+  const movedOnce = async (act, settled, what) => {
+    await page.evaluate(() => {
+      window.__columns = [];
+      const take = () => {
+        const main = document.querySelector('.topic-article-main')?.getBoundingClientRect();
+        if (main) window.__columns.push([Math.round(main.left), Math.round(main.width)]);
+        window.__taking = requestAnimationFrame(take);
+      };
+      take();
+    });
+    await act();
+    await settled();
+    await page.evaluate(() => new Promise((done) => { let left = 6; const step = () => (--left ? requestAnimationFrame(step) : done()); requestAnimationFrame(step); }));
+    const frames = await page.evaluate(() => {
+      cancelAnimationFrame(window.__taking);
+      return window.__columns;
+    });
+    expect(`frames taken ${what}`, frames.length >= 3);
+    const places = [...new Set(frames.map((one) => one.join(',')))];
+    expect(`the column ${what} in at most two places (where it was, where it settled), got ${places.join(' | ')}`, places.length <= 2);
+    expect(`the column ${what} ending where it settled`, places.at(-1) === frames.at(-1).join(','));
+  };
   const gear = page.locator('.topic-top .topic-drawer-open');
-  await framed(
+  // The drawer is attached (card 867): the page narrows beside it at once and its column moves once to its new place,
+  // never drifting frame by frame while the drawer slides.
+  await movedOnce(
     () => gear.click(),
     () => page.locator('.drawer[data-rest]').waitFor(),
     'while the drawer opens',
   );
   await shown(page.locator('.topic-drawer'), 'the drawer open');
-  expect('the column where it was with the drawer open', near((await box(page, MAIN)).middle, centred.middle));
+  const drawerLeft = await page.locator('.drawer[data-rest]').evaluate((one) => one.getBoundingClientRect().left);
+  expect('the column beside the drawer with the drawer open, not under it', (await box(page, MAIN)).right <= drawerLeft + 1);
   await page.screenshot({ path: `${out}/pagewidth-03-centred-drawer${looked}.png` });
   // Put away by Escape, as a drawer is: it lies over the gear that opened it.
-  await framed(
+  await movedOnce(
     () => page.keyboard.press('Escape'),
     () => page.locator('.drawer, .drawer-leaving').waitFor({ state: 'detached' }),
     'while the drawer is put away',
   );
+  expect('the column back where it was with the drawer away', near((await box(page, MAIN)).middle, centred.middle));
 
   // A card in the margin is placed in the frame after the column it stands beside moved: what is asked of where it is
   // is asked once it stands beside the column as it is now, by their boxes.
