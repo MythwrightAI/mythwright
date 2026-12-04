@@ -625,9 +625,23 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - A run the reader may not be told the trigger of arrives without step output and its logs are
   refused (`kept_from`); the page says so above the steps (`keptFrom` in `ui/src/gave.ts`) and
   offers no log.
-- A run's page draws it by its stages and steps (`views/pipelinerun.tsx` over `staged.ts`); there
-  is no graph of a run. It is drawn again as `run.*` and `step.*` say something of it, and on no
-  timer.
+- **A run's page is a table of its steps, each saying what it made** (card 899; the owner, 2026-12-04: "we need
+  to make it more clear whats going on here"; `views/pipelinerun.tsx` over `steprows.ts`, `made.ts` and `staged.ts`).
+  Its head says how it went and names the rows it wrote, each opened over the page in the drawer (`openMade`; Ctrl or
+  the middle button in its table's tab). Its steps are one table laid out by the one table view (`listTable`, views
+  kept in this browser), a row each in the order its stages run, a task's steps set in under it, a stage not come to
+  as a row that has not begun: Step (what it says it is for, its key beside it, `runsaid.ts`), Status, Action (what
+  its blueprint decided it as, or its text says; a call with what it calls), Started, Took, and **Made**: why it
+  failed, the row it wrote (`Added row shop-builds-4 ›`, a link, where its output is a row the daemon handed back:
+  added where the row was made once the step began, changed where written then), what a call's blueprint answered,
+  else what it gave in a line, each part by its name and nothing of what is empty (`madeOf`, with cases). A row
+  opens in place (`within`, `opens` of the table) only where there is more to it than its line: what it gave whole,
+  why it failed whole, what it wrote to its log where it wrote anything (`logged`, which a run read alone says of
+  each step, so that no log is read to learn it; a step heard writing as it goes is opened then), and a call's own
+  steps, a table of their own (none past `DEEPEST`). The step whose failure is the run's is marked, brought into view
+  and open as the run is first read. Which rows are open is kept by the tab (`openedAs`). A run with no step says how
+  it ended and what it answered (`noStepsSaid`). It is drawn again as `run.*` and `step.*` say something of it, and
+  on no timer. `pipelines.mjs`, `failedrun.mjs` and `returned.mjs` check it.
 
 ## A file of this machine in a tab
 

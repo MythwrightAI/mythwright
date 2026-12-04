@@ -49,7 +49,7 @@ import { BandHead, useBands, useCalled } from './ordered.tsx';
 import { useKept } from './returned.tsx';
 import { ScopesEdit, ScopesSaid } from './scopes.tsx';
 import { AddHead, huesBy, useButtonsAdded, useShaping } from './shaping.tsx';
-import { Editing, Shown } from './table.tsx';
+import { Editing, Shown, WITHIN_SAID } from './table.tsx';
 import type { Rows } from './table.tsx';
 import { WidthEdge } from './widths.tsx';
 import { OpenFile } from './machinefile.tsx';
@@ -166,15 +166,18 @@ export function TableLayout(props: TableProps) {
   const [sort, setSort] = reads ? [reads.sort, reads.setSort] : [sortsOf(view), own];
   const [editing, setEditing] = useState<{ row: string; field: string; band: string } | null>(null);
   const [writing, setWriting] = useState(false);
-  // The rows that are opened into what names them.
-  const [opened, setOpened] = useState<string[]>([]);
+  // The rows that are opened into what is under them; where the page says what they are kept by (`openedAs`), kept by
+  // the tab, so that a tab shown again has them open as it was left.
+  const keptOpened = useKept<string[]>(`rows.opened:${props.openedAs ?? ''}`, () => [...(props.openFirst ?? [])]);
+  const ownOpened = useState<string[]>(() => [...(props.openFirst ?? [])]);
+  const [opened, setOpened] = props.openedAs !== undefined ? keptOpened : ownOpened;
   const title = titleField(fields);
   // A table that says what its records are called by (`calls`: an attempt by its card and contender) has them called
   // so in the column of their title too, and never by the title, which may be what something finds one by.
   const calledBy = heads?.fields ?? props.fields;
   const calls = title?.name === 'title' && calledBy.some((field) => (field.calls ?? 0) > 0);
   const shownIn = (row: Row, field: Field, value: unknown) =>
-    field === title && calls ? <span class="cell-called">{knownBy(row, calledBy)}</span> : <Shown field={field} value={value} people={people} others={props.named} />;
+    props.drawnBy?.[field.name] ? props.drawnBy[field.name]!(row) : field === title && calls ? <span class="cell-called">{knownBy(row, calledBy)}</span> : <Shown field={field} value={value} people={people} others={props.named} />;
   // A table whose rows are written only by what keeps it is read here: its cells are words, and nothing adds a row.
   const hand = props.byHand !== false;
   const adding = hand && (props.adding || writing);
@@ -235,7 +238,7 @@ export function TableLayout(props: TableProps) {
   // What every row is drawn from beside its own record: a row is drawn again only where this or the row changed, so that a
   // table scrolled draws the rows coming into the window and none of those already in it.
   // What colours a row is one function while the view's rules are the same (`useTint`): rules changed draw every row again.
-  const shape = [...fields, ...buttons, pressing?.fields, props.groups, ...widths, stay, ...left, title, calledBy, calls, people, props.named, props.within, props.onChange, props.onOpen, props.of, what, hand, adds, editing, opened, props.tint, props.current, props.depth];
+  const shape = [...fields, ...buttons, pressing?.fields, props.groups, ...widths, stay, ...left, title, calledBy, calls, people, props.named, props.within, props.opens, props.turnSaid, props.drawnBy, props.onChange, props.onOpen, props.of, what, hand, adds, editing, opened, props.tint, props.current, props.depth];
   const shaped = useRef<{ was: unknown[]; turn: number }>({ was: [], turn: 0 });
   if (shape.length !== shaped.current.was.length || shape.some((one, at) => one !== shaped.current.was[at])) shaped.current = { was: shape, turn: shaped.current.turn + 1 };
   const turn = shaped.current.turn;
@@ -244,7 +247,9 @@ export function TableLayout(props: TableProps) {
   );
   /** One row. A record that holds several of what the rows are gathered by is drawn under each, and is one record all the same. */
   const drawLine = (row: Row, band: string, rank?: number, kept?: string, mark?: Mark, marked?: boolean) => {
-    const isOpen = props.within !== undefined && opened.includes(row.id);
+    // A row opens into what is under it where there is something: every row, unless the table says which (`opens`).
+    const turns = props.within !== undefined && (!props.opens || props.opens(row));
+    const isOpen = turns && opened.includes(row.id);
     const called = said(title && row.data[title.name]) || row.id;
     // Worked out once for the row as it was read, and kept with it (`tinting.ts`): never at a frame.
     const tinted = props.tint?.(row) ?? PLAIN;
@@ -267,12 +272,12 @@ export function TableLayout(props: TableProps) {
                 aria-description={tinted.cells[field.name]?.said}
                 data-depth={deep > 0 ? deep : undefined}
               >
-                {field === title && props.within && (
+                {field === title && turns && (
                   <button
                     class="grid-turn"
                     aria-expanded={isOpen}
                     aria-label={`${isOpen ? 'Close' : 'Open'} what is in ${called}`}
-                    title="What names this, in the other tables"
+                    title={props.turnSaid ?? WITHIN_SAID}
                     onClick={() => setOpened(isOpen ? opened.filter((one) => one !== row.id) : [...opened, row.id])}
                   >
                     <Twist open={isOpen} />

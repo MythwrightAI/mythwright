@@ -64,7 +64,27 @@ impl Inner {
 /// `run` as `who` is handed it.
 pub async fn run(app: &Inner, who: &Principal, run: RunInfo) -> Value {
     let rows = app.reads_rows_of(who, &run.instance).await;
-    hand(app, who, run, rows)
+    let mut handed = hand(app, who, run, rows);
+    logged(app, &mut handed);
+    handed
+}
+
+/// Says of each step of a run handed alone whether it wrote anything to
+/// its log (`logged`), so that a page offers to open a step's log only
+/// where there is one, and reads none to learn so. A run kept from its
+/// reader refuses its logs, and says nothing of them.
+fn logged(app: &Inner, handed: &mut Value) {
+    if handed.get("kept_from").is_some() {
+        return;
+    }
+    let Some(run) = handed["id"].as_str().map(str::to_string) else { return };
+    let Some(steps) = handed.get_mut("steps").and_then(Value::as_array_mut) else { return };
+    for step in steps {
+        let Some(name) = step["step"].as_str() else { continue };
+        // A step's log is the runner's, kept as `<run>.<step>`, as the route that reads it says.
+        let holds = app.engine.logs().holds(journal::logs::RUNS, &format!("{run}.{name}"));
+        step["logged"] = json!(holds);
+    }
 }
 
 fn hand(app: &Inner, who: &Principal, run: RunInfo, rows: bool) -> Value {
