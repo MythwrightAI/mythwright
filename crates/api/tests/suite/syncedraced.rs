@@ -103,6 +103,20 @@ async fn played(way: &str) -> Parts {
             // Its text as it shipped at 1, which names no version here: 1 is found as what ships now, and the text
             // loaded is known by its hash.
             let source = include_str!("raced/synced1.js").replacen("  version: \"1\",\n", "", 1);
+            // Handed its pipeline as its keeper hands it since 3 (card 901), by its name with the row as `row`: 1
+            // acts on the row as it did, and decides nothing else otherwise.
+            let source = source
+                .replacen(
+                    "  takes: [\n",
+                    "  takes: [\n    { name: \"row\", kind: \"text\", optional: true, says: \"The row.\" },\n",
+                    1,
+                )
+                .replace("${params.pipeline}", "${params.row ?? params.pipeline}")
+                .replacen(
+                    "  var about = view.about || {};\n",
+                    "  var about = view.about || {};\n  if (about.row) about.pipeline = about.row;\n",
+                    1,
+                );
             let loaded = rig.send("/api/blueprints", json!({ "source": source })).await;
             loaded["version"].as_str().unwrap_or_else(|| panic!("{loaded}")).to_string()
         }

@@ -65,6 +65,22 @@ export function listTable(project: string, name: string, fields: Field[], first:
   return { project, name, fields, views: kept.length > 0 ? kept : [{ ...first, by: null }, ...also.map((one) => ({ ...one, by: one.by ?? null }))], store: 'local', owner: null };
 }
 
+/**
+ * Offers a view a list came to begin with after this browser kept views of its own (Activity's Processes, card 901),
+ * once: put first among those kept, as a view it begins with stands, and never again once its reader removed it.
+ */
+export function offerOnce(project: string, name: string, view: View): void {
+  const offered = `${keyOf(project, name)}.offered.${view.name}`;
+  try {
+    const kept = viewsKept(project, name);
+    if (localStorage.getItem(offered) !== null) return;
+    localStorage.setItem(offered, '1');
+    if (kept.length > 0 && !kept.some((one) => one.name === view.name)) keep(project, name, [{ ...view, by: view.by ?? null }, ...kept]);
+  } catch {
+    /* offered while the page is open, and not after */
+  }
+}
+
 /** The door a list's views are saved by: this browser. */
 export const KEPT_HERE: ViewsDoor = {
   save: (of, view) => {

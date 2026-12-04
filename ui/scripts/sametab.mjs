@@ -279,8 +279,10 @@ try {
     }
     await page.screenshot({ path: `${out}/sametab-${how}-3-activity.png` });
     // A process opened there (one that is no conductor, whose page is its own) goes on along the path, by the name of its blueprint.
-    const instance = page.locator('.view .processes-body tr[data-row]').filter({ hasNot: page.locator('td.grid-title', { hasText: 'std/conductor' }) }).first();
-    const blueprint = (await instance.locator('td.grid-title .cell-words').first().innerText()).trim();
+    const instance = page.locator('.view .processes-body tr[data-row]').filter({ hasNotText: 'std/conductor' }).first();
+    // Its Blueprint column (card 901: a row is called for what it does, the blueprint beside it).
+    const column = await page.locator('.view .processes-body table.grid thead tr').last().locator('th').evaluateAll((all) => all.findIndex((one) => one.getAttribute('data-column') === 'blueprint'));
+    const blueprint = (await instance.locator(':scope > td').nth(column).innerText()).trim();
     // Its Open is shown as the row is pointed at, as any table's is.
     await instance.locator('td.grid-title').hover();
     await instance.locator('.grid-open').click();

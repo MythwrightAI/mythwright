@@ -1,10 +1,11 @@
-//! `pipeline`: a project's pipelines that fill a table (`help pipeline`).
+//! `pipeline`: a project's pipelines (`help pipeline`): those that fill a
+//! table, set here, and those its triggers run, listed with them.
 //! What one is, what it came to and its diff are the daemon's and are
 //! printed as `settings::printed` says; what is here is the words a person
 //! types:
 //!
 //! ```text
-//! pipeline list <project>                 each, its four steps and the last day's figures
+//! pipeline list <project>                 each, what it does; one that fills, its four steps and the last day's figures
 //! pipeline show <project> <name>          its contract, its versions and its latest rounds
 //! pipeline set <project> <file | ->       its contract set, as TOML
 //! pipeline on | pause <project> <name>    switched on, or paused
@@ -36,12 +37,25 @@ pub async fn run(client: &Client, args: &Args) -> Result<(), String> {
         "list" => {
             let since = now_ms() - 86_400_000;
             let found = client.get(&format!("/api/fills?project={}&since={since}", encode(project))).await?;
-            show(client, &found, || match list(&found["pipelines"]) {
-                [] => format!(
-                    "{project} has no pipeline that fills a table; `{} help pipeline` says how to set one",
-                    brand::CLI
-                ),
-                all => all.iter().map(|one| printed::pipeline(one, &when)).collect::<Vec<_>>().join("\n\n"),
+            // And what its triggers run: a project that keeps none has no such table, and runs none.
+            let triggers = client
+                .get(&format!("/api/collections/{}/triggers/records", encode(project)))
+                .await
+                .unwrap_or_default();
+            let rows: Vec<Value> = list(&triggers["records"]).iter().map(|row| row["data"].clone()).collect();
+            let mut found = found;
+            found["triggers"] = json!(rows);
+            show(client, &found, || {
+                let mut said: Vec<String> =
+                    list(&found["pipelines"]).iter().map(|one| printed::pipeline(one, &when)).collect();
+                said.extend(printed::runs(list(&found["triggers"])));
+                match said.is_empty() {
+                    true => format!(
+                        "{project} has no pipeline yet; `{} help pipeline` says how to set one",
+                        brand::CLI
+                    ),
+                    false => said.join("\n\n"),
+                }
             });
         }
         "show" => {

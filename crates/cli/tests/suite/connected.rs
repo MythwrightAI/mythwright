@@ -36,9 +36,11 @@ async fn a_file_is_connected_from_the_terminal_shown_while_it_waits_and_accepted
     })
     .await;
     let listed = rig.run(&["pipeline", "list", "shop"]).await.ok();
-    for line in
-        ["People  made people  once", "1 Source  file people.csv, connected once", "4 Writes  +2 added"]
-    {
+    for line in [
+        "People  people.csv → people  once",
+        "1 Source  file people.csv, connected once",
+        "4 Writes  +2 added",
+    ] {
         assert!(listed.contains(line), "{line}\n{listed}");
     }
     assert!(rig.run(&["connect", "list", "shop"]).await.ok().contains("made people: 2 rows"));

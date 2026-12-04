@@ -33,7 +33,7 @@ projects
 
 what runs
   apply <name> [--project P [--environment E]] [--param k=v]... [--label k=v]... [--key K] [--force] [--no-wait]     start a blueprint, or apply it again (help apply)
-  processes [--all] [--limit N] [--label L] | process <id> | process label <id> [+L]... [-L]...   what is alive and the blueprint each runs | one process, its runs and children | add labels to it and take them away
+  processes [--all] [--limit N] [--label L] | process <id> | process label <id> [+L]... [-L]...   what is alive, each called for what it does, with the blueprint it runs | one process, its runs and children | add labels to it and take them away
   apply --process <id> | stop <id>   apply one again as it is | stop it and what it holds
   runs [--process ID] | run <id> | logs <run> [step] | logs [--keep DAYS|always] [--folder DIR|usual]     a run decision by decision: what each was handed and gave (help play) | how long what was printed is kept, and where (help logs)
   actions [name] | example list | example add <name>     what a blueprint can `do` on this device | blueprints to read and try that came with the program, and one loaded into the factory (help example)
