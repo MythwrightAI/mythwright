@@ -25,6 +25,9 @@ use crate::stage::{self, Handler, handler, heard, heard_or, heard_text, its_own,
 use crate::stepped::{Did, Stands, Steps, ended, shown, truthy};
 
 pub const NAME: &str = "std/reviewing";
+/// What it is for, in a sentence: shown where blueprints are listed.
+pub const DESCRIPTION: &str =
+    "A column where cards are reviewed, and sent on or back as the review comes out.";
 pub const VERSION: &str = "20";
 
 const ROW: &str = "The stage's row of the project's `stages`, as the fleet read it, with what the fleet says of \
@@ -66,7 +69,7 @@ fn heard_by() -> Vec<Handler> {
 pub fn behaviour() -> Stands {
     let mut does = stage::DOES.to_vec();
     does.extend(["review.owed", "review.over", "review.decided", "segments.next"]);
-    Stands { meta: stage::meta(NAME, VERSION, ROW, &heard_by(), &does), next }
+    Stands { meta: stage::meta(NAME, VERSION, DESCRIPTION, ROW, &heard_by(), &does), next }
 }
 
 /// The same under the versions it shipped at before: before it merged

@@ -26,6 +26,8 @@ use crate::stage::{Handler, handler, heard};
 use crate::stepped::{Did, Stands, Steps, answered, ended, number, shown, takes};
 
 pub const NAME: &str = "std/arrangement";
+/// What it is for, in a sentence: shown where blueprints are listed.
+pub const DESCRIPTION: &str = "Brings a project's fleet to what its settings say: its roles, its stages and what each does with a card.";
 pub const VERSION: &str = "22";
 
 /// What an agent that plans is told beside what its row says: how a plan
@@ -84,6 +86,7 @@ pub fn behaviour() -> Stands {
     let meta = Meta {
         name: NAME.into(),
         version: VERSION.into(),
+        description: DESCRIPTION.into(),
         takes: takes(&all),
         hears: heard_by().iter().map(Handler::hears).collect(),
         does: does.iter().map(|one| one.to_string()).collect(),

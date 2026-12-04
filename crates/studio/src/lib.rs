@@ -77,7 +77,7 @@ pub use ::workspaces;
 // program reads came out of this crate as plain values (`typed`), and are
 // offered under the names they had here.
 pub use ::typed::views;
-pub use ::typed::{kept, models, shown, whose};
+pub use ::typed::{chosen, kept, models, shown, whose};
 
 use std::path::PathBuf;
 use std::sync::Arc;

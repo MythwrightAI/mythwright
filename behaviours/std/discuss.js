@@ -13,6 +13,7 @@
 var meta = {
   name: "std/discuss",
   version: 2,
+  description: "Lets a channel's agents talk things over with each other in its threads, bringing a person in only for what a person must decide.",
   takes: [
     { name: "channel", kind: "text", says: "The channel, by its name or id." },
     { name: "agents", kind: "list", default: [], says: "Who talk things over as equals, each `name: what it is for`, which the others are told." },

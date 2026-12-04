@@ -37,7 +37,7 @@ pub fn register(registry: &mut Registry, outlines: Outlines) {
             "things",
             T::List,
             "what is put, each by its key as `project outline` lists it: `board`, `table:<name>`, `library:<name>`, \
-             `mockups:<name>`, `design`, `environments`, `pipelines`, `blueprints`, `git` or `repo`",
+             `mockups:<name>`, `design`, `environments`, `pipelines`, `insights`, `blueprints`, `git` or `repo`",
         )
         .arg(
             "folder",

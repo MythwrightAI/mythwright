@@ -1,7 +1,8 @@
 // How a project's things are arranged in the side panel: its outline, as
 // plain values. A thing is one line the panel draws for a project, named
 // by a key (`board`, `table:<name>`, `library:<name>`, `mockups:<name>`,
-// `environments`, `pipelines`, `blueprints`, `git`, `repo`, and later
+// `environments`, `pipelines`, `insights` (drawn only where the outline
+// puts it, card 864), `blueprints`, `git`, `repo`, and later
 // `entry:<path>`), or a link to a channel or a page that is not the
 // project's (`link:channel:<id>`, `link:page:<id>`), shown by that one's
 // own name and taken out only by `unlink`;
@@ -49,7 +50,7 @@ export const LINK_PAGE = 'link:page:';
 /** Whether a thing's key is a link's. */
 export const isLink = (key: string): boolean => key.startsWith(LINK_CHANNEL) || key.startsWith(LINK_PAGE);
 // `behaviours` is where a project's blueprints were listed for a while before they were called blueprints again: still read, it names nothing drawn.
-const KEYS = ['board', 'design', 'environments', 'pipelines', 'blueprints', 'behaviours', 'git', 'repo'];
+const KEYS = ['board', 'design', 'environments', 'pipelines', 'insights', 'blueprints', 'behaviours', 'git', 'repo'];
 const NAMED = ['table:', 'library:', 'mockups:', 'entry:', LINK_CHANNEL, LINK_PAGE];
 
 const CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
@@ -70,7 +71,7 @@ export function unfitKey(key: unknown): string | null {
   if (CONTROL.test(key)) return "A thing's key is one line of text.";
   if (letters(key) > LONGEST_KEY) return `A thing's key is ${LONGEST_KEY} letters at most, and this one is ${letters(key)}.`;
   if (KEYS.includes(key) || NAMED.some((begins) => key.length > begins.length && key.startsWith(begins))) return null;
-  return `\`${key}\` is no thing of a project: a thing is \`board\`, \`table:<name>\`, \`library:<name>\`, \`mockups:<name>\`, \`design\`, \`environments\`, \`pipelines\`, \`blueprints\`, \`git\`, \`repo\`, \`entry:<path>\`, \`link:channel:<id>\` or \`link:page:<id>\`.`;
+  return `\`${key}\` is no thing of a project: a thing is \`board\`, \`table:<name>\`, \`library:<name>\`, \`mockups:<name>\`, \`design\`, \`environments\`, \`pipelines\`, \`insights\`, \`blueprints\`, \`git\`, \`repo\`, \`entry:<path>\`, \`link:channel:<id>\` or \`link:page:<id>\`.`;
 }
 
 /** What a folder is called, trimmed, or why `name` is not that. */
@@ -444,6 +445,8 @@ export interface Listing {
   design?: boolean;
   environments: boolean;
   pipelines: boolean;
+  /** Whether its outline puts its Insights line anywhere (`std/insights`, card 864): drawn only where it is put. */
+  insights?: boolean;
   /** Whether the reader may read what runs, and so has a line for the blueprints the project runs. */
   blueprints: boolean;
   git: boolean;
@@ -462,6 +465,7 @@ export function keysOf(listing: Listing): string[] {
     ...(listing.design ? ['design'] : []),
     ...(listing.environments ? ['environments'] : []),
     ...(listing.pipelines ? ['pipelines'] : []),
+    ...(listing.insights ? ['insights'] : []),
     ...(listing.blueprints ? ['blueprints'] : []),
     ...(listing.git ? ['git'] : []),
     ...(listing.repo ? ['repo'] : []),

@@ -17,6 +17,7 @@
 var meta = {
   name: "std/design-library",
   version: 1,
+  description: "Writes the design library a project starts with, its tokens and components as files, where they are not there yet.",
   takes: [],
   does: ["design.init"],
   ends: ["on"],

@@ -14,6 +14,8 @@ use serde_json::{Value, json};
 use crate::stepped::{Stands, Steps, ended, meta, one_of, takes};
 
 pub const NAME: &str = "std/agent";
+/// What it is for, in a sentence: shown where blueprints are listed.
+pub const DESCRIPTION: &str = "One agent, its slot made and kept as its settings say.";
 pub const VERSION: &str = "3";
 
 /// The slot's settings, as the text's params say them.
@@ -90,7 +92,7 @@ pub fn behaviour() -> Stands {
     let settings = one_of(settings, "leave", &["", "finish", "now"]);
     let settings = one_of(settings, "on_stop", &["", "fail", "keep", "hand_on"]);
     let settings = one_of(settings, "order", &["", "oldest", "people_first", "cards_first"]);
-    let mut meta = meta(NAME, VERSION, settings, &["agent.ensure", "agent.stop"], &["agents"]);
+    let mut meta = meta(NAME, VERSION, DESCRIPTION, settings, &["agent.ensure", "agent.stop"], &["agents"]);
     // It holds its slot as long as it stands: kept as it goes, as its text.
     meta.keeps_nothing = false;
     Stands { meta, next }

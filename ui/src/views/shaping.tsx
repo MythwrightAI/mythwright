@@ -26,7 +26,8 @@ import type { Place } from '../added.ts';
 import { offered } from '../byhand.ts';
 import { placed } from '../icons.ts';
 import { colour } from '../pills.ts';
-import { addColumn, callColumn, colourOptions, markFile, offerOptions, removeColumn, renameOption, retypeColumn } from '../shaped.ts';
+import { addColumn, callColumn, colourOptions, markFile, offerOptions, removeColumn, renameOption, retypeColumn, showOn } from '../shaped.ts';
+import { tableCalled } from '../called.ts';
 import { declaredUnder, hueOf } from '../hues.ts';
 import type { Hue } from '../hues.ts';
 import { HueOpen, HuePick } from './huepick.tsx';
@@ -98,6 +99,8 @@ const MARKS: Record<string, string> = {
   on: 'm3.5 8.5 3 3 6-7',
   off: 'M4 4l8 8M12 4l-8 8',
   rename: 'M3 13l.6-2.6L10.8 3.2l2 2L5.6 12.4zM9.6 4.4l2 2',
+  // An arrow back to where it came from: the rows named list the rows that name them.
+  shown: 'M13.5 5.5h-8a3 3 0 0 0 0 6h5M11 3l2.5 2.5L11 8',
   file: 'M4 2.5h5.5L12.5 5.5v8h-8.5zM9.5 2.5v3h3M6 8.5h4.5M6 11h4.5',
   button: 'M2.5 4.5h11v7h-11zM6 8h4',
 };
@@ -188,6 +191,31 @@ export function FileLine({ of, field }: { of: Choosing; field: Field }) {
     >
       <ShapeMark of="file" />
       <span class="grow">Opens a file</span>
+      {on && <ShapeMark of="on" />}
+    </button>
+  );
+}
+
+/**
+ * Whether the rows a relation names show the rows that name them, among their properties (card 851): a switch of the
+ * column's menu, for whoever may save a view, of any relation to a table (a day's Week, Show on Weeks: each week lists
+ * its days).
+ */
+export function ShownOnLine({ of, field }: { of: Choosing; field: Field }) {
+  const on = field.shown_on === true;
+  const table = (collections.value[of.project] ?? []).find((one) => one.name === field.of[0]);
+  const there = table ? tableCalled(table) : (field.of[0] ?? '');
+  return (
+    <button
+      type="button"
+      class="headmenu-line headmenu-shown-on"
+      role="menuitemcheckbox"
+      aria-checked={on}
+      title={on ? `Each row of ${there} lists the rows that name it here; pressed, it lists them no more` : `Each row of ${there} lists the rows that name it here, among its properties`}
+      onClick={() => void asked(of, () => showOn(of.project, of.name, field.name, !on))}
+    >
+      <ShapeMark of="shown" />
+      <span class="grow">Show on {there}</span>
       {on && <ShapeMark of="on" />}
     </button>
   );

@@ -204,7 +204,14 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
 /* A view's Filter and Sort as their marks alone, square, named by their tip and to a screen reader (the owner, 2026-12-03). */
 .view-tune-icon { width: calc(30px * var(--tall)); padding: 0; justify-content: center; }
 .view-tab { gap: 6px; height: calc(30px * var(--tall)); padding: 0 10px; border: 0; border-radius: calc(6px * var(--round)) calc(6px * var(--round)) 0 0; background: transparent; color: var(--dim); box-shadow: inset 0 -2px 0 transparent; }
-.view-tab:hover { background: var(--bg2); color: var(--text); }
+.view-tab:hover { background: transparent; color: var(--text); }
+/* A tab pointed at, not the one chosen: a rounded pill inside it, behind its words and marks, and no tab's shape (card
+   868, as the window's row of tabs draws one). Behind them by its own stacking (`isolation`), what it holds being words
+   as often as elements. The Tools panel's tabs draw nothing as they are pointed at, and are left so. */
+.view-tab:not([aria-selected="true"]) { position: relative; isolation: isolate; }
+.view-tab:not([aria-selected="true"])::before { content: ""; position: absolute; inset: 3px 1px 4px; z-index: -1; border-radius: calc(6px * var(--round)); background: transparent; pointer-events: none; transition: background 0.12s; }
+.view-tab:not([aria-selected="true"]):hover::before { background: var(--tab-pill, var(--bg2)); }
+.context-tabs .view-tab:not([aria-selected="true"]):hover::before { background: transparent; }
 /* The tab chosen is its line under it and its words, and nothing behind it: not the pointer's grey left on it once pressed (the owner, card 811). */
 .view-tab[aria-selected="true"], .view-tab[aria-selected="true"]:hover { background: transparent; color: var(--text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
 /* A view renamed in its tab (card 839): the tab as it was, its box, its words where they were and its line under it, the

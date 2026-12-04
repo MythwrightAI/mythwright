@@ -36,6 +36,7 @@ pub const KINDS: &[(&str, &[&str], &[&str])] = &[
     ("repo", &["project"], &[]),
     ("git", &["project"], &[]),
     ("environments", &["project"], &[]),
+    ("insights", &["project"], &[]),
     ("pipelines", &["project"], &[]),
     ("design", &["project"], &[]),
     ("blueprints", &["project"], &[]),

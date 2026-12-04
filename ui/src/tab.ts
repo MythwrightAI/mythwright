@@ -53,6 +53,8 @@ export type Tab =
   | { kind: 'git'; project: string; at?: string }
   /** A project's environments (`dev`, `staging`, `prod`), each with its variables and secrets. */
   | { kind: 'environments'; project: string }
+  /** A project's Insights: a short guide to tables its own scripts fill, and adding one (card 864, `views/insights.tsx`). */
+  | { kind: 'insights'; project: string }
   /**
    * A project's pipelines (its own blueprints under `pipelines/`, and those that fill a table), each with its latest runs
    * and Run, and what else runs there. `at` is the pipeline it is opened at, brought into view and marked
@@ -191,6 +193,8 @@ function keyOf(tab: Tab): string {
       return `git:${tab.project}`;
     case 'environments':
       return `environments:${tab.project}`;
+    case 'insights':
+      return `insights:${tab.project}`;
     case 'pipelines':
       return `pipelines:${tab.project}`;
     case 'design':
@@ -239,6 +243,8 @@ export function keptAs(tab: Tab): string | null {
       return `/git/${part(tab.project)}`;
     case 'environments':
       return `/environments/${part(tab.project)}`;
+    case 'insights':
+      return `/insights/${part(tab.project)}`;
     case 'library':
     case 'mockups':
     case 'table':
@@ -289,6 +295,7 @@ export function fromKept(hash: string): Tab | null {
     case 'git':
       return more ? null : { kind, project: first };
     case 'environments':
+    case 'insights':
       return more ? null : { kind, project: first };
     case 'library':
     case 'mockups':
@@ -348,7 +355,7 @@ export function isServedApart(path: string): boolean {
 }
 
 /** The words after a project that are no table's: what a project has besides its tables. */
-const UNDER_A_PROJECT = ['board', 'repo', 'run', 'git', 'environments', 'pipelines', 'design', 'blueprints', 'tables', 'analytics'] as const;
+const UNDER_A_PROJECT = ['board', 'repo', 'run', 'git', 'environments', 'insights', 'pipelines', 'design', 'blueprints', 'tables', 'analytics'] as const;
 
 /** What the client knows of a project's tables, to say which a name is and where a library's documents are; nothing for a project whose tables it has not read. */
 export type Known = (project: string) => readonly { name: string; store: string; at?: string | null }[] | undefined;
@@ -411,6 +418,7 @@ function pathOf(tab: Tab, known: Known): string | null {
     case 'repo':
     case 'git':
     case 'environments':
+    case 'insights':
     case 'pipelines':
     case 'design':
     case 'blueprints':
@@ -694,6 +702,7 @@ export function tabAt(address: string, known: Known = NOTHING_KNOWN): Asked | nu
     case 'board':
     case 'git':
     case 'environments':
+    case 'insights':
     case 'pipelines':
     case 'design':
     case 'blueprints':

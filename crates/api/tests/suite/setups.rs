@@ -106,7 +106,7 @@ async fn a_setup_saved_under_a_name_is_chosen_by_it_and_the_factorys_default_is_
     let listed = rig.read("/api/setups").await;
     assert_eq!(listed["usual"], listed["ships"], "{listed}");
     let starts = rig.read("/api/meta").await["project_starts"].clone();
-    assert_eq!(starts.as_array().map(Vec::len), Some(8), "{starts}");
+    assert_eq!(starts.as_array().map(Vec::len), Some(9), "{starts}");
 }
 
 #[tokio::test]
@@ -244,7 +244,7 @@ async fn texts_of(rig: &Rig, project: &str) -> (Vec<String>, Vec<String>) {
 async fn a_new_factorys_project_given_everything_it_may_start_with_runs_no_text_through_a_card_worked_reviewed_and_merged()
  {
     let (rig, _) = crate::fleets::rig().await;
-    let every = ["board", "fleet", "docs", "ab", "pipelines", "environments", "flags"];
+    let every = ["board", "fleet", "docs", "ab", "pipelines", "environments", "flags", "insights"];
     let made = rig.send("/api/projects", json!({ "name": "Shop", "set_up": every })).await;
     let given = &made["set_up"];
     assert!(given["left"].is_null(), "{made}");

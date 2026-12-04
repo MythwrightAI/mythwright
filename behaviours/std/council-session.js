@@ -30,6 +30,7 @@
 var meta = {
   name: "std/council-session",
   version: 2,
+  description: "One asking of a council, held in a thread: its seats talk it over or answer each for itself, and what they come to is counted and told.",
   takes: [
     { name: "channel", kind: "text", says: "The channel's id." },
     { name: "channel_name", kind: "text", says: "What it is called." },

@@ -36,6 +36,7 @@ import { Mapping } from 'prosemirror-transform';
 import { Decoration, DecorationSet } from 'prosemirror-view';
 import type { EditorView } from 'prosemirror-view';
 import { notDrawnSaid } from '../diagrams.ts';
+import { REWRITE } from '../drawnwords.ts';
 import { cellStart } from '../tables.ts';
 
 /** What draws a block of the document as the page read draws it. */
@@ -236,6 +237,15 @@ function found(state: EditorState, was: { focused: boolean; open: number | null 
         return before ? at - before.nodeSize : undefined;
       };
       placed.set(host, blockAt);
+      // A drawing that changes what it says (a Linked entries block's columns, `views/namedhere.tsx`) asks for its block's
+      // text to be other words, written as any change of the page is, and so undone, saved and shared as one.
+      host.addEventListener(REWRITE, (event) => {
+        const at = blockAt();
+        const node = at === undefined ? null : view.state.doc.nodeAt(at);
+        const words = (event as CustomEvent<unknown>).detail;
+        if (!view.editable || at === undefined || !node || typeof words !== 'string' || node.textContent === words) return;
+        view.dispatch(view.state.tr.insertText(words, at + 1, at + node.nodeSize - 1));
+      });
       drawnIn.set(host, drawnSafely(drawing, host, kind, text, written, state.doc));
       if (written) return host;
       host.append(buttonOf('writer-drawn-edit', 'Edit as text', `Show the ${called}'s text to change it`, TEXT_ICON, () => {

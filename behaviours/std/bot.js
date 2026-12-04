@@ -18,6 +18,7 @@
 var meta = {
   name: "std/bot",
   version: 4,
+  description: "A member of a channel that answers when it is spoken to, with what a command prints or what was said, and no model behind it.",
   takes: [
     { name: "channel", kind: "text", says: "The channel it takes part in." },
     { name: "name", kind: "text", default: "bot", says: "What it is called. People address it as @name." },
