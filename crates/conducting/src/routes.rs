@@ -53,8 +53,11 @@ pub async fn conductors(engine: &Engine) -> Result<Value> {
 }
 
 /// The conductor of `project` (`@` for the factory's): its process, what
-/// it looks after, and what of its project nothing live looks after.
-pub async fn conductor(engine: &Engine, project: &str) -> Result<Value> {
+/// it looks after, what of its project nothing live looks after, and what
+/// of it failed: what is not decided yet, what failed on its first run,
+/// and what failed before it was looked after (nothing did, before
+/// conductors first ran here), which is never decided.
+pub async fn conductor(engine: &Engine, journal: &journal::Journal, project: &str) -> Result<Value> {
     let place = place(project);
     let found = live(engine).await?.into_iter().find(|one| one.project.as_deref() == place);
     let id = found.as_ref().map(|one| one.id.clone());
@@ -73,8 +76,39 @@ pub async fn conductor(engine: &Engine, project: &str) -> Result<Value> {
             "`{project}` has no conductor, and nothing of it runs: is it a project? `mw conductor` lists each"
         )));
     }
+    let since = crate::take_up::since(journal).await;
+    let mut undecided = Vec::new();
+    if let Some(id) = &id {
+        undecided.extend(engine.undecided_of(id).await?);
+    }
+    undecided.extend(engine.undecided_left(place).await?);
+    undecided.retain(|one| one.project.as_deref() == place);
+    undecided.dedup_by(|a, b| a.id == b.id);
+    let filter = InstanceFilter {
+        project: place.map(str::to_string),
+        roots_only: true,
+        limit: 500,
+        ..InstanceFilter::default()
+    };
+    let mut first_run = Vec::new();
+    let mut before = Vec::new();
+    for one in engine.instances(filter).await? {
+        if one.status != conductor::InstanceStatus::Failed || one.project.as_deref() != place {
+            continue;
+        }
+        if one.decided.as_deref() == Some("nothing") && !engine.ever_stood(&one.id).await? {
+            first_run.push(shown(&one));
+        }
+        if one.supervisor.is_none() && one.decided.is_none() && since.is_none_or(|since| one.updated < since)
+        {
+            before.push(shown(&one));
+        }
+    }
     Ok(json!({
         "project": project,
+        "undecided": undecided.iter().map(shown).collect::<Vec<_>>(),
+        "failed_first": first_run,
+        "failed_before": before,
         "process": found.as_ref().map(shown),
         "actor": found.as_ref().map(|one| one.principal.actor()),
         "looks_after": looks_after,

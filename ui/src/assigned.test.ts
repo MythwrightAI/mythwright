@@ -49,6 +49,11 @@ test('a bot is said to be one', () => {
   assert.deepEqual(assignedTo('bot:factory', agents, me), { name: 'factory', kind: 'bot', agent: false });
 });
 
+test("a project's conductor is said by its project's name, and to be a conductor", () => {
+  assert.deepEqual(assignedTo('conductor:shop', agents, me, [], (id) => (id === 'shop' ? 'Shop' : id)), { name: 'Shop', kind: 'conductor', agent: false });
+  assert.deepEqual(assignedTo('conductor:shop', agents, me), { name: 'shop', kind: 'conductor', agent: false });
+});
+
 test('a word that says no kind is said as it is', () => {
   assert.deepEqual(assignedTo('somebody', agents, me), { name: 'somebody', kind: null, agent: false });
   assert.deepEqual(assignedTo('agent:', agents, me).name, '');

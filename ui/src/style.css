@@ -538,10 +538,10 @@ button.link:hover { background: none; text-decoration-color: var(--text); }
 .thread-count::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .avatar { width: calc(30px * var(--tall)); height: calc(30px * var(--tall)); border-radius: calc(8px * var(--round)); display: grid; place-items: center; font-weight: 700; font-size: calc(12px * var(--size)); background: var(--bg3); color: var(--dim); }
 .avatar.agent { background: color-mix(in srgb, var(--agent) 22%, transparent); color: var(--agent); }
-.avatar.bot { background: var(--info-soft); color: var(--info); }
+.avatar.bot, .avatar.conductor { background: var(--info-soft); color: var(--info); }
 /* Who is in a channel and who wrote a message: an agent and a bot each in a colour of its own. */
 .badge.plain.agent, .message .who.agent, .mentions .glyph.agent { color: var(--agent); }
-.badge.plain.bot, .message .who.bot, .mentions .glyph.bot { color: var(--info); }
+.badge.plain.bot, .message .who.bot, .mentions .glyph.bot, .badge.plain.conductor, .message .who.conductor, .mentions .glyph.conductor { color: var(--info); }
 .message .when .model { font-family: var(--mono, ui-monospace, monospace); }
 .avatar.system { background: var(--bg3); color: var(--text); }
 .message .who { font-weight: 650; }
@@ -569,7 +569,7 @@ button.link:hover { background: none; text-decoration-color: var(--text); }
 /* Over one another they must not show through, and need an edge to be told apart by. */
 .faces .avatar.face { width: calc(20px * var(--tall)); height: calc(20px * var(--tall)); font-size: calc(8.5px * var(--size)); box-shadow: 0 0 0 2px var(--bg0); background: var(--bg3); }
 .faces .avatar.face.agent { background: color-mix(in srgb, var(--agent) 30%, var(--bg1)); }
-.faces .avatar.face.bot { background: color-mix(in srgb, var(--info) 28%, var(--bg1)); }
+.faces .avatar.face.bot, .faces .avatar.face.conductor { background: color-mix(in srgb, var(--info) 28%, var(--bg1)); }
 /* Who is in a channel: never wider than the window and never scrolled sideways. Each is a name and under it, fainter,
    what they are; a name longer than the list is wide wraps, whole, where a cut one could not be read under a finger. */
 .menu.people { width: calc(280px * var(--size)); max-width: calc(100vw - 16px); max-height: 320px; overflow: hidden; display: flex; flex-direction: column; }

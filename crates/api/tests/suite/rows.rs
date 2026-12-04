@@ -408,7 +408,7 @@ async fn work_that_could_not_be_committed_does_not_go_on_and_its_worker_is_given
         asked[1]
     );
     // The card says what happened to it, and its work is kept.
-    let said = history(&rig, &id, "conductor moved it from doing to review").await;
+    let said = history(&rig, &id, "Shop conductor moved it from doing to review").await;
     let unkept: Vec<&String> = said.iter().filter(|line| line.contains("could not be committed")).collect();
     assert_eq!(unkept.len(), 1, "{said:?}");
     assert!(

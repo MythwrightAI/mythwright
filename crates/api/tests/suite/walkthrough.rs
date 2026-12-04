@@ -99,7 +99,7 @@ async fn from_signing_up_to_a_running_fleet() {
     assert_eq!(
         said,
         [
-            "conductor: The fleet for riverside-shop is up. riverside-shop-architect-1 is here to talk a change \
+            "Riverside Shop conductor: The fleet for riverside-shop is up. riverside-shop-architect-1 is here to talk a change \
              over with, and one agent works cards.\n\nSay what you want changed in this channel and \
              riverside-shop-architect-1 answers; asked for the plan of a change, it writes one whose tickets \
              become cards. Or add a card to the board yourself and move it to ready: it is worked when its \
@@ -470,7 +470,7 @@ async fn a_card_that_cannot_be_done_is_reported_and_not_sent_round_again() {
 
     let said = transcript(&rig, "shop").await;
     assert!(
-        said[1].starts_with("conductor: Something in the fleet failed: shop-worker-1 could not do it"),
+        said[1].starts_with("Shop conductor: Something in the fleet failed: shop-worker-1 could not do it"),
         "{said:?}"
     );
     assert!(

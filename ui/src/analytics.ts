@@ -11,6 +11,7 @@
 
 import { call } from './api.ts';
 import type { Tab } from './tab.ts';
+import { actorKind } from './util.ts';
 
 /** One line of the feed. */
 export interface FeedLine {
@@ -180,11 +181,13 @@ export function analysedOf(tab: Tab): { project: string; name: string; button: b
 
 /**
  * Who a row of the counts or of who looked is, as a face draws them and in a word: the factory's bot, which history
- * credits as `system`, by its own face (`bot:<name>`, as the Members page's Bots tab and a column's rules draw it).
+ * credits as `system`, by its own face (`bot:<name>`, as the Members page's Bots tab and a column's rules draw it); a
+ * project's conductor, that bot in its project, by its own and its word.
  */
-export function faceOf(actor: string, who: string): { actor: string; word: 'bot' | 'agent' | null } {
+export function faceOf(actor: string, who: string): { actor: string; word: 'bot' | 'agent' | 'conductor' | null } {
   if (actor === 'system') return { actor: `bot:${who}`, word: 'bot' };
-  return { actor, word: actor.startsWith('agent:') ? 'agent' : null };
+  const kind = actorKind(actor);
+  return { actor, word: kind === 'agent' || kind === 'conductor' ? kind : null };
 }
 
 /** A number of things, said. */

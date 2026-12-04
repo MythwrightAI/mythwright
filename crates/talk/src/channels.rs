@@ -114,6 +114,12 @@ pub fn bot_actor(name: &str) -> String {
     format!("bot:{}", kernel::text::slug(name))
 }
 
+/// The actor a project's conductor takes part as: the factory's bot in
+/// that project's channels (`conductor:<project>`).
+pub fn conductor_actor(project: &str) -> String {
+    format!("conductor:{project}")
+}
+
 /// The kinds of member a blueprint may take part in a channel as: a bot,
 /// or a council (several who are asked one thing and what they said
 /// counted, `std/council`). Each is addressed by its name after `@`.
@@ -674,7 +680,9 @@ impl Channels {
 
     /// Posts as the factory's bot, which is in the channel from the first
     /// thing it says there: what a behaviour's step says that names no bot
-    /// (`place.said_by` says which step), and what the bot answers.
+    /// (`place.said_by` says which step), and what the bot answers. The
+    /// channel decides who it is: in a project's, that project's conductor;
+    /// in one of no project, the factory's own.
     pub async fn post_speaker(
         &self,
         reader: &Reader,
@@ -682,15 +690,45 @@ impl Channels {
         body: &str,
         place: Place<'_>,
     ) -> Result<Message> {
-        let name = self.speaker.name();
         // Asked before the bot is put in it: nothing is said in an
         // archived channel, and the bot comes to one by what it says.
         let found = self.get(reader, channel).await?;
         if found.archived.is_some() {
             return Err(crate::archived::refused(&found));
         }
-        self.join(reader, channel, &bot_actor(&name), &name).await?;
-        self.insert(reader, channel, &bot_actor(&name), &name, body, place).await
+        let (actor, name) = self.speaking_in(found.project.as_deref());
+        self.join(reader, channel, &actor, &name).await?;
+        self.insert(reader, channel, &actor, &name, body, place).await
+    }
+
+    /// Who the factory's bot is in a channel of `project`, and what it is
+    /// called there: that project's conductor, or, of none, itself.
+    pub fn speaking_in(&self, project: Option<&str>) -> (String, String) {
+        let name = self.speaker.name_in(project);
+        match project {
+            Some(project) => (conductor_actor(project), name),
+            None => (bot_actor(&name), name),
+        }
+    }
+
+    /// Hands the factory's bot's place in each channel of `project` to
+    /// that project's conductor, under the membership turn and through the
+    /// daemon's own reader, as the bot's place follows its name: where the
+    /// bot is a member, the conductor is one in its place. The same done
+    /// twice does nothing. How many channels it was handed in.
+    pub async fn hand_over(&self, project: &str) -> Result<usize> {
+        let own =
+            Channels::daemon("the factory's bot hands its place in a project's channels to its conductor");
+        let (bot, (actor, name)) = (bot_actor(&self.speaker.name()), self.speaking_in(Some(project)));
+        let mut handed = 0;
+        for channel in self.list(&own).await? {
+            if channel.project.as_deref() == Some(project) && channel.has(&bot) {
+                self.leave(&own, &channel.id, &bot).await?;
+                self.join(&own, &channel.id, &actor, &name).await?;
+                handed += 1;
+            }
+        }
+        Ok(handed)
     }
 
     /// Calls the factory's bot something else. Where it was a member it is
@@ -704,6 +742,18 @@ impl Channels {
                 if channel.has(&bot_actor(&was)) {
                     self.leave(&own, &channel.id, &bot_actor(&was)).await?;
                     self.join(&own, &channel.id, &bot_actor(&name), &name).await?;
+                }
+                // Each project's conductor is named after the bot, and follows it.
+                let conductors: Vec<String> = channel
+                    .members
+                    .iter()
+                    .filter(|one| kind_of(&one.actor) == "conductor")
+                    .map(|one| one.actor.clone())
+                    .collect();
+                for actor in conductors {
+                    let project = actor.split_once(':').map_or("", |(_, project)| project);
+                    self.leave(&own, &channel.id, &actor).await?;
+                    self.join(&own, &channel.id, &actor, &self.speaker.name_in(Some(project))).await?;
                 }
             }
         }

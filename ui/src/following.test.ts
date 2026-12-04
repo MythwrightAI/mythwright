@@ -58,6 +58,10 @@ test('a change a line told of says who and what, and what that is called now whe
   assert.equal(changeSaid(change), 'acct_ada added a row: Basket');
   assert.equal(changeSaid({ ...change, noun: 'message', verb: 'said', label: '' }), 'acct_ada said a new message');
   assert.equal(changeSaid({ ...change, noun: 'reply', verb: 'said', label: 'Frogs' }), 'acct_ada said a new reply: Frogs');
+  // A project's conductor by what the page calls it, never by its project's id.
+  const named = (actor: string) => (actor === 'conductor:shop' ? 'Shop conductor' : undefined);
+  assert.equal(changeSaid({ ...change, from: 'conductor:shop' }, named), 'Shop conductor added a row: Basket');
+  assert.equal(changeSaid(change, named), 'acct_ada added a row: Basket');
 });
 
 test('a line of something followed is of the thing its place names, a digest of it too, and opens a page of its own', () => {

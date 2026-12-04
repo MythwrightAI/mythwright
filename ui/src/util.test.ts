@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { actorKind, agentState, amount, copyOf, found, initials, reorder } from './util.ts';
+import { actorKind, agentState, amount, conductorName, copyOf, found, initials, isBot, reorder } from './util.ts';
 
 const tabs = ['home', 'channel', 'board', 'activity'];
 
@@ -65,4 +65,15 @@ test("a face shows the letters of somebody's name before what is said after it, 
   assert.equal(actorKind('system:Build times'), 'bot');
   assert.equal(actorKind('system'), 'system');
   assert.equal(actorKind('bot:conductor'), 'bot');
+});
+
+test("a project's conductor is a kind of its own, a bot as the factory's is, and named after its project and the bot", () => {
+  assert.equal(actorKind('conductor:shop'), 'conductor');
+  assert.equal(actorKind('conductor:@'), 'conductor');
+  assert.ok(isBot('conductor') && isBot('bot'));
+  assert.ok(!isBot('user') && !isBot('agent') && !isBot('council') && !isBot('system'));
+  const named = (id: string) => ({ shop: 'Shop' })[id] ?? '';
+  assert.equal(conductorName('conductor:shop', 'conductor', named), 'Shop conductor');
+  assert.equal(conductorName('conductor:gone', 'foreman', named), 'gone foreman');
+  assert.equal(conductorName('conductor:@', 'conductor', named), 'conductor');
 });

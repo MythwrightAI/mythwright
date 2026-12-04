@@ -20,6 +20,7 @@ import { MORE, seeMore, shortened } from '../models.ts';
 import { usePeople } from '../peopleknown.ts';
 import { agents, attempt, me } from '../store.ts';
 import { useEvents, useFocus } from '../ui.tsx';
+import { isBot } from '../util.ts';
 import { Face } from './participants.tsx';
 import { readAbout } from './seen.tsx';
 
@@ -100,8 +101,8 @@ export function MembersPanel({ card }: { card: string }) {
                 <span class="faint card-member-kind">{kindSaid(one, me.value?.actor ?? null)}</span>
               </span>
               <span class="grow" />
-              {/* The factory's bot is here for what it did, and has no role or anything to set on the card. */}
-              {one.kind !== 'bot' && (
+              {/* The factory's bot (or a project's conductor, that bot in the project) is here for what it did, and has no role or anything to set on the card. */}
+              {!isBot(one.kind) && (
                 <>
                   <span class="faint card-member-role" title="Role here">
                     {roleCalled((one.applies.role?.value as string | null) ?? null)}

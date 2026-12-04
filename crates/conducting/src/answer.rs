@@ -128,22 +128,73 @@ pub async fn live(engine: &Engine) -> Result<Vec<InstanceInfo>> {
     Ok(all.into_iter().filter(|one| one.key == KEY && one.parent.is_none()).collect())
 }
 
-/// Keeps `answer` by what is said as a conductor starts and ends, in
-/// every journal, from `after`, for as long as the daemon runs.
-pub async fn follow(answer: Arc<Answer>, journal: journal::Journal, after: journal::Places) {
-    let mut follow = journal.follow_every(after, "instance.started,instance.finished,instance.stopped");
+/// Keeps the answer by what is said as a conductor starts and ends, in
+/// every journal, from `after`, for as long as the daemon runs: and what
+/// each project is called, which its conductor is named after; and hands
+/// a project's conductor the factory's bot's place in its channels as it
+/// starts.
+pub async fn follow(conducting: crate::Conducting, journal: journal::Journal, after: journal::Places) {
+    let (answer, speaker) = (&conducting.answer, &conducting.channels.speaker);
+    let topics =
+        "instance.started,instance.finished,instance.stopped,project.created,project.renamed,project.removed";
+    let mut follow = journal.follow_every(after, topics);
     while let Ok(event) = follow.next().await {
-        let Some(id) = event.source.instance.clone() else { continue };
-        match event.topic.as_str() {
-            "instance.started"
+        let project = event.data["project"].as_str();
+        match (event.topic.as_str(), event.source.instance.clone()) {
+            ("project.created" | "project.renamed", _) => {
+                if let (Some(project), Some(name)) = (project, event.data["name"].as_str()) {
+                    speaker.project_called(project, Some(name));
+                }
+            }
+            ("project.removed", _) => {
+                if let Some(project) = project {
+                    speaker.project_called(project, None);
+                }
+            }
+            ("instance.started", Some(id))
                 if event.data["blueprint"].as_str().map(named) == Some(NAME)
                     && event.data["key"] == KEY
                     && event.data["parent"].is_null() =>
             {
-                answer.set(event.data["project"].as_str(), &id);
+                answer.set(project, &id);
+                if let Some(project) = project {
+                    // The same done twice does nothing, so one missed at a stop is done at the next start.
+                    let _ = conducting.channels.hand_over(project).await;
+                }
             }
-            "instance.finished" | "instance.stopped" => answer.ended(&id),
+            ("instance.finished" | "instance.stopped", Some(id)) => {
+                // The factory's conductor failing while the daemon runs rings its owner's bell, once.
+                if event.topic == "instance.finished"
+                    && event.data["status"] == "failed"
+                    && answer.said(None).as_deref() == Some(id.as_str())
+                {
+                    let _ = rung(&conducting, &id).await;
+                }
+                answer.ended(&id);
+            }
             _ => {}
         }
     }
+}
+
+/// Rings the factory's owner's bell for the factory's conductor `id`
+/// failing: once, whatever hears it again. The next factory's conductor
+/// tells it in their inbox, and rings nothing.
+async fn rung(conducting: &crate::Conducting, id: &str) -> kernel::Result<()> {
+    let Some(owner) = conducting.identity.owner().await? else { return Ok(()) };
+    let telling = talk::telling::Telling {
+        to: vec![owner],
+        says:
+            "The factory's conductor failed: nothing looks after what is nobody's, nor gives a project its \
+               conductor, until the daemon is started again."
+                .into(),
+        why: "failed".into(),
+        about: id.to_string(),
+        place: id.to_string(),
+        said_by: format!("once conductor-bell {id}"),
+        parts: Vec::new(),
+        agent: String::new(),
+        bell: Some(talk::noticing::Noticed { project: None, takes: None, hears: None }),
+    };
+    conducting.channels.tell(&kernel::Principal::system(), telling).await.map(drop)
 }

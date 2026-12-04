@@ -20,9 +20,11 @@ behaviours = { workspace = true }
 conductor = { workspace = true }
 journal = { workspace = true }
 kernel = { workspace = true }
+people = { workspace = true }
 projects = { workspace = true }
 runs = { workspace = true }
 serde_json = { workspace = true }
+talk = { workspace = true }
 tokio = { workspace = true }
 
 [[test]]

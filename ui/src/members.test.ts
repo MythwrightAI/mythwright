@@ -23,6 +23,12 @@ test('each says its kind, and an agent the slot its state is kept by', () => {
   assert.equal(kindOf('agent:builder'), 'agent');
   assert.equal(kindOf('bot:conductor'), 'bot');
   assert.equal(kindOf('system'), 'nobody');
+  assert.equal(kindOf('conductor:shop'), 'conductor', "a project's conductor is its own kind, and no person");
+  assert.deepEqual(
+    listed([...CHANNEL, { actor: 'conductor:shop', name: 'Shop conductor' }]).map((one) => one.kind),
+    ['person', 'person', 'agent', 'agent', 'conductor', 'bot'],
+    'with the bots, before them',
+  );
   assert.deepEqual(
     listed(CHANNEL).map((one) => one.slot),
     [null, null, 'builder', 'reviewer', null],

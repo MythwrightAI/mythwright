@@ -208,7 +208,7 @@ async fn a_cards_history_says_its_lane_moved_it_and_which_agent_worked_on_it_and
     shop(&rig, json!({})).await;
     let id = worked(&rig, "Add a cart").await;
 
-    let said = history(&rig, &id, "conductor moved it from doing to review").await;
+    let said = history(&rig, &id, "Shop conductor moved it from doing to review").await;
     let moves: Vec<&str> = said
         .iter()
         .map(String::as_str)
@@ -220,9 +220,9 @@ async fn a_cards_history_says_its_lane_moved_it_and_which_agent_worked_on_it_and
             // The person made it ready; everything after is the lane's doing,
             // and its round's, though it was done with that person's authority.
             "Ada moved it from draft to ready",
-            "conductor moved it from ready to doing",
+            "Shop conductor moved it from ready to doing",
             "shop-worker-1 worked on it",
-            "conductor moved it from doing to review",
+            "Shop conductor moved it from doing to review",
         ],
         "{said:?}"
     );
@@ -266,7 +266,7 @@ async fn every_line_a_blueprint_wrote_in_a_cards_history_is_said_by_the_bot_and_
             assert_eq!(line["who"], "Ada", "{line:#}");
             assert_eq!(through, "", "a person's own doing is said by no blueprint: {line:#}");
         } else {
-            assert_eq!(line["who"], "conductor", "{line:#}");
+            assert_eq!(line["who"], "Shop conductor", "{line:#}");
             assert!(through.starts_with("std/"), "said with the blueprint that did it: {line:#}");
         }
     }

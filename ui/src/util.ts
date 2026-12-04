@@ -80,13 +80,38 @@ export function initials(name: string): string {
   return letters.toUpperCase();
 }
 
-/** `agent`, `bot`, `council`, `user` or `system`, from `agent:builder`, `council:review`, `user:acct_1`, `system`; what the factory wrote for something (`system:Build times`) is its bot's. */
-export function actorKind(actor: string): 'agent' | 'bot' | 'council' | 'user' | 'system' {
+/** What kind of somebody an actor is (`actorKind`). */
+export type ActorKind = 'agent' | 'bot' | 'conductor' | 'council' | 'user' | 'system';
+
+/**
+ * `agent`, `bot`, `conductor`, `council`, `user` or `system`, from `agent:builder`, `conductor:shop`, `council:review`,
+ * `user:acct_1`, `system`; what the factory wrote for something (`system:Build times`) is its bot's.
+ */
+export function actorKind(actor: string): ActorKind {
   if (actor.startsWith('agent:')) return 'agent';
   if (actor.startsWith('bot:') || (actor.startsWith('system:') && actor.length > 7)) return 'bot';
+  if (actor.startsWith('conductor:')) return 'conductor';
   if (actor.startsWith('council:')) return 'council';
   if (actor.startsWith('user:')) return 'user';
   return 'system';
+}
+
+/**
+ * Whether somebody of `kind` is a bot: one a channel's blueprint runs, the factory's own, or a project's conductor,
+ * which is the factory's bot as it speaks in that project's channels. Each is shown, listed and asked as a bot is,
+ * and none is a person.
+ */
+export function isBot(kind: string): boolean {
+  return kind === 'bot' || kind === 'conductor';
+}
+
+/**
+ * What a project's conductor (`conductor:<project>`) is called where nothing says its name: the project's name and
+ * the factory's bot's (`Shop conductor`), as the daemon names it; the factory's own (`conductor:@`) is the bot.
+ */
+export function conductorName(actor: string, bot: string, projectName: (id: string) => string): string {
+  const project = actor.slice(actor.indexOf(':') + 1);
+  return project === '@' || project === '' ? bot : `${projectName(project) || project} ${bot}`;
 }
 
 /** The folder a path is in; the empty string for one at the top. */

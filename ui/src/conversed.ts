@@ -11,7 +11,7 @@
 // from, with nothing of the page in it.
 
 import { covers } from './holds.ts';
-import { actorKind } from './util.ts';
+import { actorKind, isBot } from './util.ts';
 
 /** As much of a channel as these go by. */
 export interface Conversed {
@@ -89,7 +89,7 @@ export function mayOpenAsChannel(channel: Conversed, by: { actor: string; scopes
 
 /** Who is in it beside whoever reads this, by name, as a line says it: `Mira`, `Mira and Odo`, `Mira, Odo and scout`. Only you, where nobody else is. */
 export function withOf(members: { actor: string; name: string }[], me: string): string {
-  const names = members.filter((member) => member.actor !== me && actorKind(member.actor) !== 'bot').map((member) => member.name);
+  const names = members.filter((member) => member.actor !== me && !isBot(actorKind(member.actor))).map((member) => member.name);
   if (names.length === 0) return 'only you';
   if (names.length === 1) return names[0]!;
   return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]!}`;
