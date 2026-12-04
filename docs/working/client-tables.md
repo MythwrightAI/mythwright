@@ -256,6 +256,19 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   draws tables that name one another as one tree (`client-panels.md`, *Tables that name one
   another*). Neither is declared: a relation is all there is. `records.mjs`, `nested.mjs` and
   `notestree.mjs` check it.
+- **A linked series as a small chart** (card 886; the owner, 2026-12-03, wanting a build's resource usage as a graph in its
+  Build times row). A relation shown on the rows it names may be shown there as a chart rather than chips: its column's
+  menu has **Shown as** once Show on is on, a list of lines as the menu's others are (`ShownAs` in
+  `views/shownchart.tsx`): A list or A chart, then the chart's Kind (Lines, Points, Bars), what it goes Along and what
+  goes Up, each a line the arrows reach. A chart is first guessed (`shownGuess` in `ui/src/shownchart.ts`, with cases):
+  lines along the table's first number (seconds into a build) where it has another to draw, else along a day or words,
+  up every other number. It is the field's `shown_chart`, a view's chart as `typed::charted::Chart` says one, of the
+  naming table's own columns (`PATCH …/fields/{field}` with `shown_chart`, `null` to list them again,
+  `mw table column … --show-chart <json>|off`), checked as a view's chart is, kept when the table is declared again and
+  let go of a column taken away. In a row's form and a page's Details the rows are drawn under the property's label the
+  form's whole width (`NamedChart`), by the one chart drawing (`Panels`, 150 px a panel), each number a panel of its own
+  (`apart`): a table's numbers say no unit, and CPU and memory up one axis would be read on one scale. A point says its
+  row near it and opens it pressed; a row written comes in as the rest of what names it does. `namedchart.mjs` checks it.
 
 ## Cells that say where a file is
 

@@ -123,6 +123,22 @@ impl Chart {
         }
     }
 
+    /// The small chart a relation's column is shown as on the rows it names
+    /// (`shown_chart`, card 886), as a page sends it: nothing where it
+    /// says nothing (`null`), and the rows listed again.
+    pub fn shown(field: &str, said: &Value) -> Result<Option<Chart>> {
+        if said.is_null() {
+            return Ok(None);
+        }
+        let chart: Chart = serde_json::from_value(said.clone()).map_err(|_| {
+            Error::invalid(format!(
+                "`shown_chart` of `{field}` is the chart the rows that name a row are drawn as there: any of `kind` ({}), `x` (a column), `y` (a list of columns of numbers), `colour`, `log`, and `y_from`, `y_to`, `x_from` and `x_to`, as in `{{ \"kind\": \"lines\", \"x\": \"at\", \"y\": [\"cpu\", \"memory\"] }}`, or null to list them",
+                KINDS.join(", ")
+            ))
+        })?;
+        Ok(Some(chart.tidied()))
+    }
+
     /// The chart with nothing said where it says an empty word, and each column of `y` once.
     fn tidied(self) -> Chart {
         let word =

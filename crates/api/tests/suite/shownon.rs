@@ -126,3 +126,63 @@ async fn a_relation_turned_on_shows_on_each_row_it_names_the_rows_that_name_it_a
         rig.call(Method::GET, &format!("/api/records/{one}/named"), Some(&less), None).await;
     assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
 }
+
+/// Says the chart `field` of `days` is shown as on the rows it names, or that they are listed (`null`).
+async fn shown_chart(rig: &Rig, field: &str, chart: Value) -> (StatusCode, Value) {
+    let path = format!("/api/collections/shop/days/fields/{field}");
+    rig.call(Method::PATCH, &path, Some(&rig.token), Some(json!({ "shown_chart": chart }))).await
+}
+
+fn field<'a>(table: &'a Value, name: &str) -> &'a Value {
+    let fields = table["fields"].as_array().unwrap_or_else(|| panic!("a table with its fields: {table:#}"));
+    fields.iter().find(|one| one["name"] == name).unwrap_or(&Value::Null)
+}
+
+#[tokio::test]
+async fn a_relation_is_shown_on_the_rows_it_names_as_a_chart_of_its_own_tables_columns_kept_and_let_go_of() {
+    let rig = Rig::new().await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": [] })).await;
+    let made = rig.send("/api/apply", json!({ "source": NOTES, "project": "shop", "wait": true })).await;
+    assert_eq!(made["finished"]["status"], "ok", "{made}");
+    let columns = "/api/collections/shop/days/fields";
+    rig.send(columns, json!({ "label": "Hour", "kind": "number" })).await;
+    rig.send(columns, json!({ "label": "Steps", "kind": "number" })).await;
+
+    // Said, it is kept on the column and shows the rows there, as a view's chart is said.
+    let chart = json!({ "kind": "lines", "x": "hour", "y": ["steps"], "y_from": 0 });
+    let (status, said) = shown_chart(&rig, "week", chart.clone()).await;
+    assert!(status.is_success(), "{said}");
+    assert_eq!(field(&said, "week")["shown_chart"], chart, "{said:#}");
+    assert_eq!(field(&said, "week")["shown_on"], true, "a chart said shows them: {said:#}");
+    let one = add(&rig, "weeks", json!({ "title": "Week 48" })).await;
+    add(&rig, "days", json!({ "title": "Monday", "week": one, "hour": 9, "steps": 4000 })).await;
+    assert_eq!(named(&rig, &one, "").await, [("days".into(), "week".into(), vec!["Monday".into()])]);
+
+    // What cannot be drawn so is refused in a sentence, and only a relation is shown so.
+    let wrong = [
+        (json!({ "x": "hour", "y": ["week"] }), "the chart `week` is shown as draws `week` up its y axis"),
+        (json!({ "x": "nowhere" }), "no column a chart can be drawn along"),
+        (json!("lines"), "`shown_chart` of `week` is the chart"),
+    ];
+    for (chart, says) in wrong {
+        let (status, refused) = shown_chart(&rig, "week", chart.clone()).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{chart}: {refused}");
+        assert!(crate::held::said(&refused).contains(says), "{chart} is refused saying {says}: {refused}");
+    }
+    let (status, refused) = shown_chart(&rig, "title", json!({ "x": "hour" })).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{refused}");
+    assert!(crate::held::said(&refused).contains("only a relation"), "{refused}");
+
+    // A column it draws taken away is taken out of it; null lists them again.
+    let (status, gone) = rig.call(Method::DELETE, &format!("{columns}/steps"), Some(&rig.token), None).await;
+    assert_eq!(status, StatusCode::OK, "{gone}");
+    let (_, table) = shown_on(&rig, "week", true).await;
+    assert_eq!(
+        field(&table, "week")["shown_chart"],
+        json!({ "kind": "lines", "x": "hour", "y_from": 0 }),
+        "{table:#}"
+    );
+    let (_, listed) = shown_chart(&rig, "week", Value::Null).await;
+    assert_eq!(field(&listed, "week")["shown_chart"], Value::Null, "{listed:#}");
+    assert_eq!(field(&listed, "week")["shown_on"], true, "still shown, as a list: {listed:#}");
+}

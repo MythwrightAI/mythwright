@@ -44,6 +44,8 @@ export interface Field {
   label_chosen?: string | null;
   /** Of a relation: the rows it names show the rows that name them, as a property of theirs (card 851, `namedhere.ts`). */
   shown_on?: boolean;
+  /** Of a relation shown so: the chart the rows that name a row are drawn as there, rather than listed (card 886, `shownchart.ts`). */
+  shown_chart?: ChartSaid | null;
   /** Of a choice, the colour each option is drawn in, by the option: as its table declared, and as somebody chose, which stands over that (`hues.ts`). */
   colours?: Record<string, string>;
   colours_chosen?: Record<string, string>;

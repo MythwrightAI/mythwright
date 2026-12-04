@@ -35,6 +35,15 @@ pub fn asked(values: &dyn Fn(&str) -> Vec<String>) -> Result<Option<Value>, Stri
         };
         asked.push(json!({ "shown_on": on }));
     }
+    if let Some(chart) = value("show-chart") {
+        let chart: Value = match chart.as_str() {
+            "off" => Value::Null,
+            said => serde_json::from_str(said).map_err(|err| {
+                format!("`--show-chart` is the chart as JSON (`{{\"x\": \"at\", \"y\": [\"cpu\"]}}`) or off: {err}")
+            })?,
+        };
+        asked.push(json!({ "shown_chart": chart }));
+    }
     match (value("kind"), value("of")) {
         (Some(kind), of) => {
             asked.push(json!({ "kind": kind, "of": of.as_deref().map(words).unwrap_or_default() }))
@@ -76,7 +85,7 @@ pub fn asked(values: &dyn Fn(&str) -> Vec<String>) -> Result<Option<Value>, Stri
     match asked.len() {
         0 => Ok(None),
         1 => Ok(asked.pop()),
-        _ => Err("say one thing of the column at a time: `--label`, `--file`, `--show-on`, `--kind` (with `--of`), `--of`, `--rename` (with `--to`), `--colour`, `--blocked-start` or `--button`".to_string()),
+        _ => Err("say one thing of the column at a time: `--label`, `--file`, `--show-on`, `--show-chart`, `--kind` (with `--of`), `--of`, `--rename` (with `--to`), `--colour`, `--blocked-start` or `--button`".to_string()),
     }
 }
 
@@ -98,6 +107,21 @@ pub fn said(one: &Value) -> String {
     }
     if one["shown_on"] == json!(true) {
         lines.push(format!("shown on: {}", of.first().copied().unwrap_or_default()));
+    }
+    if let Some(chart) = one["shown_chart"].as_object() {
+        let y: Vec<&str> = chart
+            .get("y")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .collect();
+        lines.push(format!(
+            "shown as a chart: {} of {} along {}",
+            chart.get("kind").and_then(Value::as_str).unwrap_or("lines"),
+            if y.is_empty() { "its first number".to_string() } else { y.join(", ") },
+            chart.get("x").and_then(Value::as_str).unwrap_or("its first column")
+        ));
     }
     if let Some(colours) = one["colours_chosen"].as_object().filter(|all| !all.is_empty()) {
         let each: Vec<String> = colours
