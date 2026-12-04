@@ -47,8 +47,7 @@ button.context-member:hover { background: var(--bg2); }
 button.context-name { height: auto; padding: 0; border: 0; border-radius: calc(3px * var(--round)); background: transparent; font: inherit; font-weight: 650; cursor: pointer; }
 button.context-name:hover { background: transparent; text-decoration: underline; }
 .context-doing { font-size: calc(12.5px * var(--size)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* What opens it, beside adding a member. Open, it is told from closed by
-   its mark alone: the part at the right filled in, in the accent. */
+/* What opens it, beside adding a member: the gear, as every page's settings are opened by (card 883), lit while open. */
 .context-fold[aria-pressed="true"] svg { color: var(--text); }
 /* The way back to what the panel or the drawer showed before something in it was pressed (`views/backline.tsx`): a line of its own
    under the panel's row of tabs or the drawer's head, the arrow and what it goes back to, cut short where it is narrow; the panel's
@@ -119,3 +118,7 @@ button.context-name:hover { background: transparent; text-decoration: underline;
 .fact-edit-foot { justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 .fact-asked-said, .agent-facts-row { margin: 0; overflow-wrap: anywhere; }
 .agent-facts-row button.fact-to-setup { display: inline; height: auto; padding: 0; border: 0; background: none; color: inherit; text-decoration: underline; }
+/* Under a finger the gear is a finger's size, as the head's other buttons are. */
+@media (pointer: coarse), (max-width: 760px) {
+  .view-head .context-fold { width: 40px; height: 40px; }
+}

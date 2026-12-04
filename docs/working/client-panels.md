@@ -793,8 +793,9 @@ checks in `client-checks.md`.
   `ui/src/views/pagehead.tsx`): when it was last changed, Follow where the thing can be followed
   (`FollowButton` in `views/followbutton.tsx`, for the tab `followableOf` in `following.ts` names:
   a board, a table, a library, a project), what shares it, its address, its pin, and
-  a gear, or, on a page with a Tools panel beside it (a table, a library, a board), that panel's
-  button and no gear. The title and the words beside it are one item (`Titled`, `.head-title` in `head.css`),
+  a gear, or, on a page with a Tools panel beside it (a table, a library, a board, the Pipelines page), that panel's
+  button, itself drawn as the gear (Page settings, its tip Settings, card 883), and no other. A channel's Tools panel
+  is opened by the same gear at the end of the channel's head, with no word beside it. The title and the words beside it are one item (`Titled`, `.head-title` in `head.css`),
   centred on the head's line, the small words on the title's baseline.
 - A page says what it is (`tab`) and hands the rest; nothing is written per kind of page.
   Table-backed pages (table, board, library, mockups) hand it through `TableActs`
@@ -835,6 +836,14 @@ checks in `client-checks.md`.
   line is never cut short, its word going under it at the right. The palette's *Details of this
   page, in its Tools panel* (`tools.details`) opens the panel at its list on the page in front, with
   the keyboard on the view's name.
+- **The Pipelines page's settings are its Tools panel** (card 883; the owner: "the two buttons on the left and the layout
+  should be in the settings button and that should open a drawer"): its head holds Copy link, Pin and the gear alone;
+  the gear opens the panel beside the page (`TableWith`, `ViewsTools` handed `list`), whose list is no table's Details
+  (`PipelinesDetails` in `views/pipelinetools.tsx`): the view's name and View settings as a table's (without
+  Dependencies and Copy link to view, which are a daemon's table's), then Pipelines (New pipeline that fills a table,
+  Smart connect…), Pin, and Activity. What those open is in the drawer, which the panel gives way to (card 881).
+  `pipelinesettings.mjs` checks it. Of the other heads, only the Environments page has buttons beside its gear
+  (Members, which opens its drawer, and Add an environment, its primary action as a table's New is): left as they are.
 - A gallery of mockups has no Tools panel, and keeps its gear (`GearActs` in `views/tablehead.tsx`):
   its blueprint, and the tables beside it under a non-pressable heading (Its tables), from the same
   `blueprintLine` and `besideOffered`.

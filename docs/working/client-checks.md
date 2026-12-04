@@ -708,6 +708,9 @@ part of itself; that one is not run alone.
 - `oneside.mjs` (card 881): one thing at a time at the right: a table's Tools panel put away by a row opened, the drawer
   by the gear, by the boxes; the panel's head and the drawer's one head (as tall, the title in one size and weight on
   the page title's line, the » as big and as far in); a channel's gear (`oneside-*-<scheme>.png`).
+- `pipelinesettings.mjs` (card 883): the Pipelines page's head its link, pin and gear alone; the gear's panel View
+  settings, Pipelines (New pipeline that fills a table, Smart connect…), Pin and Activity; its Layout a graph and a table
+  again; what it makes, and a row, opening in the drawer as the panel gives way (`pipelinesettings-*-<scheme>.png`).
 - `panefade.mjs` (card 871): a drawer's and a Tools panel's tabs giving way softly, read by every `animate` asked for,
   every still copy put on the page and every frame drawn: a page's drawer opening at rest with nothing fading; Comments
   pressed, and History by Enter, fading in by opacity alone over 120 to 160 ms while a fixed, unpressable copy of what

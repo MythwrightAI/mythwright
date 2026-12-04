@@ -338,7 +338,7 @@ try {
   await chip.waitFor({ state: 'detached' });
   // With the Tools panel beside the table, the row narrower, the note stays at its right end while it has the room
   // there beside the row's own, over none of them.
-  await page.locator('.view-head .head-acts').getByRole('button', { name: 'Tools', exact: true }).click();
+  await page.locator('.view-head .head-acts').getByRole('button', { name: 'Page settings', exact: true }).click();
   await page.locator('.table-with > .table-tools[data-rest]').waitFor();
   await table.locator('.view-drafted:not(.view-drafted-under)').waitFor();
   const beside = await apartFromTools();
@@ -353,7 +353,7 @@ try {
   await shoot(page, 'records-drafted-narrow', 'dark');
   await page.setViewportSize({ width: 1280, height: 860 });
   await table.locator('.view-drafted:not(.view-drafted-under)').waitFor();
-  await page.locator('.view-head .head-acts').getByRole('button', { name: 'Tools', exact: true }).click();
+  await page.locator('.view-head .head-acts').getByRole('button', { name: 'Page settings', exact: true }).click();
   await page.locator('.table-with > .table-tools').waitFor({ state: 'detached' });
   await table.locator('.view-drafted:not(.view-drafted-under)').waitFor();
   expect(`the head row where it was once the panel is put away again: ${said(headBefore)} then ${said(await box(headRow))}`, (await box(headRow)).y === headBefore.y);

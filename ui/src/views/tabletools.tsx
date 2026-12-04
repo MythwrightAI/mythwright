@@ -47,7 +47,7 @@ import { useSlid } from './toolsslide.ts';
 import { PanelHead } from './panelhead.tsx';
 import { signs } from './signs.tsx';
 import { TableDetails } from './tabledetails.tsx';
-import type { DetailsOf, ToolLine } from './tabledetails.tsx';
+import type { Detail, DetailsOf, ToolLine } from './tabledetails.tsx';
 import { ArchivedPart, AutomationsPart, EditPart } from './tableparts.tsx';
 import { viewHas, viewLines, ViewPart } from './viewparts.tsx';
 import { useTuned } from './viewtune.tsx';
@@ -109,19 +109,8 @@ export function useTableTools(chart = false, off = false): Tools {
     },
     away: () => put(false, at),
     key,
-    tool: key === null ? undefined : { ...said, mark: <PanelMark open={beside} />, pressed: beside, onPress: () => put(!beside, at) },
+    tool: key === null ? undefined : { ...said, mark: signs.gear(), pressed: beside, onPress: () => put(!beside, at) },
   };
-}
-
-/** A panel at the right of a box, filled where it is open: the drawing of the head's button, as beside a channel. */
-function PanelMark({ open }: { open: boolean }) {
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-      <rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.3" />
-      <path d="M10 2.75v10.5" fill="none" stroke="currentColor" stroke-width="1.3" />
-      {open && <path d="M10.6 3.4h2.2a1 1 0 0 1 1 1v7.2a1 1 0 0 1-1 1h-2.2z" fill="currentColor" />}
-    </svg>
-  );
 }
 
 /** What holds a page (its head and its table) and, where it is open, its panel beside it, as tall as the page. */
@@ -145,8 +134,14 @@ interface Props {
   of: { project: string; name: string };
   /** The page's chart, where it has one. */
   chart?: () => ComponentChildren;
-  /** What else is done with the page, which its head's gear once held (`TableDetails`). */
-  details: DetailsOf;
+  /** What else is done with the page, which its head's gear once held (`TableDetails`); none where the page draws its own list. */
+  details?: DetailsOf;
+  /**
+   * The list in place of a table's Details, where the page is no table of the daemon's (the Pipelines page, card 883): handed
+   * the view's name and its View settings, and what opens a part. Such a page has no table's parts (its properties,
+   * automations, rows in the Trash).
+   */
+  list?: (view: { top: ComponentChildren; group: Detail }, open: (at: ToolsAt) => void) => ComponentChildren;
   /** Read again once the table's columns change, where the page does not follow them by itself. */
   then?: () => void;
 }
@@ -156,11 +151,11 @@ function written(target: HTMLElement): boolean {
   return target.matches('textarea, select, [contenteditable], [contenteditable] *, input:not([type="checkbox"]):not([type="radio"]):not([type="button"])');
 }
 
-export function TableTools({ tools, layout, tune, view, of, chart, details, then }: Props) {
+export function TableTools({ tools, layout, tune, view, of, chart, details, list, then }: Props) {
   const tuned = useTuned(tune);
   const viewOf = { layout, tune: tuned, of, chart: tools.chart && chart !== undefined };
   // A part the page does not have now (a chart of a board, Group of a gallery) shows the list.
-  const has = (part: string) => (part === 'types' ? layout.settings !== undefined : part === 'edit' || part === 'automations' || part === 'archived' ? true : viewHas(viewOf, part));
+  const has = (part: string) => (part === 'types' ? layout.settings !== undefined : part === 'edit' || part === 'automations' || part === 'archived' ? details !== undefined : viewHas(viewOf, part));
   const at = tools.at !== '' && has(tools.at.split('/')[0]!) ? tools.at : '';
   const body = useRef<HTMLDivElement>(null);
   // Where it was before it was last moved here, to give the keyboard to what opened what it came back from.
@@ -208,16 +203,16 @@ export function TableTools({ tools, layout, tune, view, of, chart, details, then
   const first = at.split('/')[0];
   const part =
     at === '' ? (
-      <TableDetails {...details} open={go} view={viewLines(viewOf, go)} settings={settings} />
+      details ? <TableDetails {...details} open={go} view={viewLines(viewOf, go)} settings={settings} /> : list?.(viewLines(viewOf, go), go)
     ) : first === 'chart' ? (
       chart?.()
     ) : first === 'types' ? (
       <div class="layout-panel tools-types">{layout.settings}</div>
-    ) : first === 'edit' ? (
+    ) : first === 'edit' && details ? (
       <EditPart at={at} table={details.table} view={view} rows={details.rows} open={go} then={then} />
-    ) : first === 'automations' ? (
+    ) : first === 'automations' && details ? (
       <AutomationsPart at={at} table={details.table} board={details.tab.kind === 'board'} tune={tuned} what={details.what ?? 'record'} open={go} />
-    ) : first === 'archived' ? (
+    ) : first === 'archived' && details ? (
       <ArchivedPart table={details.table} what={details.what ?? 'record'} />
     ) : (
       <ViewPart at={at} view={viewOf} open={go} />
@@ -257,7 +252,7 @@ export function TableTools({ tools, layout, tune, view, of, chart, details, then
  * The panel of a table's page that is not a board (`laid.tsx`): its view's settings as its popover and the row under
  * its tabs have them, its chart where the page hands one (`rowschart.tsx`), and its Details.
  */
-export function ViewsTools({ tools, views, rows, what, chart, details, counted, own = [] }: { tools: Tools; views: Views; rows: Row[] | null; what: string; chart?: () => ComponentChildren; details: DetailsOf; counted?: { count: number; of: number } | null; own?: string[] }) {
+export function ViewsTools({ tools, views, rows, what, chart, details, list, counted, own = [] }: { tools: Tools; views: Views; rows: Row[] | null; what: string; chart?: () => ComponentChildren; details?: DetailsOf; list?: Props['list']; counted?: { count: number; of: number } | null; own?: string[] }) {
   const tune = tuneOf(views, rows, counted ?? null, what);
   return (
     <TableTools
@@ -270,6 +265,7 @@ export function ViewsTools({ tools, views, rows, what, chart, details, counted, 
       of={views.of}
       chart={chart}
       details={details}
+      list={list}
     />
   );
 }

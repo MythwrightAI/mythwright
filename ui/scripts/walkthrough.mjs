@@ -411,7 +411,7 @@ await nav.getByText('Board', { exact: true }).click();
 const tool = (name) => detailLine(page, name);
 if ((await headButtons(page)).some((one) => /^Its tables/.test(one))) problems.push(`the board's head still has a button for its tables: ${(await headButtons(page)).join(' | ')}`);
 const panelButton = page.locator('.view-head .head-acts .head-tool');
-if ((await panelButton.count()) !== 1 || (await panelButton.getAttribute('aria-label')) !== 'Tools' || (await panelButton.getAttribute('aria-pressed')) !== 'false') problems.push(`the board's head to have one Tools button, for its panel, put away: ${(await headButtons(page)).join(' | ')}`);
+if ((await panelButton.count()) !== 1 || (await panelButton.getAttribute('aria-label')) !== 'Page settings' || (await panelButton.getAttribute('aria-pressed')) !== 'false') problems.push(`the board's head to have one Page settings gear, for its panel, put away: ${(await headButtons(page)).join(' | ')}`);
 // A card is added in the drawer. Adding one is the board's own action, Add card, at the right of the row its views
 // are on (the Details' line opens the same form): the form stands in the board's first column, and Add puts the card
 // there and the drawer away.

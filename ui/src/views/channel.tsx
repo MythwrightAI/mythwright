@@ -266,22 +266,17 @@ export function ChannelView({ id }: { id: string }) {
         <PinnedHead channel={channel} />
         {!channel.conversation && <FollowButton thing={{ kind: 'channel', thing: channel.id }} />}
         <Participants members={members} channel={channel} />
-        {/* The panel on the right, folded away or brought back. It says what it is: a
-            window with a part at its right, and the word, lit while the panel is open. */}
+        {/* The panel on the right, folded away or brought back, by the gear every page's settings are opened by (the owner,
+            2026-12-03: "make the side panel a gear icon. do the same for channels"), lit while the panel is open. */}
         <button
-          class="context-fold"
+          class="ghost icon context-fold"
           aria-label={beside ? 'Collapse the tools panel' : 'Expand the tools panel'}
           aria-expanded={beside}
           aria-pressed={beside}
-          title={beside ? 'Close the tools panel' : 'Open the tools panel: threads, what was attached, the channel and its people, the board, the documents'}
+          title={beside ? 'Close settings' : 'Settings: threads, what was attached, the channel and its people, the board, the documents'}
           onClick={foldBeside}
         >
-          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-            <rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.3" />
-            <path d="M10 2.75v10.5" fill="none" stroke="currentColor" stroke-width="1.3" />
-            {beside && <path d="M10.6 3.4h2.2a1 1 0 0 1 1 1v7.2a1 1 0 0 1-1 1h-2.2z" fill="currentColor" />}
-          </svg>
-          Tools
+          {signs.gear()}
         </button>
       </div>
       <div

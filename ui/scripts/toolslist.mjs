@@ -328,7 +328,7 @@ try {
   const small = await phone.newPage();
   await signIn(small);
   await small.locator('.view .table-main table.grid').or(atRest(small)).first().waitFor();
-  if ((await panel(small).count()) === 0) await small.locator('.view .split > .view-head .head-acts').getByRole('button', { name: 'Tools', exact: true }).tap();
+  if ((await panel(small).count()) === 0) await small.locator('.view .split > .view-head .head-acts').getByRole('button', { name: 'Page settings', exact: true }).tap();
   await atRest(small).waitFor();
   await shows(small, 'Details');
   const over = await small.evaluate(() => {

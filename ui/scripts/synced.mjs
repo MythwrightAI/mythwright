@@ -42,7 +42,7 @@ import { pageCrowded } from './crowded.mjs';
 import { sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
-import { openPart, partOf } from './gear.mjs';
+import { detailLine, openPart, partOf } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -138,7 +138,8 @@ try {
   await page.evaluate(() => (location.hash = '/pipelines/shop'));
   const list = page.locator('.pipelines-page');
   await list.locator('h1', { hasText: 'Shop pipelines' }).waitFor();
-  await list.getByRole('button', { name: 'Smart connect…', exact: true }).click();
+  // Smart connect… is a line of the page's settings, in the panel its gear opens beside it (card 883).
+  await detailLine(page, 'Smart connect…');
   const drawn = page.locator('.drawer');
   const form = drawn.locator('.connect-form');
   await form.waitFor();

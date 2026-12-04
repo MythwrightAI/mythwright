@@ -103,7 +103,8 @@ export function keeping(all: Record<string, ToolsKept>, key: string, now: ToolsK
 
 /** What the head's button is called for whoever hears it read out, and what it says to whoever points at it. */
 export function toolSaid(open: boolean): { label: string; title: string } {
-  return { label: 'Tools', title: open ? 'Put away the settings of this view and table' : 'The settings of this view and table, in a panel beside it' };
+  // The gear, as on every page's head (the owner, 2026-12-03: "make the side panel a gear icon"), called what it opens.
+  return { label: 'Page settings', title: open ? 'Close settings' : 'Settings' };
 }
 
 /** Which line the keyboard goes to from the line at `at` of `count`, by a key; nothing for a key that moves it nowhere. */
