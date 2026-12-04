@@ -551,6 +551,54 @@ record, or anything that deletes.
   their account, the project, the table and the view's name; it follows a
   view renamed and goes with one taken away.
 
+## Typed tables
+
+A resource type (card 865, G4; `docs/design/primitives.md`, §7) is a
+table with a shape: a name, an icon, what it says, a version, fields as
+`collection.ensure` takes them, views, actions (buttons, kept apart and
+declared as button fields) and optionally the blueprint that keeps its
+table, pinned as `name@version`.
+
+- **Kept** in the factory's small state, namespace `types`
+  (`studio::typedrule::KEPT`), by `resources::typekept`. A changed type
+  that keeps its version is refused, and so is a lower one: a change of
+  meaning is a new version. `type.saved` and `type.removed` are said in
+  the write that keeps or forgets it. A copy of the factory takes them.
+- **Its file.** Where the factory has its application project, each type
+  is also `types/<name>.toml` there, written from the kept type. A file
+  written there by hand or by an agent is read back and taken where it
+  reads, or refused by its line (`type.refused`, `resources::typefile`).
+  The kept type is the truth, and a missing file is written again.
+- **Owned by the type.** Use and Update (`resources::used`, the one door
+  for `mw type use|update`, the routes and the client) declare a table of
+  the type's name in a group with the owner `type:<name>`, made anew,
+  written by hand, keeping the history every table people write keeps,
+  and stamped with the type and its version (the columns `type` and
+  `type_version` of `collections`, set only by `Spec::typed`, which
+  nothing `collection.ensure` reads reaches; a `type` argument is
+  refused). Then it applies the type's blueprint under the key
+  `type.<name>` at the top of the group, or stops what runs there where
+  the type names none. A stop between the two is mended by running it
+  again.
+- **The owner rule** (`Collections::ensure`, `studio::typedrule`): a table
+  whose owner begins `type:` is declared only with that same owner. Any
+  other is refused, an instance or a Rust caller with none, with `anew` or
+  without, in words that say to update the type. So a newer shipped
+  behaviour that declares a table of a type's name in that group is
+  refused there; `resources::types::RESERVED` keeps every name the
+  factory declares from a type, and the resources suite reads every
+  `Collections::ensure` in `crates/` and every shipped script against it.
+- **A field taken away** by a new version is declared again hidden and
+  not needed, so nothing is dropped and a new row is made without it.
+  What people added (columns, saved views) is kept as any declaration
+  keeps it.
+- **Always by hand**: `Collections::written_by` refuses `by_hand: false`
+  on a typed table.
+- **In the client** an owner that is a type is never asked of the daemon
+  as an instance: it is said as "Of the type *name*", opening the type's
+  page (`/resource/type:<name>`), and its process is found among the
+  group's live ones by its key (`ui/src/views/typeused.tsx`).
+
 ## Settings files: rows mirrored as TOML
 
 - A project's settings are rows of the tables a kind of file lists
