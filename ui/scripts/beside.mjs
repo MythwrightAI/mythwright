@@ -606,7 +606,7 @@ try {
   expect(`a table's Details to say its tables after its own settings and its data and before what its project runs, and nothing of a board's tools, got ${ofStages.join(' | ')}`, ofStages.indexOf('Table settings') < ofStages.indexOf('Data') && ofStages.indexOf('Its tables') === ofStages.indexOf('Data') + 1 && ofStages.indexOf('Activity') > ofStages.indexOf('Its tables') && ofStages.at(-1) === 'Last edited' && !ofStages.includes('Board'));
   const stagesHead = await headButtons(page);
   // Its layout is the Tools panel's, opened from its head, as its tables are: the head has no Layout button of its own.
-  expect(`a table's head to have no button for its tables nor for its layout, and the one that opens its Tools, got ${stagesHead.join(' | ')}`, !stagesHead.some((one) => /^(Its tables|More for this page|Layout)/.test(one)) && stagesHead.includes('Tools'));
+  expect(`a table's head to have no button for its tables nor for its layout, and the one that opens its Tools, got ${stagesHead.join(' | ')}`, !stagesHead.some((one) => /^(Its tables|More for this page|Layout)/.test(one)) && stagesHead.includes('Page settings'));
   await page.screenshot({ path: `${out}/beside-6-table-gear.png` });
   await detailLine(page, /^Steps/);
   await aside.locator('tr[data-row="shop-steps-1"]').waitFor();

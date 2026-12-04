@@ -307,10 +307,14 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
    the density as the rest of a form's room is, so that a label is not read
    as said of the box over it. */
 .form > :is(label, .field-many, .field-closed, .field-read) + :is(label, .field-many, .field-closed, .field-read) { margin-top: calc(20px * var(--density)); }
-/* A field of a row nobody writes here (`views/readfield.tsx`): its name as a field's label is, and its value as words,
-   wrapped however long, in no box. */
-.field-read { display: grid; gap: 4px; min-width: 0; }
-.field-read-name { font-size: calc(12px * var(--size)); color: var(--dim); }
+/* A field of a row nobody writes here (`views/readfield.tsx`): its name in the label column a document's Details have
+   (card 880, after card 842), cut where it is long with its whole name its tip, and its value as words beside it at one
+   point, wrapped however long, in no box. A field written in stays a box under its label: at a drawer's width a box
+   beside a label column was too narrow to write a sentence or choose rows in. */
+.form { --detail-label: calc(96px * var(--size)); }
+.field-read { display: grid; grid-template-columns: var(--detail-label) minmax(0, 1fr); align-items: baseline; column-gap: 14px; min-width: 0; }
+.form > .field-read + .field-read { margin-top: calc(12px * var(--density)); }
+.field-read-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(12px * var(--size)); color: var(--dim); }
 .field-read-value { min-width: 0; color: var(--text); overflow-wrap: anywhere; }
 .field-read-long { white-space: pre-wrap; }
 .field-read-file { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }

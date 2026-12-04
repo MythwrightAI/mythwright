@@ -41,6 +41,7 @@ import { blueprint, loaded } from './behaved.mjs';
 import { drawerAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
+import { closeTools, openGroup, openLayout } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -160,10 +161,11 @@ try {
   // ── The Pipelines view laid out as a graph ──
   // Its Pipelines view, held to the label, laid out so (card 858): a view added begins with no filter, as Notion's does,
   // and would draw every process of the project.
+  // Its layout is a line of the page's settings, in the panel its gear opens beside it (card 883).
   const asGraph = async (on, at) => {
-    await at.getByRole('button', { name: /^Layout/ }).click();
-    await on.getByRole('radiogroup', { name: 'Laid out as' }).getByRole('radio', { name: /Graph/ }).click();
-    await on.keyboard.press('Escape');
+    const layout = await openLayout(on);
+    await layout.getByRole('radiogroup', { name: 'Laid out as' }).getByRole('radio', { name: /Graph/ }).click();
+    await closeTools(on);
     await at.getByRole('tablist', { name: 'Views' }).getByRole('tab', { name: 'Pipelines', exact: true, selected: true }).waitFor();
     await at.locator('.graph-stage').waitFor();
   };
@@ -196,9 +198,9 @@ try {
   await page.mouse.move(box.x + 4, box.y + 4);
 
   // ── Gathered by kind: a colour each ──
-  await list.getByRole('button', { name: /^Layout/ }).click();
-  await page.getByLabel('Group by').selectOption('kind');
-  await page.keyboard.press('Escape');
+  const group = await openGroup(page);
+  await group.getByRole('radio', { name: /^Kind/ }).click();
+  await closeTools(page);
   await page.waitForFunction(() => [...document.querySelectorAll('.view:not([hidden]) .rowgraph-legend li')].map((one) => one.textContent.trim()).join('|') === 'Runs1|Fills2|Sources3|Tables2');
   // Each pipeline drawn in the colour its kind has in the legend: read off the canvas where it is seen.
   await settled();

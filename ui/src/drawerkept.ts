@@ -54,6 +54,12 @@ export const back = signal(false);
 /** The tab the open drawer is of, for what it keeps of itself (its scope). */
 export const drawerOwner = signal<string | null>(null);
 
+/**
+ * How many times a drawer was opened afresh (not given back to its tab), for what shares the right of the page with it:
+ * a Tools panel beside a channel or a table puts itself away as one is opened, one at a time (card 881).
+ */
+export const drawerOpened = signal(0);
+
 effect(() => {
   const now = drawer.value;
   if (now === seen) return;
@@ -73,6 +79,7 @@ effect(() => {
     const kept = drawerSteps.replacing(was, now, scope);
     if (scope) keepAgain(scope, kept);
     back.value = false;
+    drawerOpened.value = drawerOpened.peek() + 1;
   }
   drawerOwner.value = owner;
   giving = null;

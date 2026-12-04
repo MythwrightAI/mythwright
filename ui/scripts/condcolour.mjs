@@ -351,7 +351,7 @@ try {
   await small.getByRole('tab', { name: /All/ }).tap();
   await coloured(small, FIRST, 'on a phone');
   await small.screenshot({ path: `${out}/condcolour-6-phone.png` });
-  if ((await panel(small).count()) === 0) await small.locator('.view .split > .view-head .head-acts').getByRole('button', { name: 'Tools', exact: true }).tap();
+  if ((await panel(small).count()) === 0) await small.locator('.view .split > .view-head .head-acts').getByRole('button', { name: 'Page settings', exact: true }).tap();
   await small.locator('.table-with > .table-tools[data-rest]').waitFor();
   await line(small, 'colours').tap();
   await shows(small, 'Conditional colour');

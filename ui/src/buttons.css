@@ -1,27 +1,45 @@
 /* A button of a table's rows (`views/pressed.tsx`): a narrow column held to the table's right edge, however wide the
-   table and wherever it is scrolled; the last at the edge, each before it a column's width in (`--after`). Greys of the
-   theme, and the theme's own button look. And the drawer a press opens: a row of views over what was pressed for. */
-.grid { --button-w: 8.5rem; }
+   table and wherever it is scrolled; the last at the edge, each before it as far in as those after it are wide
+   (`--right`, `heldAt` in `buttons.ts`), each as wide as its buttons (`--bw`, `columnWidth`). Greys of the theme, and
+   the theme's own button look. And the drawer a press opens: a row of views over what was pressed for. */
+/* A cell's buttons sit on the row's middle at one inset from its left in every row, side by side with a little room
+   between, each of words as wide as any other whatever it says, each icon alone square (card 882; the owner: "button
+   alignment is off here"). */
+.grid { --button-w: 8.5rem; --button-pad: 12px; --button-gap: 4px; --button-icon: calc(26px * var(--tall)); --button-head: calc(6.5rem * var(--size)); }
 .grid th.grid-button, .grid td.grid-button {
-  position: sticky; right: calc(var(--button-w) * var(--after, 0)); z-index: 2;
-  min-width: var(--button-w); width: var(--button-w); max-width: var(--button-w);
+  position: sticky; right: var(--right, 0px); z-index: 2;
+  min-width: var(--bw, var(--button-w)); width: var(--bw, var(--button-w)); max-width: var(--bw, var(--button-w));
   background: var(--bg0); box-shadow: inset 1px 0 0 var(--line);
 }
 .grid th.grid-button { z-index: 5; }
+/* The last stands at the scroller's edge, inside its room at the right (`--side`), which it paints in its own ground:
+   cells scrolled under it are seen nowhere to its right. */
+.grid tr > .grid-button:last-child { box-shadow: inset 1px 0 0 var(--line), var(--side, 0px) 0 0 0 var(--bg0); }
 .grid tbody tr:hover td.grid-button { background: var(--bg1); }
-.grid td.grid-button { padding: 0 6px; }
+.grid td.grid-button { padding: 0 calc(var(--button-pad) / 2); vertical-align: middle; }
+.row-buttons { display: flex; align-items: center; gap: var(--button-gap); min-width: 0; }
+.grid td.grid-button > .row-buttons { height: 100%; }
+.row-buttons > .row-button { flex: 1 1 0; }
+.row-buttons > .row-button.row-button-icon { flex: none; width: var(--button-icon); padding: 0; }
 .row-button {
   display: inline-flex; align-items: center; gap: 6px; width: 100%; min-width: 0; height: calc(26px * var(--tall));
-  padding: 0 8px; justify-content: center; font-size: calc(12px * var(--size)); color: var(--text);
+  margin: 0; padding: 0 8px; justify-content: center; font-size: calc(12px * var(--size)); line-height: 1; color: var(--text);
   background: var(--bg2); border: 1px solid var(--line); border-radius: calc(6px * var(--round));
 }
 .row-button:hover:not(:disabled) { background: var(--bg3, var(--bg1)); border-color: var(--line-strong); }
 .row-button:focus-visible { outline: 2px solid var(--line-strong); outline-offset: 1px; }
 .row-button:disabled { opacity: 0.6; }
 .row-button > svg { flex: none; }
+.row-button-dot { width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
 .row-button-words { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A button column standing with no heading (`unheaded` of its view): nothing over its buttons at rest, and its name
+   there to press for its menu where it is pointed at or has the keyboard. */
+.grid th.grid-button.unheaded .grid-head > * { visibility: hidden; }
+.grid th.grid-button.unheaded:hover .grid-head > *, .grid th.grid-button.unheaded .grid-head:focus-visible > * { visibility: visible; }
 .field-button { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.field-button .row-button { width: auto; align-self: flex-start; justify-content: flex-start; }
+.field-button .row-buttons { align-self: flex-start; }
+.field-button .row-button { width: auto; justify-content: flex-start; }
+.field-button .row-button.row-button-icon { width: calc(28px * var(--tall)); justify-content: center; }
 
 .pressed { display: flex; flex-direction: column; min-height: 0; height: 100%; }
 .pressed-views { display: flex; gap: 2px; padding: 0 12px; border-bottom: 1px solid var(--line); }
@@ -46,7 +64,7 @@
 .buttonform .automation-step { margin: 0; }
 
 @media (pointer: coarse), (max-width: 760px) {
-  .grid { --button-w: 6.5rem; }
+  .grid { --button-w: 6.5rem; --button-icon: calc(36px * var(--tall)); }
   .row-button { height: calc(36px * var(--tall)); }
 }
 /* On a phone none is held: each is a column as any other, scrolled with the rest at its full words. Held there, they
@@ -56,5 +74,20 @@
   .grid th.grid-button { right: auto; }
   .grid th.grid-button, .grid td.grid-button { width: auto; min-width: 0; max-width: none; }
   .grid td.grid-button .row-button { width: auto; }
+  .grid td.grid-button .row-button.row-button-icon { width: var(--button-icon); }
   .grid td.grid-button .row-button-words { overflow: visible; }
 }
+
+/* A column's buttons in its menu (`ButtonEdit`): a line each, in the order they stand in its cells, the one being said
+   lit as the side panel's lines are, each moved or removed by the marks at its end; Add a button at the foot. */
+.buttonlist { display: grid; gap: 1px; padding: 4px 4px 0; min-width: 0; }
+.buttonlist-line { display: flex; align-items: center; gap: 2px; min-width: 0; border-radius: calc(6px * var(--round)); }
+.buttonlist-line.chosen { background: var(--bg3); }
+.buttonlist-name { flex: 1 1 auto; min-width: 0; justify-content: flex-start; gap: 8px; padding: 0 8px; font-weight: 400; text-align: left; color: var(--text); }
+.buttonlist-name[aria-pressed="true"] { background: transparent; }
+.buttonlist-words-mark { display: inline-flex; width: 15px; justify-content: center; color: var(--faint); font-size: calc(11px * var(--size)); }
+.buttonlist-line > button.icon { flex: none; width: calc(24px * var(--tall)); height: calc(24px * var(--tall)); color: var(--dim); }
+.buttonlist-add { justify-content: flex-start; gap: 8px; padding: 0 8px; color: var(--dim); font-weight: 400; text-align: left; }
+.buttonform-drawn, .buttonform-icon { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.buttonform-drawn > span, .buttonform-icon > span { color: var(--faint); font-size: calc(12px * var(--size)); }
+.buttonform .buttonform-icon-pick { justify-content: flex-start; gap: 8px; width: 100%; min-width: 0; padding: 0 8px; font-weight: 400; text-align: left; color: var(--text); border: 1px solid var(--line); }

@@ -35,14 +35,16 @@ import { namesOf } from '../envsheld.ts';
 import { KEPT_HERE, listTable } from '../listviews.ts';
 import { pipelinesOf } from '../pipelines.ts';
 import { heldToPipelines, noPipelines, pipelinesAmong, PAGE_VIEWS, pageFields, pageRows } from '../pipelineprocesses.ts';
-import { calledList, PIPELINES_LIST, pipelineRows, rowIdOf, runningOf } from '../pipelinerows.ts';
+import { actionOf, calledList, PIPELINES_LIST, pipelineRows, rowIdOf, runningOf } from '../pipelinerows.ts';
 import type { Connecting, Tally } from '../pipelinerows.ts';
 import { TRIGGERS_TABLE, connectsOf, pipelineAsked, pipelineNames, talliesOf } from '../pipelinesheld.ts';
 import { drawnFields, labelsAmong, processRows, underRow } from '../processrows.ts';
 import { attempt, collections, me, projectName, projects, toast } from '../store.ts';
 import { Empty, useEvents } from '../ui.tsx';
-import { showConnect, smartConnect } from './connect.tsx';
-import { editContract, useFills } from './fills.tsx';
+import { showConnect } from './connect.tsx';
+import { useFills } from './fills.tsx';
+import { PipelinesDetails } from './pipelinetools.tsx';
+import { TableWith, useTableTools, ViewsTools } from './tabletools.tsx';
 import { Laid, ViewsHead, useViews } from './laid.tsx';
 import { PageActs } from './pagehead.tsx';
 import { showDetails } from './instance.tsx';
@@ -148,10 +150,10 @@ export function PipelinesView({ project, at }: { project: string; at?: string })
   // A row's Sync now, and its Pause or resume: as the drawer's, for the pipeline the row is; its Details…, the process's.
   useEffect(() => {
     const at = `${project}/${PIPELINES_LIST}`;
-    listPressed.set(at, async (field, row) => {
+    listPressed.set(at, async (field, row, which) => {
       const one = processAt(row);
       if (field.name === 'details') return one ? showDetails(one) : toast(`${String(row.data.title ?? '')} has not run yet: there is no process to say more of.`, true);
-      return pressedRow(project, fills ?? [], field.name, String(row.data.title ?? ''), row.id);
+      return pressedRow(project, fills ?? [], actionOf(which), String(row.data.title ?? ''), row.id);
     });
     return () => void listPressed.delete(at);
   }, [project, fills, byId, listed]);
@@ -171,8 +173,20 @@ export function PipelinesView({ project, at }: { project: string; at?: string })
   const shown = held ? pipelinesAmong(listed.rows) : listed.rows;
   const none = !reading && noPipelines({ filter: views.filter }, listed.rows);
   const what = held ? 'pipeline' : 'process';
+  const tools = useTableTools();
 
+  // Its settings, in the panel its gear opens beside it (card 883): the view's, and what the page makes, as a table's are.
+  const panel = () => (
+    <ViewsTools
+      tools={tools}
+      views={views}
+      rows={reading ? null : shown}
+      what={what}
+      list={(view, open) => <PipelinesDetails project={project} view={view} open={open} applies={applies} />}
+    />
+  );
   return (
+    <TableWith tools={tools} panel={panel}>
     <div class="pipelines-page split">
       <div class="view-head">
         <h1 class="grow truncate pipelines-title">
@@ -182,18 +196,9 @@ export function PipelinesView({ project, at }: { project: string; at?: string })
           {name} {headWord(project, 'pipelines', 'pipelines')}
           <ThingWas project={project} thing="pipelines" />
         </h1>
-        {applies && (
-          <button type="button" class="ghost" onClick={() => editContract(project, null)}>
-            New pipeline that fills a table
-          </button>
-        )}
-        {applies && (
-          <button type="button" class="ghost" onClick={() => smartConnect(project)}>
-            Smart connect…
-          </button>
-        )}
-        <PageActs tab={{ kind: 'pipelines', project }} last />
-        <ViewsHead views={views} rows={reading ? null : shown} what={what} />
+        {/* The link, the pin and the gear, which opens its settings beside it: a new pipeline, Smart connect and how it is laid out. */}
+        <PageActs tab={{ kind: 'pipelines', project }} last own tool={tools.tool} />
+        <ViewsHead views={views} rows={reading ? null : shown} what={what} onTool={(at) => tools.show(at, true)} />
       </div>
       {none ? (
         <div class="view-body">
@@ -228,6 +233,7 @@ export function PipelinesView({ project, at }: { project: string; at?: string })
         </div>
       )}
     </div>
+    </TableWith>
   );
 }
 

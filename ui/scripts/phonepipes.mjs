@@ -27,6 +27,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { pageCrowded } from './crowded.mjs';
 import { endsWithThis } from './ends.mjs';
+import { closeTools, openDetails, toolsOf } from './gear.mjs';
 import { offScreen, tooSmall } from './touched.mjs';
 import { saysWhere } from './where.ts';
 
@@ -159,7 +160,9 @@ try {
     const list = page.locator('.view:not([hidden]) .pipelines-page');
     await list.locator('tr[data-row="fill:Build times"]').waitFor();
     await seen('pipelines', { pressed: '.pipelines-page .view-head' });
-    const connect = list.getByRole('button', { name: 'Smart connect…', exact: true });
+    // Smart connect… is a line of the page's settings, in the panel its gear opens over the page on a phone (card 883).
+    await openDetails(page, 'tap');
+    const connect = toolsOf(page).locator('.table-detail').filter({ hasText: 'Smart connect…' });
     wrong('the pipelines', await offScreen(page, connect, 'Smart connect…'));
 
     // ── smart connect: a file chosen, the proposal, Approve ──
@@ -185,12 +188,16 @@ try {
     await view.locator('.connect-stage', { hasText: 'Made clients' }).waitFor();
     await seen('connect-made', { within: '.drawer', pressed: '.connect-view' });
     await close();
+    // Smart connect… was a step into the page's settings: put away, the panel it was pressed in is back over the page (card 881).
+    await toolsOf(page).locator('.table-details').waitFor();
+    await closeTools(page, 'tap');
 
     // ── synced from its row: Sync now on the screen, the drawer's steps, the round's Diff ──
     const row = list.locator('tr[data-row="fill:Clients"]');
     await row.waitFor();
     await page.waitForFunction(() => !document.querySelector('.view:not([hidden]) .pipelines-page tr[data-row^="connect:"]'));
-    const syncRow = row.locator('.grid-button button', { hasText: 'Sync now' });
+    // The first of the row's Actions, an icon called Sync now (card 882).
+    const syncRow = row.locator('.grid-button').getByRole('button', { name: /^Sync now, for / });
     // On a phone no button is held at the edge (card 823): each is a column as any other, whole once scrolled to. The
     // row's title has its room, and its Open is an arrow a finger's size at the title's end.
     const open = row.getByRole('button', { name: 'Open Clients', exact: true });
@@ -207,7 +214,8 @@ try {
     await syncRow.scrollIntoViewIfNeeded();
     wrong("the row's Sync now", await offScreen(page, syncRow, "the row's Sync now, scrolled to"));
     wrong("the row's Sync now", await tooSmall(page, '.view:not([hidden]) .pipelines-page tr[data-row="fill:Clients"] .grid-button', 36));
-    if (await syncRow.locator('.row-button-words').evaluate((words) => words.scrollWidth > words.clientWidth + 0.5)) problems.push(`${width}: Sync now cut short`);
+    const square = await syncRow.boundingBox();
+    if (!square || Math.abs(square.width - square.height) > 1) problems.push(`${width}: Sync now an icon as wide as it is tall, got ${JSON.stringify(square)}`);
     await list.locator('.grid-scroll').evaluate((one) => one.scrollTo(0, 0));
     await seen('pipelines-synced', { within: '.view:not([hidden]) .pipelines-page' });
     await file(project, head + ada(40) + grace + edsger + barbara);

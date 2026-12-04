@@ -543,6 +543,7 @@ async fn a_column_taken_away_goes_with_what_the_rows_held_and_one_added_begins_e
                 freezes: Some("notes".into()),
                 figures: Some([("notes".to_string(), "filled".to_string())].into()),
                 widths: Some([("notes".to_string(), 240), ("size".to_string(), 90)].into()),
+                unheaded: Some(words(&["notes"])),
             },
             ..View::default()
         };
@@ -563,6 +564,8 @@ async fn a_column_taken_away_goes_with_what_the_rows_held_and_one_added_begins_e
         assert_eq!(mine.shown.figures.as_ref().map(|figures| figures.len()), Some(0), "{store}");
         // How wide it was goes, and how wide the others are stays.
         assert_eq!(mine.shown.widths, Some([("size".to_string(), 90)].into()), "{store}");
+        // And whether its heading was shown goes with it.
+        assert_eq!(mine.shown.unheaded, None, "{store}");
         // No row is refused for what it held: each is read and written as before.
         let mut row = collections.record(&basket.id).await.unwrap().1;
         assert!(!row.data.contains_key("notes"), "{store}: {:?}", row.data);

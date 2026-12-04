@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buttonCalled, doneSaid, linkOf, opening, openedBy, pinned, pressOf, USUAL } from './buttons.ts';
+import { buttonCalled, buttonsOf, columnWidth, doneSaid, facing, heldAt, keptAs, linkOf, opening, openedBy, pinned, pressOf, shownAs, USUAL } from './buttons.ts';
 import type { Field } from './table.ts';
 
 const field = (name: string, kind: string, more: Partial<Field> = {}): Field => ({ name, kind, of: [], required: false, ...more });
@@ -60,4 +60,44 @@ test('what a press did is said in a few words', () => {
   assert.equal(doneSaid({ do: { do: 'tell', to: ['user:a', 'user:b'], says: 'x' } }, { told: ['user:a', 'user:b'] }, 'Tell'), 'Tell: told 2.');
   assert.equal(doneSaid({ do: { do: 'say', channel: 'shop', says: 'x' } }, { said: 'shop' }, 'Say'), 'Say: said in #shop.');
   assert.equal(doneSaid({ do: { do: 'ask', agent: 'ada', says: 'x' } }, { said: 'shop', asked: 'ada' }, 'Ask'), 'Ask: asked ada in #shop.');
+});
+
+test('a column holds one button or several, each pressed and called by which it is, and is kept as the daemon keeps it', () => {
+  const several = field('actions', 'button', { button: [{ label: 'Sync now', icon: 'refresh-cw', shows: 'icon' }, { label: 'Logs', open: 'file', field: 'log' }] });
+  assert.equal(buttonsOf(several).length, 2);
+  assert.deepEqual([buttonCalled(several), buttonCalled(several, 2)], ['Sync now', 'Logs']);
+  assert.equal(pressOf(several, 3), USUAL);
+  assert.deepEqual(buttonsOf(field('x', 'button')), [USUAL]);
+  assert.deepEqual(buttonsOf(field('x', 'button', { button: [] })), [USUAL]);
+  assert.deepEqual(opening(several, { log: '/var/run/1.log' }, fields, 'shop', projects, 2), { open: 'machine', path: '/var/run/1.log', in: 'drawer' });
+  // One is kept as itself, several as a list.
+  assert.deepEqual(keptAs([USUAL]), USUAL);
+  assert.deepEqual(keptAs(buttonsOf(several)), buttonsOf(several));
+});
+
+test('a button is its words unless it names an icon to be shown, alone or with them', () => {
+  assert.equal(shownAs({ label: 'Go' }), 'words');
+  assert.equal(shownAs({ label: 'Go', shows: 'icon' }), 'words');
+  assert.equal(shownAs({ label: 'Go', icon: 'play' }), 'words');
+  assert.equal(shownAs({ label: 'Go', icon: 'play', shows: 'icon' }), 'icon');
+  assert.equal(shownAs({ label: 'Go', icon: 'play', shows: 'both' }), 'both');
+});
+
+test('a column of buttons is as wide as its buttons, the word of its heading where it shows one, and each stands in from the edge by those after it', () => {
+  const icons = [{ label: 'A', icon: 'play', shows: 'icon' }, { label: 'B', icon: 'pause', shows: 'icon' }];
+  const narrow = 'calc(var(--button-pad) + 0 * (var(--button-w) - var(--button-pad)) + 2 * var(--button-icon) + 1 * var(--button-gap))';
+  assert.equal(columnWidth(icons, false), narrow);
+  assert.equal(columnWidth(icons), `max(var(--button-head), ${narrow})`);
+  assert.equal(columnWidth([USUAL], false), 'calc(var(--button-pad) + 1 * (var(--button-w) - var(--button-pad)) + 0 * var(--button-icon) + 0 * var(--button-gap))');
+  assert.deepEqual(heldAt([{ buttons: [USUAL], headed: true }, { buttons: icons, headed: false }]), [`calc(${narrow})`, '0px']);
+});
+
+test('a button shows its other face on a row whose column says one of what the face names, and its own on any other', () => {
+  const pause = { label: 'Pause', icon: 'pause', shows: 'icon', face: { field: 'state', is: ['Paused', 'Held'], label: 'Resume', icon: 'play' } };
+  assert.deepEqual([facing(pause, { state: 'Paused' }).label, facing(pause, { state: 'Paused' }).icon], ['Resume', 'play']);
+  assert.equal(facing(pause, { state: 'On' }).label, 'Pause');
+  assert.equal(facing(pause, {}).label, 'Pause');
+  // A column of several things shows the face where any of them is named; one with no icon of its own keeps the button's.
+  assert.equal(facing(pause, { state: ['Late', 'Held'] }).label, 'Resume');
+  assert.equal(facing({ label: 'Go', icon: 'play', face: { field: 'done', is: ['true'], label: 'Again' } }, { done: true }).icon, 'play');
 });
