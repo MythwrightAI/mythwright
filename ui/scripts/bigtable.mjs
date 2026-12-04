@@ -335,6 +335,8 @@ try {
   const word = failed[3].commit.slice(2, 6);
   const finds = (row) => [row.title, row.result, String(row.seconds), row.commit].some((text) => text.toLowerCase().includes(word));
   const searchedFor = failed.filter(finds);
+  // The table's search is a chart's: its magnifier opens the box (card 877).
+  await page.locator('.split .view-tools .rows-find .view-find-button').click();
   await page.getByRole('searchbox', { name: 'Search this table' }).fill(word.toUpperCase());
   await page.waitForFunction((want) => (document.querySelector('.split tfoot .grid-count')?.textContent ?? '').replace(/\D/g, '') === want, String(searchedFor.length));
   screen = await onScreen(page);
