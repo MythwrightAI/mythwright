@@ -83,6 +83,23 @@ async fn connected(rig: &Rig, when: &str) {
     assert_eq!(ended(rig, &id).await.data["ended"], "loaded");
 }
 
+/// Once the file is followed, begun after `mark`, and what follows it
+/// listens: a change said before its instance is active is heard by
+/// nobody (runner.md, *How handlers behave*), and its follower is begun
+/// in a step of its first run, before that.
+async fn followed(rig: &Rig, mark: u64) {
+    let follow = rig
+        .event("step.finished", move |event: &Event| {
+            event.seq > mark && event.source.step.as_deref() == Some("follow")
+        })
+        .await;
+    let synced = follow.source.instance.clone().unwrap();
+    rig.event("instance.active", move |event: &Event| {
+        event.seq > mark && event.source.instance.as_deref() == Some(synced.as_str())
+    })
+    .await;
+}
+
 /// The pipeline as the Pipelines page reads it.
 async fn pipeline(rig: &Rig) -> Value {
     rig.read("/api/fills?project=shop").await["pipelines"][0].clone()
@@ -140,8 +157,13 @@ async fn set(rig: &Rig, text: &str) {
 /// Writes the file, moving the clock past each while it waits to be quiet,
 /// until its change is said: the event that says so.
 async fn changed(rig: &Rig, clock: &ManualClock, text: &str) -> Arc<Event> {
+    changed_so(rig, clock, || write(rig, text)).await
+}
+
+/// The same, the file changed as `change` changes it.
+async fn changed_so(rig: &Rig, clock: &ManualClock, change: impl FnOnce()) -> Arc<Event> {
     let mut follow = rig.follow_after(rig.mark(), "project.connect.changing,project.connect.changed");
-    write(rig, text);
+    change();
     crate::soon("the file's change to be said", async {
         loop {
             let event = follow.next().await.unwrap();
@@ -288,10 +310,7 @@ async fn a_file_followed_is_synced_once_it_settles_and_once_more_after_a_round_u
     let (rig, clock) = shop("api-selfsynced-watch", None).await;
     let mark = rig.mark();
     connected(&rig, "watch").await;
-    rig.event("step.finished", move |event: &Event| {
-        event.seq > mark && event.source.step.as_deref() == Some("follow")
-    })
-    .await;
+    followed(&rig, mark).await;
     assert!(pipeline(&rig).await["next"].is_null());
 
     // Written in a burst: one change said, once it is quiet, and one round.
@@ -363,6 +382,33 @@ async fn a_file_followed_is_synced_once_it_settles_and_once_more_after_a_round_u
         .map(|row| row["data"]["age"].clone())
         .collect();
     assert_eq!(ages, [json!(43)]);
+}
+
+#[tokio::test]
+async fn a_file_followed_written_again_at_its_size_within_one_tick_of_the_system_clock_is_still_synced() {
+    let (rig, clock) = shop("api-selfsynced-tick", None).await;
+    let mark = rig.mark();
+    connected(&rig, "watch").await;
+    followed(&rig, mark).await;
+    let mark = rig.mark();
+    changed(&rig, &clock, &changed_customers()).await;
+    round_after(&rig, mark).await;
+
+    // Written again at the same size within the tick of the system's coarse clock the write before was in: the
+    // file is given the same time, and only what it holds says it changed. It was taken for no change, and the
+    // file left unsynced (a flake of the test above, 3 runs in 80, 2026-12-03).
+    let file = folder(&rig).join("data").join("customers.csv");
+    let written = std::fs::metadata(&file).unwrap().modified().unwrap();
+    let again = changed_customers().replace("pro,40", "pro,41");
+    assert_eq!(again.len(), changed_customers().len());
+    let mark = rig.mark();
+    changed_so(&rig, &clock, || {
+        write(&rig, &again);
+        std::fs::File::options().write(true).open(&file).unwrap().set_modified(written).unwrap();
+    })
+    .await;
+    let (_, came) = round_after(&rig, mark).await;
+    assert_eq!((came["came"].as_str(), came["changed"].as_u64()), (Some("synced"), Some(1)), "{came}");
 }
 
 #[tokio::test]
