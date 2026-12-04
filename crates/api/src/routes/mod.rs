@@ -69,7 +69,7 @@ mod profiles;
 mod recordfiles;
 mod releases;
 mod renamed;
-mod resourced;
+pub(crate) mod resourced;
 mod reviewed;
 mod routed;
 mod rows;
@@ -188,6 +188,7 @@ pub fn router(app: App) -> Router {
         .nest_service("/resources", resourced::routes(&app))
         // A workspace's tree, by the same crate (G3).
         .route_service("/workspaces/{id}/tree", resourced::trees(&app))
+        .nest_service("/types", resourced::types(&app))
         .fallback(no_such_route);
     Router::new()
         .nest("/api", api)
