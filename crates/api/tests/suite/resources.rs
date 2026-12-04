@@ -73,7 +73,7 @@ async fn each_type_of_address_resolves_to_the_page_that_opens_it() {
     rig.send("/api/agents", json!({ "name": "builder", "project": "shop" })).await;
     let agent = "builder".to_string();
     let instance =
-        rig.read("/api/instances?project=shop").await["instances"][0]["id"].as_str().unwrap().to_string();
+        rig.read("/api/processes?project=shop").await["instances"][0]["id"].as_str().unwrap().to_string();
     let cases = [
         (format!("page:{page}"), "page", Some("shop"), "Palette", format!("/page/{page}")),
         ("table:shop/notes".to_string(), "table", Some("shop"), "notes", "/shop/notes".to_string()),

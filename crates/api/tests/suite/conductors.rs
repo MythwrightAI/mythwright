@@ -310,7 +310,7 @@ async fn a_project_with_environments_given_back_from_the_trash_has_its_conductor
     rig.send(&format!("/api/trash/{trash}/restore"), json!({})).await;
     let again = conducted(&rig, "shop").await;
     assert_ne!(again["process"]["id"].as_str().unwrap(), first);
-    let one = rig.read(&format!("/api/instances/{}", again["process"]["id"].as_str().unwrap())).await;
+    let one = rig.read(&format!("/api/processes/{}", again["process"]["id"].as_str().unwrap())).await;
     assert_eq!(one["instance"]["environment"], "", "{one}");
 }
 
