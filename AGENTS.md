@@ -380,7 +380,7 @@ When a gate fails it says why it exists.
   program's, appears nowhere else but Markdown; hosting services' names
   are in `extensions/reserved`. The two exceptions are written in
   `xtask/src/gates.rs`.
-- **The runner and the blocks know no process** (`general`). `conductor`,
+- **The runner and the blocks know no process** (`general`). `runner`,
   `runs`, `comparisons` and `blocks` name no card, board, stage, lane or
   fleet. What a piece of work is lives in behaviours and table rows. Exceptions are listed with reasons in `xtask/src/general.rs`.
 - **Dependencies point one way** (`layers`), as listed above, dev-dependencies included.
