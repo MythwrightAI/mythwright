@@ -271,6 +271,12 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/typed/src/mockups.rs", 1, NOT_AN_ACTOR),
     ("crates/windowed/src/files.rs", 1, NOT_AN_ACTOR),
     (
+        "ui/src/actornamed.ts",
+        1,
+        "names a project's conductor (`conductor:`) by its project and the bot, \"Shop conductor\", where a page \
+         holds only its actor; any other kind is left to whoever asks",
+    ),
+    (
         "ui/src/analytics.ts",
         1,
         "the factory's own (`system`) is shown as its bot, and a conductor by its face and the word \
