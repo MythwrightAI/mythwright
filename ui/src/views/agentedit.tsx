@@ -46,8 +46,27 @@ export function showSetup(name: string): void {
   drawer.value = {
     title: `${name}: setup`,
     body: () => <AgentSetup key={name} name={name} />,
+    about: () => aboutSetup(name),
     gone: async () => !(await api.agents()).agents.some((slot) => slot.name === name),
   };
+}
+
+/** What an agent's setup is, by how it is set up: said behind the drawer's question mark. */
+function aboutSetup(name: string): string | null {
+  const slot = agents.value.find((one) => one.name === name) as Listed | undefined;
+  if (!slot) return null;
+  const tables = (collections.value[slot.project ?? ''] ?? []).map((one) => one.name);
+  const setup = setupOf(slot, tables, isExternal(slot));
+  switch (setup.kind) {
+    case 'hand':
+      return 'Added by hand, it is set up by its own text, std/agent: saved, that is applied again with all of this, as you.';
+    case 'row':
+      return `This agent's settings are its fleet row's: ${setup.record} of ${setup.table}. A change here is the row's, and the fleet sets up every agent of the row again as it then says, each taking it up from its next turn.`;
+    case 'outside':
+      return 'An agent from outside is a program somebody runs for themselves: this factory starts nothing for it, so what is set up here is what it may ask of the factory and the project it works in.';
+    default:
+      return null;
+  }
 }
 
 function AgentSetup({ name }: { name: string }) {
@@ -154,7 +173,6 @@ function ByHand({ slot, closed }: { slot: Listed; closed: Closed }) {
   const shut = (why: string | null, on: boolean) => all ?? (on ? null : why);
   return (
     <form class="stack setup-form" onSubmit={(event) => void save(event)}>
-      <p class="muted setup-about">Added by hand, it is set up by its own text, std/agent: saved, that is applied again with all of this, as you.</p>
       {stopped && <p class="muted setup-stopped">{stopped}</p>}
       <AllClosed why={all} />
       <h3>What runs it</h3>
@@ -294,9 +312,6 @@ function InItsRow({ slot, setup, closed }: { slot: Listed; setup: Extract<Setup,
   };
   return (
     <>
-      <p class="muted setup-about setup-row-said">
-        This agent's settings are its fleet row's: {setup.record} of {setup.table}. A change here is the row's, and the fleet sets up every agent of the row again as it then says, each taking it up from its next turn.
-      </p>
       {row === null ? (
         <p class="faint">Reading its row</p>
       ) : row === 'gone' ? (
@@ -334,7 +349,6 @@ function Outside({ slot, closed }: { slot: Listed; closed: Closed }) {
   };
   return (
     <form class="stack setup-form" onSubmit={(event) => void save(event)}>
-      <p class="muted setup-about">An agent from outside is a program somebody runs for themselves: this factory starts nothing for it, so what is set up here is what it may ask of the factory and the project it works in.</p>
       <AllClosed why={all} />
       <h3>What it may ask of the factory</h3>
       <HoldsTable scopes={form.holds} onChange={all ? undefined : (area, verbs) => setTyped({ ...form, holds: scopesAfter(form.holds, areas, area, verbs) })} giver={me.value!.principal.scopes} />

@@ -9,6 +9,8 @@ export interface Drawer {
   /** What it holds says its own name, at its top (a document peeked at from its library): its head says it no again. */
   untitled?: boolean;
   body: () => ComponentChildren;
+  /** What it is, for whoever asks: said behind a question mark in its head, not as a paragraph over what it holds. */
+  about?: () => string | null;
   /** Where what it holds has a page of its own, which its head offers to open it on in a tab (`drawerpage.ts`). */
   page?: Paged;
   /**

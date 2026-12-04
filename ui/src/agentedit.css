@@ -13,7 +13,7 @@
 .setup-form .holds-table { width: 100%; }
 /* A part closed to whoever reads it is drawn as it is and moves nothing: a fieldset with nothing of its own. */
 fieldset.field-closed { min-width: 0; margin: 0; padding: 0; border: 0; }
-.setup-closed, .setup-said, .setup-row-said { margin: 0; overflow-wrap: anywhere; }
+.setup-closed, .setup-said { margin: 0; overflow-wrap: anywhere; }
 .setup-foot {
   position: sticky; bottom: -14px; z-index: 1; display: flex; align-items: center; gap: 8px;
   margin: 0 -14px -14px; padding: 12px 14px 14px; background: var(--bg1); border-top: 1px solid var(--line);
