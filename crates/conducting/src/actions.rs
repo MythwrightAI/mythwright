@@ -24,8 +24,9 @@ pub fn register(registry: &mut Registry, conducting: &Conducting) {
         ActionSpec::new(
             "process.owed",
             "What the conductor asking owes: the live processes at the top of its project that nothing live looks \
-             after; for the factory's, also each project's conductor that nothing live looks after, every project, \
-             those with no conductor, and the conductors of projects that are gone. Writes nothing.",
+             after, and nothing where its project is gone or in the Trash; for the factory's, also each project's \
+             conductor that nothing live looks after, every project, those with no conductor, and the conductors of \
+             projects that are gone. Writes nothing.",
         )
         .output("adopt", "the processes to take up, by id")
         .output("projects", "every project, by id (the factory's only)")
@@ -173,6 +174,14 @@ impl Conducting {
     /// What `me` owes ([`process.owed`]).
     async fn owed(&self, cx: &ActionCx, me: &InstanceInfo) -> kernel::Result<Value> {
         let project = cx.project();
+        // A project gone, or in the Trash, has its conductor stopped by the factory's, which may come after it
+        // hears what failed there (the daemon stopped between the two, train 91): until then it owes nothing,
+        // and what failed there is left as it was, its own, to be decided once the project is given back.
+        if let Some(project) = project
+            && !self.projects.list().await?.iter().any(|one| one.id == project)
+        {
+            return Ok(json!({ "adopt": [], "owed": [] }));
+        }
         let mut adopt: Vec<String> = Vec::new();
         for one in cx.engine().to_adopt(project).await? {
             if one.id != me.id && crate::answer::named(&one.behaviour) != NAME {
