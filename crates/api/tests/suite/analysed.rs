@@ -267,6 +267,9 @@ async fn a_private_table_s_analytics_and_its_views_are_for_whoever_may_read_it_a
     let made = rig.send("/api/apply", json!({ "source": NOTES, "project": "shop", "wait": true })).await;
     assert_eq!(made["finished"]["status"], "ok", "{made}");
     rig.send("/api/collections/shop/notes/records", json!({ "fields": { "title": "Quince" } })).await;
+    // The table's activity is the lines of its rows' histories, which the keeper of histories writes as it reads the
+    // journal: the row's is waited for.
+    rig.event("collection.history", |event| event.data["record"] == "shop-notes-1").await;
     let ann = person(&rig, "Ann").await;
     let mut told = Told::of(&rig, &ann.token).await;
 
