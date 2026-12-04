@@ -275,7 +275,17 @@ async fn the_run_an_asking_began_is_found_by_its_name_however_many_runs_there_ar
         rig.send("/api/emit/pipeline.asked", asking(format!("then-{nth}"))).await;
     }
     let last = format!("then-{}", MANY - 1);
-    rig.event("gates.ran", |event| event.data["note"] == last.as_str()).await;
+    // Each is run in turn under the one key: each is waited for as long as a wait is, so that the whole of them on a
+    // slow machine is not held to one wait's patience, and one that is stuck is still found as soon.
+    let mut left: std::collections::BTreeSet<String> = (0..MANY).map(|nth| format!("then-{nth}")).collect();
+    let mut ran = rig.follow("gates.ran");
+    while !left.is_empty() {
+        let what = format!("the next of the {} askings left to be run", left.len());
+        let event = crate::soon(&what, ran.next()).await.unwrap();
+        if let Some(note) = event.data["note"].as_str() {
+            left.remove(note);
+        }
+    }
     assert_eq!(begun(&rig, "first").await.as_deref(), Some(first.as_str()));
     let then = begun(&rig, &last).await.expect("the last asking's run");
     assert_ne!(then, first);
