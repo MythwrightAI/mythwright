@@ -373,7 +373,7 @@ try {
     const scrolled = await scrollDown('.view');
     if (scrolled?.sign.includes('cm-scroller')) scrolled.line = await topLine();
     else if (scrolled) scrolled.seen = await atTop('.view', scrolled);
-    const drawerWas = one.drawer ? { title: await page.locator('.drawer-head h2').innerText(), scrolled: await scrollDown('.main > .drawer .drawer-body') } : null;
+    const drawerWas = one.drawer ? { title: await page.locator('.main > .drawer').getAttribute('aria-label'), scrolled: await scrollDown('.main > .drawer .drawer-body') } : null;
     const sub = await one.sub?.();
     const folds = await one.folds?.();
     const typed = await one.typed?.();
@@ -428,7 +428,7 @@ try {
       const there = await page.locator('.main > .drawer').count();
       if (!there) row.lost.push('the drawer');
       else {
-        const title = await page.locator('.drawer-head h2').innerText();
+        const title = await page.locator('.main > .drawer').getAttribute('aria-label');
         if (title !== drawerWas.title) row.lost.push(`the drawer's contents (${drawerWas.title} then ${title})`);
         if (seen.some((frame) => frame.drawer?.moving)) row.lost.push('the drawer came in again');
         if (seen.some((frame) => frame.drawer && !frame.drawer.rest && !frame.drawer.moving)) row.lost.push('the drawer did not say it was at rest');
@@ -471,7 +471,7 @@ try {
   // ---- a drawer of something taken away while its tab was away is put away, and kept for nobody
   await view.getByText('Card 4', { exact: true }).first().click();
   await page.locator(DRAWER_AT_REST).waitFor();
-  const card = await page.locator('.drawer-head h2').innerText();
+  const card = await page.locator('.main > .drawer').getAttribute('aria-label');
   await away();
   // Taken away by somebody else meanwhile: by the route the board's page takes one away by, as its owner.
   await page.evaluate(async (id) => {

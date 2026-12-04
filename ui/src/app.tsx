@@ -5,6 +5,7 @@ import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { api } from './api.ts';
 import type { Channel } from './api.ts';
 import { phone } from './phone.ts';
+import { pageOfDrawer } from './views/pagetop.tsx';
 import { drawerWidth, drawn } from './drawer.ts';
 import './drawerleaves.ts';
 import { back, drawerOwner } from './drawerkept.ts';
@@ -190,10 +191,12 @@ export function App() {
         {/* One element for as long as a drawer is open, whatever it is handed meanwhile: it slides in when it opens, and not when its contents change. */}
         {drawer.value && (
           // Given back to its tab, it is simply there: it does not come in again.
-          <aside class={back.value ? 'drawer drawer-back' : 'drawer'} ref={drawn}>
+          <aside class={back.value ? 'drawer drawer-back' : 'drawer'} ref={drawn} aria-label={drawer.value.title}>
             {!phone.value && <DrawerEdge />}
             <div class="drawer-head">
-              <h2 class="grow truncate">{drawer.value.title}</h2>
+              {/* A page's own drawer, beside the page that says its name, does not say it again (the owner): its Details have its
+                  Title. On a phone it lies over the whole page, and says what it is of. */}
+              {pageOfDrawer(drawer.value) && !phone.value ? <span class="grow" /> : <h2 class="grow truncate">{drawer.value.title}</h2>}
               {/* What it holds opened on its own page, in a tab, where it has one that is not the page showing (`drawerpage.ts`). */}
               {opensOut(drawer.value.page, active.value) && (
                 <button class="ghost icon drawer-out" aria-label="Open in a tab" title="Open in a tab of its own" onClick={() => openedOut(drawer.value?.page)}>
