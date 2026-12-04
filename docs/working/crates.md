@@ -515,6 +515,15 @@ ceilings, one test binary per crate) are at the end.
   (`routes::resourced`) behind one layer that puts who is asking on the
   request (`Caller`); a refusal is answered exactly as `api`'s are
   (`Refused`, held to `api::ApiError` by `refused_alike.rs`).
+  A workspace's tree (G3, design §6; `tree`, `arranged`): its groups, own
+  pages and channels implied, folders of its own (`w1`, …) and links to
+  any resource by address, kept in the factory's small state
+  (`workspaces::TREE`, which `Workspaces::remove` forgets in its write and
+  `settle` sweeps) and changed one operation at a time in a write that
+  says `workspace.arranged` (`events`), read as the reader may follow
+  each node, its links to what is gone for good told to whoever arranges
+  it; `GET`/`POST /api/workspaces/{id}/tree` (`trees`). Its cases are one
+  table with the client's (`ui/src/treecases.json`).
 - **`mcp`** (card 865, G1): the command line as one MCP tool, the thin
   door for an app with no terminal (`docs/architecture.md`, *The command
   line, not MCP*), moved out of `cli` to leave it room. It depends on

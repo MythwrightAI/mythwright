@@ -12,12 +12,22 @@ use crate::state::{App, who};
 
 /// The router of resources, its state the node's handles.
 pub fn routes(app: &App) -> Router {
-    let handles = resources::Handles {
+    resources::routes().with_state(handles(app)).layer(middleware::from_fn_with_state(app.clone(), caller))
+}
+
+/// The routes of a workspace's tree (G3), at their whole paths, behind the same layer.
+pub fn trees(app: &App) -> Router {
+    resources::trees().with_state(handles(app)).layer(middleware::from_fn_with_state(app.clone(), caller))
+}
+
+/// The node's handles, as the routes of resources ask them.
+fn handles(app: &App) -> resources::Handles {
+    resources::Handles {
+        journal: app.journal.clone(),
         studio: app.studio.clone(),
         engine: app.engine.clone(),
         agents: app.agents.clone(),
-    };
-    resources::routes().with_state(handles).layer(middleware::from_fn_with_state(app.clone(), caller))
+    }
 }
 
 /// Puts who is asking on the request, or answers that nobody is signed in.

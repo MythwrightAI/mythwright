@@ -9,6 +9,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::{Json, Router};
 use kernel::{Error, ErrorKind, Principal};
+use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::addresses::Address;
@@ -18,6 +19,7 @@ use crate::resolved::resolve;
 /// agents. Each is a handle, cheap to clone.
 #[derive(Clone)]
 pub struct Handles {
+    pub journal: journal::Journal,
     pub studio: studio::Studio,
     pub engine: conductor::Engine,
     pub agents: agents::Agents,
@@ -68,6 +70,48 @@ impl IntoResponse for Refused {
 /// The routes, under `/api/resources`: the rest of the path is the address, whatever its record's id holds.
 pub fn routes() -> Router<Handles> {
     Router::new().route("/{*address}", get(resolved))
+}
+
+/// The routes of a workspace's tree, at their whole paths under `/api` (`/workspaces/{id}/tree`), which `api` hands to
+/// this router as they come.
+pub fn trees() -> Router<Handles> {
+    Router::new().route("/workspaces/{id}/tree", get(tree).post(arrange))
+}
+
+/// `GET /api/workspaces/{id}/tree`: the tree as whoever asks may see it, the implied nodes in place.
+async fn tree(
+    State(handles): State<Handles>,
+    Extension(caller): Extension<Caller>,
+    Path(said): Path<Said>,
+) -> Result<Json<Value>, Refused> {
+    Ok(Json(handles.tree(workspace(&said), &caller.who).await?))
+}
+
+/// What the path says: `api` hands this router the route it matched, whose parameters come with this one's.
+type Said = std::collections::HashMap<String, String>;
+
+/// The workspace the path names.
+fn workspace(said: &Said) -> &str {
+    said.get("id").map(String::as_str).unwrap_or_default()
+}
+
+/// One operation of a tree, and the implied nodes the page drew that it does not name (`seen`).
+#[derive(Deserialize)]
+struct Arranged {
+    #[serde(flatten)]
+    op: Value,
+    #[serde(default)]
+    seen: Vec<String>,
+}
+
+/// `POST /api/workspaces/{id}/tree`: one operation, answered with the tree as whoever asks may see it.
+async fn arrange(
+    State(handles): State<Handles>,
+    Extension(caller): Extension<Caller>,
+    Path(said): Path<Said>,
+    Json(asked): Json<Arranged>,
+) -> Result<Json<Value>, Refused> {
+    Ok(Json(handles.arrange(workspace(&said), &asked.op, &asked.seen, &caller.who).await?))
 }
 
 /// `GET /api/resources/{*address}`: what an address names, for whoever asks.

@@ -19,11 +19,18 @@
 //! `api` under `/api/resources` behind one layer that says who is asking
 //! ([`Caller`]); its refusals are answered exactly as `api`'s are
 //! ([`Refused`]).
+//!
+//! **A workspace's tree** (card 865, G3; [`tree`]) arranges its resource groups, its own pages and channels, folders
+//! of its own and links to any resource in the side panel; it is read and changed under `/api/workspaces/{id}/tree`
+//! ([`trees`]), each change one write that says `workspace.arranged` ([`events`]).
 
 pub mod addresses;
+mod arranged;
+pub mod events;
 mod http;
 mod resolved;
+pub mod tree;
 
 pub use addresses::Address;
-pub use http::{Caller, Handles, Refused, routes};
+pub use http::{Caller, Handles, Refused, routes, trees};
 pub use resolved::{Resolved, resolve};
