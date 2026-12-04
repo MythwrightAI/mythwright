@@ -11,7 +11,7 @@
 //
 //   - while it waits, the Pipelines page has a row of it saying Waits for
 //     you and the file, which opens the drawer where it is approved; once
-//     made, that row is the pipeline, a file connected once;
+//     made, that row is the pipeline, saying its file into its table, Once;
 //   - the Pipelines page's Smart connect… opens the drawer; a CSV chosen from
 //     this computer is put in the project (`imports/`) and chosen;
 //   - Connect follows it as it goes, to "Waits for you to approve it": the
@@ -201,7 +201,8 @@ try {
     const page = document.querySelector('.view:not([hidden]) .pipelines-page');
     return !!page?.querySelector('tr[data-row="fill:Clients"]') && !page.querySelector('tr[data-row^="connect:"]');
   });
-  expect(`its row a file connected once, got "${await cellOf('fill:Clients', 'kind')}" and "${await cellOf('fill:Clients', 'state')}"`, (await cellOf('fill:Clients', 'kind')) === 'File, connected once' && (await cellOf('fill:Clients', 'state')) === 'Once');
+  // What it does, its file into its table (card 901: no kind), connected once.
+  expect(`its row its file into its table, connected once, got "${await cellOf('fill:Clients', 'does')}" and "${await cellOf('fill:Clients', 'state')}"`, (await cellOf('fill:Clients', 'does')) === 'imports/customers.csv → Clients' && (await cellOf('fill:Clients', 'state')) === 'Once');
   await view.getByRole('button', { name: 'Open clients', exact: true }).click();
   await page.getByText('Edsger', { exact: true }).first().waitFor();
   // Its columns in the order the contract says them, the first what a row is known by: the file's first, not the first text by name.

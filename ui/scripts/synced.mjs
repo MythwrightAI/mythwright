@@ -13,7 +13,8 @@
 // their email. Held here, on one page that is never read again:
 //
 //   - Smart connect… with Keep in sync: approved, it says the table is kept
-//     in sync, and its row on the Pipelines page is a file kept in sync, On;
+//     in sync, and its row on the Pipelines page says its file into its
+//     table (`data/customers.csv → Clients`), On;
 //   - the file changed (Ada older, Barbara new) and the row's Sync now
 //     pressed: the drawer's Writes step comes to ~1 changed, and
 //     Diff › shows Barbara added and Ada's age 36 → 40;
@@ -173,7 +174,8 @@ try {
   const row = list.locator('tr[data-row="fill:Clients"]');
   await row.waitFor();
   await page.waitForFunction(() => !document.querySelector('.view:not([hidden]) .pipelines-page tr[data-row^="connect:"]'));
-  expect(`its row a file kept in sync and on, got "${await cellOf('fill:Clients', 'kind')}", "${await cellOf('fill:Clients', 'state')}"`, (await cellOf('fill:Clients', 'kind')) === 'File, kept in sync' && (await cellOf('fill:Clients', 'state')) === 'On');
+  // What it does, its file into its table (card 901: no kind), and on.
+  expect(`its row its file into its table and on, got "${await cellOf('fill:Clients', 'does')}", "${await cellOf('fill:Clients', 'state')}"`, (await cellOf('fill:Clients', 'does')) === 'data/customers.csv → Clients' && (await cellOf('fill:Clients', 'state')) === 'On');
   await drawn.getByRole('button', { name: 'Close', exact: true }).first().click();
   await drawn.waitFor({ state: 'hidden' });
 
