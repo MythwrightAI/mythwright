@@ -25,12 +25,12 @@ import { useTypeProcess } from './typeused.tsx';
 import { signs } from './signs.tsx';
 import { placeFrom, placing } from './sametab.tsx';
 
-/** What runs the blueprint that declares a table, read as the part is drawn and again as a run of it ends. */
-function useDeclares(owner: string | null | undefined): InstanceDetail | null {
-  const [found, setFound] = useState<InstanceDetail | null>(null);
-  const read = useMemo(() => coalesce(() => void (owner && api.instance(owner).then(setFound, () => setFound(null))), 300), [owner]);
+/** What runs the blueprint that declares a table, read as the part is drawn and again as a run of it ends: `undefined` until it is read. */
+function useDeclares(owner: string | null | undefined): InstanceDetail | null | undefined {
+  const [found, setFound] = useState<InstanceDetail | null | undefined>(undefined);
+  const read = useMemo(() => coalesce(() => void (owner ? api.instance(owner).then(setFound, () => setFound(null)) : setFound(null)), 300), [owner]);
   useEffect(() => {
-    setFound(null);
+    setFound(undefined);
     read();
   }, [owner]);
   useEvents('run.finished', (event) => event.source?.instance === owner && read(), [owner], read);
@@ -74,12 +74,14 @@ export function RowSource({ table, what }: { table: Collection; what: string }) 
   const line = blueprintLine(table);
   const people_write = byHand(table);
   const declared = declares ? declares.instance.process_name || nameOf(declares.instance.blueprint) : null;
+  // Until what feeds it is read, a line of the size one takes, held quietly (card 912): nothing moves as it comes.
+  const reading = !read || (fed.length === 0 && declares === undefined && (typed ? process !== null : !!table.owner));
   return (
     <div class="tools-group rows-source" role="group" aria-label={`How its ${what === 'card' ? 'cards' : 'rows'} get here`} data-heading="How its rows get here">
       <div class="tools-heading" aria-hidden="true">
         How its {what === 'card' ? 'cards' : 'rows'} get here
       </div>
-      <div class="table-details-lines">
+      <div class="table-details-lines" aria-busy={reading ? 'true' : undefined}>
         {people_write && (
           <p class="table-detail rows-source-people">
             <span class="table-detail-mark" aria-hidden="true">
@@ -88,11 +90,12 @@ export function RowSource({ table, what }: { table: Collection; what: string }) 
             <span>People write its {what === 'card' ? 'cards' : 'rows'}</span>
           </p>
         )}
+        {reading && <HeldLine />}
         {fed.map((fill) => (
           // A file kept in sync has its rounds as processes of their own: its line opens the latest, whose runs gather them all.
           <Feeds key={fill.id} name={fill.name} process={fill.instance ?? roundOf(fill)} data={{ 'data-fed': fill.name }} />
         ))}
-        {!read || fed.length > 0 ? null : declares ? (
+        {reading || fed.length > 0 ? null : declares ? (
           <Feeds name={declared ?? ''} process={declares.instance.id} mark={line?.mark as string | undefined} data={{ 'data-source': '' }} />
         ) : line ? (
           <Feeds name={line.hint ?? line.label} process={null} mark={line.mark as string | undefined} data={{ 'data-source': '' }} />
@@ -101,6 +104,15 @@ export function RowSource({ table, what }: { table: Collection; what: string }) 
         )}
       </div>
     </div>
+  );
+}
+
+/** A line held in the place the line of what feeds a table takes, its words hidden and a quiet bar over them (`held.css`). */
+export function HeldLine() {
+  return (
+    <p class="table-detail held-place" data-held aria-hidden="true">
+      <span class="truncate">Build times</span>
+    </p>
   );
 }
 
