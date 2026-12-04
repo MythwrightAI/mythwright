@@ -659,6 +659,12 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   learned from its runs; one never decided hollow, one nothing lays out where it began. Nothing is drawn there until
   the layout is read. A step's row opens under three heads: Received (what it was handed, kept once it ended cut to
   what the factory keeps, and for the run's first step what set the run off: `received.ts`), Gave and Log.
+- **Each step says what it is meant to reach, and where it stands** (card 904, M1): a run read alone hands each
+  step's `track` (`runs::track`, worked out before what is kept from a reader is taken away), drawn as the steps'
+  Desired (its blueprint's words, else the runner's own: ended, the called run ended, the process running, waiting;
+  none to a reader the run is kept from) and Track (reached, not reached, on track, stuck, running, waiting, failed,
+  skipped, cancelled) columns, each only where some step says it. A step said on track becomes stuck at its
+  `stuck_at`, which no event says: the page draws itself again then (`nextStuck`), its one timer.
 - **A process's page is its lead and tabs of tables** (`views/processpage.tsx`, card 904): Runs first, Steps,
   Triggers, Settings and Versions. The process of a pipeline that fills a table gathers that pipeline's rounds on its
   Runs, as its pipelines list them, since a pipeline's rounds are runs of more than one process until they are one's.

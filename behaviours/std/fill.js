@@ -22,7 +22,7 @@
 
 var meta = {
   name: "std/fill",
-  version: "1",
+  version: "2",
   labels: ["pipeline"],
   // Called by its pipeline's name (Build times), not by what runs it (card 901).
   process_name: "${params.pipeline}",
@@ -86,7 +86,7 @@ var meta = {
         read(),
         { key: "shaped", must: true, do: "fill.shape", with: { contract: keyed("release"), data: { release: "abcdef01", on_main: "yes" } } },
         { key: "had", must: true, do: "rows.read", with: { project: "shop", collection: "build-times", saying: { release: "abcdef01" } } },
-        { key: "row", must: true, do: "record.update", with: { id: "shop-trains-2", fields: { on_main: "yes" }, credit: "Build times" } },
+        { key: "row", must: true, do: "record.update", with: { id: "shop-trains-2", fields: { on_main: "yes" }, credit: "Build times" }, desired: { says: "a row of build-times keyed abcdef01", check: "id" } },
       ] },
     },
     {
@@ -184,12 +184,21 @@ function Steps(view) {
   (view.done || []).forEach(function (one) { done[one.key] = one; });
   this.decided = [];
 }
-Steps.prototype.need = function (key, does, given) {
-  this.decided.push({ key: key, must: true, do: does, with: given });
+Steps.prototype.need = function (key, does, given, desired) {
+  var decided = { key: key, must: true, do: does, with: given };
+  // The state it is meant to reach, where this says one (card 904): what its run's page judges it by.
+  if (desired) decided.desired = desired;
+  this.decided.push(decided);
   var one = this.done[key];
   if (!one || one.status !== "ended") throw WAIT;
   return one.output || {};
 };
+
+// What writing the row is meant to reach: a row of the table, by its key
+// where the contract has one; reached where the step gave back its id.
+function written(contract, key) {
+  return { says: "a row of " + contract.fills + (key ? " keyed " + key : ""), check: "id" };
+}
 
 function said(value) {
   return value !== undefined && value !== null && value !== "" && !(Array.isArray(value) && !value.length);
@@ -247,13 +256,13 @@ function next(view) {
         any = true;
       }
       if (any) {
-        s.need("row", "record.update", { id: had.id, fields: now, credit: about.pipeline });
+        s.need("row", "record.update", { id: had.id, fields: now, credit: about.pipeline }, written(contract, shaped.key));
         wrote.changed.push({ id: had.id, fields: changes });
       }
     } else if ((contract.sync || {}).makes === false) {
       return round(contract, null, shaped.refused, "no row of " + key + " " + shaped.key + " is kept, and this pipeline makes none");
     } else {
-      var added = s.need("row", "record.add", { project: about.project, collection: contract.fills, fields: shaped.fields, credit: about.pipeline });
+      var added = s.need("row", "record.add", { project: about.project, collection: contract.fills, fields: shaped.fields, credit: about.pipeline }, written(contract, key ? shaped.key : ""));
       wrote.added.push({ id: added.id, fields: shaped.fields });
     }
     return round(contract, wrote, shaped.refused);

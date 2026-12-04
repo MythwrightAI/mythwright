@@ -20,6 +20,10 @@
 //!   step received. Nought keeps only its key and action, as every step
 //!   did before. It is kept with how long, and goes into a copy as that
 //!   does.
+//! - **When a step is stuck** ([`Keeping::stuck_after`]): a step still
+//!   running with no time of its own is said to be stuck on a run's page
+//!   past so many times how long it usually takes ([`STUCK_AFTER`]
+//!   unsaid). Kept with how long, as that is.
 //! - **Where** ([`Writing`]). Unsaid, a run's steps write in the data
 //!   folder, as they always did. Said as a folder, they write there from
 //!   then on, under `runs/` as in the data folder: one the owner names is
@@ -60,6 +64,12 @@ pub const RECEIVED_KEPT: usize = 16 * 1024;
 /// The most bytes of it that may be said, for each step.
 pub const MOST_RECEIVED: usize = 1024 * 1024;
 
+/// How many times its usual time a step still running may take before a
+/// run's page says it is stuck, unless the owner says otherwise (card 904).
+pub const STUCK_AFTER: u32 = 3;
+/// The most that may be said.
+pub const MOST_STUCK_AFTER: u32 = 100;
+
 /// How many events are taken out in one piece of the database's work, so
 /// that a journal that has kept a great deal does not hold the writer for
 /// the whole of it.
@@ -83,6 +93,10 @@ pub struct Keeping {
     /// ended; [`RECEIVED_KEPT`] where nothing is said.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub received_kept: Option<usize>,
+    /// How many times its usual time a step still running may take before
+    /// it is said to be stuck; [`STUCK_AFTER`] where nothing is said.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stuck_after: Option<u32>,
 }
 
 /// How far the detail of runs' steps was let go of: what was last before
@@ -103,6 +117,11 @@ impl Keeping {
     /// How many bytes of what a step was handed are kept once it has ended.
     pub fn received(&self) -> usize {
         self.received_kept.unwrap_or(RECEIVED_KEPT)
+    }
+
+    /// How many times its usual time a step may take before it is stuck.
+    pub fn stuck_after(&self) -> u32 {
+        self.stuck_after.unwrap_or(STUCK_AFTER)
     }
 }
 
@@ -213,6 +232,23 @@ impl Journal {
         };
         self.kv_set(KEEPS, KEY, &json!(now)).await?;
         logs.receives(now.received());
+        Ok((was, now))
+    }
+
+    /// Says how many times its usual time a step still running may take
+    /// before a run's page says it is stuck: `times`, or [`STUCK_AFTER`]
+    /// with nothing. Gives back what was said before and what is said now.
+    pub async fn keep_stuck_after(&self, times: Option<u32>, by: &str) -> Result<(Keeping, Keeping)> {
+        if let Some(times) = times.filter(|times| *times == 0 || *times > MOST_STUCK_AFTER) {
+            return Err(Error::invalid(format!(
+                "a step is stuck past 1 to {MOST_STUCK_AFTER} times its usual time, and {times} is neither; or say \
+                 `usual` for {STUCK_AFTER}"
+            )));
+        }
+        let was = self.logs_kept().await;
+        let now =
+            Keeping { stuck_after: times, by: Some(by.to_string()), at: Some(self.now_ms()), ..was.clone() };
+        self.kv_set(KEEPS, KEY, &json!(now)).await?;
         Ok((was, now))
     }
 

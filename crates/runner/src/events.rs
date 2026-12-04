@@ -149,12 +149,13 @@ pub fn events() -> Vec<EventSpec> {
         EventSpec::new(
             "system.logs",
             "How long the detail of runs' steps is kept, where their output is written, or how much of what each was \
-             handed is kept once it has ended, was said.",
+             handed is kept once it has ended, or when a step is stuck, was said.",
         )
             .maybe("days", Int, "for how many days, where it is said; nothing for ever")
             .maybe("was", Any, "what was said before: days, a folder, or bytes")
             .maybe("folder", String, "where runs' steps write, where it is said; nothing for the data folder")
             .maybe("received_kept", Int, "how many bytes of what each step was handed are kept once it has ended, where it is said")
+            .maybe("stuck_after", Int, "how many times its usual time a step may take before it is said to be stuck, where it is said")
             .field("by", String, "who said so, as an actor")
             .field("by_name", String, "who said so, by name"),
         EventSpec::new(

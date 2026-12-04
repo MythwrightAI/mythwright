@@ -128,6 +128,10 @@ pub struct Decision {
     /// What it is for, in a sentence, shown with its step.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
+    /// The state its step is meant to reach (card 904): read where a run
+    /// is shown, nothing the runner does.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub desired: Option<crate::desired::Desired>,
     /// Its `with`, `as`, `device` and `env` are filled as its step begins,
     /// from the run's params, what its instance keeps and what set it off
     /// (`${state.n + 1}`), as a text's were, and a `set` works out what it
@@ -270,6 +274,7 @@ pub(crate) fn decision(meta: &Meta, item: &Value, said: &dyn Fn() -> String) -> 
         "code",
         "description",
         "holes",
+        "desired",
     ];
     if let Some(other) = fields.keys().find(|key| !SAYS.contains(&key.as_str())) {
         return Err(format!("{}, and a decision says {}, never `{other}`", said(), SAYS.join(", ")));
@@ -378,6 +383,8 @@ pub(crate) fn decision(meta: &Meta, item: &Value, said: &dyn Fn() -> String) -> 
         code: around::word(fields, "code", key, said)?,
         description: around::word(fields, "description", key, said)?,
         holes: around::flag(fields, "holes", key, said)?,
+        desired: crate::desired::read(fields.get("desired"), key)
+            .map_err(|wrong| format!("{}, and {wrong}", said()))?,
     };
     decided.each = each::listed(meta, &decided, fields.get("each"), said)?;
     Ok(decided)

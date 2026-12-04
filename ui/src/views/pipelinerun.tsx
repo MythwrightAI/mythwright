@@ -28,7 +28,7 @@ import { underSaid } from '../projectenvs.ts';
 import { tell } from '../running.ts';
 import { appliedBy, graphOf, runIs, runsOf } from '../runread.ts';
 import { childAt, childOf, childRun, failedAt, stagesOf } from '../staged.ts';
-import { FIRST_VIEW, noStepsSaid, opensInto, STEP_FIELDS, stepFields, stepLines, stepRows, STEPS_AT, STEPS_LIST, underStep } from '../steprows.ts';
+import { FIRST_VIEW, nextStuck, noStepsSaid, opensInto, STEP_FIELDS, stepFields, stepLines, stepRows, STEPS_AT, STEPS_LIST, underStep } from '../steprows.ts';
 import type { StepLine } from '../steprows.ts';
 import type { Row } from '../table.ts';
 import { Badge, Empty, useEvents } from '../ui.tsx';
@@ -213,7 +213,16 @@ type Lines = ReadonlyMap<string, StepLine>;
 function StepsTable({ run, graph, instance, now, depth }: { run: Run; graph: Graph | null; instance: Instance; now: number; depth: number }) {
   const lines = useMemo(() => stepLines(run, graph, now), [run, graph]);
   const byId: Lines = useMemo(() => new Map(lines.map((line) => [line.id, line])), [lines]);
-  const rows = useMemo(() => stepRows(lines, graph, run.flow, now), [lines]);
+  // A step said on track becomes stuck at a moment no event says: the page draws itself again then, and on no other
+  // timer (card 904; a row of *Being told, not looking* in docs/architecture.md).
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const at = nextStuck(run.steps ?? [], Date.now());
+    if (at === null) return;
+    const timer = setTimeout(() => setTick((was) => was + 1), at - Date.now() + 1);
+    return () => clearTimeout(timer);
+  }, [run, tick]);
+  const rows = useMemo(() => stepRows(lines, graph, run.flow, Math.max(now, Date.now())), [lines, tick]);
   const fields = useMemo(() => stepFields(rows), [rows]);
   const table = useMemo(() => listTable(STEPS_AT, STEPS_LIST, STEP_FIELDS, FIRST_VIEW), []);
   const views = useViews(STEPS_AT, table, STEPS_LIST, 'table', KEPT_HERE);

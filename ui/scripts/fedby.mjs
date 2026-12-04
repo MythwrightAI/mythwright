@@ -241,6 +241,9 @@ try {
   const keys = boxes.map((one) => one.split(':')[0]);
   expect(`the run's boxes as the blueprint lays them out, got ${JSON.stringify(boxes)}`, JSON.stringify(keys) === JSON.stringify(['contract', 'shaped-by', 'shaped', 'had', 'row']) && boxes[0] === 'contract:ok' && boxes.includes('had:not run') && boxes.at(-1) === 'row:ok');
   const rowStep = run.locator('tr[data-row$="/row"]');
+  // What writing the row was meant to reach, as std/fill says it, and that it reached it (card 904).
+  const meant = await rowStep.innerText();
+  expect(`the row step's desired state and track, got "${meant}"`, /a row of build-times/.test(meant) && /\breached\b/.test(meant));
   await rowStep.locator('button.grid-turn').click();
   const inside = run.locator('.step-inside[data-step="row"]');
   await inside.locator('.step-part-received .step-received').waitFor();

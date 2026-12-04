@@ -3,8 +3,8 @@
 //!
 //! While a step is in hand its row keeps the whole of what it was decided
 //! as, which is what it is taken up as after a stop. As it ends, its row
-//! is written with its key, its action, its `timeout`, and what it was
-//! handed (`with`, and the list it was done for, `each`) cut to so many
+//! is written with its key, its action, its `timeout` and `desired` (the
+//! state it was meant to reach, card 904's M1), and what it was handed (`with`, and the list it was done for, `each`) cut to so many
 //! bytes as the owner says (`journal::letgo::Keeping::received_kept`).
 //! Nothing else of the decision is kept: its `env` names secrets, its
 //! hooks and rules are the behaviour's, not what the step was handed.
@@ -40,8 +40,11 @@ pub fn kept(decided: &Value, most: usize) -> Value {
     if most == 0 {
         return kept;
     }
-    if let Some(timeout) = decided.get("timeout").filter(|timeout| !timeout.is_null()) {
-        kept["timeout"] = timeout.clone();
+    // Small, and what a run's page judges the step by: kept whole, beside the budget.
+    for small in ["timeout", "desired"] {
+        if let Some(value) = decided.get(small).filter(|value| !value.is_null()) {
+            kept[small] = value.clone();
+        }
     }
     let mut with = decided.get("with").and_then(Value::as_object).cloned().unwrap_or_default();
     let mut each = decided.get("each").and_then(Value::as_array).cloned();
