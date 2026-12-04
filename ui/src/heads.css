@@ -77,3 +77,6 @@ button.headmenu-icon:hover, button.headmenu-icon:focus-visible { color: var(--te
   .headmenu-icon { width: calc(36px * var(--tall)); height: calc(36px * var(--tall)); }
   .layout-move { width: calc(30px * var(--tall)); height: calc(30px * var(--tall)); }
 }
+/* Shown as (card 886, `views/shownchart.tsx`): a line saying what it is, and the chart's parts under quiet headings. */
+.headmenu-note { margin: 0; padding: 2px 8px 4px; font-size: calc(12px * var(--size)); }
+.headmenu-heading { padding: 6px 8px 2px; font-size: calc(11.5px * var(--size)); }

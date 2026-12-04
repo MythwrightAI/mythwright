@@ -8,7 +8,7 @@
 // colour alone. Rulings are faint, the baseline a step stronger. The
 // colours are the eight of the palette in a fixed order, one set for
 // light and one for dark (`--chart-1` … in `charts.css`), never a colour
-// twice. Pointing near a mark reads it off (`chartzoom.ts`, card 879): a
+// twice, its orange (the page's accent) last, for an eighth series alone. Pointing near a mark reads it off (`chartzoom.ts`, card 879): a
 // point within a few pixels, a bar, or along a line the nearest place on
 // the x axis over the plot, every series there with the value as it was
 // written; nothing over empty plot. The arrows go from mark to mark too.
@@ -44,14 +44,14 @@ const LONGEST = 18;
 /** The shape each series' points are drawn as, in the order of the palette. */
 const SHAPES = ['circle', 'square', 'triangle', 'diamond', 'down', 'plus', 'cross', 'bar'] as const;
 
-/** A series' colour, as a property its marks are drawn with. */
-export const colourOf = (slot: number) => ({ '--c': `var(--chart-${(slot % 8) + 1})` });
-
 /**
  * The colours of the values a chart's points are coloured by, in order: the palette's but its orange, which is the
  * page's own accent and would read as something chosen. Other, the rest of them, is the page's quiet colour.
  */
 const TONES = [1, 3, 7, 5, 8, 6, 4];
+
+/** A series' colour, as a property its marks are drawn with: in the order of `TONES`, the orange only for an eighth. */
+export const colourOf = (slot: number) => ({ '--c': `var(--chart-${[...TONES, 2][slot % 8]})` });
 
 /**
  * A series' colour: where its points are coloured by a column, its value's, the colour its option is drawn in where the

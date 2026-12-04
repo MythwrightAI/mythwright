@@ -85,6 +85,7 @@ pub fn given_back(field: &mut Field, was: Option<&Field>) {
     field.icon_chosen = was.and_then(|was| was.icon_chosen.clone());
     field.label_chosen = was.and_then(|was| was.label_chosen.clone());
     field.shown_on = was.is_some_and(|was| was.shown_on) && field.points_at().is_some();
+    field.shown_chart = was.and_then(|was| was.shown_chart.clone()).filter(|_| field.points_at().is_some());
     field.file_chosen = was.and_then(|was| was.file_chosen);
     field.blocked_start = was.and_then(|was| was.blocked_start.clone()).filter(|_| field.depends);
     field.colours_chosen = was.map(|was| was.colours_chosen.clone()).unwrap_or_default();
