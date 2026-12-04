@@ -247,6 +247,14 @@ async fn with_reroute_waiting_a_card_routed_and_in_no_train_is_asked_the_new_rul
         "{came:?}"
     );
     assert_eq!(routed_of(&rig, &first).await, ["rule changed done"]);
+    // The keeper of histories writes the route's line as it reads the journal: it is waited for.
+    rig.event("collection.history", |event| {
+        event.data["record"] == first.as_str()
+            && event.data["said"]
+                .as_str()
+                .is_some_and(|said| said.contains("routed to done: the rule of c changed"))
+    })
+    .await;
     let history = rig.read(&format!("/api/records/{first}/history")).await;
     let lines: Vec<&str> =
         history["history"].as_array().unwrap().iter().filter_map(|line| line["said"].as_str()).collect();
