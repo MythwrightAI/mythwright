@@ -94,7 +94,11 @@ async fn an_empty_tree_is_drawn_as_the_panel_was_and_each_operation_is_one_write
     assert_eq!(status, StatusCode::OK, "{empty}");
     assert_eq!(empty["nth"], 0);
     let drawn = said(&empty["items"]);
-    assert_eq!(drawn[..2], ["project:mill", "project:shop"], "the groups first, by name: {drawn:?}");
+    assert_eq!(
+        drawn[..2],
+        ["project:shop", "project:mill"],
+        "the groups first, as they were made: {drawn:?}"
+    );
     let seen: Vec<String> = drawn.clone();
 
     // A folder, and the event of it carrying no tree.

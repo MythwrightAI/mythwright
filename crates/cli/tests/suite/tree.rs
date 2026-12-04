@@ -12,7 +12,7 @@ async fn tree_prints_a_workspace_as_it_is_arranged_and_changes_it_one_operation_
     let all: serde_json::Value = serde_json::from_str(&listed).unwrap();
     let at = all["workspaces"][0]["id"].as_str().unwrap().to_string();
     let first = rig.run(&["tree", &at]).await.ok();
-    assert!(first.starts_with("project:mill\nproject:shop"), "{first}");
+    assert!(first.starts_with("project:shop\nproject:mill"), "{first}");
     let made = rig.run(&["tree", &at, "folder", "Making", "things"]).await.ok();
     assert!(made.contains("w1  Making things/"), "{made}");
     let moved = rig.run(&["tree", &at, "move", "project:shop", "--in", "w1"]).await.ok();

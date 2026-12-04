@@ -36,7 +36,16 @@ impl Handles {
     /// The implied nodes of `workspace`, in the order the panel draws them: its groups, its own pages, its own channels.
     async fn implied(&self, workspace: &str) -> Result<Vec<String>> {
         let found = self.studio.workspaces.get(workspace).await?;
-        let mut implied: Vec<String> = found.projects.iter().map(|id| format!("project:{id}")).collect();
+        // Its groups as the panel lists them, as they were made.
+        let mut implied: Vec<String> = self
+            .studio
+            .projects
+            .list()
+            .await?
+            .into_iter()
+            .filter(|project| found.projects.contains(&project.id))
+            .map(|project| format!("project:{}", project.id))
+            .collect();
         if let Ok(table) = self.studio.collections.get(FACTORY, TOPICS).await {
             for page in self.studio.collections.records(&table).await? {
                 // A wiki of the workspace's own: a page under no other, and of no group.

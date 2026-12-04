@@ -189,7 +189,8 @@ try {
     await page.mouse.move(900, 700);
   };
   const fileReads = [];
-  page.on('request', (request) => /\/(tree|scan)$/.test(new URL(request.url()).pathname) && fileReads.push(request.url()));
+  // A project's files (`/api/projects/<id>/tree`), not a workspace's arrangement (`/api/workspaces/<id>/tree`).
+  page.on('request', (request) => /\/(tree|scan)$/.test(new URL(request.url()).pathname) && !new URL(request.url()).pathname.includes('/workspaces/') && fileReads.push(request.url()));
 
   // ---- with nothing kept: three parts unfolded, and everything under them folded
   const fresh = '−Projects + Shop −Factory + Activity + Measurements + API + Members + Trash';
