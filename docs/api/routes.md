@@ -290,19 +290,21 @@ secret is filled by the daemon and is never in what is kept or answered.
 | `PATCH /api/projects/{id}/requests/{request}` | `records:write` | Changes what a saved request says, and leaves the rest. |
 | `POST /api/projects/{id}/requests/{request}/run` | `records:write`, and what its route takes of whoever it is sent as; `http:send` where it goes to an address outside the factory | Sends it under its `environment` or the one said, as itself says or `as` says, and keeps the `response`: status, time, size, the body up to 64 kB, each secret written as its name, and what came of each check (`checks`, a line each, and `passed`). One to an address is sent by the daemon, straight there and with no redirect followed, as whoever sends it. An agent is filled with what is marked for agents and sends as itself. |
 
-## Blueprints, instances and runs
+## Blueprints, processes and runs
 
 | Route | Scope | What it does |
 |---|---|---|
-| `POST /api/apply` | `blueprints:run` | Starts or updates an instance of a blueprint: `blueprint` (its name, or `name@version`), `params`, `key`, `project`. A text (`source`, `path`) is refused. |
+| `POST /api/apply` | `blueprints:run` | Starts or updates a process of a blueprint: `blueprint` (its name, or `name@version`), `params`, `key`, `project`. A text (`source`, `path`) is refused. |
 | `GET /api/actions` | `blueprints:read` | Every action, event, function and name a blueprint can use. |
-| `GET /api/instances` | `blueprints:read` | Instances, by `project`, `live`, `roots`, `parent`, `blueprint`, `environment`, `limit`. |
-| `GET /api/instances/{id}` | `blueprints:read` | One instance: what it runs, recent runs, children and graph. |
-| `POST /api/instances/{id}/apply` | `blueprints:run` | Applies a running instance again as it is now; `wait`. With `take`, by what its blueprint's name finds now for its project (a project's own loaded since, or what ships once that is taken away). |
-| `POST /api/instances/{id}/stop` | `blueprints:run` | Stops an instance and what it started. |
-| `GET /api/instances/{id}/versions` | `blueprints:read` | Every definition the instance was applied with, latest first. |
+| `GET /api/processes` | `blueprints:read` | Processes (each kept as an instance: `instances`), by `project`, `live`, `roots`, `parent`, `blueprint`, `environment`, `supervisor` (what a conductor looks after), `label` and `limit`; each with its `labels`, `supervisor` and `decided`. |
+| `GET /api/processes/{id}` | `blueprints:read` | One process: what it runs, recent runs, children and graph. |
+| `PUT /api/processes/{id}/labels` | `blueprints:run` | Adds to its labels and takes from them (`add`, `remove`, each a list of words): its `labels` now, its blueprint's with what was added and without what was taken. |
+| `POST /api/processes/{id}/apply` | `blueprints:run` | Applies a running process again as it is now; `wait`. With `take`, by what its blueprint's name finds now for its project (a project's own loaded since, or what ships once that is taken away). |
+| `POST /api/processes/{id}/stop` | `blueprints:run` | Stops a process and what it started. |
+| `GET /api/processes/{id}/versions` | `blueprints:read` | Every definition the process was applied with, latest first. |
 | `GET /api/conductors` | `blueprints:read` | Each conductor, the factory's first: its `project` (`@` for the factory's), its `process`, the `actor` it runs as, and how many processes it `looks_after`. |
 | `GET /api/conductors/{project}` | `blueprints:read` | The conductor of a project (`@` for the factory's): its `process` and `actor`, what it `looks_after`, what of the project nothing live looks after (`unlooked`), and what of it failed: not decided yet (`undecided`), on its first run (`failed_first`), and before it was looked after (`failed_before`). |
+| `POST /api/conductors/{project}/apply` | `blueprints:run` | Applies the conductor of a project again now (`@` for the factory's), with its settings file as it stands: as that conductor, looked after by the factory's; whoever asks adds no authority. |
 | `GET /api/runs` | `blueprints:read` | Recent runs, by `instance` or `project`, up to `limit`. |
 | `GET /api/runs/{id}` | `blueprints:read` | One run, with its steps. |
 | `GET /api/runs/{id}/steps/{step}/log` | `blueprints:read`, and being told of the run's event | What a step printed: `after`, `limit`, `tail`. |

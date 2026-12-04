@@ -15,6 +15,10 @@ pub struct Meta {
     /// where behaviours are listed and shown.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub description: String,
+    /// What its processes are labelled, as people find them (`pipeline`,
+    /// `conductor`): beside what a person adds to one or takes from it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub labels: Vec<String>,
     /// Its settings, each with a kind, a default and a sentence.
     #[serde(default)]
     pub takes: Vec<Setting>,

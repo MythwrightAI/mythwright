@@ -94,7 +94,7 @@ async fn what_is_applied_at_the_top_once_a_conductor_is_there_is_looked_after_fr
     let mark = rig.mark();
     let applied = rig.send("/api/apply", json!({ "source": COUNTER, "project": "shop", "wait": true })).await;
     let id = applied["instance"].as_str().unwrap();
-    let one = rig.read(&format!("/api/instances/{id}")).await;
+    let one = rig.read(&format!("/api/processes/{id}")).await;
     assert_eq!(one["instance"]["supervisor"], shop["process"]["id"], "{one}");
     // Nothing took it up: it was looked after as it was made.
     let query = journal::EventQuery { topics: "process.adopted".into(), limit: 1000, ..Default::default() };
@@ -169,7 +169,7 @@ async fn what_only_an_installed_conductor_does_is_refused_a_persons_own_blueprin
         assert!(why.contains("only the installed conductor"), "{action}: {why}");
     }
     // Nothing of it changed hands.
-    let one = rig.read(&format!("/api/instances/{some}")).await;
+    let one = rig.read(&format!("/api/processes/{some}")).await;
     assert_eq!(one["instance"]["supervisor"], shop["process"]["id"]);
 
     // A second conductor under another key, the blueprint applied by a person, and the key taken by another: refused.
@@ -249,7 +249,7 @@ async fn what_nothing_live_looks_after_is_taken_up_as_the_daemon_starts_and_said
 
 /// Whether the instance `id` is live, as listed.
 async fn live(rig: &Rig, id: &str) -> bool {
-    let one = rig.read(&format!("/api/instances/{id}")).await;
+    let one = rig.read(&format!("/api/processes/{id}")).await;
     matches!(one["instance"]["status"].as_str(), Some("starting" | "active"))
 }
 

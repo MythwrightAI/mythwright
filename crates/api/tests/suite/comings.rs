@@ -87,10 +87,10 @@ async fn looked_at(rig: &Rig, id: &str, after: u64) {
 
 /// The cards the stage keeps as begun for, each with which coming.
 async fn kept(rig: &Rig) -> serde_json::Value {
-    let all = rig.read("/api/instances?live=true&project=shop").await;
+    let all = rig.read("/api/processes?live=true&project=shop").await;
     let stage = all["instances"].as_array().unwrap().iter().find(|one| one["blueprint"] == "std/planning@7");
     let id = stage.unwrap_or_else(|| panic!("no stage is alive: {all}"))["id"].as_str().unwrap();
-    rig.read(&format!("/api/instances/{id}")).await["instance"]["state"]["had"].clone()
+    rig.read(&format!("/api/processes/{id}")).await["instance"]["state"]["had"].clone()
 }
 
 #[tokio::test]

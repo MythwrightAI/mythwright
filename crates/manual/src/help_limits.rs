@@ -8,7 +8,7 @@ pub fn topic(name: &str) -> Option<String> {
     Some(match name {
         "limits" | "limit" => format!(
             "{cli} record set <project>-stages-<n> again_most=2 | {cli} settings apply <project> boards
-{cli} apply --instance <the board's std/cards> --param history=60 --param comments=80
+{cli} apply --process <the board's std/cards> --param history=60 --param comments=80
 {cli} channel limits <channel> [--turns N|usual] [--shown N|usual]
 {cli} channel limits --usual [--turns N|usual] [--shown N|usual]
 
@@ -54,7 +54,7 @@ A row of the team (`agents`, also its line in the team's settings file):
                         the same role brings up more, who work as one with
                         these
 
-The board's `std/cards` (`{cli} instances --all` lists it), applied
+The board's `std/cards` (`{cli} processes --all` lists it), applied
 again with them changed, from the next comment on a card:
   history          30   lines of what happened to a card an agent asked
                         on it is shown

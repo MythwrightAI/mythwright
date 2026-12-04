@@ -26,11 +26,12 @@ pub fn routes() -> Router<App> {
         .route("/preview", post(page_preview))
         .route("/actions", get(actions))
         .route("/apply", post(apply))
-        .route("/instances", get(instances))
-        .route("/instances/{id}", get(instance))
-        .route("/instances/{id}/versions", get(instance_versions))
-        .route("/instances/{id}/apply", post(instance_apply))
-        .route("/instances/{id}/stop", post(instance_stop))
+        .route("/processes", get(instances))
+        .route("/processes/{id}", get(instance))
+        .route("/processes/{id}/versions", get(instance_versions))
+        .route("/processes/{id}/apply", post(instance_apply))
+        .route("/processes/{id}/stop", post(instance_stop))
+        .route("/processes/{id}/labels", axum::routing::put(instance_labels))
         .route("/runs", get(runs))
         .route("/runs/{id}", get(run))
         .route("/runs/{id}/steps/{step}/log", get(step_log))
@@ -422,6 +423,10 @@ struct InstancesQuery {
     behaviour: Option<String>,
     environment: Option<String>,
     limit: Option<usize>,
+    /// Only those this one looks after (a conductor, by its instance's id).
+    supervisor: Option<String>,
+    /// Only those with this label (`pipeline`, `conductor`).
+    label: Option<String>,
 }
 
 /// The projects a query names: `project` said once, as it always was, or
@@ -458,7 +463,7 @@ async fn instances(
         roots_only: query.roots.unwrap_or(false),
         behaviour: query.behaviour.clone(),
         environment: query.environment.clone(),
-        supervisor: None,
+        supervisor: query.supervisor.clone(),
         // One more than is handed, so that whether there are more is said and not guessed.
         limit: listed + 1,
     };
@@ -482,8 +487,13 @@ async fn instances(
     let mut found = found;
     found.truncate(listed);
     // Each with the version its text says, and whether the text now there
-    // for its behaviour is another: worked out now, from the texts.
-    Ok(Json(json!({ "instances": app.engine.shown(found), "more": more })))
+    // for its behaviour is another: worked out now, from the texts; and its
+    // labels, by which those with one are kept.
+    let mut shown = app.engine.shown(found);
+    if let Some(label) = &query.label {
+        shown.retain(|one| one.labels.contains(label));
+    }
+    Ok(Json(json!({ "instances": shown, "more": more })))
 }
 
 /// One instance with what is needed to show it: its recent runs, its
@@ -554,6 +564,24 @@ async fn instance_stop(
     who.require("blueprints:run")?;
     app.engine.stop(&id).await?;
     Ok(Json(json!({ "ok": true })))
+}
+
+/// Adds to the labels of a process and takes from them (`{ "add": [...],
+/// "remove": [...] }`): its labels now. Its blueprint's labels are taken
+/// from it for this one alone, and given back by adding them.
+async fn instance_labels(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(id): Path<String>,
+    Json(body): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    who.require("blueprints:run")?;
+    let words = |key: &str| -> Vec<String> {
+        let all = body.get(key).and_then(Value::as_array).cloned().unwrap_or_default();
+        all.iter().filter_map(|one| one.as_str().map(str::to_string)).collect()
+    };
+    let labels = app.engine.label(&id, &words("add"), &words("remove"), &who).await?;
+    Ok(Json(json!({ "id": id, "labels": labels })))
 }
 
 /// `project` beside these is only the runs of what was applied for that

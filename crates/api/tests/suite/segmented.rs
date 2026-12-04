@@ -90,7 +90,7 @@ async fn handed_rows(rig: &crate::Rig, rows: usize) {
     let stages = ["std/working@22", "std/reviewing@20", "std/planning@7"];
     crate::soon("every stage to be handed the rows of segments", async {
         loop {
-            let listed = rig.read("/api/instances?project=shop&live=true&limit=1000").await;
+            let listed = rig.read("/api/processes?project=shop&live=true&limit=1000").await;
             let all = listed["instances"].as_array().cloned().unwrap_or_default();
             let of_stages: Vec<&serde_json::Value> = all
                 .iter()

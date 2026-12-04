@@ -10,7 +10,10 @@ use crate::http::ApiResult;
 use crate::state::{App, Auth};
 
 pub fn routes() -> Router<App> {
-    Router::new().route("/conductors", get(all)).route("/conductors/{project}", get(one))
+    Router::new()
+        .route("/conductors", get(all))
+        .route("/conductors/{project}", get(one))
+        .route("/conductors/{project}/apply", axum::routing::post(apply))
 }
 
 /// Each conductor, the factory's first.
@@ -24,4 +27,17 @@ async fn all(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value>> 
 async fn one(State(app): State<App>, Auth(who): Auth, Path(project): Path<String>) -> ApiResult<Json<Value>> {
     who.require("blueprints:read")?;
     Ok(Json(conducting::routes::conductor(&app.engine, &app.journal, &project).await?))
+}
+
+/// Applies the conductor of a project again now (`@` for the factory's),
+/// with its settings file as it stands: as that conductor, looked after by
+/// the factory's, by the function the factory's own `conductor.ensure` is.
+/// Whoever asks adds no authority to it.
+async fn apply(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Path(project): Path<String>,
+) -> ApiResult<Json<Value>> {
+    who.require("blueprints:run")?;
+    Ok(Json(conducting::routes::apply(&app.engine, &app.conducting, &project).await?))
 }

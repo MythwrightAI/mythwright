@@ -220,7 +220,7 @@ async fn with_reroute_new_a_card_routed_before_the_rule_changed_stays_and_one_ro
     assert_eq!(card(&rig, &first).await["status"], "b");
     assert!(routed_of(&rig, &first).await.is_empty());
     // Nothing was asked again.
-    let instances = rig.read("/api/instances?limit=500").await;
+    let instances = rig.read("/api/processes?limit=500").await;
     let asked = instances["instances"]
         .as_array()
         .unwrap()

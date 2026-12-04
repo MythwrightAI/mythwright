@@ -175,7 +175,7 @@ async fn play(stops: bool, later: bool) -> (Came, Vec<String>, String) {
         // Somebody stops the fleet, which is answered when it is stopped
         // with everything under it, and applies it again.
         let id = the_fleet(&rig).await;
-        rig.send(&format!("/api/instances/{id}/stop"), json!({})).await;
+        rig.send(&format!("/api/processes/{id}/stop"), json!({})).await;
         assert_eq!(card(&rig, &second).await["status"], "doing", "stopped in hand");
         fleet(&rig, rows).await;
     } else {

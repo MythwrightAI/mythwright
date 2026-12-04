@@ -264,8 +264,6 @@ page commands/group.md
 page commands/help.md
 page commands/history.md
 page commands/inbox.md
-page commands/instance.md
-page commands/instances.md
 page commands/invite.md
 page commands/key.md
 page commands/keymap.md
@@ -283,6 +281,8 @@ page commands/page.md
 page commands/part.md
 page commands/pipeline.md
 page commands/post.md
+page commands/process.md
+page commands/processes.md
 page commands/profile.md
 page commands/profiles.md
 page commands/project.md
@@ -462,6 +462,7 @@ page events/instance.active.md
 page events/instance.call_kept.md
 page events/instance.failed.md
 page events/instance.finished.md
+page events/instance.labelled.md
 page events/instance.started.md
 page events/instance.state.md
 page events/instance.stopped.md

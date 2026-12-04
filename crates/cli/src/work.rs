@@ -583,7 +583,7 @@ pub fn step_rows(run: &Value) -> String {
 pub async fn apply(client: &Client, args: &Args) -> Result<(), String> {
     // An instance that is there, applied again as it is, with what it was
     // started with; with `--take`, by what its behaviour's name finds now.
-    if let Some(instance) = args.value("instance") {
+    if let Some(instance) = args.value("process") {
         let mut body =
             json!({ "force": args.has("force"), "wait": !args.has("no-wait"), "take": args.has("take") });
         // Settings changed, each over what it has (`--param key=value`).
@@ -593,7 +593,7 @@ pub async fn apply(client: &Client, args: &Args) -> Result<(), String> {
             body["params"][key] =
                 serde_json::from_str(value).unwrap_or_else(|_| Value::String(value.to_string()));
         }
-        let applied = client.post(&format!("/api/instances/{}/apply", encode(instance)), body).await?;
+        let applied = client.post(&format!("/api/processes/{}/apply", encode(instance)), body).await?;
         return crate::applied::applied_as(client, &applied);
     }
     let target = args.need(1, "the name of a blueprint, or `--instance <id>`")?;
@@ -656,7 +656,8 @@ pub async fn instances(client: &Client, args: &Args) -> Result<(), String> {
     let live = if args.has("all") { "" } else { "live=true&" };
     let project = project_of(args).map(|p| format!("project={}&", encode(&p))).unwrap_or_default();
     let limit = args.value("limit").unwrap_or("200");
-    let found = client.get(&format!("/api/instances?{live}{project}limit={}", encode(limit))).await?;
+    let label = args.value("label").map(|label| format!("label={}&", encode(label))).unwrap_or_default();
+    let found = client.get(&format!("/api/processes?{live}{project}{label}limit={}", encode(limit))).await?;
     // A list cut at so many says so, under it, and not in what is printed as JSON.
     if found["more"] == true {
         let listed = list(&found["instances"]).len();
@@ -682,6 +683,7 @@ pub async fn instances(client: &Client, args: &Args) -> Result<(), String> {
                     text_of(i),
                     ago(now, i["updated"].as_i64().unwrap_or(now)),
                     parent,
+                    list(&i["labels"]).iter().filter_map(Value::as_str).collect::<Vec<_>>().join(" "),
                 ]
             })
             .collect();
@@ -699,7 +701,23 @@ pub async fn instances(client: &Client, args: &Args) -> Result<(), String> {
 }
 
 pub async fn instance(client: &Client, args: &Args) -> Result<(), String> {
-    let found = client.get(&format!("/api/instances/{}", args.need(1, "the instance's id")?)).await?;
+    // `process label <id> +ready -pipeline`: labels added and taken away.
+    if args.word(1) == Some("label") {
+        let id = args.need(2, "the process's id")?;
+        let words = args.words_from(3);
+        let of =
+            |sign: char| -> Vec<&str> { words.iter().filter_map(|one| one.strip_prefix(sign)).collect() };
+        let body = json!({ "add": of('+'), "remove": of('-') });
+        let said = client
+            .call(reqwest::Method::PUT, &format!("/api/processes/{}/labels", encode(id)), Some(body))
+            .await?;
+        let labels: Vec<&str> = list(&said["labels"]).iter().filter_map(Value::as_str).collect();
+        show(client, &said, || {
+            format!("{id}: {}", if labels.is_empty() { "no labels".into() } else { labels.join(" ") })
+        });
+        return Ok(());
+    }
+    let found = client.get(&format!("/api/processes/{}", args.need(1, "the process's id")?)).await?;
     show(client, &found, || {
         let i = &found["instance"];
         let mut lines = vec![format!(
@@ -741,7 +759,7 @@ pub async fn instance(client: &Client, args: &Args) -> Result<(), String> {
 
 pub async fn stop(client: &Client, args: &Args) -> Result<(), String> {
     let id = args.need(1, "the instance's id")?;
-    client.post(&format!("/api/instances/{id}/stop"), json!({})).await?;
+    client.post(&format!("/api/processes/{id}/stop"), json!({})).await?;
     println!("stopped {id}");
     Ok(())
 }

@@ -100,7 +100,7 @@ async fn one_blueprint_reads_what_the_owner_of_each_factory_said_of_its_profile(
     // They are the factory's: there after its daemon has been stopped and
     // started again, with nothing left running to hold them.
     // Nothing but its conductor.
-    let running = home.run(&["--profile", "prod", "instances"]).await.ok();
+    let running = home.run(&["--profile", "prod", "processes"]).await.ok();
     assert!(running.lines().all(|line| line.contains("std/conductor")), "{running}");
     prod.stop().await;
     let mut prod = home.start(&["--profile", "prod"]).await;

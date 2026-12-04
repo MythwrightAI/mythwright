@@ -162,7 +162,7 @@ needs of them is handed to it as a setting where it is started.
   changed and removed, and who did it; never a value.
   `mw events --topics system.profile` shows them. What the values are
   is in the settings of the last `std/profile` that was started
-  (`mw instances --all`, then `mw instance <id>`).
+  (`mw processes --all`, then `mw process <id>`).
 - **A command is not handed them.** What a `shell` decision or a service runs
   has `FACTORY_PROFILE` and no variables in its environment; a
   blueprint passes what it wants with a decision's `env`.

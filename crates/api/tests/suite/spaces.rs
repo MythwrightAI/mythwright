@@ -436,9 +436,9 @@ async fn a_projects_own_channel_stays_its_own_while_its_fleet_reports_there() {
     assert_eq!(rig.count_of("channel.placed").await, 0);
 
     // With what posts there stopped, it is said as any channel's is.
-    let all = rig.read("/api/instances?project=shop").await;
+    let all = rig.read("/api/processes?project=shop").await;
     for one in all["instances"].as_array().unwrap().iter().filter(|one| one["parent"].is_null()) {
-        rig.send(&format!("/api/instances/{}/stop", one["id"].as_str().unwrap()), json!({})).await;
+        rig.send(&format!("/api/processes/{}/stop", one["id"].as_str().unwrap()), json!({})).await;
     }
     let (status, now) =
         put(&rig, &rig.token, "/api/channels/shop/belongs", json!({ "workspace": "front" })).await;

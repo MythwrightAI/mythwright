@@ -723,6 +723,7 @@ impl Engine {
                 environment,
                 supervisor,
                 decided: None,
+                labelled: Default::default(),
             };
             // What it is started under may be stopping as this is asked:
             // then it is not started (`Store::insert_instance`).

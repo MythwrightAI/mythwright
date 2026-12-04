@@ -102,6 +102,10 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("in_place", Bool, "it took the text where it was; nothing ran again")
             .maybe("carried", Bool, "it was carried over by the text's `on_update`")
             .maybe("upgraded", Bool, "it was carried over, as the conductor started, to the blueprint that took its text's place"),
+        instance("instance.labelled", "A person added to the labels of an instance (a process), or took from them.")
+            .field("labels", List, "its labels now: its blueprint's, with what was added and without what was taken")
+            .field("added", List, "what was added to them")
+            .field("removed", List, "what was taken from them"),
         instance("instance.update_failed", "An instance could not take what was applied over it.")
             .field("error", String, "why")
             .field("kept", String, "the text it goes on running"),

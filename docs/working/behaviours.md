@@ -104,6 +104,7 @@ as a text's was:
 | `most_in_hand` | How many decisions may be in hand at once (16 where not said) | `max_parallel` |
 | `keeps` | What its instance keeps as it begins (`{ "n": "${params.start}" }`) | `state` |
 | `keeps_nothing`, `one_at_a_time`, `env`, `uses`, `holds` | As before | `durable: false`, `one_at_a_time`, `env`, `uses`, `permissions` |
+| `labels` | What each of its processes is labelled where a person sees them (`pipeline`, `conductor`), with what a person adds and removes (`PUT /api/processes/{id}/labels`, card 858) | none |
 | `hears[].every`, `.when`, `.debounce`, `.at`, `.poll` | A handler on a timer; one that begins nothing where its condition (`event.data.n > 0`) does not hold, asked as the event comes and again when its turn comes; one that takes a burst as one run after a quiet | `every`, `when`, `debounce`, `at`, `poll` |
 
 What a text's steps gave as its `outputs` a behaviour says with `said` as
@@ -1294,7 +1295,7 @@ departs from above, and why:
   behaviour first. (It landed: *As built: the race of the review, and the councils*.)
 - **What an instance of a behaviour is.** Its definition's source is
   `behaviour:std/review@12`, and its definition is named the same
-  (`std/review@12`), so `mw instances`, a run's `blueprint` and what is
+  (`std/review@12`), so `mw processes`, a run's `blueprint` and what is
   measured say which it is beside the text. Its params are its `takes`
   (a `kind` may also be a word of the language, `int`, so a Rust
   behaviour takes what a text took exactly). What it may use is what the
@@ -2920,8 +2921,8 @@ round its stage asks for again as it takes up what it had), is held to the versi
 look below; never for a person's apply) where that or what its
 name finds is somebody's own: the pin of a tree, for behaviours. Between
 versions of what ships it follows the program, whose code it is, as
-before. What became of `take`: `mw apply --instance <id> --take`
-(`POST /api/instances/{id}/apply` with `take`) applies the instance by
+before. What became of `take`: `mw apply --process <id> --take`
+(`POST /api/processes/{id}/apply` with `take`) applies the instance by
 its bare name, so it takes what the name finds for its project; and `mw
 behaviour take <name> --project <p>` (`POST
 /api/projects/{id}/blueprints/{name}/take`) does that for every instance
@@ -2929,7 +2930,7 @@ of the name there that stands (its meta hears something) and runs
 another version. Something started for one piece of work is left with
 what it began with. An instance given another behaviour as its definition
 is called by that behaviour and its version from then (`runs::called_after`
-in each write of a definition, and `Live::redefine`), so `mw instances`,
+in each write of a definition, and `Live::redefine`), so `mw processes`,
 a run's `blueprint` and the plays say which runs.
 
 **Removing.** `mw blueprint remove <name> --project <p>` (`DELETE
@@ -3177,9 +3178,9 @@ is in scope.
 | A package bringing texts (`blueprints:`) | `behaviours:` in its manifest (`<package>/<name>`), each version kept | same |
 | A package bringing the words its texts link (`prompts:`) | The `.md` files of the package's `behaviours/prompts/`, kept with the version that reads them; one a meta names that the package has not refuses the package | closed by 5e986a75 |
 | A version of its own, held: other text under a kept version refused | The same, for a script and a package's behaviour, and for other words under a version | same |
-| A running instance on the text it was applied with (pins), moved on with `take` | An instance names its version and keeps it whatever is loaded since; what stands, started or called again by what is above it, is held to its version where a project's own is in play (`Engine::held_to`); `mw apply --instance <id> --take`, and `mw blueprint take <name> --project P` for all that stands of the name | closed by 6cb9dbf6 and 2b7f40f8 |
+| A running instance on the text it was applied with (pins), moved on with `take` | An instance names its version and keeps it whatever is loaded since; what stands, started or called again by what is above it, is held to its version where a project's own is in play (`Engine::held_to`); `mw apply --process <id> --take`, and `mw blueprint take <name> --project P` for all that stands of the name | closed by 6cb9dbf6 and 2b7f40f8 |
 | Go back to an earlier text | `mw blueprint current` an earlier version (`--project P` for a project's), apply `name@version`, or `mw blueprint remove <name> --project P` to go back to what ships | same (`remove` by 75c7a644) |
-| The history of what an instance was given | `GET /api/instances/{id}/versions` | same |
+| The history of what an instance was given | `GET /api/processes/{id}/versions` | same |
 | Trust and vouching: a project's own text written by somebody who may not run it does not run until somebody who may vouches | A behaviour runs only once somebody holding `blueprints:run` loads it, and the loader must hold what it may use (its actions' scopes and `holds`, `Engine::needs_of`), since it runs as whoever starts what it is used in; nothing in a project's folder runs by being written there | closed by 2b7f40f8 |
 | A project's own texts (`@blueprints/`, in the project's repository, taking effect live) | `mw blueprint load [<name>] <file> --project P`: kept as the project's own versions, found for that project first, live with no restart; `mw blueprint list --project P` says which runs where. Where the project's files are followed (`mw settings follow`), a file saved as `<product>/behaviours/<name>.js` of its folder is loaded so as it is saved, as whoever follows them; one that does not load changes nothing and is said in the project's channel or the follower's inbox (`blueprint.refused`) | closed by 75c7a644 and 2b7f40f8, saved files by add01f97 |
 | Fork a shipped text in a project, the fork running in its place there | A project's own behaviour under any name that ships, found for that project first; work in hand finishes on what it began with; `mw blueprint show <name> --source` hands out a starting file (a Rust one's meta, its `next` to write) | closed by 75c7a644 and 7377a9fa |
@@ -3196,7 +3197,7 @@ is in scope.
 | Secrets, only by name in an environment | `env` of the meta or a decision, `{ secret: … }` | same |
 | Its own events heard by its own handlers | `emit`, and `hears` of the same topic | same |
 | Started by hand with params, a key, a project, an environment and labels | `mw apply <name> --param … --key … --project … --label …`, `POST /api/apply`; the client's Settings… on an instance | same |
-| Stopped by hand | `mw stop`, `POST /api/instances/{id}/stop` | same |
+| Stopped by hand | `mw stop`, `POST /api/processes/{id}/stop` | same |
 | Its runs and steps read | `mw runs`, `mw run <id>`, `mw logs <id>`, the client's run pages (each decision by its key) | same |
 | Stopped at a step to see it taken up (`mw down --at <step> --of <name>`) | The same, a behaviour found by its name whatever its version | same |
 

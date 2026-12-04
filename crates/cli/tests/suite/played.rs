@@ -40,14 +40,14 @@ steps:
 
 /// The ids of an instance's runs, the newest first.
 async fn runs_of(daemon: &Daemon, instance: &str) -> Vec<String> {
-    let runs = daemon.run(&["runs", "--instance", instance, "--json"]).await.ok();
+    let runs = daemon.run(&["runs", "--process", instance, "--json"]).await.ok();
     let runs: serde_json::Value = serde_json::from_str(&runs).unwrap();
     runs["runs"].as_array().unwrap().iter().map(|run| run["id"].as_str().unwrap().to_string()).collect()
 }
 
 /// The id of the one instance of a behaviour there is.
 async fn instance_of(daemon: &Daemon, behaviour: &str) -> String {
-    let all = daemon.run(&["instances", "--all", "--json"]).await.ok();
+    let all = daemon.run(&["processes", "--all", "--json"]).await.ok();
     let all: serde_json::Value = serde_json::from_str(&all).unwrap();
     let found = all["instances"].as_array().unwrap().iter().find(|instance| {
         // A behaviour of the test's own is named with its version.

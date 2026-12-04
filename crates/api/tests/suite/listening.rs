@@ -16,11 +16,11 @@ use crate::{Rig, soon};
 /// Takes away the pool that answers to `name`, as it is while a fleet is
 /// coming up and its stage is there first: nothing hears what asks it.
 async fn no_pool(rig: &Rig, name: &str) {
-    let all = rig.read("/api/instances?live=true&project=shop").await;
+    let all = rig.read("/api/processes?live=true&project=shop").await;
     for one in all["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/pool@10") {
         let id = one["id"].as_str().unwrap();
-        if rig.read(&format!("/api/instances/{id}")).await["instance"]["params"]["name"] == name {
-            rig.send(&format!("/api/instances/{id}/stop"), json!({})).await;
+        if rig.read(&format!("/api/processes/{id}")).await["instance"]["params"]["name"] == name {
+            rig.send(&format!("/api/processes/{id}/stop"), json!({})).await;
             return;
         }
     }
@@ -37,11 +37,11 @@ async fn no_pool(rig: &Rig, name: &str) {
 /// says it is listening would go by how fast the stage came up and not
 /// by what the test shows: that the ask made before is not heard.
 async fn come_up(rig: &Rig, column: &str) {
-    let all = rig.read("/api/instances?live=true&project=shop").await;
+    let all = rig.read("/api/processes?live=true&project=shop").await;
     let mut stage = None;
     for one in all["instances"].as_array().unwrap() {
         let id = one["id"].as_str().unwrap();
-        let read = rig.read(&format!("/api/instances/{id}")).await;
+        let read = rig.read(&format!("/api/processes/{id}")).await;
         let behaviour = one["blueprint"].as_str().unwrap_or_default();
         if behaviour.starts_with("std/working@") && read["instance"]["params"]["row"]["column"] == column {
             stage = Some(id.to_string());
@@ -129,7 +129,7 @@ async fn a_review_that_asked_for_its_turn_before_its_pool_was_listening_is_begun
     assert_ne!(again.source.instance.as_deref(), Some(first.as_str()), "another review, and not the first");
     moved(&rig, &id, "done", listening).await;
     assert_eq!(given(&rig, "shop-reviewer-1").await.len(), 1, "and whoever looks was asked once");
-    let begun = rig.read("/api/instances?project=shop").await;
+    let begun = rig.read("/api/processes?project=shop").await;
     let reviews: Vec<&str> = begun["instances"]
         .as_array()
         .unwrap()

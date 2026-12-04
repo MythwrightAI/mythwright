@@ -149,7 +149,7 @@ it running, and its tables and rows, until it is moved; nothing moves it
 by itself. To move a project to the pipelines:
 
 ```sh
-mw instances | grep insights          # the instance that keeps the tables, by its id
+mw processes | grep insights          # the instance that keeps the tables, by its id
 mw stop <its id>                      # nothing is filled for the moment between this and the next
 mw blueprint load examples/insights/shaping.js
 mw pipeline set shop examples/insights/build-times.toml

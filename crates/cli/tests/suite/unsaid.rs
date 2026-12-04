@@ -71,7 +71,7 @@ impl Drop for Stops<'_> {
                 .output();
             asked.map(|said| String::from_utf8_lossy(&said.stdout).into_owned()).unwrap_or_default()
         };
-        let live: Value = serde_json::from_str(&ask(&["instances", "--json"])).unwrap_or_default();
+        let live: Value = serde_json::from_str(&ask(&["processes", "--json"])).unwrap_or_default();
         for instance in live["instances"].as_array().into_iter().flatten() {
             if let Some(id) = instance["id"].as_str() {
                 // Said, so that what a failed test printed shows what was stopped for it.

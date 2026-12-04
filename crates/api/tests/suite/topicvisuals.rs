@@ -545,7 +545,7 @@ async fn a_visual_whose_blueprint_is_stopped_by_its_id_is_not_made_and_said_stop
         .await;
     let thread = format!("visual:{topic}:v1:{}", asked["visual"]["at"]);
     rig.event("agent.turn.started", |event| event.data["thread"] == thread.as_str()).await;
-    let instances = rig.read("/api/instances?blueprint=std/visualise").await;
+    let instances = rig.read("/api/processes?blueprint=std/visualise").await;
     let running = instances["instances"]
         .as_array()
         .into_iter()
@@ -554,7 +554,7 @@ async fn a_visual_whose_blueprint_is_stopped_by_its_id_is_not_made_and_said_stop
         .unwrap_or_else(|| panic!("the visual's blueprint, running: {instances}"));
     assert_eq!(running["blueprint"], "std/visualise@6", "{running}");
     let id = running["id"].as_str().unwrap();
-    rig.send(&format!("/api/instances/{id}/stop"), json!({})).await;
+    rig.send(&format!("/api/processes/{id}/stop"), json!({})).await;
     let stopped = standing(&rig, &topic, "v1", "failed").await;
     assert_eq!(stopped["why"], "Stopped.", "{stopped}");
 }

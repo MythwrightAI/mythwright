@@ -352,7 +352,7 @@ mw apply deploy --project shop --environment prod
 - Naming none is refused, with a sentence listing the environments there
   are. A project with no environments runs as before.
 - An instance runs under the environment it was applied under for its
-  whole life (`mw instances` shows which), and so does everything it
+  whole life (`mw processes` shows which), and so does everything it
   starts: what a step calls or spawns, and what it applies for itself.
 - Applying it again under another environment is refused: stop it, or
   apply it under another key.

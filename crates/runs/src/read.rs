@@ -32,7 +32,7 @@ pub(crate) const INSTANCE_COLUMNS: &str = "id, behaviour, revision, CASE WHEN in
                                       WHERE kept.instance = instances.id AND kept.version = instances.text) END, \
                                 params, state, status, parent, key, target, \
                                 project, principal, holds, error, created, updated, previous, labels, heard, environment, \
-                                supervisor, decided";
+                                supervisor, decided, labelled";
 
 /// The text a version row called `kept` was given: its own, or the one
 /// the version it names keeps ([`crate::store::record_version`]).
@@ -80,6 +80,10 @@ pub(crate) fn read_instance(row: &Row<'_>) -> rusqlite::Result<InstanceInfo> {
         environment: row.get(19)?,
         supervisor: row.get(20)?,
         decided: row.get(21)?,
+        labelled: row
+            .get::<_, Option<String>>(22)?
+            .and_then(|kept| serde_json::from_str(&kept).ok())
+            .unwrap_or_default(),
     })
 }
 

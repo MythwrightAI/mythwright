@@ -157,7 +157,7 @@ a package of its own, each bringing a blueprint, and start one of each.
   train of two cards was then set and landed.
 - **A `.bp` text you wrote is not run.** What you applied from a text of
   your own (`mw apply orders.bp`) is ended as the daemon starts: it is
-  listed as stopped (`mw instances --all`), and from then it hears
+  listed as stopped (`mw processes --all`), and from then it hears
   nothing and does nothing. Nothing says so in a channel. Its runs are
   still read (`mw runs`, `mw run <id>`, `mw logs <id>`), and applying a
   file is refused, saying what to do instead. Write the blueprint again in
@@ -951,7 +951,7 @@ blueprints you write, from this version to the next.
   `mw events` and `mw metrics`, and Activity and Measurements in the
   client.
 - A list cut at so many says so: `mw events` asked for more than the
-  daemon hands at once (a thousand), and `mw instances` past its
+  daemon hands at once (a thousand), and `mw processes` past its
   `--limit` (two hundred where nothing is said).
 - A blueprint can host a service behind a stable address and roll a new
   version out a share of the traffic at a time, rolling back one that

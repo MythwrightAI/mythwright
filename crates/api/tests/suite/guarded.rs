@@ -516,7 +516,7 @@ steps:
     // With both, it starts; whoever applied it stops it.
     let applied = rig.send("/api/apply", json!({ "source": source, "wait": true, "key": "owners" })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
-    rig.send(&format!("/api/instances/{}/stop", applied["instance"].as_str().unwrap()), json!({})).await;
+    rig.send(&format!("/api/processes/{}/stop", applied["instance"].as_str().unwrap()), json!({})).await;
 }
 
 #[tokio::test]

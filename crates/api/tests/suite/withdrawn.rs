@@ -137,7 +137,7 @@ async fn applied(rig: &Rig, token: &str, source: &str) -> String {
 
 /// The instances that are alive, by id.
 async fn alive(rig: &Rig) -> Vec<String> {
-    let all = rig.read("/api/instances?live=true").await;
+    let all = rig.read("/api/processes?live=true").await;
     all["instances"].as_array().unwrap().iter().map(|one| one["id"].as_str().unwrap().to_string()).collect()
 }
 

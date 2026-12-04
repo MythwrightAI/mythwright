@@ -87,7 +87,7 @@ command itself; what it prints is its answer, its word its last
 Counted, never ranked: no seat counts more than another. A seat that could
 not answer (its agent not there, its program failing, its time run out)
 said nothing, and is counted so. Each seat's answer, its word and what its
-turn cost and took are kept with the session (`mw instance <id>`).
+turn cost and took are kept with the session (`mw process <id>`).
 
 ## Its sessions and seats, as tables
 

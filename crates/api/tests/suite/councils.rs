@@ -249,11 +249,11 @@ async fn a_stage_that_names_its_own_review_has_its_cards_reviewed_by_that_while_
     // Each review was of what its stage says: the first stage's the
     // project's own, which asked nobody, and the second's the fleet's, which
     // asked the one reviewer once.
-    let all = rig.read("/api/instances?project=shop&all=true").await;
+    let all = rig.read("/api/processes?project=shop&all=true").await;
     let mut reviews = Vec::new();
     for one in all["instances"].as_array().unwrap() {
         if one["key"].as_str().is_some_and(|key| key.starts_with(&format!("review-{id}-"))) {
-            let one = rig.read(&format!("/api/instances/{}", one["id"].as_str().unwrap())).await["instance"]
+            let one = rig.read(&format!("/api/processes/{}", one["id"].as_str().unwrap())).await["instance"]
                 .clone();
             reviews.push(format!(
                 "{} in {}",

@@ -86,6 +86,8 @@ pub struct Inner {
     pub live: topics::live::Rooms,
     /// A page's blocks of code, run behind the wall (`ran`).
     pub ran: ran::Ran,
+    /// The conductors: what the runner asks who looks after what it makes, and their actions.
+    pub conducting: conducting::Conducting,
 }
 
 /// Where a factory stands among the factories on its device.
@@ -143,11 +145,12 @@ impl App {
         addr: SocketAddr,
         names: Arc<served::Names>,
         place: Place,
-        (behaviours, brought, shaped, ran): (
+        (behaviours, brought, shaped, ran, conducting): (
             Arc<modules::Kept>,
             Arc<modules::Brought>,
             shaped::Shaped,
             ran::Ran,
+            conducting::Conducting,
         ),
     ) -> App {
         let stop = tokio::sync::Notify::new();
@@ -178,6 +181,7 @@ impl App {
             analytics,
             live: Default::default(),
             ran,
+            conducting,
         };
         App { inner: Arc::new(inner) }
     }

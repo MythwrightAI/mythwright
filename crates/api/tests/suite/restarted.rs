@@ -684,7 +684,7 @@ async fn an_instance_stopped_as_the_daemon_went_is_said_to_be_stopped_and_to_be_
     let journal = rig.node().app.journal.clone();
     journal.shut_after(|event| event.topic == "instance.stopped");
     // Whoever asks anything of a journal that has shut may never be answered.
-    let stop = format!("/api/instances/{id}/stop");
+    let stop = format!("/api/processes/{id}/stop");
     tokio::select! {
         _ = rig.send(&stop, json!({})) => {}
         _ = journal.shut() => {}

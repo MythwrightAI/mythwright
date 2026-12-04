@@ -73,7 +73,7 @@ async fn what_is_asked_for_several_projects_is_what_each_alone_answers_put_toget
     // Instances: each project's alone, and several together.
     let of = |query: &'static str| {
         let rig = &rig;
-        async move { ids(&rig.read(&format!("/api/instances?{query}")).await) }
+        async move { ids(&rig.read(&format!("/api/processes?{query}")).await) }
     };
     assert_eq!(of("project=shop").await, std::slice::from_ref(&shop));
     assert_eq!(of("project=yard").await, std::slice::from_ref(&yard));
@@ -252,7 +252,7 @@ async fn a_run_listed_for_several_projects_is_handed_to_whoever_asks_as_it_is_li
     let reader = crate::told::key(&rig, &["channels:read"]).await;
     for path in [
         "/api/runs?project=life&project=work",
-        "/api/instances?project=life&project=work",
+        "/api/processes?project=life&project=work",
         "/api/metrics?name=run&labels=project:life,project:work",
     ] {
         let (status, answer) = rig.call(Method::GET, path, Some(&reader), None).await;

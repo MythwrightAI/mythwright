@@ -117,7 +117,7 @@ async fn a_run_set_off_by_something_kept_private_is_shown_whole_only_to_whoever_
     // The owner reads all of it, by each way a run is read.
     let listed = rig.read("/api/runs?limit=100").await;
     let alone = rig.read(&format!("/api/runs/{kept}")).await;
-    let with_its_instance = rig.read(&format!("/api/instances/{instance}")).await;
+    let with_its_instance = rig.read(&format!("/api/processes/{instance}")).await;
     for (way, answer) in [
         ("listed", of(&listed, &kept)),
         ("alone", &alone),
@@ -144,7 +144,7 @@ async fn a_run_set_off_by_something_kept_private_is_shown_whole_only_to_whoever_
     assert_eq!(status, StatusCode::OK, "{of_instance}");
     let (status, alone) = ask(format!("/api/runs/{kept}")).await;
     assert_eq!(status, StatusCode::OK, "{alone}");
-    let (status, with_its_instance) = ask(format!("/api/instances/{instance}")).await;
+    let (status, with_its_instance) = ask(format!("/api/processes/{instance}")).await;
     assert_eq!(status, StatusCode::OK, "{with_its_instance}");
     for (way, answer) in [
         ("the runs there are", &listed),

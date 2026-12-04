@@ -88,7 +88,7 @@ async fn a_fourth_thing_a_stage_does_is_a_row_and_a_blueprint_of_the_projects_ow
     // called after what the stage does, and what it did is in the card's
     // history as anything a stage does is.
     history(&rig, &id, "Shop conductor moved it from weighing to review, saying: weighed, in weighing").await;
-    let instances = rig.read("/api/instances?project=shop&all=true").await;
+    let instances = rig.read("/api/processes?project=shop&all=true").await;
     let named = format!("weighed-{id}");
     assert!(
         instances["instances"].as_array().unwrap().iter().any(|one| one["key"] == named.as_str()),

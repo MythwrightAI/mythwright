@@ -34,7 +34,7 @@ fn fleet() -> Value {
 
 /// Whether what sets the shop up has ever been begun.
 async fn begun(play: &Play) -> bool {
-    let all = play.rig.read("/api/instances?project=shop").await;
+    let all = play.rig.read("/api/processes?project=shop").await;
     all["instances"].as_array().is_some_and(|all| {
         all.iter().any(|one| one["blueprint"].as_str().is_some_and(|name| name.starts_with("std/project")))
     })
@@ -43,7 +43,7 @@ async fn begun(play: &Play) -> bool {
 /// What runs in the shop that is a text: an instance of a behaviour is
 /// called by its name and version, a text by its name alone.
 async fn texts(play: &Play) -> Value {
-    let all = play.rig.read("/api/instances?project=shop").await;
+    let all = play.rig.read("/api/processes?project=shop").await;
     let texts: Vec<Value> = all["instances"]
         .as_array()
         .into_iter()

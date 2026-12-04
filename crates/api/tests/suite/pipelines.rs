@@ -252,7 +252,7 @@ async fn the_run_an_asking_began_is_found_where_the_daemon_stopped_between_the_a
     rig.event("run.finished", asked).await;
     let one = begun(&rig, "one").await.expect("the asking's run is found");
     let read = rig.read(&format!("/api/runs/{one}")).await;
-    let of = rig.read(&format!("/api/instances/{}", read["instance"].as_str().unwrap())).await;
+    let of = rig.read(&format!("/api/processes/{}", read["instance"].as_str().unwrap())).await;
     assert_eq!(
         (read["flow"].as_str(), of["instance"]["blueprint"].as_str().map(crate::bare).as_deref()),
         (Some("main"), Some("pipelines-gates")),
@@ -349,7 +349,7 @@ async fn a_row_runs_its_pipeline_under_the_environment_it_says_held_there_to_tha
     rig.send("/api/emit/pipeline.asked", json!({ "project": "shop", "pipeline": "pipelines-where" })).await;
     let ran = rig.event("where.ran", |event| event.seq > mark).await;
     assert_eq!(ran.data["under"], "staging", "{:?}", ran.data);
-    let listed = rig.read("/api/instances?project=shop&blueprint=pipelines-where").await;
+    let listed = rig.read("/api/processes?project=shop&blueprint=pipelines-where").await;
     let under: Vec<(Value, Value)> = listed["instances"]
         .as_array()
         .unwrap()
@@ -605,7 +605,7 @@ async fn forty_rows_of_every_each_have_what_waits_for_them_begun_and_each_runs_i
             heard += 1;
         }
     }
-    let live = rig.read("/api/instances?live=true&project=shop&limit=500").await;
+    let live = rig.read("/api/processes?live=true&project=shop&limit=500").await;
     let waits = live["instances"]
         .as_array()
         .unwrap()

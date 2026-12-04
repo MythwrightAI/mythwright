@@ -68,16 +68,21 @@ async fn a_channel_runs_what_says_it_posts_there_as_it_is_applied_again_with_its
     // Applied again with other params and the labels it has, as its
     // settings are applied from the channel, it is the same thing, said
     // otherwise, and what is measured under it is still labelled so.
-    assert_eq!(listed["labels"], labels, "{said}");
-    apply_labelled(&rig, "updates", json!({ "channel": "#design", "every": "5m" }), listed["labels"].clone())
-        .await;
+    assert_eq!(listed["measured"], labels, "{said}");
+    apply_labelled(
+        &rig,
+        "updates",
+        json!({ "channel": "#design", "every": "5m" }),
+        listed["measured"].clone(),
+    )
+    .await;
     let said = running(&rig, &rig.token, "design").await.1;
     let listed = &said["instances"][0];
     assert_eq!((&listed["id"], &listed["params"]["every"]), (&first["instance"], &json!("5m")), "{said}");
-    assert_eq!(listed["labels"], labels, "{said}");
+    assert_eq!(listed["measured"], labels, "{said}");
 
     // Stopped, nothing runs there.
-    let stopped = format!("/api/instances/{}/stop", listed["id"].as_str().unwrap());
+    let stopped = format!("/api/processes/{}/stop", listed["id"].as_str().unwrap());
     rig.send(&stopped, json!({})).await;
     assert_eq!(keys(&running(&rig, &rig.token, "design").await.1), Vec::<String>::new());
 }

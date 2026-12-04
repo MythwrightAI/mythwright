@@ -43,6 +43,7 @@ const FIELDS: &[&str] = &[
     "takes_more",
     "uses",
     "carried",
+    "labels",
 ];
 
 /// What a run begun by asking on a timer hears: the answer, as it changed.
@@ -411,8 +412,8 @@ pub fn meta(value: &Value) -> Result<Meta, String> {
     if let Some(field) = fields.keys().find(|key| !FIELDS.contains(&key.as_str())) {
         return Err(format!(
             "its meta says `{field}`, which a meta does not: it says name, version, takes, hears, does, ends, words, \
-             cases, holds, one_at_a_time, stops, keeps_nothing, env, on_fail, takes_more, uses, description and \
-             carried"
+             cases, holds, one_at_a_time, stops, keeps_nothing, env, on_fail, takes_more, uses, description, \
+             carried and labels"
         ));
     }
     let name = name_of("name", &value["name"])?;
@@ -467,6 +468,8 @@ pub fn meta(value: &Value) -> Result<Meta, String> {
         "uses": attached(value.get("uses"))?,
         "description": sentence("description", value.get("description"))?,
         "carried": flag("carried", value.get("carried"))?,
+        // What each of its processes is labelled (`pipeline`), to be found by and listed so (card 858).
+        "labels": names("label", value.get("labels"))?,
     });
     serde_json::from_value(read).map_err(|error| format!("its meta cannot be read: {error}"))
 }

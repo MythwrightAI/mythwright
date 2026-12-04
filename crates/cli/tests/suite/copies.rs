@@ -68,7 +68,7 @@ async fn a_factory_is_copied_by_asking_it_for_a_snapshot_and_starting_another_fr
     assert!(home.run(&["--profile", "dev2", "read", "general"]).await.ok().contains("said in prod"));
     assert!(home.run(&["--profile", "dev2", "board", "riverside-shop"]).await.ok().contains("Ship it"));
     // Nothing but the conductors it began itself as it started.
-    let running = home.run(&["--profile", "dev2", "instances"]).await.ok();
+    let running = home.run(&["--profile", "dev2", "processes"]).await.ok();
     assert!(running.lines().all(|line| line.contains("std/conductor")), "{running}");
     let log = home.run(&["--profile", "dev2", "events", "--topics", "system.copied"]).await.ok();
     assert_eq!(log.lines().filter(|line| line.contains("system.copied")).count(), 1, "{log}");

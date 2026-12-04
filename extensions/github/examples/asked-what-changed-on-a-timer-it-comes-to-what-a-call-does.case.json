@@ -7,7 +7,7 @@
     {"run": ["board", "add", "shop", "Add a cart", "--body", "Customers need one."]},
     {"apply": "issues", "project": "shop", "sets_off": "look", "params": {"timer": "true"}},
     {"ran": ["auth status", "repo view --json=nameWithOwner --jq=.nameWithOwner", "{issues-changed}", "{issues-changed}"]},
-    {"run": ["instances"], "says": "github/issues-timer"},
+    {"run": ["processes"], "says": "github/issues-timer"},
     {"run": ["record", "add", "shop", "links", "card=shop-1"], "sets_off": "keep"},
     {"ran": ["{issues-last} --jq=[.[] | select(.body | contains(\"<!-- card shop-1 -->\"))] | (.[0] // {}) | {number, url}", "issue create --title=Add a cart --body=Customers need one.\\n\\n<!-- card shop-1 -->", "{issues-last} --jq=[.[] | select(.body | contains(\"<!-- card shop-1 -->\"))] | (.[0] // {}) | {number, url}", "api graphql -F owner={owner} -F repo={repo} -F number=1 {issue-whole}"]},
     {"given": {"issues/1/title": "Add a trolley", "issues/1/stamp": "s5"}},

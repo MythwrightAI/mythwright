@@ -15,7 +15,7 @@ use crate::conductors::conducted;
 /// The shop's live process of a package's blueprint, as the program from before left it: the one
 /// at the top whose blueprint is no `std/` one nor the suite's own.
 async fn the_packages(rig: &Rig) -> Value {
-    let all = rig.read("/api/instances?project=shop&roots=true&limit=0").await;
+    let all = rig.read("/api/processes?project=shop&roots=true&limit=0").await;
     let found = all["instances"].as_array().unwrap().iter().find(|one| {
         let name = one["blueprint"].as_str().unwrap_or_default();
         name.contains('/') && !name.starts_with("std/") && one["key"] != "broken"
@@ -49,7 +49,7 @@ async fn told_once(rig: &Rig, id: &str, mark: u64) {
     assert_eq!(said.len(), 1, "said once in the shop's channel: {said:?}");
     let body = said[0]["body"].as_str().unwrap();
     assert!(body.ends_with("failed."), "its name and that it failed: {body}");
-    let row = rig.read(&format!("/api/instances/{id}")).await;
+    let row = rig.read(&format!("/api/processes/{id}")).await;
     let why = row["instance"]["error"].as_str().unwrap();
     assert!(!body.contains(why), "never why, in the channel: {body}");
     let lines = told_of(rig, id).await;
@@ -115,7 +115,7 @@ async fn a_process_looked_after_that_had_stood_failing_at_a_later_start_is_told_
     let mark = rig.mark();
     rig.start().await;
     told_once(&rig, &id, mark).await;
-    let row = rig.read(&format!("/api/instances/{id}")).await;
+    let row = rig.read(&format!("/api/processes/{id}")).await;
     assert_eq!(row["instance"]["supervisor"], shops["process"]["id"], "its own: nothing taken over");
 }
 
@@ -132,7 +132,7 @@ async fn a_process_that_failed_on_its_first_run_is_let_be_and_said_nowhere() {
     assert_eq!(applied["finished"]["status"], "failed", "{applied}");
     let id = applied["instance"].as_str().unwrap().to_string();
     rig.event("process.let_be", |event| event.seq > mark && event.data["process"] == id.as_str()).await;
-    let row = rig.read(&format!("/api/instances/{id}")).await;
+    let row = rig.read(&format!("/api/processes/{id}")).await;
     assert_eq!(row["instance"]["decided"], "nothing", "{row}");
     assert!(said_in_the_shop(&rig, mark).await.is_empty());
     assert!(told_of(&rig, &id).await.is_empty());
@@ -268,7 +268,7 @@ async fn of_two_projects_kept_in_the_factorys_journal_one_in_the_trash_neither_c
             && event.source.instance.as_deref() == Some(shops.as_str())
     })
     .await;
-    let row = rig.read(&format!("/api/instances/{counter}")).await;
+    let row = rig.read(&format!("/api/processes/{counter}")).await;
     let row = &row["instance"];
     assert_eq!(row["status"], "failed", "{row}");
     assert_eq!(
@@ -320,7 +320,7 @@ async fn when_conductors_first_ran_is_read_before_anything_is_taken_up_and_so_be
     assert_eq!(since, Some(json!(read_at)));
     conducted(&rig, "shop").await;
     let id = the_packages(&rig).await["id"].as_str().unwrap().to_string();
-    let row = rig.read(&format!("/api/instances/{id}")).await;
+    let row = rig.read(&format!("/api/processes/{id}")).await;
     assert_eq!(row["instance"]["updated"], json!(read_at + 3_600_000), "{row}");
     told_once(&rig, &id, 0).await;
 }

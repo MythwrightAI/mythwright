@@ -432,7 +432,7 @@ changed a version: where a row says nothing, every decision is what it was.
 Beside the rows, what an agent asked on a card is shown is the board's
 `std/cards` (`history`, 30 lines of what happened to it; `comments`, 40 of
 what was said on it, the newest), read as each comment is heard, so
-applying that instance again with them changed (`mw apply --instance <id>
+applying that instance again with them changed (`mw apply --process <id>
 --param comments=80`) holds from the next comment; and a
 channel says what its agents are held to (`docs/working/channels.md`,
 *Limits a channel says*).

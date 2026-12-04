@@ -549,7 +549,7 @@ $ curl -s -H "Authorization: Bearer $KEY" "$URL/api/runs?project=shop&limit=1"
 $ curl -s -H "Authorization: Bearer $KEY" $URL/api/runs/run_1m8emrnf93wak6vs
 {"error":null,"event":{"data":{"order":"o-21"},"seq":29,"source":{"actor":"caller:payments","device":"laptop"},"topic":"shop.paid","ts":1795787871721},"finished":1795787871725,"flow":"on.paid","id":"run_1m8emrnf93wak6vs","instance":"in_1m8emrndy3wak6vk","outputs":null,"revision":"e2810eea11929fa4","started":1795787871721,"status":"ok","steps":[{"attempt":1,"error":null,"finished":1795787871724,"output":{"assignee":null,"body":"","created":1795787871723,"created_by":"user:acct_1m8empvy93wak6rv","due":null,"given":0,"id":"shop-4","labels":[],"moved":[],"number":4,"position":3.0,"pressed":[],"project":"shop","sent":"","status":"backlog","title":"Pack order o-21","updated":1795787871723},"run":"run_1m8emrnf93wak6vs","started":1795787871722,"status":"ok","step":"card","tolerated":false},{"attempt":1,"error":null,"finished":1795787871725,"output":{"id":"msg_1m8emrnfd3wak6vt"},"run":"run_1m8emrnf93wak6vs","started":1795787871724,"status":"ok","step":"said","tolerated":false}]}
 
-$ curl -s -X POST -H "Authorization: Bearer $KEY" $URL/api/instances/in_1m8emrndy3wak6vk/stop
+$ curl -s -X POST -H "Authorization: Bearer $KEY" $URL/api/processes/in_1m8emrndy3wak6vk/stop
 {"ok":true}
 
 $ curl -s -H "Authorization: Bearer $KEY" "$URL/api/events/recent?topics=instance.*&limit=2"

@@ -107,7 +107,7 @@ async fn a_card_where_a_stage_plans_is_put_to_an_agent_that_asks_and_then_says_h
             && worker[0].contains("First the cart's model"),
         "{worker:?}"
     );
-    let live = rig.read("/api/instances?project=shop").await;
+    let live = rig.read("/api/processes?project=shop").await;
     let still = live["instances"].as_array().unwrap().iter().any(|one| {
         one["key"] == format!("proposal-{id}").as_str()
             && (one["status"] == "active" || one["status"] == "starting")

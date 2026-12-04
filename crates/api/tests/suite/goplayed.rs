@@ -116,7 +116,7 @@ impl Scenario for Went {
             .into_iter()
             .map(|event| event.data["by"].clone())
             .collect();
-        let instances = rig.read("/api/instances?project=shop").await;
+        let instances = rig.read("/api/processes?project=shop").await;
         let ran: Vec<Value> = instances["instances"]
             .as_array()
             .into_iter()

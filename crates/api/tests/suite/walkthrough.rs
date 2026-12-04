@@ -152,7 +152,7 @@ async fn from_signing_up_to_a_running_fleet() {
     // for the card: it is a row in review.
     let board = rig.read("/api/board/riverside-shop").await;
     assert_eq!(board["items"][0]["status"], "review");
-    let lanes = rig.read("/api/instances?live=true&project=riverside-shop").await;
+    let lanes = rig.read("/api/processes?live=true&project=riverside-shop").await;
     let blueprints: Vec<&str> =
         lanes["instances"].as_array().unwrap().iter().map(|i| i["blueprint"].as_str().unwrap()).collect();
     assert!(blueprints.contains(&"std/fleet@35"), "{blueprints:?}");
@@ -235,7 +235,7 @@ async fn from_signing_up_to_a_running_fleet() {
     assert!(ours > 0 && ours <= all, "{ours} of {all} runs were for the project");
     assert_eq!(count(&rig.read("/api/metrics?name=run&labels=project:nonesuch").await), 0);
     let runs = rig.read("/api/runs?project=riverside-shop").await;
-    let instances = rig.read("/api/instances?project=riverside-shop").await;
+    let instances = rig.read("/api/processes?project=riverside-shop").await;
     let known: Vec<&str> =
         instances["instances"].as_array().unwrap().iter().map(|one| one["id"].as_str().unwrap()).collect();
     let listed = runs["runs"].as_array().unwrap();
@@ -261,7 +261,7 @@ async fn the_assistant_asked_for_a_fleet_it_may_not_start_says_what_it_lacks_and
          yet, and a fleet works one: give it its board first (`mw apply std/board --project shop`).",
         "{said:?}"
     );
-    let live = rig.read("/api/instances?live=true&project=shop").await;
+    let live = rig.read("/api/processes?live=true&project=shop").await;
     let fleets =
         live["instances"].as_array().unwrap().iter().filter(|one| one["blueprint"] == "std/fleet@35");
     assert_eq!(fleets.count(), 0, "{live}");
@@ -351,7 +351,7 @@ async fn a_channel_takes_people_agents_and_bots_and_a_bot_answers_when_it_is_nam
 
     // Stopped, it is no longer in the channel.
     let instance = applied["instance"].as_str().unwrap();
-    rig.send(&format!("/api/instances/{instance}/stop"), json!({})).await;
+    rig.send(&format!("/api/processes/{instance}/stop"), json!({})).await;
     rig.event("channel.left", |event| event.data["member"] == "bot:parrot").await;
     assert_eq!(actors(&rig.read(&format!("/api/channels/{id}")).await), [me]);
 }
@@ -487,14 +487,14 @@ async fn a_card_that_cannot_be_done_is_reported_and_not_sent_round_again() {
         event.data["blueprint"] == "std/working@22" && event.data["flow"] == "on.go"
     })
     .await;
-    let rounds = rig.read("/api/instances?project=shop").await;
+    let rounds = rig.read("/api/processes?project=shop").await;
     let round = |i: &&Value| i["blueprint"] == "std/lane-round@17";
     let round_count = rounds["instances"].as_array().unwrap().iter().filter(round).count();
     assert_eq!(round_count, 1, "one attempt, not a loop");
     let said = transcript(&rig, "shop").await;
     let reports = said.iter().filter(|line| line.contains("Something in the fleet failed")).count();
     assert_eq!(reports, 1, "{said:?}");
-    let fleet = rig.read(&format!("/api/instances/{}", applied["instance"].as_str().unwrap())).await;
+    let fleet = rig.read(&format!("/api/processes/{}", applied["instance"].as_str().unwrap())).await;
     assert_eq!(fleet["instance"]["status"], "active", "one lane failing does not take the fleet down");
 }
 
@@ -536,7 +536,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     // says of a card is in the card's history with the rest.
     let id = card["id"].as_str().unwrap().to_string();
     rig.event("collection.history", |event| event.data["record"] == id.as_str()).await;
-    let running = crate::but_conductors(&rig.read("/api/instances").await["instances"]);
+    let running = crate::but_conductors(&rig.read("/api/processes").await["instances"]);
     let mut running: Vec<&str> =
         running.as_array().unwrap().iter().map(|one| one["blueprint"].as_str().unwrap()).collect();
     running.sort_unstable();
@@ -666,7 +666,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     // And that a turn that met its sign-in file being written was tried again (`rewritten.rs`).
     assert!(kept.contains(&("agent.turn.again", true)), "{kept:?}");
     assert_eq!(kept.len(), 48);
-    let instance = rig.read(&format!("/api/instances/{}", applied["instance"].as_str().unwrap())).await;
+    let instance = rig.read(&format!("/api/processes/{}", applied["instance"].as_str().unwrap())).await;
     assert_eq!(
         instance["instance"]["holds"],
         json!(["collection:kinds", "collection:releases", "collection:board"])
@@ -716,7 +716,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     // again was no change and is not there; the one that was refused is,
     // and says it was undone.
     let id = applied["instance"].as_str().unwrap();
-    let history = rig.read(&format!("/api/instances/{id}/versions")).await;
+    let history = rig.read(&format!("/api/processes/{id}/versions")).await;
     let versions = history["versions"].as_array().unwrap();
     let told: Vec<(u64, &str, Value)> = versions
         .iter()
@@ -742,7 +742,7 @@ async fn a_projects_board_is_what_comes_of_applying_the_blueprint_that_ships_for
     );
     assert!(versions[0]["source"].as_str().unwrap().contains("std/board@22"), "{history}");
     assert!(versions[0]["applied"].as_i64().unwrap() >= versions[2]["applied"].as_i64().unwrap());
-    let (status, _) = rig.get("/api/instances/in_nothing/versions").await;
+    let (status, _) = rig.get("/api/processes/in_nothing/versions").await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 
     // Kept as files instead: one file a card, in the project.
@@ -766,7 +766,7 @@ async fn a_handler_under_the_fleet_that_fails_is_said_in_the_fleets_channel() {
     assert!(applied["instance"].is_string(), "{applied}");
     // The fleet's handlers hear what happens under it.
     let fleet = rig.event("instance.active", |event| event.data["outputs"].is_object()).await;
-    let all = rig.read("/api/instances?live=true&project=shop").await;
+    let all = rig.read("/api/processes?live=true&project=shop").await;
     let fleet = all["instances"]
         .as_array()
         .unwrap()

@@ -140,7 +140,7 @@ async fn an_agent_asked_on_a_card_is_shown_as_many_of_its_comments_as_the_boards
     }
 
     // The board's own std/cards, applied again with one setting changed.
-    let instances = rig.read("/api/instances?limit=500").await;
+    let instances = rig.read("/api/processes?limit=500").await;
     let cards = instances["instances"]
         .as_array()
         .unwrap()
@@ -148,10 +148,10 @@ async fn an_agent_asked_on_a_card_is_shown_as_many_of_its_comments_as_the_boards
         .find(|one| one["blueprint"].as_str().is_some_and(|named| named.starts_with("std/cards@")))
         .cloned()
         .unwrap_or_else(|| panic!("{instances}"));
-    let path = format!("/api/instances/{}/apply", cards["id"].as_str().unwrap());
+    let path = format!("/api/processes/{}/apply", cards["id"].as_str().unwrap());
     let applied = rig.send(&path, json!({ "params": { "comments": 2 }, "wait": true })).await;
     assert_eq!(applied["instance"], cards["id"], "{applied}");
-    let now = rig.read(&format!("/api/instances/{}", cards["id"].as_str().unwrap())).await;
+    let now = rig.read(&format!("/api/processes/{}", cards["id"].as_str().unwrap())).await;
     let params = &now["instance"]["params"];
     assert_eq!((&params["comments"], &params["project"]), (&json!(2), &json!("shop")), "{now}");
 

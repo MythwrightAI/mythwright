@@ -164,7 +164,7 @@ fn due_of(rows: &[Value], due: &str, today: &str) -> Vec<Value> {
 
 /// What the schedule applied to `table`, where one is, calls the fields it goes by.
 async fn studied_by(client: &Client, project: &str, table: &str) -> Result<Studied, String> {
-    let running = client.get(&format!("/api/instances?live=true&project={}", encode(project))).await?;
+    let running = client.get(&format!("/api/processes?live=true&project={}", encode(project))).await?;
     let found = list(&running["instances"]).iter().find(|one| {
         text(one, "blueprint").split('@').next() == Some("std/spaced") && one["params"]["table"] == table
     });

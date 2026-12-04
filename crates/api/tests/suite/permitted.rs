@@ -158,7 +158,7 @@ async fn a_slot_something_else_set_over_is_set_again_by_its_row_as_the_daemon_st
     let applied = rig.send("/api/apply", stale).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     let instance = applied["instance"].as_str().unwrap().to_string();
-    rig.send(&format!("/api/instances/{instance}/stop"), json!({})).await;
+    rig.send(&format!("/api/processes/{instance}/stop"), json!({})).await;
     assert_eq!(worker(&rig).await["active"], true, "the fleet's own still brings it up");
 
     // Its row, its role and its own instance all say `full`; the slot says

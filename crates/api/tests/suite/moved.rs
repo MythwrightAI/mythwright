@@ -66,7 +66,7 @@ async fn told(rig: &Rig, project: &str, n: u64) {
 /// How often the counter of `project` said it heard something.
 async fn heard_times(rig: &Rig, project: &str) -> usize {
     let query = journal::EventQuery { topics: "s.heard".into(), limit: 10_000, ..Default::default() };
-    let instances = ids(&rig.read(&format!("/api/instances?project={project}")).await);
+    let instances = ids(&rig.read(&format!("/api/processes?project={project}")).await);
     let all = rig.said(query).await;
     all.iter().filter(|event| event.source.instance.as_ref().is_some_and(|id| instances.contains(id))).count()
 }
@@ -163,7 +163,7 @@ async fn a_project_from_before_is_moved_to_a_journal_of_its_own_and_goes_on_from
     assert_eq!(said.data["rows"]["instances"], json!(2), "{}", said.data);
     assert_eq!(said.data["at"], json!(moved[0].at));
     assert_eq!(rig.count_of("system.move_cleared").await, 0);
-    let one = rig.read(&format!("/api/instances/{shop}")).await;
+    let one = rig.read(&format!("/api/processes/{shop}")).await;
     assert_eq!(
         (&one["instance"]["status"], &one["instance"]["state"]["heard"]),
         (&json!("active"), &json!(1))
@@ -177,7 +177,7 @@ async fn a_project_from_before_is_moved_to_a_journal_of_its_own_and_goes_on_from
     assert_eq!(rig.read(&format!("/api/runs/{run}")).await["instance"], json!(shop));
     let again = rig.send("/api/apply", json!({ "source": COUNTER, "project": "shop", "wait": true })).await;
     assert_eq!((again["instance"].as_str(), again["created"].as_bool()), (Some(shop.as_str()), Some(false)));
-    assert_eq!(ids(&rig.read("/api/instances?project=shop").await), std::slice::from_ref(&shop));
+    assert_eq!(ids(&rig.read("/api/processes?project=shop").await), std::slice::from_ref(&shop));
     // What it does from now on is written in its own file.
     let runs = rows(&own, "runs");
     told(&rig, "shop", 4).await;
@@ -185,7 +185,7 @@ async fn a_project_from_before_is_moved_to_a_journal_of_its_own_and_goes_on_from
     // The others are as they were.
     told(&rig, "yard", 1).await;
     assert_eq!(heard(&rig, &yard).await, json!(1));
-    assert_eq!(rig.read(&format!("/api/instances/{nobodys}")).await["instance"]["status"], "active");
+    assert_eq!(rig.read(&format!("/api/processes/{nobodys}")).await["instance"]["status"], "active");
 
     // Said once: a daemon started again says nothing of it.
     rig.restart().await;
@@ -251,14 +251,14 @@ async fn a_project_with_something_under_way_is_left_where_it_is_and_whoever_aske
     // What was under way goes on where it was, with the factory's own
     // conductor; stopped, and the factory stopped, it is moved.
     rig.start().await;
-    let one = rig.read(&format!("/api/instances/{waits}")).await;
+    let one = rig.read(&format!("/api/processes/{waits}")).await;
     assert_ne!(one["instance"]["status"], "stopped", "{one}");
     told(&rig, "yard", 1).await;
     assert_eq!(heard(&rig, &yard).await, json!(1));
     // Stopped, and the run it had under way over, which is said a
     // moment after the stopping is answered.
     let mark = rig.mark();
-    rig.send(&format!("/api/instances/{waits}/stop"), json!({})).await;
+    rig.send(&format!("/api/processes/{waits}/stop"), json!({})).await;
     rig.event("run.finished", |event| {
         event.seq > mark && event.source.instance.as_deref() == Some(waits.as_str())
     })
@@ -330,7 +330,7 @@ async fn a_move_cut_off_leaves_the_project_as_it_was_or_moved_and_the_daemon_cle
     assert_eq!(said.data["moved"], "shop");
     thing(&rig, "shop", 3).await;
     assert_eq!(heard(&rig, &shop).await, json!(3));
-    let _: Value = rig.read(&format!("/api/instances/{shop}")).await;
+    let _: Value = rig.read(&format!("/api/processes/{shop}")).await;
 }
 
 const WAKES: &str = r#"

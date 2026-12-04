@@ -364,7 +364,7 @@ async fn a_projects_features_become_cards_of_kind_feature_with_their_cards_part_
         "{said:?}"
     );
     // What ran features runs no more.
-    let alive = rig.read("/api/instances?project=shop&live=false").await;
+    let alive = rig.read("/api/processes?project=shop&live=false").await;
     let features: Vec<&Value> = alive["instances"]
         .as_array()
         .unwrap()
@@ -377,7 +377,7 @@ async fn a_projects_features_become_cards_of_kind_feature_with_their_cards_part_
         .collect();
     assert_eq!(features.len(), 3, "{features:?}");
     assert!(features.iter().all(|one| one["status"] == "stopped"), "{features:?}");
-    let live = rig.read("/api/instances?project=shop&live=true").await;
+    let live = rig.read("/api/processes?project=shop&live=true").await;
     assert!(!live.to_string().contains("std/feature"), "{live}");
     // Started again, nothing is carried twice.
     rig.restart().await;

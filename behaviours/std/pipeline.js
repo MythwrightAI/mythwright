@@ -41,6 +41,7 @@ function later(one, n) {
 var meta = {
   name: "std/pipeline",
   version: "6",
+  labels: ["pipeline"],
   description: "Runs a project's pipelines as the rows of its triggers say: by hand, as a branch moves, as a card comes to a column, on a timer or at a time of day.",
   takes: [
     { name: "project", kind: "text", sentence: "The project whose pipelines these are." },

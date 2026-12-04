@@ -460,7 +460,7 @@ async fn a_copy_taken_while_two_projects_write_is_of_one_moment_and_a_factory_is
     let of_shop = dev.node().app.journal.of_project("shop").unwrap().read(all).await.unwrap();
     let said: Vec<&str> = of_shop.iter().map(|event| event.topic.as_str()).collect();
     assert!(said.contains(&"kept.here") && !said.contains(&"said.later"), "{said:?}");
-    let came = dev.read("/api/instances?limit=1000").await;
+    let came = dev.read("/api/processes?limit=1000").await;
     let came: Vec<&str> =
         came["instances"].as_array().unwrap().iter().map(|one| one["id"].as_str().unwrap()).collect();
     for tally in &tallies {
@@ -503,7 +503,7 @@ async fn a_copy_taken_while_two_projects_write_is_of_one_moment_and_a_factory_is
     assert_eq!(crate::observed::at_work(&dev).await.0, 0, "a run is under way in the copy");
     assert_eq!(crate::observed::at_work(&dev).await.1, 0, "a turn is in hand in the copy");
     for instance in &waiting {
-        let one = dev.read(&format!("/api/instances/{instance}")).await;
+        let one = dev.read(&format!("/api/processes/{instance}")).await;
         assert_ne!(one["instance"]["status"], "active", "{one}");
         assert_ne!(one["instance"]["status"], "starting", "{one}");
     }

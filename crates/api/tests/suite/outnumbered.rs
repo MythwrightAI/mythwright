@@ -15,7 +15,7 @@ use crate::lanes::{move_card, moved};
 
 /// The project's instances that are alive, by id with their state.
 async fn live(rig: &Rig) -> Vec<String> {
-    let all = rig.read("/api/instances?live=true&project=shop&limit=500").await;
+    let all = rig.read("/api/processes?live=true&project=shop&limit=500").await;
     let mut ids: Vec<String> = all["instances"]
         .as_array()
         .unwrap()

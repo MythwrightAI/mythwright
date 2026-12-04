@@ -113,7 +113,7 @@ async fn round_after(rig: &Rig, mark: u64) -> (String, Value) {
 
 /// How many rounds of the pipeline there have been, however long ago.
 async fn rounds(rig: &Rig) -> usize {
-    let listed = rig.read("/api/instances?project=shop&behaviour=std/connect").await;
+    let listed = rig.read("/api/processes?project=shop&behaviour=std/connect").await;
     let all = listed["instances"].as_array().unwrap_or_else(|| panic!("{listed}"));
     all.iter().filter(|one| one["key"].as_str().is_some_and(|key| key.starts_with("sync-"))).count()
 }
@@ -213,7 +213,7 @@ async fn a_file_kept_in_sync_every_hour_is_synced_each_hour_as_whoever_set_it_un
     assert_eq!(status, StatusCode::OK);
     let paused = pipeline(&rig).await;
     assert!(paused["next"].is_null(), "{paused}");
-    let timers = rig.read("/api/instances?project=shop&live=true").await.to_string();
+    let timers = rig.read("/api/processes?project=shop&live=true").await.to_string();
     assert!(!timers.contains("std/later"), "{timers}");
     let mark = rig.mark();
     let (status, _) = rig

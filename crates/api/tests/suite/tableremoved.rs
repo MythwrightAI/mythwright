@@ -187,7 +187,7 @@ async fn a_table_something_keeps_is_refused_with_what_to_do_first() {
         remove(&rig, &rig.token, "read").await,
         &format!("stop it first (`{} stop {keeper}`)", brand::CLI),
     );
-    rig.send(&format!("/api/instances/{keeper}/stop"), json!({})).await;
+    rig.send(&format!("/api/processes/{keeper}/stop"), json!({})).await;
     let (status, gone) = remove(&rig, &rig.token, "read").await;
     assert_eq!(status, StatusCode::OK, "{gone}");
 

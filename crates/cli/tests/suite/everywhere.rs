@@ -16,7 +16,7 @@ use crate::packages::{Stage, play_case};
 /// The steps that began, in order, of the run of the package's that has a
 /// step `at` and began first: the run the case stops in.
 pub async fn places(stage: &Stage, at: &str) -> Vec<String> {
-    let instances = stage.read("/api/instances", &[("limit", "0")]).await;
+    let instances = stage.read("/api/processes", &[("limit", "0")]).await;
     let package = format!("{}/", stage.package);
     let mut found: Option<(i64, Vec<String>)> = None;
     for instance in instances["instances"].as_array().into_iter().flatten() {

@@ -181,7 +181,7 @@ async fn what_is_started_under_an_environment_that_says_who_approves_is_started_
     let finished = ended(&rig, &release).await;
     assert_eq!(finished["status"], "ok", "{finished}");
     let child = step(&finished, "deploy")["output"]["instance"].as_str().unwrap().to_string();
-    let child = rig.read(&format!("/api/instances/{child}")).await;
+    let child = rig.read(&format!("/api/processes/{child}")).await;
     let child = &child["instance"];
     assert_eq!((&child["environment"], &child["key"]), (&json!("prod"), &json!("deploy-prod")), "{child}");
 

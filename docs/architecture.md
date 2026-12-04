@@ -703,7 +703,7 @@ execution of a flow: the main steps, or one firing of a handler.
   (`read_instead`), a restart included. A name with no comparison costs a
   start nothing but a look at a list in memory.
 - **An instance says which version it runs.** Wherever an instance is
-  shown (`/api/instances`, `/api/fleet`, `mw instances`, the client) its
+  shown (`/api/processes`, `/api/fleet`, `mw processes`, the client) its
   name carries the version (`std/review@12`).
 - **One rule says how an instance that is there takes what is applied over
   it, whoever asks.** It is written here and nowhere else, and
@@ -729,7 +729,7 @@ execution of a flow: the main steps, or one firing of a handler.
 
   That is what becomes of an instance when a person applies its blueprint
   under the name and key it has, when one instance is applied again as it
-  is (`POST /api/instances/{id}/apply`, `mw apply --instance <id>`, the
+  is (`POST /api/processes/{id}/apply`, `mw apply --process <id>`, the
   button on an instance that is behind: nobody but what started a child
   knows what it was started with, so this goes by the params, the key and
   the place it has), when a step `spawn`s a child that is there, and for
@@ -4825,7 +4825,7 @@ read and what was kept (`ui/src/narrowing.ts`). The daemon is told none of
 it, and no route takes a workspace: a page asks for projects. The agents
 are read whole, as they always were, and held to the projects in the
 page, so choosing reads nothing again; the activity asks for instances and runs with `project` said once
-for each (`/api/instances?project=shop&project=blog`), which answers
+for each (`/api/processes?project=shop&project=blog`), which answers
 what each alone answers put together, since a list that is cut at so
 many cannot be held to some projects after it is read; and the
 measurements ask with the label said once for each.
