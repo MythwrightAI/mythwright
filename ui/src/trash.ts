@@ -50,7 +50,7 @@ export const keepTrash = (days: number | 'always') => call<Keeping & { gone: num
 export const KINDS: { kind: Kind; heading: string }[] = [
   { kind: 'record', heading: 'Rows and cards' },
   { kind: 'file', heading: 'Files' },
-  { kind: 'project', heading: 'Projects' },
+  { kind: 'project', heading: 'Resource groups' },
   { kind: 'channel', heading: 'Channels' },
   { kind: 'attachment', heading: 'Attachments' },
   { kind: 'table', heading: 'Tables' },
@@ -100,7 +100,7 @@ export function whereSaid(one: Pick<Trashed, 'kind' | 'project' | 'table' | 'thi
     case 'file':
       return `${one.thing} in ${project}`;
     case 'project':
-      return 'a project, its files where they were';
+      return 'a resource group, its files where they were';
     case 'channel':
       return 'a channel, with everything said and attached in it';
     case 'attachment':

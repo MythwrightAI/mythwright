@@ -154,7 +154,7 @@ export interface Layout {
  */
 export function keptIn(table: { name: string; store: string; at?: string | null }, what = 'record'): { words: string; more: string } | null {
   if (table.store === 'files') {
-    return { words: `kept as files in ${table.name}/`, more: `Each ${what} is a file in the project's ${table.name} folder` };
+    return { words: `kept as files in ${table.name}/`, more: `Each ${what} is a file in the resource group's ${table.name} folder` };
   }
   if (table.store === 'service') {
     const at = table.at ?? '';

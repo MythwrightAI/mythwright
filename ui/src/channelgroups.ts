@@ -263,7 +263,7 @@ export function misnamed(grouping: Grouping, name: string, projects: readonly st
   if (key(called) === 'archived') return `A group cannot be called ${called}: the side panel lists the channels archived under that name already. Call it something else.`;
   const project = projects.find((one) => key(one) === key(called));
   if (project !== undefined) {
-    return `A group cannot be called ${called}: the channels of the project ${project} are listed under that name already. Call the group something else.`;
+    return `A group cannot be called ${called}: the channels of the resource group ${project} are listed under that name already. Call the group something else.`;
   }
   const other = renaming ? grouping.groups.find((group) => group.id !== renaming && key(group.name) === key(called)) : undefined;
   if (other) return `There is already a group called ${other.name}: call this one something else.`;

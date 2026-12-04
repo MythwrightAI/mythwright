@@ -29,10 +29,10 @@ A stage's row (`stages`, also its line in the board's settings file):
   train_most       12   how often a train is gathered in one run
   conflicts_named  20   how many files that conflict are named to whoever
                         works a card whose branch no longer merges
-  merge_as         merge  how a card's branch goes into the project's:
+  merge_as         merge  how a card's branch goes into the resource group's:
                         `merge` (a merge commit), `squash` (one commit
                         saying `message`) or `rebase` (its commits
-                        replayed onto the project's branch, which then
+                        replayed onto the resource group's branch, which then
                         moves on to them); a conflict either way is put
                         to its worker as a merge's is
   message          ${{item}}: ${{title}}  what the commit that puts it there

@@ -99,12 +99,12 @@ function Choose({ project }: { project: string }) {
   return (
     <div class="connect-form stack">
       <p class="faint">
-        A file becomes a table. An agent of the project proposes how; you see what it proposes before anything is made.
+        A file becomes a table. An agent of the resource group proposes how; you see what it proposes before anything is made.
       </p>
       <label>
         File
         <select value={path} aria-label="File" onChange={(event) => setPath(event.currentTarget.value)}>
-          <option value="">{files === null ? 'Reading its files' : files.length ? 'Choose a file' : 'No CSV or JSON file in this project'}</option>
+          <option value="">{files === null ? 'Reading its files' : files.length ? 'Choose a file' : 'No CSV or JSON file in this resource group'}</option>
           {(files ?? []).map((one) => (
             <option key={one} value={one}>
               {one}

@@ -164,7 +164,7 @@ anything else is left as it is and the export refused. Written again with
 nothing changed, nothing is written.
 
 A blueprint decides the same with the action `docs.export`, into a folder of
-the project it is started for (`to`), as whoever started it, who holds
+the resource group it is started for (`to`), as whoever started it, who holds
 `projects:write`: put it in a library's folder (`std/docs`) and `std/site`
 writes it out as web pages with the rest.
 
@@ -233,7 +233,7 @@ pub fn pages() -> String {
 
 A page is made for one purpose and carries what makes it useful: a title,
 a body written as a document and a summary of what is known now. It is a
-workspace's or a project's, as a channel is, and is named by its title,
+workspace's or a resource group's, as a channel is, and is named by its title,
 whatever its capitals, or by its id (`@-topics-3`).
 
 A page may have a discussion: replies, each under the page or under the
@@ -260,11 +260,11 @@ A page may hold pages under it, to any depth: a page with nothing above
 it is a wiki. `make --under` makes one under a page; `move --under` moves
 one there and `--top` makes it a wiki of its own, before the page
 `--before` names or at the end, with every page under it. A page is where
-its wiki is: a wiki is put in a workspace or a project with every page
+its wiki is: a wiki is put in a workspace or a resource group with every page
 under it, and moves only within its workspace otherwise. `show` says where
 a page is and the pages under it.
 
-A project's library is a wiki too, its folders and documents the pages
+A resource group's library is a wiki too, its folders and documents the pages
 under it, each document still the Markdown file it is: `shop-docs` is
 Shop's `docs`, `shop-docs:guides` its folder and `shop-docs:guides:install`
 the file `guides/install.md`. `show` reads one, `make --under` one of them
@@ -299,22 +299,22 @@ blue, red, purple, rose or olive. It is the page's `icon` field, which
 A page's cover is a wide picture across the top of its page, above its
 icon and title: a picture from a file (`page cover Handbook --file
 map.png`), attached to the page and so read by whoever may read it; a
-picture of its project's library, by its path from the top of the project
-(`--library guides/map.png`), read by whoever may read the library; or one
-of the gallery's, made of the theme's colours: a gradient (dusk, dawn, sea,
-forest, ember, orchid, slate, meadow; `gradient:dusk` or `dusk`) or a
-colour (`colour:blue` or `blue`). `none` takes it away. `--position` says
-how far down a picture the band shows, from 0 at its top to 100 at its
-foot, the middle where nothing is said. They are the page's `cover` and
-`cover_position` fields (`record set <page> cover=gradient:dusk`);
-nothing written there is ever fetched from anywhere.
+picture of its resource group's library, by its path from the top of the
+resource group (`--library guides/map.png`), read by whoever may read the
+library; or one of the gallery's, made of the theme's colours: a gradient
+(dusk, dawn, sea, forest, ember, orchid, slate, meadow; `gradient:dusk` or
+`dusk`) or a colour (`colour:blue` or `blue`). `none` takes it away.
+`--position` says how far down a picture the band shows, from 0 at its top
+to 100 at its foot, the middle where nothing is said. They are the page's
+`cover` and `cover_position` fields (`record set <page>
+cover=gradient:dusk`); nothing written there is ever fetched from anywhere.
 
-A page of a project may have visuals: short moving pictures one of the
-project's agents makes of some of its words, or simulations of a
-section's ideas at work, each an HTML file of the project
+A page of a resource group may have visuals: short moving pictures one of the
+resource group's agents makes of some of its words, or simulations of a
+section's ideas at work, each an HTML file of the resource group
 (`visuals/<page>-<n>.html`). `visualise` asks for one of the words said
 (and of the section `--heading` names), or of a section with `--simulation
---heading H`, with what to show said in `--changes`; the project's agent
+--heading H`, with what to show said in `--changes`; the resource group's agent
 in the role `tutor` makes it unless `--agent` names another, which costs
 one turn. An agent asked in a reply on the page may ask for one so, and is
 let do it there; how it came out is said under that reply. `--again` asks
@@ -322,15 +322,15 @@ for one made before again, with the changes `--changes` says. `--stop` stops one
 being made, and its agent's turn with it. `--pick` asks the agent named
 (the tutor where none is) to name the passages of the page a moving
 picture would help most, and makes a visual of each. An agent that writes
-or rewrites a page of a project is asked so as it writes it, after the
+or rewrites a page of a resource group is asked so as it writes it, after the
 text, while `visuals <project>` says on (as it does unless it was turned
 off), and names up to `--most` a page (3 unless said, 10 at most); each is
-an agent's turn. That is the project's setting Visuals picked as a page is
-written, the row of its table `page-visuals` and of its `pages` settings
-file (`settings`); asking for a visual at will is never limited by it. `show --json` says how
-each stands (making, made or failed, and why). `unvisualise` takes one
-away, its file into the Trash. In the client they are Simulate on the bar
-over words chosen, and the drawer's Visual.
+an agent's turn. That is the resource group's setting Visuals picked as a
+page is written, the row of its table `page-visuals` and of its `pages`
+settings file (`settings`); asking for a visual at will is never limited by
+it. `show --json` says how each stands (making, made or failed, and why).
+`unvisualise` takes one away, its file into the Trash. In the client they
+are Simulate on the bar over words chosen, and the drawer's Visual.
 
 Its title, body, summary, status and discussion are changed as any
 record's are: `{cli} record set <page> body=...`, from any door alike. Each change of
@@ -365,7 +365,7 @@ Lists every bot, as the Members page's Bots does. First the factory's own,
 `conductor` unless it has been called something else (`{cli} channel speaker
 <name>`), which says what its blueprints say and takes commands, with how
 many channels you read it is in. Then each other bot of a channel you read:
-what it is called, the channel (and its project), what it answers to
+what it is called, the channel (and its resource group), what it answers to
 (`@uptime`), and, where you may read what is applied, whether what runs it
 runs, which instance that is (`{cli} process <id>`, `{cli} stop <id>`) and
 its blueprint (`std/bot`, or one of your own that joins a channel as a
@@ -382,8 +382,8 @@ summary). Its settings are what it was applied with:
   {cli} apply std/council --key council-shop-review --param channel=shop \\
     --param name=review --param 'seats=[\"agent:shop-a\", \"agent:shop-b\"]'
 
-An agent's seat works in its project's folder, so a branch or commit of
-the project's repository named in what was asked is there for it to read.
+An agent's seat works in its resource group's folder, so a branch or commit of
+the resource group's repository named in what was asked is there for it to read.
 `--json` says a council's `settings` to whoever may read what is applied."
     )
 }
@@ -398,13 +398,13 @@ pub fn following() -> String {
 
 Following something tells you in your inbox when it changes: a page of a
 wiki (`page:<page>`, by its title or id; `--with-pages` for every page under
-it, one added later included), a project's board (`board:<project>`), one of
-its tables or its library (`table:<project>/<table>`,
+it, one added later included), a resource group's board (`board:<project>`),
+one of its tables or its library (`table:<project>/<table>`,
 `library:<project>/<library>`), a channel (`channel:<channel>`) or a whole
-project (`project:<project>`: its tables, its library, its channels' messages,
-and its being renamed or moved). You follow only what you may read, and are
-told only what you may read when you are told. Nothing you do yourself is
-told you.
+resource group (`project:<project>`: its tables, its library, its channels'
+messages, and its being renamed or moved). You follow only what you may
+read, and are told only what you may read when you are told. Nothing you do
+yourself is told you.
 
 How often is yours to say, for each thing:
 
@@ -435,21 +435,23 @@ pub fn flag() -> String {
 {cli} flag unset <project> <flag> <environment>
 {cli} flag ways <project> <flag> --environment E --blueprint B --per P --param F
 
-A feature flag is a row of a project's `flags` table: what it is called, what
-it is for, whose it is, the day it is to be taken out, and what kind of value
-it says (`switch`, on or off; `percentage`, a whole number from 0 to 100; or
-`word`). A project is given the table by `std/flags`, one of what it can be
-set up with (`--with flags`). Rows are added as any are (`{cli} record add
-shop flags name=new-checkout kind=switch until=2027-01-31`).
+A feature flag is a row of a resource group's `flags` table: what it is
+called, what it is for, whose it is, the day it is to be taken out, and what
+kind of value it says (`switch`, on or off; `percentage`, a whole number
+from 0 to 100; or `word`). A resource group is given the table by
+`std/flags`, one of what it can be set up with (`--with flags`). Rows are
+added as any are (`{cli} record add shop flags name=new-checkout kind=switch
+until=2027-01-31`).
 
 What a flag says in each environment is that environment's variable
-`FLAG_<NAME>` (`FLAG_NEW_CHECKOUT`), which an app the project deploys reads
-as it reads any setting, and a program a blueprint runs under the environment as the
-same variable: nothing is fetched and nothing is sent. Where the
-environment says nothing it is off. It is changed as a flag and never as a
-variable by itself, and each change is a line of the flag's row's history.
+`FLAG_<NAME>` (`FLAG_NEW_CHECKOUT`), which an app the resource group deploys
+reads as it reads any setting, and a program a blueprint runs under the
+environment as the same variable: nothing is fetched and nothing is sent.
+Where the environment says nothing it is off. It is changed as a flag and
+never as a variable by itself, and each change is a line of the flag's row's
+history.
 
-Changing one takes writing the project. Turning it on, or wider (a larger
+Changing one takes writing the resource group. Turning it on, or wider (a larger
 percentage, another word), where the environment's rule names who approves
 (`{cli} project environment shop prod approve grace`) waits for one of them,
 unless you are one of them: they are told in their inbox, and it is written
@@ -492,14 +494,14 @@ WebAssembly module of its own exporting `memory`, `alloc`, `meta` and `next`
             (`meta.cases`: views and the answer each must give) and keeps it
             as a version, made current. Its version is what its meta says,
             or its text's hash; other text under a kept version is refused.
-            With `--project`, it is that project's own: what begins there
-            under its name from then on, and no other project's. Its name
+            With `--project`, it is that resource group's own: what begins there
+            under its name from then on, and no other resource group's. Its name
             may be one that ships (`std/lane-round`): it is then used in
-            place of that one there (and, with no project, everywhere).
+            place of that one there (and, with no resource group, everywhere).
             The words files its meta reads (`words`) are the `.md` files of
             `prompts/` beside it, kept with that version (and in its hash)
   list      what the factory keeps; with `--project`, what runs there under
-            each name, the project's own or as it ships, and what still runs
+            each name, the resource group's own or as it ships, and what still runs
             a version it began with
   show      its versions, which is current, and what that one says of itself:
             what it takes, what it is begun for, what it may do and end with.
@@ -516,11 +518,11 @@ WebAssembly module of its own exporting `memory`, `alloc`, `meta` and `next`
   current   makes a kept version the one what begins from now on asks; a
             running instance keeps the version it began with
   take      applies again, by hand, everything of the name that stands in
-            the project (a stage, a pool, the fleet) and runs another version
+            the resource group (a stage, a pool, the fleet) and runs another version
             than the name finds there now, so each takes it. Nothing else
-            moves what stands onto or off a project's own: whatever started
+            moves what stands onto or off a resource group's own: whatever started
             it, starting it again, keeps what it runs
-  remove    takes the project's own (or the factory's) away: what begins
+  remove    takes the resource group's own (or the factory's) away: what begins
             there finds what ships again; what runs the version goes on with
             it, and what stands takes what ships once taken (`take`)
   try       asks it once with the view in the file and says its answer, or
@@ -558,7 +560,7 @@ pub fn search() -> String {
 
 Searches everything you may read, on this machine: files, documents of a
 library, messages, cards, rows of every table, topics and what was said on
-them, what a blueprint put in of its own, and projects, channels, people,
+them, what a blueprint put in of its own, and resource groups, channels, people,
 agents and runs by what they are called. Every word must be found; the last
 may be the beginning of one. What you may not read is never shown, and you
 are handed as many as there are that you may, up to the limit.
@@ -569,7 +571,7 @@ What is typed may say more than words:
   -stock               nothing that says it
   kind:card            of a kind: file, document, message, card, row, topic,
                        project, channel, person, agent, run, or a blueprint's own
-  project:shop         of a project
+  project:shop         of a resource group
   by:ada               written by somebody: their name, handle or actor
   label:ui             carrying a label
   after:2026-11-01     changed since a day, or a time before now
@@ -579,7 +581,7 @@ What is typed may say more than words:
 
 A word that finds nothing is tried as the index's word nearest it (a letter
 or two away), and the answer says what was searched instead: `Showing
-results for ...`. `--in` names the project you are working in, whose
+results for ...`. `--in` names the resource group you are working in, whose
 things count for more.
 
 `--settings` lists the search's settings, each with what it is now, its
@@ -588,7 +590,7 @@ default and what it is for; `--set` changes one (that takes `admin`), and
 how words are split (`analysis`: `words` or `stems`, and `parts` for parts
 of words and Chinese, Japanese and Korean), what a word in a title counts
 against one in a body (`weight.title`, `weight.body`), what each kind
-counts (`kind.card`, ...), what the project looked at counts
+counts (`kind.card`, ...), what the resource group looked at counts
 (`weight.here`), how much more what changed lately counts
 (`recent.weight`, `recent.half_life`), whether words typed wrong are tried
 as near ones (`typos`), and how far a search reads to fill a page for
@@ -609,12 +611,12 @@ pub fn settings() -> String {
 {cli} settings apply <project> [<kind>] [--from FILE] [--force]
 {cli} settings follow <project> [--off]
 
-A project's settings are rows of its tables: who is in its fleet
+A resource group's settings are rows of its tables: who is in its fleet
 (`agents`), what is done with a card in each column (`stages`), what more
 is done with one (`segments`), what is pressed on one (`actions`), who is
 told what (`tells`, `chain`), what runs its pipelines (`triggers`), what
 its commands are shown (`command-wall`) and its flags (`flags`). Each
-kind of them is also a TOML file of the project's folder, which says the
+kind of them is also a TOML file of the resource group's folder, which says the
 rows and nothing else:
 
   {folder}/teams/<project>.toml       agents; `channel`, where its fleet
@@ -637,7 +639,7 @@ the factory keeps of a row for itself. Nothing in it is worked out.
 `export` writes the file from the rows, and from then on the file is kept
 with them: a row changed anywhere (the client, `{cli} record set`, a
 blueprint) has the file written again, at the next version. `apply` reads
-the file in the project's folder (or `--from FILE`, `-` for standard
+the file in the resource group's folder (or `--from FILE`, `-` for standard
 input), checks each row as a write of it would be checked, and writes
 every row it changes, adds and takes away as one write, or nothing: what
 is wrong is said with its line. A row it leaves out is taken away, into
@@ -648,10 +650,10 @@ is a file written over by `export` where it says what the rows do not.
 changed it; a file refused as written from an earlier one says the same.
 
 `follow` has each file applied as it changes (an editor's save, a card's
-work merged into the project's folder), as you, with nobody running
+work merged into the resource group's folder), as you, with nobody running
 `apply`; never with what lets a program at this device, uses a secret or
 manages the factory (`shell`, `secrets:use`, `environments:secrets`,
-`admin`): a row that takes one of those is refused, said in the project's
+`admin`): a row that takes one of those is refused, said in the resource group's
 channel, and applied by hand. Whoever turns it on vouches for what lands
 in the folder within those bounds. Only a person does, as themselves.
 
@@ -659,7 +661,7 @@ What is changed is in effect when the command answers, for the next card:
 a card already under way keeps what it began with (help record). Without
 a kind, each file kept with the rows, or every one, is exported or
 applied in turn. Applying takes what writing each row takes; exporting,
-reading the records and writing the project's files."
+reading the records and writing the resource group's files."
     )
 }
 
@@ -741,9 +743,9 @@ and what a rule that moves cards into a column says there (Doing: the bot
 brings cards here from Ready, so many at work, so many free). The client's
 menu at the head of each column says the same.
 
-A rule is a row of the project's `stages`, and is changed there, a cell at
-a time ({cli} record list <project> stages, then {cli} record set <row>
-<cell>=<value>):
+A rule is a row of the resource group's `stages`, and is changed there, a
+cell at a time ({cli} record list <project> stages, then {cli} record set
+<row> <cell>=<value>):
 
   driven     who moves the column's cards on: `bot` (the usual); `person`,
              whoever moves a card by hand, after which the bot gives it to an
@@ -847,16 +849,15 @@ pub fn part() -> String {
 {cli} part css [on|off]
 {cli} part start
 
-A new factory is given the {product} workspace: an application project whose
-folder holds every part the factory runs as a file, and an internal project
-of your own. The parts are the blueprints that ship written in JavaScript
-(`blueprints/`), the words agents are asked in (`prompts/`), the manifests of
-the packages that came with this installation (`packages/`), the client's
-themes (`themes/`), what the blueprints that ship written in Rust are
-applied with unless told (`settings/`), the start screen
-(`start/screen.toml`), and the agent templates (`agents/`, `{cli} help
-templates`). A file you change there is what the
-factory runs from then on, with no restart: a blueprint is loaded as the
+A new factory is given the {product} workspace: an application resource
+group whose folder holds every part the factory runs as a file, and an
+internal resource group of your own. The parts are the blueprints that ship
+written in JavaScript (`blueprints/`), the words agents are asked in
+(`prompts/`), the manifests of the packages that came with this installation
+(`packages/`), the client's themes (`themes/`), what the blueprints that
+ship written in Rust are applied with unless told (`settings/`), the start
+screen (`start/screen.toml`), and the agent templates (`agents/`,
+`{cli} help templates`). A file you change there is what the factory runs from then on, with no restart: a blueprint is loaded as the
 factory's own, words are read from it, a package's manifest is what came (and
 `{cli} package update <name>` installs it), a theme is offered to everybody,
 a setting is what a blueprint is applied with where nothing else is said,
@@ -873,17 +874,18 @@ what its slot lets it do), how it ends a turn that may end more than one way
 (`prompts/card/`), how its work is finished (`prompts/finish.md`), what to do
 where its branch no longer merges (`prompts/merge/`) and what a judge is
 shown (`prompts/judge/`). Changed, they are told from the next turn; a
-project may have its own `prompts/<file>` among its own files, read first.
-Each fills its `${{blanks}}` with what is so; a blank it is not handed, or
-one whose words are read back from what the agent answers left out (the
-`${{step}}`, `${{done}}` and `${{not_done}}` of `finish.md`, the `${{decision}}`
-and `${{options}}` of `prompts/decision/`), and the file is not used as it
-is: you are told why, and the words as they ship are told instead.
+resource group may have its own `prompts/<file>` among its own files, read
+first. Each fills its `${{blanks}}` with what is so; a blank it is not
+handed, or one whose words are read back from what the agent answers left
+out (the `${{step}}`, `${{done}}` and `${{not_done}}` of `finish.md`, the
+`${{decision}}` and `${{options}}` of `prompts/decision/`), and the file is
+not used as it is: you are told why, and the words as they ship are told
+instead.
 
-What each file shipped as is kept beside the project. When {product} is
+What each file shipped as is kept beside the resource group. When {product} is
 upgraded, a file you have not changed takes the new version quietly. One you
 changed is never replaced without your word: where its new version changed
-too, a card on the application project's board shows what the new version
+too, a card on the application resource group's board shows what the new version
 changes against what you changed, and the two put together a line at a time.
 
   {cli} part                  every part, and how it stands: as it ships, your
@@ -895,23 +897,23 @@ changes against what you changed, and the two put together a line at a time.
   {cli} part keep <path>      yours, as it is
   {cli} part leave <path>     yours, and no new version of it offered again
   {cli} part hand <path>      the two put together, marks and all, committed,
-                              and the card put in ready for the project's fleet
+                              and the card put in ready for the resource group's fleet
                               (given the usual fleet where it has none)
   {cli} part set-up           a factory from before is offered the workspace
   {cli} part decline          once; this gives it, or turns it down for good.
-                              `{cli} part` says which projects it would make
+                              `{cli} part` says which resource groups it would make
   {cli} part set-up --internal <project>
-                              gives it with a project of yours as the internal
+                              gives it with a resource group of yours as the internal
                               one, in place of making one: put in the
                               workspace, and nothing of it changed
 
-The application project may also hold a stylesheet of the factory's own,
+The application resource group may also hold a stylesheet of the factory's own,
 `styles/custom.css`, which every page of the client puts after its own
 styles, for everybody using the factory; saved, every open page takes it up
 at once. Nothing of it ships, so an upgrade never touches it. A picture or a
 font it names by a path from where it is (`url(hud.png)`, `url(../art/x.svg)`)
-is read from the application project; one it names elsewhere is refused by
-the client, so nothing leaves the machine.
+is read from the application resource group; one it names elsewhere is
+refused by the client, so nothing leaves the machine.
 
   {cli} part css              whether there is one, and whether it is on
   {cli} part css off          no page wears it: for a sheet that breaks the
@@ -976,7 +978,7 @@ in, for each block as it is written (`theirs`). Answered in the client, or
 here with `--allow`. An agent is asked nothing, and is refused where a
 person would be asked about the wall or the GPU.
 
-`code shown` says whether a project keeps the last run of each block for
+`code shown` says whether a resource group keeps the last run of each block for
 whoever reads its pages (`all`, the usual) or for who ran it alone (`own`)."
     )
 }

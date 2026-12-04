@@ -90,7 +90,7 @@ export function RunsPart({ runs }: { runs: Acted[] | undefined }) {
   return (
     <section class="envs-part envs-runs" data-runs>
       <h3>Runs under it</h3>
-      {runs.length === 0 && <p class="faint">None among the project's latest runs.</p>}
+      {runs.length === 0 && <p class="faint">None among the resource group's latest runs.</p>}
       {runs.length > 0 && (
         <ul class="envs-acted">
           {runs.map((acted, at) => (

@@ -22,12 +22,12 @@ the template gives before it adds the agent, and asks at a terminal unless told
 once the agent is made: to change agents together, change a fleet's rows or a
 group they are in.
 
-Five ship: Project worker (`worker`) and Reviewer (`reviewer`), of the project
-you say; and Visual maker (`visual-maker`), Channel assistant
+Five ship: Resource group worker (`worker`) and Reviewer (`reviewer`), of the
+resource group you say; and Visual maker (`visual-maker`), Channel assistant
 (`channel-assistant`) and Helper (`helper`, what an agent added by hand held
-before templates), of no project.
+before templates), of no resource group.
 
-Each is a file of the application project, `agents/<template>.toml`, read
+Each is a file of the application resource group, `agents/<template>.toml`, read
 first as the factory's own once it is changed there; an upgrade carries a
 change as it carries any part's (`{cli} help part`). A template says
 `title`, `says`, `project` (`ask` or `none`), `offered`, `first`, `works`,

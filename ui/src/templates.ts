@@ -71,7 +71,7 @@ export function projectFrom(one: Template | null, inView: string): string {
 export function holdsSaid(one: Template | null): string {
   const holds = one?.holds ?? [];
   if (holds.length === 0) return NONE_SAID;
-  return `Holds ${holds.join(', ')}, from the template. Its scopes reach every project it may read, whatever project it works in.`;
+  return `Holds ${holds.join(', ')}, from the template. Its scopes reach every resource group it may read, whatever resource group it works in.`;
 }
 
 /** Every template, read once. */

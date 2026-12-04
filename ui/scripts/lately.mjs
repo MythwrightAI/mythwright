@@ -254,7 +254,7 @@ try {
   await away();
   const eight = `Shop | ${runs} | Depot blueprints | Shop blueprints | Shed | README.md | Depot | Shop repo`;
   await listed(recent, eight, 'ten things opened, the latest eight listed');
-  await frame('at the usual width', 'Recents | Projects | Factory');
+  await frame('at the usual width', 'Recents | Resource groups | Factory');
   await page.screenshot({ path: `${out}/lately-01-lately-opened.png` });
 
   // ---- a line pressed shows its tab, and the list holds still while the panel is pointed at
@@ -320,7 +320,7 @@ try {
   await line('pinned', 'Shop blueprints').locator('.nav-item').click();
   await listed(showingTab, 'Shop blueprints', 'a pinned line pressed to show its tab');
   await away();
-  await frame('with things pinned', 'Pinned | Recents | Projects | Factory');
+  await frame('with things pinned', 'Pinned | Recents | Resource groups | Factory');
   await page.screenshot({ path: `${out}/lately-02-pinned-and-lately-opened.png` });
   // Unpinned from its own line, it is back among what was lately opened, where it belongs: it was shown a moment ago.
   await line('pinned', 'Shop blueprints').click({ button: 'right' });
@@ -415,7 +415,7 @@ try {
   // Of Front: Shop's and the factory's own; nothing of Depot or of Shed, pinned or not. One file reads like no other now.
   await listed(pinned, 'Shop board', 'what is pinned, of the workspace showing');
   await listed(recent, `Shop blueprints | Shop | ${runs} | Shop repo | README.md`, 'what was lately opened, of the workspace showing');
-  await frame('with a workspace showing', 'Pinned | Recents | Projects | Factory');
+  await frame('with a workspace showing', 'Pinned | Recents | Resource groups | Factory');
   await page.screenshot({ path: `${out}/lately-03-of-one-workspace.png` });
   // With the panel dragged as narrow as it goes, by its edge.
   const edge = page.locator('.side-edge');
@@ -427,7 +427,7 @@ try {
   await page.mouse.up();
   await listed(async () => String(Math.round((await resources.boundingBox()).width)), '180', 'the side panel dragged as narrow as it goes');
   await away();
-  await frame('with the panel dragged narrow', 'Pinned | Recents | Projects | Factory');
+  await frame('with the panel dragged narrow', 'Pinned | Recents | Resource groups | Factory');
   await page.screenshot({ path: `${out}/lately-04-the-panel-narrow.png` });
   await edge.dblclick();
   await listed(async () => String(Math.round((await resources.boundingBox()).width)), '252', 'the side panel as wide as it usually is again');
@@ -463,7 +463,7 @@ try {
   await side('Resources');
   await listed(pinned, 'Shop board', 'what is pinned at a phone\'s width');
   await listed(recent, `Shop blueprints | Shop | ${runs} | Shop repo | README.md`, 'what was lately opened at a phone\'s width');
-  await frame('at a phone\'s width', 'Pinned | Recents | Projects | Factory');
+  await frame('at a phone\'s width', 'Pinned | Recents | Resource groups | Factory');
   await page.screenshot({ path: `${out}/lately-05-at-390.png` });
   // A line pressed there shows its tab, with the panel out of its way.
   await line('pinned', 'Shop board').locator('.nav-item').click();

@@ -27,7 +27,7 @@ hour at most (60 where it says none).
 
 They are made most easily in the client: a table's Tools panel, Automations,
 New automation, which also tries one on a row with nothing done. They are
-rows of the project's `automations`, so every door to rows reads and
+rows of the resource group's `automations`, so every door to rows reads and
 changes them; the first one made applies `std/automations`, which does
 them. What one does is done by the factory's bot, within what everybody who
 wrote it may do, asked as it is saved and again each time it acts: one
@@ -72,9 +72,9 @@ factory (`{cli} help events`). `{cli} notices kinds` lists them, whether
 each is told to you (on or off), and what you chose. `notices off <kind>`
 says you are told none of it, `notices on <kind>` that you are, and
 `notices usual <kind>` takes your choice back; with `--project P` of that
-project alone. Whoever manages a project (`projects:write`) says it for
-everybody of it with `--everybody`: what you chose yourself still stands
-for you.
+resource group alone. Whoever manages a resource group (`projects:write`)
+says it for everybody of it with `--everybody`: what you chose yourself
+still stands for you.
 
 On unless you say otherwise:
 
@@ -87,28 +87,28 @@ On unless you say otherwise:
 
 Off until you turn them on:
 
-  card.added        a card is added to a board                to the project's members
-  card.review       a card comes to Review                    to the project's members
-  card.done         a card is done                            to the project's members
+  card.added        a card is added to a board                to the resource group's members
+  card.review       a card comes to Review                    to the resource group's members
+  card.done         a card is done                            to the resource group's members
   deploy.ready      a deployment is ready                     to its members, whoever ran it too
-  train.landed      a merge train lands a card                to the project's members
+  train.landed      a merge train lands a card                to the resource group's members
   followed          a page you follow changes                 (`{cli} help follow`)
   following         something else you follow changes
 
 A new version running is said only of what this factory ran before:
 nothing asks anywhere whether a newer one is out.
 
-A project's members are whoever is in one of its channels.
+A resource group's members are whoever is in one of its channels.
 
 Whoever manages the factory (`admin`) makes or changes a kind with
 `notices kind <kind>`, while the factory runs: from which event (`--topic`,
 an event this factory describes), of which of those (`--fits to=review|done`,
 each `field=value` of what the event carries), to whom (`--whom
-members,followers,named,everybody`: the project's members, whoever follows
-the project, whoever the event's words name, every person who may hear the
-event), in what words (`--says`, what the
+members,followers,named,everybody`: the resource group's members, whoever
+follows the resource group, whoever the event's words name, every person who
+may hear the event), in what words (`--says`, what the
 event carries as `{{field}}`, `{{who}}` for whoever did it and `{{project}}`
-for the project's name; nothing, the event's own description), what it
+for the resource group's name; nothing, the event's own description), what it
 opens (`--opens card:id`, `run:run|environment:environment`: card, record,
 page, run, project, environment, channel, releases) and whether whoever did it is
 told too (`--own`). Each is checked against what the event is described to

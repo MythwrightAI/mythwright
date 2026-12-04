@@ -102,7 +102,7 @@ try {
   expect(`Grace to see both, got ${await names(grace.page)}`, (await names(grace.page)) === 'dev,prod');
   await grace.page.locator('[data-page-members-open]').click();
   const graceDrawer = drawerAtRest(grace.page);
-  await graceDrawer.locator('[data-members-said]', { hasText: /^Open: whoever may read the project/ }).waitFor();
+  await graceDrawer.locator('[data-members-said]', { hasText: /^Open: whoever may read the resource group/ }).waitFor();
   await graceDrawer.getByText('Whoever manages environments (who may change their secrets) says who their members are.').waitFor();
   expect('no Add member for whoever does not manage them', (await graceDrawer.getByRole('button', { name: '+ Add member' }).count()) === 0);
   await grace.page.keyboard.press('Escape');
@@ -136,7 +136,7 @@ try {
   await rows(ada.page).filter({ has: ada.page.locator('code', { hasText: /^prod$/ }) }).click();
   const prod = drawerAtRest(ada.page).locator('[data-opened="prod"] [data-env-members]');
   await prod.waitFor();
-  await prod.locator('[data-members-said]', { hasText: /^Open: whoever sees the project's environments sees prod/ }).waitFor();
+  await prod.locator('[data-members-said]', { hasText: /^Open: whoever sees the resource group's environments sees prod/ }).waitFor();
   await prod.getByRole('button', { name: '+ Add member' }).click();
   await ada.page.keyboard.type('sco');
   await prod.locator('.envs-members-offer[data-who="agent:scout"]').click();

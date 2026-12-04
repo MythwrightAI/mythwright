@@ -107,7 +107,7 @@ function Details({ now }: { now: LiveSaid }) {
       <dt>Served at</dt>
       <dd>
         <code>{served}</code>
-        <span class="faint">for whoever is signed in and may read this project</span>
+        <span class="faint">for whoever is signed in and may read this resource group</span>
       </dd>
     </dl>
   );

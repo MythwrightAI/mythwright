@@ -9,13 +9,13 @@ pub fn topic(name: &str) -> Option<String> {
     Some(match name {
         "agent" | "agents" => format!(
             "{cli} agent list | adapters | add <name> [--template T] [...] | templates | try <name> | stop <name> [--idle|--queue W] | remove <name> [--look]
-{cli} agent move <name> <project>|--none     another project to work in, and nothing else of it changed
+{cli} agent move <name> <project>|--none     another resource group to work in, and nothing else of it changed
 {cli} agent invite <name> [...] | join [<invitation>] --url ADDRESS | leave     one this factory does not start
 
-An agent lives in a slot: a name, a project to work in, channels to listen in,
-and an adapter that runs it. `{cli} agent adapters` lists what this device can
-run. An agent acts on the factory with this same command, signed in as its
-slot, and can do only what its slot allows.
+An agent lives in a slot: a name, a resource group to work in, channels to
+listen in, and an adapter that runs it. `{cli} agent adapters` lists what
+this device can run. An agent acts on the factory with this same command,
+signed in as its slot, and can do only what its slot allows.
 
 What its slot allows is what it holds, as scopes: an area (`board`), or one
 thing in it (`blueprints:read`). `--scope`, said once for each, is the whole
@@ -30,20 +30,21 @@ agent that is there holds what it held, and a new one holds nothing unless it
 is made from a template (`--template`, `{cli} help templates`): it answers
 what it is asked and asks nothing of the factory. `--no-scopes` takes
 everything away. The template `helper` gives what a new agent held before:
-it reads and changes projects, channels, the board and records, reads
-blueprints, agents and the fleet, and searches. Scopes reach every project
-the agent may read, whatever project it works in. This gives it that, and
-setting a project up besides:
+it reads and changes resource groups, channels, the board and records, reads
+blueprints, agents and the fleet, and searches. Scopes reach every resource
+group the agent may read, whatever resource group it works in. This gives it
+that, and setting a resource group up besides:
 
   {cli} agent add helper --scope projects --scope channels --scope board --scope records --scope blueprints --scope agents:read --scope fleet:read --scope search
 
-An agent of a fleet holds what its row in the project's `agents` says, and
-is changed there. In the client, what any agent holds is under its name in
-the tools panel beside a channel, a line for each area, and is changed there.
-What a fleet's agents run on is their row's too, the cell `adapter`: said of
-one agent with `--adapter`, the row's others and any it brings up later
-would not have it. `{cli} record set <project>-agents-2 adapter=<package>`
-(`{cli} record list <project> agents` lists the rows; `{cli} help packages`).
+An agent of a fleet holds what its row in the resource group's `agents`
+says, and is changed there. In the client, what any agent holds is under its
+name in the tools panel beside a channel, a line for each area, and is
+changed there. What a fleet's agents run on is their row's too, the cell
+`adapter`: said of one agent with `--adapter`, the row's others and any it
+brings up later would not have it. `{cli} record set <project>-agents-2
+adapter=<package>` (`{cli} record list <project> agents` lists the rows;
+`{cli} help packages`).
 
 Its program signs in to its model's provider as whoever runs the daemon,
 unless it is told what to draw its sign-in from, in order, of what the
@@ -66,13 +67,14 @@ invitation, and is listed with the others as `external`. Nothing is started
 for it and no work is given to it; it is given cards, and what it does says
 its name. `{cli} help invite` has the rest.
 
-`{cli} agent move <name> <project>` has it work in another project, and
-`--none` in none: from its next piece of work its wall shows it that project's
-folder, or a home of its own, and it is listed there. Nothing else of it
-changes: one that was stopped stays stopped, and it holds what it held. It
-is refused for an agent with work in hand, until that is over, and for one a
-fleet counts, whose project is its fleet's; and it takes holding what the
-agent holds. `add --project` says the same with the rest of it.
+`{cli} agent move <name> <project>` has it work in another resource group, and
+`--none` in none: from its next piece of work its wall shows it that
+resource group's folder, or a home of its own, and it is listed there.
+Nothing else of it changes: one that was stopped stays stopped, and it holds
+what it held. It is refused for an agent with work in hand, until that is
+over, and for one a fleet counts, whose resource group is its fleet's; and
+it takes holding what the agent holds. `add --project` says the same with
+the rest of it.
 
 `{cli} agent stop <name>` stops an agent and keeps it: it is listed as
 stopped, and `add` brings it in again. What waited for it is failed, kept
@@ -86,7 +88,7 @@ manages the factory (`agents:write` and `admin`), and never an agent's.
                 which is nobody's from then on; its place in every channel;
                 what its program remembered of its conversations; and the
                 folder that was its own on this device: the home its program
-                was shown and, where it worked in no project, what it wrote
+                was shown and, where it worked in no resource group, what it wrote
                 there
   what stays    what it said and did, which names it as text: what it said in
                 channels, the history of what it changed, what it was asked
@@ -97,10 +99,11 @@ manages the factory (`agents:write` and `admin`), and never an agent's.
 It is refused for an agent with work in hand, which is stopped first or let
 finish (`{cli} agent stop <name> [--idle]`): taking one away calls no work
 off. And it is refused for an agent that something running counts. An agent
-of a fleet is changed in its row of the project's `agents` table: lower the
-row's count, or take the row away, and one that is no longer counted can be
-taken away. An agent that is later called what one that was taken away was
-called is another agent: the name is free, and nothing of the first is its."
+of a fleet is changed in its row of the resource group's `agents` table:
+lower the row's count, or take the row away, and one that is no longer
+counted can be taken away. An agent that is later called what one that was
+taken away was called is another agent: the name is free, and nothing of the
+first is its."
         ),
         "wall" | "walls" => format!(
             "{cli} agent add <name> [--reads PATH]... [--changes PATH]... [--no-reads] [--no-changes]
@@ -110,12 +113,12 @@ called is another agent: the name is free, and nothing of the first is its."
 
 An agent's program is started as whoever runs the daemon. With no wall it
 could read what they can: their keys, the sign-in of the person at the
-client, the factory's own secret, every other project. So it is started
+client, the factory's own secret, every other resource group. So it is started
 behind a wall, and of this device it is shown:
 
   the system and the folders on the path           to read
   where it works                                   to change
-      its project, or a card's own worktree with the rest of the project
+      its resource group, or a card's own worktree with the rest of the resource group
       to read. An agent held to `read` may change neither.
   a home of its own                                where the home of whoever runs the daemon is
   its credential and this command                  to read: it acts on the factory by asking it
@@ -147,14 +150,14 @@ the one that came with this installation is taken (`{cli} package update
 program as a piece of work asked there would, in the home it has for that
 channel, and asks it nothing: whether it starts and is signed in there.
 
-What it may do with the project's repository is said of the agent, with
+What it may do with the resource group's repository is said of the agent, with
 `--git` (in a fleet, the `git` cell of its row):
 
   off      the repository is not there
   read     it is there to read (the usual): what the agent changed is
            committed for it when its work is done
   commit   it may commit its own work: in a card's worktree, on the card's
-           branch and not on the project's own
+           branch and not on the resource group's own
   write    all of it: branches, tags, merges
 
 Whichever it is, the repository's settings and hooks are not the agent's to
@@ -196,19 +199,19 @@ here. `{cli} up --walls off` starts a factory that holds none at all.
 Commands a blueprint runs are walled the same way, the owner's too: a
 `shell` step (a pipeline's, a fleet's `command`, `after` and `gates`, a
 deploy's build), a service and its health check, and a step a hub sends
-to this device. Code that others wrote into a project (a `build.rs`, a
+to this device. Code that others wrote into a resource group (a `build.rs`, a
 Makefile, a test) runs in them. Such a command is shown the system and the
 path to read, the toolchains found as the factory started (rustup's and
 cargo's homes, nvm's and where node was installed, and the like, each
-where it is), its project's folder to change (its repository but the
+where it is), its resource group's folder to change (its repository but the
 settings and hooks git runs), and a home of its own, where a build keeps
 its caches; and nothing of the factory's data folder, the home of whoever
 runs the daemon or `~/.config` there: the installation's secret signs in
 as the owner. It reaches the network as the device does. A toolchain is
 there to read: a build that fetches what is not there yet (a new crate)
-is shown where that goes to change by the project's setting.
+is shown where that goes to change by the resource group's setting.
 
-What a project's commands are shown besides is its setting, the row of
+What a resource group's commands are shown besides is its setting, the row of
 its table `command-wall`, beside its board, and of its `commands` settings
 file ({cli} help settings):
 
@@ -388,12 +391,12 @@ A service sends it as `Authorization: Bearer <token>`; `{cli} help api` is
 the HTTP API it is used with, every route and the scope each takes.
 
 `give` gives a person a scope beyond what their role holds, such as
-`environments:secrets` to somebody who looks after a project's deploys, and
-`--not` takes it away. It is given by whoever manages the factory and holds
-it, and nobody gives what they do not hold; the owner holds every scope
-already. It is held from their next request, without signing in again.
-Taken away, it goes from the keys they made too, which keep the rest of
-what they held.",
+`environments:secrets` to somebody who looks after a resource group's
+deploys, and `--not` takes it away. It is given by whoever manages the
+factory and holds it, and nobody gives what they do not hold; the owner
+holds every scope already. It is held from their next request, without
+signing in again. Taken away, it goes from the keys they made too, which
+keep the rest of what they held.",
             prefix = brand::ENV_PREFIX
         ),
         "channel" | "channels" | "speaker" | "post" | "read" | "thread" | "threads" => format!(
@@ -423,10 +426,10 @@ that thread without being told so, as its answer is: `--top` says it in
 the channel itself. Anybody else, and an agent that is not answering
 there, posts in the channel unless a thread is said.
 
-A file attached that is one of the channel's project's files, which you
+A file attached that is one of the channel's resource group's files, which you
 may read, is posted as that file and not as a copy: the message names
-it by its project and path, and whoever reads the message reads the file
-as it is then, as far as they may read that project's files. `--copy`
+it by its resource group and path, and whoever reads the message reads the file
+as it is then, as far as they may read that resource group's files. `--copy`
 posts a copy of it all the same.
 
 `--mark` says what the message is, where the channel's agents talk things
@@ -438,16 +441,17 @@ the discussion whose thread hangs from that message, going or waiting for
 you, for whoever may write in the channel: what its agent has in hand is
 called off, and it is said to have been ended by you.
 
-A channel belongs to a project or to a workspace (`{cli} help workspace`):
-one or the other, never both and never neither. It is said as the channel
-is made, and one made with neither said is the own of the usual workspace,
-the one that was made first; `channel belongs` changes it afterwards. It
-says where the channel is listed and whose the bot is there, and nothing of
-who may read it. `channel belongs <name> --nothing` is refused: a channel
-is put in another project or workspace, and never taken out of all. It is
-refused, too, for a project's own channel while that project's fleet is
-running and posts there: stop the fleet first. A project that is forgotten
-leaves its channels to the workspace it was in.
+A channel belongs to a resource group or to a workspace (`{cli} help
+workspace`): one or the other, never both and never neither. It is said as
+the channel is made, and one made with neither said is the own of the usual
+workspace, the one that was made first; `channel belongs` changes it
+afterwards. It says where the channel is listed and whose the bot is there,
+and nothing of who may read it. `channel belongs <name> --nothing` is
+refused: a channel is put in another resource group or workspace, and never
+taken out of all. It is refused, too, for a resource group's own channel
+while that resource group's fleet is running and posts there: stop the fleet
+first. A resource group that is forgotten leaves its channels to the
+workspace it was in.
 
 A channel may be kept to its members (`--kept`; in the client, Private):
 read by whoever is in it and by nobody else, by any way of reading there
@@ -504,7 +508,7 @@ kept one, or a conversation, by what it is called, its id staying as it
 was. What was said there, who is in it and where it is listed stay, and
 what was written as its name in a message stays as it was written. It is
 refused for an archived channel (give it back first), while something
-that is running finds it by what it is called (a fleet in its project's
+that is running finds it by what it is called (a fleet in its resource group's
 channel: stop that first, or it would make another of the old name), and
 while an agent is being asked something in an open one.
 
@@ -518,7 +522,7 @@ managers has none until whoever manages the factory names one.
 
 `{cli} channel docs <channel>` lists the documents a channel keeps to
 hand, the same for everybody in it: a library's record by its id
-(`shop-docs:guides:install`), or a project's file as `<project>/<path>`
+(`shop-docs:guides:install`), or a resource group's file as `<project>/<path>`
 (`shop/README.md`). `add` and `remove` change the list, by whoever may
 write in the channel, and somebody adds only what they may read. Each is
 listed as whoever looks may read it: by what it is called, or as gone, or
@@ -532,7 +536,7 @@ the search index kept of them. `{cli} trash restore <id>` gives it back
 whole (`{cli} help trash`); where the factory keeps nothing that is
 deleted (`trash --keep 0`) it is gone at once, for good. It is the owner's
 to do. It is refused while something that is running says it posts there
-(a fleet in its project's channel, a bot), and says which: stop that
+(a fleet in its resource group's channel, a bot), and says which: stop that
 first, or say `--force`, and what it says there next fails.
 
 A channel's members are people, agents and bots (`channel add`, `channel
@@ -565,16 +569,18 @@ names it (`@conductor board`) is one of
   emit <topic> [k=v]... | help
 
 each as `{cli} help` writes it (`@conductor help` lists them whole), with or
-without `{cli}` before it, and in a project's channel with the project left
-out. Each is done as whoever said it, with what their key holds and never
-more than the bot may ask: nobody is let do by asking the bot what `{cli}`
-would refuse them. Anything else it answers once, with this list. To be understood in
-ordinary words, ask an agent in the channel by its name.
+without `{cli}` before it, and in a resource group's channel with the
+resource group left out. Each is done as whoever said it, with what their
+key holds and never more than the bot may ask: nobody is let do by asking
+the bot what `{cli}` would refuse them. Anything else it answers once, with
+this list. To be understood in ordinary words, ask an agent in the channel
+by its name.
 
-In a project's channel the bot is that project's. What is running and who
-is up are that project's there; another project's board is not read, its
-card not moved and its agent not stopped, and an event said there says
-whose it is. In a channel that is no project's it is the factory's."
+In a resource group's channel the bot is that resource group's. What is
+running and who is up are that resource group's there; another resource
+group's board is not read, its card not moved and its agent not stopped, and
+an event said there says whose it is. In a channel that is no resource
+group's it is the factory's."
         ),
         "inbox" | "to" | "conversation" | "conversations" => format!(
             "{cli} inbox [--all]
@@ -615,7 +621,7 @@ What a blueprint told you is from the factory's bot, in the blueprint's own
 words, with what it is about where the words do not say. A fleet tells
 whoever applied it when a card's agent asks, a card is left for a person, a
 plan waits, or something in it fails; who else, and of what, is the rows of
-its project's `tells` (`{cli} record list <project> tells`).
+its resource group's `tells` (`{cli} record list <project> tells`).
 
 `{cli} inbox read <line>` says you read one, `inbox read --all` every one,
 `inbox unread <line>` has one you read wait unread again, counted with the
@@ -729,13 +735,14 @@ Say only names that are yours. `{cli} names remove <name>` takes one back."
             "{cli} project git <project> [--branch <branch>] [--parts]
 {cli} git show <project> <commit>
 
-A project whose folder is a git repository of its own, as its Git page shows
-it: the branch the folder is on and how it stands against the one it follows,
-what is changed and what of that is staged, the last fifty commits of what the
-folder is on, or of `--branch` (whole, as it is listed: `refs/heads/dev`,
-`refs/remotes/origin/dev`), its branches and its remotes, each address said
-without a name and password written into it. Git is asked only to read, and
-takes no lock that reading can do without. It takes reading the project.
+A resource group whose folder is a git repository of its own, as its Git
+page shows it: the branch the folder is on and how it stands against the one
+it follows, what is changed and what of that is staged, the last fifty
+commits of what the folder is on, or of `--branch` (whole, as it is listed:
+`refs/heads/dev`, `refs/remotes/origin/dev`), its branches and its remotes,
+each address said without a name and password written into it. Git is asked
+only to read, and takes no lock that reading can do without. It takes
+reading the resource group.
 
 A package may say it shows parts of a repository it serves (the pull
 requests, issues and checks of the service the repository is hosted on, for
@@ -752,7 +759,7 @@ first parent with the change itself. Where a remote's branch holds it and
 the remote's address is one a browser can open (`https://`, or SSH written
 `git@host:path`), the page the host shows it on is said with it, and
 nothing is asked of the host. A commit id written in somebody's words is a
-link to the same on the project's Git page."
+link to the same on the resource group's Git page."
         ),
         "environment" | "environments" => crate::help_envs::environments(),
         "project" | "projects" => format!(
@@ -766,34 +773,34 @@ link to the same on the project's Git page."
 {cli} project outline <project> --name <thing> --to <name>
 {cli} project outline <project> --link-to channel:<name> | page:<title> [--in <path>] [--before <thing>] | --unlink <the same>
 
-A project is what people read in the client as a resource group: its
-tables, libraries, board, channels, agents and processes, and its home
-folder. The commands keep the word `project`, and its address is
-`project:<id>` (`{cli} help resource`).
+A resource group is what the commands call a project: its tables,
+libraries, board, channels, agents and processes, and its home folder. The
+commands keep the word `project`, and its address is `project:<id>`
+(`{cli} help resource`).
 
-`project create <name>` makes a project in the factory's own place.
+`project create <name>` makes a resource group in the factory's own place.
 `--path DIR` takes up a directory that is already there, as it is; that is
 the factory's owner's to do, and never a directory that holds the factory's
-own data. In the client a project lists its Files under it only where its
+own data. In the client a resource group lists its Files under it only where its
 directory was said this way: one in the factory's own place lists none, and
 its files are on its own page.
 
-A project is added with what one starts with:
+A resource group is added with what one starts with:
 
   board   where work is written up (`std/board`)
   fleet   who works the board: the fleet that ships (`std/fleet`), with its
           two tables, `agents` and `stages`
-  docs    a library: the project's documents as pages (`std/docs`), with
+  docs    a library: the resource group's documents as pages (`std/docs`), with
           two to begin with in its `docs` folder
 
 and, where it is asked for (`--with <name>`):
 
   ab            A/B testing: a card worked several ways at once, judged as
                 its test says (`std/ab`). It needs the board and the fleet.
-  pipelines     the project's own pipelines (`std/pipeline`)
+  pipelines     the resource group's own pipelines (`std/pipeline`)
   environments  where what it deploys runs (`std/environments`)
   flags         feature flags, one a row (`std/flags`)
-  insights      an Insights line and its short guide: tables the project's
+  insights      an Insights line and its short guide: tables the resource group's
                 own scripts fill, a row for each thing they say happened
                 (`std/insights`; `{cli} help pipeline`)
 
@@ -801,50 +808,52 @@ Each is a blueprint started as you, the same as starting it by hand. What
 could not be given is said, with why. `--without <name>` leaves one out, and
 may be said more than once: without `docs` no document is written either,
 and without `board` there is no fleet, which works one. `--bare` adds the
-project alone, as it always was, and writes nothing into a directory that
-was already there. `{cli} fleet init <project>` gives a project that has
+resource group alone, as it always was, and writes nothing into a directory that
+was already there. `{cli} fleet init <project>` gives a resource group that has
 none the fleet that ships, as it is given here.
 
-Setting a project up is a blueprint, `std/project`, whose rows are what it
-starts with: what is listed above is what ships, and a factory may keep
-setups of its own, saved from the dialog that adds a project, one of them
-its default. `--setup NAME` sets it up as the setup the factory keeps
-under that name, `--with` and `--without` naming rows of it.
+Setting a resource group up is a blueprint, `std/project`, whose rows are
+what it starts with: what is listed above is what ships, and a factory may
+keep setups of its own, saved from the dialog that adds a resource group,
+one of them its default. `--setup NAME` sets it up as the setup the factory
+keeps under that name, `--with` and `--without` naming rows of it.
 
 `--workspace W` adds it to a workspace that is there (`{cli} help workspace`):
-which projects belong together, and nothing else of the project. With none
-said it is in the usual one, the workspace that was made first.
-`--channel C` has its fleet report in a channel there is, shared with other
-projects' fleets, and makes it none of its own (`{cli} help fleet`).
+which resource groups belong together, and nothing else of the resource
+group. With none said it is in the usual one, the workspace that was made
+first. `--channel C` has its fleet report in a channel there is, shared with
+other resource groups' fleets, and makes it none of its own (`{cli} help
+fleet`).
 
-`project forget <project>` takes a project out of the factory. Its files
+`project forget <project>` takes a resource group out of the factory. Its files
 are left exactly where they are. What is running for it is not stopped by
 it, and its tables and agents are not taken away: stop its fleet and its
 board first (`{cli} processes`, `{cli} stop <id>`).
 
-`project trust` and `project distrust` say whether a project made of a
+`project trust` and `project distrust` say whether a resource group made of a
 directory that was already there is trusted; `project list` says which are
-not. A project's own words (a role's prompt, what `text.put` names with
+not. A resource group's own words (a role's prompt, what `text.put` names with
 `own:`) are files of the factory's place for it, named by paths that begin
 `@blueprints/`
 (`{cli} file read <project> @blueprints/prompts/<name>.md`).
 
-`project rename <project> <name>` calls a project something else, for
+`project rename <project> <name>` calls a resource group something else, for
 everybody who reads it: what it is called, and not its id, which
 everything knows it by and which stays as it was. It is refused where
-another project is called the same. It takes writing the project's files.
+another resource group is called the same. It takes writing the resource
+group's files.
 
-`project move <project> <dir>` moves the project's folder to `<dir>`: the
+`project move <project> <dir>` moves the resource group's folder to `<dir>`: the
 folder itself, which becomes `<dir>`, so `<dir>` is not there yet or is
 empty. Everything goes on there: its cards' worktrees and its repository
-are told where they are, and the project's channel says so. On one disk
+are told where they are, and the resource group's channel says so. On one disk
 it is renamed; to another it is copied and the old one removed. It is
 refused while something works in the folder (an agent's turn, a running
 service, a step's program), saying what, and inside the factory's own
-data. It takes writing the project, and `admin` outside the factory's own
-place for projects.
+data. It takes writing the resource group, and `admin` outside the factory's own
+place for resource groups.
 
-`project outline <project>` says how the project's things are arranged in
+`project outline <project>` says how the resource group's things are arranged in
 the side panel, for everybody who reads it: folders of the arrangement's
 own, on no disk, with its board, tables, libraries and the rest put in
 them. Nothing a thing is known by changes by where it is shown. A thing is
@@ -860,15 +869,16 @@ and `--remove` change a folder, what was in one removed taking its place;
 shows it as it always was, and a table is renamed by its own title instead;
 `--forget` has the panel go back to how it is with none. Whatever nobody
 placed is drawn after what was, in the usual order, so a folder made from
-here on a project nobody arranged stands first. It takes writing the
-project's files to change.
+here on a resource group nobody arranged stands first. It takes writing the
+resource group's files to change.
 
 `--link` shows a channel or a page of the factory's wikis under the
-project too, by its own name, without its being the project's: it stays
-where it belongs, and who may read it is as it was (`link:channel:<id>`,
-`link:page:<id>` among the things). Whoever may not read it is not shown
-the link, and one you may not read is refused as one that is not there.
-`--unlink` takes the link out and leaves the channel or page as it is."
+resource group too, by its own name, without its being the resource group's:
+it stays where it belongs, and who may read it is as it was
+(`link:channel:<id>`, `link:page:<id>` among the things). Whoever may not
+read it is not shown the link, and one you may not read is refused as one
+that is not there. `--unlink` takes the link out and leaves the channel or
+page as it is."
         ),
         "example" | "examples" => format!(
             "{cli} example list
@@ -886,8 +896,8 @@ change it by loading another text under its name. Loaded again as it came,
 each is the version that is kept, made current again; a version of yours
 is kept beside it (`{cli} blueprint current <name> <version>`).
 
-`research` puts questions to an agent of a project and keeps each answer
-as a document of the project's library. Each question is asked by
+`research` puts questions to an agent of a resource group and keeps each answer
+as a document of the resource group's library. Each question is asked by
 `research-answer`, whose setting `words` says how: `brief`, or `careful`
 (say first what would need checking, and mark what is unsure). To have
 each question go one of the two ways and count what came of them:
@@ -910,47 +920,47 @@ of the repository the files are `examples/research/`."
 {cli} project create <name> [--workspace <workspace>]
 {cli} channel create <name> --workspace <workspace> | channel belongs <name> --workspace <workspace>
 
-A project is one folder, with its board, its fleet and its channels. A
-workspace is a name for the projects that belong together: an application,
-what is served for it and its scripts, say. A factory always has a
-workspace, and every project is in exactly one. The first is made when the
-factory's owner registers, called after them. A channel is a project's, or
-a workspace's own, for talk that is of no one project of it: none belongs
-to nothing.
+A resource group is one folder, with its board, its fleet and its channels. A
+workspace is a name for the resource groups that belong together: an
+application, what is served for it and its scripts, say. A factory always
+has a workspace, and every resource group is in exactly one. The first is
+made when the factory's owner registers, called after them. A channel is a
+resource group's, or a workspace's own, for talk that is of no one resource
+group of it: none belongs to nothing.
 
 It is grouping and nothing else. Being in a workspace changes nothing of a
-project: not its id, its cards' ids, its folder, its fleet or its channels.
-And it lets nobody in and keeps nobody out: whoever may read channels reads
-the channels of every workspace, and whoever may read projects sees every
-project.
+resource group: not its id, its cards' ids, its folder, its fleet or its
+channels. And it lets nobody in and keeps nobody out: whoever may read
+channels reads the channels of every workspace, and whoever may read
+resource groups sees every resource group.
 
-`workspace list` says each with its projects and its own channels, by name,
-and which is the usual one: the workspace made first that is still there,
-where a project goes when `project create` says no `--workspace`. One with
-nothing in it is listed. `workspace rename` changes what it is called and
-not its id, so nothing that names it moves.
+`workspace list` says each with its resource groups and its own channels, by
+name, and which is the usual one: the workspace made first that is still
+there, where a resource group goes when `project create` says no
+`--workspace`. One with nothing in it is listed. `workspace rename` changes
+what it is called and not its id, so nothing that names it moves.
 
-`workspace put` puts a project that is there in a workspace, out of
-whichever it was in. `workspace take` is refused: a project is never in no
-workspace, and leaves one by being put in another.
+`workspace put` puts a resource group that is there in a workspace, out of
+whichever it was in. `workspace take` is refused: a resource group is never
+in no workspace, and leaves one by being put in another.
 
 `workspace remove` takes a workspace away and nothing that was in it. One
-with projects, or channels of its own, goes only with where they go
+with resource groups, or channels of its own, goes only with where they go
 (`--to <workspace>`), and each is said to have moved. The last workspace
 there is cannot be removed: call it something else instead.
 
-A factory an earlier version made, where a project might be in no
+A factory an earlier version made, where a resource group might be in no
 workspace, is brought to this when the daemon first starts on it: a
 workspace is made where there was none, called after the factory's owner,
-and each project that was in none, and each channel that belonged to
-nothing, is put in the usual one. Nothing else of any project or channel
+and each resource group that was in none, and each channel that belonged to
+nothing, is put in the usual one. Nothing else of any resource group or channel
 changes.
 
 In a workspace's own channel the factory's bot is the factory's; in a
-project's it is that project's (`{cli} help channel`).
+resource group's it is that resource group's (`{cli} help channel`).
 
-Making, renaming and removing one, and putting a project in another, take
-what adding a project takes (`projects:write`). Removing one that holds
+Making, renaming and removing one, and putting a resource group in another, take
+what adding a resource group takes (`projects:write`). Removing one that holds
 channels of its own moves them, and takes what saying what each belongs to
 takes as well. Saying what a
 channel belongs to takes what changing a channel takes (`channels:write`)."

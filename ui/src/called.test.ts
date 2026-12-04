@@ -16,9 +16,9 @@ test('a project is called something of its own, refused before anything is asked
   ];
   assert.deepEqual(projectNamed('  Shop front ', 'shop', all), { name: 'Shop front' });
   assert.deepEqual(projectNamed('shop', 'shop', all), { name: 'shop' }, 'its own name in other capitals is its own');
-  assert.deepEqual(projectNamed('DEPOT', 'shop', all), { wrong: 'Another project is called DEPOT: call this one something else.' });
-  assert.deepEqual(projectNamed('   ', 'shop', all), { wrong: 'A project is called something: say what it is to be called.' });
-  assert.deepEqual(projectNamed('a\nb', 'shop', all), { wrong: "A project's name is one line of words." });
+  assert.deepEqual(projectNamed('DEPOT', 'shop', all), { wrong: 'Another resource group is called DEPOT: call this one something else.' });
+  assert.deepEqual(projectNamed('   ', 'shop', all), { wrong: 'A resource group is called something: say what it is to be called.' });
+  assert.deepEqual(projectNamed('a\nb', 'shop', all), { wrong: "A resource group's name is one line of words." });
   assert.ok('wrong' in projectNamed('x'.repeat(81), 'shop', all));
 });
 

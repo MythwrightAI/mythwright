@@ -100,7 +100,7 @@ try {
       await frames(page);
       expect('Garden folded', (await lines(page)).find((one) => one.name === 'Garden')?.open === 'false');
       await page.keyboard.press('h');
-      await isOn('Projects', 'h on a folded line goes up');
+      await isOn('Resource groups', 'h on a folded line goes up');
     });
     await step(page, "Enter opens Garden's board, and o opens Shop's beside it", async () => {
       await page.keyboard.press('Home');

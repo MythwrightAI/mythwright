@@ -32,12 +32,12 @@ export function Narrow({ more = true }: { more?: boolean }) {
     <select
       class="narrow"
       aria-label={`What is shown of ${called}`}
-      title={`All of ${called}, one project of it${lines.everything ? ', or every workspace' : ''}. Another workspace is chosen at the foot of the side panel.`}
+      title={`All of ${called}, one resource group of it${lines.everything ? ', or every workspace' : ''}. Another workspace is chosen at the foot of the side panel.`}
       value={valueOf(choice.value)}
       onChange={(event) => choose(chosenBy(event.currentTarget.value, lines))}
     >
       {line(lines.space)}
-      {lines.projects.length > 0 && <optgroup label="Projects">{lines.projects.map(line)}</optgroup>}
+      {lines.projects.length > 0 && <optgroup label="Resource groups">{lines.projects.map(line)}</optgroup>}
       {/* Set apart: it is the one line that is of more than this workspace. */}
       {lines.everything && <hr />}
       {lines.everything && line(lines.everything)}

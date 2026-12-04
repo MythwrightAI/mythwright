@@ -61,7 +61,7 @@ export function FollowingPanel() {
         {all === null ? (
           <span class="faint">Reading it</span>
         ) : all.length === 0 ? (
-          <span class="faint following-none">You follow nothing yet. A page, a board, a table, a library, a channel or a project has Follow at the top of its page.</span>
+          <span class="faint following-none">You follow nothing yet. A page, a board, a table, a library, a channel or a resource group has Follow at the top of its page.</span>
         ) : (
           <ul class="following-list">
             {all.map((one) => (

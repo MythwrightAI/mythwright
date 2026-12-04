@@ -88,14 +88,14 @@ export function PartsPanel() {
           <>
             <p class="parts-offer">
               {all.workspace === 'offered' ? `Set up the ${product} workspace?` : `The ${product} workspace was turned down.`} It holds the parts this factory runs (its blueprints, the words
-              its agents are told, its packages, its themes and its settings) as files you can change, yourself or with an agent, kept across upgrades, and a project for your own notes.
+              its agents are told, its packages, its themes and its settings) as files you can change, yourself or with an agent, kept across upgrades, and a resource group for your own notes.
             </p>
             {all.makes && (
               <>
                 <label class="row parts-internal" style="gap:8px;flex-wrap:wrap">
-                  <span>Internal project</span>
+                  <span>Internal resource group</span>
                   <select value={chosen} onChange={(event) => setInternal((event.target as HTMLSelectElement).value)}>
-                    <option value="">{all.makes.internal ? `A new project, ${all.makes.internal}` : 'A new project'}</option>
+                    <option value="">{all.makes.internal ? `A new resource group, ${all.makes.internal}` : 'A new resource group'}</option>
                     {takes.map((one) => (
                       <option key={one.id} value={one.id}>
                         {one.name}
@@ -125,7 +125,7 @@ export function PartsPanel() {
                   {all.application}
                 </button>
               ) : (
-                'Its application project'
+                'Its application resource group'
               )}{' '}
               holds the {all.parts.length} parts this factory runs; {changedOf(all) === 0 ? 'none is changed yet' : changedOf(all) === 1 ? "1 is this factory's own" : `${changedOf(all)} are this factory's own`}. A file you change there is used from
               then on, and an upgrade never replaces one you changed without your word.

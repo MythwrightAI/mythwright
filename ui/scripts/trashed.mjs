@@ -212,7 +212,7 @@ try {
     await on.locator('.trash-kind[data-kind="channel"] .trash-thing').waitFor();
     expect('two rows and cards', (await on.locator('.trash-kind[data-kind="record"] .trash-thing').count()) === 2);
     const headings = await kinds.locator('h2').allInnerTexts();
-    expect(`the kinds in order, got ${headings.join(' | ')}`, headings.join(' | ') === 'Rows and cards | Files | Projects | Channels');
+    expect(`the kinds in order, got ${headings.join(' | ')}`, headings.join(' | ') === 'Rows and cards | Files | Resource groups | Channels');
     const channelSaid = (await on.locator('.trash-kind[data-kind="channel"] .trash-thing').innerText()).replace(/\s+/g, ' ');
     expect(`the channel by what it is called, got ${channelSaid}`, channelSaid.includes('#pantry') && channelSaid.includes('a channel, with everything said and attached in it'));
     const said = (await on.locator('.trash-thing[data-thing="shop-2"]').innerText()).replace(/\s+/g, ' ');

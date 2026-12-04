@@ -21,7 +21,7 @@ test('trusting a project is offered to whoever manages the factory, and to nobod
 test('a project that is not trusted is offered trusting, and one that is, taking it back', () => {
   const trust = trusting(shop(false), ['admin'])!;
   assert.equal(trust.to, true);
-  assert.equal(trust.line, 'Trust this project…');
+  assert.equal(trust.line, 'Trust this resource group…');
   assert.equal(trust.asks, 'Trust Shop?');
   assert.equal(trust.button, 'Trust it');
   assert.match(trust.says, /whoever wrote its folder is trusted here/);

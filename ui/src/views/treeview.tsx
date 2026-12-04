@@ -171,7 +171,7 @@ export function NewFolderAsk() {
           <input ref={field} required value={name} aria-label="Name of the new folder" onInput={(event) => setName(event.currentTarget.value)} />
         </label>
         <p class="faint" style="margin:0;font-size:calc(12px * var(--size))">
-          A folder of this workspace's own, in its Projects: groups and what is linked are dragged into it. It changes where they are shown, and nothing of who may read them.
+          A folder of this workspace's own, in its Resource groups: groups and what is linked are dragged into it. It changes where they are shown, and nothing of who may read them.
         </p>
         <div class="row" style="justify-content:flex-end">
           <button type="button" onClick={close}>

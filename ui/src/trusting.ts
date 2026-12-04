@@ -40,7 +40,7 @@ export function trusting(project: { name: string; trusted?: boolean }, scopes: r
   if (!project.trusted)
     return {
       to: true,
-      line: 'Trust this project…',
+      line: 'Trust this resource group…',
       asks: `Trust ${name}?`,
       says: `It says that whoever wrote its folder is trusted here. Nothing of its folder is run for it: what runs is blueprints, loaded by somebody who may load them.`,
       button: 'Trust it',

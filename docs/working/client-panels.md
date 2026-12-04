@@ -693,6 +693,13 @@ checks in `client-checks.md`.
 
 ## Rows and heads of the side panel
 
+- **People read "resource group" where the code says project** (card 897, the words of card 865 the owner decided):
+  the panel's Resource groups heading and its New resource group, every label, empty state, tooltip and sentence the
+  client makes, `mw`'s help, the public guides and what the factory's conductor says (its greeting, note and offers).
+  The code, the API's paths and fields, the contract, tab kinds, addresses (`project:<id>`) and the commands (`mw
+  project ...`, `--project`) keep project, and so do sentences the daemon says and the client says case for case with
+  it (a design's or an outline's refusals): those change with the daemon's. Something new a person reads says
+  resource group.
 - A row is as wide as the panel: its name shrinks (`.nav-row .nav-item` in `style.css`), and what
   follows the name inside it (not-trusted mark, a count, how something stands) stays whole inside
   the row.

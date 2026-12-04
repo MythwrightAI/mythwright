@@ -117,7 +117,7 @@ export function useFileDoings(project: string, path: string, of: { library: Coll
       <h2>Move {name} to the Trash?</h2>
       <div class="stack">
         <p style="margin:0">
-          <code>{path}</code> leaves the project's folder, for everyone, and is kept in the Trash until it goes for good. It is given back from there, to
+          <code>{path}</code> leaves the resource group's folder, for everyone, and is kept in the Trash until it goes for good. It is given back from there, to
           where it was.
           {of && ' What was said on it is kept with it.'}
         </p>

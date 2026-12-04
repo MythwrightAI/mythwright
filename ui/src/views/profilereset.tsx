@@ -56,7 +56,7 @@ export function StartOver({ name, onClose }: { name: string; onClose: () => void
         </form>
       ) : (
         <div class="stack">
-          <p>Its accounts, projects, channels and agents go with it. Sure?</p>
+          <p>Its accounts, resource groups, channels and agents go with it. Sure?</p>
           {wrong && (
             <p role="alert" class="error-text">
               {wrong}

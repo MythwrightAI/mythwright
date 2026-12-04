@@ -20,9 +20,9 @@ part of what it names outright, so that nothing is ever read out of an id:
   type:<name>                   a resource type (`{cli} help type`)
 
 A resource group is what the commands call a project (`{cli} project ...`),
-and its id is the project's. `record:shop/notes/shop-notes-3` is the third
-note of `shop`, and never card 3 of a group called `shop-notes`, which is
-`record:shop-notes/board/shop-notes-3`.
+and its id is the resource group's. `record:shop/notes/shop-notes-3` is the
+third note of `shop`, and never card 3 of a group called `shop-notes`, which
+is `record:shop-notes/board/shop-notes-3`.
 
 It prints what the address names: its type, its group, what it is called
 and the client's path of its page; `--open` opens that page in a browser,
@@ -60,7 +60,7 @@ something else, `move` puts nodes into a folder (`--in`) or at the top,
 before another (`--before`) or at the end, `link` puts a link to a
 resource of anywhere, and `unlink` takes one out, leaving what it named as
 it was. A link to something gone for good is said under the tree, to
-unlink. Changing it takes what placing a project in a workspace takes
+unlink. Changing it takes what placing a resource group in a workspace takes
 (`projects:write`). `--json` has it as the API hands it (`GET` and `POST
 /api/workspaces/<id>/tree`)."
     )
@@ -81,7 +81,7 @@ A resource type is a table with a shape that you make once and use in any
 resource group: its fields, views and buttons (`actions`), what it is
 called and says, a version, and optionally a blueprint pinned as
 `name@version` that keeps a table of it. The factory keeps it; where it
-has an application project it is also the file `types/<name>.toml` there,
+has an application resource group it is also the file `types/<name>.toml` there,
 which you or an agent may write: a file that reads is taken, and a wrong
 line is refused by its line, the kept type standing.
 

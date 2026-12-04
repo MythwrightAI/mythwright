@@ -26,11 +26,11 @@ export function tableCalled(table: { name: string; title?: string | null; title_
 /** What a project is to be called, or why not: never nothing, one line, and no other project's name whatever its capitals. */
 export function projectNamed(typed: string, id: string, projects: { id: string; name: string }[]): { name: string } | { wrong: string } {
   const name = typed.trim();
-  if (name === '') return { wrong: 'A project is called something: say what it is to be called.' };
-  if (CONTROL.test(name)) return { wrong: "A project's name is one line of words." };
-  if (letters(name) > LONGEST_PROJECT) return { wrong: `A project's name is ${LONGEST_PROJECT} letters at most, and this one is ${letters(name)}.` };
+  if (name === '') return { wrong: 'A resource group is called something: say what it is to be called.' };
+  if (CONTROL.test(name)) return { wrong: "A resource group's name is one line of words." };
+  if (letters(name) > LONGEST_PROJECT) return { wrong: `A resource group's name is ${LONGEST_PROJECT} letters at most, and this one is ${letters(name)}.` };
   const other = projects.find((one) => one.id !== id && one.name.trim().toLowerCase() === name.toLowerCase());
-  if (other) return { wrong: `Another project is called ${name}: call this one something else.` };
+  if (other) return { wrong: `Another resource group is called ${name}: call this one something else.` };
   return { name };
 }
 

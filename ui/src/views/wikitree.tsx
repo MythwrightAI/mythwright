@@ -490,7 +490,7 @@ export function WikiTree({ found, text }: { found: Found | null; text: string })
           <span class="nav-who faint">No wikis here yet</span>
         ))}
       {documents.length > 0 && shows(found, ofTopics.documents) && (
-        <Fold at={TOPICS.documents} label="Project documents" hint={String(documents.length)} held={holds(found, ofTopics.documents)} title="The documents of this workspace's projects, a line a project">
+        <Fold at={TOPICS.documents} label="Resource group documents" hint={String(documents.length)} held={holds(found, ofTopics.documents)} title="The documents of this workspace's resource groups, a line a resource group">
           {documents.map((one) => (
             <ProjectLine key={one.project} of={one} found={found} may={may} />
           ))}

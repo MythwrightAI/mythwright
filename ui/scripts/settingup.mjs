@@ -2,7 +2,7 @@
 //
 //   DAEMON=../target/debug/factory node scripts/settingup.mjs [out-dir]
 //
-// Opened from the `+` of Projects, it asks no workspace and says in a
+// Opened from the `+` of Resource groups, it asks no workspace and says in a
 // line of its head the one the side panel is of, which is where the
 // project is made. What it starts with is a table: a row for each thing,
 // called by its name, with what it is, its switch, every switch in one
@@ -84,7 +84,7 @@ try {
   // The workspace is read before the dialog says it.
   await page.getByRole('button', { name: /^Workspace: / }).waitFor();
 
-  await page.getByRole('button', { name: 'New project' }).click();
+  await page.getByRole('button', { name: 'New resource group' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Name', { exact: true }).waitFor();
   const where = (await dialog.locator('.ask-where').innerText()).trim();
@@ -209,10 +209,10 @@ try {
   // as a setup with a name, which the dialog is then set up as. The side panel, put away at a phone's width, first.
   const panel = async () => {
     if ((await resources.getAttribute('aria-pressed')) !== 'true') await resources.click();
-    await page.getByRole('button', { name: 'New project' }).waitFor();
+    await page.getByRole('button', { name: 'New resource group' }).waitFor();
   };
   await panel();
-  await page.getByRole('button', { name: 'New project' }).click();
+  await page.getByRole('button', { name: 'New resource group' }).click();
   const again = page.getByRole('dialog');
   await again.getByLabel('Name', { exact: true }).fill('Lab');
   const own = again.getByLabel('A blueprint of your own', { exact: true });
@@ -256,7 +256,7 @@ try {
 
   // Chosen at the top as a project is added, a setup's rows are its own; the factory's default is the usual.
   await panel();
-  await page.getByRole('button', { name: 'New project' }).click();
+  await page.getByRole('button', { name: 'New resource group' }).click();
   const third = page.getByRole('dialog');
   await third.getByLabel(/^Set up as/).waitFor();
   await third.getByRole('switch', { name: 'Docs', exact: true }).waitFor();
@@ -290,7 +290,7 @@ try {
   const listed = page.locator('nav[aria-label="Channels"] .nav-item', { hasText: 'self-education' });
   await listed.waitFor();
   await panel();
-  await page.getByRole('button', { name: 'New project' }).click();
+  await page.getByRole('button', { name: 'New resource group' }).click();
   const fourth = page.getByRole('dialog');
   await fourth.getByLabel('Name', { exact: true }).fill('Optics');
   await page.screenshot({ path: `${out}/settingup-shared-open.png` });

@@ -19,7 +19,7 @@ happened (`{cli} emit build.ran --from build.sh ...`, with a key that may say
 it) and the pipeline makes it a row. Its contract is one TOML text:
 
   name = \"Build times\"
-  fills = \"build-times\"          # the table, made if the project has none
+  fills = \"build-times\"          # the table, made if the resource group has none
 
   [source]
   kind = \"event\"
@@ -38,7 +38,7 @@ it) and the pipeline makes it a row. Its contract is one TOML text:
   makes = false                  # optional: only changes rows another pipeline
                                  # made, found by the key; makes none
 
-  [shape]                        # optional: a blueprint of the project's own,
+  [shape]                        # optional: a blueprint of the resource group's own,
   blueprint = \"insights-shaping\" # handed what came (`data`) and `with`, gives
   with = {{ shapes = \"build\" }}    # back `data` or `none` (why nothing is written)
 
@@ -100,10 +100,11 @@ key, is not held to the columns a table needs, and writes nothing where no row
 of its key is kept, saying so.
 Each version is a line of the row's
 history, with who made it, its text before kept (Earlier text). Contracts are
-rows of the project's `fills`, written in its pipelines settings file beside
-its triggers (`{folder}/pipelines/<project>.toml`, `{cli} help settings`).
-`pause` fills nothing while it is paused, and what is said meanwhile is not
-filled after; `remove` puts it in the Trash, its table and rows staying.
+rows of the resource group's `fills`, written in its pipelines settings file
+beside its triggers (`{folder}/pipelines/<project>.toml`, `{cli} help
+settings`). `pause` fills nothing while it is paused, and what is said
+meanwhile is not filled after; `remove` puts it in the Trash, its table and
+rows staying.
 
 `list` shows each with its steps, and what each came to in the last day:
 1 Source (the event, who said it, what it called itself with `--from` and on
@@ -113,8 +114,9 @@ the rounds that failed). A round is one run of the pipeline's `std/fill`:
 `round <run>` (or `{cli} run <run>`) shows its rows added with their fields,
 changed with each field's was and now, and removed.
 
-The Pipelines page of the project shows the same, beside the pipelines that
-run, and a table a pipeline fills says first in its Automations: Fed by."
+The Pipelines page of the resource group shows the same, beside the
+pipelines that run, and a table a pipeline fills says first in its
+Automations: Fed by."
     )
 }
 
@@ -128,18 +130,19 @@ pub fn connect() -> String {
 {cli} connect accept <id> [<contract file | ->]
 {cli} connect refuse <id> [<why>]
 
-Makes a file of a project a table, once (or with --sync, kept in sync with
-it: read again by its key each time somebody asks, `{cli} pipeline sync`,
-its rows the file's; and by itself where --when says so: `every 1h`, `at
-02:00 Europe/Zagreb` or `watch`, as it changes): CSV or TSV, JSON (a list of objects,
-or an object holding one) or JSON Lines, of 50,000 rows and 16 MB at most,
-from the top of the project's folder. Its letters (UTF-8, UTF-16, Latin-1),
-what parts a line and whether its first line names the columns are guessed.
+Makes a file of a resource group a table, once (or with --sync, kept in sync
+with it: read again by its key each time somebody asks, `{cli} pipeline
+sync`, its rows the file's; and by itself where --when says so: `every 1h`,
+`at 02:00 Europe/Zagreb` or `watch`, as it changes): CSV or TSV, JSON (a
+list of objects, or an object holding one) or JSON Lines, of 50,000 rows and
+16 MB at most, from the top of the resource group's folder. Its letters
+(UTF-8, UTF-16, Latin-1), what parts a line and whether its first line names
+the columns are guessed.
 
 1 Read      the file, its columns, and the kind of each guessed from its values
             (a number, a flag, a date and how it is written, a choice of a few
             values, or text)
-2 Propose   one of the project's agents (the one --agent names, else whichever
+2 Propose   one of the resource group's agents (the one --agent names, else whichever
             is free) is asked for a contract, as a pipeline that fills a table
             is written ({cli} help pipeline): shown the column names, their
             kinds and counts and the first 20 rows cut to 200 letters a value;

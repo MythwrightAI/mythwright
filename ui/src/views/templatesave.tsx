@@ -41,7 +41,7 @@ export function SaveTemplate({ slot, onClose }: { slot: Slot; onClose: () => voi
         <Field label="Offered as">
           <input value={title} onInput={(event) => setTitle(event.currentTarget.value)} aria-label="What the template is offered as" />
         </Field>
-        {name && <p class="faint template-save-file">Saved as agents/{name}.toml of the application project.</p>}
+        {name && <p class="faint template-save-file">Saved as agents/{name}.toml of the application resource group.</p>}
         {error && <p class="error-text">{error}</p>}
         <div class="row modal-foot">
           <button type="button" onClick={onClose}>

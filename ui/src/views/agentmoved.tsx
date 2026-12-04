@@ -42,11 +42,11 @@ export function MoveAgent({ slot, onClose }: { slot: Slot; onClose: () => void }
   return (
     <Modal onClose={onClose}>
       <form class="stack agent-move" data-agent={slot.name} onSubmit={(event) => void move(event)}>
-        <h2>Move {slot.name} to another project</h2>
-        <p class="faint">It works in {slot.project ? called(slot.project) : 'no project'} now.</p>
-        <Field label="Project">
-          <select value={to} onChange={(event) => setTo(event.currentTarget.value)} aria-label="The project it is to work in">
-            <option value="">No project</option>
+        <h2>Move {slot.name} to another resource group</h2>
+        <p class="faint">It works in {slot.project ? called(slot.project) : 'no resource group'} now.</p>
+        <Field label="Resource group">
+          <select value={to} onChange={(event) => setTo(event.currentTarget.value)} aria-label="The resource group it is to work in">
+            <option value="">No resource group</option>
             {projects.value.map((one) => (
               <option key={one.id} value={one.id}>
                 {one.name}

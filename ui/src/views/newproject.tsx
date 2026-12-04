@@ -204,7 +204,7 @@ export function NewProject({ onClose }: { onClose: () => void }) {
     }
     const kept = await attempt(() => call<Setup>('PUT', `/setups/${encodeURIComponent(as)}`, { rows: rows.rows }));
     if (!kept) return;
-    setSaidSaved(as === DEFAULT ? 'Saved as the factory’s default for new projects.' : `Saved as ${as}.`);
+    setSaidSaved(as === DEFAULT ? 'Saved as the factory’s default for new resource groups.' : `Saved as ${as}.`);
     const read = await readSetups();
     if (read) {
       setSetups(read.setups);
@@ -220,7 +220,7 @@ export function NewProject({ onClose }: { onClose: () => void }) {
   return (
     <Modal onClose={onClose} class="setting-up">
       <div class="ask-head">
-        <h2>New project</h2>
+        <h2>New resource group</h2>
         {space && <p class="faint ask-where">In {space.name}</p>}
       </div>
       <form class="stack" onSubmit={submit}>
@@ -239,7 +239,7 @@ export function NewProject({ onClose }: { onClose: () => void }) {
         )}
         <label>
           Name
-          <input ref={input} required value={name} placeholder="What the project is called" onInput={(event) => setName(event.currentTarget.value)} />
+          <input ref={input} required value={name} placeholder="What the resource group is called" onInput={(event) => setName(event.currentTarget.value)} />
         </label>
         <FolderField value={folder} onChange={setFolder} />
         {chosen.includes('fleet') && offered.length > 0 && (
@@ -366,7 +366,7 @@ export function NewProject({ onClose }: { onClose: () => void }) {
                     Save as
                     <select value={saving === DEFAULT ? DEFAULT : ''} onChange={(event) => setSaving(event.currentTarget.value)}>
                       <option value="">A setup with a name</option>
-                      <option value={DEFAULT}>The factory’s default for new projects</option>
+                      <option value={DEFAULT}>The factory’s default for new resource groups</option>
                     </select>
                   </label>
                 )}

@@ -2,18 +2,18 @@
 
 # Mockups
 
-A project's mockups: pages made to try an idea with. A mockup is a folder
-of plain web files in the project, shown in the client small and live
+A resource group's mockups: pages made to try an idea with. A mockup is a folder
+of plain web files in the resource group, shown in the client small and live
 among the others, opened to be looked at properly at the width of a phone,
 a tablet or the room there is, alone or beside another, and commented on. An
 agent can be asked for one.
 
 Nothing is added to a page for it to be a mockup, and nothing but the
-project holds it: it is files, kept and carried as the project's files are.
+resource group holds it: it is files, kept and carried as the resource group's files are.
 
-## Giving a project its mockups
+## Giving a resource group its mockups
 
-A project has none until a blueprint makes a folder of it theirs.
+A resource group has none until a blueprint makes a folder of it theirs.
 `std/mockups` does:
 
 ```sh
@@ -21,10 +21,10 @@ mw apply std/mockups --project shop
 mw apply std/mockups --project shop --param folder=design/mockups
 ```
 
-The folder is `mockups` unless another is said. Under the project, beside
+The folder is `mockups` unless another is said. Under the resource group, beside
 its Board and its Docs, there is then **Mockups**.
 
-What it decides is this much, and a project that wants other stages, or
+What it decides is this much, and a resource group that wants other stages, or
 more kept about each mockup, declares its own the same way, in a
 blueprint of its own:
 
@@ -59,7 +59,7 @@ mockups/
 
 It is a mockup as soon as its page is there, whoever wrote it: by hand, in
 the client's editor, by an agent, or arriving with a change to the
-project. A folder with no `index.html` is not one, and neither is a file
+resource group. A folder with no `index.html` is not one, and neither is a file
 by itself or a folder whose name begins with a dot.
 
 It is known by where it is: `shop-mockups:pricing` is `mockups/pricing/`.
@@ -129,7 +129,7 @@ mw record comment shop-mockups:checkout The button is too small.
 ## Asking an agent for one
 
 Every agent is told where a mockup goes and what makes one. Asked in the
-project's channel to make a mockup of a pricing page, it writes
+resource group's channel to make a mockup of a pricing page, it writes
 `mockups/pricing/index.html` and what the page uses beside it, and the
 gallery shows it. Asked for another way of doing it, it writes a second
 folder whose `mockup.yaml` says `of: pricing`.
@@ -138,7 +138,7 @@ folder whose `mockup.yaml` says `of: pricing`.
 
 `/mockups/<id>` (`/mockups/shop-mockups:pricing`) is a mockup by itself,
 for whoever is signed in to the client in that browser and may read the
-project's records: on a phone, say, at the address the daemon is reached
+resource group's records: on a phone, say, at the address the daemon is reached
 at there. **Its address**, on one that is open, opens it.
 
 ## What a mockup can do, and what it cannot
@@ -147,7 +147,7 @@ A mockup's page is somebody's, or an agent's, and its scripts run: a
 prototype is no use otherwise. So it is shown in a place of its own, in
 the client's frame and at its own address alike.
 
-- **It is served through a way in.** Whoever may read the project's
+- **It is served through a way in.** Whoever may read the resource group's
   records is given an address that holds a name nobody could guess
   (`/mockups/in/<name>/`). That name lets its holder read the files of
   that one mockup's folder, for an hour, and nothing else. It is no
@@ -174,19 +174,19 @@ runs out. It is told to nobody the page sends its reader on to, but it is
 in the browser's history: on a machine that is shared, close what was
 opened.
 
-## Any page of a project
+## Any page of a resource group
 
-A mockup is one folder; any `.html` file of a project is a page as well,
+A mockup is one folder; any `.html` file of a resource group is a page as well,
 and runs as one: a simulator, a game, a tool somebody wrote, its scripts
-and modules imported from anywhere in the project (`web/index.html`
+and modules imported from anywhere in the resource group (`web/index.html`
 importing `../sim/engine.js`), served by the factory so that a module
 works as it would on a web server, which opening the file from the disk
 does not.
 
-- **Opened** from the project's Repo, from a link to the file in a
+- **Opened** from the resource group's Repo, from a link to the file in a
   document, a topic or a message, or at its address in the client,
   `/<project>/run/<path>` (`/shop/run/web/index.html`). It opens in a tab
-  of its own: where it is in the project, each part opening the project's
+  of its own: where it is in the resource group, each part opening the resource group's
   files there and its name its source; **Phone**, **Tablet** and
   **Whole**; **Reload**; **Source**; and **Open in a browser tab**, at
   `/pages/<project>/<path>`, for whoever is signed in there. A file it is
@@ -205,13 +205,13 @@ does not.
   opens the page in a tab. Written in, the line is the link, to be
   changed as words are, and the page is drawn under it.
 - **Held apart, as a mockup is.** It is served through a way in
-  (`/pages/in/<name>/`), given to whoever may read the project's files,
-  and it is theirs: what it reads is what they may read of the project.
+  (`/pages/in/<name>/`), given to whoever may read the resource group's files,
+  and it is theirs: what it reads is what they may read of the resource group.
   Everything under it is sent with the policy a mockup's files are: no
   cookies, no storage, nothing asked of the factory's API as whoever
   looks at it, and nothing fetched from anywhere but its own way in. It
-  reads nothing past the project's folder, nothing hidden (a name that
-  begins with a dot, such as `.env`), nothing in a folder the project's
+  reads nothing past the resource group's folder, nothing hidden (a name that
+  begins with a dot, such as `.env`), nothing in a folder the resource group's
   files never list (`node_modules`, `target`, `dist`, `build` and the
   like), and follows no link out of any of those.
 - **Anywhere the factory is.** On a phone reaching the factory over a
@@ -221,9 +221,9 @@ does not.
 ## Environments
 
 Nothing here is particular to one. A factory serves the mockups of its
-own projects, to those signed in to it; a mockup is tried in another
+own resource groups, to those signed in to it; a mockup is tried in another
 environment by being there, which is done as files are: through the
-project's repository. Carrying one from an environment to another by
+resource group's repository. Carrying one from an environment to another by
 itself is not built.
 
 ## What is not built

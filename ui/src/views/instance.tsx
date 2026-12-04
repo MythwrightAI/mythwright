@@ -101,7 +101,7 @@ function Details({ instance, children }: { instance: Instance; children: Instanc
         <code>{instance.key}</code>
       </Field>
       {instance.project && (
-        <Field label="Project">
+        <Field label="Resource group">
           <span>{instance.project}</span>
         </Field>
       )}

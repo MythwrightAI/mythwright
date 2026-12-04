@@ -72,26 +72,26 @@ export function Applying(props: ApplyingProps) {
       <p class="muted comparing-about">
         {props.params.length > 0
           ? 'Its settings, as it is applied with them. A box that is left empty says nothing, and it goes by what it usually is there.'
-          : 'It takes no settings: it does what it does to a project, or to the factory as a whole.'}
+          : 'It takes no settings: it does what it does to a resource group, or to the factory as a whole.'}
       </p>
       {props.asksProject && (
         <label class="comparing-field">
           <span class="comparing-label">
-            Project <span class="faint">(needed)</span>
+            Resource group <span class="faint">(needed)</span>
           </span>
           {/* Nothing is chosen until somebody chooses: what it does, it does to a project. */}
-          <select required aria-label="Project" value={form.where} onChange={(event) => write({ ...form, where: event.currentTarget.value })}>
+          <select required aria-label="Resource group" value={form.where} onChange={(event) => write({ ...form, where: event.currentTarget.value })}>
             <option value="" disabled>
-              Choose a project
+              Choose a resource group
             </option>
             {projects.value.map((one) => (
               <option key={one.id} value={one.id}>
                 {one.name}
               </option>
             ))}
-            <option value={NO_PROJECT}>No project: for the factory as a whole</option>
+            <option value={NO_PROJECT}>No resource group: for the factory as a whole</option>
           </select>
-          <span class="comparing-said">It is not any project's yet.</span>
+          <span class="comparing-said">It is not any resource group's yet.</span>
         </label>
       )}
       {choose && (

@@ -43,7 +43,7 @@ test('what goes with an agent is its slot, its credential, its place in each cha
   // One that works in no project wrote what it wrote in its own folder.
   assert.equal(
     goes(found({ project: null })).at(-1),
-    'The folder that was its own on this device: the home its program was shown and, since it works in no project, whatever it wrote there.',
+    'The folder that was its own on this device: the home its program was shown and, since it works in no resource group, whatever it wrote there.',
   );
 });
 

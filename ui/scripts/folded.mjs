@@ -1,5 +1,5 @@
 // Of what the Resources panel lists, two parts start unfolded
-// (Projects, Factory) and everything else starts folded
+// (Resource groups, Factory) and everything else starts folded
 // (`src/folds.ts`): Pinned and Recents, each project, and everything
 // under those. A check that goes through the panel
 // unfolds what it needs as a person would: by pressing Expand all at the

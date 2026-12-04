@@ -799,7 +799,7 @@ try {
     expect(`the panel to come back without the thread, got ${await tabs()}`, (await tabs()).join() === 'Docs,Board,Channel');
     // The board tab says there is none where no project of the workspace has one.
     await panel.getByRole('tab', { name: 'Board' }).click();
-    await panel.getByText('No project of this workspace has a board yet').waitFor();
+    await panel.getByText('No resource group of this workspace has a board yet').waitFor();
   }
 
   // What a blueprint says is said by the factory's one bot, which is in the

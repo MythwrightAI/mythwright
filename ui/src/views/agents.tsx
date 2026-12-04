@@ -39,8 +39,8 @@ export function AgentsTab() {
   const none = of.kind !== 'projects'
     ? null
     : of.project
-      ? 'No agent is of this project. Those of the rest of the workspace are under its name above, and every agent is under All workspaces.'
-      : 'No agent is of a project of this workspace. Those of other workspaces, and those of no project, are under All workspaces.';
+      ? 'No agent is of this resource group. Those of the rest of the workspace are under its name above, and every agent is under All workspaces.'
+      : 'No agent is of a resource group of this workspace. Those of other workspaces, and those of no resource group, are under All workspaces.';
   // The list's own head says whose agents it lists, under the page's: the page is Members whatever is chosen.
   const called =
     of.kind !== 'projects'

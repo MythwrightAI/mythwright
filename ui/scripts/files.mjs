@@ -371,7 +371,7 @@ try {
     await theirMenus.nth(nth).click();
     await menuOf(reader).waitFor();
     const lines = (await menuOf(reader).getByRole('menuitem').allInnerTexts()).map((one) => one.trim());
-    expect(`${which} to offer them only to hide it from their tree, got ${JSON.stringify(lines)}`, JSON.stringify(lines) === JSON.stringify(["Hide from this project's tree"]));
+    expect(`${which} to offer them only to hide it from their tree, got ${JSON.stringify(lines)}`, JSON.stringify(lines) === JSON.stringify(["Hide from this resource group's tree"]));
     await reader.keyboard.press('Escape');
     await menuOf(reader).waitFor({ state: 'detached' });
   }

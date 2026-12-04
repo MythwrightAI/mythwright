@@ -9,7 +9,7 @@
 // question that says what trusting does; Cancel changes nothing, and Trust
 // it trusts it once she says it is her: the mark goes on her page and on
 // Nell's, neither read again. Shop's menu there then offers Stop trusting…,
-// which asks and brings the mark back, and then Trust this project… again.
+// which asks and brings the mark back, and then Trust this resource group… again.
 // For Nell, who does not manage the factory, the mark is no button: it says
 // who may trust it, and Shop's menu offers neither. The mark is whole, in
 // its row, over neither the name nor the menu, at three widths and a
@@ -167,7 +167,7 @@ try {
 
   // ── Shop's menu: taking it back, and trusting it again ──────────────────
   let lines = await shopMenu(page);
-  expect(`Shop's menu to offer Stop trusting… once, and not trusting it, got ${lines.join(', ')}`, lines.filter((one) => one === 'Stop trusting…').length === 1 && !lines.includes('Trust this project…'));
+  expect(`Shop's menu to offer Stop trusting… once, and not trusting it, got ${lines.join(', ')}`, lines.filter((one) => one === 'Stop trusting…').length === 1 && !lines.includes('Trust this resource group…'));
   await press(page, rowMenu(page).getByRole('menuitem', { name: 'Stop trusting…', exact: true }));
   await dialog(page).getByRole('heading', { name: 'Stop trusting Shop?' }).waitFor();
   await dialog(page).getByRole('button', { name: 'Stop trusting', exact: true }).click();
@@ -175,7 +175,7 @@ try {
   for (const one of [page, theirs]) await mark(one).waitFor();
   expect('the daemon to say Shop is not trusted', (await trusted()) === false);
   lines = await shopMenu(page);
-  expect(`Shop's menu to offer trusting it again, got ${lines.join(', ')}`, lines.includes('Trust this project…') && !lines.includes('Stop trusting…'));
+  expect(`Shop's menu to offer trusting it again, got ${lines.join(', ')}`, lines.includes('Trust this resource group…') && !lines.includes('Stop trusting…'));
   await page.screenshot({ path: `${out}/trustmark-c-menu.png` });
   await putAway(page);
 
@@ -185,7 +185,7 @@ try {
   expect(`the mark to say who may trust it, got ${says}`, says.includes('Only somebody who manages this factory may trust it.'));
   await whole(theirs, "on Nell's page");
   const hersLines = await shopMenu(theirs);
-  expect(`Nell's menu to offer nothing of trusting, got ${hersLines.join(', ')}`, !hersLines.includes('Trust this project…') && !hersLines.includes('Stop trusting…'));
+  expect(`Nell's menu to offer nothing of trusting, got ${hersLines.join(', ')}`, !hersLines.includes('Trust this resource group…') && !hersLines.includes('Stop trusting…'));
   await putAway(theirs);
 
   // ── A phone's width ─────────────────────────────────────────────────────

@@ -64,7 +64,7 @@ export const HOWS: [How, string, string][] = [
   ['take', 'Take the merge', 'The two put together written as the file; a place both changed is marked in it.'],
   ['keep', 'Keep mine', 'Yours, as it is.'],
   ['leave', 'Keep mine, stop offering', 'Yours, and no new version of this file offered again.'],
-  ['hand', 'Have an agent resolve it', "The two put together, marks and all, given to the project's fleet on its card."],
+  ['hand', 'Have an agent resolve it', "The two put together, marks and all, given to the resource group's fleet on its card."],
 ];
 
 /** The parts that wait on somebody's word, in the order of their paths. */
@@ -102,8 +102,8 @@ export function internalFirst(makes: Makes | undefined): string {
 export function makesSaid(makes: Makes | undefined, internal: string, called: (id: string) => string): string {
   if (!makes) return '';
   const made = [makes.application, internal ? null : makes.internal].filter((name): name is string => Boolean(name));
-  const took = internal ? `takes ${called(internal)} as its internal project` : '';
-  const making = made.length === 0 ? '' : made.length === 1 ? `makes the project ${made[0]}` : `makes the projects ${made[0]} and ${made[1]}`;
+  const took = internal ? `takes ${called(internal)} as its internal resource group` : '';
+  const making = made.length === 0 ? '' : made.length === 1 ? `makes the resource group ${made[0]}` : `makes the resource groups ${made[0]} and ${made[1]}`;
   const both = [making, took].filter(Boolean).join(', and ');
   return both ? `Setting it up ${both}.` : '';
 }

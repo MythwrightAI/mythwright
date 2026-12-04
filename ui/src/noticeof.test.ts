@@ -39,6 +39,6 @@ test('the kinds are listed those of an event first, and each switch says where i
   const listed = kindsListed([kind({ kind: 'named', label: 'Somebody names you', topic: '' }), kind({ kind: 'mine', label: 'Mine', shipped: false }), kind({ kind: 'card.added', label: 'A card is added' })]);
   assert.deepEqual(listed.map((one) => one.kind), ['card.added', 'mine', 'named']);
   assert.equal(choiceSaid(kind({ mine: false })), 'you chose');
-  assert.equal(choiceSaid(kind({ project: false })), 'the project chose');
+  assert.equal(choiceSaid(kind({ project: false })), 'the resource group chose');
   assert.equal(choiceSaid(kind({ told: false })), 'off unless you say');
 });
