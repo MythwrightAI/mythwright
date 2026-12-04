@@ -480,7 +480,19 @@ the stand-in program (`crates/hosting/standin`).
     half way through adding or removing (`failed to read
     .git/worktrees/<id>/commondir`). A worktree is added with nothing
     checked out and locked `initializing` in the list, checked out outside
-    it, then unlocked (`Place::add_worktree`);
+    it, then unlocked (`Place::add_worktree`); a branch made for it is made
+    first, apart, and taken away again where the worktree could not be;
+  - git's own upkeep (`git maintenance run --auto`) writes the list too: it
+    takes away worktrees it finds unfinished, which one being added is for
+    a moment. Git starts it detached after a commit, a merge or a fetch,
+    and since git's geometric upkeep became the default (2.56 on the hosted
+    machines) it looks for such worktrees each time (card 908). So the
+    daemon's gits start none (`maintenance.auto=false` in
+    `kernel::git::git`); whatever asked for one of those asks for the
+    upkeep after it, with the list held (`Place::upkeep`). Somebody else's
+    upkeep (an agent's commit, a person's git) is in no turn of ours: a
+    worktree whose part of the list was taken away as it was added
+    (`kernel::git::unmade_under`) is added again (`Place::added`);
   - turns are taken item, repository, list, never the other way; no remote
     call is made in any of them;
   - a refused lock is retried for a while (`kernel::git::LOCK_PATIENCE`,

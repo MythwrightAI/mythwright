@@ -101,7 +101,7 @@ pub(super) async fn gather(it: &Place, args: &Fields) -> ActionResult {
     if !it.ask(&at, &["rev-parse", "--show-prefix"]).await?.ok() {
         let head = format!("refs/heads/{branch}");
         let made = match it.ask(project, &["rev-parse", "--verify", "--quiet", &head]).await?.code {
-            Some(0) => it.add_worktree(&place, &[&place, &branch]).await?,
+            Some(0) => it.add_worktree(&place, crate::turns::Onto::Branch(&branch)).await?,
             Some(1) => {
                 // Cut from where it is said to be, or the project's own branch.
                 let mut onto = text(args, "onto").unwrap_or_else(|| "HEAD".to_string());
@@ -119,7 +119,11 @@ pub(super) async fn gather(it: &Place, args: &Fields) -> ActionResult {
                     }
                     onto = start;
                 }
-                it.add_worktree(&place, &["--no-track", "-b", &branch, &place, &onto]).await?
+                it.add_worktree(
+                    &place,
+                    crate::turns::Onto::New { branch: &branch, from: Some(&onto), follows: false },
+                )
+                .await?
             }
             _ => return Err(ActionError::new(format!("{branch} could not be looked for"))),
         };
