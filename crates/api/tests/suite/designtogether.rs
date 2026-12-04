@@ -152,7 +152,13 @@ async fn a_comment_pinned_to_a_node_is_kept_by_the_node_and_found_on_it_after_th
         (Some("heading"), Some(12.0)),
         "{record}"
     );
-    // What was said is the record's first comment, answered as any is.
+    // What was said is the record's first comment, answered as any is: kept by the keeper of histories as it reads
+    // the journal, after the pin is answered, so its line is waited for.
+    rig.event("collection.history", |event| {
+        event.data["record"] == id.as_str()
+            && event.data["said"].as_str().is_some_and(|said| said.contains("Are these the words"))
+    })
+    .await;
     let history = rig.read(&format!("/api/records/{id}/history")).await;
     let said = history.to_string();
     assert!(said.contains("Are these the words we want"), "{said}");
