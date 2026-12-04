@@ -310,7 +310,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `conducting`: the conductors (`std/conductor`), one for each project and the factory's: what the runner asks looks after what it makes, the actions only an installed conductor may call, and what a start takes up for them.
 - `modules`: the WebAssembly host: a behaviour loaded as a script or a module, held to fuel, memory and time; the versions kept.
 - `shaped`: a factory's own parts as files of its application project, read first, and carried across upgrades by a three-way merge offered as a card.
-- `resources`: what a resource is wherever it is kept: an address that names it whole (`table:shop/notes`), what it resolves to and who may follow it, kept things answered as nothing there; its routes are merged by `api`.
+- `resources`: what a resource is wherever it is kept: an address that names it whole (`table:shop/notes`), what it resolves to and who may follow it, kept things answered as nothing there; a workspace's tree; resource types, kept, mirrored as files of the application project and used in a group; its routes are merged by `api`.
 - `api`: the HTTP routes and the node.
 - `mcp`: the command line as one MCP tool over standard input and output, for an app with no terminal; it knows nothing of the workspace but `brand`.
 - `cli`: the one program (`factory`, installed as `mw`): the command line and the daemon.

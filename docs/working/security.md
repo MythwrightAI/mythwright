@@ -243,6 +243,15 @@ they too hold it only while elevated.
 
 Deliberately not on the list:
 
+- *A table of a type* (card 865, G4; `data.md`, *Typed tables*): its
+  owner is `type:<name>`, and nothing but its type's door declares it
+  again (`studio::typedrule`), so no blueprint or key that wrote another
+  table takes it over; it is always written by hand (`by_hand: false` is
+  refused), its blueprint writing rows with its applier's
+  `records:write`. Using a type takes `projects:write`, and
+  `blueprints:run` where it names a blueprint, asked before anything is
+  written; keeping one takes `admin` or `projects:write`, reading one
+  `projects:read`.
 - *Tables kept private* (`private`, `private:<word>`): the owner reads them
   by their role, as the scope says; a table has no owner of its own to keep
   it from them, and a step-up would not keep them from whoever holds the

@@ -192,7 +192,7 @@ impl Handles {
                     vec![group.clone(), name.clone()]
                 }
                 Address::Repository(group) | Address::Project(group) => vec![group.clone()],
-                Address::Agent(_) | Address::Process(_) => Vec::new(),
+                Address::Agent(_) | Address::Process(_) | Address::Type(_) => Vec::new(),
             };
             if !ids.iter().any(|id| trashed.as_ref().is_some_and(|trashed| trashed.contains(id))) {
                 gone.push(key);

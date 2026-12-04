@@ -155,6 +155,8 @@ test('a channel, a package’s page and the factory’s own pages each have an a
     [{ kind: 'about' }, '/about'],
     [{ kind: 'profile' }, '/profile'],
     [{ kind: 'graph' }, '/graph'],
+    // A type's page is at its address as a resource (card 865, G4).
+    [{ kind: 'type', name: 'field-trial' }, '/resource/type:field-trial'],
   ];
   for (const [tab, address] of pages) {
     assert.equal(addressOf(tab, known), address);
@@ -162,7 +164,7 @@ test('a channel, a package’s page and the factory’s own pages each have an a
     // Each word is one kept from projects, so that no project's page is ever one of these.
     assert.ok(isReserved(address.split('/')[1]!), address);
   }
-  for (const address of ['/settings/more', '/channels', '/channels/a/b', '/packages', '/fleet', '/activity/shop']) assert.equal(tabAt(address, known), null, address);
+  for (const address of ['/settings/more', '/channels', '/channels/a/b', '/packages', '/fleet', '/activity/shop', '/resource/type:', '/resource/type:a/b', '/resource/table:shop/notes']) assert.equal(tabAt(address, known), null, address);
 });
 
 test('the Members page is at its People tab by the old way of saying a thing, and at its Agents tab where the Agents page was', () => {

@@ -258,7 +258,7 @@ export interface Collection extends Sits, Guarded {
   store: 'local' | 'files' | 'service' | 'documents' | 'mockups';
   /** For one kept by a store service: the address the service answers at. For a library: the folder its documents are in. */
   at?: string | null;
-  /** The instance whose blueprint declared it. */
+  /** The instance whose blueprint declared it; or the type it is of, as `type:<name>` (`typesof.ts`), which is no instance. */
   owner: string | null;
   /** For a library: `beside` where its documents' own fields are kept in the factory's own data and not written into the files. */
   fields_kept?: 'beside';

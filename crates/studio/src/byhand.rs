@@ -48,6 +48,9 @@ impl Collections {
             )));
         }
         Self::shapes(&table, by)?;
+        if !by_hand {
+            crate::typedrule::always_by_hand(&table)?;
+        }
         if by_hand && table.shown.by_hand == Some(false) {
             let declares = match &table.owner {
                 Some(owner) => self.said_by.behaviour(owner, &self.factory().every()).await,

@@ -59,7 +59,7 @@ working together
 finding and measuring
   search <words...> [--kind KIND] [--project P] [--in P] | search --settings | search --set NAME=VALUE   everything you may read, held to the filters it says (kind: project: by: label: before: after: field:value) | its settings
   events [--topics PATTERNS] [--limit N] [--follow] | events --kinds [topic] | emit <topic> [k=v]... | history [--project P] [--workspace W] [--by WHO] [--kind K] [--words W] [--since 7d] [--limit N] [--before AT]   what happened | what can | say one | the history of everything you may read, newest first (help history)
-  api <METHOD> <path> [--body JSON|-] | resource <address> [--open] | tree <workspace> [folder|name|move|link|unlink ...]   one request of the HTTP API, as you are signed in, and what it answered (help api) | what an address names (`table:shop/notes`) and the page that opens it (help resource) | how a workspace is arranged (help tree)
+  api <METHOD> <path> [--body JSON|-] | resource <address> [--open] | tree <workspace> [folder|name|move|link|unlink ...] | type list|show|save|remove|use|update ...   one request of the HTTP API, as you are signed in, and what it answered (help api) | what an address names (`table:shop/notes`) and the page that opens it (help resource) | how a workspace is arranged (help tree) | resource types, tables with a shape kept once and used in any group (help type)
   metrics <name> [--since 1h] [--by label,label] [--label k=v]... [--project <id>] | metrics --labels   measurements | the labels runs were given, to split and narrow by
   compare [list] | start <name> --of <name> --way <way>... | show | share | rule | end <name>   one blueprint started several ways, counted side by side (help compare)
   blueprint list | load <file> | show <name> | current <name> <version> | try <name> --view <file>   what decides what happens next: those that ship, and your own loaded as JavaScript (help blueprint)
@@ -141,6 +141,7 @@ A pipeline runs a folder of them with the step `requests.run`.
         "conductor" | "conductors" => crate::help_conducted::conductor(),
         "resource" | "resources" => crate::help_resource::resource(),
         "tree" => crate::help_resource::tree(),
+        "type" | "types" => crate::help_resource::types(),
         "packages" | "package" => format!(
             "{cli} package list | add <folder> | update <name>|--all | remove <name> | models <name> [--fresh]
 

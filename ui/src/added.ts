@@ -206,9 +206,10 @@ export function filling(field: Field, table: Shaped, held: string[]): { needs: N
  * and whether it is there are said there. Either way what blueprints
  * and files call it is said: its name, whatever it is headed by.
  */
-export function whose(field: Field, by?: string | null): { words: string; more: string } {
+export function whose(field: Field, by?: string | null, type?: string | null): { words: string; more: string } {
   const called = `Blueprints and files call it ${field.name}.`;
   if (field.added) return { words: 'A column somebody added to this table', more: called };
+  if (type) return { words: `This column is declared by the type ${type}`, more: `What it holds, and whether it is there, are changed by saving the type again and updating its table. ${called}` };
   const reads = by ? `This column is read by ${by}, which declares it` : 'This column is read by what declares the table';
   return { words: reads, more: `What it holds, and whether it is there, are changed where the table is declared. ${called}` };
 }

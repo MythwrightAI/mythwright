@@ -23,6 +23,8 @@ pub struct Handles {
     pub studio: studio::Studio,
     pub engine: conductor::Engine,
     pub agents: agents::Agents,
+    /// The factory's own parts, for where its application project is (`crate::typefile`).
+    pub shaped: shaped::Shaped,
 }
 
 /// Who is asking, as `api` let them in: their principal, and what an event of what they do says did it (`key:<id>`

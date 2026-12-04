@@ -136,6 +136,8 @@ impl StoreService {
             store: Store::Service,
             at,
             owner: None,
+            of_type: None,
+            type_version: None,
             takes: None,
             reads: None,
             steers: None,

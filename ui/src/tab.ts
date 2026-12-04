@@ -43,6 +43,11 @@ export type Tab =
    */
   | { kind: 'members'; at?: string }
   | { kind: 'extension'; name: string }
+  /**
+   * A resource type the factory keeps (card 865, G4, `views/typepage.tsx`): what it declares, what keeps it, and Use in a
+   * resource group. Its address is the resource's (`/resource/type:<name>`, `resourced.ts`).
+   */
+  | { kind: 'type'; name: string }
   /** A project's files. Kept under the word open tabs were first kept by, which a browser may still hold. */
   | { kind: 'repo'; project: string }
   /**
@@ -187,6 +192,8 @@ function keyOf(tab: Tab): string {
       return `topic:${tab.id}`;
     case 'extension':
       return `extension:${tab.name}`;
+    case 'type':
+      return `type:${tab.name}`;
     case 'repo':
       return `repo:${tab.project}`;
     case 'git':
@@ -455,6 +462,8 @@ function pathOf(tab: Tab, known: Known): string | null {
       return `/channels/${part(tab.id)}`;
     case 'extension':
       return `/packages/${part(tab.name)}`;
+    case 'type':
+      return `/resource/type:${part(tab.name)}`;
     case 'machine':
       return `/#${keptAs(tab)}`;
     default: {
@@ -690,6 +699,9 @@ export function tabAt(address: string, known: Known = NOTHING_KNOWN): Asked | nu
       return second && !more ? named({ kind: 'channel', id: second }) : null;
     case 'packages':
       return second && !more ? named({ kind: 'extension', name: second }) : null;
+    // A type's page, at its address as a resource: any other resource's address is asked of the daemon (`address.ts`).
+    case 'resource':
+      return second?.startsWith('type:') && second.length > 5 && !more ? named({ kind: 'type', name: second.slice(5) }) : null;
   }
   // The Agents page's word, which a bookmark or a link from before may say: the Members page at its Agents tab.
   if (first === 'agents') return second === undefined ? { tab: { kind: 'members', at: 'agents' }, shown: { part: 'agents' } } : null;

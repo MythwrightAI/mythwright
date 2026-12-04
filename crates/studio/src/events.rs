@@ -279,8 +279,10 @@ pub fn events() -> Vec<EventSpec> {
             .field("name", String, "the collection")
             .field("store", String, "where its records are kept: `local`, `files` or `service`")
             .maybe("at", String, "the address of its store service")
-            .maybe("owner", String, "the instance whose blueprint declared it")
-            .field("made", Bool, "it was not there before"),
+            .maybe("owner", String, "the instance whose blueprint declared it, or `type:<name>` of a table a type owns")
+            .field("made", Bool, "it was not there before")
+            .maybe("type", String, "the resource type it is of, where one made it (`type use`)")
+            .maybe("type_version", Int, "the version of that type it was declared at"),
         EventSpec::new(
             "collection.grown",
             "A table made by an earlier version was given, as the daemon started, the fields what declares it now \

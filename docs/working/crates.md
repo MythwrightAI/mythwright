@@ -504,7 +504,8 @@ ceilings, one test binary per crate) are at the end.
   §1): a resource's address, which says every part outright
   (`page:<topic id>`, `table:<group>/<name>`, `record:<group>/<table>/<id>`,
   `channel:<id>`, `repository:<group>`, `library:<group>/<name>`,
-  `agent:<name>`, `process:<instance id>`, `project:<id>`; `addresses`),
+  `agent:<name>`, `process:<instance id>`, `project:<id>`,
+  `type:<name>`; `addresses`),
   and what one resolves to for whoever asks (`resolved`): the type's
   scope first, before anything is looked up, then the thing and its own
   check (`Collection::may_read`, `Channels::may_read`,
@@ -524,6 +525,11 @@ ceilings, one test binary per crate) are at the end.
   each node, its links to what is gone for good told to whoever arranges
   it; `GET`/`POST /api/workspaces/{id}/tree` (`trees`). Its cases are one
   table with the client's (`ui/src/treecases.json`).
+  Resource types (G4, design §7; `types`, `typekept`, `typefile`, `used`,
+  `typeroutes`): kept types in the small state, mirrored as
+  `types/<name>.toml` of the application project (followed as `shaped`'s
+  files are), and the one door that uses one in a group; merged by `api`
+  under `/api/types`. *Typed tables* in `data.md` says the rules.
 - **`mcp`** (card 865, G1): the command line as one MCP tool, the thin
   door for an app with no terminal (`docs/architecture.md`, *The command
   line, not MCP*), moved out of `cli` to leave it room. It depends on

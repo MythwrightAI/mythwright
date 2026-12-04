@@ -378,6 +378,8 @@ mod topicvisuals;
 mod trashed;
 mod tree;
 mod twice;
+mod typefiles;
+mod types;
 mod under;
 mod updated;
 mod upgraded;

@@ -18,6 +18,7 @@ fn every_form_of_address_is_read_and_said_again_as_it_was_written() {
         ("agent:shop-worker-1", Address::Agent("shop-worker-1".into())),
         ("process:i-42", Address::Process("i-42".into())),
         ("project:shop", Address::Project("shop".into())),
+        ("type:experiment", Address::Type("experiment".into())),
     ];
     for (said, address) in cases {
         assert_eq!(Address::parse(said).unwrap(), address, "{said}");

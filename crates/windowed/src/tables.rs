@@ -299,6 +299,13 @@ pub const COLLECTIONS: &[&str] = &[
     ) WITHOUT ROWID;
 ",
     crate::acts::STEP,
+    "
+    -- The type a table is of, and the version of it it was last declared
+    -- at, where a person's type made it (`resources::types`): set by the
+    -- door that uses a type alone, and carried by every other declaration.
+    ALTER TABLE collections ADD COLUMN type TEXT;
+    ALTER TABLE collections ADD COLUMN type_version INTEGER;
+",
 ];
 
 /// What a scan last saw of a project's files, as it is made in the file
