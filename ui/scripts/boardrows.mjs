@@ -28,6 +28,7 @@ import { chromium } from 'playwright-core';
 import { sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
+import { sendsAgain } from './networked.mjs';
 import { saysWhere } from './where.ts';
 import { unpaged } from './unpaged.mjs';
 
@@ -78,18 +79,20 @@ try {
   await page.getByRole('button', { name: 'Sign in', exact: true }).last().click();
   await page.locator('.rail').waitFor();
 
-  // The cards, in tens at a time, spread over the board's columns and labelled, so that what a row draws is what a board's does.
+  // The cards, in twenties at a time, spread over the board's columns and labelled, so that what a row draws is what a
+  // board's does; each sent once more where the browser dropped it as the network changed (`networked.mjs`).
+  await sendsAgain(page);
   const columns = await page.evaluate(
     async ({ cards }) => {
       const mine = { 'x-page-key': localStorage.getItem('page-key') ?? '', 'content-type': 'application/json' };
-      const board = await (await fetch('/api/board/shop', { headers: mine })).json();
+      const board = await (await window.sentAgain('/api/board/shop', { headers: mine })).json();
       const columns = board.columns;
       const labels = ['ui', 'board', 'tables', 'docs', 'fleet'];
       for (let at = 0; at < cards; at += 20)
         await Promise.all(
           Array.from({ length: Math.min(20, cards - at) }, async (_, one) => {
             const nth = at + one;
-            const sent = await fetch('/api/board/shop/items', {
+            const sent = await window.sentAgain('/api/board/shop/items', {
               method: 'POST',
               headers: mine,
               body: JSON.stringify({ title: `A card on the board, number ${nth}, with a few words more`, status: columns[nth % columns.length], labels: [labels[nth % labels.length], labels[(nth * 3) % labels.length]] }),
