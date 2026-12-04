@@ -6,8 +6,8 @@
 // the page finds anything inside it). The style sheet moves the copy
 // (`drawer.css`); where nothing moves it (less movement was asked for)
 // it is never put there. It is called `drawer-leaving`, never what the
-// drawer is called, with what it was a picture of said by its heading
-// (`data-of`).
+// drawer is called, with what it was a picture of said by its heading, or
+// by its name where it has none (`data-of`).
 
 import { effect } from '@preact/signals';
 
@@ -19,7 +19,7 @@ export const LEAVING = 'drawer-leaving';
 
 /** A still copy of a drawer as it stands: its box, and in a closed tree of its own a picture of what was in it. */
 export function stillOf(live: HTMLElement): HTMLElement {
-  return still(live, { called: LEAVING, of: live.querySelector('.drawer-head h2')?.textContent });
+  return still(live, { called: LEAVING, of: live.querySelector('.drawer-head h2')?.textContent ?? live.getAttribute('aria-label') });
 }
 
 /** Puts a still copy of the drawer where it stands and has it go out; nothing where there is no drawer or nothing moves one. */

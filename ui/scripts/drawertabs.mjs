@@ -80,7 +80,8 @@ try {
             const drawer = document.querySelector('.main > .drawer');
             const box = drawer?.getBoundingClientRect();
             done({
-              title: drawer?.querySelector('.drawer-head h2')?.textContent ?? null,
+              // Its name, which a page's own drawer beside it says in no heading (the owner).
+              title: drawer?.getAttribute('aria-label') ?? null,
               back: drawer?.classList.contains('drawer-back') ?? false,
               place: box ? [box.left, box.top, box.width].map(Math.round).join(' ') : null,
               moving: drawer ? drawer.getAnimations().filter((one) => one.playState === 'running').length : 0,

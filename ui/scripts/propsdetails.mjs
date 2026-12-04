@@ -7,12 +7,14 @@
 // At a desk's width it opens with its text right under its breadcrumb and
 // nothing between, nothing of its properties on the page, and no toggle for
 // them in its top row. Alt, Shift and R (the keyboard in its text, nothing
-// typed) opens its drawer at Details: Public and Tags its first lines, above
+// typed) opens its drawer at Details, with no name of its own in its head
+// beside the page that says it: Title, Public and Tags its first lines, above
 // Discussion, Under and Made, at the one label column and value column of the
-// rest. A tag written there is kept. The keys again close the drawer, the
+// rest. Title is changed there (Enter keeps, Escape does not) and followed by
+// the breadcrumb. A tag written there is kept. The keys again close the drawer, the
 // text where it was; opened at Comments by its gear, the keys bring Details,
 // and close it from there. At a phone's width the gear opens the drawer, and
-// Public switched on in Details is kept, the switch drawn in the text's colour
+// Public switched on in Details is kept, the drawer's head naming it there, the switch drawn in the text's colour
 // and not the accent; nothing over anything else and nothing sideways. The
 // environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
@@ -144,7 +146,7 @@ try {
   );
   const labels = lines.map((one) => one.label);
   expect(`Public said once, as a property, got ${labels}`, labels.filter((one) => one === 'Public').length === 1);
-  expect(`Public and Tags the first lines, before the page's and Discussion, got ${labels}`, labels.indexOf('Public') === 0 && labels.indexOf('Tags') === 1 && labels.indexOf('Template') === 2 && labels.indexOf('Discussion') > labels.indexOf('Template') && labels.includes('Made'));
+  expect(`Title, then Public and Tags the first lines, before the page's and Discussion, got ${labels}`, labels.indexOf('Title') === 0 && labels.indexOf('Public') === 1 && labels.indexOf('Tags') === 2 && labels.indexOf('Template') === 3 && labels.indexOf('Discussion') > labels.indexOf('Template') && labels.includes('Made'));
   // Each group under a quiet heading of its own, Properties then Page, apart from what follows by a rule (the owner).
   const groups = await details(desk).locator('.details-group').evaluateAll((all) => all.map((one) => [one.getAttribute('aria-label'), one.querySelector(':scope > .details-group-head')?.textContent ?? '', getComputedStyle(one).borderTopStyle]));
   expect(`Properties, Page and the rest, each after the first ruled off, got ${JSON.stringify(groups)}`, JSON.stringify(groups.map(([name, head]) => [name, head])) === JSON.stringify([['Properties', 'Properties'], ['Page', 'Page'], ['About it', '']]) && groups.slice(1).every(([, , rule]) => rule === 'solid') && groups[0][2] === 'none');
@@ -166,6 +168,30 @@ try {
   });
   expect(`the drawer attached at the right, square, ruled at its left, the page beside it, got ${JSON.stringify(attached)}`, Math.abs(attached.right) <= 0.5 && Math.abs(attached.bottom) <= 0.5 && Math.abs(attached.top) <= 0.5 && attached.corners === '0px' && attached.shadow === 'none' && attached.left === 'solid' && attached.others.every((one) => one === 'none') && attached.page <= 0.5);
   await desk.screenshot({ path: `${out}/propsdetails-2-details-${scheme}.png` });
+
+  // No name of its own in the drawer's head beside the page that says it (the owner): the Title in Details, changed there
+  // as the breadcrumb changes it, and the breadcrumb following.
+  expect("no heading in the drawer's head beside the page", (await drawerAtRest(desk).locator('.drawer-head h2').count()) === 0 && (await drawerAtRest(desk).getAttribute('aria-label')) === 'Opening hours');
+  const retitle = async (from, to) => {
+    await prop(desk, 'title').getByRole('button', { name: `Title: ${from}` }).click();
+    const field = prop(desk, 'title').getByRole('textbox', { name: 'Title' });
+    await field.waitFor();
+    expect(`the field given the title chosen, got ${await field.inputValue()}`, (await field.inputValue()) === from && (await field.evaluate((one) => one === document.activeElement && one.selectionEnd - one.selectionStart === one.value.length)));
+    await field.fill(to);
+    await field.press('Enter');
+    await desk.locator('.topic-top .topic-path-name', { hasText: new RegExp(`^${to}$`) }).waitFor({ timeout: 10000 }).catch(() => {
+      throw new Error(`expected the breadcrumb to say ${to} once Title says it`);
+    });
+    await prop(desk, 'title').getByRole('button', { name: `Title: ${to}` }).waitFor();
+  };
+  await retitle('Opening hours', 'Opening times');
+  // Escape keeps nothing of what was typed.
+  await prop(desk, 'title').getByRole('button', { name: 'Title: Opening times' }).click();
+  await prop(desk, 'title').getByRole('textbox', { name: 'Title' }).fill('Not kept');
+  await prop(desk, 'title').getByRole('textbox', { name: 'Title' }).press('Escape');
+  await prop(desk, 'title').getByRole('button', { name: 'Title: Opening times' }).waitFor();
+  await desk.screenshot({ path: `${out}/propsdetails-2b-title-${scheme}.png` });
+  await retitle('Opening times', 'Opening hours');
 
   // A tag written there, kept.
   await prop(desk, 'tags').getByRole('button', { name: 'Tags: Empty' }).click();
@@ -199,6 +225,8 @@ try {
   await phone.locator('.topic-top .topic-drawer-open').tap();
   const tab = drawerAtRest(phone).getByRole('tab', { name: 'Details', exact: true });
   if ((await tab.getAttribute('aria-selected')) !== 'true') await tab.tap();
+  // On a phone the drawer lies over the whole page, and says what it is of.
+  expect('the drawer named in its head on a phone', (await drawerAtRest(phone).locator('.drawer-head h2').innerText()) === 'Opening hours');
   const switched = prop(phone, 'public').getByRole('switch', { name: 'Public' });
   await switched.waitFor();
   await written(phone, () => switched.tap());

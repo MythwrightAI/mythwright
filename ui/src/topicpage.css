@@ -92,6 +92,8 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
 .topic-details-list > .doc-prop > :is(dt, dd), .topic-details-list > dt:has(+ .topic-details-discussion), .topic-details-discussion { align-self: center; }
 .topic-details-list > .doc-prop > dd { align-items: center; min-height: 0; }
 .topic-details-list > .doc-prop :is(.doc-prop-value, .doc-prop-flag) { min-height: calc(22px * var(--tall)); }
+/* The Title changed in place (`views/titleline.tsx`): the field where the value was, as wide as the line. */
+.doc-prop-title { width: 100%; min-width: 0; height: calc(26px * var(--tall)); margin-left: -6px; padding: 0 6px; font-size: inherit; }
 /* Details in groups (the owner): a document's properties, how its page is drawn on a site, and what it is and where,
    each apart from the one before it by room and a rule, the first two under a quiet heading of their own; every group's
    labels in the one column (`--detail-label`), so they read as one list. No box, and nothing in the accent. */

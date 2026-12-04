@@ -56,6 +56,7 @@ import { propsOf } from '../docprops.ts';
 import type { DocLive } from './doctools.tsx';
 import { WikiMoved } from './wikimoved.tsx';
 import { PageGroup } from './topicpagetab.tsx';
+import { TitleLine } from './titleline.tsx';
 import { pageHref } from './topicarticle.tsx';
 import { DrawerTabs, openPageDrawer, pageOfDrawer, saidTo } from './pagetop.tsx';
 
@@ -226,17 +227,21 @@ function Details({ now }: { now: TopicLive }) {
   const on = topic.discussion !== false;
   return (
     <div class="topic-details" role="tabpanel" id={`topic-details-${topic.id}`} aria-labelledby={`topic-pane-details-${topic.id}`}>
-      {/* A document's properties first, a group of their own, changed here (card 840, `docprops.tsx`), and what names
-          it, of each relation turned on to show here (card 851). */}
-      {now.document?.of && propsOf(now.document.of.library.fields).length > 0 && (
-        <section class="details-group details-props" aria-label="Properties">
-          <h3 class="details-group-head">Properties</h3>
-          <dl class="topic-details-list">
-            <DocProps project={now.document.project} library={now.document.of.library} record={now.document.of.record} dirty={false} />
-            <NamedLines project={now.document.project} record={now.document.of.record} inList />
-          </dl>
-        </section>
-      )}
+      {/* Its properties first, a group of their own: its Title (the drawer beside its page says no name of its own), then a
+          document's, changed here (card 840, `docprops.tsx`), and what names it, of each relation turned on to show here
+          (card 851). */}
+      <section class="details-group details-props" aria-label="Properties">
+        <h3 class="details-group-head">Properties</h3>
+        <dl class="topic-details-list">
+          <TitleLine title={topic.title} set={mayChange ? (title) => now.set({ title }) : undefined} />
+          {now.document?.of && propsOf(now.document.of.library.fields).length > 0 && (
+            <>
+              <DocProps project={now.document.project} library={now.document.of.library} record={now.document.of.record} dirty={false} />
+              <NamedLines project={now.document.project} record={now.document.of.record} inList />
+            </>
+          )}
+        </dl>
+      </section>
       {/* How its page is drawn where a site shows it, what the Page tab held (the owner: in Details too). */}
       <PageGroup topic={topic} mayChange={mayChange} set={now.set} />
       <section class="details-group details-about" aria-label="About it">

@@ -1129,6 +1129,13 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   narrower than that it lies over the page as it did. Its width is as it was. Every drawer is this one element (a card's, a row's, a page's Details, an
   environment's, a log, a person), so all are attached alike. On a phone it still has the screen,
   over the page, which keeps its own width.
+- **A page's own drawer says no name of its own** (the owner, 2026-12-03): beside the page that
+  says it (a page's or document's Details, a file's, a live page's, the API's: whatever
+  `openPageDrawer` opened), its head holds the close control alone, and the name is the drawer's
+  `aria-label`, which checks read. A page's Details have it as their first property, Title,
+  changed in place as the breadcrumb renames it (`views/titleline.tsx`). Every other drawer (a
+  card, a row, a person, a run) shows a thing the page behind it does not, and keeps its heading;
+  so does a page's on a phone, where it lies over the whole page.
 - It slides in from the right (`ui/src/drawer.css`): `transform` only, about a quarter of a
   second, by the style sheet's animation, no timer, no relayout of the page under it, not kept
   after it ends, not done where reduced motion is asked for. It stays the same element while

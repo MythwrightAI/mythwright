@@ -1014,10 +1014,11 @@ part of itself; that one is not run alone.
   Properties heading, then the Page group (what the Page tab held), then the rest, each after the first ruled off; the
   drawer attached, flush right under the row of tabs to the foot, square, no shadow, a rule at its left, the page beside it; at a desk's width
   nothing of them on the page and no toggle in its top row, the text right under the title's line; Alt, Shift and R
-  (nothing typed) opening the drawer at Details, Public and Tags its first lines above Discussion, Public said once,
+  (nothing typed) opening the drawer at Details with no heading of its own, Title, Public and Tags its first lines
+  above Discussion, Public said once, Title changed there (Enter keeps, Escape does not) and the breadcrumb following,
   every label at one column and every value at another, alike, each tip its whole name first; a tag written there
   kept; the keys again closing it, the text where it was; opened at Comments by the gear, the keys bringing Details
-  and then closing it; at a phone's width Details by the gear, Public switched on there kept, the switch in the
+  and then closing it; at a phone's width Details by the gear, the drawer's head naming it, Public switched on there kept, the switch in the
   text's colour and not the accent, nothing over anything else nor sideways (`propsdetails-*-<scheme>.png`).
 - `typedalone.mjs`: a library's document typed in without pause for several save delays, a pause ending on a space,
   every save held on its way to the daemon and back (card 847): no chooser ever, one save on its way at a time,

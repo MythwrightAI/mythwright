@@ -550,15 +550,19 @@ try {
   expect('the last of its path to say it is the way up', (await up.getAttribute('title')) === 'Up to Deploying');
   await up.click();
   await titledAs(deep, 'Deploying', 'the way up opening the page above it');
-  // Its drawer's head says what it is called, and follows it called something else, where Details says the page it is under.
+  // Its drawer says no name of its own beside the page that says it (the owner): the Title first in its Details says what
+  // it is called, and follows it called something else, where Details says the page it is under.
   const deepDetails = await openPane(page, 'details', "the page's drawer at Details");
+  expect('no heading in the drawer beside the page', (await page.locator('.drawer .drawer-head h2').count()) === 0);
   expect(`Details to say the page it is under, got ${await deepDetails.locator('.topic-details-under').innerText()}`, (await deepDetails.locator('.topic-details-under a').innerText()) === ARTICLE);
+  const titleSaid = deepDetails.locator('.details-props .doc-prop[data-prop="title"] dd');
+  await titleSaid.filter({ hasText: /^Deploying$/ }).waitFor({ timeout: 10000 });
   await cli('record', 'set', deploying, 'title=Deploying it');
-  await page.locator('.drawer .drawer-head h2', { hasText: 'Deploying it' }).waitFor({ timeout: 10000 }).catch(() => {
-    throw new Error('expected the drawer called what the page was called by the terminal');
+  await titleSaid.filter({ hasText: /^Deploying it$/ }).waitFor({ timeout: 10000 }).catch(() => {
+    throw new Error("expected the drawer's Title what the page was called by the terminal");
   });
   await cli('record', 'set', deploying, 'title=Deploying');
-  await page.waitForFunction(() => document.querySelector('.drawer .drawer-head h2')?.textContent === 'Deploying');
+  await titleSaid.filter({ hasText: /^Deploying$/ }).waitFor({ timeout: 10000 });
   await closePane(page);
 
   // A nested page by its address, and by every address there was.
