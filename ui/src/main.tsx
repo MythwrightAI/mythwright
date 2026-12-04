@@ -2,6 +2,7 @@ import { render } from 'preact';
 import { App } from './app.tsx';
 import { framed } from './desktop.ts';
 import { boot } from './store.ts';
+import { booted } from './booting.ts';
 // What keeps the open tabs, a set for each workspace, says so to the store before anybody enters.
 import './tabsof.ts';
 // A flow asked to be played in a tab of its own, read before the address bar follows the tab shown.
@@ -19,6 +20,7 @@ import './ownstylekept.ts';
 import './startscreenkept.ts';
 // What follows the turns that make visuals from the first, for the drawer that shows one being made.
 import './watching.ts';
+import './panefade.ts';
 import { sayTitles } from './tips.ts';
 import './themes.css';
 import './style.css';
@@ -34,6 +36,7 @@ import './peoplegroups.css';
 import './colourpick.css';
 import './drawer.css';
 import './tree.css';
+import './booting.css';
 import './graph.css';
 import './talked.css';
 import './external.css';
@@ -174,6 +177,8 @@ const couldNotStart = (window as { couldNotStart?: (said: string) => void }).cou
 boot()
   .then(() => {
     render(<App />, root);
+    // The first view drawn whole: the start's quiet screen goes (`booting.ts`).
+    booted();
     // Started: a page that fails to open later is tried again by itself once more.
     try {
       sessionStorage.removeItem('client.started-again');
@@ -182,6 +187,8 @@ boot()
     }
   })
   .catch((err) => {
+    // Nothing over what is said of it.
+    booted(true);
     const said = `The daemon is not answering: ${err instanceof Error ? err.message : err}.`;
     if (couldNotStart) return couldNotStart(said);
     root.textContent = `${said} Reload to try again.`;

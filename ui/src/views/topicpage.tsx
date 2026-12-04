@@ -116,6 +116,7 @@ import { replyBegun } from './replies.tsx';
 import { PROPERTIES_ASKED } from '../propsasked.ts';
 import { sayPageRow } from '../pagerows.ts';
 import { propsOf } from '../docprops.ts';
+import { PeekProps } from './peekprops.tsx';
 import { DocumentPlace, DocumentSource, DocumentTools, documentLive, FileOfPage, followed, libraryOf, useDocumentFile } from './pagefile.tsx';
 import type { FileOf, Shown } from './pagefile.tsx';
 
@@ -181,7 +182,8 @@ function Several({ name, lines }: { name: string; lines: TopicLine[] }) {
  * A document of a project's library as the page it is (card 735): the one page view, given its file. Its tab is its
  * file's, so that its address, pin and Recents are what they were.
  */
-export function DocumentPage({ project, path, record }: { project: string; path: string; record: string }) {
+/** A library's document as its page: in its own tab, or peeked at in the drawer beside its library (`peek`, `docpeek.tsx`). */
+export function DocumentPage({ project, path, record, peek = false }: { project: string; path: string; record: string; peek?: boolean }) {
   const file = { project, path };
   const of = libraryOf(project, path);
   // How it is shown, kept by its tab: it opens written in place, as its page.
@@ -196,7 +198,7 @@ export function DocumentPage({ project, path, record }: { project: string; path:
     },
     [record],
   );
-  return <TopicPage id={record} document={{ file, of, doc, show: setChosen }} />;
+  return <TopicPage id={record} document={{ file, of, doc, show: setChosen }} peek={peek} />;
 }
 
 /** What a page has of the file it is, where it is a library's document (`pagefile.tsx`). */
@@ -207,7 +209,12 @@ interface Filed {
   show: (shown: Shown) => void;
 }
 
-export function TopicPage({ id, wiki, document: filed }: { id: string; wiki?: string; document?: Filed }) {
+/**
+ * A page. Peeked at (`peek`: a library's document in the drawer beside its library, card 872), it is the page itself,
+ * written in place, with its properties over its text where its drawer would hold them: it has no drawer of its own, and
+ * what its drawer would show (its comments, its history) opens it in a tab of its own.
+ */
+export function TopicPage({ id, wiki, document: filed, peek = false }: { id: string; wiki?: string; document?: Filed; peek?: boolean }) {
   const [read, setRead] = useKept<Read>('topic', NOTHING);
   // The topics as the page reads them: what finds a page by its title, and says which pages are under one.
   useEffect(() => wantTopics(), []);
@@ -319,6 +326,7 @@ export function TopicPage({ id, wiki, document: filed }: { id: string; wiki?: st
   const open = topic !== null && topicOfDrawer(drawer.value) === topic.id;
   const openAt = (at: TopicPane) => {
     setPane(at);
+    if (peek) return void (filed && openTab({ kind: 'file', ...filed.file }));
     if (topic && !open) openTopicDrawer(topic);
   };
   // A document's properties are at the top of Details in its drawer (`topicdrawer.tsx`): asked for by the keyboard
@@ -381,7 +389,7 @@ export function TopicPage({ id, wiki, document: filed }: { id: string; wiki?: st
   // and otherwise its article's heading it was taken to, or nothing.
   const showing = showingOf(open && parts ? paneShown(pane, parts.article, visuals.all.length > 0) : null, revision, parts?.article ? sections.jump?.section : undefined);
   useEffect(() => {
-    if (topic) sayTopicShowing(topic.id, showing.part, showing.at, showing.section);
+    if (topic && !peek) sayTopicShowing(topic.id, showing.part, showing.at, showing.section);
   }, [topic?.id, showing.part, showing.at, showing.section]);
 
   if (found && 'several' in found) return <Several name={id} lines={found.several} />;
@@ -445,8 +453,9 @@ export function TopicPage({ id, wiki, document: filed }: { id: string; wiki?: st
         data-topic={topic.id}
         data-file={filed?.file.path}
         data-shows={parts.article ? 'article' : 'thread'}
-        data-props={hasProps ? '' : undefined}
-        {...{ [`on${PROPERTIES_ASKED}`]: hasProps ? propsAsked : undefined }}
+        data-props={hasProps && !peek ? '' : undefined}
+        data-peek={peek ? '' : undefined}
+        {...{ [`on${PROPERTIES_ASKED}`]: hasProps && !peek ? propsAsked : undefined }}
         onClickCapture={filed ? (event) => followed(event, filed.file.project, filed.file.path) : undefined}
       >
         {/* The top of the page: where it is at the left, and what the page offers at the right, above the cover and the
@@ -470,32 +479,37 @@ export function TopicPage({ id, wiki, document: filed }: { id: string; wiki?: st
             />
           }
         >
-          {topic.discussion !== false && <FollowButton thing={{ kind: 'page', thing: topic.id }} />}
-          {parts.writeArticle && (
-            <button type="button" class="ghost topic-write-article" onClick={writeArticle}>
-              Write an article
-            </button>
-          )}
-          {parts.writePost && (
-            <button type="button" class="ghost topic-write-post" onClick={writeArticle}>
-              Add post
-            </button>
-          )}
-          {mayChange &&
-            topic.status !== null &&
-            (topic.status === 'closed' ? (
-              <button type="button" onClick={() => void set({ status: 'open' })}>
-                Open again
+          {/* Peeked at in the drawer, its path alone: its title has the room, and what else its page offers is a tab away. */}
+          {!peek && (
+            <>
+            {topic.discussion !== false && <FollowButton thing={{ kind: 'page', thing: topic.id }} />}
+            {parts.writeArticle && (
+              <button type="button" class="ghost topic-write-article" onClick={writeArticle}>
+                Write an article
               </button>
-            ) : (
-              <button type="button" onClick={() => void set({ status: 'closed' })}>
-                Close
+            )}
+            {parts.writePost && (
+              <button type="button" class="ghost topic-write-post" onClick={writeArticle}>
+                Add post
               </button>
-            ))}
-          {filed && <DocumentTools file={filed.file} of={filed.of} doc={filed.doc} onShow={filed.show} />}
-          <Appearance />
-          {filed && <DocumentPlace file={filed.file} />}
-          <DrawerGear open={open} label={parts.article ? 'Details, comments and history' : 'Details and history'} onPress={() => (open ? (drawer.value = null) : openAt(pane))} />
+            )}
+            {mayChange &&
+              topic.status !== null &&
+              (topic.status === 'closed' ? (
+                <button type="button" onClick={() => void set({ status: 'open' })}>
+                  Open again
+                </button>
+              ) : (
+                <button type="button" onClick={() => void set({ status: 'closed' })}>
+                  Close
+                </button>
+              ))}
+            {filed && <DocumentTools file={filed.file} of={filed.of} doc={filed.doc} onShow={filed.show} />}
+            <Appearance />
+            {filed && <DocumentPlace file={filed.file} />}
+            <DrawerGear open={open} label={parts.article ? 'Details, comments and history' : 'Details and history'} onPress={() => (open ? (drawer.value = null) : openAt(pane))} />
+            </>
+          )}
         </PageTop>
         {asFile ? (
           <DocumentSource file={asFile.file} doc={asFile.doc} marked={onWords.words?.marked} onMark={(seqs, anchor) => onWords.words?.open(seqs, anchor, { top: 0, margin: null })} />
@@ -524,8 +538,10 @@ export function TopicPage({ id, wiki, document: filed }: { id: string; wiki?: st
             )
           }
         />
+        {/* Peeked at, its properties stand over its text, changed there (`docpeek.tsx`). */}
+        {peek && filed?.of && hasProps && <PeekProps project={filed.file.project} library={filed.of.library} record={filed.of.record} />}
         <div ref={head} class={classes('view-head topic-page-head', held.writing && 'is-writing')} data-holds-top={held.writing ? '' : undefined}>
-          {mayChange && <EditingTools held={held} onComment={parts.article ? commentOnPage : undefined} />}
+          {mayChange && <EditingTools held={held} onComment={parts.article && !peek ? commentOnPage : undefined} />}
         </div>
         {/* Its layout blocks are drawn from the design library of its project: its colours, components and forms. */}
         <PageTokens project={topic.project} />

@@ -663,6 +663,34 @@ part of itself; that one is not run alone.
   from its left; a table's notes and days linked from a terminal, drawn by their own names and marks,
   the notes' link opening the table; Nell, who holds no `private:journal`, seeing the folder and the
   notes' link and not the days' (`tree-*-<scheme>.png`).
+- `booting.mjs` (card 869): the quiet screen as the client starts and while the daemon is started again under an open
+  page, read frame by frame through something in front of the daemon that holds `/api/meta` and stands for a daemon
+  away: a start as it comes, the screen seen (if at all) only after 400 ms and gone once the sign-in is drawn; a held
+  start, the screen coming after 400 ms, fading in, over the whole window on the theme's ground with the mark in the
+  faint grey, no words, nothing turning, never the accent, then fading out as it is let go; signed in, the daemon
+  stopped and started again on the same data, the screen over the page saying it waits for the daemon and fading out
+  once the events arrive, the page signed in and answering a press; with less movement asked for, no frame between
+  there and gone (`booting-*-<scheme>.png`).
+- `docpeek.mjs` (card 872): a library's document peeked at in the drawer: its line pressed, the page itself there,
+  the library beside it and never under it, its line marked, the drawer's head with no name of its own and Open in new
+  tab, no gear of the page's; Public switched on there kept, its title changed in its path the library's line's, words
+  typed in its text kept in its file; the arrows from its line taking the drawer to the next document and back,
+  another line pressed taking it there; Open in new tab opening the document's tab, the drawer put away; Ctrl and the
+  middle button on a line opening the tab at once; laid out as a table, Open in the row's own words (not in capitals)
+  opening the drawer, the row marked; a row of a table that is no page keeping its form
+  (`docpeek-*-<scheme>.png`).
+- `toolsaway.mjs` (card 873): the » at the start of a channel's Tools panel's row of tabs, by boxes: before the first
+  tab on the tabs' line, inside the panel at its left, as big and as grey as the drawer's », never the accent, its tip
+  `Close the tools panel (Ctrl Shift \)`; pressed, the panel folded away and the head's Tools button not pressed; the
+  keys bringing it back with the » where it was; on a phone the way back at the row's start and no »
+  (`toolsaway-1-row-<scheme>.png`).
+- `panefade.mjs` (card 871): a drawer's and a Tools panel's tabs giving way softly, read by every `animate` asked for,
+  every still copy put on the page and every frame drawn: a page's drawer opening at rest with nothing fading; Comments
+  pressed, and History by Enter, fading in by opacity alone over 120 to 160 ms while a fixed, unpressable copy of what
+  showed fades out over it, frame by frame the one never fainter and the other never brighter, the row of tabs never
+  moving, nothing left once it is over; the tab already chosen fading nothing; the drawer opened again at rest; the
+  Tools panel's Board to Channel and a card's Details to Comments in it the same; nothing fading where less movement is
+  asked for (`panefade-*-<scheme>.png`, the frames in `panefade-frames-<scheme>.json`).
 - `drawertabs.mjs` (card 856): a tab's drawer there at once: the API page with Try in its drawer (which comes in as it is opened), the Members page with an agent's setup in its drawer, and Start with none, each shown by its tab in turn: in the first frame drawn after, the drawer of the tab shown is where it rests, given back, moved by nothing, and no copy of a drawer glides; the showing tab pressed again putting its drawer away as it came. Run it with `SCHEME=light` too (`drawertabs-*.png`).
 - `tabsstay.mjs`: a row's drawer keeps its row of tabs where it is: a run of a table its pipeline keeps (`by_hand: false`) opened from the table and by pressing a point of its chart, and a note of a hand-kept table, each shown on Details, Comments, History, Attachments and Details again, the row of tabs, the copy-link mark and the drawer's content at the same top, left and width on every one (in a browser whose scroll bars take room, as a desktop's do: `--hide-scrollbars` left out) (`tabsstay-*.png`). Run it with `LOOK` and `SCHEME=light` too.
 - `gitwork.mjs`: a package's table about cards shown in a card's Details.
@@ -895,26 +923,27 @@ part of itself; that one is not run alone.
 
 ### Channels, inbox and topics
 
-- `channel.mjs`: a channel with a person, agent and bot; who can be asked behind an @, the chip
-  of the agents, "0 agents", saying none is at work with the keyboard on its Everyone in the channel,
-  which opens everybody in the Tools panel; messages, threads, pastes; runs `sidefolds.mjs` (the side
+- `channel.mjs`: a channel with a person, agent and bot; who can be asked behind an @, nothing
+  over the box counting agents while none is at work (card 876), everybody listed at the Tools
+  panel's Channel; messages, threads, pastes; runs `sidefolds.mjs` (the side
   panel folded by its button and by Ctrl and backslash, and the keys listed),
   `attaching.mjs`, `participants.mjs`, `failedrun.mjs`, `updates.mjs`, `topic.mjs`.
 - `recalled.mjs`: Up in a channel's box brings back what the reader sent, like a terminal's
   history.
 - `modelled.mjs`: which model wrote an agent's messages, by the provider's name for it.
-- `carried.mjs`: who is writing (a second person, never an agent) and the chip of the agents,
-  "0 agents" while none is at work, "1 agent" while a card is worked or an agent answers, its list then only the one at work, at the top
+- `carried.mjs`: who is writing (a second person, never an agent) and the words counting agents
+  at work, nothing while none is, "1 agent at work" while a card is worked or an agent answers, its list then only the one at work, at the top
   of the box (over the box in a thread); runs `offered.mjs`, `threadstep.mjs`.
 - `planbar.mjs`: what an agent at work is doing, as a bar, from a stand-in under a package of the
   check's own whose program says a plan of four tasks and advances it, held between: on its line
   among the channel's members four segments, lit, done and waiting as it goes, said as "1 of 4
   done: …", each pointed at showing its task, the same in its About reached segment by segment
   by the keyboard; idle, no bar; with no plan a thin bar said as running Bash; over the box
-  nobody typing, the chip "0 agents" with a neutral dot, its list open as the turn begins taking
-  its line, and as it ends letting it go and saying none is at work, the chip "1 agent" (read out
-  "1 agent at work") opened by the keyboard with the bar on its line, Escape, Ask putting its name
-  in the box, no @ among the tools; three at work, "3 agents", listed with no bot, the arrows
+  nobody typing, nothing counting agents while none is at work (card 876), then "1 agent at work",
+  underlined with nothing behind it and the app's mark breathing in grey on its left, its list
+  taking planner's line, and as the turn ends letting it go and saying none is at work, the words
+  opened by the keyboard with the bar on its line, Escape, Ask putting its name
+  in the box, no @ among the tools; three at work, "3 agents at work", listed with no bot, the arrows
   between their lines; one stopped with something waiting listed under none being at work; the setting Ask
   it to list its steps before it starts, off, said, turned on and kept, and its next turn's
   program started as its package says; dark at 1440 and light at a phone's width.
@@ -1018,7 +1047,8 @@ part of itself; that one is not run alone.
 - `tabpill.mjs` (card 868): a tab of the window's row not shown, pointed at, with no ground of its own and a pill
   inside it (its `::before`), inset from each edge and rounded at each corner, its words where they stood; the tab
   shown as it was, pointed at or not; a table's view tab not chosen, pointed at, the same, and the chosen one with
-  nothing behind it (`tabpill-*-<scheme>.png`).
+  nothing behind it; a page's drawer's tab pointed at with nothing behind it, no ground and no pill, its words only
+  brightening (`tabpill-*-<scheme>.png`).
 - `insights.mjs` (card 864): Shop made with Insights and Mill without; the New project dialog offering Insights, not
   on; nothing of it filled as Shop was made; one Insights line, Shop's, opening its guide on one screen at a desk's
   width (what an insight table is in plain words, the full guide a link away, four starting points); Build times used,

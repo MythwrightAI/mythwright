@@ -104,7 +104,8 @@ try {
   if ((await resources.getAttribute('aria-pressed')) !== 'true') await resources.click();
   await unfoldAll(page);
   await page.locator('.nav').getByRole('button', { name: 'Docs', exact: true }).click();
-  await page.locator('.library-line', { hasText: 'Installing it' }).click();
+  // In a tab of its own, as Ctrl opens it: a press alone peeks at it in the drawer (card 872, docpeek.mjs).
+  await page.locator('.library-line', { hasText: 'Installing it' }).locator('.rows-line').click({ modifiers: ['Control'] });
   // A library's document is a page (card 735): its words in the page's editor, its title its heading.
   const article = page.locator('.topic-page[data-file="docs/install.md"]');
   const WRITER = '.topic-page[data-file="docs/install.md"] .topic-post .ProseMirror';

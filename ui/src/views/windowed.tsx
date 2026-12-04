@@ -312,7 +312,13 @@ export function TableLayout(props: TableProps) {
                 {/* Words that say where a file is open it in a tab of its own (`machinefile.ts`). */}
                 {!here && typeof value === 'string' && opensFile(field) && <OpenFile class="grid-open-file" path={value} project={props.of?.project} label={heading(field)} />}
                 {field === title && !here && (
-                  <button class="grid-open" aria-label={`Open ${said(value) || row.id}`} title={`Open this ${what}`} onClick={() => props.onOpen(row)}>
+                  <button
+                    class="grid-open"
+                    aria-label={`Open ${said(value) || row.id}`}
+                    title={`Open this ${what}`}
+                    onClick={(event) => props.onOpen(row, event.ctrlKey || event.metaKey)}
+                    onAuxClick={(event) => event.button === 1 && props.onOpen(row, true)}
+                  >
                     {/* The word at a desk; on a phone, where the title's room is short, the arrow alone (`phone.css`). */}
                     <span class="grid-open-words">Open</span>
                     <span class="grid-open-mark" aria-hidden="true">

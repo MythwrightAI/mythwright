@@ -253,20 +253,9 @@ async function walk(browser, url, width, whole, problems) {
   await onScreen(page.locator('.composer-box').first(), 'the box to write in');
   await touchable(send, 'what sends a message');
   await touchable(channel.getByRole('button', { name: 'Attach a file' }), 'what attaches a file');
-  // The pill of the channel's agents over the box lists those at work: on the screen, and with nobody at work just
-  // now its sentence that none is, the way to everybody in the channel in it big enough to touch.
-  const asking = channel.locator('.agents-pill');
-  const atWork = page.getByRole('dialog', { name: 'Agents of this channel at work' });
-  await touchable(asking, 'what lists the agents at work');
-  await channel.locator('.agents-pill:not(.busy)').waitFor({ timeout: 30000 });
-  await asking.tap();
-  await onScreen(atWork, 'the list of the agents at work');
-  expect(`no line for an idle agent nor for a bot, got ${await atWork.locator('.agents-line').count()}`, (await atWork.locator('.agents-line').count()) === 0);
-  await onScreen(atWork.locator('.agents-none'), 'the sentence that none of them is at work');
-  await touchable(atWork.getByRole('button', { name: 'Everyone in the channel' }), 'the way to everybody in the channel');
+  // With nobody at work just now, nothing is said of the channel's agents over the box (card 876).
+  await channel.locator('.agents-pill').waitFor({ state: 'detached', timeout: 30000 });
   await seen('channel-asking');
-  await asking.tap();
-  await atWork.waitFor({ state: 'detached' });
   expect('the box not to have the caret before it is touched, which would bring the keyboard up', await page.evaluate(() => document.activeElement?.tagName !== 'TEXTAREA'));
   // Who can be asked is offered behind an @ typed in the box: every agent, and after them the factory's own bot,
   // which is asked as they are, each big enough to touch.

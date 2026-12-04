@@ -19,15 +19,15 @@
 // Bash, pointed at too. Then its setup: Ask it to list its steps before it
 // starts, off, turned on and saved, the daemon keeps it, and its next turn's
 // program is started as the package says such a turn is. Over the box, an
-// agent at work is never said to be typing: the pill of the channel's
-// agents opens a list of those of them at work, which says none is while
-// none is and has planner's line from the moment its turn begins, opened
-// all the while; the pill says "0 agents" while none is and "1 agent" then, opens by the
+// agent at work is never said to be typing: with none at work nothing is
+// there (card 876); from the moment planner's turn begins the words "1
+// agent at work", underlined, the app's mark breathing in grey on their
+// left, open a list of those at work with planner's line in it, and open by the
 // keyboard at its first line with the plan's bar there, Escape puts it
 // away, and Ask puts "@planner " in the box; the tools under the box have
 // no @; and as its turn ends its line leaves the open list, which says
-// none is at work again. Three agents at work at once are that one pill,
-// "3 agents", with none of their names over the box, and its
+// none is at work again. Three agents at work at once are those words,
+// "3 agents at work", with none of their names over the box, and its
 // list says who, with no bot, the arrows going from line to line. In dark
 // at 1440, and in light at a phone's width,
 // where the pill is big enough to touch. No agent's real program is run.
@@ -216,38 +216,41 @@ try {
   const phone = await opened('light', { width: 390, height: 844 });
   expect('no bar on the line of an agent that is not at work', (await line(page).locator('.plan-bar').count()) === 0 && (await line(page).locator('.context-doing', { hasText: 'idle' }).count()) === 1);
 
-  // ── The pill's list, open, while nothing is at work and as planner's turn begins ──
+  // ── Over the box while nothing is at work: nothing (card 876); then the words as planner's turn begins ──
   const composer = page.locator('.channel > .split');
   const pill = composer.locator('.agents-pill');
   const listed = page.getByRole('dialog', { name: 'Agents of this channel at work' });
   const mine = listed.getByRole('group', { name: 'planner' });
   const called = async (what) => {
     const said = [await pill.innerText(), await pill.getAttribute('aria-label'), await pill.getAttribute('title')];
-    expect(`the pill to say "${what}", and what it counts read out and pointed at, got ${said.join(' | ')}`, said[0].trim() === what && said[1] === `${what} at work` && said[2] === `${what} at work`);
+    expect(`the words to say "${what}", read out and pointed at the same, got ${said.join(' | ')}`, said[0].trim() === what && said[1] === what && said[2] === what);
   };
-  await called('0 agents');
-  // At none the dot is the theme's neutral, and still.
-  const dot = await pill.locator('.agents-pill-dot').evaluate((one) => {
-    const probe = document.body.appendChild(document.createElement('i'));
-    probe.style.background = 'var(--faint)';
-    const neutral = getComputedStyle(probe).backgroundColor;
-    probe.remove();
-    const is = getComputedStyle(one);
-    return { is: is.backgroundColor, neutral, moves: is.animationName };
-  });
-  expect(`the dot to be the theme's neutral and still, got ${JSON.stringify(dot)}`, dot.is === dot.neutral && dot.moves === 'none');
-  await pill.click();
-  await shown(listed.locator('.agents-none'), 'the list to say none of them is at work');
-  expect(`no line in the list while nobody is at work, not the idle agent nor the bot, got ${await listed.locator('.agents-line').count()}`, (await listed.locator('.agents-line').count()) === 0);
+  expect('nothing over the box while none of its agents is at work', (await pill.count()) === 0);
 
   // ── Listed work: four segments, advancing ────────────────────────────
   await cli('post', 'general', '@planner LISTED-WORK: make the cart add up');
-  // Its line comes into the list as its turn begins, with the list open all the while, and the sentence goes.
-  await shown(mine, "planner's line in the open list once its turn has begun");
-  // Listed first as one with something waiting, under the sentence, which goes as its turn begins.
-  await listed.locator('.agents-none').waitFor({ state: 'detached' });
-  await page.waitForFunction(() => !!document.activeElement?.closest('.agents-line'), null, { timeout: 5000 }).catch(() => undefined);
-  expect('the keyboard, which the sentence had, given to its line', await mine.evaluate((one) => one.contains(document.activeElement)));
+  await shown(composer.locator('.agents-pill.busy'), 'the words once its turn has begun');
+  await called('1 agent at work');
+  // Words, not a pill: underlined as the app's links are, nothing behind them, the app's own mark on their left in
+  // the faint grey, breathing.
+  const looks = await pill.evaluate((one) => {
+    const probe = document.body.appendChild(document.createElement('i'));
+    probe.style.color = 'var(--faint)';
+    const faint = getComputedStyle(probe).color;
+    probe.style.color = 'var(--text)';
+    const text = getComputedStyle(probe).color;
+    probe.remove();
+    const words = one.querySelector('.agents-pill-words');
+    const mark = one.querySelector('.agents-pill-mark > svg');
+    const own = getComputedStyle(one);
+    return {
+      ground: own.backgroundColor, border: own.borderTopWidth, words: getComputedStyle(words).textDecorationLine, colour: own.color, text,
+      mark: getComputedStyle(mark).fill, faint, breathes: getComputedStyle(mark).animationName, left: mark.getBoundingClientRect().right <= words.getBoundingClientRect().left,
+    };
+  });
+  expect(`the words underlined in the text's colour, nothing behind them, the mark grey and breathing on their left, got ${JSON.stringify(looks)}`, looks.ground === 'rgba(0, 0, 0, 0)' && looks.border === '0px' && looks.words === 'underline' && looks.colour === looks.text && looks.mark === looks.faint && looks.breathes === 'plan-breathe' && looks.left);
+  await pill.click();
+  await shown(mine, "planner's line in the list once its turn has begun");
   expect(`only the agent at work listed, got ${(await listed.locator('.agents-line .asked-name').allTextContents()).join()}`, (await listed.locator('.agents-line .asked-name').allTextContents()).join() === 'planner');
   await page.keyboard.press('Escape');
   await listed.waitFor({ state: 'detached' });
@@ -261,7 +264,7 @@ try {
 
   // ── Over the box: nobody typing, and the pill of the agents ─────────────
   expect(`an agent at work never to be said to be typing, got "${await composer.locator('.typing-line').innerText()}"`, (await composer.locator('.typing-line').innerText()).trim() === '');
-  await shown(composer.locator('.agents-pill.busy', { hasText: /^1 agent$/ }), 'the pill to count the one at work');
+  await shown(composer.locator('.agents-pill.busy', { hasText: /^1 agent at work$/ }), 'the words to count the one at work');
   // By the keyboard: reached, opened at its first line, Escape back on the pill.
   await pill.focus();
   await page.keyboard.press('Enter');
@@ -413,9 +416,9 @@ try {
   await page.locator('.tabs .tab', { hasText: 'general' }).click();
   await cli('post', 'general', '@planner @scout @ranger BARE-WORK: all of you look');
   const three = [await came('bare'), await came('bare'), await came('bare')];
-  await shown(composer.locator('.agents-pill.busy', { hasText: /^3 agents$/ }), 'one pill counting three at work');
+  await shown(composer.locator('.agents-pill.busy', { hasText: /^3 agents at work$/ }), 'one line of words counting three at work');
   const over = (await composer.locator('.composer-status').innerText()).replace(/\s+/g, ' ').trim();
-  expect(`over the box only the pill, no agent's name, got "${over}"`, over === '3 agents');
+  expect(`over the box only the words counting them, no agent's name, got "${over}"`, over === '3 agents at work');
   await pill.focus();
   await page.keyboard.press('Enter');
   await shown(listed, 'the list of the three at work, opened');
@@ -440,16 +443,16 @@ try {
   await page.keyboard.press('Escape');
   await listed.waitFor({ state: 'detached' });
   for (const one of three) letGo(one);
-  await shown(composer.locator('.agents-pill:not(.busy)', { hasText: /^0 agents$/ }), 'the pill at none again once all three have answered', 30000);
+  await composer.locator('.agents-pill').waitFor({ state: 'detached', timeout: 30000 });
 
-  // ── Waiting, and none at work: at 0 the list says none is, and has the one with something waiting under it ───
+  // ── Waiting, and none at work: the list, open as it is stopped, says none is, with the one waiting under it ───
   await cli('post', 'general', '@planner BARE-WORK: look once more');
   await came('bare');
   await cli('post', 'general', '@planner BARE-WORK: and after that');
-  await shown(composer.locator('.agents-pill.busy', { hasText: /^1 agent$/ }), 'the pill to count the one at work');
-  await cli('agent', 'stop', 'planner', '--queue', 'keep');
-  await shown(composer.locator('.agents-pill:not(.busy)', { hasText: /^0 agents$/ }), 'the pill to count none once it is stopped', 30000);
+  await shown(composer.locator('.agents-pill.busy', { hasText: /^1 agent at work$/ }), 'the words to count the one at work');
   await pill.click();
+  await shown(mine, "planner's line in the list while it works");
+  await cli('agent', 'stop', 'planner', '--queue', 'keep');
   await shown(listed.locator('.agents-none'), 'the list to say none of them is at work');
   await shown(mine, 'the one with something waiting, under it');
   expect('only that one listed, and not as at work', (await listed.locator('.agents-line').count()) === 1 && (await listed.locator('.agents-line.busy').count()) === 0);
@@ -466,6 +469,8 @@ try {
   await page.screenshot({ path: `${out}/planbar-8-waiting.png` });
   await page.keyboard.press('Escape');
   await listed.waitFor({ state: 'detached' });
+  // Closed with none at work, nothing is left over the box.
+  await composer.locator('.agents-pill').waitFor({ state: 'detached' });
 
   await browser.close();
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
