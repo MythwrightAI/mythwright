@@ -324,10 +324,12 @@ try {
   await toResources();
   await nav.getByText('Activity', { exact: true }).click();
   await page.getByRole('heading', { name: 'Activity', level: 1 }).waitFor();
-  const line = page.locator('tr', { hasText: 'std/board' }).first();
-  await line.getByText('under staging', { exact: true }).waitFor();
+  // Its row says the environment in a column of its own; its Open is shown as the row is pointed at, as any table's is.
+  const line = page.locator('.processes-panel tbody tr[data-row]', { has: page.locator('td.grid-title .cell-words', { hasText: /^std\/board$/ }) }).first();
+  await line.getByText('staging', { exact: true }).waitFor();
   await page.screenshot({ path: `${out}/projectenvs-5-activity.png` });
-  await line.click();
+  await line.locator('td.grid-title').hover();
+  await line.locator('.grid-open').click();
   await page.locator('.view-head', { hasText: 'std/board · 1 child · under staging' }).first().waitFor();
   await page.locator('.view-head').getByRole('button', { name: 'Details', exact: true }).click();
   await page.locator('[data-under]', { hasText: 'under staging' }).waitFor();

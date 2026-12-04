@@ -242,7 +242,10 @@ try {
   await away();
   await listed(recent, 'Depot blueprints | Shop blueprints | Shed | README.md (Depot) | Depot | Shop repo | README.md (Shop) | Shop board', 'the factory\'s own pages not listed among what was lately opened');
   // Something running, opened from where what runs is listed: it is called what it runs. With ten things opened, the latest eight are listed.
-  await page.locator('tr.clickable', { hasText: 'std/board' }).first().click();
+  // Its Open is shown as the row is pointed at, as any table's is.
+  const board = page.locator('.processes-panel tbody tr[data-row]', { has: page.locator('td.grid-title .cell-words', { hasText: /^std\/board$/ }) }).first();
+  await board.locator('td.grid-title').hover();
+  await board.locator('.grid-open').click();
   await page.locator('.tab[aria-selected="true"]', { hasText: 'std/board' }).waitFor();
   const runs = await showingTab();
   // A blueprint's instance is called it at its version.
