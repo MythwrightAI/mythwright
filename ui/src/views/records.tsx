@@ -375,7 +375,7 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
           onPanel={aside ? undefined : () => tools.show('layout', true)}
           // Where the page has a Tools panel its layout is a line of the panel's list, with no button of the head for it.
           onTool={aside ? undefined : (at) => tools.show(at, true)}
-          search={views.layout === 'table' ? <RowsFind key={views.at} find={find} onFind={views.seek} reading={reading} fields={fields} onOpen={open} /> : undefined}
+          search={views.layout === 'table' ? <RowsFind key={views.at} find={find} onFind={views.seek} reading={reading} what={what} /> : undefined}
         />
       </div>
       <div class="table-body">

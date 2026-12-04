@@ -285,7 +285,7 @@ try {
   // ── A project's table has the same row under its tabs ──
   await page.evaluate(() => (location.hash = '#/table/shop/stages'));
   const table = page.locator('.view .split > .view-head').filter({ has: page.locator('.view-tabs') }).first();
-  await table.locator('.view-tools .rows-find-box').waitFor();
+  await table.locator('.view-tools .rows-find .view-find-button').waitFor();
   const [tTabs, tTools, tFirstTab, tFirstTool] = [await box(table.locator('.view-tabs')), await box(table.locator('.view-tools')), await box(table.locator('.view-tabs').getByRole('tab').first()), await box(table.locator('.view-tools > *').first())];
   expect(`the table's tools directly under its tabs: ${said(tTabs)}, ${said(tTools)}`, tTools.y >= bottom(tTabs) - 1 && tTools.y - bottom(tTabs) <= 12);
   expect(`the table's tools on the left: ${said(tFirstTab)}, ${said(tFirstTool)}`, Math.abs(tFirstTool.x - tFirstTab.x) <= 2);
@@ -340,7 +340,8 @@ try {
   expect(`the note at the narrower row's right end with the panel open, over none of its own: ${said(beside.note)} in ${said(await box(rowOfTools))}, beside ${beside.own.map(said).join(' | ')}`, Math.abs(right(beside.note) - right(await box(rowOfTools))) <= 1 && beside.clear);
   // Narrower still, the row has no room for it beside its own: it is a line of its own under them, over none of them
   // (it once hid Sort).
-  await page.setViewportSize({ width: 1000, height: 860 });
+  // (The table's search is a magnifier, as a chart's, since card 877: the row is narrower by a field than it was.)
+  await page.setViewportSize({ width: 840, height: 860 });
   await table.locator('.view-drafted.view-drafted-under').waitFor();
   const narrow = await apartFromTools();
   expect(`the note under the row's own with no room beside them, over none of them: ${said(narrow.note)} beside ${narrow.own.map(said).join(' | ')}`, narrow.clear && narrow.own.every((one) => narrow.note.y >= bottom(one) - 0.5));
@@ -365,7 +366,8 @@ try {
   expect('the row found the reviewers’ stage', (await page.locator('.rows-list .rows-line').first().innerText()).includes('review'));
   await table.locator('.view-tabs').getByRole('tab', { name: 'Stages', exact: true }).click();
   await rowsAre(2, 'the table’s view, not searched by the list’s words');
-  expect('the table’s search empty', (await table.locator('.view-tools .rows-find-box').inputValue()) === '');
+  // Nothing typed, the table's search is its magnifier alone, as a chart's is (card 877).
+  expect('the table’s search empty', (await table.locator('.view-tools .rows-find .view-find-box').count()) === 0);
 
   // ── At a phone's width nothing overlaps, and everything is inside the screen ──
   const phone = await (await browser.newContext({ viewport: { width: 390, height: 844 }, colorScheme: 'dark', hasTouch: true, isMobile: true })).newPage();

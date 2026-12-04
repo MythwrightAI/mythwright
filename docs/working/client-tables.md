@@ -553,6 +553,13 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   box where nothing is being typed into and the board is in the pane that has the keyboard
   (`asksToFind`); the box takes the keyboard as it is drawn (a layout effect), so a check types at
   once. Escape in the box is the box's alone: it clears it and puts it away, the drawer staying.
+- **A table's search is a chart's** (card 877; the owner, 2026-12-03: "the chart filter / sort / search is the muted
+  I'm looking for but the table is weirdly bright"). A table read a window at a time has the same magnifier and box
+  (`RowsFind` in `views/rowsfind.tsx` draws `FindBox`), not a field with an edge: its words are looked for by the daemon
+  a moment after the last letter (at once where nothing is left), how far it looked said beside it. The row's Filter,
+  Sort and magnifier are the muted grey (`--dim`) with nothing set, no edge and no ground, the words' colour pointed at,
+  open or set, the same button for button in every layout. Ctrl+F opens it where nothing is being typed into, and not
+  from what lies over the page (the drawer, a dialog), which may find in its own. `tablequiet.mjs` checks it.
 - **Search and filter find cards that were not read.** A board laid out in columns has only each
   column's first window in hand (`longcolumns.ts`); words typed in its search, a filter, sorts that
   come to no lane's order, a column's own filter or bands read the board whole once from the

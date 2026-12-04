@@ -398,6 +398,7 @@ try {
   expect(`the second page read, got ${JSON.stringify(readings(from))}`, readings(from).some((one) => one.at === 50 || one.on));
   heldTo(from, 50, 100, 50, 'the second page read afresh');
   // Words searched for show other rows: the first page of them, as another filter or sort would.
+  await page.locator('.split .view-tools .rows-find .view-find-button').click();
   await page.getByRole('searchbox', { name: 'Search this table' }).fill('Run 0059');
   await page.locator('.split [data-pager="*"] .pager-said').filter({ hasText: /^Page 1 of [1-9]$/ }).waitFor({ timeout: 15_000 });
   await page.getByRole('searchbox', { name: 'Search this table' }).press('Escape');
