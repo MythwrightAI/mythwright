@@ -99,7 +99,7 @@ pub(super) async fn take(it: &Place, args: &Fields) -> ActionResult {
             true => it.listed(&["worktree", "move", &theirs, &place]).await?,
             // The other's work is on its branch alone: the item is given a
             // worktree on it.
-            false => it.add_worktree(&place, &[&place, &their_branch]).await?,
+            false => it.add_worktree(&place, crate::turns::Onto::Branch(&their_branch)).await?,
         };
         if !moved.ok() {
             return Err(ActionError::new(format!("{theirs} could not be made {place} ({})", moved.words())));
