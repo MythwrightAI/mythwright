@@ -60,6 +60,9 @@ export function GitView({ project: id }: { project: string }) {
   const [failed, setFailed] = useKept<string | null>(`git-failed:${id}`, null);
   // The branch whose commits are listed, whole as it is listed; `HEAD` for what the folder is on.
   const [branch, setBranch] = useKept<string>(`git-branch:${id}`, 'HEAD');
+  // Whose commits were last read: until those of the branch chosen are read, the list says it is reading them, never
+  // another branch's commits under its name (`inside.mjs` once read main's under topic's, 1 run in 3).
+  const [commitsOf, setCommitsOf] = useKept<string>(`git-commits-of:${id}`, 'HEAD');
   const [parts, setParts] = useKept<Record<string, Shown>>(`git-parts:${id}`, {});
   // The tab that shows, by what it is known by; nothing for the first.
   const [chosen, setChosen] = useKept<string | null>(`git-tab:${id}`, null);
@@ -82,7 +85,9 @@ export function GitView({ project: id }: { project: string }) {
   if (!reading.current) {
     reading.current = new OneAtATime(async () => {
       try {
-        setSeen(await readSeen(id, asked.current));
+        const of = asked.current;
+        setSeen(await readSeen(id, of));
+        setCommitsOf(of);
         setFailed(null);
       } catch (err) {
         // A branch that is gone since it was chosen: what the folder is on, from now.
@@ -192,7 +197,7 @@ export function GitView({ project: id }: { project: string }) {
             {shown.own === 'changes' ? (
               <Changes seen={seen} />
             ) : shown.own === 'commits' ? (
-              <Commits seen={seen} branch={branch} choose={setBranch} open={openCommit} />
+              <Commits seen={seen} branch={branch} of={commitsOf} choose={setBranch} open={openCommit} />
             ) : shown.commit ? (
               <CommitView key={`${shown.commit}:${generation.current}`} project={id} commit={shown.commit} again={generation.current} open={openCommit} />
             ) : shown.own === 'branches' ? (
@@ -234,9 +239,10 @@ function Changes({ seen }: { seen: Seen }) {
   );
 }
 
-function Commits({ seen, branch, choose, open }: { seen: Seen; branch: string; choose: (branch: string) => void; open: (commit: string) => void }) {
+function Commits({ seen, branch, of, choose, open }: { seen: Seen; branch: string; of: string; choose: (branch: string) => void; open: (commit: string) => void }) {
   const commits = seen.commits ?? [];
   const branches = seen.branches ?? [];
+  const called = branches.find((one) => one.refname === branch)?.name ?? branch;
   return (
     <section class="panel git-panel" data-part="commits">
       <div class="panel-head git-commits-head">
@@ -252,10 +258,12 @@ function Commits({ seen, branch, choose, open }: { seen: Seen; branch: string; c
           </select>
         </label>
       </div>
-      {commits.length === 0 ? (
+      {of !== branch ? (
+        <p class="muted git-pad git-commits-reading">Reading the commits of {called}…</p>
+      ) : commits.length === 0 ? (
         <p class="muted git-pad">Nothing is committed yet.</p>
       ) : (
-        <ul class="git-list">
+        <ul class="git-list" data-of={of}>
           {commits.map((one) => (
             <li key={one.commit} class="git-line git-commit">
               <button type="button" class="ghost link git-commit-id" title={`Show commit ${one.commit}`} data-commit={one.commit} onClick={() => open(one.commit)}>

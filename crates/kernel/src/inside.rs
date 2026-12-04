@@ -139,9 +139,9 @@ pub const FIELDS: &[Row] = &[
     ),
     (
         "*.button",
-        "object",
+        "any",
         "of a button, what a press does: it opens (`open`) or it does (`do`), nothing said being the row opened in \
-         the drawer",
+         the drawer; a list of them for several buttons side by side in each cell, each with its own words",
     ),
     (
         "*.takes.*",
@@ -174,6 +174,19 @@ pub const FIELDS: &[Row] = &[
         "object",
         "in place of `open`, one of the things an automation does (`{do: set, field: state, to: done}`, `tell`, \
          `ring`, `say`, `ask`), done for the row as whoever presses it and with what they may do",
+    ),
+    ("*.button.icon", "string", "the icon it is drawn with, by its name, as in `refresh-cw`"),
+    (
+        "*.button.shows",
+        "string",
+        "how it is drawn: `words` (the usual), `icon` (its icon alone, its words its tip and its name to whoever hears \
+         it read out) or `both`",
+    ),
+    (
+        "*.button.face",
+        "object",
+        "its other face, on a row whose column `field` says one of `is`: other words (`label`) and another icon \
+         (`icon`), as a Pause that reads Resume on a row that is paused; a press does the same",
     ),
 ];
 
@@ -235,6 +248,11 @@ pub const VIEWS: &[Row] = &[
     ("*.freezes", "string", "for a table, the column it is frozen up to"),
     ("*.figures", "object", "for a table, a map from a column to the figure at its foot"),
     ("*.widths", "object", "for a table, a map from a column to how wide it is"),
+    (
+        "*.unheaded",
+        "list",
+        "for a table, the columns whose heading is not shown, as a column of buttons may stand: each keeps its width, and its name is still said to whoever hears its cells read out",
+    ),
     (
         "*.stamps",
         "list",

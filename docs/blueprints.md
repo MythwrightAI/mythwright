@@ -649,7 +649,7 @@ How to read the table:
 | `collection.ensure` | `fields.*.takes` | any | what giving it a value takes beside what changing the record does: a scope, or a list of scopes every one of which is asked, or for a choice or a flag the scopes of each value that takes any, or `each` for a list of scopes that the record gives somebody, where adding the record or changing anything of it takes holding each scope it then says |
 | `collection.ensure` | `fields.*.unsaid` | any | with `takes: each`, the scopes such a list stands for where a record leaves it empty; of a choice, the one word of `of` nothing chosen stands for, which is where nothing ranks and what a number written before the field was a choice is counted from |
 | `collection.ensure` | `fields.*.stands` | bool | with `takes`, what giving it its value took is asked again of whoever adds the record or changes any cell of it, for as long as it says that value: for a cell that lets something with more authority do more, beside cells that say what that does |
-| `collection.ensure` | `fields.*.button` | object | of a button, what a press does: it opens (`open`) or it does (`do`), nothing said being the row opened in the drawer |
+| `collection.ensure` | `fields.*.button` | any | of a button, what a press does: it opens (`open`) or it does (`do`), nothing said being the row opened in the drawer; a list of them for several buttons side by side in each cell, each with its own words |
 | `collection.ensure` | `fields.*.takes.*` | each | a value of the field as it is written, with the scope, or the list of scopes, giving the field that value takes |
 | `collection.ensure` | `fields.*.button.label` | string | the words on it: its column's heading where none |
 | `collection.ensure` | `fields.*.button.open` | string | what it opens: `file` (the file the column `field` says), `record` (the row or page the column `field` names), `link` (the web address `link` makes) or `row` (the row itself) |
@@ -657,6 +657,9 @@ How to read the table:
 | `collection.ensure` | `fields.*.button.link` | string | for `link`, a web address beginning `https://` or `http://`, the row's columns put in it by their headings in braces: `https://ci.example/runs/{Run}` |
 | `collection.ensure` | `fields.*.button.in` | string | where it opens: `drawer` (the usual), `same` (in place of the page, in the same tab) or `new` (a new tab); a web address opens in a tab, `new` where nothing is said |
 | `collection.ensure` | `fields.*.button.do` | object | in place of `open`, one of the things an automation does (`{do: set, field: state, to: done}`, `tell`, `ring`, `say`, `ask`), done for the row as whoever presses it and with what they may do |
+| `collection.ensure` | `fields.*.button.icon` | string | the icon it is drawn with, by its name, as in `refresh-cw` |
+| `collection.ensure` | `fields.*.button.shows` | string | how it is drawn: `words` (the usual), `icon` (its icon alone, its words its tip and its name to whoever hears it read out) or `both` |
+| `collection.ensure` | `fields.*.button.face` | object | its other face, on a row whose column `field` says one of `is`: other words (`label`) and another icon (`icon`), as a Pause that reads Resume on a row that is paused; a press does the same |
 | `collection.ensure` | `views.*` | each | a way of looking at the collection, by its name |
 | `collection.ensure` | `views.*.kind` | string | how its records are laid out: `table` where it is not said |
 | `collection.ensure` | `views.*.kind.table` | word | rows and columns |
@@ -679,6 +682,7 @@ How to read the table:
 | `collection.ensure` | `views.*.freezes` | string | for a table, the column it is frozen up to |
 | `collection.ensure` | `views.*.figures` | object | for a table, a map from a column to the figure at its foot |
 | `collection.ensure` | `views.*.widths` | object | for a table, a map from a column to how wide it is |
+| `collection.ensure` | `views.*.unheaded` | list | for a table, the columns whose heading is not shown, as a column of buttons may stand: each keeps its width, and its name is still said to whoever hears its cells read out |
 | `collection.ensure` | `views.*.stamps` | list | which of what every row has it shows (`created`, `created_by`, `edited`, `edited_by`): a table as columns, a board on its cards; one that says nothing is offered them, one that says none was |
 | `collection.ensure` | `views.*.pages` | number | how many of its rows a page shows, read a page at a time with the way to the next (1 to 200), or 0 for no pages, read as they are scrolled; nothing said, a table shows as many as each reader's own setting says (50 as it usually is) and a board's columns are read as they are scrolled |
 | `collection.ensure` | `views.*.chart` | object | what it draws laid out as a chart, kept however it is laid out |
@@ -733,7 +737,7 @@ How to read the table:
 | `record.add` | `declaring.*.takes` | any | what giving it a value takes beside what changing the record does: a scope, or a list of scopes every one of which is asked, or for a choice or a flag the scopes of each value that takes any, or `each` for a list of scopes that the record gives somebody, where adding the record or changing anything of it takes holding each scope it then says |
 | `record.add` | `declaring.*.unsaid` | any | with `takes: each`, the scopes such a list stands for where a record leaves it empty; of a choice, the one word of `of` nothing chosen stands for, which is where nothing ranks and what a number written before the field was a choice is counted from |
 | `record.add` | `declaring.*.stands` | bool | with `takes`, what giving it its value took is asked again of whoever adds the record or changes any cell of it, for as long as it says that value: for a cell that lets something with more authority do more, beside cells that say what that does |
-| `record.add` | `declaring.*.button` | object | of a button, what a press does: it opens (`open`) or it does (`do`), nothing said being the row opened in the drawer |
+| `record.add` | `declaring.*.button` | any | of a button, what a press does: it opens (`open`) or it does (`do`), nothing said being the row opened in the drawer; a list of them for several buttons side by side in each cell, each with its own words |
 | `record.add` | `declaring.*.takes.*` | each | a value of the field as it is written, with the scope, or the list of scopes, giving the field that value takes |
 | `record.add` | `declaring.*.button.label` | string | the words on it: its column's heading where none |
 | `record.add` | `declaring.*.button.open` | string | what it opens: `file` (the file the column `field` says), `record` (the row or page the column `field` names), `link` (the web address `link` makes) or `row` (the row itself) |
@@ -741,6 +745,9 @@ How to read the table:
 | `record.add` | `declaring.*.button.link` | string | for `link`, a web address beginning `https://` or `http://`, the row's columns put in it by their headings in braces: `https://ci.example/runs/{Run}` |
 | `record.add` | `declaring.*.button.in` | string | where it opens: `drawer` (the usual), `same` (in place of the page, in the same tab) or `new` (a new tab); a web address opens in a tab, `new` where nothing is said |
 | `record.add` | `declaring.*.button.do` | object | in place of `open`, one of the things an automation does (`{do: set, field: state, to: done}`, `tell`, `ring`, `say`, `ask`), done for the row as whoever presses it and with what they may do |
+| `record.add` | `declaring.*.button.icon` | string | the icon it is drawn with, by its name, as in `refresh-cw` |
+| `record.add` | `declaring.*.button.shows` | string | how it is drawn: `words` (the usual), `icon` (its icon alone, its words its tip and its name to whoever hears it read out) or `both` |
+| `record.add` | `declaring.*.button.face` | object | its other face, on a row whose column `field` says one of `is`: other words (`label`) and another icon (`icon`), as a Pause that reads Resume on a row that is paused; a press does the same |
 | `compare.start` | `ways.name` | string | what the way is called: a word, such as `otter`, which a start names as its `way` |
 | `compare.start` | `ways.share` | int | its part of the things where they are shared out; a start that names its way is given it whatever the shares (default 1) |
 | `compare.start` | `ways.blueprint` | string | a blueprint started in place of the one compared |

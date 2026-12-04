@@ -31,7 +31,7 @@
 import { createPortal } from 'preact/compat';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { kindCalled, placing, shapes, whose } from '../added.ts';
-import { carries, landing, lines, sortedBy, stepped, steps } from '../columns.ts';
+import { carries, landing, lines, sortedBy, stepped, steps, unheading } from '../columns.ts';
 import type { Edge, Line } from '../columns.ts';
 import { nameOf } from '../behaving.ts';
 import { called, figuring, meaning, offered } from '../figures.ts';
@@ -78,6 +78,7 @@ const MARKS: Record<string, string> = {
   figure: 'M11.5 3.5h-7L8.3 8l-3.8 4.5h7',
   freeze: 'M2.5 2.5h11v11h-11zM6.5 2.5v11M2.5 6.5l4-4M2.5 10.5l4-4M2.8 13.2l3.7-3.7',
   hide: 'M2 8s2.2-4 6-4c1 0 1.9.3 2.7.7M14 8s-2.2 4-6 4c-1 0-1.9-.3-2.7-.7M2.5 13.5l11-11',
+  heading: 'M2.5 3.5h11v3h-11zM2.5 9.5h11M2.5 12.5h7',
   left: 'M13 8H3M6.5 4.5 3 8l3.5 3.5',
   right: 'M3 8h10M9.5 4.5 13 8l-3.5 3.5',
   back: 'M9.5 3.5 5 8l4.5 4.5',
@@ -341,7 +342,8 @@ function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, he
   }, [within, place === null]);
 
   useEffect(() => {
-    const inside = (target: EventTarget | null) => target instanceof Node && (panel.current?.contains(target) || opener.current?.contains(target));
+    // An icon chosen for one of its buttons is chosen in a panel of its own over the page, and is the menu's (`buttonform.tsx`).
+    const inside = (target: EventTarget | null) => target instanceof Node && (panel.current?.contains(target) || opener.current?.contains(target) || (target instanceof Element && target.closest('.iconpick') !== null));
     // What opened it closes it by its own press; anything else outside it does here.
     const away = (event: Event) => {
       // The caret goes back to the head where it was in the menu; a press that lands on something takes it from there by itself.
@@ -352,8 +354,9 @@ function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, he
       setPlace(where());
     };
     // Escape puts it away wherever the caret is, and gives the caret back to the head.
+    // Escape in that panel puts that panel away, and the menu stays.
     const key = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose(true);
+      if (event.key === 'Escape' && !document.querySelector('.iconpick')) onClose(true);
     };
     window.addEventListener('pointerdown', away, true);
     window.addEventListener('keydown', key);
@@ -405,7 +408,7 @@ function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, he
       );
     }
     const sorts = which === 'up' || which === 'down';
-    const on = which === 'up' ? mine?.down === false : which === 'down' ? mine?.down === true : which === 'group' ? view?.group === field.name : which === 'freeze' ? view?.freezes === field.name : false;
+    const on = which === 'up' ? mine?.down === false : which === 'down' ? mine?.down === true : which === 'group' ? view?.group === field.name : which === 'freeze' ? view?.freezes === field.name : which === 'heading' ? (view?.unheaded ?? []).includes(field.name) : false;
     const words = {
       filter: 'Filter',
       up: 'Sort ascending',
@@ -414,6 +417,7 @@ function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, he
       figure: 'Calculate',
       freeze: on ? 'Unfreeze' : 'Freeze up to here',
       hide: 'Hide',
+      heading: on ? 'Show heading' : 'Hide heading',
       left: 'Move left',
       right: 'Move right',
     }[which];
@@ -425,6 +429,7 @@ function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, he
       figure: 'A figure at the foot of this column, of the rows the view shows',
       freeze: on ? 'The view is frozen up to this column; pressed, nothing is' : 'This column and those before it stay while the rest are scrolled sideways; the view is saved so',
       hide: 'Leave this column out of this view; Layout shows it again',
+      heading: on ? 'Show the column’s name over its buttons again' : 'Show nothing over its buttons, which say what they are; the column keeps its width and its name',
       left: 'Move this column one place to the left; the view is saved so',
       right: 'Move this column one place to the right; the view is saved so',
     }[which];
@@ -439,6 +444,7 @@ function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, he
       figure: () => setWithin('figure'),
       freeze: () => change((now) => ({ ...same(now), freezes: now.freezes === field.name ? null : field.name })),
       hide: () => change((now, fields) => (field.stamp ? { ...same(now), stamps: turned(now, field.name, false) } : { ...same(now), hides: leavingOut(now, fields, field.name, false) })),
+      heading: () => change((now) => ({ ...same(now), unheaded: unheading(now.unheaded, field.name, (now.unheaded ?? []).includes(field.name)) })),
       left: () => change(steps(heads?.groups, field.name, -1), true),
       right: () => change(steps(heads?.groups, field.name, 1), true),
     }[which];

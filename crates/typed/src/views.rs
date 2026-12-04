@@ -490,6 +490,10 @@ impl View {
             widths.remove(name);
         }
         self.shown.widths.take_if(|widths| widths.is_empty());
+        if let Some(unheaded) = &mut self.shown.unheaded {
+            unheaded.retain(|one| one != name);
+        }
+        self.shown.unheaded.take_if(|unheaded| unheaded.is_empty());
         self.forget_column(name);
         self.group.take_if(|group| group == name);
         self.done.take_if(|done| done == name);

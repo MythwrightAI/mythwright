@@ -161,7 +161,7 @@ export function steps(groups: Group[] | null | undefined, name: string, by: -1 |
 }
 
 /** What a column's menu can be asked: each line there may be, by a word. */
-export type Line = 'filter' | 'unshared' | 'up' | 'down' | 'group' | 'figure' | 'freeze' | 'hide' | 'left' | 'right';
+export type Line = 'filter' | 'unshared' | 'up' | 'down' | 'group' | 'figure' | 'freeze' | 'hide' | 'heading' | 'left' | 'right';
 
 /**
  * The lines of a column's menu, in order. Sorting is whoever looks at
@@ -176,11 +176,19 @@ export type Line = 'filter' | 'unshared' | 'up' | 'down' | 'group' | 'figure' | 
  * record is `known` by is never left out and never moved.
  */
 export function lines(of: { may: boolean; known: boolean; holds: 'things' | 'unshared' | 'never'; gathers: boolean; left: boolean; right: boolean; button?: boolean }): Line[] {
-  // A button holds nothing to sort, hold or count, and stands at the right edge: it is only left out or shown.
-  if (of.button) return of.may ? ['hide'] : [];
+  // A button holds nothing to sort, hold or count, and stands at the right edge: it is only left out or shown, and its
+  // heading shown or not, its cells saying what it is (card 882).
+  if (of.button) return of.may ? ['hide', 'heading'] : [];
   const sort: Line[] = ['up', 'down'];
   if (!of.may) return sort;
   return [...(of.holds === 'never' ? [] : ([of.holds === 'things' ? 'filter' : 'unshared'] as Line[])), ...sort, ...(of.gathers ? (['group'] as Line[]) : []), 'figure', 'freeze', ...(of.known ? [] : (['hide'] as Line[])), ...(of.left ? (['left'] as Line[]) : []), ...(of.right ? (['right'] as Line[]) : [])];
+}
+
+/** The columns a view stands with no heading, with `name` taken out of them or put in (`unheaded`, card 882). */
+export function unheading(unheaded: string[] | null | undefined, name: string, shown: boolean): string[] | null {
+  const rest = (unheaded ?? []).filter((one) => one !== name);
+  const next = shown ? rest : [...rest, name];
+  return next.length > 0 ? next : null;
 }
 
 /**

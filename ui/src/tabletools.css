@@ -17,11 +17,8 @@
 .table-tools-order[aria-checked="true"] { color: var(--text); }
 .table-tools-draft { display: flex; align-items: center; gap: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
 .layout-to-panel { justify-content: flex-start; gap: 6px; margin: -2px 0 4px; padding: 0 2px; color: var(--dim); }
-/* Its head: the way back where a part shows, what shows (Details, or the part's name), and the way it is put away. */
-.table-tools .tools-head { gap: 4px; padding-bottom: calc(6px * var(--density)); }
-.tools-title { flex: 1; min-width: 0; margin: 0; padding-left: 2px; font-size: calc(14px * var(--size)); font-weight: 600; line-height: calc(29px * var(--size)); }
-.tools-back { flex: none; color: var(--dim); }
-.table-tools .context-away { flex: none; }
+/* Its head is every right panel's (`.panel-top`, `drawer.css`): the way back where a part shows, in the theme's grey. */
+.tools-back { color: var(--dim); }
 /* Its list (`views/tabledetails.tsx`), one column as Notion's view settings are: each group's heading over its lines, each
    line quiet, its drawing, its name and at its end how it is or what it opens, in the theme's greys. */
 .table-details { display: grid; gap: calc(10px * var(--density)); align-content: start; min-width: 0; }

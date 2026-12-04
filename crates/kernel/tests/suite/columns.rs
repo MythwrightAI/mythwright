@@ -21,8 +21,8 @@ fn a_view_that_says_nothing_of_its_columns_says_nothing_and_is_written_back_as_i
     for nothing in [
         json!({}),
         json!({ "name": "rows", "kind": "table" }),
-        json!({ "columns": null, "freezes": null, "figures": null, "widths": null }),
-        json!({ "columns": [], "freezes": " ", "figures": {}, "widths": {} }),
+        json!({ "columns": null, "freezes": null, "figures": null, "widths": null, "unheaded": null }),
+        json!({ "columns": [], "freezes": " ", "figures": {}, "widths": {}, "unheaded": [] }),
     ] {
         let said = read(nothing.clone()).unwrap();
         assert_eq!(said, Columns::default(), "{nothing}");
@@ -59,6 +59,17 @@ fn the_four_are_read_as_they_are_written_and_kept_under_the_words_they_are_said_
 }
 
 #[test]
+fn the_columns_whose_heading_is_not_shown_are_each_named_once_and_said_only_of_a_table() {
+    let said = read(json!({ "unheaded": [" actions ", "actions", "", "gone"] })).unwrap();
+    // Each once, without the space round it; a name that is no column is kept and passed over where it is drawn.
+    assert_eq!(said.unheaded.as_deref(), Some(&["actions".to_string(), "gone".to_string()][..]));
+    assert_eq!(serde_json::to_value(&said).unwrap(), json!({ "unheaded": ["actions", "gone"] }));
+    assert_eq!(checked("table", json!({ "unheaded": ["title"] })), Ok(()));
+    let board = checked("board", json!({ "unheaded": ["title"] })).unwrap_err();
+    assert!(board.contains("says `unheaded`, which is for a table"), "{board}");
+}
+
+#[test]
 fn what_is_written_another_way_is_refused_in_a_sentence_that_says_how_it_is_written() {
     let cases = [
         (
@@ -92,6 +103,11 @@ fn what_is_written_another_way_is_refused_in_a_sentence_that_says_how_it_is_writ
             "says `title` is 2001 pixels wide, and a column is from 60 to 2000",
         ),
         (json!({ "widths": { "title": 0 } }), "says `title` is 0 pixels wide"),
+        (
+            json!({ "unheaded": "actions" }),
+            "says `unheaded`, which is a list of the columns whose heading is not shown, as in `unheaded: [actions]`",
+        ),
+        (json!({ "unheaded": ["actions", 2] }), "says `unheaded`, which is a list of the columns"),
     ];
     for (about, wanted) in cases {
         let said = read(about.clone()).unwrap_err();

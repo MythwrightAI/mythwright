@@ -54,7 +54,7 @@ import type { Rows } from './table.tsx';
 import { WidthEdge } from './widths.tsx';
 import { OpenFile } from './machinefile.tsx';
 import { ButtonCell } from './pressed.tsx';
-import { pinned } from '../buttons.ts';
+import { buttonsOf, columnWidth, heldAt, pinned } from '../buttons.ts';
 import { opensFile } from '../machinefile.ts';
 import { valueOf } from '../stamps.ts';
 import { Twist } from '../ui.tsx';
@@ -186,8 +186,13 @@ export function TableLayout(props: TableProps) {
   const hues = huesBy(props.of);
   const adds = (useShaping(props.of) || buttonsOnly) && heads !== undefined && props.of !== undefined;
   const wide = fields.length + (adds ? 1 : 0) + buttons.length;
-  // Each button's cells, held to the right edge: the last at it, each before it a button's width in.
-  const pins = (cell: (field: Field, after: number) => ComponentChildren) => buttons.map((field, nth) => cell(field, buttons.length - 1 - nth));
+  // Each button column's cells, held to the right edge: the last at it, each before it as far in as those after it are
+  // wide, each as wide as its buttons (`columnWidth`), and its heading not shown where the view says so (card 882).
+  const unheaded = view?.unheaded ?? [];
+  const pinned_ = buttons.map((field) => ({ buttons: buttonsOf(field), headed: !unheaded.includes(field.name) }));
+  const pinsAt = heldAt(pinned_);
+  const pinStyle = (nth: number) => `--right:${pinsAt[nth]};--bw:${columnWidth(pinned_[nth]!.buttons, pinned_[nth]!.headed)}`;
+  const pins = (cell: (field: Field, style: string) => ComponentChildren) => buttons.map((field, nth) => cell(field, pinStyle(nth)));
   // The columns that stay while the rest are scrolled sideways, each told where it begins.
   const { table, stay, left } = useStaying(frozen(drawnColumns, view?.freezes), drawnColumns.join(' '));
   // How wide each column is where the view says (`widths.ts`): its cells say so, by the size of the reader's text.
@@ -331,8 +336,8 @@ export function TableLayout(props: TableProps) {
           })}
           {adds && <td class="grid-adds" aria-hidden="true" />}
           {pressing &&
-            pins((field, after) => (
-              <td key={field.name} class="grid-button" style={`--after:${after}`}>
+            pins((field, style) => (
+              <td key={field.name} class="grid-button" style={style}>
                 <ButtonCell field={field} row={row} at={pressing} />
               </td>
             ))}
@@ -396,7 +401,7 @@ export function TableLayout(props: TableProps) {
               ))}
               {/* Over the place a column is added from: no heading, and no head. */}
               {adds && <td class="grid-adds" aria-hidden="true" />}
-              {pins((field, after) => <td key={field.name} class="grid-button" style={`--after:${after}`} aria-hidden="true" />)}
+              {pins((field, style) => <td key={field.name} class="grid-button" style={style} aria-hidden="true" />)}
             </tr>
           )}
           <tr>
@@ -420,8 +425,8 @@ export function TableLayout(props: TableProps) {
                 <AddHead of={props.of} fields={heads.fields} groups={heads.groups} view={heads.view} only={buttonsOnly ? ['button'] : undefined} />
               </th>
             )}
-            {pins((field, after) => (
-              <th key={field.name} data-column={field.name} class="grid-button" style={`--after:${after}`}>
+            {pins((field, style) => (
+              <th key={field.name} data-column={field.name} class={classes('grid-button', unheaded.includes(field.name) && 'unheaded')} style={style}>
                 <ColumnHead field={field} known={false} sort={sort} onSort={setSort} choosing={choosing} where={props.of} heads={heads} among={[]} />
               </th>
             ))}
@@ -484,7 +489,7 @@ export function TableLayout(props: TableProps) {
                 );
               })}
               {adds && <td class="grid-adds" aria-hidden="true" />}
-              {pins((field, after) => <td key={field.name} class="grid-button" style={`--after:${after}`} />)}
+              {pins((field, style) => <td key={field.name} class="grid-button" style={style} />)}
             </tr>
           )}
         </tfoot>

@@ -288,9 +288,34 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   `POST /api/records/{id}/press/{field}` (`automations::pressed`) as whoever pressed it and with what they may do, the
   row's turn held, a set saying `pressed` in its `record.updated`; an agent is asked as a person asks one, named in the
   project's channel. Pressed, the button is disabled until the press is answered, and what came of it is a toast.
+- **Several in one column** (card 882; the owner: "lets make it so we can have one column with multiple buttons (icon
+  buttons preferably but I guess we shouldn't force a user to pick that)"): what a press does (`button`) is one
+  button, or a list of them (`typed::button::Buttons`, one to six, each with its own `label`; a column of one is kept
+  and written as the one), side by side in each cell in that order (`buttonsOf`, `ButtonCell` in `views/pressed.tsx`).
+  Each is drawn as its words, its icon alone or its icon and words (`icon`, `shows`; `shownAs`), its words always its
+  tip and its name to a screen reader. One is pressed by which it is, counted from 1 (`POST
+  /api/records/{id}/press/{field}/{which}`, `mw record press <row> <column> <which>`). The column's menu's *What a press
+  does* lists them (`ButtonEdit` in `views/buttonform.tsx`): each pressed to say what it does under the list (with
+  *Shown as* Words, Icon or Both, and its icon chosen in the column icons' picker), moved up or down, removed; Add a
+  button at the foot. The Pipelines page's Sync now and Pause are one Actions column of two icons.
+- **A button's other face** (`face`, `typed::button::Face`; `facing` in `buttons.ts`): on a row whose column `field` says
+  one of `is`, it shows other words and another icon, and does what it always does. The Pipelines page's Pause reads
+  Resume, with a play icon, on a pipeline whose State says Paused (`ACTIONS` in `pipelinerows.ts`). Kept and checked by
+  the daemon as any of what a button says, so a table of one's own may say it too (`--button`, a blueprint's `button`);
+  the column's menu offers it nowhere yet.
+- **Set in their cells** (card 882; "button alignment is off here"): every button on its row's middle at one inset
+  from its cell's left in every row, each of words as wide as any other whatever it says, an icon alone square
+  (`.row-buttons` in `buttons.css`). `buttoncols.mjs` checks it by the boxes.
+- **A heading hidden** (card 882; "optionally for a button column if a user wants to remove the header"): a button
+  column's menu offers Hide heading and Show heading, kept with the view (`unheaded`, a list of columns, a table's
+  alone: `kernel::columns`); the head shows nothing at rest, as wide as it was, its name there where pointed at to
+  press for its menu, and the column's name still what its buttons are called.
 - **Held at the right edge** (`pinned`; `.grid-button` in `ui/src/buttons.css`): a button's cells and head are drawn
   after every other column (and after the `+`), `position: sticky` at the scroller's right, the last at the edge and each
-  before it a button's width in (`--after`, `--button-w`), on every table and at a phone's width. The view's order
+  before it as far in as those after it are wide (`--right`, `heldAt`), each column as wide as its buttons and, where
+  its heading shows, never narrower than its heading's word wants (`--bw`, `columnWidth`, `--button-head`: a column of
+  two icons headed Actions is not cut to "Ac…"), on every table and at a phone's width; the last paints the scroller's room at its right in its own
+  ground, so nothing scrolled under it shows beside it. The view's order
   says which button is first among them; nothing is inserted beside one. The table's body is a stacking of its own
   (`z-index: 0` in `table.css`), so nothing held in it is drawn over the drawer a press opens.
 - **Made and changed** where a column is: Add a property's kind Button with *What a press does* under it, and the
@@ -584,8 +609,9 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 
 - **A table's, a library's and a board's page have a Tools panel beside them**, of the kind a
   channel and a document's comments have: `TableTools` in `ui/src/views/tabletools.tsx`, over
-  `ui/src/tabletools.ts` with cases. It is opened by the button at the end of the head's row (`tool`
-  of `TableActs`, handed to `PageActs`; those pages have no gear), at its list by a view tab's
+  `ui/src/tabletools.ts` with cases. It is opened by the gear at the end of the head's row (`tool`
+  of `TableActs`, handed to `PageActs`, called Page settings, its tip Settings; the owner, 2026-12-03: "make the side
+  panel a gear icon"), at its list by a view tab's
   Settings (`onTool` of `ViewsHead`) and by the palette's `tools.details` (both give it the
   keyboard, `askTools`), and at Layout by the drawer's popover's Open in the panel. Such a page's
   head has no Layout button (the owner, 2026-12-01): the layout is a line of the panel; a table in

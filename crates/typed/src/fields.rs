@@ -249,11 +249,12 @@ pub struct Field {
     /// declaration writes it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub blocked_start: Option<String>,
-    /// Of a button, what a press of it does ([`crate::button`]). A
+    /// Of a button, what a press of it does ([`crate::button`]): of each
+    /// of its buttons, where its column holds several side by side. A
     /// program from before buttons reads the field without it, and says
     /// it holds nothing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub button: Option<crate::button::Button>,
+    pub button: Option<crate::button::Buttons>,
     /// Of a number, what it may be at least and at most ([`crate::within`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub within: Option<crate::within::Within>,

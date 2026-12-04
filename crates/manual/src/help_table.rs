@@ -56,7 +56,8 @@ client changes it:
                   colours its table declares again
   --blocked-start of a table's dependency, what moving a blocked card to
                   where cards are begun does
-  --button        of a button somebody added, what a press does, as JSON
+  --button        of a button somebody added, what a press does, as JSON;
+                  a list of them for several side by side
 
 What it is called, whether it opens a file, whether it shows on what it
 names and the order and colours of a choice are how the table is looked at,

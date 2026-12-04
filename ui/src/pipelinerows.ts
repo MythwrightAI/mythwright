@@ -20,6 +20,7 @@ import type { Fill } from './fills.ts';
 import type { Mark } from './pipelines.ts';
 import { shortName } from './pipelines.ts';
 import type { Field, Named, Row } from './table.ts';
+import type { Button } from './buttons.ts';
 
 /** What the list is called, as its views are kept (`listviews.ts`). */
 export const PIPELINES_LIST = 'pipelines';
@@ -64,6 +65,16 @@ export const connectedOnce = once;
 
 const field = (name: string, kind: string, more: Partial<Field> = {}): Field => ({ name, kind, of: [], required: false, ...more });
 
+/** What a pipeline's row is pressed for, in the order its buttons stand: Sync now, then Pause, or Resume where it is paused. */
+export const ACTIONS: Button[] = [
+  { label: 'Sync now', icon: 'refresh-cw', shows: 'icon', open: 'row', in: 'drawer' },
+  // Pause on a pipeline that runs, Resume with a play icon on one that is paused (its State says Paused).
+  { label: 'Pause', icon: 'circle-pause', shows: 'icon', open: 'row', in: 'drawer', face: { field: 'state', is: ['Paused'], label: 'Resume', icon: 'circle-play' } },
+];
+
+/** Which of them a press of the `which`th button of the Actions column is, counted from 1. */
+export const actionOf = (which: number): 'sync' | 'switch' => (which === 1 ? 'sync' : 'switch');
+
 /** The list's columns, in the order they stand. */
 export const PIPELINE_FIELDS: Field[] = [
   field('title', 'text', { label_chosen: 'Name', required: true }),
@@ -79,9 +90,9 @@ export const PIPELINE_FIELDS: Field[] = [
   // A file kept in sync: when it syncs (`Every hour`, `At 02:00`, `When the file changes`), and when next by itself.
   field('syncs', 'text'),
   field('next', 'time'),
-  // Pressed from a row: a file kept in sync read again now, and one paused or resumed (`views/pipelines.tsx`).
-  { ...field('sync', 'button', { label_chosen: 'Sync now' }), button: { label: 'Sync now', open: 'row', in: 'drawer' } },
-  { ...field('switch', 'button', { label_chosen: 'Pause or resume' }), button: { label: 'Pause or resume', open: 'row', in: 'drawer' } },
+  // Pressed from a row: a file kept in sync read again now, and one paused or resumed (`views/pipelines.tsx`), two icon
+  // buttons side by side in one column, each called by its words (card 882).
+  { ...field('actions', 'button', { label_chosen: 'Actions' }), button: ACTIONS },
 ];
 
 /** What a pipeline that runs came to today, as `/api/pipelines/ran` says (`settings::ran`). */

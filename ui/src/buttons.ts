@@ -21,7 +21,10 @@ export type Opens = 'file' | 'record' | 'link' | 'row';
 /** Where: the drawer, in place of the page, or a new tab. */
 export type Within = 'drawer' | 'same' | 'new';
 
-/** What a press does, as the daemon keeps it: what it opens and where, or what it does. */
+/** How a button is drawn: its words, its icon alone (its words its tip and its name), or both. */
+export type Shows = 'words' | 'icon' | 'both';
+
+/** What a press does, as the daemon keeps it: what it opens and where, or what it does; and how it is drawn. */
 export interface Button {
   label?: string;
   open?: Opens | string;
@@ -29,7 +32,30 @@ export interface Button {
   link?: string;
   in?: Within | string;
   do?: Step;
+  /** The icon it is drawn with, by its name. */
+  icon?: string;
+  shows?: Shows | string;
+  /** Its other face, on a row whose column `field` says one of `is`: other words and another icon (`typed::button::Face`). */
+  face?: Face;
 }
+
+/** The other face of a button: shown on a row whose column `field` says one of `is`. */
+export interface Face {
+  field: string;
+  is: string[];
+  label: string;
+  icon?: string;
+}
+
+/** How each is offered, in order (card 882: "icon buttons preferably but I guess we shouldn't force a user to pick that"). */
+export const SHOWN: { shows: Shows; says: string }[] = [
+  { shows: 'words', says: 'Words' },
+  { shows: 'icon', says: 'Icon' },
+  { shows: 'both', says: 'Both' },
+];
+
+/** The most buttons one column holds (`typed::button::MOST`). */
+export const MOST = 6;
 
 export const KIND = 'button';
 
@@ -53,11 +79,60 @@ export const WHERES: { in: Within; says: string }[] = [
 
 export const isButton = (field: { kind: string }) => field.kind === KIND;
 
-/** What pressing a button does: as it says, else the usual. */
-export const pressOf = (field: Field): Button => field.button ?? USUAL;
+/** A column's buttons, in the order they stand in each cell: one or several, the usual where nothing is said. */
+export function buttonsOf(field: Pick<Field, 'button'>): Button[] {
+  const said = field.button;
+  if (Array.isArray(said)) return said.length > 0 ? said : [USUAL];
+  return [said ?? USUAL];
+}
+
+/** How a column's buttons are kept: one as itself, several as a list of them, as the daemon writes them. */
+export const keptAs = (all: Button[]): Button | Button[] => (all.length === 1 ? all[0]! : all);
+
+/** What pressing a button does (the first of its column's, or the `which`th counted from 1): as it says, else the usual. */
+export const pressOf = (field: Field, which = 1): Button => buttonsOf(field)[which - 1] ?? USUAL;
 
 /** The words on a button: as it says, else its column's heading. */
-export const buttonCalled = (field: Field): string => pressOf(field).label?.trim() || heading(field);
+export const buttonCalled = (field: Field, which = 1): string => pressOf(field, which).label?.trim() || heading(field);
+
+/**
+ * The face a button shows for a row: its own, or its other one where the column the face goes by says one of what it
+ * names (a list where any of its things does). What a press does is the same either way.
+ */
+export function facing(button: Button, data: Record<string, unknown>): Button {
+  const face = button.face;
+  if (!face) return button;
+  const value = data[face.field];
+  const said = (Array.isArray(value) ? value : [value]).filter((one) => one !== null && one !== undefined).map(String);
+  return said.some((one) => face.is.includes(one)) ? { ...button, label: face.label, icon: face.icon || button.icon } : button;
+}
+
+/** How a button is drawn: an icon only where it names one. */
+export function shownAs(button: Button): Shows {
+  if (!button.icon) return 'words';
+  return button.shows === 'icon' || button.shows === 'both' ? button.shows : 'words';
+}
+
+/**
+ * How wide a column of buttons is, as the style sheet works it out: each button of words as wide as a column of one
+ * always was (`--button-w`, less the cell's room), each icon alone as wide as an icon button, a little room between them;
+ * and where its heading is shown, never narrower than that heading's word wants (`--button-head`), so a column of two
+ * icons is not headed "Ac…". One whose heading is hidden (`unheaded`) is as narrow as its buttons.
+ */
+export function columnWidth(all: Button[], headed = true): string {
+  const icons = all.filter((one) => shownAs(one) === 'icon').length;
+  const words = all.length - icons;
+  const buttons = `calc(var(--button-pad) + ${words} * (var(--button-w) - var(--button-pad)) + ${icons} * var(--button-icon) + ${all.length - 1} * var(--button-gap))`;
+  return headed ? `max(var(--button-head), ${buttons})` : buttons;
+}
+
+/** Where each button column stands from the right edge: the widths of those after it, as the style sheet adds them. */
+export function heldAt(columns: { buttons: Button[]; headed: boolean }[]): string[] {
+  return columns.map((_, at) => {
+    const after = columns.slice(at + 1).map((one) => columnWidth(one.buttons, one.headed));
+    return after.length === 0 ? '0px' : `calc(${after.join(' + ')})`;
+  });
+}
 
 /** A table's columns as they are drawn: the buttons apart, after the rest, so that they stand at its right edge in that order. */
 export function pinned<T extends { kind: string }>(fields: T[]): { rest: T[]; buttons: T[] } {
@@ -104,8 +179,8 @@ export type Opening =
  * there), a project's file, what a relation names, a web address, or the row. Nothing, with why, where the column it
  * goes by says nothing for this row or is gone.
  */
-export function opening(field: Field, data: Record<string, unknown>, fields: Field[], project: string | undefined, projects: readonly { id: string; path: string }[]): Opening {
-  const button = pressOf(field);
+export function opening(field: Field, data: Record<string, unknown>, fields: Field[], project: string | undefined, projects: readonly { id: string; path: string }[], which = 1): Opening {
+  const button = pressOf(field, which);
   const within = (button.in as Within) || (button.open === 'link' ? 'new' : 'drawer');
   if (button.open === 'link') {
     const href = linkOf(button.link ?? '', data, fields);
@@ -128,9 +203,10 @@ export function opening(field: Field, data: Record<string, unknown>, fields: Fie
   return { open: 'row', in: within };
 }
 
-/** Presses a button that does something, for a row: done as whoever presses it. */
-export function press(record: string, field: string): Promise<{ record: string; field: string; did: Record<string, unknown> }> {
-  return call('POST', `/records/${encodeURIComponent(record)}/press/${encodeURIComponent(field)}`, {});
+/** Presses a button that does something, for a row (of a column of several, the `which`th): done as whoever presses it. */
+export function press(record: string, field: string, which = 1): Promise<{ record: string; field: string; did: Record<string, unknown> }> {
+  const at = `/records/${encodeURIComponent(record)}/press/${encodeURIComponent(field)}`;
+  return call('POST', which === 1 ? at : `${at}/${which}`, {});
 }
 
 /** What a press of one that does something said back, in a few words for a toast. */

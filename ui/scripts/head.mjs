@@ -300,14 +300,14 @@ try {
   await open('/table/shop/tickets', 'Shop tickets');
   await page.locator('table.grid tr[data-row]').first().waitFor();
   await edited.waitFor();
-  expect(`a table's head to say when it was changed, and then Follow, its address, its pin and the Tools of its panel, which hold what a gear did, with nothing to share it by; got ${await drawn()}`, (await drawn()) === 'edited | Follow | Copy link | Pin | Tools');
+  expect(`a table's head to say when it was changed, and then Follow, its address, its pin and the gear of its panel (Page settings), which holds what a gear did, with nothing to share it by; got ${await drawn()}`, (await drawn()) === 'edited | Follow | Copy link | Pin | Page settings');
   await frame("on a table's page");
   await page.screenshot({ path: `${out}/head-01-table.png` });
 
   // A table kept private says so in a word, and is still shared by nothing here.
   await open('/table/shop/ledger', 'Shop ledger');
   await edited.waitFor();
-  expect(`a table kept private to say so beside when it was changed; got ${await drawn()}`, (await drawn()) === 'edited | private | Follow | Copy link | Pin | Tools');
+  expect(`a table kept private to say so beside when it was changed; got ${await drawn()}`, (await drawn()) === 'edited | private | Follow | Copy link | Pin | Page settings');
   const kept = await acts.locator('.head-quiet').getAttribute('title');
   expect(`the word to say what reading it takes, got "${kept}"`, /holds private/.test(kept ?? ''));
   await frame("on a private table's page");
@@ -316,7 +316,7 @@ try {
   await open('/board/shop', 'Shop board');
   await edited.waitFor();
   // And its Analytics, beside Follow (`analysed.mjs`).
-  expect(`the board's head to be a table's with its Analytics; got ${await drawn()}`, (await drawn()) === 'edited | Analytics | Follow | Copy link | Pin | Tools');
+  expect(`the board's head to be a table's with its Analytics; got ${await drawn()}`, (await drawn()) === 'edited | Analytics | Follow | Copy link | Pin | Page settings');
   await levelled("on the board's page, beside Analytics and Follow");
   await frame("on the board's page");
   await page.screenshot({ path: `${out}/head-03-board.png` });
@@ -528,7 +528,7 @@ try {
   };
   await open('/library/shop/docs', 'Shop docs');
   await edited.waitFor();
-  expect(`a library's head to have Share before its address; got ${await drawn()}`, (await drawn()) === 'edited | Follow | Share | Copy link | Pin | Tools');
+  expect(`a library's head to have Share before its address; got ${await drawn()}`, (await drawn()) === 'edited | Follow | Share | Copy link | Pin | Page settings');
   await frame("on a library's page");
   await page.screenshot({ path: `${out}/head-04-library.png` });
   await share.click();

@@ -248,7 +248,8 @@ part of itself; that one is not run alone.
   saying how it stands (a branch ahead of what it follows); an environment's state and the
   pipeline's last run changed from a terminal shown without reading the page again; each pressed
   opening its place (the Environments page, the Pipelines page with the pipeline's row marked, the
-  blueprint's drawer, the Git page at the branch's commits); Blueprints hidden by its menu, kept hidden after a reload and by Expand all,
+  blueprint's drawer, the Git page at the branch's commits, waited for as the list says it is of that branch, never
+  as a commit both branches hold); Blueprints hidden by its menu, kept hidden after a reload and by Expand all,
   and shown again from the project's menu. `SHOTS=<dir>` puts its pictures there too.
 - `lately.mjs`: Pinned and Recents at the top of Resources, holding still under the pointer.
 - `sought.mjs`: the search box of each side panel, narrowing without asking the daemon, and
@@ -700,6 +701,22 @@ part of itself; that one is not run alone.
   `Close the tools panel (Ctrl Shift \)`; pressed, the panel folded away and the head's Tools button not pressed; the
   keys bringing it back with the » where it was; on a phone the way back at the row's start and no »
   (`toolsaway-1-row-<scheme>.png`).
+- `lightly.mjs` (card 874): a row's drawer, a table's Tools panel and a channel's coming and going lightly, read off the
+  animations asked for and every frame drawn: a short way (40 px at most) and faded, by transform and opacity alone, in
+  about a fifth of a second coming and a little less going, clearer and nearer frame by frame, the page beside laid out
+  once and not following the edge, settling by its opacity alone; nothing moving where less movement is asked for
+  (`lightly-*-<scheme>.png`, each held a third of its way). Run it with `SCHEME=light` too.
+- `oneside.mjs` (card 881): one thing at a time at the right: a table's Tools panel put away by a row opened, the drawer
+  by the gear, by the boxes; the panel's head and the drawer's one head (as tall, the title in one size and weight on
+  the page title's line, the » as big and as far in); a channel's gear (`oneside-*-<scheme>.png`).
+- `pipelinesettings.mjs` (card 883): the Pipelines page's head its link, pin and gear alone; the gear's panel View
+  settings, Pipelines (New pipeline that fills a table, Smart connect…), Pin and Activity; its Layout a graph and a table
+  again; what it makes, and a row, opening in the drawer as the panel gives way (`pipelinesettings-*-<scheme>.png`).
+- `buttoncols.mjs` (card 882): a button column of three (an icon, an icon and words, words) set in their cells in every
+  row by the boxes (on the row's middle, one inset, one size), one pressed doing what it says; its menu's list of
+  buttons added to, moved, removed and saved; its heading hidden and shown; one pressed from `mw record press`; the
+  Pipelines page's Actions two icons under a whole heading, Pause pressed on a row showing Resume with a play icon
+  there, and Pause again pressed (`buttoncols-*-<scheme>.png`).
 - `panefade.mjs` (card 871): a drawer's and a Tools panel's tabs giving way softly, read by every `animate` asked for,
   every still copy put on the page and every frame drawn: a page's drawer opening at rest with nothing fading; Comments
   pressed, and History by Enter, fading in by opacity alone over 120 to 160 ms while a fixed, unpressable copy of what
@@ -708,7 +725,7 @@ part of itself; that one is not run alone.
   Tools panel's Board to Channel and a card's Details to Comments in it the same; nothing fading where less movement is
   asked for (`panefade-*-<scheme>.png`, the frames in `panefade-frames-<scheme>.json`).
 - `drawertabs.mjs` (card 856): a tab's drawer there at once: the API page with Try in its drawer (which comes in as it is opened), the Members page with an agent's setup in its drawer, and Start with none, each shown by its tab in turn: in the first frame drawn after, the drawer of the tab shown is where it rests, given back, moved by nothing, and no copy of a drawer glides; the showing tab pressed again putting its drawer away as it came. Run it with `SCHEME=light` too (`drawertabs-*.png`).
-- `tabsstay.mjs`: a row's drawer keeps its row of tabs where it is: a run of a table its pipeline keeps (`by_hand: false`) opened from the table and by pressing a point of its chart, and a note of a hand-kept table, each shown on Details, Comments, History, Attachments and Details again, the row of tabs, the copy-link mark and the drawer's content at the same top, left and width on every one (in a browser whose scroll bars take room, as a desktop's do: `--hide-scrollbars` left out) (`tabsstay-*.png`). Run it with `LOOK` and `SCHEME=light` too.
+- `tabsstay.mjs`: a row's drawer keeps its row of tabs where it is: a run of a table its pipeline keeps (`by_hand: false`) opened from the table and by pressing a point of its chart, and a note of a hand-kept table, each shown on Details, Comments, History, Attachments and Details again, the row of tabs, the copy-link mark and the drawer's content at the same top, left and width on every one; the copy-link mark at the right end of the row of tabs, on its line, with no row of its own over them, and a run's fields its labels in one column and its values beside them (card 880) (in a browser whose scroll bars take room, as a desktop's do: `--hide-scrollbars` left out) (`tabsstay-*.png`). Run it with `LOOK` and `SCHEME=light` too.
 - `gitwork.mjs`: a package's table about cards shown in a card's Details.
 - `contested.mjs`: a card's Testing tab (its A/B tests) in its drawer, after Details, Stages, Comments, Members, History and Attachments, two roles, a judge, a reviewer.
 

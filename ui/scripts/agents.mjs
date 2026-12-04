@@ -487,13 +487,13 @@ try {
   await coming.waitFor();
   const slid = await page.evaluate(() => window.slid);
   expect(
-    `the drawer to come in by where it is drawn and nothing else, eased, in about a quarter of a second, got ${JSON.stringify(slid)}`,
-    slid.name === 'drawer-in' && slid.took >= 240 && slid.took <= 280 && slid.moved.join() === 'transform' && slid.eased.startsWith('cubic-bezier'),
+    `the drawer to come in lightly, by where it is drawn and how clearly it is seen and nothing else, eased, in about a fifth of a second, got ${JSON.stringify(slid)}`,
+    slid.name === 'drawer-in' && slid.took >= 200 && slid.took <= 240 && slid.moved.join() === 'opacity,transform' && slid.eased.startsWith('cubic-bezier'),
   );
   expect('a drawer on its way not to say that it is at rest', !slid.rested && (await drawer.count()) === 0);
   const room = await page.locator('.main').boundingBox();
   const onItsWay = await coming.boundingBox();
-  expect(`the drawer to be part of the way out of the right edge, at ${JSON.stringify(onItsWay)} of ${JSON.stringify(room)}`, onItsWay.x < room.x + room.width - 40 && onItsWay.x + onItsWay.width > room.x + room.width + 40);
+  expect(`the drawer to be a little of the way out of the right edge, no more than the short way it comes (card 874), at ${JSON.stringify(onItsWay)} of ${JSON.stringify(room)}`, onItsWay.x < room.x + room.width - 40 && onItsWay.x + onItsWay.width > room.x + room.width + 2 && onItsWay.x + onItsWay.width <= room.x + room.width + 41);
   // Attached (the owner): the page beside it took its room at once, as it opened, and is not laid out again as it slides.
   const beside = await places(page, '.agent-line');
   expect('the page beside it narrowed at once as it opened', beside !== behind);
@@ -529,11 +529,11 @@ try {
   const went = await page.evaluate(() => window.left);
   expect(
     `a still copy of a drawer that is put away to go out the way it came, as nothing to press or reach, got ${JSON.stringify(went)}`,
-    went.name === 'drawer-in' && went.backwards && went.took >= 240 && went.took <= 280 && went.inert && went.hidden === 'true' && went.pressed === 'none' && went.heading === 'maker: history' && went.found === 0,
+    went.name === 'drawer-in' && went.backwards && went.took >= 160 && went.took <= 200 && went.inert && went.hidden === 'true' && went.pressed === 'none' && went.heading === 'maker: history' && went.found === 0,
   );
   expect('no drawer to be found while its copy goes out', (await page.locator('.drawer').count()) === 0 && (await drawer.count()) === 0);
   const going = await page.locator('.drawer-leaving').boundingBox();
-  expect(`the copy to be part of the way out of the right edge, the size the drawer was, at ${JSON.stringify(going)} from ${JSON.stringify(heldAt)}`, going.x > heldAt.x + 40 && Math.abs(going.width - heldAt.width) < 1 && Math.abs(going.y - heldAt.y) < 1);
+  expect(`the copy to be part of the way out of the right edge, the size the drawer was, at ${JSON.stringify(going)} from ${JSON.stringify(heldAt)}`, going.x > heldAt.x + 0.5 && going.x <= heldAt.x + 41 && Math.abs(going.width - heldAt.width) < 1 && Math.abs(going.y - heldAt.y) < 1);
   expect('nothing of the page behind it to have moved as it goes', (await places(page, '.agent-line')) === behind);
   await page.screenshot({ path: `${out}/agents-4c-drawer-going-out.png` });
   // What is under the copy is pressed through it: the next drawer is opened by the pointer while the copy is still on the page.

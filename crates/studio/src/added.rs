@@ -732,7 +732,7 @@ impl Collections {
                         "`{field}` is a `{kind}`, and only a button says what a press does"
                     )));
                 }
-                let button = Some(typed::button::read(field, &said, &table.fields)?);
+                let button = Some(typed::button::read_all(field, &said, &table.fields)?);
                 self.reshape(&table, by, move |table| {
                     let Some(one) =
                         table.fields.iter_mut().find(|one| one.name == of && one.kind == "button")
