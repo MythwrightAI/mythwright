@@ -51,6 +51,15 @@ pub const ALL: &[Gate] = &[
         run: crate::general::general,
     },
     Gate {
+        name: "decisions",
+        slow: false,
+        why: "a decision about the architecture is kept with its reasons and what it lost to, so that it is \
+              read before it is argued again; one that no longer holds is marked superseded and links what \
+              replaced it, never rewritten or deleted, and an entry missing a part, a link to an entry that is \
+              not there or an index that says otherwise would make the ledger unreadable as history",
+        run: crate::decisions::decisions,
+    },
+    Gate {
         name: crate::unsafety::NAME,
         slow: false,
         why: "what the compiler cannot hold to being sound is in one crate, small enough to be read whole and \
