@@ -288,7 +288,7 @@ impl Place {
             self.retake(&place, &kept).await?;
         }
         if !self.ask(&at, &["rev-parse", "--show-prefix"]).await?.ok() {
-            let made = self.add_worktree(&place, &[&place, &branch]).await?;
+            let made = self.add_worktree(&place, crate::turns::Onto::Branch(&branch)).await?;
             if !made.ok() {
                 return Ok(Err(format!("its place {place} could not be made again ({})", made.words())));
             }
