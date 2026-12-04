@@ -22,7 +22,7 @@ project's Pipelines page, and `mw pipeline list` lists every pipeline so.
 What only keeps others going (labelled `keeper`) is out of the way but
 in All processes, and always shown when it fails.
 
-## 0.4.0: conductors, resource groups and tables that fill themselves
+## 0.4.0: conductors, resources and tables that fill themselves
 
 The fourth version, and still a preview. Every project, and the factory
 itself, has a conductor that looks after what runs there and says when
@@ -52,17 +52,17 @@ a library and a fleet (`mw begin a project`); on a factory from before,
 it leaves a note. Its words and offers are files of the factory's
 application project, yours to change.
 
-**Resource groups, addresses and types.** Everything the factory keeps
+**Resources, addresses and types.** Everything the factory keeps
 has an address that names it whole (a page, a table, a record, a channel,
-a repository, a library, an agent, a process), and the project it is in
-is called a resource group. `mw resource <address>` says what one names
+a repository, a library, an agent, a process), whatever project it is
+in. `mw resource <address>` says what one names
 and `--open` opens its page, as `/resource/<address>` does in the
 client. A workspace's projects can be arranged as a tree in the side
-panel: folders of your own, groups dragged into them, and links to any
+panel: folders of your own, projects dragged into them, and links to any
 resource (`mw tree <workspace>`). A table can be saved as a type (Save as
 type…, `mw type save`): its fields, views, buttons and the blueprint that
 keeps it, each version kept as a file of the application project. Table
-of a type… in another group's New… makes one there, and Update brings it
+of a type… in another project's New… makes one there, and Update brings it
 to the type's newer version, each saying first what it comes to.
 
 **Tables that fill themselves.** A pipeline can fill a table: a contract
@@ -129,7 +129,7 @@ settings file changed on the disk is read back once the factory has
 written it; a page no longer drops the factory's own style sheet when its
 read of it comes late; and a read the browser dropped is sent once more.
 
-**Still a preview.** Conductors, resource groups, the tree and types are
+**Still a preview.** Conductors, resources, the tree and types are
 the newest parts, and will change the most. A conductor tells you of a
 failure and begins nothing again; what failed before conductors first
 ran is listed by `mw conductor <project>` and told nowhere. A type is

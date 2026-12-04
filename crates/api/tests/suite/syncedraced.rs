@@ -46,19 +46,20 @@ async fn settled(rig: &Rig, clock: &ManualClock) {
     .await;
 }
 
-/// The rounds of the file begun so far, in the order they were begun: what each came to.
-async fn rounds(rig: &Rig) -> Vec<Value> {
-    let listed = rig.read("/api/processes?project=shop&behaviour=std/connect&limit=1000").await;
-    let mut all: Vec<&Value> = listed["instances"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .filter(|one| one["key"].as_str().is_some_and(|key| key.starts_with("sync-")))
-        .collect();
-    all.sort_by_key(|one| one["created"].as_i64());
+/// The rounds of the file begun after `after` (a [`Rig::mark`]), in the order they were begun: what each came to.
+/// The order is the journal's: an instance's `created` is the test's clock, which two rounds begun before it is moved
+/// share, and a list of them gives those newest first.
+async fn rounds(rig: &Rig, after: u64) -> Vec<Value> {
+    let asked = journal::EventQuery { topics: "instance.started".into(), after, ..Default::default() };
     let mut came = Vec::new();
-    for one in all {
-        let runs = rig.read(&format!("/api/runs?instance={}&limit=10", one["id"].as_str().unwrap())).await;
+    for started in rig.said(asked).await {
+        let key = started.data["key"].as_str().unwrap_or_default();
+        let blueprint = started.data["blueprint"].as_str().unwrap_or_default();
+        if !key.starts_with("sync-") || kernel::worded::bare(blueprint) != "std/connect" {
+            continue;
+        }
+        let instance = started.source.instance.clone().unwrap();
+        let runs = rig.read(&format!("/api/runs?instance={instance}&limit=10")).await;
         let main = runs["runs"].as_array().unwrap().iter().find(|run| run["flow"] == "main").cloned();
         let outputs = match main {
             Some(run) => {
@@ -87,12 +88,11 @@ async fn table(rig: &Rig) -> Vec<Value> {
 /// What each part of the work came to: the rounds it began, and the table after it.
 type Parts = Vec<(&'static str, Vec<Value>, Vec<Value>)>;
 
-/// Once the factory is at rest, what the part `called` came to: the rounds begun since the `seen` before it.
-async fn part(rig: &Rig, clock: &ManualClock, called: &'static str, seen: &mut usize, parts: &mut Parts) {
+/// Once the factory is at rest, what the part `called` came to: the rounds begun since the part before it was seen.
+async fn part(rig: &Rig, clock: &ManualClock, called: &'static str, seen: &mut u64, parts: &mut Parts) {
     settled(rig, clock).await;
-    let all = rounds(rig).await;
-    parts.push((called, all[*seen..].to_vec(), table(rig).await));
-    *seen = all.len();
+    parts.push((called, rounds(rig, *seen).await, table(rig).await));
+    *seen = rig.mark();
 }
 
 async fn played(way: &str) -> Parts {
@@ -125,7 +125,7 @@ async fn played(way: &str) -> Parts {
     let one = json!({ "name": format!("v{way}"), "blueprint": "std/synced", "version": version });
     let asked = json!({ "name": "synced", "project": "shop", "of": "std/synced", "ways": [one] });
     assert_eq!(rig.send("/api/comparisons", asked).await["of"], "std/synced");
-    let mut seen = 0;
+    let mut seen: u64 = 0;
 
     // Connected, and written at once, as somebody saving the file as soon as it is connected would.
     connected(&rig, "watch").await;
@@ -179,7 +179,10 @@ async fn synced_2_reads_what_was_written_before_it_listened_and_otherwise_comes_
     let one = played("1").await;
     let two = played("2").await;
     let said = |parts: &Parts| -> String {
-        parts.iter().map(|(called, rounds, _)| format!("{called}: {rounds:?}")).collect::<Vec<_>>().join("; ")
+        let part = |(called, rounds, table): &(&str, Vec<Value>, Vec<Value>)| {
+            format!("{called}: {rounds:?}, leaving {table:?}")
+        };
+        parts.iter().map(part).collect::<Vec<_>>().join("; ")
     };
     eprintln!("1: {}\n2: {}", said(&one), said(&two));
     let synced = |change: u64| json!(["synced", "watch", 0, change]);
