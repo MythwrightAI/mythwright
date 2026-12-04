@@ -35,6 +35,24 @@
 //!     after the list is let go of, and only then is it unlocked: the slow
 //!     part, a checkout, is no part of what is held, and a stop in between
 //!     leaves what `place.make` already knows to take away and make again.
+//!   - Git's own upkeep of the repository writes the list too: it takes
+//!     away every worktree it finds unfinished (`worktree prune`), and a
+//!     worktree being added is, in the moment between git's making its
+//!     folder in the list and its writing there that it is making it.
+//!     Git starts that upkeep by itself, detached and in no turn of ours,
+//!     after a commit, a merge or a fetch, and since git made its geometric
+//!     upkeep everybody's (2.56 on the hosted machines; not 2.53) it looks
+//!     for such worktrees each time: a place made beside a merge stopped
+//!     with `could not open '.git/worktrees/<id>/locked'` (card 908). So
+//!     the daemon's gits start no upkeep (`kernel::git`), and whatever
+//!     asked for a commit, a merge or a fetch asks for the upkeep itself
+//!     after it, with the list held (`Place::upkeep`): mostly it finds
+//!     nothing to do and is over at once. Somebody else's git keeps the
+//!     repository up in no turn of ours (an agent's commit in its place,
+//!     a person's own), so a worktree whose part of the list was taken
+//!     away as it was added is added again (`Place::added`): git takes
+//!     away what it had made, and a branch made for it is made apart,
+//!     before, so that asking again asks the same.
 //!   - `packed-refs` and the index of the project's folder need nothing of
 //!     ours: git waits for `packed-refs` itself for a moment, and only a
 //!     merge writes that index, in the repository's turn.

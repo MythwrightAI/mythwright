@@ -207,3 +207,30 @@ async fn what_git_did_while_saying_it_could_not_take_a_lock_on_the_side_is_done_
     assert_eq!(kept[0]["committed"], true, "{kept:?}");
     assert_eq!(git(&dir, &["log", "--format=%s", "-2", "lane/shop-1"]), "shop-1: its work\nfirst");
 }
+
+#[tokio::test]
+async fn git_keeps_the_repository_up_after_a_commit_of_the_daemons_within_the_action_and_leaves_nothing_behind_it()
+ {
+    let rig = rig().await;
+    let (dir, _) = shop(&rig, json!({})).await;
+    // Git's geometric upkeep, which git keeps for every repository where
+    // nothing else is said (2.56 on the hosted machines), said here for a
+    // git that has another: it takes away worktrees left unfinished.
+    git(&dir, &["config", "maintenance.strategy", "geometric"]);
+    let card = cards(1, 1);
+    all_at_once(&rig, &card, "place.make", made_with).await;
+    worked(&dir, &card);
+    // What a git cut off just as it began a worktree leaves in the list,
+    // and what a worktree being added is for a moment: its folder, with
+    // nothing yet in it.
+    let unfinished = dir.join(".git").join("worktrees").join("cut-off");
+    std::fs::create_dir_all(&unfinished).unwrap();
+    let kept = gave(&rig, &asking(&rig, "keep-shop-1", "place.keep", &kept_with("shop-1")).await).await;
+    assert_eq!(kept["committed"], true, "{kept}");
+    // Git would have kept the repository up after the commit by itself,
+    // detached, in no turn of the daemon's: it was done before the action
+    // was over, which is where the list was held for it.
+    assert!(!unfinished.exists(), "the upkeep after the commit was not done within the action");
+    let place = dir.join(".lanes").join("shop-1");
+    assert_eq!(git(&place, &["log", "--format=%s", "-1"]), "shop-1: its work");
+}

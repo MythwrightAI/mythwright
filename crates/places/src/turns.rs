@@ -3,8 +3,11 @@
 //! of worktrees and its settings held: why each is what it is, and what was
 //! tried to find it, is in [`crate::asking`].
 
+use std::future::Future;
 use std::path::PathBuf;
+use std::pin::Pin;
 
+use kernel::git;
 use runner::ActionError;
 use tokio::sync::OwnedMutexGuard;
 
@@ -85,18 +88,37 @@ impl Place {
         self.ask(&self.project, asked).await
     }
 
-    /// A worktree added at `place`, as `git worktree add` with `asked`
-    /// after its own options (where it goes, and the branch or commit),
-    /// would add it, but with only its adding in the list held: it is
-    /// added with nothing checked out and locked as one being made, its
-    /// files are checked out after that, and then it is unlocked. Cut off
-    /// before that, it is one `half_made` finds. What git said where it
-    /// could not be added or its files checked out.
-    pub(super) async fn add_worktree(&self, place: &str, asked: &[&str]) -> Result<Said, ActionError> {
-        let mut add = vec!["worktree", "add", "--quiet", "--no-checkout", "--lock", "--reason", MAKING];
-        add.extend_from_slice(asked);
-        let added = self.listed(&add).await?;
+    /// A worktree added at `place` on `onto`, as `git worktree add` would
+    /// add it, but with only its adding in the list held: it is added with
+    /// nothing checked out and locked as one being made, its files are
+    /// checked out after that, and then it is unlocked. Cut off before
+    /// that, it is one `half_made` finds. A branch made for it is made
+    /// first, by itself, so that the adding may be asked again
+    /// ([`Self::added`]); and it is taken away again where the worktree
+    /// could not be added, as nothing was ever on it. What git said where
+    /// it could not be added or its files checked out.
+    pub(super) async fn add_worktree(&self, place: &str, onto: Onto<'_>) -> Result<Said, ActionError> {
+        let branch = match onto {
+            Onto::Branch(branch) => branch,
+            Onto::New { branch, from, follows } => {
+                let mut made = vec!["branch", "--quiet"];
+                if !follows {
+                    made.push("--no-track");
+                }
+                made.push(branch);
+                made.extend(from);
+                let made = self.listed(&made).await?;
+                if !made.ok() {
+                    return Ok(made);
+                }
+                branch
+            }
+        };
+        let added = self.added(place, branch).await?;
         if !added.ok() {
+            if matches!(onto, Onto::New { .. }) {
+                self.listed(&["branch", "--quiet", "-D", branch]).await?;
+            }
             return Ok(added);
         }
         // What git itself does to check a new worktree's files out.
@@ -107,4 +129,67 @@ impl Place {
         }
         self.listed(&["worktree", "unlock", place]).await
     }
+
+    /// The worktree at `place` added on `branch`, which is there. Somebody
+    /// else's git keeping the repository up (git's own after their commit,
+    /// or theirs by hand) takes away what it finds unfinished among the
+    /// worktrees, and in the moment between git's making a worktree's
+    /// folder there and its saying that it is making it, that is this one:
+    /// git then stops, and takes away what it had made. So it is asked
+    /// again, a few times; the daemon's own gits keep the repository up
+    /// with the list held ([`Self::upkeep`]), so this is only ever another's.
+    async fn added(&self, place: &str, branch: &str) -> Result<Said, ActionError> {
+        let add =
+            ["worktree", "add", "--quiet", "--no-checkout", "--lock", "--reason", MAKING, place, branch];
+        let mut asked = 1;
+        loop {
+            let added = self.listed(&add).await?;
+            if added.ok() || !git::unmade_under(&added.err) || asked == UNMADE_TRIES {
+                return Ok(added);
+            }
+            self.note("what git keeps of the worktree was taken away as it was being made, by another git keeping the repository up: it is added again");
+            asked += 1;
+        }
+    }
+
+    /// Git's own upkeep of the repository (`git maintenance run --auto`),
+    /// which git would have started by itself, detached, after a commit, a
+    /// merge or a fetch the daemon asked for, had it not been told not to
+    /// (`kernel::git`): asked here with the list held, since what it may do
+    /// includes taking away worktrees it finds unfinished, which a
+    /// worktree being added is for a moment. Mostly it finds nothing to do
+    /// and is over at once. What it says is nobody's business but its log's.
+    pub(super) fn upkeep(&self) -> Pin<Box<dyn Future<Output = Result<(), ActionError>> + Send + '_>> {
+        Box::pin(async move {
+            let list = self.git.list(&self.shared().await?);
+            let _list = tokio::select! {
+                list = list.lock_owned() => list,
+                () = self.cx.cancel().cancelled() => return Err(ActionError::cancelled()),
+            };
+            self.ask_once(&self.project, &["maintenance", "run", "--auto", "--quiet"]).await?;
+            Ok(())
+        })
+    }
+}
+
+/// What a worktree is added on.
+pub(super) enum Onto<'a> {
+    /// A branch the repository has.
+    Branch(&'a str),
+    /// A branch made for it, cut from `from` (what the project's folder has
+    /// checked out, where that is not said), and following that where
+    /// `follows` and git would have it follow.
+    New { branch: &'a str, from: Option<&'a str>, follows: bool },
+}
+
+/// How many times a worktree whose bookkeeping was taken away from under
+/// it is asked for: another's upkeep takes away what it finds unfinished
+/// once, and is over in a moment.
+const UNMADE_TRIES: usize = 5;
+
+/// What git asked for these does to the repository's objects, after which
+/// git would keep the repository up by itself ([`Place::upkeep`]).
+pub(super) fn kept_up_after(asked: &[&str]) -> bool {
+    let writes = ["commit", "merge", "rebase", "revert", "cherry-pick", "fetch", "pull", "am"];
+    asked.first().is_some_and(|first| writes.contains(first)) && !asked.contains(&"--abort")
 }
