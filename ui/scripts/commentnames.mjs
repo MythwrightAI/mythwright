@@ -50,7 +50,7 @@ try {
   await cli('project', 'create', '--bare', 'Learn');
   await cli('apply', 'std/board', '--project', 'learn');
   await cli('board', 'add', 'learn', 'Write the index');
-  const invited = (await cli('agent', 'invite', 'scout', '--project', 'learn')).stdout;
+  const invited = (await cli('agent', 'invite', 'scout', '--project', 'learn', '--template', 'helper')).stdout;
   const invitation = invited.match(/\S{24,}/)?.[0];
   if (!invitation) throw new Error(`expected an invitation, got ${invited}`);
   await cli('agent', 'join', invitation);
