@@ -62,7 +62,7 @@ try {
   await cli('workspace', 'create', 'Front');
   // An agent the factory starts, and one it does not: each is listed saying which it is.
   await cli('agent', 'add', 'helper', '--template', 'helper', '--yes');
-  await cli('agent', 'invite', 'scout');
+  await cli('agent', 'invite', 'scout', '--template', 'helper');
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
   const browser = await chromium.launch({
