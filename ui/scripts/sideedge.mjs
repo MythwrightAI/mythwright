@@ -35,6 +35,7 @@ import { chromium } from 'playwright-core';
 import { sideAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldChannels } from './folded.mjs';
+import { sendsAgain } from './networked.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -88,15 +89,17 @@ try {
   await page.getByRole('heading', { name: '# pantry' }).waitFor();
   await sideAtRest(page).waitFor();
 
-  // A good deal said in the channel, so that what is beside the panel is a page that costs something to lay out.
+  // A good deal said in the channel, so that what is beside the panel is a page that costs something to lay out; each
+  // message sent once more where the browser dropped it as the network changed (`networked.mjs`).
+  await sendsAgain(page);
   await page.evaluate(
     async ({ said }) => {
       const mine = { 'x-page-key': localStorage.getItem('page-key') ?? '', 'content-type': 'application/json' };
-      const channel = (await (await fetch('/api/channels', { headers: mine })).json()).channels.find((one) => one.name === 'pantry');
+      const channel = (await (await window.sentAgain('/api/channels', { headers: mine })).json()).channels.find((one) => one.name === 'pantry');
       for (let at = 0; at < said; at += 10)
         await Promise.all(
           Array.from({ length: Math.min(10, said - at) }, async (_, one) => {
-            const sent = await fetch(`/api/channels/${channel.id}/messages`, { method: 'POST', headers: mine, body: JSON.stringify({ body: `Something said, number ${at + one}, with a few more words so that it wraps when the channel is narrow.` }) });
+            const sent = await window.sentAgain(`/api/channels/${channel.id}/messages`, { method: 'POST', headers: mine, body: JSON.stringify({ body: `Something said, number ${at + one}, with a few more words so that it wraps when the channel is narrow.` }) });
             if (!sent.ok) throw new Error(await sent.text());
           }),
         );
