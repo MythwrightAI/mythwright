@@ -18,6 +18,8 @@ fn table(name: &str, fields: Value) -> Collection {
         store: studio::Store::Local,
         at: None,
         owner: None,
+        of_type: None,
+        type_version: None,
         takes: None,
         reads: None,
         steers: None,
