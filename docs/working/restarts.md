@@ -76,7 +76,7 @@ was only the text machinery's own is at the end.
 | A list: decisions for each item (a task), passed over where an item leaves one out, a wait in an item, one that may not fail | `do: each` | `asked::the_decisions_of_each_item_of_a_list…`, `steps::an_item_that_fails_at_what_may_not_fail…`, `around::decisions_done_as_one…` |
 | A child for each of a list | `each` on `call` or `start` | `meta::something_called_and_started_for_each_of_a_list…` |
 | A device; a step's env, the behaviour's env | `device`; `env`; meta `env` | `steps::what_an_instance_keeps_says_measures_and_prints…` |
-| `wait` for an event, with `where`, `say`, `timeout`, `scope`, `after`; for a while; for what was started | `wait` | `asked::a_wait_a_behaviour_decided…`, `waits::*`, `whose::a_wait_hears_as_a_handler_does…` |
+| `wait` for an event, with `where`, `say`, `timeout`, `scope`, `after`; for a while; for what was started; taken up with its asking's answer in hand, not asked again until something ends | `wait` | `asked::a_wait_a_behaviour_decided…`, `waits::*` (`waits::a_wait_its_behaviour_reads_as_over_while_in_hand…`), `whose::a_wait_hears_as_a_handler_does…` |
 | `call`, `start` (spawn), by a name told | `call`, `start` | `asked::what_a_behaviour_calls…`, `children::*`, `chained::a_chain_of_things_called_by_a_name…` |
 | A child written down and not begun at a stop | `call`, `start` | `begun::*` |
 | What a comparison starts in a name's place | `call`, `start` under a comparison | `compared::what_a_comparison_starts_in_place_of_a_name…` |
