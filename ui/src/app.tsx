@@ -56,6 +56,7 @@ import { AskGroup, channelItemsNow, GroupedChannels, grouping, madeInto, NewGrou
 import { AskToMake } from './views/repomade.tsx';
 import { ProjectTree } from './views/projecttree.tsx';
 import { OutlineAsked } from './views/outline.tsx';
+import { TypeAsked } from './views/typeused.tsx';
 import { TableRemoveAsked } from './views/tableremoved.tsx';
 import { TrustAsked } from './views/trusted.tsx';
 import { LinkAsked } from './views/outlinelinks.tsx';
@@ -184,6 +185,7 @@ export function App() {
       <AskUpdate />
       <RowMenu />
       <OutlineAsked />
+      <TypeAsked />
       <TableRemoveAsked />
       <TrustAsked />
       <LinkAsked />

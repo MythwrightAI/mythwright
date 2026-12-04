@@ -69,6 +69,7 @@ pub mod site;
 mod through;
 mod titled;
 pub mod trash;
+pub mod typedrule;
 mod unsaid;
 pub mod whole;
 pub mod window;

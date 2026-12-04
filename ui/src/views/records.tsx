@@ -31,6 +31,7 @@ import { rowWords } from '../sits.ts';
 import { agents, attempt, collections, draftOf, drawer, keepDraft, openTab, projectName } from '../store.ts';
 import { columns as columnsOf, filled, flagColumn, heading, keptIn, knownBy, titleField } from '../table.ts';
 import type { Field, Group, Named, Row } from '../table.ts';
+import { TypeBehind } from './typeused.tsx';
 import { Empty, useEvents } from '../ui.tsx';
 import { saidDeleted } from './trash.tsx';
 import { useJourney } from './journey.tsx';
@@ -344,6 +345,7 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
               {kept.words}
             </span>
           )}
+          {!aside && <TypeBehind table={table} />}
         </Titled>
         <span class="grow" />
         {!aside && (

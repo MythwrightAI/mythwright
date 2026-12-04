@@ -321,7 +321,7 @@ try {
   expect(`a shop table pinned to a channel of the shop's workspace and none of another's, got ${JSON.stringify(stock.filter((one) => one.startsWith('Pin')))}`, stock.some((one) => one.startsWith('Pin: Pin to #aisles')) && !stock.some((one) => one.includes('#far')));
   expect(
     `the table's Details in their order, with no Copy link but the view's, got ${stock.join(' || ')}`,
-    /^View settings: Layout Table/.test(stock[0]) && stock[1] === 'Table settings: Rename… | Rows written by People | Edit properties 5 properties | Automations | View archived rows | Remove table…' && stock[2] === 'Data: Export as CSV 5 rows | Import or merge a CSV…' && /^Activity: Analytics who looked, who did what \| Activity of Shop \| Measurements of Shop$/.test(stock.at(-2)) && /^Last edited: (Ada · )?\d/.test(stock.at(-1)) && !stock.some((one) => /Copy link(?! to view)/.test(one)),
+    /^View settings: Layout Table/.test(stock[0]) && stock[1] === 'Table settings: Rename… | Rows written by People | Save as type… | Edit properties 5 properties | Automations | View archived rows | Remove table…' && stock[2] === 'Data: Export as CSV 5 rows | Import or merge a CSV…' && /^Activity: Analytics who looked, who did what \| Activity of Shop \| Measurements of Shop$/.test(stock.at(-2)) && /^Last edited: (Ada · )?\d/.test(stock.at(-1)) && !stock.some((one) => /Copy link(?! to view)/.test(one)),
   );
   await besideIt(page, 'on Details');
   await page.screenshot({ path: `${out}/tabletools-6b-details.png` });

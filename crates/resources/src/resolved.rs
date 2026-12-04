@@ -84,7 +84,9 @@ fn scope_of(address: &Address) -> &'static str {
             }
         }
         Address::Channel(_) => "channels:read",
-        Address::Repository(_) | Address::Library { .. } | Address::Project(_) => "projects:read",
+        Address::Repository(_) | Address::Library { .. } | Address::Project(_) | Address::Type(_) => {
+            "projects:read"
+        }
         Address::Agent(_) => "agents:read",
         Address::Process(_) => "blueprints:read",
     }
@@ -176,6 +178,11 @@ async fn found(handles: &Handles, address: &Address, by: &Principal) -> Result<O
         Address::Project(id) => {
             let project = studio.projects.get(id).await?;
             made(Some(id), project.name, format!("/{}", part(id)))
+        }
+        // A type is the factory's, of no group: its page is said at its own address.
+        Address::Type(name) => {
+            let Some(one) = handles.kept_type(name).await? else { return Ok(None) };
+            made(None, one.name, format!("/resource/type:{}", part(name)))
         }
     }))
 }

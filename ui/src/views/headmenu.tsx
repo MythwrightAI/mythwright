@@ -47,6 +47,7 @@ import { IconPick } from './iconpicker.tsx';
 import type { Choosing } from './iconpicker.tsx';
 import { FieldMark, stroke } from './mark.tsx';
 import { whatIs } from './running.tsx';
+import { typeOf } from '../typesof.ts';
 import { AddColumn, duplicate, FileLine, Gone, huesBy, Kinds, NameBox, Options, ShapeMark, ShownOnLine, Takes, useButtonsAdded, useColumnsChanged, useShaping } from './shaping.tsx';
 import { ButtonEdit } from './buttonform.tsx';
 import { KEPT_SAID, turned } from '../stamps.ts';
@@ -279,7 +280,8 @@ function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, he
   const mine = sort.find((one) => one.field === field.name) ?? null;
   const held = heads && view ? filterOf(view, heads.fields).filter((one) => one.field === field.name) : [];
   const figure = view?.figures?.[field.name] ?? null;
-  const owner = heads?.owner ? whatIs(heads.owner) : undefined;
+  const typed = typeOf(heads?.owner);
+  const owner = heads?.owner && !typed ? whatIs(heads.owner) : undefined;
   // What changes the table's columns, for whoever may: `added.ts` says which lines there are. A table whose rows are
   // not written by hand (`byhand.ts`) has none of them, its name included: the rest is how somebody looks at it.
   const columns = useColumnsChanged(of);
@@ -292,11 +294,12 @@ function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, he
   const shaped = shapes({ may: may && (columns || pressing) && !field.stamp, shapes: (shaping || pressing) && may, added: field.added === true, kind: field.kind, known }).filter((one) => (columns || pressing) && theirs(one));
   // A choice's options are given colours by whoever may change the columns, of a table not written by hand too (`hues.ts`).
   if (field.kind === 'choice' && !field.stamp && may && !shaped.includes('options') && huesBy(of)) shaped.unshift('options');
-  const declares = owner && owner !== 'gone' ? nameOf(owner.blueprint) : null;
-  const its = whose(field, declares);
+  const declares = typed ? `the type ${typed}` : owner && owner !== 'gone' ? nameOf(owner.blueprint) : null;
+  const its = whose(field, declares, typed);
   /** Opens what declares the table: the page of what runs of it. */
   const openIts = () => {
-    if (heads?.owner) openTab({ kind: 'instance', id: heads.owner });
+    if (typed) openTab({ kind: 'type', name: typed });
+    else if (heads?.owner) openTab({ kind: 'instance', id: heads.owner });
     onClose(false);
   };
 

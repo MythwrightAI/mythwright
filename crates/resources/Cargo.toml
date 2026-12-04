@@ -18,12 +18,21 @@ doctest = false
 agents = { workspace = true }
 axum = { workspace = true }
 behaviour = { workspace = true }
+behaviours = { workspace = true }
+brand = { workspace = true }
 conductor = { workspace = true }
+hosting = { workspace = true }
 journal = { workspace = true }
 kernel = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+settings = { workspace = true }
+shaped = { workspace = true }
 studio = { workspace = true }
+tokio = { workspace = true }
+toml = { workspace = true }
+topics = { workspace = true }
+typed = { workspace = true }
 
 [[test]]
 name = "suite"

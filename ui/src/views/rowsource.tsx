@@ -28,6 +28,8 @@ import { useFills } from './fills.tsx';
 import { showConnect } from './connect.tsx';
 import { ago, classes } from '../util.ts';
 import { blueprintLine } from './tabledetails.tsx';
+import { typeOf } from '../typesof.ts';
+import { useTypeProcess } from './typeused.tsx';
 import { signs } from './signs.tsx';
 import { placeFrom, placing } from './sametab.tsx';
 
@@ -112,7 +114,10 @@ export function RowSource({ table, what }: { table: Collection; what: string }) 
   // Until the pipelines are read, nothing is said of where the rows come from: the blueprint that declared the table
   // shown for a moment and then replaced by the pipeline that fills it read as a flash of the wrong source.
   const read = fills !== null;
-  const declares = useDeclares(!read || fed.length > 0 ? null : table.owner);
+  // A table of a type is kept by the process under the type's key in its group, found by that key: its owner is no instance.
+  const typed = typeOf(table.owner);
+  const process = useTypeProcess(!read || fed.length > 0 || !typed ? null : table.project, typed);
+  const declares = useDeclares(!read || fed.length > 0 ? null : typed ? process : table.owner);
   const keys = useKeys();
   const people = usePeople();
   const line = blueprintLine(table);
@@ -145,13 +150,21 @@ export function RowSource({ table, what }: { table: Collection; what: string }) 
             <span class="table-detail-mark" aria-hidden="true">
               {line.mark}
             </span>
-            <span class="truncate">{declares ? nameOf(declares.instance.blueprint) : (line.hint ?? 'Its blueprint')}</span>
+            <span class="truncate">{typed ? line.label : declares ? nameOf(declares.instance.blueprint) : (line.hint ?? 'Its blueprint')}</span>
             <span class="table-detail-more" aria-hidden="true">
               {signs.on()}
             </span>
           </button>
         ) : (
           <p class="faint tools-said">Declared by no blueprint that is running</p>
+        )}
+        {fed.length === 0 && typed && declares && process && (
+          <button type="button" class="ghost table-detail rows-source-kept" data-process={process} {...placing({ kind: 'instance', id: process })} onClick={() => placeFrom({ kind: 'instance', id: process })}>
+            <span class="truncate">Kept by {nameOf(declares.instance.blueprint)}</span>
+            <span class="table-detail-more" aria-hidden="true">
+              {signs.on()}
+            </span>
+          </button>
         )}
         {fed.length === 0 && line && says !== '' && <p class="faint tools-said">{says}</p>}
         {(fed.length > 0 ? [] : heard).map((one) => (

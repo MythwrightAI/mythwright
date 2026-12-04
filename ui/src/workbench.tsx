@@ -77,6 +77,7 @@ import { MockupsView } from './views/mockups.tsx';
 import { RecordsView } from './views/records.tsx';
 import { ChannelView } from './views/channel.tsx';
 import { ExtensionView } from './views/extensions.tsx';
+import { TypePage } from './views/typepage.tsx';
 import { FileView } from './views/file.tsx';
 import { PageView } from './views/livepage.tsx';
 import { Home } from './views/home.tsx';
@@ -799,6 +800,8 @@ function View({ tab }: { tab: Tab }) {
       return <MembersView at={tab.at} />;
     case 'extension':
       return <ExtensionView name={tab.name} />;
+    case 'type':
+      return <TypePage name={tab.name} />;
     case 'settings':
       return <Settings />;
     case 'secrets':
@@ -900,6 +903,8 @@ export function tabTitle(tab: Tab): { glyph: ComponentChildren; title: string } 
       return { glyph: signs.person(), title: 'Members' };
     case 'extension':
       return { glyph: '⬡', title: tab.name };
+    case 'type':
+      return { glyph: '⊡', title: tab.name };
     case 'settings':
       return { glyph: '⚙', title: 'Settings' };
     case 'secrets':
