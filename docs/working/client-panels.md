@@ -1171,7 +1171,9 @@ checks in `client-checks.md`.
   It shows the message (its first line the heading, the rest drawn by `Prose` as of the
   project), author and committer (the committer only where it says something apart), its parents
   (each opening its own view), the branches that hold it, Copy id, and each file it changed
-  against its first parent with its lines. A commit in the Commits list opens it too. It is read
+  against its first parent with its lines. A commit in the Commits list opens it too. The list is of the branch
+  chosen above it only once that branch's commits are read (`commitsOf`, the list's `data-of`); until then it says it is
+  reading them, never another branch's commits under its name (`inside.mjs` once read main's under topic's). It is read
   from `GET /api/projects/{id}/git/commits/{commit}` (`places::commit::shown`), and `mw git show`
   says the same as text. The questions and what reads git's answers are `places::commit` (the
   kernel is full), with cases in the agents' suite (`commits.rs`): only a word of hex reaches
