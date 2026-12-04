@@ -274,7 +274,8 @@ try {
   const opener = await plus.boundingBox();
   expect(`the form to be under what opened it, and it is at ${JSON.stringify(whole.panel)} under ${JSON.stringify(opener)}`, whole.panel.top >= opener.y + opener.height && whole.panel.top <= opener.y + opener.height + 8);
   const framed = await form(page).evaluate((panel) => ({ border: getComputedStyle(panel).borderTopWidth, boxes: [...panel.querySelectorAll('input')].map((one) => getComputedStyle(one).borderTopWidth).join(' ') }));
-  expect(`the form to be one panel with no frame, and nothing in it a frame of its own, got ${JSON.stringify(framed)}`, framed.border === '0px' && framed.boxes.split(' ').every((one) => one === '0px'));
+  // Drawn as the side panel's menus are, with the client's field in it (card 884; colformlook.mjs holds the rest).
+  expect(`the form to be one panel with the side panel's menus' edge, its field the client's, got ${JSON.stringify(framed)}`, framed.border === '1px' && framed.boxes.split(' ').every((one) => one === '1px'));
   expect('nothing to be added until it is called something', await form(page).getByRole('button', { name: 'Add column', exact: true }).isDisabled());
   // A name another column reads as is said, and is not asked.
   await form(page).getByLabel('What the column is called').fill('points');
