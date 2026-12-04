@@ -18,7 +18,7 @@
 
 import { effect, signal } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import { ApiError } from '../api.ts';
 import type { Channel, Project } from '../api.ts';
 import { held, hold } from '../chosen.ts';
@@ -35,7 +35,7 @@ import type { Place, Question } from '../moveto.ts';
 import { More, offer } from './grouped.tsx';
 import type { Offered, Said } from './grouped.tsx';
 import { signs } from './signs.tsx';
-import { readTree, trees } from '../tree.ts';
+import { trees } from '../tree.ts';
 import { WorkspaceTree } from './treeview.tsx';
 import { newTabLines } from './newtab.tsx';
 import { Turning } from './turning.tsx';
@@ -213,10 +213,7 @@ export function ProjectsListed(props: { tree: (project: Project, more: Component
   const shown = listed(projects.value, workspaces.value, now);
   // The workspace's tree (card 865, G3), once it was arranged: drawn in its place, with each group drawn as always.
   const space = now.kind === 'space' ? now.id : null;
-  // Read once, and kept up by what is said of it (`tree.ts`): drawn again, it is not asked again.
-  useEffect(() => {
-    if (space && !trees.peek()[space]) void readTree(space).catch(() => undefined);
-  }, [space]);
+  // Read as the workspaces are, whichever is shown, and kept up by what is said of it (`tree.ts`): showing one asks nothing.
   const arranged = space ? trees.value[space] : undefined;
   const may = covers(me.value?.principal.scopes ?? [], 'projects:write');
   const group = (project: Project) => props.tree(project, <More label={`More for ${project.name}`} items={() => forProject(project)} />);
