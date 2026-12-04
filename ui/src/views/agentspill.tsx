@@ -22,7 +22,7 @@
 // By the keyboard: Tab reaches the words, Enter opens the list at its first
 // line, the arrows go from line to line, and Escape closes it, back on them.
 
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { heldIn } from '../heldin.ts';
 import { type Mentionable, under } from '../mentions.ts';
 import { agents, projects, showCard, showMember, speaker, working } from '../store.ts';
@@ -115,7 +115,10 @@ export function AgentsPill({ those, onAsk }: { those: Mentionable[]; onAsk: (han
     setOpen(false);
     if (back) pill.current?.focus();
   };
-  useEffect(() => {
+  // As the list is drawn, not a frame later: the effects that wait for the browser to paint ran after a key pressed at
+  // once had gone to whatever held the keyboard before (a press does not take it, `stay`), so Escape did not close it.
+  // The list is placed and shown by then (`Floating`'s own layout effect runs before this one).
+  useLayoutEffect(() => {
     if (!open) return;
     // Opened, the keyboard is at its first line.
     list.current?.querySelector<HTMLElement>('.agents-ask, .agents-everyone')?.focus();
@@ -136,7 +139,7 @@ export function AgentsPill({ those, onAsk }: { those: Mentionable[]; onAsk: (han
   // A line that had the keyboard goes when its agent's turn ends, and the sentence that none is at work when one
   // begins (its agent listed already, as one with something waiting): the keyboard, left on nothing, is given to the
   // list's first line again, where Escape and the arrows work.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return;
     const at = document.activeElement;
     if (at && at !== document.body) return;
