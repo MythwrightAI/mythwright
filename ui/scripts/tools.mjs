@@ -1,6 +1,6 @@
 // The Tools panel beside a channel, and who can be asked there (behind
 // an @ typed in the box: what is said of each under its name, whole; the
-// pill of the agents, with the fleet idle, saying none is at work); the card over a long name with how
+// nothing over the box saying agents are at work while the fleet is idle); the card over a long name with how
 // the agent stands beside what it is; what a member may ask of the
 // factory, by area, changed for an agent of a fleet's row where its row
 // is changed; the panel's edge dragged, with what the drag costs
@@ -243,20 +243,12 @@ try {
       });
     });
   const good = (rows) => rows.length > 0 && rows.every((one) => one.below && one.fits);
-  // The pill of the channel's agents lists those at work: with the fleet idle it says none is, the way to everybody in
-  // the channel given the keyboard, and has no line for an idle agent nor for the factory's bot.
-  const asking = page.locator('.channel > .split .agents-pill');
-  const atWork = page.getByRole('dialog', { name: 'Agents of this channel at work' });
-  await asking.click();
-  await atWork.waitFor();
-  expect(`no line for an idle agent nor a bot, got ${await atWork.locator('.agents-line').count()}`, (await atWork.locator('.agents-line').count()) === 0);
-  expect(`it to say none of them is at work, got "${await atWork.innerText()}"`, (await atWork.locator('.agents-none').innerText()).replace(/\s+/g, ' ').trim() === 'None of them is at work. Everyone in the channel');
-  await page.waitForFunction(() => document.activeElement?.classList.contains('agents-everyone') ?? false, null, { timeout: 5000 }).catch(() => undefined);
-  expect('the keyboard on Everyone in the channel', await atWork.getByRole('button', { name: 'Everyone in the channel' }).evaluate((one) => document.activeElement === one));
-  expect('the list to open over the button, moving nothing', (await atWork.boundingBox()).y + (await atWork.boundingBox()).height <= (await asking.boundingBox()).y);
+  // With the fleet idle nothing over the box says agents are at work (card 876: the words come only while one is, and
+  // what their list says then is `planbar.mjs`'s), and nothing stands there in their place: over the box only the line
+  // of who is typing, saying nothing.
+  const composerHead = page.locator('.channel > .split .composer-status');
+  expect(`nothing over the box while the fleet is idle, got ${await page.locator('.channel > .split .agents-pill').count()} agents at work and "${await composerHead.innerText()}"`, (await page.locator('.channel > .split .agents-pill').count()) === 0 && (await composerHead.innerText()).trim() === '');
   await page.screenshot({ path: `${out}/tools-1-asking.png` });
-  await asking.click();
-  await atWork.waitFor({ state: 'detached' });
 
   // Who can be asked is offered where an @ is typed: what is said of each is under its name and whole, the keys still
   // move through it by member, and Tab puts the marked one in.
