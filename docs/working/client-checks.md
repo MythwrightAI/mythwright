@@ -651,6 +651,11 @@ part of itself; that one is not run alone.
   stopped and started again on the same data, the screen over the page saying it waits for the daemon and fading out
   once the events arrive, the page signed in and answering a press; with less movement asked for, no frame between
   there and gone (`booting-*-<scheme>.png`).
+- `toolsaway.mjs` (card 873): the » at the start of a channel's Tools panel's row of tabs, by boxes: before the first
+  tab on the tabs' line, inside the panel at its left, as big and as grey as the drawer's », never the accent, its tip
+  `Close the tools panel (Ctrl Shift \)`; pressed, the panel folded away and the head's Tools button not pressed; the
+  keys bringing it back with the » where it was; on a phone the way back at the row's start and no »
+  (`toolsaway-1-row-<scheme>.png`).
 - `panefade.mjs` (card 871): a drawer's and a Tools panel's tabs giving way softly, read by every `animate` asked for,
   every still copy put on the page and every frame drawn: a page's drawer opening at rest with nothing fading; Comments
   pressed, and History by Enter, fading in by opacity alone over 120 to 160 ms while a fixed, unpressable copy of what

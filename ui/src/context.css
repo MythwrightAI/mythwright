@@ -95,6 +95,8 @@ button.context-name:hover { background: transparent; text-decoration: underline;
 .context-pinned-board { flex: 1 1 auto; min-height: 0; overflow: auto; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: calc(6px * var(--density)); padding: calc(10px * var(--density)) 12px; }
 .context-pinned-page { position: relative; flex: 1 1 auto; min-height: 0; min-width: 0; overflow: auto; display: flex; flex-direction: column; }
 .context-pinned-page > * { flex: 1 1 auto; min-height: 0; }
+/* The » that folds it away, at its row's start before its tabs (card 873): the drawer's own, grey. */
+.context-tabs > .context-fold-away { flex: none; align-self: center; margin-right: 2px; }
 /* Its tabs keep the panel's ground under the pointer: the one pointed at is told by its words alone. */
 .context-tabs .view-tab:hover { background: transparent; }
 /* What an agent was asked (`views/lastasked.tsx`): where, the words that asked it, and what it is at now. */
