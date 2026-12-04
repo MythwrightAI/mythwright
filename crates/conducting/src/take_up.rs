@@ -37,6 +37,9 @@ pub async fn take_up(
     if journal.kv_get(KEPT, SINCE).await?.is_none() {
         journal.kv_set(KEPT, SINCE, &json!(since)).await?;
     }
+    if let Some(kept) = self::since(journal).await {
+        let _ = conducting.since.set(kept);
+    }
     // What is said from here is followed, and what the rows say now is read after: nothing falls between.
     let after = journal.now();
     conducting.named().await?;

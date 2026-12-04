@@ -24,7 +24,16 @@ With no project it lists each conductor, the factory's first: where it is,
 its process (`{cli} instance <id>`), whom it acts as, and how many
 processes it looks after. With a project, or `@` for the factory's, it says
 its conductor, what it looks after, and what of the project nothing live
-looks after yet. `--json` has each as the API hands it (`GET
+looks after yet; and what of it failed: what is not decided yet, what
+failed on its first run (never told), and what failed before it was looked
+after, before conductors first ran here (never told either).
+
+What a conductor does with what it looks after that fails: where it had
+stood (its first run ended well), it is told once, in its project's channel
+(its name, that it failed, and the run to open, never why) and in the inbox
+of whoever applied it (with why), or the owner's where nobody holds that
+now; where it never stood, or a newer one stands under its key, it is let
+be. Nothing is begun again. `--json` has each as the API hands it (`GET
 /api/conductors`, `GET /api/conductors/<project>`)."
     )
 }

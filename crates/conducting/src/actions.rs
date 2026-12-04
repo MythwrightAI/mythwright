@@ -33,6 +33,7 @@ pub fn register(registry: &mut Registry, conducting: &Conducting) {
         .output("projects", "every project, by id (the factory's only)")
         .output("unconducted", "the projects with no live conductor (the factory's only)")
         .output("gone", "the projects that are gone whose conductor is live (the factory's only)")
+        .output("owed", "the failures to decide, each with its `instance`, `name`, whether it had `stood`, whether a `newer` one is under its key, and the `run` that failed")
         .idempotent()
         .deciding(),
         move |cx, _| -> BoxFut<'static, ActionResult> {
@@ -127,11 +128,11 @@ pub(crate) async fn looked_after(engine: &Engine, one: &InstanceInfo) -> bool {
     }
 }
 
-fn text(args: &Fields, name: &str) -> String {
+pub(crate) fn text(args: &Fields, name: &str) -> String {
     args.get(name).and_then(Value::as_str).unwrap_or_default().to_string()
 }
 
-fn failed(err: kernel::Error) -> ActionError {
+pub(crate) fn failed(err: kernel::Error) -> ActionError {
     ActionError::new(err.message)
 }
 
@@ -148,7 +149,7 @@ fn factorys(cx: &ActionCx, action: &str) -> Result<(), ActionError> {
 impl Conducting {
     /// The installed conductor the step asking is, read from the rows; a
     /// refusal for anything else.
-    async fn installed(&self, cx: &ActionCx) -> Result<InstanceInfo, ActionError> {
+    pub(crate) async fn installed(&self, cx: &ActionCx) -> Result<InstanceInfo, ActionError> {
         let project = cx.project();
         let refused = || {
             ActionError::new(format!(
@@ -179,8 +180,9 @@ impl Conducting {
                 adopt.push(one.id);
             }
         }
+        let owed = self.failures(cx.engine(), project, me).await?;
         if project.is_some() {
-            return Ok(json!({ "adopt": adopt }));
+            return Ok(json!({ "adopt": adopt, "owed": owed }));
         }
         let conductors: Vec<InstanceInfo> =
             live(cx.engine()).await?.into_iter().filter(|one| one.project.is_some()).collect();
@@ -193,7 +195,9 @@ impl Conducting {
         let conducted: Vec<String> = conductors.iter().filter_map(|one| one.project.clone()).collect();
         let unconducted: Vec<&String> = projects.iter().filter(|one| !conducted.contains(one)).collect();
         let gone: Vec<&String> = conducted.iter().filter(|one| !projects.contains(one)).collect();
-        Ok(json!({ "adopt": adopt, "projects": projects, "unconducted": unconducted, "gone": gone }))
+        Ok(
+            json!({ "adopt": adopt, "owed": owed, "projects": projects, "unconducted": unconducted, "gone": gone }),
+        )
     }
 
     /// Has `me` take up `id` ([`process.adopt`]).

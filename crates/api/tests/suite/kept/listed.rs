@@ -42,6 +42,14 @@ pub(super) const READS_AS_THE_DAEMON: &[(&str, &str, usize, &str)] = &[
         "where such leave is made: it reads nothing",
     ),
     (
+        "crates/conducting/src/told.rs",
+        "talk::Channels::daemon(\"a project's conductor says in its project's channel what of it failed\");",
+        1,
+        "a conductor saying a failure of its own in its project's channel: it finds the channel named after the \
+         project where the conductor is a member and says there its name and that it failed, never why; nothing \
+         of any channel is handed to whoever asked",
+    ),
+    (
         "crates/talk/src/channels.rs",
         "Channels::daemon(\"the factory's bot hands its place in a project's channels to its conductor\")",
         1,

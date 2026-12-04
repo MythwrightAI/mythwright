@@ -25,3 +25,21 @@ fn a_conductor_decides_none_of_what_begins_stops_or_says_anything_but_its_own_ac
         }
     }
 }
+
+#[test]
+fn a_conductor_of_the_version_before_answers_its_own_cases_and_decides_no_failure() {
+    let was = conducts::was();
+    assert_eq!(was.meta().version, conducts::WAS);
+    was.meta().check_cases(&was).unwrap();
+    for never in ["process.decided", "conductor.say", "conductor.tell"] {
+        assert!(!was.meta().does.iter().any(|one| one == never), "{never}");
+    }
+}
+
+#[test]
+fn what_had_stood_is_told_and_what_never_stood_or_stands_behind_a_newer_one_is_let_be() {
+    use behaviours::conducts::policy;
+    for (stood, newer, decided) in policy::CASES {
+        assert_eq!(policy::decided(*stood, *newer), *decided, "stood {stood}, newer {newer}");
+    }
+}

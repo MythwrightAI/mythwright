@@ -160,6 +160,9 @@ async fn what_only_an_installed_conductor_does_is_refused_a_persons_own_blueprin
         ("process.adopt", format!("{{ instance: {some} }}")),
         ("conductor.ensure", "{ project: shop }".to_string()),
         ("conductor.stop", "{ project: gone }".to_string()),
+        ("process.decided", format!("{{ instance: {some}, decided: nothing }}")),
+        ("conductor.say", format!("{{ instance: {some}, body: hello }}")),
+        ("conductor.tell", format!("{{ instance: {some}, body: hello }}")),
     ] {
         let mine = format!("blueprint: mine\nsteps:\n  one: {{ do: {action}, with: {with} }}\n");
         let why = refused_run(&rig, &mine).await;
