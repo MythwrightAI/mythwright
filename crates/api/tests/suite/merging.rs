@@ -540,6 +540,12 @@ async fn a_card_routed_by_hand_while_it_waits_for_a_train_is_moved_at_once_out_o
     assert!(holds(&dir, "train/c").is_empty(), "{:?}", holds(&dir, "train/c"));
     let branch = git(&dir, &["rev-parse", "--abbrev-ref", "HEAD"]).trim().to_string();
     assert_eq!(holds(&dir, &branch), std::slice::from_ref(&id));
+    // The keeper of histories writes the route's line as it reads the journal: it is waited for.
+    rig.event("collection.history", |event| {
+        event.data["record"] == id.as_str()
+            && event.data["said"].as_str().is_some_and(|said| said.contains("routed to a: the till is down"))
+    })
+    .await;
     let history = rig.read(&format!("/api/records/{id}/history")).await;
     let lines: Vec<&str> =
         history["history"].as_array().unwrap().iter().filter_map(|line| line["said"].as_str()).collect();
