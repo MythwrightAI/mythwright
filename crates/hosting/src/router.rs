@@ -14,8 +14,8 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use conductor::ActionError;
 use kernel::{Cancel, Source};
+use runner::ActionError;
 use rusqlite::params;
 use serde::{Deserialize, Serialize};
 use serde_json::json;

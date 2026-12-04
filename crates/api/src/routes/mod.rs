@@ -577,10 +577,7 @@ async fn events(
 /// missing, moves no place and says nothing anybody may not hear. A page
 /// reads again whatever it shows that it follows on one of those.
 fn behind() -> SseEvent {
-    SseEvent::default()
-        .event("behind")
-        .json_data(json!({ "topics": conductor::PASSED_ON }))
-        .unwrap_or_default()
+    SseEvent::default().event("behind").json_data(json!({ "topics": runner::PASSED_ON })).unwrap_or_default()
 }
 
 /// The most events handed at once by [`recent_events`], whatever is asked.

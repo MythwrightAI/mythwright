@@ -49,7 +49,7 @@ pub use kept::{Applied, Kept, Looked, NAMESPACE, Settings, Shown};
 pub use reports::Reports;
 
 /// Says what this crate emits, and the actions of the pipelines that fill a table ([`fills`]).
-pub fn register(registry: &mut conductor::Registry, studio: &studio::Studio) {
+pub fn register(registry: &mut runner::Registry, studio: &studio::Studio) {
     registry.emits(events::events());
     fills::register(registry, studio);
 }

@@ -147,7 +147,7 @@ struct Cost {
     /// a factory keeps, with their index.
     stored: u64,
     /// Of those kept, those on a topic the runner says of its own steps
-    /// and runs (`conductor::PASSED_ON`): none, where nothing hears them.
+    /// and runs (`runner::PASSED_ON`): none, where nothing hears them.
     stored_own: u64,
     instances: u64,
     runs: u64,
@@ -159,7 +159,7 @@ struct Cost {
     /// only where a test asks (`stepping`).
     steps: u64,
     /// Of the writes, those that kept a handler's place for no event of
-    /// its own (`conductor::PLACES_KEPT`): each is one piece of work and
+    /// its own (`runner::PLACES_KEPT`): each is one piece of work and
     /// one commit of its own, and which card's moment it falls in goes by
     /// everything said before the card, and by how a handler's reading
     /// fell.
@@ -170,7 +170,7 @@ struct Cost {
     looked: u64,
     /// Of the writes, those of a step's record that would have been held
     /// and written with the next thing its run writes, but for another
-    /// step of its run at work in that moment (`conductor::WRITTEN_BESIDE`).
+    /// step of its run at work in that moment (`runner::WRITTEN_BESIDE`).
     beside: u64,
     /// Of the pieces of work done, those that only read for want of
     /// something in hand or heard: a page a follower read back from the
@@ -228,14 +228,14 @@ async fn measured(rig: &Rig, name: &str) -> u64 {
 /// and how many pieces of work have read an instance's row for want of
 /// it in hand, so far.
 async fn apart(rig: &Rig) -> (u64, u64, u64, u64) {
-    let (kept, looked) = (measured(rig, conductor::PLACES_KEPT).await, measured(rig, runs::LOOKED_UP).await);
+    let (kept, looked) = (measured(rig, runner::PLACES_KEPT).await, measured(rig, runs::LOOKED_UP).await);
     // A run of numbers drawn ahead by a project's journal from the
     // factory's giver falls in whichever card's moment it falls in, by how
     // many events were said before it (`journal::giver`): a write of the
     // factory's own, as a handler's place kept is.
     let drawn: u64 =
         writes_by_whom(rig).await.iter().filter(|(who, _)| who.ends_with(" by giver")).map(|(_, n)| n).sum();
-    let beside = measured(rig, conductor::WRITTEN_BESIDE).await + drawn;
+    let beside = measured(rig, runner::WRITTEN_BESIDE).await + drawn;
     let read_back = measured(rig, journal::READ_BACK).await
         + measured_all(rig, agents::TURN_LOOKED_UP).await.1 as u64
         + measured(rig, agents::TURN_WAITED).await;
@@ -289,7 +289,7 @@ async fn card(rig: &Rig, watching: &mut Watching, title: &str) -> (Cost, BTreeMa
     let said = said.await;
     let of = |topic: &str| said.iter().filter(|event| event.topic == topic).count() as u64;
     let stored = stored(&journals, &from).await;
-    let own = |topic: &&String| conductor::PASSED_ON.contains(&topic.as_str());
+    let own = |topic: &&String| runner::PASSED_ON.contains(&topic.as_str());
     let cost = Cost {
         events: said.len() as u64,
         stored: stored.len() as u64,
@@ -738,13 +738,13 @@ async fn what_a_card_costs_the_factory_is_held_to_its_budget() {
         // run to the next, and without it the same in every run.
         // What the runner says of its own steps and runs is half of what
         // a card says, and is passed on to whoever follows and kept only
-        // where a text could be owed it (`conductor::owed`): no text of the
+        // where a text could be owed it (`runner::owed`): no text of the
         // fleet is, so a card keeps none of it (card 510).
         if cost.stored_own > 0 {
             over.push(format!(
                 "a card {what} kept {} events on topics the runner says of its own steps and runs \
-                 (`conductor::PASSED_ON`), which are passed on and kept only where a text could be owed them \
-                 (`conductor::owed`): something the fleet runs has come to hear them, or to look as if it could",
+                 (`runner::PASSED_ON`), which are passed on and kept only where a text could be owed them \
+                 (`runner::owed`): something the fleet runs has come to hear them, or to look as if it could",
                 cost.stored_own
             ));
         }

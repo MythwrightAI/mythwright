@@ -44,9 +44,9 @@ use std::sync::{Arc, Mutex};
 use behaviour::ActionSpec;
 
 use behaviour::ValueType as T;
-use conductor::{ActionCx, ActionError, ActionResult, Registry};
 use journal::Journal;
 use kernel::{BoxFut, Fields};
+use runner::{ActionCx, ActionError, ActionResult, Registry};
 use serde_json::{Value, json};
 
 /// What a daemon that was asked to come back ends with, for what keeps it

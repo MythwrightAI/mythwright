@@ -20,7 +20,7 @@
 //! together is
 //! [`put`], a function of the parts and of the files they link, which a
 //! behaviour asks as `text.put` (`blocks::words`; the runner offers what
-//! is here as `conductor::words`).
+//! is here as `runner::words`).
 //!
 //! A linked file is a text of the library and is found as one
 //! ([`linked_as`], then the door a text asked on an instance's behalf

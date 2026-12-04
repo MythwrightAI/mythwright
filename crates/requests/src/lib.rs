@@ -35,8 +35,8 @@ use std::sync::Arc;
 
 use axum::body::Body;
 use axum::http::{Request, Response};
-use conductor::{Apply, Engine, RunStatus};
 use kernel::{BoxFut, Error, ErrorKind, Principal, PrincipalKind, Result};
+use runner::{Apply, Engine, RunStatus};
 use serde_json::{Map, Value, json};
 use studio::models::{REQUEST, Request as Saved};
 use studio::{Record, Studio};
@@ -54,7 +54,7 @@ pub const ME: &str = "me";
 
 /// What this crate says, among what the factory describes, and the steps
 /// it adds (`actions`), whose keeper is handed to `later` once there is one.
-pub fn register(registry: &mut conductor::Registry, later: actions::Later) {
+pub fn register(registry: &mut runner::Registry, later: actions::Later) {
     registry.emits(events::events());
     actions::register(registry, later);
 }

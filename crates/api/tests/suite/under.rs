@@ -197,7 +197,7 @@ fn under(
     named: &str,
     environment: &str,
     key: &str,
-) -> tokio::task::JoinHandle<kernel::Result<conductor::Applied>> {
+) -> tokio::task::JoinHandle<kernel::Result<runner::Applied>> {
     let engine = rig.node().app.engine.clone();
     let named = named.to_string();
     let (environment, key, identity) =
@@ -205,11 +205,11 @@ fn under(
     let token = rig.token.clone();
     tokio::spawn(async move {
         let who = identity.authenticate(&token).await?;
-        let request = conductor::Apply {
+        let request = runner::Apply {
             key: Some(key),
             project: Some("shop".into()),
             environment: Some(environment),
-            ..conductor::Apply::new(named, who)
+            ..runner::Apply::new(named, who)
         };
         engine.apply(request).await
     })

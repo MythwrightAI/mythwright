@@ -72,8 +72,8 @@ pub mod unkept;
 pub mod work;
 
 use behaviour::ActionSpec;
-use conductor::{ActionCx, ActionResult, Registry};
 use kernel::{BoxFut, Fields};
+use runner::{ActionCx, ActionResult, Registry};
 
 /// Adds every block here to what a behaviour can do, in the order they
 /// always were: `between` is asked where the agents' own `agent.present`

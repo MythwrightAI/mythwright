@@ -8,7 +8,7 @@
 //! piece of work while whoever saw it moved away is still deciding.
 
 use behaviour::{Hears, Shipped, View};
-use conductor::{InstanceFilter, InstanceInfo, InstanceStatus};
+use runner::{InstanceFilter, InstanceInfo, InstanceStatus};
 use serde_json::{Value, json};
 
 use crate::Rig;
@@ -104,7 +104,7 @@ async fn stopped(rig: &Rig, keeper: &str, mark: u64) -> Value {
         })
         .await;
     let run = rig.engine.run(over.source.run.as_deref().unwrap()).await.unwrap();
-    assert_eq!(run.status, conductor::RunStatus::Ok, "{:?}", run.error);
+    assert_eq!(run.status, runner::RunStatus::Ok, "{:?}", run.error);
     crate::step(&run, "stopped").output.clone()
 }
 

@@ -49,9 +49,9 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use agents::{Adapter, Agents, Config, Failure, Reply, SlotSpec, Turn};
-use conductor::{Applied, Apply, Engine, Registry, RunInfo};
 use journal::{Db, EventQuery, Journal, Logs};
 use kernel::{BoxFut, Event, ManualClock, Principal, PrincipalKind};
+use runner::{Applied, Apply, Engine, Registry, RunInfo};
 use serde_json::Value;
 use studio::Studio;
 use tokio::sync::Semaphore;
@@ -388,13 +388,13 @@ async fn build(
             behaviour::ValueType::Int,
             "failures",
         ),
-        move |_, args| -> BoxFut<'static, conductor::ActionResult> {
+        move |_, args| -> BoxFut<'static, runner::ActionResult> {
             let failures = failures.clone();
             Box::pin(async move {
                 let mut calls = failures.sessions_flaky.lock().unwrap();
                 *calls += 1;
                 if *calls <= args.get("times").and_then(Value::as_u64).unwrap_or(1) {
-                    return Err(conductor::ActionError::new("not yet"));
+                    return Err(runner::ActionError::new("not yet"));
                 }
                 *calls = 0;
                 Ok(Value::Null)

@@ -4,9 +4,9 @@
 use axum::extract::{ConnectInfo, Path, Query, State};
 use axum::routing::{get, post};
 use axum::{Json, Router};
-use conductor::InstanceFilter;
 use journal::MetricQuery;
 use kernel::{Error, Source};
+use runner::InstanceFilter;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use studio::{CredentialKind, Tier};
@@ -533,7 +533,7 @@ struct RevokeQuery {
 }
 
 /// An instance a key applied, as a withdrawing says it.
-fn applied_said(one: &conductor::InstanceInfo) -> Value {
+fn applied_said(one: &runner::InstanceInfo) -> Value {
     json!({ "id": one.id, "blueprint": one.behaviour, "key": one.key, "project": one.project })
 }
 

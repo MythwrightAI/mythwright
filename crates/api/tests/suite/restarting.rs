@@ -46,7 +46,7 @@ async fn applied(rig: &Rig, source: &str) -> String {
 /// Lets the run go on to its end, starting the daemon again each time a
 /// step asks, as a keeper would: the run as it ended, and how often it was
 /// asked.
-async fn kept_until_over(rig: &mut Rig, run: &str) -> (conductor::RunInfo, usize) {
+async fn kept_until_over(rig: &mut Rig, run: &str) -> (runner::RunInfo, usize) {
     let mut asked = 0;
     loop {
         let engine = rig.node().app.engine.clone();
@@ -64,7 +64,7 @@ async fn kept_until_over(rig: &mut Rig, run: &str) -> (conductor::RunInfo, usize
     }
 }
 
-fn output<'a>(run: &'a conductor::RunInfo, step: &str) -> &'a Value {
+fn output<'a>(run: &'a runner::RunInfo, step: &str) -> &'a Value {
     &run.steps.iter().find(|one| one.step == step).unwrap_or_else(|| panic!("no step {step}: {run:?}")).output
 }
 
@@ -74,7 +74,7 @@ async fn a_step_has_the_factory_started_again_and_its_run_goes_on_in_the_one_tha
     let _keeping = keeper(&rig);
     let run = applied(&rig, TAKEN_UP).await;
     let (over, asked) = soon("the run to end", kept_until_over(&mut rig, &run)).await;
-    assert_eq!(over.status, conductor::RunStatus::Ok, "{over:?}");
+    assert_eq!(over.status, runner::RunStatus::Ok, "{over:?}");
     assert_eq!(asked, 1);
     let came = output(&over, "restarted");
     assert_eq!(came["came"], "restarted", "{came}");
@@ -123,9 +123,9 @@ steps:
     let go = "blueprint: go-on\npermissions: [emit:errand.go]\nsteps:\n  go:\n    do: emit\n    with: { topic: errand.go }\n";
     rig.send("/api/apply", json!({ "source": go, "wait": true })).await;
     let (over, asked) = soon("the run to end", kept_until_over(&mut rig, &run)).await;
-    assert_eq!((over.status, asked), (conductor::RunStatus::Ok, 1), "{over:?}");
+    assert_eq!((over.status, asked), (runner::RunStatus::Ok, 1), "{over:?}");
     let other = rig.node().app.engine.run(&other).await.unwrap();
-    assert_eq!(other.status, conductor::RunStatus::Ok, "{other:?}");
+    assert_eq!(other.status, runner::RunStatus::Ok, "{other:?}");
 }
 
 /// Where a play of [`TAKEN_UP`] may be stopped (each step beginning and
@@ -169,7 +169,7 @@ async fn stopped_anywhere_from_before_the_step_to_its_asking_it_comes_to_one_sta
         let (over, asked) = soon("the run to end", kept_until_over(&mut rig, &run)).await;
         let place = format!("{topic} {}", step.unwrap_or_default());
         assert!(again.contains(&asked), "{place}: asked {asked} times");
-        assert_eq!(over.status, conductor::RunStatus::Ok, "{place}: {over:?}");
+        assert_eq!(over.status, runner::RunStatus::Ok, "{place}: {over:?}");
         assert_eq!(output(&over, "restarted")["came"], "restarted", "{place}");
         // The step that followed was done once.
         let after = rig.node().app.engine.logs().read("runs", &format!("{run}.after"), 0, 1000);

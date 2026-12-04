@@ -174,7 +174,7 @@ impl Store {
     /// name, where a call asked), the name its instance has under what it
     /// is a child of, and that: what a run begun again under a kept step
     /// is held against, a level at a time, to tell whether a run of before
-    /// was the same asking (`conductor::anew`). Nothing for a run that is
+    /// was the same asking (`runner::anew`). Nothing for a run that is
     /// not there.
     pub async fn asked_of(&self, run: &str) -> Result<Option<Asked>> {
         let run = run.to_string();

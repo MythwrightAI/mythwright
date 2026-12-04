@@ -56,11 +56,11 @@ async fn agents(rig: &Rig) -> Vec<String> {
 
 /// What runs for `shop`, by key.
 async fn running_for_shop(rig: &Rig) -> Vec<String> {
-    let filter = conductor::InstanceFilter {
+    let filter = runner::InstanceFilter {
         live_only: true,
         project: Some("shop".to_string()),
         limit: 100,
-        ..conductor::InstanceFilter::default()
+        ..runner::InstanceFilter::default()
     };
     let live = rig.node().app.engine.instances(filter).await.unwrap();
     // But its conductor, which comes as the project does and is the factory's to stop.

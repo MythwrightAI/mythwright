@@ -50,10 +50,10 @@ pub mod visuals;
 
 use std::sync::Arc;
 
-use conductor::{Apply, Engine, RunStatus};
 use journal::Journal;
 use kernel::topics::{CATEGORIES, OPEN, PARENT, Place, TOPICS, Tree};
 use kernel::{Error, Principal, PrincipalKind, Result, Source};
+use runner::{Apply, Engine, RunStatus};
 use serde_json::{Map, Value, json};
 use studio::collections::Say;
 use studio::models::Topic;
@@ -67,7 +67,7 @@ pub const BEHAVIOUR: &str = "std/topics";
 const FACTORY: &str = kernel::place::FACTORY;
 
 /// What this crate says, among what the factory describes.
-pub fn register(registry: &mut conductor::Registry, journal: &Journal, studio: &Studio) {
+pub fn register(registry: &mut runner::Registry, journal: &Journal, studio: &Studio) {
     registry.emits(events::events());
     visuals::register(registry, Topics::new(journal.clone(), studio.clone(), None));
     picked::register(registry, Topics::new(journal.clone(), studio.clone(), None));

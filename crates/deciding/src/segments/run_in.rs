@@ -4,7 +4,7 @@
 //! be run there. A function of what it is handed, with its cases.
 
 use behaviour::{ActionSpec, ValueType};
-use conductor::Registry;
+use runner::Registry;
 use serde_json::json;
 
 use super::{flag, text};

@@ -13,8 +13,8 @@ use std::path::Path;
 use behaviour::ActionSpec;
 
 use behaviour::ValueType as T;
-use conductor::{ActionResult, Registry};
 use kernel::{BoxFut, Error, Result};
+use runner::{ActionResult, Registry};
 use serde_json::{Value, json};
 use studio::Studio;
 

@@ -39,7 +39,7 @@ environments = { path = "crates/environments" }
 people = { path = "crates/people" }
 manual = { path = "crates/manual" }
 windowed = { path = "crates/windowed" }
-conductor = { path = "crates/conductor" }
+runner = { path = "crates/runner" }
 projects = { path = "crates/projects" }
 pages = { path = "crates/pages" }
 design = { path = "crates/design" }
@@ -211,7 +211,7 @@ opt-level = 1
 opt-level = 1
 [profile.dev.package.runs]
 opt-level = 1
-[profile.dev.package.conductor]
+[profile.dev.package.runner]
 opt-level = 1
 # And the three libraries every piece of that work goes through: the
 # runtime, the database's binding, and what reads and writes JSON.

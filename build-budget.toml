@@ -332,7 +332,7 @@ remeasure_after_growth_percent = 10
 # the same every time (220, 8, 25; 228, 10, 27; 316, 10, 32). The rest
 # were measured again the same way, 480 runs, once a step whose action
 # is the same done twice had its ending written with the next thing its
-# run writes (`conductor::holds`), and came down: the pieces of work
+# run writes (`runner::holds`), and came down: the pieces of work
 # from 634 to 643, 684 to 696 and 921 to 933 to 610 to 624, 661 to 678
 # and 885 to 902; the writes, all of them the runner's, from 243 to 249,
 # 258 to 263 and 357 to 361 to 221 to 228, 238 to 241 and 322 to 330;
@@ -348,7 +348,7 @@ remeasure_after_growth_percent = 10
 #
 # Lowered again on 2026-11-21, when what the runner says of its own
 # steps and runs came to be passed on and kept only where a text could
-# hear it (`conductor::owed`): the writes, the commits and the frames,
+# hear it (`runner::owed`): the writes, the commits and the frames,
 # five in a hundred over the most seen in 240 runs with that and the
 # ending held together, six at a time held to two processors (writes and
 # commits 212 to 219, 228 to 231, 311 to 321; frames 834 to 950, 946 to
@@ -364,8 +364,8 @@ remeasure_after_growth_percent = 10
 # the writes and the commits are held to what the card asked for
 # itself, with what the factory does whichever card's moment it falls in
 # counted apart: a handler's place kept for events it passed
-# over (`conductor::PLACES_KEPT`), a step's record written by itself for
-# another step of its run at work (`conductor::WRITTEN_BESIDE`), an
+# over (`runner::PLACES_KEPT`), a step's record written by itself for
+# another step of its run at work (`runner::WRITTEN_BESIDE`), an
 # instance's row read for want of it in hand (`runs::LOOKED_UP`), a page
 # a follower read back from the log (`journal::READ_BACK`), and a turn
 # read by its id in every file or by whoever waits for it
@@ -408,7 +408,7 @@ remeasure_after_growth_percent = 10
 # card keeps. `stored` is what the journals keep of them, read from the
 # journals: 61, 63, 82 and 61 in each of six runs, five in a hundred over
 # that, rounded up. Nothing on a topic the runner says of its own steps
-# and runs is among them (`conductor::PASSED_ON`), which the test holds
+# and runs is among them (`runner::PASSED_ON`), which the test holds
 # apart from any figure: kept, they were 167 of a plain card's 228 and
 # its log 1,146 frames where it is 860.
 #

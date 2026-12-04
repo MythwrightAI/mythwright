@@ -10,8 +10,8 @@
 
 use behaviour::ActionSpec;
 use behaviour::ValueType as T;
-use conductor::{ActionError, Registry};
 use kernel::{BoxFut, Error, Fields};
+use runner::{ActionError, Registry};
 use serde_json::{Map, Value, json};
 
 use crate::Topics;
@@ -46,7 +46,7 @@ pub(crate) fn register(registry: &mut Registry, topics: Topics) {
     .output("title", "what it is called, as it was made")
     .output("file", "of a document of a library, its file, from the top of its project")
     .output("page", "the page as it is handed out");
-    registry.add_fn(spec, move |cx, args| -> BoxFut<'static, conductor::ActionResult> {
+    registry.add_fn(spec, move |cx, args| -> BoxFut<'static, runner::ActionResult> {
         let topics = Topics { engine: Some(cx.engine().clone()), ..topics.clone() };
         Box::pin(async move {
             let made = topics.made(&args, cx.principal()).await.map_err(ActionError::from)?;

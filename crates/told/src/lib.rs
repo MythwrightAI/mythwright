@@ -49,14 +49,14 @@ pub use asks::{Ask, Asks, Came};
 /// What this crate says, among what the factory describes, and what a
 /// behaviour may ask of it (`approval.ask`), over the factory's journal and
 /// its studio.
-pub fn register(registry: &mut conductor::Registry, journal: &Journal, studio: &Studio) {
+pub fn register(registry: &mut runner::Registry, journal: &Journal, studio: &Studio) {
     registry.emits(events::events());
     actions::register(registry, journal, studio);
 }
 
 /// The parts of one line of whoever asks, each as it comes to now.
 pub async fn parts(
-    (studio, journal, engine): (&Studio, &Journal, &conductor::Engine),
+    (studio, journal, engine): (&Studio, &Journal, &runner::Engine),
     who: &Principal,
     id: &str,
 ) -> Result<Value> {

@@ -8,8 +8,8 @@
 //! the same person, it finds what the first press began by its key, and
 //! begins nothing more; one that failed or was stopped is begun anew.
 
-use conductor::{Engine, InstanceFilter, InstanceInfo, InstanceStatus};
 use kernel::{Error, Principal, Result, Source};
+use runner::{Engine, InstanceFilter, InstanceInfo, InstanceStatus};
 use serde_json::{Map, Value, json};
 
 use crate::Conducting;

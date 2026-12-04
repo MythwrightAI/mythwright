@@ -13,7 +13,7 @@
 
 use std::collections::HashMap;
 
-use conductor::{InstanceInfo, RunStatus};
+use runner::{InstanceInfo, RunStatus};
 
 use crate::Rig;
 

@@ -12,8 +12,8 @@
 use behaviour::ActionSpec;
 
 use behaviour::ValueType as T;
-use conductor::{ActionError, Registry};
 use kernel::BoxFut;
+use runner::{ActionError, Registry};
 use serde_json::{Value, json};
 
 /// The version after generation `generation` of what is called `name`:
@@ -98,7 +98,7 @@ pub(crate) fn register(registry: &mut Registry) {
     .output("generation", "the generation the next version is: one more")
     .output("name", "what its service is called: `<name>-g<generation>`")
     .idempotent();
-    registry.add_fn(spec, |_cx, args| -> BoxFut<'static, conductor::ActionResult> {
+    registry.add_fn(spec, |_cx, args| -> BoxFut<'static, runner::ActionResult> {
         Box::pin(async move {
             let name = args.get("name").and_then(Value::as_str).unwrap_or_default();
             let generation = match args.get("generation") {
@@ -121,7 +121,7 @@ pub(crate) fn register(registry: &mut Registry) {
     .output("shifts", "how many shifts it was watched through")
     .output("unwatched", "in how many of them no connection reached it")
     .idempotent();
-    registry.add_fn(spec, |_cx, args| -> BoxFut<'static, conductor::ActionResult> {
+    registry.add_fn(spec, |_cx, args| -> BoxFut<'static, runner::ActionResult> {
         Box::pin(async move {
             let came = watched(args.get("shifts").unwrap_or(&Value::Null)).map_err(ActionError::new)?;
             Ok(json!({ "came": came.came.word(), "shifts": came.stages, "unwatched": came.unwatched }))

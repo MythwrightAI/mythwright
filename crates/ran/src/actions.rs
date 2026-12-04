@@ -9,8 +9,8 @@
 use std::sync::Arc;
 
 use behaviour::{ActionSpec, ValueType as T};
-use conductor::{Action, ActionCx, ActionError, ActionResult, Brought};
 use kernel::{BoxFut, Fields};
+use runner::{Action, ActionCx, ActionError, ActionResult, Brought};
 use serde_json::{Value, json};
 
 use crate::{Asked, Ran};

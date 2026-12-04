@@ -14,11 +14,11 @@ use std::collections::{BTreeSet, HashMap};
 
 use behaviour::ActionSpec;
 use behaviour::ValueType as T;
-use conductor::{ActionError, Apply, InstanceFilter, Registry};
 use kernel::BoxFut;
 use kernel::topics::TOPICS;
 use kernel::topics::visual::{self, MAKING, Maker, Outcome, VISUALS, Visual};
 use kernel::{Error, Principal, Result};
+use runner::{ActionError, Apply, InstanceFilter, Registry};
 use serde_json::{Map, Value, json};
 use studio::models::Topic;
 use studio::{Collection, Record};
@@ -362,7 +362,7 @@ pub(crate) fn register(registry: &mut Registry, topics: Topics) {
     )
     .capability("records:write")
     .output("visual", "the page's visual as it stands now, or nothing where it was no longer being made");
-    registry.add_fn(spec, move |cx, args| -> BoxFut<'static, conductor::ActionResult> {
+    registry.add_fn(spec, move |cx, args| -> BoxFut<'static, runner::ActionResult> {
         let topics = topics.clone();
         Box::pin(async move {
             let said = |key: &str| args.get(key).and_then(Value::as_str).unwrap_or_default().to_string();

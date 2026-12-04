@@ -35,7 +35,7 @@ use std::collections::BTreeSet;
 use behaviour::ActionSpec;
 
 use behaviour::ValueType as T;
-use conductor::{ActionError, Registry};
+use runner::{ActionError, Registry};
 use serde_json::{Value, json};
 
 use super::{count, letter, said, text};

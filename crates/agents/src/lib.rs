@@ -86,9 +86,9 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock};
 
-use conductor::{Engine, InstanceFilter, InstanceInfo, Registry};
 use journal::{Journal, optional};
 use kernel::{Cancel, Error, Principal, PrincipalKind, Result, Source};
+use runner::{Engine, InstanceFilter, InstanceInfo, Registry};
 use serde::Serialize;
 use serde_json::{Value, json};
 use studio::Studio;
@@ -346,7 +346,7 @@ struct Inner {
     /// The sign-ins the factory holds, and who has which.
     pool: signins::Pool,
     /// The conductor, held weakly, for a rule the factory keeps as a behaviour.
-    engine: OnceLock<conductor::Downgraded>,
+    engine: OnceLock<runner::Downgraded>,
     adapters: Mutex<HashMap<String, Arc<dyn Adapter>>>,
     /// What the built-in assistant gives a project its fleet by, once the
     /// daemon has handed it in.
@@ -665,7 +665,7 @@ impl Agents {
     /// for each time one is done: there while a package is installed, gone
     /// when it is removed. `hosting` says what a program started here is
     /// told about where it runs.
-    pub fn actions(&self, hosting: &hosting::Hosting) -> Arc<dyn conductor::Brought> {
+    pub fn actions(&self, hosting: &hosting::Hosting) -> Arc<dyn runner::Brought> {
         Arc::new(performed::Offered::new(self.clone(), hosting.clone()))
     }
 
@@ -755,7 +755,7 @@ impl Agents {
     /// What is said of a slot, with the project the slot is in where it
     /// is in one: an event of an agent's names no instance, so this is
     /// what says whose it is to whatever hears events by project
-    /// (`conductor::whose`). Without it an agent's turn in one project
+    /// (`runner::whose`). Without it an agent's turn in one project
     /// was nobody's, and so everybody's to hear.
     pub(crate) async fn of_slot(&self, slot: &str, mut data: Value) -> Value {
         if let Ok(Some(Slot { project: Some(project), .. })) = self.find(slot).await {

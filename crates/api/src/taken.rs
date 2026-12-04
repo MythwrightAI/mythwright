@@ -8,7 +8,7 @@
 //! of such a row through any door of the API (the client, `mw record`, a
 //! key's program) is answered once each handler that hears it has done
 //! with it, and with each such row that what they did wrote in turn
-//! (`conductor::handled`). Within [`WITHIN`]: past that it is answered
+//! (`runner::handled`). Within [`WITHIN`]: past that it is answered
 //! all the same, saying what had not taken it yet. A write of any other
 //! table is answered as it always was.
 //!

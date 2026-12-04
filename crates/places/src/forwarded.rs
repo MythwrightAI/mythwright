@@ -20,8 +20,8 @@
 //! sent nothing. So asked again after any stop, it answers what it would
 //! have, and does only what was left.
 
-use conductor::{ActionError, ActionResult};
 use kernel::{Fields, git};
+use runner::{ActionError, ActionResult};
 use serde_json::json;
 
 use super::{Place, flag, text};

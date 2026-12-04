@@ -7,8 +7,8 @@
 use behaviour::ActionSpec;
 
 use behaviour::ValueType as T;
-use conductor::{ActionError, Registry};
 use kernel::{BoxFut, Fields};
+use runner::{ActionError, Registry};
 use serde_json::{Value, json};
 
 use crate::Outlines;
@@ -53,7 +53,7 @@ pub fn register(registry: &mut Registry, outlines: Outlines) {
         // The same done twice: a folder of the path that is there is the
         // one used, and a thing already in it stays where it is.
         .idempotent(),
-        move |cx, args| -> BoxFut<'static, conductor::ActionResult> {
+        move |cx, args| -> BoxFut<'static, runner::ActionResult> {
             let outlines = outlines.clone();
             Box::pin(async move {
                 let project = match args.get("project").and_then(Value::as_str) {

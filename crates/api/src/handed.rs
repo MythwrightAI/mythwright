@@ -31,8 +31,8 @@
 //! and what its own events say (an `emit` step, an action's) are its
 //! applier's to have said.
 
-use conductor::RunInfo;
 use kernel::Principal;
+use runner::RunInfo;
 use serde_json::{Value, json};
 
 use crate::state::Inner;

@@ -15,8 +15,8 @@
 //! instances as they are, so that it says nothing a reader could not
 //! read of either.
 
-use conductor::{Engine, InstanceFilter, InstanceInfo};
 use kernel::Result;
+use runner::{Engine, InstanceFilter, InstanceInfo};
 use serde_json::{Value, json};
 
 use crate::channels::{Channel, bot_actor, kind_of, taking_part};

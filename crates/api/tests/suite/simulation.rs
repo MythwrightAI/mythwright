@@ -453,7 +453,7 @@ impl Play {
     async fn watch(&self, catching: bool) {
         // Which behaviour each instance runs: what was alive before this
         // daemon was listened to said so to nobody here.
-        let filter = conductor::InstanceFilter { live_only: false, limit: 100_000, ..Default::default() };
+        let filter = runner::InstanceFilter { live_only: false, limit: 100_000, ..Default::default() };
         let alive = self.rig.node().app.engine.instances(filter).await.unwrap();
         {
             let mut passed = self.passed.lock().unwrap();

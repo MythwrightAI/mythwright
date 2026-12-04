@@ -24,7 +24,7 @@ kernel = { workspace = true }
 manual = { workspace = true }
 journal = { workspace = true }
 runs = { workspace = true }
-conductor = { workspace = true }
+runner = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 tokio = { workspace = true }

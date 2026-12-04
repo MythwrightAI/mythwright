@@ -21,8 +21,8 @@
 //! So it comes to the same commits whichever moment a stop fell in, and
 //! to the same answer.
 
-use conductor::{ActionError, ActionResult};
 use kernel::{Fields, git};
+use runner::{ActionError, ActionResult};
 use serde_json::{Value, json};
 
 use super::{Place, Said, follows, is_a_name, text};

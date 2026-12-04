@@ -59,7 +59,7 @@ pub struct SaidBy {
     /// Which of the things done under the step's name in its run said
     /// it: the step's own action or an entry of what is done around it,
     /// at which try, for which of a list, inside which steps done as one
-    /// (`conductor::ActionCx::doing`). What tells what one of them said
+    /// (`runner::ActionCx::doing`). What tells what one of them said
     /// from what another did. Nothing, on a message a program from before
     /// this kept, which is told by its element alone.
     #[serde(default, skip_serializing_if = "Option::is_none")]

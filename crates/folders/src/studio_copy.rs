@@ -120,9 +120,9 @@ pub const TABLES: &[&str] = &[
 /// history is written once however often its event is read: kept, the histories carry on from where they
 /// were; removed, the whole journal would be read again to no effect. And what the factory's bot is called
 /// ([`studio::speaker`]): the channels go into a copy with what was said in them, and go on under the name
-/// they had. And what each fork of a text that shipped was forked from (`conductor::forked`): a fork is a
+/// they had. And what each fork of a text that shipped was forked from (`runner::forked`): a fork is a
 /// file of its project's, which the copy's project still has, and what it was made from is said of that
-/// file for as long as it is there. And a project's environments (`conductor::environs`), with their
+/// file for as long as it is there. And a project's environments (`runner::environs`), with their
 /// variables, which are the project's. And how long the detail of runs' steps is kept (`journal::letgo`),
 /// which is how the factory is kept; where they write is not, since two factories never write in one
 /// folder. And how long what is deleted is kept in the Trash (`studio::trash`), whose rows and files go too.
@@ -131,7 +131,7 @@ pub const KEPT: &[&str] = &[
     "board.columns",
     "history",
     studio::speaker::NAMESPACE,
-    conductor::environs::NAMESPACE,
+    runner::environs::NAMESPACE,
     journal::letgo::KEEPS,
     studio::trash::KEEPS,
     kernel::outline::NAMESPACE,
@@ -202,7 +202,7 @@ pub fn leave_out(connection: &Connection) -> rusqlite::Result<Removed> {
 /// features were carried into cards of its board.
 pub const KEPT_BESIDE: &[&str] = &[
     "history",
-    conductor::environs::NAMESPACE,
+    runner::environs::NAMESPACE,
     BRANCHES,
     studio::defaults::NAMESPACE,
     CARRIED,

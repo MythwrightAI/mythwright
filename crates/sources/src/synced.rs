@@ -3,8 +3,8 @@
 //! waits for somebody; and a pipeline connected once kept in sync from now
 //! on, each row known by a key its table already holds once a row.
 
-use conductor::Apply;
 use kernel::{Error, Principal, PrincipalKind, Result};
+use runner::Apply;
 use serde_json::{Value, json};
 use studio::Record;
 use typed::contract::{self, CONTRACT, Contract, ON, TABLE};
@@ -95,7 +95,7 @@ impl Connects {
 
     /// Each round of the pipeline of row `id` of `project` (`sync-<id>-<n>`),
     /// those under way and those that ended.
-    pub(crate) async fn rounds(&self, project: &str, id: &str) -> Result<Vec<conductor::InstanceInfo>> {
+    pub(crate) async fn rounds(&self, project: &str, id: &str) -> Result<Vec<runner::InstanceInfo>> {
         let mine = format!("{ROUND}{id}-");
         Ok(self.going(project).await?.into_iter().filter(|one| one.key.starts_with(&mine)).collect())
     }

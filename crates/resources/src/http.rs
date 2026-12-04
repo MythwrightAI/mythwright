@@ -21,7 +21,7 @@ use crate::resolved::resolve;
 pub struct Handles {
     pub journal: journal::Journal,
     pub studio: studio::Studio,
-    pub engine: conductor::Engine,
+    pub engine: runner::Engine,
     pub agents: agents::Agents,
     /// The factory's own parts, for where its application project is (`crate::typefile`).
     pub shaped: shaped::Shaped,

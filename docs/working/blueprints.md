@@ -7,7 +7,7 @@ in `${ … }` holes, a formatter, a schema, a summary in plain words, a
 library of shipped texts (`blueprints/std/`, 76 of them, 14,061 lines),
 projects' own texts, forks of shipped ones, vouching for who wrote a
 project's file, pins that held a running tree to the texts it reached,
-and following of files as they changed. The runner (`conductor`) read a
+and following of files as they changed. The runner (then the crate `conductor`, now `runner`) read a
 text through the crates `reader`, `blueprint` and `texts`.
 
 From 27 November 2026 the language was replaced, one shipped text at a
@@ -30,7 +30,7 @@ What is left of it:
   rows say a text's steps, and projects' own `.bp` files. As a conductor
   starts, an instance of a text a behaviour stands in for is carried to it
   from what its rows hold; a project's own fleet text hands up and ends;
-  any other text is over (`crates/conductor/src/upgraded.rs`). Old runs
+  any other text is over (`crates/runner/src/upgraded.rs`). Old runs
   are shown from their rows. A project's own text under a behaviour's name
   is said once, as the daemon starts, to be run no longer; its file is
   left where it is (`setup::retired`).

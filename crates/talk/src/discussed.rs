@@ -582,7 +582,7 @@ fn number(args: &kernel::Fields, key: &str) -> i64 {
     args.get(key).and_then(Value::as_i64).unwrap_or(0)
 }
 
-pub(crate) fn register(registry: &mut conductor::Registry, channels: &Channels) {
+pub(crate) fn register(registry: &mut runner::Registry, channels: &Channels) {
     use behaviour::ActionSpec;
     use behaviour::ValueType as T;
 
@@ -672,7 +672,7 @@ pub(crate) fn register(registry: &mut conductor::Registry, channels: &Channels) 
             let (root, came) = (text(&args, "root").unwrap_or_default(), text(&args, "came").unwrap_or_default());
             let status = text(&args, "status").unwrap_or_default();
             if !["agreed", "waiting"].contains(&status.as_str()) {
-                return Err(conductor::ActionError::new("`status` is `agreed` or `waiting`"));
+                return Err(runner::ActionError::new("`status` is `agreed` or `waiting`"));
             }
             let applier = cx.principal().actor();
             let by = (applier.as_str(), cx.run());

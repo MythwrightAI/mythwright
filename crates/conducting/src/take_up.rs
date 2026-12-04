@@ -5,9 +5,9 @@
 //! (each project's conductor, the sweeps) is its runs', as the factory runs.
 
 use behaviours::conducts::KEY;
-use conductor::{Apply, Engine};
 use journal::Journal;
 use kernel::{Principal, Result};
+use runner::{Apply, Engine};
 use serde_json::json;
 
 use crate::Conducting;
@@ -68,7 +68,7 @@ pub async fn take_up(
 
 /// Applies the factory's conductor, as itself and looked after by nobody:
 /// found where it runs, applied with its settings as they stand.
-pub async fn factorys(engine: &Engine, conducting: &Conducting) -> Result<conductor::Applied> {
+pub async fn factorys(engine: &Engine, conducting: &Conducting) -> Result<runner::Applied> {
     let mut apply = Apply::new(conducting.blueprint(), Principal::conductor(None));
     apply.key = Some(KEY.to_string());
     apply.params.insert("project".into(), json!(""));

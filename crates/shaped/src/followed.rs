@@ -266,7 +266,7 @@ fn blueprints(top: &Path) -> Vec<(String, String)> {
 /// that whoever loads it holds what running it takes, since it runs as
 /// whoever starts what it is used in.
 pub fn vouch_as(
-    engine: &conductor::Engine,
+    engine: &runner::Engine,
     who: &Principal,
 ) -> impl Fn(&behaviour::Meta) -> kernel::Result<()> + Sync + use<> {
     let (engine, vouching) = (engine.clone(), who.clone());

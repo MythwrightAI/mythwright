@@ -7,8 +7,8 @@
 
 use std::sync::Arc;
 
-use conductor::{Apply, Engine, Registry};
 use journal::Logs;
+use runner::{Apply, Engine, Registry};
 use serde_json::{Value, json};
 use studio::collections::Spec;
 
@@ -56,11 +56,11 @@ async fn what_a_step_says_of_a_record_is_kept_in_its_history_as_the_bots_with_no
     assert_eq!(line.said, "it was noted");
     // Read for want of it in hand, which goes by whether the instance had
     // been let go of as it was asked, it is measured as such a reading is
-    // (`conductor::LOOKED_UP`), and what one card cost counts it apart
+    // (`runner::LOOKED_UP`), and what one card cost counts it apart
     // (`costed.rs` in the API suite).
     rig.journal.flush_metrics().await.unwrap();
     let query = journal::MetricQuery {
-        name: conductor::LOOKED_UP.into(),
+        name: runner::LOOKED_UP.into(),
         labels: vec![("kind".into(), "blueprint".into())],
         ..Default::default()
     };

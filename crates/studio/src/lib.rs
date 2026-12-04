@@ -83,9 +83,9 @@ pub use ::typed::{chosen, kept, models, shown, whose};
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use conductor::{Engine, Registry};
 use journal::{Db, Journal};
 use kernel::{Principal, Result};
+use runner::{Engine, Registry};
 
 pub use attaching::Attached;
 pub use board::{Approval, Board, Changes, Doing, Item, Membered};
@@ -255,7 +255,7 @@ impl Studio {
                     true => projects.briefly(&project, what).await,
                     false => projects.using(&project, what).await,
                 };
-                Box::new(used) as conductor::WorkdirUse
+                Box::new(used) as runner::WorkdirUse
             })
         }));
         self.collections.said_by.attach(engine);
@@ -273,7 +273,7 @@ impl Studio {
     /// The same, from what `follow` has got to.
     ///
     /// That a run ended is passed on as it is said and kept only where a
-    /// text hears it (`conductor::owed`), so where the follower falls too
+    /// text hears it (`runner::owed`), so where the follower falls too
     /// far behind what is said and goes back to the journal, what ended
     /// meanwhile is not there: every project is looked at instead, which
     /// finds whatever any run wrote before the look.

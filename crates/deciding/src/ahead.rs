@@ -22,7 +22,7 @@
 use behaviour::ActionSpec;
 
 use behaviour::ValueType as T;
-use conductor::{ActionError, Registry};
+use runner::{ActionError, Registry};
 use serde_json::{Value, json};
 
 use crate::add;
@@ -149,7 +149,7 @@ pub fn register(registry: &mut Registry) {
 }
 
 /// What `work.ahead` answers for what it is handed.
-pub fn aheaded(args: &kernel::Fields) -> conductor::ActionResult {
+pub fn aheaded(args: &kernel::Fields) -> runner::ActionResult {
     let said = |args: &kernel::Fields, key: &str| {
         args.get(key).and_then(Value::as_str).unwrap_or_default().to_string()
     };

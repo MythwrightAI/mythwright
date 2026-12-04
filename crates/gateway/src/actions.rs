@@ -12,7 +12,7 @@
 use behaviour::ActionSpec;
 
 use behaviour::ValueType as T;
-use conductor::{ActionError, Apply, InstanceFilter, Registry, RunStatus};
+use runner::{ActionError, Apply, InstanceFilter, Registry, RunStatus};
 use serde_json::{Value, json};
 
 use crate::Gateway;

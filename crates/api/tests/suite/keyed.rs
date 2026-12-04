@@ -13,7 +13,7 @@ use crate::reapplied::{WORKER, began, stand_ins};
 
 /// Everything alive that is the project's: its behaviour and the key it runs as.
 async fn alive_in_shop(rig: &crate::Rig) -> Vec<(String, Option<String>)> {
-    let filter = conductor::InstanceFilter {
+    let filter = runner::InstanceFilter {
         live_only: true,
         project: Some("shop".into()),
         limit: 1000,

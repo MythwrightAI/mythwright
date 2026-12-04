@@ -10,10 +10,10 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-use conductor::{Applied, Apply, Engine, InstanceInfo, InstanceStatus, Registry, RunInfo, RunStatus};
 use hosting::{Hosting, Status};
 use journal::{Journal, Logs};
 use kernel::{Event, ManualClock, Principal, PrincipalKind};
+use runner::{Applied, Apply, Engine, InstanceInfo, InstanceStatus, Registry, RunInfo, RunStatus};
 use serde_json::{Value, json};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
@@ -239,7 +239,7 @@ async fn the_first_apply_starts_the_cache_behind_a_stable_address() {
     assert_eq!(root.status, InstanceStatus::Active);
     let slot = rig
         .engine
-        .instances(conductor::InstanceFilter { parent: Some(root.id.clone()), ..Default::default() })
+        .instances(runner::InstanceFilter { parent: Some(root.id.clone()), ..Default::default() })
         .await
         .unwrap()
         .remove(0);
@@ -286,7 +286,7 @@ async fn a_new_version_is_rolled_out_in_stages_and_no_request_fails() {
     // Each stage reported what it saw: a step of the slot's rollout each.
     let slot = rig
         .engine
-        .instances(conductor::InstanceFilter { parent: Some(first.instance.clone()), ..Default::default() })
+        .instances(runner::InstanceFilter { parent: Some(first.instance.clone()), ..Default::default() })
         .await
         .unwrap()
         .remove(0);

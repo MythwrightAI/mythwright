@@ -468,7 +468,7 @@ channel says what its agents are held to (`docs/working/channels.md`,
   first).
 - A text may call itself only where the step says `when` (`recursion` in
   `blueprint::validate`), and the runner caps any tree at 128 deep
-  (`conductor::deepest`), failing the step with a sentence naming the
+  (`runner::deepest`), failing the step with a sentence naming the
   texts that looped. What bounds a round is a row cell, the most things a
   stage does in one pass over a card's list (`most`: 6 where cards are
   worked, 5 otherwise, filled by `std/arrangement`; 0 for the list's own
@@ -491,7 +491,7 @@ channel says what its agents are held to (`docs/working/channels.md`,
   stage acts at a restart. Begun again, the round starts at the first of
   its list and finds done what was done: the agent gets the turn it had,
   what was committed is not committed again, a command is run again. What
-  it says of the card, and posts, it finds it said (`conductor::anew`;
+  it says of the card, and posts, it finds it said (`runner::anew`;
   *Taking up a step* in restarts.md). It goes through the list as it was
   when its turn came (`rows` of `work.turn`, kept in the step's record),
   not as the list was changed meanwhile: an A/B test that came to a
@@ -943,7 +943,7 @@ channel says what its agents are held to (`docs/working/channels.md`,
 - Where its row gives a time (`warn_after`, refused by `fitted` where
   invalid: `segments::TIMES`), the command step is watched (`after:`
   computed as the step begins; an empty time is never timed,
-  `conductor::hooks::timed`) and past it the card is emitted as
+  `runner::hooks::timed`) and past it the card is emitted as
   `card.slow`, which `std/told` tells to whoever `tells` names for `slow`.
   Nothing is stopped. It is told once per arrival whichever run says it
   (`once` of `inbox.tell`, from `tells.whom`, kept as the inbox line's

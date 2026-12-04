@@ -66,7 +66,7 @@ pub const WRITE: &str = "projects:write";
 
 /// What this crate says, among what the factory describes, and what a
 /// behaviour asks of it (`outline.put`).
-pub fn register(registry: &mut conductor::Registry, outlines: Outlines) {
+pub fn register(registry: &mut runner::Registry, outlines: Outlines) {
     actions::register(registry, outlines);
     registry.emits(events::events());
 }

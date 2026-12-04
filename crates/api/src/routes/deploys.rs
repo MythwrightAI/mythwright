@@ -28,9 +28,9 @@ use std::path::PathBuf;
 use axum::extract::{Path as Route, State};
 use axum::routing::{get, post, put};
 use axum::{Json, Router};
-use conductor::Apply;
-use conductor::environs::{Environment, Ran, last};
 use kernel::{Error, Fields, Source};
+use runner::Apply;
+use runner::environs::{Environment, Ran, last};
 use serde_json::{Value, json};
 
 use crate::http::ApiResult;
@@ -46,7 +46,7 @@ pub fn routes() -> Router<App> {
 
 /// The key an environment's deploy is applied under in its project.
 pub fn key_of(environment: &str) -> String {
-    conductor::environs::deploy_key(environment)
+    runner::environs::deploy_key(environment)
 }
 
 /// The project's folder where it is a repository of its own
@@ -99,7 +99,7 @@ async fn say_deploy(
         Some(_) => return Err(Error::invalid("`blueprint` is a blueprint's name, or null for none").into()),
     };
     if let Some(behaviour) = &behaviour {
-        if let Some(why) = conductor::environs::deploy_refused(behaviour) {
+        if let Some(why) = runner::environs::deploy_refused(behaviour) {
             return Err(Error::invalid(why).into());
         }
         if app.engine.behaviour_params_in(behaviour, Some(&id)).is_none() {

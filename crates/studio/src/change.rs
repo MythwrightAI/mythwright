@@ -5,8 +5,8 @@
 use behaviour::ActionSpec;
 
 use behaviour::ValueType as T;
-use conductor::Registry;
 use kernel::ErrorKind;
+use runner::Registry;
 use serde_json::{Value, json};
 
 use crate::Studio;

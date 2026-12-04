@@ -47,7 +47,7 @@ pub struct Through {
     /// stop, does not take back a card another stage has taken since.
     pub had: Option<u64>,
     /// Which of the things done under its step's name in its run did it
-    /// (`conductor::ActionCx::doing`): said with what a step adds or says
+    /// (`runner::ActionCx::doing`): said with what a step adds or says
     /// on a record, which the step looks for by it where it is done
     /// again after a stop (`studio::left`). Nothing for no step's doing.
     pub doing: Option<String>,

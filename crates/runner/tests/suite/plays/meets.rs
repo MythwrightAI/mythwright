@@ -7,7 +7,7 @@
 use std::sync::Arc;
 
 use behaviour::{Hears, Shipped, Stop, ValueType, View};
-use conductor::{ActionError, Apply, Registry, RunStatus};
+use runner::{ActionError, Apply, Registry, RunStatus};
 use serde_json::{Map, Value, json};
 
 use crate::anywhere::{Does, Found, Place, Scenario, Seen, anywhere, once, then};

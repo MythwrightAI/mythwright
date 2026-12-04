@@ -6,8 +6,8 @@
 use behaviour::ActionSpec;
 
 use behaviour::ValueType as T;
-use conductor::{ActionResult, Registry};
 use kernel::{BoxFut, Fields};
+use runner::{ActionResult, Registry};
 
 use super::{
     Place, Places, changed, clear, follows, forwarded, gathered, head, keep, make, merged, reverted, send,

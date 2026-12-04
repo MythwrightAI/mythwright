@@ -6,8 +6,8 @@
 
 use behaviour::ActionSpec;
 use behaviour::ValueType as T;
-use conductor::{ActionError, ActionResult, Registry};
 use kernel::{BoxFut, Fields};
+use runner::{ActionError, ActionResult, Registry};
 use serde_json::Value;
 use studio::Studio;
 

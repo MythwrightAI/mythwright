@@ -30,7 +30,7 @@ pub use door::{BLUEPRINT, Connects, Deciding, Decision, reads_whole};
 /// file kept in sync as it changes is followed through `watch`, and a
 /// round due before the daemon `began` was due while it was stopped.
 pub fn register(
-    registry: &mut conductor::Registry,
+    registry: &mut runner::Registry,
     studio: &studio::Studio,
     (watch, began): (&hosting::Watch, i64),
 ) {

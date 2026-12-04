@@ -9,10 +9,10 @@
 //! where the project reports (its channel) and as an event; the file is
 //! left where it is, for them to read.
 
-use conductor::{Engine, InstanceFilter};
 use deciding::setups::{FLEET, FLEET_SHIPS};
 use journal::Journal;
 use kernel::Source;
+use runner::{Engine, InstanceFilter};
 use serde_json::json;
 use studio::{Place, Studio};
 

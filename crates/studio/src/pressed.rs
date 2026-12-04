@@ -165,7 +165,7 @@ impl Board {
 }
 
 /// Adds what a behaviour does with what is pressed on a card.
-pub(crate) fn register(registry: &mut conductor::Registry, studio: &crate::Studio) {
+pub(crate) fn register(registry: &mut runner::Registry, studio: &crate::Studio) {
     use behaviour::ActionSpec;
     use behaviour::ValueType as T;
 

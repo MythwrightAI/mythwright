@@ -8,8 +8,8 @@
 use std::collections::HashMap;
 
 use agents::Agents;
-use conductor::Engine;
 use kernel::{Principal, Result};
+use runner::Engine;
 use serde_json::json;
 use studio::Studio;
 use studio::search::Named;
@@ -124,7 +124,7 @@ fn handle(name: &str) -> String {
 async fn runs(app: Reading<'_>, project: Option<&str>, text: &str) -> Result<Vec<Named>> {
     let mut named = Vec::new();
     let mut called: HashMap<String, String> = HashMap::new();
-    let filter = conductor::InstanceFilter {
+    let filter = runner::InstanceFilter {
         roots_only: true,
         project: project.map(str::to_string),
         limit: 500,

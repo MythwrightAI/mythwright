@@ -14,8 +14,8 @@
 
 use behaviour::ActionSpec;
 use behaviour::ValueType as T;
-use conductor::{ActionResult, Registry};
 use kernel::{BoxFut, Fields};
+use runner::{ActionResult, Registry};
 use serde_json::{Value, json};
 
 /// What something asked names: what kind of thing (`branch`, `commit`,

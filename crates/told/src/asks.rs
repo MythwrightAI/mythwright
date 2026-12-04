@@ -160,7 +160,7 @@ pub struct Asks {
     pub(crate) studio: Studio,
     /// The runner, for a run that waits to be let go on (`crate::goes`):
     /// the environment whose rule says who approves is its to read.
-    pub(crate) engine: Option<conductor::Engine>,
+    pub(crate) engine: Option<runner::Engine>,
 }
 
 /// The actor something done with `by` is said to be done by: the key,
@@ -223,7 +223,7 @@ impl Asks {
     }
 
     /// The same, reading the runner where a run that waits is decided.
-    pub fn reading(mut self, engine: &conductor::Engine) -> Asks {
+    pub fn reading(mut self, engine: &runner::Engine) -> Asks {
         self.engine = Some(engine.clone());
         self
     }

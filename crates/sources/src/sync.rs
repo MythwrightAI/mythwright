@@ -26,10 +26,8 @@ use std::collections::{HashMap, HashSet};
 
 use behaviour::ActionSpec;
 use behaviour::ValueType as T;
-use conductor::{
-    ActionCx, ActionError, ActionResult, Engine, InstanceFilter, Registry, RunStatus, StepStatus,
-};
 use kernel::{BoxFut, Fields, Principal};
+use runner::{ActionCx, ActionError, ActionResult, Engine, InstanceFilter, Registry, RunStatus, StepStatus};
 use serde_json::{Map, Value, json};
 use studio::laid::Wanted;
 use studio::{Record, Studio};
@@ -64,7 +62,7 @@ pub async fn rounds_of(
     project: &str,
     id: &str,
     path: &str,
-) -> kernel::Result<Vec<(conductor::InstanceInfo, conductor::RunInfo)>> {
+) -> kernel::Result<Vec<(runner::InstanceInfo, runner::RunInfo)>> {
     let filter = InstanceFilter {
         project: Some(project.to_string()),
         behaviour: Some(crate::BLUEPRINT.into()),
@@ -94,13 +92,13 @@ pub async fn rounds_of(
     Ok(found)
 }
 
-fn ended<'a>(run: &'a conductor::RunInfo, key: &str) -> Option<&'a Value> {
+fn ended<'a>(run: &'a runner::RunInfo, key: &str) -> Option<&'a Value> {
     run.steps.iter().find(|step| step.step == key && step.status == StepStatus::Ok).map(|step| &step.output)
 }
 
 /// Whether a round that went well left nothing undone (rows it was to take
 /// away kept, a person having declined), and the file's fingerprint as it read it.
-fn complete(run: &conductor::RunInfo) -> Option<Value> {
+fn complete(run: &runner::RunInfo) -> Option<Value> {
     let came = run.outputs["came"].as_str().unwrap_or_default();
     let complete =
         came == "loaded" || (["synced", "same"].contains(&came) && run.outputs["complete"] != json!(false));

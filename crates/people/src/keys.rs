@@ -9,7 +9,7 @@
 //! before that was kept says nothing, and is withdrawn by itself.
 //!
 //! What a withdrawn key applied is stopped by whoever withdraws it, which
-//! is the runner's to do (`conductor::Engine::applied_with`): this keeps
+//! is the runner's to do (`runner::Engine::applied_with`): this keeps
 //! and says the withdrawing, and says too whether what it applied was left
 //! running (`leave`).
 //!

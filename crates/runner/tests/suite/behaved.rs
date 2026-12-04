@@ -6,7 +6,7 @@
 use std::sync::Arc;
 
 use behaviour::{Behaviour, Behaviours, Failed, Hears, Meta, Setting, Shipped, View};
-use conductor::{Engine, RunStatus};
+use runner::{Engine, RunStatus};
 use serde_json::{Value, json};
 
 use crate::Rig;
@@ -555,7 +555,7 @@ async fn an_update_that_fails_after_one_that_failed_goes_back_to_what_is_running
         let ended = rig.finished(&failed).await;
         assert_eq!(ended.status, RunStatus::Failed, "{to}");
         let now = rig.engine.instance(&id).await.unwrap();
-        assert_eq!(now.status, conductor::InstanceStatus::Active, "{to}: {:?}", now.error);
+        assert_eq!(now.status, runner::InstanceStatus::Active, "{to}: {:?}", now.error);
         assert_eq!(
             (now.params["to"].as_str(), now.params["throws"].as_bool()),
             (Some("me"), Some(false)),

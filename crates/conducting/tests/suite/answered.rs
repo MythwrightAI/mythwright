@@ -2,8 +2,8 @@
 //! top of each place, and what it keeps for the conductors alone.
 
 use conducting::answer::Answer;
-use conductor::Supervisors;
 use kernel::Principal;
+use runner::Supervisors;
 
 #[test]
 fn what_is_applied_at_the_top_is_looked_after_by_its_places_conductor_until_that_one_ends() {

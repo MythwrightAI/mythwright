@@ -26,9 +26,9 @@ use std::sync::Mutex;
 use std::time::Duration;
 
 use behaviour::ActionSpec;
-use conductor::{ActionError, Registry};
 use journal::Journal;
 use kernel::Source;
+use runner::{ActionError, Registry};
 use serde_json::json;
 
 /// Where each branch of a project was said to be last, by the project, in

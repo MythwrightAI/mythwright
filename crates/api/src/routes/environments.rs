@@ -1,7 +1,7 @@
 //! A project's environments and their variables, read and changed.
 //!
 //! What an environment is, is `environments::project`, and the runner
-//! keeps it with what is said of each change (`conductor::environs`).
+//! keeps it with what is said of each change (`runner::environs`).
 //! What is here is who may: reading one takes reading the project, and an
 //! agent is shown the variables marked for agents and nothing else of the
 //! rest; changing one takes writing the project and, since a variable
@@ -25,10 +25,10 @@
 use axum::extract::{Path, State};
 use axum::routing::get;
 use axum::{Json, Router};
-use conductor::environs::Environment;
 use environments::asked::{SECRETS, flags_own, handed_as, marked, may_change, missing, removing, rules_said};
 use environments::members::Looking;
 use kernel::{Error, Fields, Principal, PrincipalKind, Source};
+use runner::environs::Environment;
 use serde_json::{Value, json};
 
 use crate::http::ApiResult;
@@ -211,7 +211,7 @@ async fn would_remove(
     let mut running: Vec<String> =
         alive_under(&app, &id, &name).await?.iter().map(|key| format!("`{key}`")).collect();
     running.extend(agents_under(&app, &id, &name).await?.iter().map(|agent| format!("the agent `{agent}`")));
-    let said = match conductor::environs::in_use(&id, &name, &running) {
+    let said = match runner::environs::in_use(&id, &name, &running) {
         Some(refused) => refused.message,
         None => removing(&name, vars.len(), secrets.len()),
     };
@@ -256,13 +256,13 @@ async fn secrets_named(
     who.require(SECRETS)?;
     project(&app, &id).await?;
     let environment = seen(&app, &who, &id, &name).await?;
-    let live = conductor::InstanceFilter {
+    let live = runner::InstanceFilter {
         live_only: true,
         project: Some(id.clone()),
         limit: 100_000,
-        ..conductor::InstanceFilter::default()
+        ..runner::InstanceFilter::default()
     };
-    let under: Vec<conductor::InstanceInfo> = app
+    let under: Vec<runner::InstanceInfo> = app
         .engine
         .instances(live)
         .await?
@@ -291,7 +291,7 @@ async fn secrets_named(
                 })
                 .map(|instance| json!({ "id": instance.id, "blueprint": instance.behaviour, "key": instance.key }))
                 .collect();
-            let sought = conductor::environs::sought(&id, &name, secret);
+            let sought = runner::environs::sought(&id, &name, secret);
             let services: Vec<Value> = app
                 .hosting
                 .services_handed(&sought)
@@ -327,11 +327,11 @@ async fn agents_under(app: &App, project: &str, name: &str) -> kernel::Result<Ve
 
 /// The instances of `project` alive under its environment `name`, by key.
 async fn alive_under(app: &App, project: &str, name: &str) -> kernel::Result<Vec<String>> {
-    let live = conductor::InstanceFilter {
+    let live = runner::InstanceFilter {
         live_only: true,
         project: Some(project.to_string()),
         limit: 100_000,
-        ..conductor::InstanceFilter::default()
+        ..runner::InstanceFilter::default()
     };
     let instances = app.engine.instances(live).await?;
     Ok(instances
@@ -353,7 +353,7 @@ async fn set_secret(
     who.require(SECRETS)?;
     project(&app, &id).await?;
     seen(&app, &who, &id, &environment).await?;
-    if let Some(why) = conductor::environs::secret_refused(&name) {
+    if let Some(why) = runner::environs::secret_refused(&name) {
         return Err(Error::invalid(why).into());
     }
     let value = super::required(&body, "value")?;

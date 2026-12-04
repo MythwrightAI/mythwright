@@ -2,7 +2,7 @@
 //! which of a step's records are held so ([`holds`]).
 //!
 //! It came out of the runner, which offers it under the names it always
-//! gave (`conductor::holds`, `Quiet`, `WRITTEN_BESIDE`, and `crate::held`
+//! gave (`runner::holds`, `Quiet`, `WRITTEN_BESIDE`, and `crate::held`
 //! there): it is a rule over the rows a run writes, and holds no engine.
 
 use crate::{Say, StepInfo, StepStatus};

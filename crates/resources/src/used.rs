@@ -11,8 +11,8 @@
 //! people added, which is kept beside as it is) that the type lacks is declared again hidden and not needed, so a
 //! declaration never sees fewer fields and drops nothing, and a new row is made without it.
 
-use conductor::{Apply, InstanceFilter};
 use kernel::{Error, Principal, Result};
+use runner::{Apply, InstanceFilter};
 use serde_json::{Value, json};
 
 use crate::Handles;
@@ -108,7 +108,7 @@ impl Handles {
     }
 
     /// What runs under `type.<name>` at the top of `group`, where something does.
-    async fn type_process(&self, group: &str, name: &str) -> Result<Option<conductor::InstanceInfo>> {
+    async fn type_process(&self, group: &str, name: &str) -> Result<Option<runner::InstanceInfo>> {
         let filter = InstanceFilter {
             live_only: true,
             roots_only: true,

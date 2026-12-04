@@ -32,7 +32,7 @@
 //! over). Nothing of that is kept: after a restart nobody is waiting.
 //!
 //! It came out of the runner, which offers it under the names it always
-//! gave (`conductor::PLACES_KEPT`, and `crate::delivery` there), and hands
+//! gave (`runner::PLACES_KEPT`, and `crate::delivery` there), and hands
 //! it what begins a task and where the rows are ([`Hands`]).
 
 use std::collections::{HashMap, VecDeque};

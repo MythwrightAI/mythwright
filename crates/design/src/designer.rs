@@ -24,9 +24,9 @@
 
 use behaviour::ActionSpec;
 use behaviour::ValueType as T;
-use conductor::{ActionError, Registry};
 use kernel::BoxFut;
 use projects::Projects;
+use runner::{ActionError, Registry};
 use serde_json::{Map, Value, json};
 
 use crate::answered;
@@ -38,7 +38,7 @@ pub const BRIEF: &str = "design.brief";
 pub const CHECK: &str = "design.check";
 pub const LAND: &str = "design.land";
 
-fn project_of(cx: &conductor::ActionCx, args: &Map<String, Value>) -> Result<String, ActionError> {
+fn project_of(cx: &runner::ActionCx, args: &Map<String, Value>) -> Result<String, ActionError> {
     match args.get("project").and_then(Value::as_str).filter(|said| !said.is_empty()) {
         Some(project) => Ok(project.to_string()),
         None => cx.project().map(str::to_string).ok_or_else(|| {
@@ -89,7 +89,7 @@ pub fn register(registry: &mut Registry, projects: Projects) {
         .output("selection", "each node selected, whole, under where it is")
         .output("involved", "the files the request is about, those of the nodes selected among them")
         .idempotent(),
-        move |cx, args| -> BoxFut<'static, conductor::ActionResult> {
+        move |cx, args| -> BoxFut<'static, runner::ActionResult> {
             let projects = read.clone();
             Box::pin(async move {
                 let project = project_of(&cx, &args)?;
@@ -162,7 +162,7 @@ pub fn register(registry: &mut Registry, projects: Projects) {
         .output("held", "with `reply`: the files as a card holds them until they land (JSON): each its `path`, what it was when the designer was asked (`before`, nothing where it is new) and what it would be (`after`)")
         .output("files", "with `files`: each, in the order they would be written: its `path`, what it is now (`before`, nothing where it is new) and what it would be (`after`)")
         .idempotent(),
-        move |cx, args| -> BoxFut<'static, conductor::ActionResult> {
+        move |cx, args| -> BoxFut<'static, runner::ActionResult> {
             let projects = checking.clone();
             Box::pin(async move {
                 let project = project_of(&cx, &args)?;
@@ -228,7 +228,7 @@ pub fn register(registry: &mut Registry, projects: Projects) {
         .output("written", "the files written, each from the top of the project")
         .output("kept", "where both changed the same thing and the person's change was kept: each its `path` and what (`what`: a node's id, or a field's name)")
         .idempotent(),
-        move |cx, args| -> BoxFut<'static, conductor::ActionResult> {
+        move |cx, args| -> BoxFut<'static, runner::ActionResult> {
             let projects = projects.clone();
             Box::pin(async move {
                 let project = project_of(&cx, &args)?;

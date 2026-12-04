@@ -19,11 +19,11 @@
 //! a part whose file says other than that is the factory's own from then
 //! on, and is what is read in place of what ships ([`Shaped::own`]),
 //! wherever the program reads a part: the words an agent is asked in
-//! (`conductor::words`), a blueprint (loaded as the factory's own as its
+//! (`runner::words`), a blueprint (loaded as the factory's own as its
 //! file is saved, [`followed`]), what the packages that came with this
 //! installation say (`agents::Agents::came_with`), the themes offered to
 //! everybody, and what a behaviour is applied with unless told
-//! (`conductor::words::Defaults`). A file that still holds a place both
+//! (`runner::words::Defaults`). A file that still holds a place both
 //! sides changed, as a merge marks one, is not read.
 //!
 //! **An upgrade** ([`upgraded`]): as the daemon starts, each part whose
@@ -56,9 +56,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
-use conductor::Engine;
 use journal::Journal;
 use kernel::{Principal, Result, Source};
+use runner::Engine;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use studio::Studio;

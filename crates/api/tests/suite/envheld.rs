@@ -74,11 +74,11 @@ impl Scenario for Held {
                 let rig = &play.rig;
                 let who = rig.node().app.studio.identity.authenticate(&rig.token).await.unwrap();
                 let named = rig.loaded(RELEASE).await;
-                let request = conductor::Apply {
+                let request = runner::Apply {
                     key: Some("release".into()),
                     project: Some("shop".into()),
                     environment: Some(String::new()),
-                    ..conductor::Apply::new(&named, who)
+                    ..runner::Apply::new(&named, who)
                 };
                 rig.node().app.engine.apply(request).await.unwrap();
             }

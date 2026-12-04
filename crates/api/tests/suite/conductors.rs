@@ -193,7 +193,7 @@ async fn a_conductor_may_begin_nothing_that_needs_more_than_it_holds() {
     let engine = &rig.node().app.engine;
     // A blueprint that writes rows, applied as a conductor: refused as it is applied.
     let writes = rig.loaded("blueprint: writes\nsteps:\n  run: { do: requests.run }\n").await;
-    let mut apply = conductor::Apply::new(writes, kernel::Principal::conductor(Some("shop")));
+    let mut apply = runner::Apply::new(writes, kernel::Principal::conductor(Some("shop")));
     apply.project = Some("shop".into());
     // Refused where it is applied, or where its step is begun: nothing of it is done.
     let mark = rig.mark();

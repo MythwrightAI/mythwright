@@ -7,8 +7,8 @@
 
 use behaviour::ActionSpec;
 use behaviour::ValueType as T;
-use conductor::{ActionCx, ActionResult, Registry};
 use kernel::{BoxFut, Fields};
+use runner::{ActionCx, ActionResult, Registry};
 use serde_json::{Map, Value, json};
 
 use crate::own::{self, Putting};

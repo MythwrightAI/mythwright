@@ -109,7 +109,7 @@ pub struct Removed {
     journal: Journal,
     studio: Studio,
     agents: Agents,
-    engine: conductor::Engine,
+    engine: runner::Engine,
     logs: journal::Logs,
     /// The removals every handler listening for what carried their words
     /// has done with, by their key and when they were made.
@@ -139,7 +139,7 @@ impl Stop {
 }
 
 impl Removed {
-    pub fn of(journal: &Journal, studio: &Studio, agents: &Agents, engine: &conductor::Engine) -> Removed {
+    pub fn of(journal: &Journal, studio: &Studio, agents: &Agents, engine: &runner::Engine) -> Removed {
         Removed {
             journal: journal.clone(),
             studio: studio.clone(),
@@ -227,7 +227,7 @@ impl Removed {
     /// then found done is owed no longer. Otherwise one found done is owed
     /// no longer once nothing can still begin a run or a turn with what
     /// carried its words ([`Removed::behind`]), and every handler listening
-    /// for that has done with it (`conductor::Engine::handled`, asked for
+    /// for that has done with it (`runner::Engine::handled`, asked for
     /// in [`Look::handling`] and waited for by [`Removed::keep`]).
     pub async fn look(&self, starting: bool, stop: &mut Stop) -> Result<Look> {
         let mut look = Look::default();

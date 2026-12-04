@@ -479,7 +479,7 @@ the test program in `crates/hosting/standin`.
   or to share its process, fails there. A share that ran nothing fails.
 - `check --changed` treats a change outside every crate as affecting
   everything (`Scope::changed`), except shipped blueprints (compiled into
-  `conductor`) and the client's files (only crates that name the changed
+  `runner`) and the client's files (only crates that name the changed
   file). Do not add a list of which tests read what.
 - A package built here needs this machine's C library or newer
   (`objdump -T <program> | grep GLIBC_`). Releases are built by the

@@ -1,6 +1,6 @@
 //! What is said of a project's environments, where it is said
 //! (`kept`): an environment made, changed and taken away. The runner
-//! hands these out with its own (`conductor::events`).
+//! hands these out with its own (`runner::events`).
 
 use behaviour::{EventSpec, ValueType::*};
 

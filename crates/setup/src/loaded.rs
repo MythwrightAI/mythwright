@@ -27,12 +27,12 @@
 
 use std::collections::HashSet;
 
-use conductor::RunStatus;
-use conductor::environs::{Ended, Environment};
 use kernel::Source;
+use runner::RunStatus;
+use runner::environs::{Ended, Environment};
 
-use conductor::Engine;
 use journal::Journal;
+use runner::Engine;
 use studio::Studio;
 
 /// What it is handed of a node: the runner, the studio (whose projects it

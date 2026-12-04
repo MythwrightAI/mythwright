@@ -6,8 +6,8 @@ use std::time::Duration;
 use behaviour::ActionSpec;
 
 use behaviour::ValueType as T;
-use conductor::{Action, ActionCx, ActionError, ActionResult};
 use kernel::{BoxFut, Fields};
+use runner::{Action, ActionCx, ActionError, ActionResult};
 use serde_json::{Value, json};
 
 use crate::Hosting;

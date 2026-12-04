@@ -15,7 +15,7 @@
 //! what it is told; nothing here starts anything.
 
 use behaviour::{ActionSpec, ValueType};
-use conductor::{ActionError, Registry};
+use runner::{ActionError, Registry};
 use serde_json::{Map, Value, json};
 
 use crate::add;

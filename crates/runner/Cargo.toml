@@ -1,5 +1,5 @@
 [package]
-name = "conductor"
+name = "runner"
 description = "Runs behaviours: durable instances, runs and steps, with hooks, watchers and triggers."
 version.workspace = true
 edition.workspace = true

@@ -17,7 +17,7 @@ use kernel::{Principal, Result};
 /// keeper is told what ships, so that one is never kept at a version of
 /// it. What the packages bring is given back.
 pub async fn found_by(
-    engine: &conductor::Engine,
+    engine: &runner::Engine,
     journal: &Journal,
     loads: Arc<dyn behaviour::Loads>,
     agents: &Agents,

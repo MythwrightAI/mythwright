@@ -1,7 +1,7 @@
 //! How deep a tree may go: what a step that starts a child is held to.
 //! A function of plain values, which the runner asks where a step starts
 //! a child and offers under the names it always gave
-//! (`conductor::deepest`).
+//! (`runner::deepest`).
 //!
 //! A text may call itself where its step says `when`, and texts may call
 //! each other in a ring; nothing else in the language says when either

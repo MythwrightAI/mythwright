@@ -2,7 +2,7 @@
 //!
 //! A copy is a factory's database at one moment, for another factory to
 //! be started from (`journal::copy`), and nothing is running in it
-//! (`conductor::copy`). A comparison says how a running tree's work is
+//! (`runner::copy`). A comparison says how a running tree's work is
 //! started and counts what is measured of it, and a copy has neither: the
 //! comparisons, the way each thing went, what each thing started under a
 //! way reads, the place events are counted from and what was counted once

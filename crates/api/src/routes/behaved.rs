@@ -22,8 +22,8 @@ use axum::extract::{Path, Query, State};
 use axum::routing::{get, post, put};
 use axum::{Json, Router};
 use behaviour::Kind;
-use conductor::InstanceFilter;
 use kernel::Error;
+use runner::InstanceFilter;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -93,7 +93,7 @@ struct Load {
 /// what it lists is what anything it calls may use at the most, not what
 /// it uses.
 pub(crate) fn vouch_as(
-    engine: &conductor::Engine,
+    engine: &runner::Engine,
     who: &kernel::Principal,
 ) -> impl Fn(&behaviour::Meta) -> kernel::Result<()> + Sync + use<> {
     let (engine, vouching) = (engine.clone(), who.clone());

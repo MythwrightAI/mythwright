@@ -95,7 +95,7 @@ pub struct Settings {
     /// What says whether a cell that names a behaviour or a behaviour
     /// names one there is ([`crate::named`]); nothing is checked so
     /// without it.
-    pub(crate) engine: Option<conductor::Engine>,
+    pub(crate) engine: Option<runner::Engine>,
     /// One turn for each project: a look, an export and an apply of one
     /// project's files never meet.
     turns: Arc<Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>>,
@@ -115,7 +115,7 @@ impl Settings {
     }
 
     /// The same, checking with `engine` that what a file names is there.
-    pub fn naming(mut self, engine: &conductor::Engine) -> Settings {
+    pub fn naming(mut self, engine: &runner::Engine) -> Settings {
         self.engine = Some(engine.clone());
         self
     }

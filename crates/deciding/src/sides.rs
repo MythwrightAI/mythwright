@@ -12,8 +12,8 @@
 use behaviour::ActionSpec;
 
 use behaviour::ValueType as T;
-use conductor::{ActionError, Registry};
 use kernel::BoxFut;
+use runner::{ActionError, Registry};
 use serde_json::{Map, Value, json};
 
 pub use crate::sided::*;
@@ -44,7 +44,7 @@ pub(crate) fn register(registry: &mut Registry) {
     .output("holds", "what `held` is once that is done: `waiting`, or nothing")
     .output("newly", "whether a change came to be held just now, so that it is said once")
     .idempotent();
-    registry.add_fn(spec, |_cx, args| -> BoxFut<'static, conductor::ActionResult> {
+    registry.add_fn(spec, |_cx, args| -> BoxFut<'static, runner::ActionResult> {
         Box::pin(async move {
             let crossing = told(&args).map_err(ActionError::new)?;
             let names = |fields: &Map<String, Value>| fields.keys().cloned().collect::<Vec<_>>();
@@ -79,7 +79,7 @@ pub(crate) fn register(registry: &mut Registry) {
     .output("ids", "their names, in order")
     .output("kept", "the names of all that have crossed once each of those has")
     .idempotent();
-    registry.add_fn(spec, |_cx, args| -> BoxFut<'static, conductor::ActionResult> {
+    registry.add_fn(spec, |_cx, args| -> BoxFut<'static, runner::ActionResult> {
         Box::pin(async move {
             let owed = owed_told(&args).map_err(ActionError::new)?;
             Ok(json!({ "came": owed.word(), "those": owed.those, "ids": owed.names, "kept": owed.kept }))

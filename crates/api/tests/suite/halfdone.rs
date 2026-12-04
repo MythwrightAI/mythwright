@@ -139,7 +139,7 @@ pub(crate) async fn logged(rig: &Rig, run: &str, words: &str) {
 /// What the step of such a run gave, once the run has ended well.
 async fn gave(rig: &Rig, run: &str) -> Value {
     let run = soon("the run to end", rig.node().app.engine.wait_run(run)).await.unwrap();
-    assert_eq!(run.status, conductor::RunStatus::Ok, "{run:?}");
+    assert_eq!(run.status, runner::RunStatus::Ok, "{run:?}");
     run.steps[0].output.clone()
 }
 
