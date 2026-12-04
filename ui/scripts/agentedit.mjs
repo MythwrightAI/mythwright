@@ -243,8 +243,13 @@ try {
 
   // ---- one of a fleet's: its row ------------------------------------------------------------------------------------------------------
   await edit(page, 'shop-worker-1', 'row');
-  const rowSaid = await drawer(page).locator('.setup-row-said').innerText();
+  // What it is is said behind the head's question mark, not as a paragraph over the form: pressed, the words open.
+  expect('no paragraph over its form says what it is', (await drawer(page).locator('.agent-setup > p.muted').count()) === 0);
+  await page.locator('.drawer-head .about-mark-press').click();
+  const rowSaid = await page.locator('.drawer-head .about-mark-said').innerText();
   expect(`its settings said to be its fleet row's, got "${rowSaid}"`, rowSaid.includes("This agent's settings are its fleet row's") && rowSaid.includes('shop-agents-'));
+  await page.locator('.drawer-head .about-mark-press').click();
+  await page.locator('.drawer-head .about-mark-said').waitFor({ state: 'detached' });
   await drawer(page).locator('.agent-setup .form').waitFor();
   const values = await drawer(page).locator('.agent-setup .form input, .agent-setup .form textarea').evaluateAll((all) => all.map((one) => one.value));
   expect(`the row's own form, with what its row says, got ${JSON.stringify(values)}`, values.includes('worker'));
