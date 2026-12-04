@@ -244,6 +244,9 @@ pub async fn ensure(
     let mut apply = conductor::Apply::new(NAME, Principal::conductor(Some(project)));
     apply.key = Some(behaviours::conducts::KEY.to_string());
     apply.project = Some(project.to_string());
+    // The daemon's own, applied by no person: under none of the project's
+    // environments, which would refuse an apply that names none.
+    apply.environment = Some(String::new());
     apply.params.insert("project".into(), json!(project));
     apply.supervisor = Some(by.to_string());
     let applied = engine.apply(apply).await?;
