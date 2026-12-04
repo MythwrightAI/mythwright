@@ -1,5 +1,5 @@
 // A channel while its fleet's agents are at work, and while a person
-// writes there: who is said to be typing, and the pill of the agents.
+// writes there: who is said to be typing, and the words that count the agents at work.
 //
 //   DAEMON=../target/debug/factory node scripts/carried.mjs [out-dir]
 //
@@ -123,16 +123,15 @@ try {
   expect(`nobody to be said to be writing yet, got "${await line.innerText()}"`, (await line.innerText()).trim() === '');
 
   // An agent working a card that its fleet reports in this channel is at work and not writing here: nobody
-  // is said to be typing, and the pill of the channel's agents, at the other end of that line's room, says one is
-  // at work, moving nothing; opened, its line says it works on the card, and pressed, the card is opened beside the
-  // channel, where the agent's card says the same.
+  // is said to be typing, and the words that count the channel's agents at work, at the other end of that line's
+  // room and nothing while none is (card 876), say one is, moving nothing; opened, its line says it works on the card,
+  // and pressed, the card is opened beside the channel, where the agent's card says the same.
   const pill = page.locator('.channel > .split .agents-pill');
-  await pill.waitFor();
-  expect(`the pill to count none at work, got "${await pill.innerText()}"`, (await pill.innerText()).trim() === '0 agents');
+  expect('nothing said of the agents while none is at work', (await pill.count()) === 0);
   await cli('board', 'move', 'shop-2', 'ready');
   const atWork = page.locator('.channel > .split .agents-pill.busy');
   await atWork.waitFor({ timeout: 15000 });
-  expect(`the pill to say one is at work, got "${await atWork.innerText()}"`, (await atWork.innerText()).trim() === '1 agent');
+  expect(`the pill to say one is at work, got "${await atWork.innerText()}"`, (await atWork.innerText()).trim() === '1 agent at work');
   expect(`nobody to be said to be typing while a card is worked, got "${await line.innerText()}"`, (await line.innerText()).trim() === '');
   const working = await placed();
   const quietly = await atWork.boundingBox();
@@ -177,14 +176,14 @@ try {
   expect(`nobody to be typing still, got "${await line.innerText()}"`, (await line.innerText()).trim() === '');
   await page.getByRole('button', { name: 'Collapse the tools panel' }).click();
   await tools.waitFor({ state: 'detached' });
-  await page.locator('.channel > .split .agents-pill:not(.busy)').waitFor({ timeout: 30000 });
+  await page.locator('.channel > .split .agents-pill').waitFor({ state: 'detached', timeout: 30000 });
   expect(`nobody to have been typing as the card was worked, got "${await line.innerText()}"`, (await line.innerText()).trim() === '');
 
   // While an agent answers what was said in the channel it is at work, and still not said to be typing.
   await cli('post', 'shop', '@shop-architect-1 what goes in the cart?');
   await atWork.waitFor({ timeout: 15000 });
   expect(`an agent answering not to be said to be typing, got "${await line.innerText()}"`, (await line.innerText()).trim() === '');
-  await page.locator('.channel > .split .agents-pill:not(.busy)').waitFor({ timeout: 30000 });
+  await page.locator('.channel > .split .agents-pill').waitFor({ state: 'detached', timeout: 30000 });
   // While a person writes in the channel, they are said to be writing there.
   const quiet = await placed();
   // Sixteen pixels as the usual height of things goes, and as tall as that is where a theme says otherwise.

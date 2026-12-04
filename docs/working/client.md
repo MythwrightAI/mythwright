@@ -575,10 +575,11 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   seconds (`POST /api/channels/{id}/typing`, `channel.typing`, kept nowhere), and every other
   page forgets them six seconds after they were last said to be, or when their message comes
   (`ui/src/peopletyping.ts`; the one timer there is that forgetting).
-- Beside that line, the chip of the channel's agents (`views/agentspill.tsx`), there in a channel
-  that has agents: it counts those with a turn in hand and no others (card 770: `0 agents`, `1
-  agent`), and says what it counts where it is pointed at and read out (`0 agents at work`). Its
-  dot is the theme's neutral at none and breathes while any is. It follows `working`, which the
+- Beside that line, words that count the channel's agents at work (`views/agentspill.tsx`): those
+  with a turn in hand and no others (card 770), and nothing at all while none is (card 876). With
+  one or more they are words, not a pill (`1 agent at work`, `3 agents at work`), underlined as the
+  app's links are, the app's own mark on their left in the faint grey, breathing (still where less
+  movement is asked for); read out and pointed at the same. It follows `working`, which the
   events of turns beginning and ending keep, and asks nothing; a reading of the agents that a turn's
   event overtook is not drawn over it (`refreshAgents` reads again). Pressed, or Enter, it opens over the
   box a list of the agents doing something (at work first, then those with something waiting for
