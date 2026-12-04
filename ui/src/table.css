@@ -207,11 +207,12 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
 .view-tab:hover { background: transparent; color: var(--text); }
 /* A tab pointed at, not the one chosen: a rounded pill inside it, behind its words and marks, and no tab's shape (card
    868, as the window's row of tabs draws one). Behind them by its own stacking (`isolation`), what it holds being words
-   as often as elements. The Tools panel's tabs draw nothing as they are pointed at, and are left so. */
+   as often as elements. A drawer's tabs and a Tools panel's draw nothing behind them as they are pointed at, only their
+   words brightening (the owner, 2026-12-03): the pill is the window's row's and a table's views'. */
 .view-tab:not([aria-selected="true"]) { position: relative; isolation: isolate; }
 .view-tab:not([aria-selected="true"])::before { content: ""; position: absolute; inset: 3px 1px 4px; z-index: -1; border-radius: calc(6px * var(--round)); background: transparent; pointer-events: none; transition: background 0.12s; }
 .view-tab:not([aria-selected="true"]):hover::before { background: var(--tab-pill, var(--bg2)); }
-.context-tabs .view-tab:not([aria-selected="true"]):hover::before { background: transparent; }
+:is(.drawer, .context, .table-tools) .view-tab:not([aria-selected="true"])::before { content: none; }
 /* The tab chosen is its line under it and its words, and nothing behind it: not the pointer's grey left on it once pressed (the owner, card 811). */
 .view-tab[aria-selected="true"], .view-tab[aria-selected="true"]:hover { background: transparent; color: var(--text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
 /* A view renamed in its tab (card 839): the tab as it was, its box, its words where they were and its line under it, the
