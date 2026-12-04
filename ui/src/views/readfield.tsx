@@ -39,7 +39,9 @@ export function ReadField({ project, field, value, people, others }: { project?:
     );
   return (
     <div class="field-read" data-field={field.name} role="group" aria-label={name}>
-      <span class="field-read-name">{name}</span>
+      <span class="field-read-name" title={name}>
+        {name}
+      </span>
       <span class="field-read-value">{read}</span>
     </div>
   );

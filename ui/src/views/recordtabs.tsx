@@ -78,7 +78,7 @@ export interface MoreTab {
  * (`tabcounts.ts`); the count is seen and not part of the tab's name, so
  * a tab is called the same whatever it holds.
  */
-export function RecordTabs({ record, kept, of, lines, box, head, at, may = false, reply = null, project, empty, next = [], beside = [], more: after = [], counted = false, class: also, children }: { record: string; kept: string; of: string; lines: HistoryLine[] | null; box?: ComponentChildren; head?: ComponentChildren; at?: number | null; may?: boolean; reply?: Replying | null; project?: string; empty?: string; next?: MoreTab[]; beside?: MoreTab[]; more?: MoreTab[]; counted?: boolean; class?: string; children: ComponentChildren }) {
+export function RecordTabs({ record, kept, of, lines, box, head, at, acts, may = false, reply = null, project, empty, next = [], beside = [], more: after = [], counted = false, class: also, children }: { record: string; kept: string; of: string; lines: HistoryLine[] | null; box?: ComponentChildren; head?: ComponentChildren; at?: number | null; acts?: ComponentChildren; may?: boolean; reply?: Replying | null; project?: string; empty?: string; next?: MoreTab[]; beside?: MoreTab[]; more?: MoreTab[]; counted?: boolean; class?: string; children: ComponentChildren }) {
   const more = [...next, ...beside, ...after];
   const [shown, show] = useKept<string>(kept, DETAILS);
   // The comment asked for is shown until another tab is chosen.
@@ -170,6 +170,7 @@ export function RecordTabs({ record, kept, of, lines, box, head, at, may = false
           {after.map((one) => tab(one.which, one.label, one.table, one.count))}
           <SlideMark />
         </div>
+        {acts && <div class="record-tabs-acts">{acts}</div>}
       </div>
       {/* The form stays on the page while another tab shows, so that nothing typed in it is lost. */}
       <div hidden={current !== DETAILS} role="tabpanel" aria-label="Details">
