@@ -486,7 +486,9 @@ part of itself; that one is not run alone.
 - `find.mjs`: Ctrl+F in the code editor over a file read and one being changed: the bar, matches,
   keys, replacing, Escape order.
 - `scrolled.mjs`: a long file scrolled fast is numbered and coloured on every frame.
-- `pipelines.mjs`: a run's own page as a pipeline run, and a project's Pipelines page (its own
+- `pipelines.mjs`: a run's own page as a pipeline run, its steps one table (card 899: Step, Status,
+  Action, Started, Took and Made, the failure let fail said so, a row with a log opened into it, a
+  call opened into its child's steps, rows open as left when the tab is shown again), and a project's Pipelines page (its own
   behaviours that ran there and what its triggers name, rows of its table, each opened in the
   drawer; its All processes view with the board's process among the pipelines) with Run, asked of the triggers where they are kept, and a refusal of theirs said.
 - `pipelinetable.mjs` (card 809): the Pipelines page as one table and a view of it laid out as a

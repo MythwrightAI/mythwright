@@ -345,6 +345,7 @@ mod standin;
 mod startscreen;
 mod steering;
 mod steps;
+mod stepslogged;
 mod stopped;
 mod stopping;
 mod stores;

@@ -186,6 +186,14 @@ impl Logs {
             .collect()
     }
 
+    /// Whether anything is written in the log for `id` of `kind`,
+    /// wherever it is: a look at the file's size, nothing of it read.
+    pub fn holds(&self, kind: &str, id: &str) -> bool {
+        let path = self.found(kind, id);
+        let written = |path: &Path| fs::metadata(path).is_ok_and(|meta| meta.len() > 0);
+        written(&path) || written(&path.with_extension("log.1"))
+    }
+
     /// The last `limit` lines.
     pub fn tail(&self, kind: &str, id: &str, limit: usize) -> Vec<LogLine> {
         let path = self.found(kind, id);

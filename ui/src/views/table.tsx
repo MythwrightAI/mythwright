@@ -65,6 +65,16 @@ export interface Rows {
   onOpen: (row: Row, apart?: boolean) => void;
   /** What a row is opened into, under it, where the rows of other tables name it. */
   within?: (row: Row) => ComponentChildren;
+  /** Which rows open into something, where not every row does (a run's steps: one with a log, a call): the rest have nothing that turns them. */
+  opens?: (row: Row) => boolean;
+  /** What turning a row open is said to show, where it is not what names it. */
+  turnSaid?: string;
+  /** The rows open as the table is first drawn in its tab (the step a run failed at); after that, those the reader left open. */
+  openFirst?: readonly string[];
+  /** What the rows opened are kept by in the tab, where its page draws more than one table that opens rows (a run's, and a call's in its row). */
+  openedAs?: string;
+  /** A cell a list draws of its own making, by its field's name, where what it says is more than its kind draws (a link): filtered, sorted and searched by its value all the same. */
+  drawnBy?: Record<string, (row: Row) => ComponentChildren>;
   /** The table's columns in groups, where it says any: a table is drawn with their headings over its heads (`groups.ts`). */
   groups?: Group[] | null;
   /** The rows are in the order they are to be drawn in, as the reader sorted them: a list or a gallery orders them no other way. */
@@ -411,10 +421,13 @@ export function FieldInput({ project, field, value, people, others, self, placeh
   );
 }
 
+/** What turning a row open shows, where nothing else is said: the rows of other tables that name it. */
+export const WITHIN_SAID = 'What names this, in the other tables';
+
 /** What turns a line open into the rows of the tables that name it, and closed again. */
-export function Turn({ open, called, onTurn }: { open: boolean; called: string; onTurn: () => void }) {
+export function Turn({ open, called, said = WITHIN_SAID, onTurn }: { open: boolean; called: string; said?: string; onTurn: () => void }) {
   return (
-    <button class="within-turn" aria-expanded={open} aria-label={`${open ? 'Close' : 'Open'} what is in ${called}`} title="What names this, in the other tables" onClick={onTurn}>
+    <button class="within-turn" aria-expanded={open} aria-label={`${open ? 'Close' : 'Open'} what is in ${called}`} title={said} onClick={onTurn}>
       <Twist open={open} />
     </button>
   );
@@ -445,7 +458,7 @@ function Aside({ fields, row, people, others, tinted }: { fields: Field[]; row: 
 }
 
 /** A line a record. */
-export function ListLayout({ fields, rows, people, named: others, onOpen, within, inOrder, tint }: Rows) {
+export function ListLayout({ fields, rows, people, named: others, onOpen, within, opens, turnSaid, inOrder, tint }: Rows) {
   const title = titleField(fields);
   const [opened, setOpened] = useState<string[]>([]);
   const besides = asideOf(fields).map((field) => field.name);
@@ -461,13 +474,13 @@ export function ListLayout({ fields, rows, people, named: others, onOpen, within
             <span class="id faint">{row.id}</span>
           </button>
         );
-        if (!within) return line;
+        if (!within || (opens && !opens(row))) return line;
         // A line that can be opened into what names it has what turns it before it.
         const isOpen = opened.includes(row.id);
         return (
           <Fragment key={row.id}>
             <div class="rows-turned">
-              <Turn open={isOpen} called={called} onTurn={() => setOpened(isOpen ? opened.filter((one) => one !== row.id) : [...opened, row.id])} />
+              <Turn open={isOpen} called={called} said={turnSaid} onTurn={() => setOpened(isOpen ? opened.filter((one) => one !== row.id) : [...opened, row.id])} />
               {line}
             </div>
             {isOpen && <div class="rows-within">{within(row)}</div>}

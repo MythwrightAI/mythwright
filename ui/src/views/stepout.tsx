@@ -1,36 +1,39 @@
-// One step of a run as its page and its graph's drawer show it: how it
-// stands, how long it took, why it failed, and the whole of what it
-// wrote, drawn from its end a window at a time through the run's log
+// What a step of a run opens into, in its row of the run's page and in
+// the drawer its Open shows it in: why it failed and the whole of what it
+// gave, where its row's line does not say all of it, and what it wrote to
+// its log, drawn from its end a window at a time through the run's log
 // route and followed as it writes (`log.line`). What it read is kept by
 // its tab (`useKept`), so that a tab shown again is as it was.
 
+import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import type { Graph, LogLine, Run, Step } from '../api.ts';
+import type { LogLine, Step } from '../api.ts';
 import { coalesce } from '../events.ts';
+import { outputWhole } from '../made.ts';
+import type { Made } from '../made.ts';
 import { logBetween, tailLog } from '../runread.ts';
-import { stepSays } from '../runsaid.ts';
 import { drawnOf, earlierAsked, earlierSaid, earlierThan, WINDOW } from '../staged.ts';
-import { Badge, useEvents } from '../ui.tsx';
-import { duration } from '../util.ts';
+import { useEvents } from '../ui.tsx';
 import { useKept } from './returned.tsx';
+import { WithRunning } from './running.tsx';
 
-/** One step of a stage: how it stands, how long it took, why it failed, and the whole of what it wrote. */
-export function StepOut({ run, step, graph, kept, alone }: { run: Run; step: Step; graph: Graph | null; kept: boolean; alone?: boolean }) {
-  const says = stepSays(graph ? { graph, revision: run.revision } : null, run, step.step);
+/**
+ * What a step's row opens into: why it failed, whole, where its line says only the first of it; the whole of what it
+ * gave, where its line does not say all of it; what it wrote to its log, where it wrote anything (`logged`); and what
+ * else its row holds (a call's own steps, `more`).
+ */
+export function StepInside({ run, step, made, logged, more }: { run: string; step: Step; made: Made; logged: boolean; more?: ComponentChildren }) {
+  const gave = !made.failed && made.more && step.output !== null && step.output !== undefined;
   return (
-    <div class="step-out" data-step={step.step} data-status={step.status}>
-      {!alone && (
-        <div class="step-out-line">
-          <Badge status={step.status}>{step.tolerated && step.status === 'failed' ? 'failed, let fail' : step.status}</Badge>
-          <span class="step-out-name">
-            {says && <span class="step-says">{says}</span>}
-            <code class={says ? 'step-key' : undefined}>{step.step}</code>
-          </span>
-          <span class="step-out-took">{step.finished ? duration(step.finished - step.started) : ''}</span>
-        </div>
+    <div class="step-inside" data-step={step.step} data-status={step.status}>
+      {step.error && made.more && <pre class="code-box error-text step-error">{step.error}</pre>}
+      {gave && (
+        <pre class="code-box step-gave" aria-label="What it gave">
+          <WithRunning text={outputWhole(step.output)} />
+        </pre>
       )}
-      {step.error && <pre class="code-box error-text step-error">{step.error}</pre>}
-      {kept ? null : <StepLog run={run.id} step={step.step} going={step.status === 'running'} />}
+      {logged && <StepLog run={run} step={step.step} going={step.status === 'running'} />}
+      {more}
     </div>
   );
 }
@@ -49,7 +52,7 @@ interface Tail {
  * Show earlier reads the window before the first that is drawn. However
  * long the output, so many lines are drawn and no more.
  */
-function StepLog({ run, step, going }: { run: string; step: string; going: boolean }) {
+export function StepLog({ run, step, going }: { run: string; step: string; going: boolean }) {
   // Kept by the tab, by run and step: shown again at once when the tab is, and read again behind.
   const [tail, setTail] = useKept<Tail | null>(`pipelinerun.log:${run}/${step}`, null);
   const most = tail?.most ?? WINDOW;

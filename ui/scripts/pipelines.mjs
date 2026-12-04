@@ -1,5 +1,5 @@
 // A run as a pipeline run, and a project's pipelines (`views/pipelinerun.tsx`
-// over `ui/src/staged.ts`; `views/pipelines.tsx` over `ui/src/pipelines.ts`).
+// over `ui/src/steprows.ts`; `views/pipelines.tsx` over `ui/src/pipelines.ts`).
 //
 //   DAEMON=../target/debug/factory node scripts/pipelines.mjs [out-dir]
 //
@@ -11,13 +11,16 @@
 // as rows of its table, each opened in the drawer with Run and a mark of
 // its run, and under them, folded, everything
 // else that has run there; Run pressed, the run's page opened as a tab
-// called what it is a run of, its stages in the order they began, each
-// said by its key, its status and how long it took, every one of the
-// three hundred lines of the build in its box, the last five hundred of
-// the twenty thousand drawn and no more with the window before them drawn
-// by Show earlier, the failure said with what it wrote, the call unfolded
-// into its child's run in place; folded and unfolded, and as it was left
-// when another tab was shown and it again; the pipeline's row then with a
+// called what it is a run of, its steps one table (card 899) in the order
+// of the graph's layers, each said by its key with its status, action,
+// how long it took and what it made (why the failure let fail failed),
+// a row with a log opened into it in place: every one of the three
+// hundred lines of the build, the last five hundred of the twenty
+// thousand drawn and no more with the window before them drawn by Show
+// earlier, both streams of the failure; the call opened into its child's
+// steps, a table of their own in its row; a row closed and opened, and
+// the rows open as they were left when another tab was shown and it
+// again; the pipeline's row then with a
 // mark of that run, which opens its page; the run's address copied and
 // opened in a second page by somebody signing in, the tab opened and the
 // bar saying its address; a line told about the run with a link to its
@@ -197,34 +200,52 @@ try {
   await runPage.locator('.pipeline-facts[data-status="ok"]').waitFor({ timeout: 30_000 });
   const tabTitle = await page.locator('.tabs .tab[aria-selected="true"], .tabs .tab.active').first().innerText().catch(() => '');
   expect(`the tab called what it is a run of, got "${tabTitle}"`, ranTitle.test(tabTitle));
-  const stages = runPage.locator('.pipeline-stages').first();
-  const keys = await stages.evaluate((one) => [...one.children].map((stage) => [stage.dataset.stage, stage.dataset.status]));
-  expect(`the stages in the order of the graph's layers, got ${JSON.stringify(keys)}`, JSON.stringify(keys.map(([key]) => key)) === JSON.stringify(['build', 'tests', 'lint', 'bulk', 'deploy']));
-  expect(`each stage how it came out, got ${JSON.stringify(keys)}`, JSON.stringify(keys.map(([, status]) => status)) === JSON.stringify(['ok', 'failed', 'ok', 'ok', 'ok']));
-  const stage = (key) => stages.locator(`:scope > .pipeline-stage[data-stage="${key}"]`);
-  expect('a stage said by its key', (await stage('build').locator('.stage-called').innerText()) === 'build');
-  expect('the failure let fail said so', (await stage('tests').locator('.stage-mark').innerText()).includes('let fail'));
-  expect('how long each took', (await stage('build').locator('.stage-took').innerText()).trim() !== '');
-  // The step under it, and every line it wrote.
-  const steps = await stage('build').locator('.step-out').evaluateAll((all) => all.map((one) => one.dataset.step));
-  expect(`the step under it, got ${JSON.stringify(steps)}`, JSON.stringify(steps) === JSON.stringify(['build']));
-  const compiled = stage('build').locator('.step-out[data-step="build"] .step-log');
+  // Its steps, one table: a row each in the order of the graph's layers, how each stood, what it did, how long and what it made.
+  const steps = runPage.locator('.run-steps').first();
+  const ranId = await steps.getAttribute('data-run');
+  const stepRow = (key, of = ranId) => page.locator(`tr[data-row="${of}/${key}"]`);
+  const cellOf = async (key, nth, of) => (await stepRow(key, of).locator(':scope > td').nth(nth).innerText()).trim();
+  const columns = await steps.locator('thead tr:last-child th[data-column]').evaluateAll((all) => all.map((one) => one.dataset.column));
+  expect(`the columns step, status, action, started, took and made, got ${JSON.stringify(columns)}`, JSON.stringify(columns) === JSON.stringify(['title', 'status', 'action', 'started', 'took', 'made']));
+  expect('Made headed so', (await steps.locator('thead th[data-column="made"]').innerText()).includes('Made'));
+  const column = (name) => columns.indexOf(name);
+  const keys = await page.evaluate((of) => [...document.querySelectorAll('tr[data-row]')].map((one) => one.dataset.row).filter((id) => id.startsWith(`${of}/`)).map((id) => id.slice(of.length + 1)), ranId);
+  expect(`the steps in the order of the graph's layers, got ${JSON.stringify(keys)}`, JSON.stringify(keys) === JSON.stringify(['build', 'tests', 'lint', 'bulk', 'deploy']));
+  const stood = [];
+  for (const key of keys) stood.push(await cellOf(key, column('status')));
+  expect(`each step how it came out, the failure let fail said so, got ${JSON.stringify(stood)}`, JSON.stringify(stood) === JSON.stringify(['ok', 'let fail', 'ok', 'ok', 'ok']));
+  expect('a step said by its key', (await stepRow('build').locator('td.grid-title .cell-words').innerText()).trim() === 'build');
+  const did = [await cellOf('build', column('action')), await cellOf('deploy', column('action'))];
+  // A step that ended keeps only its action of what it was decided as: the blueprint a call called is its child's, opened in its row.
+  expect(`what each did, got ${JSON.stringify(did)}`, did[0] === 'shell' && did[1] === 'call');
+  expect('how long each took', /\d/.test(await cellOf('build', column('took'))));
+  const why = await cellOf('tests', column('made'));
+  expect(`why the failure let fail failed, in its row, got "${why}"`, why.startsWith('Let fail:') && why.includes('exited with code 3'));
+  // A row opens where there is more to it than its line: the build, which wrote to its log, and every line it wrote.
+  const opens = (key, of) => stepRow(key, of).locator('button.grid-turn');
+  const inside = (key, of) => stepRow(key, of).locator('xpath=following-sibling::tr[1][contains(@class, "grid-within")]');
+  await opens('build').click();
+  const compiled = inside('build').locator('.step-log');
   await compiled.and(page.locator('[data-lines="300"]')).waitFor();
   const lines = await compiled.evaluate((one) => [...one.children].map((line) => line.textContent));
   expect(`all three hundred lines, the first and the last among them, got ${lines.length}`, lines.length === 300 && lines[0] === '1' && lines.at(-1) === '300');
-  const failure = stage('tests');
-  expect('why it failed', (await failure.locator('.step-error').innerText()).includes('exited with code 3'));
-  const wrote = await failure.locator('.step-log').innerText();
+  await opens('tests').click();
+  await inside('tests').locator('.step-log[data-lines]').waitFor();
+  const wrote = await inside('tests').locator('.step-log').innerText();
   expect(`what the failing command wrote, both streams, got "${wrote}"`, wrote.includes('running the tests') && wrote.includes('two of them broke'));
-  // The call, unfolded into its child's run in place.
-  const child = stage('deploy').locator('.child-run');
-  await child.locator('.pipeline-stage[data-stage="ship"][data-status="ok"]').waitFor();
-  expect('the child run said by its step', (await child.locator('.pipeline-stage[data-stage="ship"] .stage-called').innerText()) === 'ship');
-  await child.locator('.step-log', { hasText: 'shipped' }).waitFor();
+  // The call opens into its child's own steps, a table of their own in its row.
+  await opens('deploy').click();
+  const child = inside('deploy').locator('.child-run');
+  await child.locator('.run-steps.inner').waitFor();
+  const childRun = await child.locator('.run-steps.inner').getAttribute('data-run');
+  expect('the child run said by its step', (await cellOf('ship', column('status'), childRun)) === 'ok' && (await stepRow('ship', childRun).locator('td.grid-title .cell-words').innerText()).trim() === 'ship');
+  await opens('ship', childRun).click();
+  await inside('ship', childRun).locator('.step-log', { hasText: 'shipped' }).waitFor();
   const runId = (await page.evaluate(() => [...document.querySelectorAll('.child-run a.run-page-link')].map((a) => a.getAttribute('href'))))[0];
   expect(`the child's run a link to its own page, got ${runId}`, typeof runId === 'string' && runId.startsWith('/run/run_'));
   // Twenty thousand lines drawn from their end a window at a time, and the window before by Show earlier.
-  const bulk = stage('bulk').locator('.step-log');
+  await opens('bulk').click();
+  const bulk = inside('bulk').locator('.step-log');
   await bulk.and(page.locator('[data-lines="500"]')).waitFor();
   const window = await bulk.evaluate((one) => ({ first: one.dataset.first, drawn: one.querySelectorAll(':scope > div').length, last: one.lastElementChild?.textContent, earlier: one.querySelector('.step-log-earlier')?.textContent ?? '' }));
   expect(`the last five hundred of twenty thousand lines drawn and no more, with what came before offered, got ${JSON.stringify(window)}`, window.first === '19501' && window.drawn === 500 && window.last === '20000' && window.earlier.includes('19,000 lines before them'));
@@ -235,18 +256,18 @@ try {
   expect('the window before it drawn over it', (await bulk.getAttribute('data-first')) === '19001' && (await bulk.locator(':scope > div').first().innerText()) === '19001');
   await page.screenshot({ path: `${out}/pipelines-1-run${look}.png`, fullPage: true });
 
-  // ---- folded, and as it was left when another tab was shown and it again
-  await stage('build').locator('.stage-band').click();
-  await stage('build').locator('.stage-inside').waitFor({ state: 'detached' });
-  expect('a folded stage saying so', (await stage('build').locator('.stage-band').getAttribute('aria-expanded')) === 'false');
+  // ---- closed again, and as it was left when another tab was shown and it again
+  await opens('build').click();
+  await inside('build').locator('.step-log').waitFor({ state: 'detached' });
+  expect('a closed row saying so', (await opens('build').getAttribute('aria-expanded')) === 'false');
   await page.locator('.tabs .tab', { hasText: 'Shop pipelines' }).first().click();
   await list.waitFor();
   await page.locator('.tabs .tab', { hasText: ranTitle }).first().click();
   await runPage.waitFor();
   expect('no frame on the way back saying it reads the run', (await page.locator('.empty', { hasText: 'Reading the run' }).count()) === 0);
-  expect('the stage still folded', (await stage('build').locator('.stage-band').getAttribute('aria-expanded')) === 'false');
-  await stage('build').locator('.stage-band').click();
-  await stage('build').locator('.stage-inside').waitFor();
+  expect('the build still closed and the bulk still open', (await opens('build').getAttribute('aria-expanded')) === 'false' && (await opens('bulk').getAttribute('aria-expanded')) === 'true');
+  await opens('build').click();
+  await inside('build').locator('.step-log').waitFor();
 
   // ---- by the boxes, at three widths and a phone's
   const boxes = async (where, within) => {
@@ -256,19 +277,8 @@ try {
     expect(`nothing scrolling sideways ${where}, by ${sideways}`, sideways <= 0);
   };
   const bands = async (where) => {
-    const wrong = await page.evaluate(() => {
-      const said = [];
-      for (const band of document.querySelectorAll('.pipeline-run .stage-band')) {
-        const at = band.getBoundingClientRect();
-        for (const part of band.children) {
-          const box = part.getBoundingClientRect();
-          if (box.width > 0 && (box.left < at.left - 0.5 || box.right > at.right + 0.5)) said.push(`${part.className} of a band past its sides`);
-        }
-      }
-      for (const log of document.querySelectorAll('.pipeline-run .step-log')) if (log.scrollWidth > log.clientWidth + 1) said.push('a log scrolling sideways');
-      return said;
-    });
-    expect(`each band's parts inside it and no log scrolling sideways ${where}: ${wrong.join('; ')}`, wrong.length === 0);
+    const wrong = await page.evaluate(() => [...document.querySelectorAll('.pipeline-run .step-log')].filter((log) => log.scrollWidth > log.clientWidth + 1).map(() => 'a log scrolling sideways'));
+    expect(`no log scrolling sideways ${where}: ${wrong.join('; ')}`, wrong.length === 0);
   };
   for (const [width, height] of [
     [1280, 860],
@@ -316,7 +326,9 @@ try {
   await signIn(second);
   await second.locator('.pipeline-run .pipeline-facts[data-status="ok"]').waitFor();
   await second.waitForFunction((to) => location.href === to, address);
-  await second.locator('.pipeline-run .pipeline-stage[data-stage="deploy"] .child-run .pipeline-stage[data-stage="ship"]').waitFor();
+  // Opened by its address, the rows opened here are its own to open: the deploy's, into its child's steps.
+  await second.locator(`.pipeline-run tr[data-row$="/deploy"] button.grid-turn`).click();
+  await second.locator('.pipeline-run .child-run .run-steps.inner tr[data-row$="/ship"]').waitFor();
   await second.screenshot({ path: `${out}/pipelines-4-address${look}.png` });
 
   // ---- a run named elsewhere opens its page: a run of Activity, and a told line about it with a link to it, as the preview's is
@@ -365,7 +377,7 @@ try {
   const before = await page.locator('.tabs .tab[data-key^="run:"]').count();
   await quickAbout.getByRole('button', { name: 'Run', exact: true }).click();
   await page.locator('.toast', { hasText: 'Asked for a run of quick' }).waitFor();
-  const asked = page.locator('.pipeline-run .pipeline-stage[data-stage="look"]');
+  const asked = page.locator('.pipeline-run tr[data-row$="/look"]');
   await asked.waitFor({ timeout: 30_000 });
   expect('a tab of its own for the run the triggers began', (await page.locator('.tabs .tab[data-key^="run:"]').count()) === before + 1);
   const quick = JSON.parse((await cli('processes', '--all', '--json')).stdout).instances.find((one) => one.blueprint.split('@')[0] === pipeline('quick'));

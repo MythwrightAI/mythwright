@@ -46,7 +46,7 @@ const PLAN = blueprint({
   steps: [{ key: 'notes', do: 'collection.ensure', with: { name: 'notes', fields: { title: { type: 'text', required: true }, said: { type: 'text' } } } }],
 });
 
-// Something of the project's own whose run is longer than the window: stages each of a step that writes many lines.
+// Something of the project's own whose run, its steps opened, is longer than the window: steps that each write many lines.
 const LONG = blueprint({
   name: 'long',
   description: 'A run longer than the window.',
@@ -308,15 +308,17 @@ try {
     },
     { kind: 'trash', key: 'trash', open: () => factoryLine('Trash', '.view-head'), ready: '.view-head' },
     {
-      kind: 'pipeline run, a stage folded',
+      kind: 'pipeline run, its steps opened into their logs',
       key: `run:${ran}`,
       open: () => at(`#/run/${ran}`),
-      ready: '.pipeline-stage[data-stage="fourth"][data-status="ok"]',
+      ready: '.pipeline-run tr[data-row$="/fourth"] button.grid-turn',
       make: async () => {
-        await view.locator('.pipeline-stage[data-stage="second"] .stage-band').click();
+        // Each opened, so that the page is longer than the window and is scrolled.
+        for (const key of ['first', 'second', 'third', 'fourth']) await view.locator(`.pipeline-run tr[data-row$="/${key}"] button.grid-turn`).click();
+        await view.locator('.pipeline-run tr.grid-within .step-log[data-lines="80"]').nth(3).waitFor();
         await frames(4);
       },
-      folds: () => view.locator('.stage-band[aria-expanded="false"]').count(),
+      folds: () => view.locator('.pipeline-run button.grid-turn[aria-expanded="true"]').count(),
     },
     {
       kind: 'pipelines, at its view of every process',

@@ -23,6 +23,8 @@ export interface Step {
   finished: number | null;
   /** What a blueprint decided it as, where it was one of a blueprint's decisions. */
   decided?: { do?: string } | null;
+  /** Whether it wrote anything to its log, as a run read alone says (`GET /api/runs/{id}`); not said in a list of runs. */
+  logged?: boolean;
 }
 /** A run, as the daemon hands it. */
 export interface Run {

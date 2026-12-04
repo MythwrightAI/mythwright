@@ -889,6 +889,10 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   (longer than, shorter than, at least, at most, empty, not empty), given as people write a length
   (`2h`, `90m`, `1d 4h`: `lengthOf` of `filtering.ts`, `kernel::duration` in the daemon's
   `windowed::window::filter`), with its cases in `filtercases.json`.
+- A list may say which of its rows open in place and what opening one shows (`within`, `opens`, `turnSaid` of the
+  table; open rows kept by the tab, `openedAs`, first open `openFirst`), and draw a column's cells of its own making
+  where its words are more than its kind draws (`drawnBy`: a link, a length of milliseconds), filtered, sorted and
+  searched by the row's value all the same. A run's steps are such a list (card 899, `client.md`).
 - Views of a list kept by the daemon, for everybody, wait for card 784 (a small crate of list views).
 
 ## A table studied as flashcards
