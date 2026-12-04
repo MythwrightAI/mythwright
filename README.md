@@ -344,13 +344,13 @@ its section *What is not held yet* has the full list.
   system, the toolchains found as the factory starts, its project's
   folder to change and a home of its own, and nothing of the data folder
   or your home; the project's `command-wall` setting shows it more, or
-  says `wall = "off"` for your own (`mw help wall`). Where no wall can be
-  held (Windows, macOS, a Linux without bubblewrap), your commands and
-  services run as you, a step's log saying so, and anybody else's is not run
-  unless the factory is started with `mw up --walls off`, which runs
-  everybody's as you. The factory's own upkeep, its git, a package's own
-  program and an agent told `--no-wall` run as you everywhere. Whatever
-  is walled can still reach the network.
+  says `wall = "off"` for your own (`mw help wall`). Where no wall can
+  be held (Windows, macOS, a Linux without bubblewrap), your commands
+  and services run as you, the step that starts each saying so in its
+  log, and anybody else's is not run unless the factory is started with
+  `mw up --walls off`, which runs everybody's as you. The factory's own
+  upkeep, its git, a package's own program and an agent told `--no-wall`
+  run as you everywhere. Whatever is walled can still reach the network.
 - **The daemon does not encrypt** what the client and the command line
   send it: on an address other machines can reach, put it behind
   something that does.

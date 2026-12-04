@@ -429,9 +429,13 @@ said here.
   from the machine.
 - **So is whatever runs unwalled as the user that runs the daemon**: an
   agent whose wall is off (every agent on Windows and macOS, which hold no
-  wall), the owner's own commands, and everybody's in a factory started
-  with `--walls off`. Anybody else's command is walled (*Commands run for
-  somebody*, below).
+  wall); the owner's commands and services where their project's setting
+  says `wall = "off"` or no wall can be held (Windows, macOS, a Linux
+  without bubblewrap); the factory's own upkeep, the daemon's git and a
+  package's own program for its declared actions; and everybody's in a
+  factory started with `--walls off`. Every other command, the owner's
+  included since card 759, is walled (*Commands run for somebody*,
+  below).
 - **Per-person encryption** of what is kept private (tables, kept channels,
   drafts) is the later answer for hosted teams, where the machine's holder
   is not the people whose things are kept. It is not built.
