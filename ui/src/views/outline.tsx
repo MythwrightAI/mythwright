@@ -43,6 +43,7 @@ import { newTabLines } from './newtab.tsx';
 import type { Tab } from '../tab.ts';
 import { hasDesign } from '../designheld.ts';
 import { mayMakeTable, NewTable } from './tablemade.tsx';
+import { newTypeLines } from './typeused.tsx';
 import { smartConnect } from './connect.tsx';
 import { addInsights } from './insights.tsx';
 import { removeLine } from './tableremoved.tsx';
@@ -147,6 +148,8 @@ const newLine = (drawn: Drawn, into: string | null): Offered => {
   if (mayMakeTable()) sub.push({ label: 'Table from a file…', mark: signs.sheets(), act: () => smartConnect(drawn.project.id) });
   // Its Insights line, where it has none: a short guide to tables its own scripts fill (card 864, `std/insights`).
   if (mayMakeTable() && !drawn.listed.includes('insights')) sub.push({ label: 'Insights', mark: signs.bars(), act: () => void addInsights(drawn.project.id) });
+  // A table of a type the factory keeps (card 865, G4): what it comes to is shown before it is made.
+  sub.push(...newTypeLines(drawn.project.id));
   // A channel or a page that belongs elsewhere, shown here too (`outlinelinks.tsx`).
   const linking = (kind: 'channel' | 'page') => () => (linkAsked.value = { project: drawn.project.id, into, kind });
   sub.push({ label: 'Link a channel…', mark: signs.link(), apart: true, act: linking('channel') }, { label: 'Link a page…', mark: signs.link(), act: linking('page') });

@@ -8,7 +8,7 @@ use kernel::{Error, Result};
 
 /// The types of resource, as an address begins with them.
 pub const TYPES: &[&str] =
-    &["page", "table", "record", "channel", "repository", "library", "agent", "process", "project"];
+    &["page", "table", "record", "channel", "repository", "library", "agent", "process", "project", "type"];
 
 /// A resource named whole.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -31,6 +31,8 @@ pub enum Address {
     Process(String),
     /// A resource group, by its id.
     Project(String),
+    /// A resource type the factory keeps, by its name (card 865, G4).
+    Type(String),
 }
 
 /// Whether `part` is a slug: letters, digits and `-`, and something.
@@ -41,7 +43,7 @@ fn is_slug(part: &str) -> bool {
 /// What an address is, said where one was not.
 fn forms() -> String {
     "`page:<id>`, `table:<group>/<name>`, `record:<group>/<table>/<id>`, `channel:<id>`, `repository:<group>`, \
-     `library:<group>/<name>`, `agent:<name>`, `process:<id>` or `project:<id>`"
+     `library:<group>/<name>`, `agent:<name>`, `process:<id>`, `project:<id>` or `type:<name>`"
         .to_string()
 }
 
@@ -109,6 +111,7 @@ impl Address {
             }
             "agent" => Address::Agent(whole(rest, "agent")?),
             "process" => Address::Process(whole(rest, "process")?),
+            "type" => Address::Type(slug(rest, "type")?),
             _ => Address::Project(slug(rest, "group")?),
         })
     }
@@ -125,6 +128,7 @@ impl Address {
             Address::Agent(_) => "agent",
             Address::Process(_) => "process",
             Address::Project(_) => "project",
+            Address::Type(_) => "type",
         }
     }
 }
@@ -133,7 +137,11 @@ impl fmt::Display for Address {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let kind = self.kind();
         match self {
-            Address::Page(one) | Address::Channel(one) | Address::Agent(one) | Address::Process(one) => {
+            Address::Page(one)
+            | Address::Channel(one)
+            | Address::Agent(one)
+            | Address::Process(one)
+            | Address::Type(one) => {
                 write!(f, "{kind}:{one}")
             }
             Address::Repository(group) | Address::Project(group) => write!(f, "{kind}:{group}"),

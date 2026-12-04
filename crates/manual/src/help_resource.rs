@@ -17,6 +17,7 @@ part of what it names outright, so that nothing is ever read out of an id:
   agent:<name>                  an agent
   process:<id>                  a process, by its instance's id
   project:<id>                  a resource group itself
+  type:<name>                   a resource type (`{cli} help type`)
 
 A resource group is what the commands call a project (`{cli} project ...`),
 and its id is the project's. `record:shop/notes/shop-notes-3` is the third
