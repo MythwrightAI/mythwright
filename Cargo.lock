@@ -112,6 +112,7 @@ dependencies = [
  "ran",
  "requests",
  "reqwest",
+ "resources",
  "runs",
  "rusqlite",
  "serde",
@@ -3323,6 +3324,18 @@ dependencies = [
  "wasm-bindgen-futures",
  "wasm-streams",
  "web-sys",
+]
+
+[[package]]
+name = "resources"
+version = "0.3.0"
+dependencies = [
+ "agents",
+ "axum",
+ "conductor",
+ "kernel",
+ "serde_json",
+ "studio",
 ]
 
 [[package]]

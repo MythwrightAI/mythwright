@@ -16,8 +16,8 @@ ceilings, one test binary per crate) are at the end.
   `comparisons`, `hosting`, `studio` → `deciding`, `trash`, `places`,
   `told`, `outline`, `topics`, `extensions`, `settings`, `analytics`, `sources` →
   `agents`, `behaviours`, `ran` → `gateway` → `folders`, `precompiled` →
-  `setup`, `served`, `modules`, `requests`, `automations`, `conducting` → `shaped` → `api`,
-  `mcp` → `cli`.
+  `setup`, `served`, `modules`, `requests`, `automations`, `conducting` → `shaped` →
+  `resources` → `api`, `mcp` → `cli`.
 - The `layers` gate checks this, dev-dependencies included: a crate may
   not take a crate above it even for its tests.
 - `desktop` is a workspace member but not a default one; plain
@@ -495,6 +495,21 @@ ceilings, one test binary per crate) are at the end.
   `conductor/since` kept once in the factory's `kv`, the answer
   installed, the factory's conductor applied. The routes
   (`api::routes::conductors`) and `mw conductor` ask `routes`.
+- **`resources`** (card 865, G1; the design `docs/design/primitives.md`,
+  §1): a resource's address, which says every part outright
+  (`page:<topic id>`, `table:<group>/<name>`, `record:<group>/<table>/<id>`,
+  `channel:<id>`, `repository:<group>`, `library:<group>/<name>`,
+  `agent:<name>`, `process:<instance id>`, `project:<id>`; `addresses`),
+  and what one resolves to for whoever asks (`resolved`): the type's
+  scope first, before anything is looked up, then the thing and its own
+  check (`Collection::may_read`, `Channels::may_read`,
+  `Projects::may_read_path`), every refusal after the lookup answered as
+  "there is nothing at `<address>`". A record is found within its table
+  by `Collections::record_in` (`studio`). Its routes are a router of its
+  own state (`Handles`), merged by `api` under `/api/resources`
+  (`routes::resourced`) behind one layer that puts who is asking on the
+  request (`Caller`); a refusal is answered exactly as `api`'s are
+  (`Refused`, held to `api::ApiError` by `refused_alike.rs`).
 - **`mcp`** (card 865, G1): the command line as one MCP tool, the thin
   door for an app with no terminal (`docs/architecture.md`, *The command
   line, not MCP*), moved out of `cli` to leave it room. It depends on

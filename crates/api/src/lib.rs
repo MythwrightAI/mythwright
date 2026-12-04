@@ -51,6 +51,8 @@ pub use folders::{
 };
 pub use hosting::Walls;
 // A caller that signs what it sends is a kind of credential, which is `people`'s.
+/// How a refusal is answered, which `resources` answers alike (`resources::Refused`, held so by the API suite's `refused_alike.rs`).
+pub use http::ApiError;
 pub use people::callers;
 pub use setup::{byhand, examples, setups, usual};
 pub use state::App;
