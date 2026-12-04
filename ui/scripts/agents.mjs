@@ -897,7 +897,8 @@ try {
   // A member changes agents: of what is done with one, moving it to another project alone.
   await line(member, 'loner').getByRole('button', { name: 'More that can be done with loner', exact: true }).click();
   const memberMay = (await member.getByRole('menuitem').allInnerTexts()).map((one) => one.trim());
-  expect(`a member to be offered its history, moving it and saving it as a template, and neither stopping one nor taking one away, got ${memberMay}`, memberMay.join('|') === 'Edit…|History|Move to project…|Save as template…');
+  // Saving one as a template is the owner's and whoever manages the factory's (card 870): a member is not offered it.
+  expect(`a member to be offered its history and moving it, and neither stopping one, saving it as a template nor taking one away, got ${memberMay}`, memberMay.join('|') === 'Edit…|History|Move to project…');
   await member.waitForTimeout(200);
   await member.keyboard.press('Escape');
   await member.getByRole('menu').waitFor({ state: 'detached' });

@@ -5,7 +5,8 @@
 //! - `GET /api/agent/templates`, `GET /api/agent/templates/{name}`: every template, or one with its text, to whoever
 //!   may read agents;
 //! - `PUT /api/agent/templates/{name}`: `{ "text" }`, or `{ "from": <agent>, "title" }` to save an agent's settings as
-//!   one; vouched for as whoever saves it, who holds `agents:write` and all it gives;
+//!   one; vouched for as whoever saves it, who manages the factory (`admin`) and holds `agents:write` and all it
+//!   gives;
 //! - `POST /api/agent/templates/{name}/vouch`: vouches for one written some other way, as it says now;
 //! - `DELETE /api/agent/templates/{name}`: takes one of the factory's own into the Trash.
 //!

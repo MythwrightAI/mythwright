@@ -201,6 +201,13 @@ with more authority than whoever asked for it.
   person who adds from a template give what they did not read. Applying one
   is applying as whoever adds the agent, every check of `Agents::ensure`
   included. Scopes stay factory-wide whatever project an agent works in.
+  Saving a template (`PUT /api/agent/templates/{name}`, Save as template…)
+  and vouching for one take `admin` besides `agents:write` and holding all
+  it gives: only the factory's owner and whoever manages it (the owner's
+  word, card 870). A template is where every agent made from it starts,
+  for whoever adds one later, so it is held as the factory's own settings
+  are, not as one agent is; a member who may add agents makes one from a
+  template as it is, and the client offers them no Save as template….
   Tests: the API suite's `templated.rs`.
 - An agent's answer to what it was asked in a channel, a topic or on a card is said
   by the daemon as the agent, on the leave of whoever asked it there

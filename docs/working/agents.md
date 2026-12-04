@@ -94,7 +94,8 @@ the stand-in program (`crates/hosting/standin`).
   by shipping; one saved by `PUT /api/agent/templates/{name}` (from `text`, or
   `from` an agent's settings) as the saver; one written any other way by
   `POST /api/agent/templates/{name}/vouch`; an upgrade's merge taken
-  (`mw part take`) as whoever takes it. Each takes `agents:write` and holding
+  (`mw part take`) as whoever takes it. Each takes `admin` (the owner and
+  whoever manages the factory, security.md), `agents:write` and holding
   every scope it gives; one changed since is refused at every door with what to
   do. The routes are `resources`' (`template_routes`), merged by `api` under
   `/api/agent/templates` behind its caller layer, like the resource types'.
