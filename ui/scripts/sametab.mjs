@@ -279,6 +279,8 @@ try {
     // A process opened there (one that is no conductor, whose page is its own) goes on along the path, by the name of its blueprint.
     const instance = page.locator('.view .processes-body tr[data-row]').filter({ hasNot: page.locator('td.grid-title', { hasText: 'std/conductor' }) }).first();
     const blueprint = (await instance.locator('td.grid-title .cell-words').first().innerText()).trim();
+    // Its Open is shown as the row is pointed at, as any table's is.
+    await instance.locator('td.grid-title').hover();
     await instance.locator('.grid-open').click();
     await page.locator('.view .blueprint-page').waitFor();
     await pathIs(page, ['Build times', 'Activity', blueprint], `${how}: a process from Activity`);

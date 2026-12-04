@@ -34,7 +34,7 @@ import { covers } from '../holds.ts';
 import { namesOf } from '../envsheld.ts';
 import { KEPT_HERE, listTable } from '../listviews.ts';
 import { pipelinesOf } from '../pipelines.ts';
-import { heldToPipelines, noPipelines, PAGE_VIEWS, pageFields, pageRows } from '../pipelineprocesses.ts';
+import { heldToPipelines, noPipelines, pipelinesAmong, PAGE_VIEWS, pageFields, pageRows } from '../pipelineprocesses.ts';
 import { calledList, PIPELINES_LIST, pipelineRows, rowIdOf, runningOf } from '../pipelinerows.ts';
 import type { Connecting, Tally } from '../pipelinerows.ts';
 import { TRIGGERS_TABLE, connectsOf, pipelineAsked, pipelineNames, talliesOf } from '../pipelinesheld.ts';
@@ -166,8 +166,11 @@ export function PipelinesView({ project, at }: { project: string; at?: string })
   const current = listed.rows.find((row) => wanted.includes(row.id))?.id ?? null;
   const reading = fills === null || !named || instances === null;
   // Its Pipelines view with none: said so, its views still there to see everything else that runs here.
-  const none = !reading && noPipelines(views.view, listed.rows);
-  const what = heldToPipelines(views.view) ? 'pipeline' : 'process';
+  // A view held to pipelines, as its filter stands now, is handed them alone: it counts pipelines, not 3 of 9 processes.
+  const held = heldToPipelines({ filter: views.filter });
+  const shown = held ? pipelinesAmong(listed.rows) : listed.rows;
+  const none = !reading && noPipelines({ filter: views.filter }, listed.rows);
+  const what = held ? 'pipeline' : 'process';
 
   return (
     <div class="pipelines-page split">
@@ -190,7 +193,7 @@ export function PipelinesView({ project, at }: { project: string; at?: string })
           </button>
         )}
         <PageActs tab={{ kind: 'pipelines', project }} last />
-        <ViewsHead views={views} rows={reading ? null : listed.rows} what={what} />
+        <ViewsHead views={views} rows={reading ? null : shown} what={what} />
       </div>
       {none ? (
         <div class="view-body">
@@ -205,7 +208,7 @@ export function PipelinesView({ project, at }: { project: string; at?: string })
           <Laid
             views={views}
             fields={drawn}
-            rows={listed.rows}
+            rows={shown}
             named={listed.named}
             people={[]}
             what={what}

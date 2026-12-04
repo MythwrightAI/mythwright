@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Instance } from './api.ts';
 import { filtered } from './filtering.ts';
-import { heldToPipelines, noPipelines, PAGE_VIEWS, pageFields, pageRows, processOf } from './pipelineprocesses.ts';
+import { heldToPipelines, noPipelines, pipelinesAmong, PAGE_VIEWS, pageFields, pageRows, processOf } from './pipelineprocesses.ts';
 import { PIPELINES_LIST, SOURCES, TABLES } from './pipelinerows.ts';
 import { ALL_PROCESSES, PIPELINES_VIEW, processRows } from './processrows.ts';
 import { rowGraph } from './rowgraph.ts';
@@ -111,4 +111,6 @@ test('it says it has no pipelines where the view is held to them and none is, it
   assert.deepEqual(PAGE_VIEWS.map(heldToPipelines), [true, false]);
   const one = pageRows(processRows(all, calling), pipelines, all, by);
   assert.equal(noPipelines(PAGE_VIEWS[0]!, one.rows), false);
+  // A view held to them is handed them alone, so that it counts pipelines and not some of every process.
+  assert.deepEqual(pipelinesAmong(one.rows).map((row) => row.id), ['fill:Build times', 'runs:nightly', 'runs:weekly']);
 });

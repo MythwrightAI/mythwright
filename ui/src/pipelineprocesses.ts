@@ -131,7 +131,12 @@ export function pageRows(
  * so) and no row is labelled one. Its conductor, and anything else it runs, is no pipeline.
  */
 export function noPipelines(view: Pick<View, 'filter'>, rows: readonly Row[]): boolean {
-  return heldToPipelines(view) && !rows.some((row) => Array.isArray(row.data.labels) && row.data.labels.includes(PIPELINE));
+  return heldToPipelines(view) && pipelinesAmong(rows).length === 0;
+}
+
+/** The rows labelled a pipeline. */
+export function pipelinesAmong(rows: readonly Row[]): Row[] {
+  return rows.filter((row) => Array.isArray(row.data.labels) && row.data.labels.includes(PIPELINE));
 }
 
 /** Whether a view is held to pipelines, so that what it lists is called pipelines (its search, its count, its legend). */

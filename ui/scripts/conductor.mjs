@@ -4,7 +4,8 @@
 //
 //   DAEMON=../target/debug/factory node scripts/conductor.mjs [out-dir]
 //
-// Shop has a channel, #counter, where the factory's bot is its conductor,
+// Shop has a channel, #counter, where the factory's bot is its conductor
+// (in it once it has answered something asked there),
 // and a watcher of its own that stands. Held here:
 //
 //   - the Conductors panel lists the factory's conductor before Shop's, and
@@ -69,6 +70,11 @@ try {
   await cli('channel', 'create', 'counter', '--project', 'shop');
   for (const text of [WATCHER, BROKEN]) await loaded(cli, home, text);
   await cli('apply', 'watcher', '--project', 'shop');
+  // The conductor is in #counter from the first thing it says there (card 859): asked something, it answers.
+  await cli('post', 'counter', '@conductor', 'status');
+  let answered = false;
+  for (let tries = 0; tries < 200 && !answered; tries += 1) answered = (await cli('read', 'counter', '--json')).stdout.includes('conductor:shop');
+  if (!answered) throw new Error('expected the conductor to answer in #counter, and so be in it');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -147,6 +153,8 @@ try {
   await unfoldAll(page);
   await page.locator('.nav').getByText('Activity', { exact: true }).click();
   const shopRow = page.locator('.processes-panel tbody tr[data-row]', { has: page.locator('td.grid-title .cell-words', { hasText: /^std\/conductor$/ }) }).filter({ hasText: 'Shop' }).first();
+  // Its Open is shown as the row is pointed at, as any table's is.
+  await shopRow.locator('td.grid-title').hover();
   await shopRow.locator('.grid-open').click();
   await drawerAtRest(page).locator('.conductor-page[data-place="shop"]').waitFor();
 

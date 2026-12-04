@@ -28,6 +28,11 @@
 .view-chip-label { color: var(--dim); }
 .view-chip-said:hover, .view-chip-out:hover { background: var(--bg3); }
 .view-chip-add { height: calc(24px * var(--tall)); padding: 0 8px; gap: 4px; color: var(--dim); font-size: calc(12px * var(--size)); }
+/* A finger's size where one presses them: a view saved with a filter (a project's Pipelines, card 858) says its chips at once. */
+@media (pointer: coarse), (max-width: 760px) {
+  .view-chip, .view-chip-add, .view-chips-acts button { height: calc(36px * var(--tall)); }
+  .view-chip-out { width: calc(34px * var(--tall)); height: calc(34px * var(--tall)); }
+}
 /* What a view's Filter and Sort drop down (`views/viewtune.tsx`, `dropdown.tsx`): greys of the theme, as the menus are. */
 .dropdown { position: fixed; z-index: 60; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; padding: 8px; border-radius: calc(10px * var(--round)); background: var(--bg2); box-shadow: var(--shadow); font-size: calc(13px * var(--size)); color: var(--text); }
 .tune-pick { display: grid; gap: 6px; }

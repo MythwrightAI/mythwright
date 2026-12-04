@@ -49,7 +49,7 @@ try {
   const bot = listed.find((one) => one.key === 'bot-echo');
   // A project's fleet runs a role for each kind of agent: a blueprint that takes many settings.
   await cli('project', 'create', 'Shop');
-  const all = JSON.parse((await cli('instances', '--json')).stdout).instances;
+  const all = JSON.parse((await cli('processes', '--json')).stdout).instances;
   const role = all.find((one) => (one.blueprint ?? '').startsWith('std/role'));
   if (!role) throw new Error(`expected a role among what a project's fleet runs, got ${JSON.stringify(all.map((one) => one.blueprint))}`);
   if (!bot) throw new Error(`expected the bot among what runs, got ${JSON.stringify(listed)}`);

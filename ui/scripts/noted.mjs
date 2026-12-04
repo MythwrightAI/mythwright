@@ -182,7 +182,7 @@ try {
   expect(`the drawer to say the whole of it, wrapped, got ${JSON.stringify(wrapped)}`, wrapped.text.includes('keeps nothing across a restart') && wrapped.lines > 1 && wrapped.sideways <= 0);
   const colours = await page.evaluate(() => {
     const one = document.createElement('span');
-    one.style.color = 'var(--accent)';
+    one.style.color = 'var(--warn)';
     document.body.append(one);
     const got = getComputedStyle(one).color;
     one.remove();
