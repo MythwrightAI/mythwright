@@ -28,6 +28,18 @@
 //!   taken out of what git is started with ([`WHO`]). Whose work a commit
 //!   is, is still said where it is made, in the command (`--author`).
 //!
+//! - Nothing is left running after it. After a commit, a merge or a fetch
+//!   git starts its own upkeep of the repository, detached, and done with
+//!   nobody waiting for it (`git maintenance run --auto --detach`). Since
+//!   git made its geometric upkeep the one every repository has (the 2.56
+//!   the hosted machines run; 2.53 does not), that upkeep takes away every
+//!   worktree whose bookkeeping it finds unfinished (`worktree prune`),
+//!   among them one another git is making in that moment, before it has
+//!   written down that it is making it: that git stops with `could not
+//!   open '.git/worktrees/<id>/locked'` (card 908). So the daemon's gits
+//!   start none, and whoever asked for what git would have kept up after
+//!   asks for the upkeep itself, in its turn (`places`).
+//!
 //! Git does not wait at a lock another git holds: it refuses at once. What
 //! that looks like in git's words, how long such a lock is waited for and
 //! what is said when it is still there after that, are here too
@@ -74,7 +86,14 @@ pub const TELL_WHO: &str = "tell it in the project (git config user.name, and gi
 pub fn git(dir: &Path) -> Command {
     let mut git = Command::new("git");
     git.arg("-C").arg(dir);
-    git.args(["-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false"]);
+    git.args([
+        "-c",
+        "core.hooksPath=/dev/null",
+        "-c",
+        "core.fsmonitor=false",
+        "-c",
+        "maintenance.auto=false",
+    ]);
     git.env("GIT_TERMINAL_PROMPT", "0");
     // Git's own word for it: no lock is taken that the asking can do without.
     git.env("GIT_OPTIONAL_LOCKS", "0");
@@ -117,6 +136,23 @@ impl Waited {
         self.0.get_or_insert_with(std::time::Instant::now);
         tokio::time::sleep(LOCK_LOOK).await;
     }
+}
+
+/// Whether `git worktree add` stopped because what it keeps of the
+/// worktree it was adding (`.git/worktrees/<id>`) was taken away as it
+/// made it: by another git's upkeep, which takes away what it finds
+/// unfinished there, in the moment before the adding git has said that it
+/// is making it. Git then takes away what it had made, and the branch it
+/// was to check out is as it was: it may be asked again.
+pub fn unmade_under(said: &str) -> bool {
+    said.lines().any(|line| {
+        let Some((_, rest)) = line.split_once("could not ") else { return false };
+        let made = ["open '", "create directory of '", "create leading directories of '"];
+        let Some(named) = made.iter().find_map(|made| rest.strip_prefix(made)) else { return false };
+        let Some((path, after)) = named.split_once('\'') else { return false };
+        let why = after.rsplit_once(": ").map(|(_, why)| why).unwrap_or_default();
+        path.contains("worktrees/") && why.starts_with("No such file or directory")
+    })
 }
 
 /// The lock git said it could not take, where that is why it did not do
