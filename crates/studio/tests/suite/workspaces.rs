@@ -805,9 +805,10 @@ async fn a_project_with_a_journal_of_its_own_is_placed_and_said_to_be_in_one_wri
                 .collect::<Vec<_>>()
         }
     };
-    // That it was made is the project's own journal's to keep; that it
-    // was placed is kept where its place is, in the factory's.
-    assert_eq!(said(&shop, "project.created").await.len(), 1);
+    // That it was made, and that it was placed, are kept where its row
+    // and its place are, in the factory's.
+    assert_eq!(said(&journal, "project.created").await.len(), 1);
+    assert!(said(&shop, "project.created").await.is_empty());
     assert_eq!(said(&journal, "project.placed").await, ["ada-s-workspace"]);
     assert_eq!(said(&shop, "project.placed").await, Vec::<String>::new());
 

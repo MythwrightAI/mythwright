@@ -358,6 +358,7 @@ const READERS: &[(&str, usize, &str)] = &[
          filters are right",
     ),
     ("ui/src/mockups.ts", 1, NOT_AN_ACTOR),
+    ("ui/src/namedhere.ts", 1, NOT_AN_ACTOR),
     ("ui/src/noticeof.ts", 1, NOT_AN_ACTOR),
     (
         "ui/src/ordered.ts",

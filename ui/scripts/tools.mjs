@@ -268,7 +268,8 @@ try {
   const typed = await whole(offered);
   expect(`each offered to have what is said of it under its name, none of it cut off, got ${JSON.stringify(typed)}`, good(typed) && typed.length === 3);
   // Each agent of the fleet is in the channel it reports in, and so can be asked there.
-  expect(`each agent to be said to be idle and the factory's bot to take commands, got ${typed.map((one) => one.says).join(' | ')}`, typed[0].says.startsWith(`@${ARCHITECT} / idle`) && typed[1].says.startsWith(`@${WORKER} / idle`) && typed[2].says === '@conductor / bot · takes commands');
+  // In a project's channel the bot is the project's conductor (card 859), written to by its own word.
+  expect(`each agent to be said to be idle and the project's conductor to take commands, got ${typed.map((one) => one.says).join(' | ')}`, typed[0].says.startsWith(`@${ARCHITECT} / idle`) && typed[1].says.startsWith(`@${WORKER} / idle`) && typed[2].says === `@${PROJECT}-conductor / conductor · takes commands`);
   const reach = await offered.boundingBox();
   expect('the list to be no taller than the room over the box', reach.y >= 0 && reach.y + reach.height <= (await page.locator('.channel > .split .composer-box').boundingBox()).y + 1);
   await page.screenshot({ path: `${out}/tools-2-mention.png` });
@@ -414,7 +415,8 @@ try {
   // beside it who and what they are, whole and inside the card, and nothing over anything else, at three widths.
   await where.getByRole('button', { name: 'Channel', exact: true }).click();
   const members = panel.locator('.context-members');
-  await members.locator('.context-member.bot').waitFor();
+  // The bot of a project's channel is the project's conductor (card 859).
+  await members.locator('.context-member.conductor').waitFor();
   const cards = () =>
     members.evaluate((list) => {
       const rim = list.closest('.context-body').getBoundingClientRect();
@@ -445,14 +447,14 @@ try {
     const sound = seen.length > 0 && seen.every((one) => one.face && one.inside && one.faceClear && one.nameClear && one.whatWhole);
     expect(`at ${width} wide, everybody a card with their picture, whole, inside and over nothing, got ${JSON.stringify(seen)}`, sound);
     expect(
-      `the person to say person and you, and the bot to say it is the factory's, got ${JSON.stringify(seen.map(({ kind, what }) => [kind, what]))}`,
-      seen.some((one) => one.kind === 'person' && one.what === 'person · you') && seen.some((one) => one.kind === 'bot' && one.what === "the factory's bot") && seen.filter((one) => one.kind === 'agent').length >= 2,
+      `the person to say person and you, and the project's conductor to say it is one, got ${JSON.stringify(seen.map(({ kind, what }) => [kind, what]))}`,
+      seen.some((one) => one.kind === 'person' && one.what === 'person · you') && seen.some((one) => one.kind === 'conductor' && one.what === 'conductor') && seen.filter((one) => one.kind === 'agent').length >= 2,
     );
     await page.screenshot({ path: `${out}/tools-4-members-${width}.png` });
   }
   await page.setViewportSize({ width: 1280, height: 860 });
-  // The bot's card, pressed, is where it is read about: what it did lately among it.
-  await members.locator('.context-member.bot').click();
+  // The conductor's card, pressed, is where it is read about: what it did lately among it.
+  await members.locator('.context-member.conductor').click();
   await panel.getByRole('heading', { name: 'What it did lately' }).waitFor();
   await where.getByRole('button', { name: 'Channel', exact: true }).click();
 

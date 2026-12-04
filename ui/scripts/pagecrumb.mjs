@@ -136,7 +136,16 @@ try {
   await field(desk).waitFor();
   const naming = await box(desk.locator('.topic-path-sized'));
   expect(`the field in the title's own box, ${JSON.stringify({ before, naming })}`, near(naming.left, before.left) && near(naming.top, before.top) && near(naming.height, before.height) && near(naming.width, before.width, 2));
-  expect('all of the title chosen', await field(desk).evaluate((one) => one === document.activeElement && one.selectionStart === 0 && one.selectionEnd === one.value.length));
+  // The field is given the keyboard and its words chosen once it is drawn (an effect after the frame), so what is
+  // waited on is that, as the page shows it, and not the moment it appears.
+  const chosen = await field(desk)
+    .evaluate((one) => new Promise((done) => {
+      const all = () => one === document.activeElement && one.selectionStart === 0 && one.selectionEnd === one.value.length;
+      const until = Date.now() + 5000;
+      const look = () => (all() || Date.now() > until ? done(all()) : requestAnimationFrame(look));
+      look();
+    }));
+  expect('all of the title chosen', chosen);
   await desk.screenshot({ path: `${out}/pagecrumb-2-renaming${looked}.png`, clip: { x: 0, y: 0, width: 1280, height: 120 } });
   await field(desk).fill('Thrown away');
   await field(desk).press('Escape');
