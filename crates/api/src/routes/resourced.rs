@@ -20,6 +20,18 @@ pub fn trees(app: &App) -> Router {
     resources::trees().with_state(handles(app)).layer(middleware::from_fn_with_state(app.clone(), caller))
 }
 
+/// The routes of the resource types (G4), under `/api/types`, behind the same layer.
+pub fn types(app: &App) -> Router {
+    resources::type_routes()
+        .with_state(handles(app))
+        .layer(middleware::from_fn_with_state(app.clone(), caller))
+}
+
+/// The types' files followed in the application project, until the daemon stops.
+pub async fn follow_types(app: App) {
+    handles(&app).follow_types(app.hosting.watch().clone()).await
+}
+
 /// The node's handles, as the routes of resources ask them.
 fn handles(app: &App) -> resources::Handles {
     resources::Handles {
@@ -27,6 +39,7 @@ fn handles(app: &App) -> resources::Handles {
         studio: app.studio.clone(),
         engine: app.engine.clone(),
         agents: app.agents.clone(),
+        shaped: app.shaped.clone(),
     }
 }
 

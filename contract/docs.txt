@@ -311,6 +311,7 @@ page commands/tier.md
 page commands/to.md
 page commands/trash.md
 page commands/tree.md
+page commands/type.md
 page commands/unfollow.md
 page commands/unsave.md
 page commands/up.md
@@ -627,6 +628,9 @@ page events/train.landed.md
 page events/trash.gone.md
 page events/trash.put.md
 page events/trash.restored.md
+page events/type.refused.md
+page events/type.removed.md
+page events/type.saved.md
 page events/workspace.arranged.md
 page events/workspace.created.md
 page events/workspace.removed.md
@@ -728,6 +732,7 @@ page help/stores.md
 page help/table.md
 page help/trash.md
 page help/tree.md
+page help/type.md
 page help/up.md
 page help/views.md
 page help/wall.md
