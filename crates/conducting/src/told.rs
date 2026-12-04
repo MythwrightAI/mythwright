@@ -52,18 +52,38 @@ pub fn register(registry: &mut Registry, conducting: &Conducting) {
         ActionSpec::new(
             "conductor.say",
             "Say in its project's channel, as the conductor there, that a failure of its own failed: only where \
-             it is a member. The same done again finds what it said.",
+             it is a member; the factory's says it in its own channel. Or, for the factory's alone, say \
+             something once ever in its own channel, with what it offers to begin (`once`, `offers`). The same \
+             done again finds what it said.",
         )
-        .required("instance", T::String, "the process that failed")
-        .required("body", T::String, "what is said: its name and that it failed, never why")
+        .arg("instance", T::String, "the process that failed; nothing for what is said once")
+        .required("body", T::String, "what is said: of a failure its name and that it failed, never why")
         .arg("about_run", T::String, "the run that failed, opened from the message")
+        .arg("once", T::String, "for the factory's, what is said once ever, by a word of its own: `greeting` or `note`")
+        .arg(
+            "offers",
+            T::List,
+            "with `once`, what the message offers to begin: each `{ key, title, says, blueprint, with }`, a button \
+             that applies the blueprint as whoever presses it",
+        )
         .output("said", "the message's id; nothing where it is in no channel to say it in")
         .idempotent(),
         move |cx, args| -> BoxFut<'static, ActionResult> {
             let it = it.clone();
             Box::pin(async move {
                 let me = it.installed(&cx).await?;
-                let row = it.own(&cx, &me, &text(&args, "instance"), false).await?;
+                let (instance, once) = (text(&args, "instance"), text(&args, "once"));
+                if instance.is_empty() {
+                    if once.is_empty() || me.project.is_some() {
+                        return Err(ActionError::new(
+                            "`conductor.say` says of a failure (`instance`), or, for the factory's conductor \
+                             alone, something once ever (`once`)",
+                        ));
+                    }
+                    let offers = args.get("offers").cloned().unwrap_or(Value::Null);
+                    return it.say_once(&said_by(&cx, ""), &once, &text(&args, "body"), &offers).await.map_err(failed);
+                }
+                let row = it.own(&cx, &me, &instance, false).await?;
                 it.say(&cx, &row, &text(&args, "body"), &text(&args, "about_run")).await
             })
         },
@@ -89,6 +109,20 @@ pub fn register(registry: &mut Registry, conducting: &Conducting) {
             })
         },
     );
+}
+
+/// Which step of which run says what a conductor says.
+fn said_by(cx: &ActionCx, about_run: &str) -> talk::SaidBy {
+    talk::SaidBy {
+        behaviour: cx.behaviour().to_string(),
+        instance: cx.instance().to_string(),
+        run: cx.run().to_string(),
+        step: cx.step().to_string(),
+        at: cx.at(),
+        doing: Some(cx.doing().to_string()),
+        detail: None,
+        about_run: Some(about_run.to_string()).filter(|run| !run.trim().is_empty()),
+    }
 }
 
 /// Whether `row` is a conductor (`std/conductor` at its key).
@@ -243,37 +277,35 @@ impl Conducting {
     /// Says `body` of `row` in its project's channel, as its conductor, where
     /// that is a member ([`conductor.say`]). A process of no project, or a
     /// project's conductor, is said in the factory's own channel once there
-    /// is one, and until then in no channel.
+    /// is one (`greeted`), and until then in no channel.
     async fn say(&self, cx: &ActionCx, row: &InstanceInfo, body: &str, about_run: &str) -> ActionResult {
-        let Some(project) = row.project.as_deref().filter(|_| !a_conductor(row)) else {
-            return Ok(json!({ "said": null }));
-        };
         let own =
-            talk::Channels::daemon("a project's conductor says in its project's channel what of it failed");
-        let (actor, _) = self.channels.speaking_in(Some(project));
-        let found = self.channels.list(&own).await.map_err(failed)?.into_iter().find(|channel| {
-            channel.project.as_deref() == Some(project)
-                && channel.name == project
-                && channel.members.iter().any(|one| one.actor == actor)
-        });
-        let Some(channel) = found else { return Ok(json!({ "said": null })) };
-        let said_by = talk::SaidBy {
-            behaviour: cx.behaviour().to_string(),
-            instance: cx.instance().to_string(),
-            run: cx.run().to_string(),
-            step: cx.step().to_string(),
-            at: cx.at(),
-            doing: Some(cx.doing().to_string()),
-            detail: None,
-            about_run: Some(about_run.to_string()).filter(|run| !run.trim().is_empty()),
+            talk::Channels::daemon("a conductor says in its project's channel, or its own, what failed");
+        let project = row.project.as_deref().filter(|_| !a_conductor(row));
+        let found = match project {
+            Some(project) => {
+                let (actor, _) = self.channels.speaking_in(Some(project));
+                let channels = self.channels.list(&own).await.map_err(failed)?;
+                channels
+                    .into_iter()
+                    .find(|channel| {
+                        channel.project.as_deref() == Some(project)
+                            && channel.name == project
+                            && channel.members.iter().any(|one| one.actor == actor)
+                    })
+                    .map(|channel| channel.id)
+            }
+            None => self.own_channel(),
         };
+        let Some(channel) = found else { return Ok(json!({ "said": null })) };
+        let said_by = said_by(cx, about_run);
         if cx.again()
             && let Some(said) = self.channels.said_already(&own, &said_by).await.map_err(failed)?
         {
             return Ok(json!({ "said": said.id }));
         }
-        let place = talk::Place { said_by: Some(&said_by), about: Some(project), ..talk::Place::default() };
-        let said = self.channels.post_speaker(&own, &channel.id, body, place).await.map_err(failed)?;
+        let place = talk::Place { said_by: Some(&said_by), about: project, ..talk::Place::default() };
+        let said = self.channels.post_speaker(&own, &channel, body, place).await.map_err(failed)?;
         Ok(json!({ "said": said.id }))
     }
 

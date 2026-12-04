@@ -570,6 +570,7 @@ version = "0.3.0"
 dependencies = [
  "behaviour",
  "behaviours",
+ "brand",
  "conductor",
  "journal",
  "kernel",

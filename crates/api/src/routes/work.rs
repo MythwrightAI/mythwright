@@ -328,9 +328,16 @@ async fn actions(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Valu
 }
 
 async fn apply(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>) -> ApiResult<Json<Value>> {
+    Ok(Json(applying(&app, who, &body).await?))
+}
+
+/// Applies a blueprint as `who`, as `body` asks: `mw apply`'s door, and
+/// the one an offer of a conductor's message is taken through
+/// ([`super::offered`]), so a person's apply is one thing however it is asked.
+pub(crate) async fn applying(app: &App, who: kernel::Principal, body: &Value) -> kernel::Result<Value> {
     // Before anything is read or said: applying takes this.
     who.require("blueprints:run")?;
-    let project = text(&body, "project").map(str::to_string);
+    let project = text(body, "project").map(str::to_string);
     // A project that is not there is said so now. Applied all the same,
     // the instance was started under a name nothing answers to: a
     // misspelt project ran, and what it did went nowhere anybody looks.
@@ -340,22 +347,20 @@ async fn apply(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>)
         return Err(Error::not_found(format!(
             "there is no project `{project}`, so nothing was applied; `{} project list` says which there are",
             brand::CLI
-        ))
-        .into());
+        )));
     }
     let asks = who.clone();
     // A behaviour, by its name. What a program from before was handed as a
     // text, or a file of a project's, is refused as one this runs no more.
-    if text(&body, "path").is_some() || body.get("source").is_some_and(|source| !source.is_null()) {
+    if text(body, "path").is_some() || body.get("source").is_some_and(|source| !source.is_null()) {
         return Err(Error::invalid(format!(
             "a text or a file is not applied: this program runs blueprints only. Give the name of one \
              (`{} blueprint list`), or load your own as JavaScript (`blueprint load`)",
             brand::CLI
-        ))
-        .into());
+        )));
     }
-    let name = text(&body, "blueprint")
-        .ok_or_else(|| Error::invalid("give `blueprint`, the name of a blueprint"))?;
+    let name =
+        text(body, "blueprint").ok_or_else(|| Error::invalid("give `blueprint`, the name of a blueprint"))?;
     // Said by whoever applies it, of everything measured under it: what a
     // behaviour that called this one would say with `labels:`.
     let labels = match body.get("labels") {
@@ -364,8 +369,7 @@ async fn apply(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>)
         Some(_) => {
             return Err(Error::invalid(
                 "`labels` must be a mapping from a label's name to its value, such as { \"experiment\": \"cart\" }",
-            )
-            .into());
+            ));
         }
     };
     let mut params = body.get("params").and_then(Value::as_object).cloned().unwrap_or_default();
@@ -375,7 +379,7 @@ async fn apply(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>)
         behaviour: name,
         source: None,
         params,
-        key: text(&body, "key").map(str::to_string),
+        key: text(body, "key").map(str::to_string),
         parent: None,
         target: None,
         project,
@@ -383,7 +387,7 @@ async fn apply(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>)
         force: body.get("force").and_then(Value::as_bool).unwrap_or(false),
         labels,
         // The empty name is the daemon's own none on purpose, and no request's.
-        environment: text(&body, "environment").filter(|name| !name.is_empty()).map(str::to_string),
+        environment: text(body, "environment").filter(|name| !name.is_empty()).map(str::to_string),
     };
     let applied = app.engine.apply(request).await?;
     let mut answer = json!(applied);
@@ -405,9 +409,9 @@ async fn apply(State(app): State<App>, Auth(who): Auth, Json(body): Json<Value>)
     if body.get("wait").and_then(Value::as_bool).unwrap_or(false)
         && let Some(run) = &applied.run
     {
-        answer["finished"] = handed::run(&app, &asks, app.engine.wait_run(run).await?).await;
+        answer["finished"] = handed::run(app, &asks, app.engine.wait_run(run).await?).await;
     }
-    Ok(Json(answer))
+    Ok(answer)
 }
 
 /// What a list is asked for beside `project`, which is read apart

@@ -831,6 +831,7 @@ stream.on('channel.message', (event) => {
     attachments: data.attachments ?? [],
     said_by: data.said_by ?? null,
     mark: data.mark ?? null,
+    offers: data.offers ?? null,
     created: event.ts,
   });
   const archived = channels.value.find((channel) => channel.id === data.channel)?.archived;

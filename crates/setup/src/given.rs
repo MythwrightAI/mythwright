@@ -31,6 +31,7 @@ use studio::projects::Project;
 /// can do here.
 pub fn register(registry: &mut Registry, studio: Studio) {
     registry.emits(crate::events::events());
+    crate::begun::register(registry, studio.clone());
     let spec = ActionSpec::new(
         "project.set_up",
         "Set the project up with each of these rows that is on: each a blueprint applied for it as whoever applied this, saying what each came to.",

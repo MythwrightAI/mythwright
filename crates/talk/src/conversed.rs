@@ -166,6 +166,7 @@ impl Channels {
             said_by: None,
             mark: None,
             about: None,
+            offers: None,
             created: channel.created,
         };
         let _turn = self.memory.changing().await;
@@ -183,7 +184,7 @@ impl Channels {
         let within: Vec<String> = channel.members.iter().map(|member| member.actor.clone()).collect();
         self.memory.keep(&channel.id, within, false);
         let made = self.making(&channel, &maker);
-        let said = self.saying(channel.clone(), message, Vec::new(), false);
+        let said = self.saying(channel.clone(), message, Vec::new(), (false, None));
         let wrote = self.journal.write(move |writing| {
             made(writing)?;
             said(writing)

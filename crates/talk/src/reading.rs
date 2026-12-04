@@ -34,14 +34,17 @@ fn read_from(row: &rusqlite::Row<'_>, skip: usize) -> rusqlite::Result<Message> 
         said_by: said_by.and_then(|said| serde_json::from_str(&said).ok()),
         mark: row.get(skip + 10)?,
         about: row.get(skip + 11)?,
-        replies: row.get::<_, i64>(skip + 12)? as u32,
+        offers: row
+            .get::<_, Option<String>>(skip + 12)?
+            .and_then(|offers| serde_json::from_str(&offers).ok()),
+        replies: row.get::<_, i64>(skip + 13)? as u32,
         // Read separately, for all the messages asked for at once.
         attachments: Vec::new(),
     })
 }
 
 /// The same, read back, with how many messages are under it.
-pub(crate) const MESSAGE: &str = "id, channel, author, author_name, body, reply_to, created, model, thread, said_by, mark, about, \
+pub(crate) const MESSAGE: &str = "id, channel, author, author_name, body, reply_to, created, model, thread, said_by, mark, about, offers, \
                        (SELECT COUNT(*) FROM messages AS under WHERE under.thread = messages.id)";
 
 impl Channels {

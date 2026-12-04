@@ -52,6 +52,7 @@ pub mod pins;
 mod posted;
 mod reading;
 pub mod renamed;
+pub mod said;
 pub mod saved;
 mod schema;
 pub mod speaker;

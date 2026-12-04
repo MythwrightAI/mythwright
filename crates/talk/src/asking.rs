@@ -97,6 +97,18 @@ pub(crate) async fn run(
                 ended.unwrap_or_default()
             )
         }
+        // What the factory's conductor offered as it first spoke, taken as whoever asks, by its key.
+        "tour" | "begin a project" => {
+            let offer = if key == "tour" { "tutorial" } else { "template" };
+            let path = format!("/api/messages/@/offers/{offer}");
+            let taken = ask(routes, who, Verb::Post, path, Some(json!({}))).await?;
+            match taken["found"] == true {
+                true => format!("It is begun for you already: `{}`.", text(&taken, "instance")),
+                false => {
+                    format!("Begun, as you: `{}` ({}).", text(&taken, "instance"), text(&taken, "blueprint"))
+                }
+            }
+        }
         "board columns" => {
             let project = named_project(said, within)?;
             let asked: Vec<&str> = said.word("column").split(' ').filter(|one| !one.is_empty()).collect();

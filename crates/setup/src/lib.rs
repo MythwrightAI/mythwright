@@ -12,6 +12,7 @@
 //! behaviours), and `api` offers it under the names it always had
 //! (`api::usual`, `api::byhand`).
 
+pub mod begun;
 pub mod byhand;
 pub mod events;
 pub mod examples;

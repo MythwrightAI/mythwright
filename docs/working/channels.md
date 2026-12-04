@@ -454,6 +454,54 @@ value said as `null` (`usual`) is said no more.
 - The project names are told to the bot by `conducting` before anything
   is taken up, and kept as projects come, are renamed and go.
 
+### The factory's conductor's channel, and offers (card 860, C8)
+
+- **`#conductor`** is made by the daemon as the owner as a start takes the
+  conductors up (`conducting::greeted`): kept to its members, in the
+  product's workspace, with the factory's conductor (`bot:<name>`, the
+  bot's own in a channel of no project) brought in by the owner's leave
+  under the membership turn. Its id is kept in the factory's `kv`
+  (`conductor/channel`), so a channel the owner renames is still it. A
+  factory with no owner has none until it has one. Made only where the
+  program that runs the factory says so (`Config::greets`, which `serve`
+  says unless `--workspace off`): a test's own node has none, as it is
+  given no workspace, and nor has a client check's daemon but the
+  walkthrough's and `greeting.mjs`'s. What failed of no
+  project, and a project's conductor that failed, are said there.
+- **Said once ever.** On its first run, and at each start, the factory's
+  conductor (`std/conductor` 3) says what `process.owed` says it owes:
+  the greeting on a new factory (`conductor/born` is `new`), the note on
+  one from before, through `conductor.say` with `once`. The mark
+  (`conductor/once:<word>`) is written in the write that posts
+  (`talk::Place::once`, `talk::said`), so a start, a changed settings file
+  or a new version says neither again. No inbox line, no bell. Its words
+  are `prompts/conductor/greeting.md` and `note.md`, with `{owner}`,
+  `{product}` and `{projects}` filled as it is said.
+- **Offers.** A message may carry `offers` (`messages.offers`, `channels
+  20`), and only `conductor.say` puts them there: each `{ key, title,
+  says, blueprint, with }`, from `std/conductor`'s `offers` setting. In
+  `with`, `{channel}`, `{message}` and `{taker}` are filled as one is
+  taken. `GET /api/messages/{id}/offers[/{key}]` says what each begins
+  and whether it began it for whoever asks; `POST
+  /api/messages/{id}/offers/{key}` takes one: whoever presses must read
+  the channel and the message must be a conductor's; the blueprint is
+  applied as them through the same door as `POST /api/apply`, under the
+  key `offered-<key>-<them>`, so a second press finds it (live, or done)
+  and begins nothing; it says `message.offer.taken`. `@` for the message
+  is the factory's conductor's greeting or note. `std/conductor` 3 was
+  raced against 2 on the same work, each in a factory of its own
+  (`Config::conductor_at`, `api`'s suite `conductedraced.rs`): the same
+  adopting and telling, and the greeting once besides. `mw offer`, `mw tour`,
+  `mw begin a project`, and `@conductor tour` / `@conductor start a
+  project` are the same. The client draws the buttons under the message
+  and says what one begins before it does (`ui/src/views/offers.tsx`).
+- **What they begin.** `std/tutorial` says each step under the greeting
+  and `wait`s for the person who took it to do it (a line in a channel, a
+  page, a table, a card, an agent), as them, each wait heard from where
+  the one before it heard. `std/starter` is one step, `project.begin`
+  (`setup::begun`): a project added and set up as adding one with
+  `set_up` does, called anew where its name is taken.
+
 ### What blueprints post
 
 - Blueprints post through `channel.post` (`crates/studio/src/actions.rs`): as

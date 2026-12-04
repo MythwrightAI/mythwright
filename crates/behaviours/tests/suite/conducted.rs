@@ -43,3 +43,25 @@ fn what_had_stood_is_told_and_what_never_stood_or_stands_behind_a_newer_one_is_l
         assert_eq!(policy::decided(*stood, *newer), *decided, "stood {stood}, newer {newer}");
     }
 }
+
+#[test]
+fn a_conductor_of_version_two_answers_its_own_cases_and_greets_nobody() {
+    let before = conducts::before();
+    assert_eq!(before.meta().version, conducts::BEFORE);
+    before.meta().check_cases(&before).unwrap();
+    assert!(before.meta().words.is_empty());
+    assert!(!before.meta().takes.iter().any(|one| one.name == "offers"));
+}
+
+#[test]
+fn the_factorys_conductor_offers_the_tour_and_a_project_and_reads_its_two_files_of_words() {
+    let conductor = conducts::behaviour();
+    assert_eq!(conductor.meta().words, [conducts::GREETING, conducts::NOTE]);
+    let offers = conducts::offers();
+    let keys: Vec<&str> = offers.as_array().unwrap().iter().filter_map(|one| one["key"].as_str()).collect();
+    assert_eq!(keys, ["tutorial", "template"]);
+    for file in [conducts::GREETING, conducts::NOTE] {
+        let name = format!("std/prompts/{file}");
+        assert!(behaviours::words::words(&name).is_some(), "{name} ships");
+    }
+}

@@ -24,7 +24,7 @@ async fn the_packages(rig: &Rig) -> Value {
 }
 
 /// What the shop's conductor said in its channel since `mark`.
-async fn said_in_the_shop(rig: &Rig, mark: u64) -> Vec<Value> {
+pub(crate) async fn said_in_the_shop(rig: &Rig, mark: u64) -> Vec<Value> {
     let query = journal::EventQuery { topics: "channel.message".into(), limit: 10_000, ..Default::default() };
     let all = rig.said(query).await;
     all.into_iter()
@@ -144,7 +144,7 @@ async fn a_process_that_failed_on_its_first_run_is_let_be_and_said_nowhere() {
 }
 
 /// Takes away the text the instance `id` runs, wherever its row is kept: as a blueprint that is gone, so that at the next start it cannot be read and fails there, before any conductor runs.
-fn its_text_gone(data: &std::path::Path, id: &str) {
+pub(crate) fn its_text_gone(data: &std::path::Path, id: &str) {
     let mut files = vec![data.join("journal.db")];
     if let Ok(journals) = std::fs::read_dir(data.join("journals")) {
         files.extend(
