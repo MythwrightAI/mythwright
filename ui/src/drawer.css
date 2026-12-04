@@ -90,9 +90,13 @@
 @keyframes scrim-in { from { opacity: 0; } }
 .shell.side-coming > .side-under { animation: scrim-in var(--slide); }
 .side-under-leaving { position: fixed; z-index: 15; inset: 0; background: var(--scrim); pointer-events: none; animation: scrim-in var(--slide) reverse forwards; }
+/* What a drawer's or a Tools panel's tab showed, fading out over what the tab chosen shows, which fades in beneath it
+   (`panefade.ts`, card 871): opacity alone, fixed where the old content was seen, cut to it, never pressed. */
+.pane-leaving { position: fixed; z-index: 6; overflow: hidden; contain: layout paint; pointer-events: none; animation: pane-leaving 140ms ease-out forwards; }
+@keyframes pane-leaving { to { opacity: 0; } }
 /* Where less movement is asked for it appears, as it always did, and is gone at once: no copy is left where nothing moves it. */
 @media (prefers-reduced-motion: reduce) {
-  .drawer, .drawer-leaving, .context.context-coming, .context-leaving, .table-tools.table-tools-coming, .table-tools-leaving, .shell.side-coming > .sidebar, .shell.side-coming > .rail, .side-leaving, .shell.side-coming > .side-under, .side-under-leaving { animation: none; }
+  .pane-leaving, .drawer, .drawer-leaving, .context.context-coming, .context-leaving, .table-tools.table-tools-coming, .table-tools-leaving, .shell.side-coming > .sidebar, .shell.side-coming > .rail, .side-leaving, .shell.side-coming > .side-under, .side-under-leaving { animation: none; }
 }
 
 /* A card that moves to another column slides there in the same time and easing (`views/cardslide.ts`): from

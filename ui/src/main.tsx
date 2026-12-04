@@ -19,6 +19,7 @@ import './ownstylekept.ts';
 import './startscreenkept.ts';
 // What follows the turns that make visuals from the first, for the drawer that shows one being made.
 import './watching.ts';
+import './panefade.ts';
 import { sayTitles } from './tips.ts';
 import './themes.css';
 import './style.css';
