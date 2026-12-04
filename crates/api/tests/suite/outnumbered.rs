@@ -65,7 +65,18 @@ async fn staffed(rig: &Rig) -> (Vec<String>, Vec<String>) {
     let architect =
         json!({ "title": "architect", "role": "architect", "adapter": "writer", "listens": true });
     add_row(rig, "agents", architect).await;
-    let (alive, who) = (live(rig).await, agents(rig).await);
+    // What is alive is read once none of it is still starting: one said active after the read would differ from it
+    // later (the hosted gate, on four processors, 2026-12-04).
+    let alive = loop {
+        let mark = rig.mark();
+        let alive = live(rig).await;
+        if !alive.iter().any(|one| one.ends_with(" starting")) {
+            break alive;
+        }
+        let mut active = rig.follow_after(mark, "instance.active");
+        let _ = crate::soon("a process of the shop still starting to be active", active.next()).await;
+    };
+    let who = agents(rig).await;
     assert_eq!(who, ["shop-architect-1 true", "shop-reviewer-1 true", "shop-worker-1 true"]);
     (alive, who)
 }
