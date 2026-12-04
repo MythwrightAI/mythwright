@@ -480,32 +480,42 @@ impl Projects {
         // are, whole, until its owner has the project moved apart
         // (`studio::apart::makes`).
         self.journal.own(&id).await?;
+        // Where it is, and what is there now, are known before it is said to be: whatever hears it finds its
+        // folder, and the first scan reports only what changes after.
+        self.hold_dir(&id, &dir, project.trusted);
+        if let Err(err) = self.snapshot(&id, false).await {
+            self.unmade(&id).await;
+            return Err(err);
+        }
+        let mut data =
+            json!({ "project": id, "name": project.name, "path": project.path, "brownfield": brownfield });
+        if let Some(first) = first_commit.as_ref().filter(|first| !first.commit.is_empty()) {
+            data["committed"] = json!(first.commit);
+        }
         let (row, placing, asked) = (project.clone(), self.placed.anew(), workspace.map(str::to_string));
         let placer = Source::actor(by.actor());
+        // Its row and that it was made are one write: a daemon stopped anywhere leaves both or neither, and
+        // whatever hears projects made (a project's conductor, its repository followed, the search of its
+        // files) is never left with one nobody said.
         let written = self.journal.write(move |writing| {
             writing.transaction().execute(
                 "INSERT INTO projects (id, name, path, brownfield, created, trusted) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
                 params![row.id, row.name, row.path, row.brownfield, row.created, row.trusted],
             )?;
             // And its place, with what is said of that: all of it or none (`placed`).
-            placing(writing, &row.id, asked.as_deref(), &placer)
+            placing(writing, &row.id, asked.as_deref(), &placer)?;
+            writing.say_here("project.created", placer, data)?;
+            Ok(())
         });
-        written.await.map_err(|err| match err.kind {
-            kernel::ErrorKind::Conflict => Error::conflict(format!("{} is already a project", dir.display())),
-            _ => err,
-        })?;
-        self.dirs.lock().expect("projects lock").insert(id.clone(), dir);
-        if project.trusted {
-            self.trusted.lock().expect("projects lock").insert(id.clone());
+        if let Err(err) = written.await {
+            self.unmade(&id).await;
+            return Err(match err.kind {
+                kernel::ErrorKind::Conflict => {
+                    Error::conflict(format!("{} is already a project", dir.display()))
+                }
+                _ => err,
+            });
         }
-        // Record what is there now, so the first scan reports only what changes after.
-        self.snapshot(&id, false).await?;
-        let mut data =
-            json!({ "project": id, "name": project.name, "path": project.path, "brownfield": brownfield });
-        if let Some(first) = first_commit.as_ref().filter(|first| !first.commit.is_empty()) {
-            data["committed"] = json!(first.commit);
-        }
-        let _ = self.journal.emit("project.created", Source::actor(by.actor()), data).await;
         Ok((project, first_commit))
     }
 
@@ -627,15 +637,25 @@ impl Projects {
         let trash = trashed.as_ref().map(|(trash, ..)| trash.clone());
         let (lookup, forgetting, forgetter) =
             (id.to_string(), self.placed.forgotten(), Source::actor(by.actor()));
+        // Gone from what is held before it is said to be gone, and back where it was if the write is refused.
+        let dir = self.dirs.lock().expect("projects lock").remove(id);
+        let trusted = self.trusted.lock().expect("projects lock").remove(id);
+        // Its row going and that it went are one write, as its making is.
         let written = self.journal.write(move |writing| {
             if let Some(trashed) = &trashed {
                 crate::trashed::put_project(writing, &lookup, trashed)?;
             }
             forgetting(writing, &lookup, &forgetter, trashed.is_none())?;
             writing.transaction().execute("DELETE FROM projects WHERE id = ?1", [&lookup])?;
+            writing.say_here("project.removed", forgetter, json!({ "project": lookup }))?;
             Ok(())
         });
-        written.await?;
+        if let Err(err) = written.await {
+            if let Some(dir) = &dir {
+                self.hold_dir(id, dir, trusted);
+            }
+            return Err(err);
+        }
         // Its own files go with it, to be given back with it.
         if let Some(trash) = &trash {
             self.carry_place(id, trash, true)?;
@@ -647,8 +667,6 @@ impl Projects {
                 connection.execute("DELETE FROM project_files WHERE project = ?1", [&lookup])
             })
             .await?;
-        let dir = self.dirs.lock().expect("projects lock").remove(id);
-        self.trusted.lock().expect("projects lock").remove(id);
         if let (Some(holdings), Some(dir)) = (self.holdings(), dir) {
             let _ = blocking(move || {
                 holdings.give_back(&dir);
@@ -656,9 +674,30 @@ impl Projects {
             })
             .await;
         }
-        let _ =
-            self.journal.emit("project.removed", Source::actor(by.actor()), json!({ "project": id })).await;
         Ok(trash)
+    }
+
+    /// Holds a project's folder, and whether it is trusted, as what is made or given back is about to be said.
+    pub(crate) fn hold_dir(&self, id: &str, dir: &Path, trusted: bool) {
+        self.dirs.lock().expect("projects lock").insert(id.to_string(), dir.to_path_buf());
+        if trusted {
+            self.trusted.lock().expect("projects lock").insert(id.to_string());
+        }
+    }
+
+    /// Lets go of what was held of a project whose row was then not written: its folder, and what the look at
+    /// its files wrote down.
+    pub(crate) async fn unmade(&self, id: &str) {
+        self.dirs.lock().expect("projects lock").remove(id);
+        self.trusted.lock().expect("projects lock").remove(id);
+        let lookup = id.to_string();
+        let _ = self
+            .files(id)
+            .db()
+            .call(move |connection| {
+                connection.execute("DELETE FROM project_files WHERE project = ?1", [&lookup])
+            })
+            .await;
     }
 
     /// Every file and directory of a project.
