@@ -21,8 +21,13 @@ export interface Step {
   error: string | null;
   started: number;
   finished: number | null;
-  /** What a blueprint decided it as, where it was one of a blueprint's decisions. */
-  decided?: { do?: string } | null;
+  /**
+   * What a blueprint decided it as, where it was one of a blueprint's decisions: its action, and what it was handed
+   * (`with`, the list it was done for `each`), whole while it is in hand and cut to what the factory keeps once it has
+   * ended (card 904); its key and action alone where the run is kept from whoever reads it, or it ended before that
+   * was kept.
+   */
+  decided?: { do?: string; with?: Record<string, Json>; each?: Json[]; timeout?: string } | null;
   /** Whether it wrote anything to its log, as a run read alone says (`GET /api/runs/{id}`); not said in a list of runs. */
   logged?: boolean;
 }

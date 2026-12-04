@@ -23,9 +23,9 @@
 //   - Edit opens its contract, a wrong one is refused in a sentence in the
 //     drawer and nothing changes, Save of a right one makes version 2,
 //     which its row says;
-//   - Build-times' Automations says Fed by: Build times first, with what it
-//     hears and who said it last, and nothing of other tables; pressed, it
-//     opens the Pipelines page with that pipeline's row marked;
+//   - Build-times' Automations names the process that fills it first, Build
+//     times, and nothing else, nor anything of other tables; pressed, it
+//     opens that process's page on its runs (card 904);
 //   - and nothing over anything else nor scrolling sideways at three widths
 //     and a phone's.
 //
@@ -127,7 +127,7 @@ try {
   // What the script said is filled as its rounds end, and the table follows them as they do.
   await row('Merge trains').waitFor();
   await cellSays('Build times', 'today', '1');
-  expect(`its kind, got "${await cell('Build times', 'kind')}"`, (await cell('Build times', 'kind')) === 'Fills');
+  expect(`what it does, not a kind (card 901), got "${await cell('Build times', 'does')}"`, String(await cell('Build times', 'does')).includes('build.ran'));
   expect(`what it fills, got "${await cell('Build times', 'fills')}"`, (await cell('Build times', 'fills')) === 'Build times');
   expect(`that it is on, got "${await cell('Build times', 'state')}"`, (await cell('Build times', 'state')) === 'On');
   expect(`its contract's version, got "${await cell('Build times', 'contract')}"`, (await cell('Build times', 'contract')) === '1');
@@ -214,12 +214,39 @@ try {
   const fed = part.locator('[data-fed="Build times"]');
   await fed.waitFor();
   const panel = await part.innerText();
-  expect(`Fed by first, got "${panel}"`, panel.trim().split('\n')[1]?.startsWith('Fed by: Build times'));
-  expect(`what it hears and who said it last, got "${panel}"`, /Hears build\.ran · last .+, said by the key ci, from gate\.sh on /.test(panel));
+  // The process that fills it, by its name and nothing else (card 904): what it hears, when it last ran and what it
+  // wrote are read on its page, which the line opens on its runs.
+  expect(`the process that fills it first, by its name alone, got "${panel}"`, panel.trim().split('\n')[1]?.trim() === 'Build times');
+  expect(`nothing of what it hears or how it last ran, got "${panel}"`, !/Hears|said by|added/.test(panel));
   expect(`nothing of what fills other tables, got "${panel}"`, !panel.includes('train.landed') && !panel.includes('release.installed'));
   await page.screenshot({ path: `${out}/fedby-4-fed.png` });
   await fed.click();
-  await list.locator('tr[data-row="fill:Build times"][aria-current="true"]').waitFor();
+  const fedPage = page.locator('.view:not([hidden]) .blueprint-page[data-blueprint="std/fill"]');
+  await fedPage.locator('[data-process-tab="runs"][aria-selected="true"]').waitFor();
+  await fedPage.locator('.process-runs tbody tr[data-row]').first().waitFor();
+  await page.screenshot({ path: `${out}/fedby-4-process.png` });
+  // Its steps laid out, as its blueprint says them: each event heard, step by step.
+  await fedPage.locator('[data-process-tab="steps"]').click();
+  const laid = fedPage.locator('.process-steps tbody tr[data-row="heard/contract"]');
+  await laid.waitFor();
+  expect(`the step that reads the contract said by what it does, got "${await laid.innerText()}"`, (await laid.innerText()).includes('read the contract'));
+  await page.screenshot({ path: `${out}/fedby-4-steps.png` });
+  // A run of it: its steps laid out over its table, each lit by how the run came to it, and a step's data in and out.
+  await fedPage.locator('[data-process-tab="runs"]').click();
+  // A run of what it heard (its own steps' run, which makes the table, is its housekeeping).
+  await fedPage.locator('.process-runs tbody tr[data-row]', { hasText: 'heard: build.ran' }).first().locator('.cell-opens').click();
+  const run = page.locator('.view:not([hidden]) .pipeline-run');
+  await run.locator('.run-boxes [data-box="had"]').waitFor();
+  const boxes = await run.locator('.run-boxes [data-box]').evaluateAll((all) => all.map((one) => `${one.dataset.box}:${one.dataset.lit}`));
+  const keys = boxes.map((one) => one.split(':')[0]);
+  expect(`the run's boxes as the blueprint lays them out, got ${JSON.stringify(boxes)}`, JSON.stringify(keys) === JSON.stringify(['contract', 'shaped-by', 'shaped', 'had', 'row']) && boxes[0] === 'contract:ok' && boxes.includes('had:not run') && boxes.at(-1) === 'row:ok');
+  const rowStep = run.locator('tr[data-row$="/row"]');
+  await rowStep.locator('button.grid-turn').click();
+  const inside = run.locator('.step-inside[data-step="row"]');
+  await inside.locator('.step-part-received .step-received').waitFor();
+  expect(`what the row step received, got "${await inside.innerText()}"`, (await inside.locator('.step-received').innerText()).includes('collection'));
+  await page.screenshot({ path: `${out}/fedby-4-run.png` });
+  await page.goBack();
 
   // ── Its boxes ──
   for (const [width, height] of [

@@ -150,9 +150,10 @@ try {
 
   // ── How its rows get here ──
   const source = part.locator('.rows-source');
-  await source.locator('[data-heard]', { hasText: /^Hears build\.ran · last .*, said by the key ci, from gate\.sh on / }).waitFor();
-  await source.getByRole('button', { name: /^.*: \+1 added +~0 changed +−0 removed$/ }).waitFor();
-  expect(`the pipeline that fills it, by its name, got "${await source.innerText()}"`, (await source.locator('[data-fed]').innerText()).includes('Fed by: Build times'));
+  await source.locator('[data-fed]').waitFor();
+  // The process that fills it, by its name and nothing else (card 904): what it hears and how it last ran are on its page.
+  expect(`the pipeline that fills it, by its name alone, got "${await source.innerText()}"`, (await source.locator('[data-fed]').innerText()).trim() === 'Build times');
+  expect(`nothing of what it hears or how it last ran, got "${await source.innerText()}"`, !/Hears|added|last /.test(await source.innerText()));
   expect('and not that people write its rows', !(await source.innerText()).includes('People write'));
 
   // ── Made by hand ──

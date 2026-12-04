@@ -18,6 +18,8 @@ export interface SaidBy {
 
 export interface Round {
   run: string;
+  /** The process whose run it is: a file's rounds are each a process of its own. A daemon from before says none. */
+  instance?: string;
   at: number;
   status: string;
   error?: string | null;

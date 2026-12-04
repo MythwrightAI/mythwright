@@ -4,11 +4,11 @@
 //
 // The bot that ships is a blueprint (`std/bot`), applied from a terminal
 // for a channel and asked once there, so that it has a run. Its instance's
-// page has no text, graph or summary: it says what the blueprint says of
-// itself (what it takes, what it is begun for, what it may do, what it
-// ends with), what its newest run decided, a step a decision with the
-// action each was decided as, and its runs, each opening as a page of its
-// own. By the boxes at a desk's width and a phone's: nothing over anything
+// page has no text, graph or summary: its lead says what the blueprint
+// is for, and the rest is tabs of tables (card 904): its Runs first, each
+// opening as a page of its own; its Steps laid out with how often each
+// ended; its Triggers (what it is begun for); its Settings (what it takes,
+// what it may do, what it ends with); and its Versions. By the boxes at a desk's width and a phone's: nothing over anything
 // else, nothing scrolling sideways. The environment variables are those
 // of walkthrough.mjs, and `LOOK` (`looked.ts`).
 import { execFile, spawn } from 'node:child_process';
@@ -85,7 +85,15 @@ try {
   await shown.locator('.blueprint-says', { hasText: /Written in/ }).waitFor();
   const lead = (await shown.locator('.blueprint-says').innerText()).replace(/\s+/g, ' ');
   expect(`the lead to say what it is written in and its version, got ${lead}`, /Written in (Rust|JavaScript)/.test(lead) && /Version \S+\./.test(lead));
-  // What it takes, as a table: its name in code, its kind, its default as a value, what it is.
+  // Its tabs, its runs first.
+  const tab = (name) => shown.locator(`[data-process-tab="${name}"]`);
+  expect(`its tabs, its runs first, got ${await shown.locator('[data-process-tab]').allInnerTexts()}`, (await shown.locator('[data-process-tab]').allInnerTexts()).join(' ') === 'Runs Steps Triggers Settings Versions');
+  expect('its Runs tab chosen as it opens', (await tab('runs').getAttribute('aria-selected')) === 'true');
+  // What it is begun for, on its Triggers tab.
+  await tab('triggers').click();
+  await shown.locator('.process-triggers li').first().waitFor();
+  // What it takes, as a table on its Settings tab: its name in code, its kind, its default as a value, what it is.
+  await tab('settings').click();
   const row = (name) => shown.locator(`.blueprint-takes tr[data-setting="${name}"]`);
   await row('channel').waitFor();
   const cells = async (name) => (await row(name).locator('td').allInnerTexts()).map((one) => one.trim());
@@ -93,7 +101,7 @@ try {
   expect(`name's default as a value, got ${await cells('name')}`, (await cells('name'))[2] === 'bot' && (await row('name').locator('td:nth-child(3) code').count()) === 1);
   // What it may do, holds and ends with: chips, each with what it means as its tip.
   const meta = shown.locator('.blueprint-meta');
-  for (const label of ['Begun for', 'May do', 'Ends with']) {
+  for (const label of ['May do', 'Ends with']) {
     expect(`the part ${label}`, (await meta.locator('.field > span', { hasText: new RegExp(`^${label}$`) }).count()) === 1);
   }
   const answer = meta.locator('.blueprint-chip', { hasText: /^channel\.answer$/ });
@@ -109,6 +117,7 @@ try {
   {
     await page.goto(`${url}/#/instance/${role.id}`);
     const roleShown = page.locator('.blueprint-page[data-blueprint="std/role"]');
+    await roleShown.locator('[data-process-tab="settings"]').click();
     const rows = roleShown.locator('.blueprint-takes tbody tr[data-setting]');
     await rows.first().waitFor();
     const atFirst = await rows.count();
@@ -126,12 +135,16 @@ try {
     await shown.waitFor();
   }
 
-  // ── What its newest run decided, and its runs ──────────────────────────────────────────────────────
-  const decided = shown.locator('.blueprint-decided tbody tr');
-  await decided.first().waitFor();
-  const actions = await shown.locator('.blueprint-decided tbody td:nth-child(2) code').allTextContents();
-  expect(`each decision with the action it was decided as, got ${actions.join(', ')}`, actions.length > 0 && actions.every((one) => /^[a-z]+\.[a-z_]+$/.test(one)));
-  const runs = shown.locator('.blueprint-runs tbody tr[data-run]');
+  // ── Its steps, as its runs decided them, its versions, and its runs ────────────────────────────────
+  await tab('steps').click();
+  const steps = shown.locator('.process-steps tbody tr[data-row]');
+  await steps.first().waitFor();
+  const counted = await shown.locator('.process-steps').innerText();
+  expect(`its steps counted over its runs, got ${counted}`, /Counted over its last/.test(counted));
+  await tab('versions').click();
+  await shown.locator('.process-versions tbody tr[data-version]').first().waitFor();
+  await tab('runs').click();
+  const runs = shown.locator('.process-runs tbody tr[data-row]');
   await runs.first().waitFor();
   await page.screenshot({ path: `${out}/behaving-1-page.png` });
 
@@ -147,12 +160,12 @@ try {
   await page.setViewportSize({ width: 1280, height: 860 });
 
   // ── A run opens as a page of its own ───────────────────────────────────────────────────────────────
-  const first = await runs.first().getAttribute('data-run');
-  await runs.first().click();
+  const first = await runs.first().getAttribute('data-row');
+  await runs.first().locator('.cell-opens').click();
   await page.locator('.pipeline-run').waitFor();
   expect(`the run's own page, at its address, got ${page.url()}`, page.url().includes(first));
 
-  console.log('behaving: an instance of a blueprint shown by what it says of itself, what its newest run decided and its runs');
+  console.log('behaving: a process shown by what its blueprint says of itself, and tabs of its runs, steps, triggers, settings and versions');
   await browser.close();
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
 } catch (err) {

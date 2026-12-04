@@ -25,6 +25,7 @@ pub mod each;
 pub mod events;
 pub mod inside;
 pub mod labels;
+pub mod laidout;
 mod meta;
 pub mod outside;
 pub mod passed;

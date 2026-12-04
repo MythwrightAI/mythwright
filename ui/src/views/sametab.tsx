@@ -120,7 +120,8 @@ function wordOf(tab: Tab, before: Tab | undefined): string {
       return headWord(tab.project, 'board', 'Board');
     case 'instance': {
       const what = whatIs(tab.id);
-      return what && what !== 'gone' ? nameOf(what.blueprint) : tab.id;
+      // Called by what it does (Build times) where it is read so, else by its blueprint.
+      return what && what !== 'gone' ? (what.name ?? nameOf(what.blueprint)) : tab.id;
     }
     case 'run': {
       // Under its blueprint it is a run of it; on its own, said with what it is of.
