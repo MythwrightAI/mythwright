@@ -10,7 +10,7 @@ use crate::Rig;
 use crate::conductors::conducted;
 
 /// Says `body` in `channel` from a blueprint's step that names no bot, applied for `project` (none: nobody's).
-async fn said_by_a_step(rig: &Rig, channel: &str, project: Option<&str>, body: &str) {
+pub(crate) async fn said_by_a_step(rig: &Rig, channel: &str, project: Option<&str>, body: &str) {
     let source = format!(
         "blueprint: says\npermissions: [channels]\nsteps:\n  say: {{ do: channel.post, with: {{ channel: {channel}, body: \"{body}\" }} }}\n"
     );

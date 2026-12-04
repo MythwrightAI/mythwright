@@ -468,12 +468,13 @@ impl Node {
         let mut serving = Serving(Some(tokio::spawn(async move {
             let _ = axum::serve(listener, router).await;
         })));
+        // Read before anything is taken up, and before a start held there is let go: what fails from here on
+        // is the conductors' to read.
+        let since = journal.now_ms();
         if let Some(held) = &config.held {
             app.resuming.tells(held.clone());
             held.here(addr).await;
         }
-        // Read before anything is taken up: what fails from here on is the conductors' to read.
-        let since = journal.now_ms();
         let taken = take_up(&app).await;
         let resumed = match taken {
             Ok(resumed) => resumed,
