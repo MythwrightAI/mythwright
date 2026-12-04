@@ -52,6 +52,16 @@ async fn trash(rig: &Rig, token: &str) -> Vec<Value> {
     body["trash"].as_array().cloned().unwrap_or_default()
 }
 
+/// Says `body` on `record`, and waits for its line in the record's history: the keeper of histories writes it as it
+/// reads the journal, and what is deleted or given back after that is what it is kept with.
+async fn say_on(rig: &Rig, record: &str, body: &str) {
+    rig.send(&format!("/api/records/{record}/comments"), json!({ "body": body })).await;
+    rig.event("collection.history", |event| {
+        event.data["record"] == record && event.data["said"].as_str().is_some_and(|said| said.contains(body))
+    })
+    .await;
+}
+
 fn of<'a>(trash: &'a [Value], thing: &str) -> &'a Value {
     trash.iter().find(|entry| entry["thing"] == thing).unwrap_or_else(|| panic!("no `{thing}` in {trash:?}"))
 }
@@ -70,11 +80,11 @@ async fn each_kind_deleted_is_in_the_trash_and_in_nothing_that_lists_what_it_was
     let note =
         rig.send("/api/collections/shop/notes/records", json!({ "fields": { "title": "Kept" } })).await;
     let note = note["id"].as_str().unwrap().to_string();
-    rig.send(&format!("/api/records/{note}/comments"), json!({ "body": "Said on it." })).await;
+    say_on(&rig, &note, "Said on it.").await;
     write(&rig, "docs/plan.md", "# Plan\n").await;
     let doc = "shop-docs:plan";
     rig.discussed(doc).await;
-    rig.send(&format!("/api/records/{doc}/comments"), json!({ "body": "Said on the plan." })).await;
+    say_on(&rig, doc, "Said on the plan.").await;
     let folder = rig.dir.join("data").join("projects").join("shop");
 
     // What deleting answers: what it is in the Trash, and how long it is kept there.
@@ -151,7 +161,7 @@ async fn a_document_given_back_beside_what_took_its_place_takes_what_was_said_on
     shop(&rig).await;
     write(&rig, "docs/plan.md", "# Plan\n").await;
     rig.discussed("shop-docs:plan").await;
-    rig.send("/api/records/shop-docs:plan/comments", json!({ "body": "Said on the plan." })).await;
+    say_on(&rig, "shop-docs:plan", "Said on the plan.").await;
     delete(&rig, "/api/projects/shop/file?path=docs/plan.md").await;
     write(&rig, "docs/plan.md", "# Another plan\n").await;
     let id = trash(&rig, &rig.token).await[0]["id"].as_str().unwrap().to_string();
