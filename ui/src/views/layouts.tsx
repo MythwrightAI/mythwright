@@ -58,6 +58,17 @@ export function ViewTabs({
   const addFrom = useRef<HTMLButtonElement>(null);
   const addMenu = useRef<HTMLDivElement>(null);
   useMenuKeys(addMenu, adding, () => setAdding(false), addFrom);
+  // The menu opens to the right of its button, and to its left where there is no room on the right in the page it is
+  // in: from a row of views that fills its width, it stood past the page's edge, which scrolled sideways to show it.
+  // Measured as it is drawn, before the page is.
+  const [leftward, setLeftward] = useState(false);
+  useLayoutEffect(() => {
+    const [menu, from] = [addMenu.current, addFrom.current];
+    if (!adding || !menu || !from) return setLeftward(false);
+    const within = (from.closest('.view') ?? document.documentElement).getBoundingClientRect();
+    const right = Math.min(within.right, window.innerWidth);
+    setLeftward(from.getBoundingClientRect().left + menu.getBoundingClientRect().width > right);
+  }, [adding]);
   useEffect(() => {
     if (!adding) return;
     const away = (event: Event) => {
@@ -211,7 +222,7 @@ export function ViewTabs({
           +
         </button>
         {adding && (
-          <div class="menu view-add" role="menu" ref={addMenu}>
+          <div class={leftward ? 'menu view-add view-add-leftward' : 'menu view-add'} role="menu" ref={addMenu}>
             {ways.map((way) => (
               <button
                 key={way.kind}

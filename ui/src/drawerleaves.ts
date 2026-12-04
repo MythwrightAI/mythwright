@@ -32,10 +32,17 @@ export function leave(): void {
   goesOut(copy);
 }
 
+/**
+ * Whether the drawer is put away because another tab is shown (`drawerkept.ts`), which it is kept for: it is then
+ * simply gone, as the tab it was of is, and nothing glides out over the tab that comes to show. Only a drawer
+ * somebody puts away goes out the way it came.
+ */
+export const shifting = { now: false };
+
 let open = false;
 // Heard as the drawer is put away, before the page is drawn again without it: the drawer is still there to be copied.
 effect(() => {
   const now = drawer.value !== null;
-  if (open && !now) leave();
+  if (open && !now && !shifting.now) leave();
   open = now;
 });

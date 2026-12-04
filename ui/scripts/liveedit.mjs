@@ -159,9 +159,13 @@ try {
   const writer = article.locator('.topic-post .ProseMirror');
   const saved = article.locator('.topic-top .topic-saved');
   const savedSays = (word, what) =>
-    page.waitForFunction((word) => document.querySelector('.topic-top .topic-saved')?.textContent === word, word, { timeout: 15000 }).catch(async () => {
-      throw new Error(`expected the head to say ${word} ${what}, got ${JSON.stringify(await saved.textContent())}`);
-    });
+    // How saving stands is what the mark stands for, and no words on the page (card 844).
+    page.waitForFunction((word) => document.querySelector('.topic-top .topic-saved')?.dataset.said === word, word, { timeout: 15000 }).then(
+      async () => expect(`no words of saving ${what}`, ((await saved.textContent()) ?? '') === ''),
+      async () => {
+        throw new Error(`expected the mark to stand for ${word} ${what}, got ${JSON.stringify(await saved.getAttribute('data-said'))}`);
+      },
+    );
 
   // ── Written in place, from the first ──────────────────────────────────
   await shown(writer.locator('p', { hasText: 'The first paragraph' }), 'the article as the editor, as it is opened');

@@ -11,5 +11,5 @@
 /* Every choice is one width, as wide as the longest of them says ("read, change and use"), so that they stand in an even column; and as quiet as the words it stands among.
    The width is said with the cell's (`min`), which is what lets a table give it less where its panel has less room: said
    alone it held the table wider than a phone at the largest text, and the panel scrolled sideways. */
-.holds-table select { font: inherit; width: min(15em, 100%); height: calc(24px * var(--tall)); padding: 0 4px; }
+.holds-table select { width: min(15em, 100%); }
 .holds-where, .holds-plain { margin: 0; overflow-wrap: anywhere; }

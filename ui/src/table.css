@@ -56,7 +56,7 @@
 /* The cell being changed is drawn over its neighbours, not cut off by them. */
 .grid td.editing { z-index: 4; }
 .cell-edit { padding: 2px; }
-.cell-edit > input, .cell-edit > select { width: 100%; height: calc(29px * var(--tall)); border: 0; background: transparent; box-shadow: none !important; }
+.cell-edit > input, .cell-edit > select { width: 100%; height: calc(29px * var(--tall)); border: 0; background-color: transparent; box-shadow: none !important; }
 .cell-edit .select-field { border: 0; background: transparent; box-shadow: none; min-height: calc(29px * var(--tall)); }
 /* A cell being filled in has no frame: it is told from the rest by its
    ground. Where its value is chosen, what is chosen and what there is to
@@ -226,6 +226,7 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
    and the accent's line under the one showing is drawn over it, being the tab's own and the tab drawn after the row. */
 .tabs-ruled { box-shadow: inset 0 -1px 0 var(--line); }
 .view-add { left: 0; right: auto; }
+.view-add.view-add-leftward { left: auto; right: 0; }
 .layout-name { width: 100%; margin-bottom: 8px; font-weight: 600; }
 /* The columns a view shows, under what else is said of a table: a switch each, and no taller than leaves the rest in reach, in a short window too. */
 .layout-columns { margin-top: 4px; padding-top: 6px; border-top: 1px solid var(--line); }

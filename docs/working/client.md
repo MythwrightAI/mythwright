@@ -893,6 +893,8 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   is added to both alone: `--unread`, the orange of the bell's dot while anything waits unread on
   it (card 760, the owner's one exception to no orange accents), set in each list that ships,
   light and dark, and in a made theme by the lightness of its ground. Nothing else wears it.
+  `--warn`, the same way: an amber, apart from the words and from an error's red and never the
+  accent's orange, for what something went on past (a run's warning in Activity, `activity.css`).
 - A switch that is on (`.switch:checked` in `table.css`, a menu's `[aria-checked="true"] > .switch` in
   `grouped.css`) is the words' colour (`--text`) with the ground's knob, as a tick is: never the accent,
   which is the bell's dot, the rail's mark and a chosen tab's line alone (the owner, 2026-12-03).
@@ -1002,6 +1004,12 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   chosen, going back however the form is left.
 - A check is told a look by one variable (`LOOK="size=largest density=compact"`, see
   `client-checks.md`). Where a layout breaks at a look, fix the layout, not the look.
+- **A select is a field** (card 854, `select` in `style.css`): the same box as the text field beside it (height,
+  border, corners, background, padding, text size), its own small caret drawn by the page in the muted text's grey,
+  the menu still the browser's. A field's text is its own size (13px times `--size`), never the smaller size of the
+  label it sits in. A rule that gives a select another background says `background-color`, or the caret goes; one
+  that gives it less padding at its end gives the caret room again (`design.css`, `designlibrary.css`). No select is
+  given a height of its own beside fields of another. Checked by `ui/scripts/selectlook.mjs`.
 
 ## Appearance: what is read, and light or dark
 
@@ -1146,8 +1154,11 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - **The drawer belongs to the tab it was opened beside** (`ui/src/drawerkept.ts`, through
   `drawerKeeper`). Showing another tab puts it away and keeps it; showing the tab again brings
   it back as it was (contents, its tab's drawer scope `drawerScope`, scroll), with no slide
-  (`back`, `.drawer-back`). Pressing the showing tab again, putting it away directly, or Open as
-  a tab, keeps nothing (`keepsDrawer`).
+  (`back`, `.drawer-back`). Put away because another tab is shown, it is simply gone with its tab:
+  no copy of it glides out over the tab that comes (`shifting` in `drawerleaves.ts`). So switching
+  tabs moves no drawer at all; one slides only as somebody opens or puts it away
+  (`ui/scripts/drawertabs.mjs`, card 856). Pressing the showing tab again, putting it away
+  directly, or Open as a tab, keeps nothing (`keepsDrawer`), and that one goes out as it came.
 - **The drawer keeps the same short way back** (`views/drawerback.tsx`, on the trail of
   `toolsback.ts`), its line under the drawer's head. A place is what the drawer was handed, by
   itself. `drawerkept.ts` tells `drawerSteps` as the drawer comes to hold something else, before what
