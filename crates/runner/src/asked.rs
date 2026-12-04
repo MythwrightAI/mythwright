@@ -70,7 +70,7 @@ impl Decided {
         let mut kept = self.0.lock().expect("decided lock");
         let decided = kept.decisions.get(step)?.clone();
         match status.is_settled() {
-            true => Some(json!({ "key": decided["key"], "do": decided["do"] })),
+            true => Some(runs::asked::key_and_action(&decided)),
             false => kept.written.insert(step.to_string()).then_some(decided),
         }
     }

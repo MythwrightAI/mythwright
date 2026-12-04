@@ -39,6 +39,7 @@ mod followed;
 mod guarded;
 mod histories;
 mod inbox;
+mod inhand;
 mod kept;
 mod kept_logs;
 mod keptrows;

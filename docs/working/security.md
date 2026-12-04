@@ -807,7 +807,11 @@ session. So whoever could have a command run could be the owner.
   returned, so a run leaves the daemon only through `api::handed`: whole
   to whoever may be told that event, otherwise without the event's data,
   outputs and failure reasons (`kept_from`), its step logs refused as for
-  a missing run.
+  a missing run. A step still in hand keeps its whole decision, `with`
+  included (a prompt, what it read of the event), which is what it is
+  taken up as after a stop; to such a reader it is cut to its key and
+  action, as every step is once it has ended (`runs::asked::key_and_action`;
+  card 906, `toldinhand.rs`).
 - A run of a pipeline that fills a table (`std/fill`) keeps the rows it
   wrote (its diff, the row its key named), and one of a file connected
   (`std/connect`) what it read of the file and the agent's proposal. Such
