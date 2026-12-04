@@ -45,8 +45,11 @@ export function processKey(name: string): string {
   return `type.${name}`;
 }
 
+/** A table as the daemon says it, with the type it is of and at which version, where a type made it (card 865, G4). */
+export type Typed = Pick<Collection, 'owner'> & { type?: string; type_version?: number };
+
 /** Where a table of a type is behind the version kept of it: from and to; nothing where it is not, or is of no type. */
-export function behind(table: Pick<Collection, 'owner' | 'type_version'>, kept: readonly KeptType[] | null): { from: number; to: number } | null {
+export function behind(table: Typed, kept: readonly KeptType[] | null): { from: number; to: number } | null {
   const name = typeOf(table.owner);
   const one = name ? kept?.find((type) => type.name === name) : undefined;
   if (!one) return null;
