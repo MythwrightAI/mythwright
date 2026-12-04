@@ -236,12 +236,23 @@ a run may carry.
   endings of `runner::holds`). A daemon stopped anywhere comes back,
   takes up the steps that were in hand as it takes up any step (told
   `again`, from its checkpoint: *Taking up a step* in `restarts.md`),
-  makes the view again from the rows, and asks again. The rows are what
+  makes the view again from the rows, and asks again where the stop came
+  before the asking that was due was answered. Where it came after, with
+  that asking's answer in hand and nothing ended since, it is not asked
+  as it comes back but when one of what it has in hand ends, as it would
+  have been had it not been stopped: the view then, that asking's with
+  what it decided in hand, is one a run never stopped is never shown
+  (`runs::asked::answered`; each decision's record keeps how many had
+  ended when it was decided and how many its asking began, `asked`). A
+  reminder that read its `wait` in the view as over, in hand or not, told
+  as the daemon came back two hours early (card 889). The rows are what
   they were, so the view is what it was (or one where a step in hand has
   since ended), so the answer is what it was: nothing done is done again,
   and what was in hand is asked once more, never more. That is the
   runner's rule, now held for a behaviour by construction, with nothing
-  the behaviour writes for it.
+  the behaviour writes for it. A run whose decisions were made by a
+  program from before `asked` was kept is asked as it comes back, as it
+  always was.
 - **The asking itself writes nothing.** It is a decision of the runner's,
   held as a `deciding` action's record is (`RunCx::hush`): what an answer
   sets off is written with the first step it begins. A card's cost goes
@@ -257,7 +268,7 @@ a run may carry.
   (fuel and memory), not around what it may touch.
 
 What a behaviour may not rely on: being asked once per change (it is asked
-again after a stop and whenever a step ends); being asked at a time; any
+again after a stop that cut an asking short, and whenever a step ends); being asked at a time; any
 order of two steps in hand ending; anything kept between two askings but
 the view. A script that keeps something at its top level between calls
 does not get it back (each call is a fresh instance; *Fresh or warm*).
