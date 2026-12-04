@@ -5,10 +5,8 @@
 
 import { batch, computed, effect, signal } from '@preact/signals';
 import { reading } from './stamps.ts';
-import type { ComponentChildren } from 'preact';
 import { api, ApiError, session } from './api.ts';
 import type { Channel, Collection, Entry, Hit, Me, Meta, PermissionMode, Progress, Project, Provider, Slot, Speaker } from './api.ts';
-import type { Paged } from './drawerpage.ts';
 import { addMessage, loadMessages, loadThread, messages, placedFile, threads } from './said.ts';
 import { NOTHING, type Choice } from './compare.ts';
 import { forgetApplying } from './applyasked.ts';
@@ -23,6 +21,7 @@ import { coalesce, stream } from './events.ts';
 import { close, dock, fresh, group, groups, holding, move, resize, show, taking } from './panes.ts';
 import type { Layout, Zone } from './panes.ts';
 import type { Standing } from './standing.ts';
+import type { Drawer } from './drawershape.ts';
 import { frontOf, keptOf, MEMBERS, tabNow, tabsOf, widthOf } from './context.ts';
 import { toolsKeeper } from './toolsback.ts';
 import { isNewTab, tabKey, trailOf } from './tab.ts';
@@ -312,19 +311,7 @@ export const showing = computed(() => new Set(groups(layout.value).map((entry) =
 type Hint = { line?: number; item?: string; message?: string; comments?: boolean; at?: number; column?: string };
 export const hints = signal<Record<string, Hint>>({});
 
-export interface Drawer {
-  title: string;
-  /** What it holds says its own name, at its top (a document peeked at from its library): its head says it no again. */
-  untitled?: boolean;
-  body: () => ComponentChildren;
-  /** Where what it holds has a page of its own, which its head offers to open it on in a tab (`drawerpage.ts`). */
-  page?: Paged;
-  /**
-   * Of something that can be taken away (a record, something running): whether it is gone, asked as the drawer is
-   * given back to its tab, which then puts it away (`drawerkept.ts`).
-   */
-  gone?: () => Promise<boolean>;
-}
+export type { Drawer } from './drawershape.ts';
 export const drawer = signal<Drawer | null>(null);
 export const paletteOpen = signal(false);
 /**
