@@ -259,7 +259,17 @@ impl Place {
     /// Asks once, whatever is in the way: for what has itself to put
     /// something right before it is asked again.
     async fn ask_once(&self, dir: &Path, asked: &[&str]) -> Result<Said, ActionError> {
-        self.run(git::git(dir), asked, false).await
+        let said = self.run(git::git(dir), asked, false).await?;
+        self.kept_up(asked, said).await
+    }
+
+    /// What was said, once the repository is kept up where git would have
+    /// done that by itself after what was asked (`turns::kept_up_after`).
+    async fn kept_up(&self, asked: &[&str], said: Said) -> Result<Said, ActionError> {
+        if said.ok() && turns::kept_up_after(asked) {
+            self.upkeep().await?;
+        }
+        Ok(said)
     }
 
     /// Asks once and keeps all that git wrote, for what is handed on whole
@@ -278,7 +288,9 @@ impl Place {
         loop {
             let mut said = self.run(command(), asked, handed).await?;
             // Done, it is done, whatever was said of a lock on the side (`asking`).
-            let Some(lock) = git::lock_met(&said.err).filter(|_| !said.ok()) else { return Ok(said) };
+            let Some(lock) = git::lock_met(&said.err).filter(|_| !said.ok()) else {
+                return self.kept_up(asked, said).await;
+            };
             if waited.spent() {
                 said.err = format!("{}\n{}", said.err, git::lock_kept(&lock));
                 return Ok(said);
@@ -601,20 +613,30 @@ async fn make(it: &Place, args: &Fields) -> ActionResult {
         let known = it.ask(project, &["rev-parse", "--verify", "--quiet", &head]).await?;
         let (how, made) = match known.code {
             // A worktree on the branch the item already has.
-            Some(0) => ("rejoined", it.add_worktree(&place, &[&place, &branch]).await?),
+            Some(0) => ("rejoined", it.add_worktree(&place, turns::Onto::Branch(&branch)).await?),
             // A branch the remote already has for the item is pulled down,
             // and the item is taken up where that branch is.
             Some(1) if theirs.has => {
                 let from = format!("{remote}/{branch}");
-                ("pulled", it.add_worktree(&place, &["-b", &branch, &place, &from]).await?)
+                (
+                    "pulled",
+                    it.add_worktree(
+                        &place,
+                        turns::Onto::New { branch: &branch, from: Some(&from), follows: true },
+                    )
+                    .await?,
+                )
             }
             // A worktree on a branch of its own, both new. Cut from the
             // project as it is here, or from the remote's branch where
             // that was asked and has everything here and more.
             Some(1) => {
-                let mut asked = vec!["--no-track", "-b", &branch, &place];
-                asked.extend(from.as_deref().or(theirs.from.as_deref()));
-                ("fresh", it.add_worktree(&place, &asked).await?)
+                let from = from.as_deref().or(theirs.from.as_deref());
+                (
+                    "fresh",
+                    it.add_worktree(&place, turns::Onto::New { branch: &branch, from, follows: false })
+                        .await?,
+                )
             }
             _ => ("none", known),
         };
