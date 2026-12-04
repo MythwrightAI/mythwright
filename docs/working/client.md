@@ -1157,6 +1157,10 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   nothing fades where less movement is asked for. What a tab row shows is what follows it
   (`.view-tabs`, `.context-tabs`) in its parent; past 3,000 elements no copy is made and what came
   before goes at once.
+- **A channel's Tools panel folds away from its own row** (card 873, `views/context.tsx`): a »
+  at the start of its row of tabs, the drawer's own in the same grey, its tip saying its keys as
+  the keymap has them (`tools.fold`); on a phone, where the panel lies over the channel, the way
+  back stands there instead.
 - It slides in from the right (`ui/src/drawer.css`): `transform` only, about a quarter of a
   second, by the style sheet's animation, no timer, no relayout of the page under it, not kept
   after it ends, not done where reduced motion is asked for. It stays the same element while
