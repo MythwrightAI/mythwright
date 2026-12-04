@@ -202,8 +202,8 @@ steps:
         history(&rig, "shop-sprints-1", 3).await,
         [
             ("Ada (with the key narrow) said: Three it is. (public)".to_string(), json!(true)),
-            ("conductor said: The season says nothing of it.".to_string(), Value::Null),
-            ("conductor said: The season says so. (public)".to_string(), json!(true)),
+            ("Shop conductor said: The season says nothing of it.".to_string(), Value::Null),
+            ("Shop conductor said: The season says so. (public)".to_string(), json!(true)),
         ]
     );
     // A mark that is no flag is refused where the step is done.

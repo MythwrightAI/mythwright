@@ -113,9 +113,20 @@ pub fn listed(channels: &[Channel], instances: Option<&[InstanceInfo]>, speaker:
             let of = |one: &&&InstanceInfo| called(one).is_some_and(|name| actor_of(one, &name) == actor);
             here.iter().filter(of).find(|one| one.status.is_live()).or_else(|| here.iter().find(of)).copied()
         };
-        let taking = |actor: &str| matches!(kind_of(actor), "bot" | "council") && actor != own;
+        let taking = |actor: &str| matches!(kind_of(actor), "bot" | "council" | "conductor") && actor != own;
+        // A conductor is run by the live one of its channel's project, at the top under its key.
+        let conducts = |one: &&InstanceInfo| {
+            one.key == "conductor"
+                && one.parent.is_none()
+                && one.project == channel.project
+                && one.status.is_live()
+        };
         for member in channel.members.iter().filter(|one| taking(&one.actor)) {
-            bots.push(bot(channel, &member.actor, &member.name, true, runs(&member.actor).cloned()));
+            let run = match kind_of(&member.actor) {
+                "conductor" => all.iter().find(conducts),
+                _ => runs(&member.actor),
+            };
+            bots.push(bot(channel, &member.actor, &member.name, true, run.cloned()));
         }
     }
     // Applied, live and in no channel yet: a bot all the same, of the
@@ -135,6 +146,8 @@ pub fn listed(channels: &[Channel], instances: Option<&[InstanceInfo]>, speaker:
             bots.push(bot(channel, &actor, &name, false, Some(instance.clone())));
         }
     }
+    // Each project's conductor first, as the factory's own is before them all.
+    bots.sort_by_key(|one| one.kind != "conductor");
     bots
 }
 
@@ -179,6 +192,11 @@ pub async fn instances(engine: &Engine) -> Result<Vec<InstanceInfo>> {
 
 fn bot(channel: &Channel, actor: &str, name: &str, member: bool, instance: Option<InstanceInfo>) -> Bot {
     let (kind, handle) = actor.split_once(':').unwrap_or(("bot", actor));
+    // A conductor is named after its project and the bot, not by its actor's project id.
+    let handle = match kind {
+        "conductor" => kernel::text::slug(name),
+        _ => handle.to_string(),
+    };
     Bot {
         actor: actor.to_string(),
         kind: kind.to_string(),

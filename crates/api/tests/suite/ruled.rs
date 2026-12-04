@@ -60,10 +60,13 @@ async fn a_card_the_rule_takes_is_given_to_a_worker_by_the_bot_and_its_history_s
     move_card(&rig, &id, "ready", None).await;
     moved(&rig, &id, "review", 0).await;
     assert_eq!(card(&rig, &id).await["assignee"], "agent:shop-worker-1");
-    let line = "conductor assigned it to shop-worker-1 · by the rule for Ready";
+    let line = "Shop conductor assigned it to shop-worker-1 · by the rule for Ready";
     let said = history(&rig, &id, line).await;
     let at = |line: &str| said.iter().position(|one| one == line).unwrap();
-    assert!(at(line) < at("conductor moved it from ready to doing"), "given before it is taken: {said:?}");
+    assert!(
+        at(line) < at("Shop conductor moved it from ready to doing"),
+        "given before it is taken: {said:?}"
+    );
     // The turn it was told by is on that card.
     assert_eq!(given(&rig, "shop-worker-1").await.len(), 1);
 
@@ -126,7 +129,7 @@ async fn a_rule_a_person_drives_leaves_cards_to_be_moved_by_hand_and_works_one_t
     move_card(&rig, &id, "doing", Some("This one first.")).await;
     moved(&rig, &id, "review", 0).await;
     assert_eq!(card(&rig, &id).await["assignee"], "agent:shop-worker-1");
-    history(&rig, &id, "conductor assigned it to shop-worker-1 · by the rule for Ready").await;
+    history(&rig, &id, "Shop conductor assigned it to shop-worker-1 · by the rule for Ready").await;
     assert!(given(&rig, "shop-worker-1").await[0].contains("This one first."));
 }
 
@@ -146,7 +149,7 @@ async fn a_card_given_to_a_person_is_left_for_them_and_one_given_to_an_agent_goe
     moved(&rig, &named, "review", 0).await;
     assert_eq!(given(&rig, "shop-worker-2").await.len(), 1);
     assert!(given(&rig, "shop-worker-1").await.is_empty());
-    let said = history(&rig, &named, "conductor moved it from ready to doing").await;
+    let said = history(&rig, &named, "Shop conductor moved it from ready to doing").await;
     assert!(!said.iter().any(|one| one.contains("assigned it")), "nothing was given again: {said:?}");
     assert_eq!(card(&rig, &theirs).await["status"], "ready");
 
@@ -166,7 +169,7 @@ async fn a_rule_that_gives_by_labels_gives_a_card_to_whom_its_label_names() {
     move_card(&rig, &id, "ready", None).await;
     moved(&rig, &id, "review", 0).await;
     assert_eq!(card(&rig, &id).await["assignee"], "agent:shop-worker-2");
-    history(&rig, &id, "conductor assigned it to shop-worker-2 · by the rule for Ready").await;
+    history(&rig, &id, "Shop conductor assigned it to shop-worker-2 · by the rule for Ready").await;
 }
 
 #[tokio::test]

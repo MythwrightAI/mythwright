@@ -49,8 +49,8 @@ async fn a_row_a_pipeline_fills_is_the_factorys_for_the_pipeline_and_not_whoever
     );
     let lines = history(&rig, &id, "").await;
     let added = lines.iter().find(|line| line["topic"] == "record.created").expect("a line of its making");
-    assert_eq!(added["who"], "conductor (Builds)", "{added}");
-    assert!(added["said"].as_str().unwrap().starts_with("conductor (Builds) "), "{added}");
+    assert_eq!(added["who"], "Shop conductor (Builds)", "{added}");
+    assert!(added["said"].as_str().unwrap().starts_with("Shop conductor (Builds) "), "{added}");
 
     // Changed by the next round, it was last edited by the factory for the pipeline too.
     said(&rig, &token, "build.ran", "build.sh", json!({ "name": "cli", "secs": 60 })).await;
@@ -59,7 +59,7 @@ async fn a_row_a_pipeline_fills_is_the_factorys_for_the_pipeline_and_not_whoever
     assert!(changed["edited"].as_i64() >= made["edited"].as_i64(), "{changed}");
     let lines = history(&rig, &id, "1 min").await;
     let last = lines.last().unwrap();
-    assert!(last["said"].as_str().unwrap().starts_with("conductor (Builds) "), "{last}");
+    assert!(last["said"].as_str().unwrap().starts_with("Shop conductor (Builds) "), "{last}");
 
     // Who set it up is said of the pipeline, where they did.
     let me = owner(&rig).await;

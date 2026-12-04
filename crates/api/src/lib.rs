@@ -292,8 +292,9 @@ impl Node {
         let requests_later = requests::actions::Later::default();
         requests::register(&mut registry, requests_later.clone());
         automations::register(&mut registry, &studio);
-        let conducting = conducting::Conducting::new(studio.projects.clone());
+        let conducting = conducting::Conducting::new(studio.projects.clone(), studio.channels.clone());
         conducting::register(&mut registry, &conducting);
+        conducting.named().await?;
         analytics::register(&mut registry);
         registry
             .emits(modules::events::events())

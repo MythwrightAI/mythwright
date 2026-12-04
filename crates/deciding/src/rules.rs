@@ -71,10 +71,10 @@ impl Driver {
     }
 }
 
-/// Whether `assignee`, as a card says who it is given to, names a person
-/// (`user:<id>`): an agent is `agent:<name>`, and nobody is nothing.
+/// Whether `assignee`, as a card says who it is given to, names a person (`user:<id>`), and no program.
 pub fn a_person(assignee: &str) -> bool {
-    !assignee.is_empty() && !assignee.starts_with("agent:")
+    !assignee.is_empty()
+        && !matches!(assignee.split(':').next(), Some("agent" | "bot" | "council" | "conductor"))
 }
 
 /// The agent `assignee` names, where it names one.

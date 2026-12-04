@@ -29,8 +29,9 @@ async fn what_a_blueprint_says_is_said_by_the_factorys_bot_and_which_blueprint_i
     shop(&rig, json!({})).await;
     let said = messages(&rig).await;
     let up = said.iter().find(|message| message["body"].as_str().unwrap().contains("is up")).unwrap();
-    assert_eq!(up["author"], "bot:conductor", "{up}");
-    assert_eq!(up["author_name"], "conductor", "{up}");
+    // In the project's channel, the project's conductor.
+    assert_eq!(up["author"], "conductor:shop", "{up}");
+    assert_eq!(up["author_name"], "Shop conductor", "{up}");
     assert_eq!(up["said_by"]["blueprint"], "std/fleet@35", "{up}");
     assert_eq!(up["said_by"]["step"], "up", "{up}");
     for part in ["instance", "run"] {
@@ -42,10 +43,10 @@ async fn what_a_blueprint_says_is_said_by_the_factorys_bot_and_which_blueprint_i
         .as_array()
         .unwrap()
         .iter()
-        .filter(|member| member["actor"] == "bot:conductor")
+        .filter(|member| member["actor"] == "conductor:shop")
         .collect();
     assert_eq!(bots.len(), 1, "{channel}");
-    assert_eq!(bots[0]["name"], "conductor", "{channel}");
+    assert_eq!(bots[0]["name"], "Shop conductor", "{channel}");
 }
 
 #[tokio::test]
@@ -115,7 +116,7 @@ async fn a_factory_from_before_speaks_as_the_bot_with_nothing_applied_again_and_
             event.seq > before && event.data["body"].as_str().unwrap_or_default().starts_with("Two rows")
         })
         .await;
-    assert_eq!(now.data["author"], "bot:conductor", "{}", now.data);
+    assert_eq!(now.data["author"], "conductor:shop", "{}", now.data);
     assert_eq!(now.data["said_by"]["blueprint"], "std/arrangement@22", "{}", now.data);
     let said = messages(&rig).await;
     let old = said.iter().find(|message| message["body"] == "The fleet is as it was.").unwrap();
@@ -148,25 +149,30 @@ async fn what_the_bot_is_called_is_the_owners_to_say_and_what_was_said_keeps_the
     );
     let (status, called) = call(rig.token.clone(), "Foreman").await;
     assert_eq!((status, called["name"].as_str()), (StatusCode::OK, Some("foreman")), "{called}");
-    // Where it was a member it is one under its new name.
+    // Where it was a member, as the project's conductor, it is one under its new name.
     let channel = rig.read("/api/channels/shop").await;
-    let bots: Vec<&str> = channel["members"]
+    let bots: Vec<(&str, &str)> = channel["members"]
         .as_array()
         .unwrap()
         .iter()
-        .filter_map(|member| member["actor"].as_str())
-        .filter(|actor| actor.starts_with("bot:"))
+        .filter(|member| {
+            member["actor"]
+                .as_str()
+                .is_some_and(|actor| !actor.starts_with("user:") && !actor.starts_with("agent:"))
+        })
+        .map(|member| (member["actor"].as_str().unwrap(), member["name"].as_str().unwrap()))
         .collect();
-    assert_eq!(bots, ["bot:foreman"], "{channel}");
+    assert_eq!(bots, [("conductor:shop", "Shop foreman")], "{channel}");
     // It says what behaviours say from here on, and is what is spoken to.
     let asked = rig.send("/api/channels/shop/messages", json!({ "body": "@foreman help" })).await;
     let answer = rig.event("channel.message", move |event| event.data["reply_to"] == asked["id"]).await;
-    assert_eq!(answer.data["author"], "bot:foreman", "{}", answer.data);
+    assert_eq!(answer.data["author"], "conductor:shop", "{}", answer.data);
     assert!(answer.data["body"].as_str().unwrap().contains("`@foreman` is for the commands above"));
     change(&rig, "agents", "worker", json!({ "count": 2 })).await;
     let said = messages(&rig).await;
     let up = said.iter().find(|message| message["body"].as_str().unwrap().contains("is up")).unwrap();
-    assert_eq!(up["author_name"], "conductor", "{up}");
+    // What was said keeps the name it was said under.
+    assert_eq!(up["author_name"], "Shop conductor", "{up}");
 }
 
 #[tokio::test]

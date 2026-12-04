@@ -572,6 +572,7 @@ dependencies = [
  "projects",
  "runs",
  "serde_json",
+ "talk",
  "tokio",
 ]
 

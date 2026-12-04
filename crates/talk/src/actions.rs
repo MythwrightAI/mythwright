@@ -209,6 +209,14 @@ pub(crate) fn register(registry: &mut Registry, channels: &Channels) {
             if actor.ends_with(':') {
                 return Err(ActionError::new("a bot needs a name with at least one letter or digit"));
             }
+            // What names the factory's bot, or a project's conductor, is said to that and nothing else.
+            let (called, speaker) = (kernel::text::slug(&name), channels.speaker.name());
+            if called == speaker || called.ends_with(&format!("-{speaker}")) {
+                return Err(ActionError::new(format!(
+                    "a bot cannot be called `{called}`: `@{speaker}`, and `@<project>-{speaker}` in a project's \
+                     channel, name the factory's bot and each project's conductor. Choose another name"
+                )));
+            }
             let reader = channels.may_write(&channel, cx.principal()).await?;
             channels.join(&reader, &channel, &actor, &name).await?;
             let called = actor.split_once(':').map_or(actor.as_str(), |(_, called)| called);

@@ -258,6 +258,7 @@ mod pressed;
 mod prioritised;
 mod private;
 mod profiles;
+mod projectbots;
 mod proposalraced;
 mod queued;
 mod quiet;
