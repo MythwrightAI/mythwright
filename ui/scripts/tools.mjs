@@ -23,6 +23,7 @@ import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { endsWithThis } from './ends.mjs';
 import { unfoldChannels } from './folded.mjs';
+import { sendsAgain } from './networked.mjs';
 import { saysWhere } from './where.ts';
 import { toolsAtRest } from './drawer.mjs';
 import { toolsSlid } from './toolsslid.mjs';
@@ -91,7 +92,10 @@ try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 860 }, colorScheme: process.env.SCHEME ?? 'dark' });
   const problems = [];
   page.on('pageerror', (err) => problems.push(err.message));
-  // A request the page lost is said with why (the event stream is let go as a page closes): once, under load, sending what the drag is measured over failed to fetch.
+  // A request the page lost is said with why (the event stream is let go as a page closes): once, under load, sending what
+  // the drag is measured over failed to fetch, as the network changed; what it sends for itself is now sent once more
+  // where the browser dropped it so (`networked.mjs`).
+  await sendsAgain(page);
   page.on('requestfailed', (asked) => asked.failure()?.errorText !== 'net::ERR_ABORTED' && console.log(`lost ${asked.method()} ${asked.url().replace(/by=\w+/, 'by=…')}: ${asked.failure()?.errorText}`));
   const expect = (what, ok) => {
     if (!ok) throw new Error(`expected ${what}`);
@@ -135,10 +139,10 @@ try {
     await page.evaluate(
       async ({ name, project, said, cards }) => {
         const mine = { 'x-page-key': localStorage.getItem('page-key') ?? '', 'content-type': 'application/json' };
-        const channels = await (await fetch('/api/channels', { headers: mine })).json();
+        const channels = await (await window.sentAgain('/api/channels', { headers: mine })).json();
         const channel = channels.channels.find((one) => one.name === name);
         const send = async (path, body) => {
-          const sent = await fetch(path, { method: 'POST', headers: mine, body: JSON.stringify(body) });
+          const sent = await window.sentAgain(path, { method: 'POST', headers: mine, body: JSON.stringify(body) });
           if (!sent.ok) throw new Error(await sent.text());
         };
         // In tens at a time: it is how much is on the page that is measured, not how it came.

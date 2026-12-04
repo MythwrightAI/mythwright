@@ -22,9 +22,11 @@ export const droppedByNetwork = (text) => /net::ERR_NETWORK_CHANGED/.test(text);
 /**
  * Gives the page, as it is and after every navigation, `window.sentAgain`:
  * `fetch`, sent once more where the browser threw (`Failed to fetch`), as it
- * does for a request it dropped. Only for what a check sends for itself, where
- * one thing too many made (a dropped request the daemon had answered) changes
- * nothing the check holds the page to.
+ * does for a request it dropped. Only for what a check sends for itself. A
+ * change sent again could be made twice where the daemon had made it before
+ * the answer was lost; of 227 cards dropped so in a crowd here (card 892),
+ * none had been, and a check that counts what it made (`boardrows`,
+ * `boardspeed`) would say one made twice as a count one too many.
  */
 export async function sendsAgain(page) {
   const define = () => {
