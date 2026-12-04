@@ -348,6 +348,7 @@ mod stores;
 mod studiomoved;
 mod styled;
 mod synced;
+mod syncedraced;
 mod tablemade;
 mod tableremoved;
 mod tagged;

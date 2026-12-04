@@ -244,7 +244,10 @@ async fn begin((studio, began): (&Studio, i64), cx: &ActionCx, args: &Fields) ->
         return not("a round begun after the file changed read it as it is".into());
     }
     let path = contract.source.path.clone();
-    let checked = args.get("check").and_then(Value::as_bool).unwrap_or(false);
+    // As the file is first followed, as at a start: begun only where it is other than the last round read, but
+    // nothing was missed while the factory was stopped.
+    let first = args.get("first").and_then(Value::as_bool).unwrap_or(false);
+    let checked = first || args.get("check").and_then(Value::as_bool).unwrap_or(false);
     let same = || async {
         let now =
             studio.projects.read_bytes(&project, &path).await.map(|bytes| crate::read::fingerprint(&bytes));
@@ -258,7 +261,7 @@ async fn begin((studio, began): (&Studio, i64), cx: &ActionCx, args: &Fields) ->
         Some(due) if due < began => {
             "It was due while the factory was stopped, and began as it started again.".to_string()
         }
-        _ if checked => {
+        _ if checked && !first => {
             format!("{path} changed while the factory was stopped: this round began as it started again.")
         }
         _ => String::new(),
@@ -322,6 +325,7 @@ pub fn register(registry: &mut Registry, studio: &Studio, (watch, began): (&host
     .arg("later", T::String, "for `every`: the timer that ended, by its instance's id")
     .arg("since", T::Int, "for `watch`: when the file was said to have changed, in ms")
     .arg("check", T::Bool, "for `watch` as the daemon starts: begun only where the file is other than the last round read")
+    .arg("first", T::Bool, "for `watch` as the file is first followed: begun only where it is other than the last round read, and not late")
     .arg("project", T::String, "which project (default: this instance's)")
     .capability("records:read")
     .output("begun", "whether a round was begun")

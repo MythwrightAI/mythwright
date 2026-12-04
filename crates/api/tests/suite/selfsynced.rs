@@ -27,15 +27,15 @@ Edsger,edsger@example.com,02/12/2026,pro,72
 ";
 
 /// Ada older, Barbara new: a round adds one and changes one.
-fn changed_customers() -> String {
+pub(crate) fn changed_customers() -> String {
     format!("{}Barbara,barbara@example.com,03/12/2026,free,51\n", CUSTOMERS.replace("pro,36", "pro,40"))
 }
 
 const HOUR: Duration = Duration::from_secs(3600);
-const SETTLE: Duration = sources::timed::SETTLE;
+pub(crate) const SETTLE: Duration = sources::timed::SETTLE;
 
 /// A factory on a clock the test moves, with a project whose file is to be connected and an agent that proposes.
-async fn shop(label: &str, at: Option<&mut Option<std::path::PathBuf>>) -> (Rig, ManualClock) {
+pub(crate) async fn shop(label: &str, at: Option<&mut Option<std::path::PathBuf>>) -> (Rig, ManualClock) {
     let clock = ManualClock::new();
     let moved = clock.clone();
     let mut dir = None;
@@ -56,17 +56,17 @@ async fn shop(label: &str, at: Option<&mut Option<std::path::PathBuf>>) -> (Rig,
 }
 
 /// The project's folder, read while its daemon runs.
-fn folder(rig: &Rig) -> std::path::PathBuf {
+pub(crate) fn folder(rig: &Rig) -> std::path::PathBuf {
     rig.node().app.studio.projects.dir_of("shop").unwrap()
 }
 
 /// The file written whole, in one go, as a program that saves it does.
-fn write(rig: &Rig, text: &str) {
+pub(crate) fn write(rig: &Rig, text: &str) {
     write_in(&folder(rig), text);
 }
 
 /// The same in the project's `folder`, where its daemon may be away.
-fn write_in(folder: &std::path::Path, text: &str) {
+pub(crate) fn write_in(folder: &std::path::Path, text: &str) {
     let dir = folder.join("data");
     std::fs::create_dir_all(&dir).unwrap();
     let writing = dir.join(".customers.csv.new");
@@ -75,7 +75,7 @@ fn write_in(folder: &std::path::Path, text: &str) {
 }
 
 /// The file connected, kept in sync `when`, its proposal approved as it is, and loaded.
-async fn connected(rig: &Rig, when: &str) {
+pub(crate) async fn connected(rig: &Rig, when: &str) {
     let body = json!({ "project": "shop", "path": "data/customers.csv", "sync": true, "when": when });
     let id = rig.send("/api/connect", body).await["instance"].as_str().unwrap().to_string();
     waiting(rig, &id).await;
@@ -83,19 +83,23 @@ async fn connected(rig: &Rig, when: &str) {
     assert_eq!(ended(rig, &id).await.data["ended"], "loaded");
 }
 
-/// Once the file is followed, begun after `mark`, and what follows it
-/// listens: a change said before its instance is active is heard by
-/// nobody (runner.md, *How handlers behave*), and its follower is begun
-/// in a step of its first run, before that.
+/// Once the file is followed, begun after `mark`, and what follows it has
+/// done all it does as it is first there. It follows the file from its own
+/// first moment (`instance.active`: what is said before then is heard by
+/// nobody), and looks then whether the file is other than the last round
+/// read; stopped before that is over, that run is taken up as it starts
+/// again, beside what a start does.
 async fn followed(rig: &Rig, mark: u64) {
-    let follow = rig
-        .event("step.finished", move |event: &Event| {
-            event.seq > mark && event.source.step.as_deref() == Some("follow")
+    let started = rig
+        .event("instance.started", move |event: &Event| {
+            event.seq > mark && event.data["key"].as_str().is_some_and(|key| key.starts_with("synced-"))
         })
         .await;
-    let synced = follow.source.instance.clone().unwrap();
-    rig.event("instance.active", move |event: &Event| {
-        event.seq > mark && event.source.instance.as_deref() == Some(synced.as_str())
+    let synced = started.source.instance.clone().unwrap();
+    rig.event("run.finished", move |event: &Event| {
+        event.seq > mark
+            && event.source.instance.as_deref() == Some(synced.as_str())
+            && event.data["flow"] != "main"
     })
     .await;
 }
@@ -371,8 +375,8 @@ async fn a_file_followed_is_synced_once_it_settles_and_once_more_after_a_round_u
     let begins = begins.iter().filter(|event| event.source.step.as_deref() == Some("begin")).count();
     assert_eq!(
         (rounds(&rig).await, begins),
-        (3, 4),
-        "a round each for the burst, the first change and one more"
+        (3, 5),
+        "a round each for the burst, the first change and one more; and the look as it was first there, which began none"
     );
     let ages: Vec<Value> = rig.read("/api/collections/shop/clients/records").await["records"]
         .as_array()
@@ -411,16 +415,76 @@ async fn a_file_followed_written_again_at_its_size_within_one_tick_of_the_system
     assert_eq!((came["came"].as_str(), came["changed"].as_u64()), (Some("synced"), Some(1)), "{came}");
 }
 
+/// The first round begun after `mark` that has ended, what it came to, moving the clock past each wait for the file
+/// to be quiet as it is said.
+async fn first_round(rig: &Rig, clock: &ManualClock, mark: u64) -> Value {
+    let mut follow = rig.follow_after(mark, "project.connect.changing,instance.finished");
+    crate::soon("a round to read the file", async {
+        loop {
+            let event = follow.next().await.unwrap();
+            if event.topic == "project.connect.changing" {
+                clock.advance(SETTLE);
+            } else if event.data["key"].as_str().is_some_and(|key| key.starts_with("sync-")) {
+                // What it came to, with how it ended beside.
+                let mut came = event.data["outputs"].clone();
+                came["ended"] = json!({ "status": event.data["status"], "instance": event.source.instance });
+                return came;
+            }
+        }
+    })
+    .await
+}
+
+/// Ada's age as the table has it.
+async fn ada(rig: &Rig) -> Vec<Value> {
+    rig.read("/api/collections/shop/clients/records").await["records"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|row| row["data"]["email"] == "ada@example.com")
+        .map(|row| row["data"]["age"].clone())
+        .collect()
+}
+
 #[tokio::test]
-async fn a_file_followed_that_changed_while_the_factory_was_stopped_is_synced_once_as_it_starts_and_says_so()
-{
-    let (mut rig, _clock) = shop("api-selfsynced-away", None).await;
+async fn a_file_followed_changed_as_its_following_begins_is_synced() {
+    // Written as the step that follows it ends: in 1 the step was its first run's, and a change said before that run
+    // was over and the instance active was heard by nobody (card 891). Now the file is followed from then.
+    let (rig, clock) = shop("api-selfsynced-gap", None).await;
     let mark = rig.mark();
     connected(&rig, "watch").await;
     rig.event("step.finished", move |event: &Event| {
         event.seq > mark && event.source.step.as_deref() == Some("follow")
     })
     .await;
+    let mark = rig.mark();
+    write(&rig, &changed_customers());
+    let came = first_round(&rig, &clock, mark).await;
+    assert_eq!((came["came"].as_str(), came["added"].as_u64()), (Some("synced"), Some(1)), "{came}");
+    assert!(came["late"].as_str().unwrap_or_default().is_empty(), "nothing late: {came}");
+    assert_eq!(ada(&rig).await, [json!(40)]);
+}
+
+#[tokio::test]
+async fn a_file_followed_changed_before_its_following_began_is_synced_as_it_begins() {
+    // Written as soon as the file is connected, before anything follows it: the follower's first look took the file
+    // as it then was, and the change was never read until it changed again (card 891).
+    let (rig, clock) = shop("api-selfsynced-before", None).await;
+    connected(&rig, "watch").await;
+    let mark = rig.mark();
+    write(&rig, &changed_customers());
+    let came = first_round(&rig, &clock, mark).await;
+    assert_eq!((came["came"].as_str(), came["added"].as_u64()), (Some("synced"), Some(1)), "{came}");
+    assert_eq!(ada(&rig).await, [json!(40)]);
+}
+
+#[tokio::test]
+async fn a_file_followed_that_changed_while_the_factory_was_stopped_is_synced_once_as_it_starts_and_says_so()
+{
+    let (mut rig, _clock) = shop("api-selfsynced-away", None).await;
+    let mark = rig.mark();
+    connected(&rig, "watch").await;
+    followed(&rig, mark).await;
     let at = folder(&rig);
     rig.stop().await;
     write_in(&at, &changed_customers());
@@ -518,17 +582,15 @@ impl Scenario for Itself {
         let mark = rig.mark();
         connected(&rig, self.when).await;
         // What follows the file, or hears the time of day, is there: a time come since it was made is heard.
-        let watched = self.when == "watch";
-        rig.event(if watched { "step.finished" } else { "instance.started" }, move |event: &Event| {
-            event.seq > mark
-                && match watched {
-                    true => event.source.step.as_deref() == Some("follow"),
-                    false => {
-                        event.data["blueprint"].as_str().is_some_and(|it| it.starts_with("std/pipeline-at@"))
-                    }
-                }
-        })
-        .await;
+        if self.when == "watch" {
+            followed(&rig, mark).await;
+        } else {
+            rig.event("instance.started", move |event: &Event| {
+                event.seq > mark
+                    && event.data["blueprint"].as_str().is_some_and(|it| it.starts_with("std/pipeline-at@"))
+            })
+            .await;
+        }
         let dir = rig.node().app.studio.projects.dir_of("shop").unwrap();
         let now = kernel::Clock::now_ms(&clock);
         self.clocks.lock().unwrap().insert(dir, (clock, now));
