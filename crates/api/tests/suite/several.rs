@@ -89,7 +89,10 @@ async fn what_is_asked_for_several_projects_is_what_each_alone_answers_put_toget
         sorted(vec![shop.clone(), yard.clone(), blog.clone()])
     );
     // As many as were asked for, of them all.
-    assert_eq!(of("project=shop&project=yard&limit=1").await.len(), 1);
+    // Counted as handed out, conductors and all: `ids` leaves a conductor out after the limit is taken, and on a slow
+    // machine the yard's conductor can be the newest (the hosted gate, 2026-12-04).
+    let one = rig.read("/api/processes?project=shop&project=yard&limit=1").await;
+    assert_eq!(one["instances"].as_array().map(Vec::len), Some(1), "{one}");
     assert_eq!(of("project=shop&project=yard&live=true").await.len(), 2);
     // A project that is not there adds nothing, and one said twice is said once.
     assert_eq!(of("project=shop&project=nonesuch").await, std::slice::from_ref(&shop));
