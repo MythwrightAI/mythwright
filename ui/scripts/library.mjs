@@ -467,7 +467,7 @@ try {
   // A new document is a file where its title and folder say, and opens to be written in.
   await page.getByRole('button', { name: 'New document', exact: true }).click();
   await page.getByLabel('Title').fill('Release notes');
-  await page.getByLabel('Folder').fill('guides');
+  await page.getByLabel('Folder', { exact: true }).fill('guides');
   await page.getByRole('button', { name: 'Make it', exact: true }).click();
   const made = page.locator('.topic-page[data-file="docs/guides/release-notes.md"]');
   await made.locator('.topic-top .topic-page-title', { hasText: 'Release notes' }).waitFor();
