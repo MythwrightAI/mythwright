@@ -141,6 +141,9 @@ try {
   expect(`the sheet to be the page's last, got ${last}`, last === 'own-style');
 
   // ---- what the browser makes of it, printed
+  // A scroll-driven animation is drawn from its first frame after the sheet is taken up: under load that frame comes
+  // after the sheet, so what is read is read once a row is bent (where the browser ties animations to scrolling).
+  await page.waitForFunction(() => !CSS.supports('animation-timeline: view()') || [...document.querySelectorAll('.sidebar :is(.nav-row, .nav-line)')].some((row) => getComputedStyle(row).transform !== 'none'));
   const made = await page.evaluate(() => {
     const scroller = document.querySelector('.sidebar .nav');
     const rows = [...document.querySelectorAll('.sidebar :is(.nav-row, .nav-line):not(:has(.nav-row, .nav-line))')].filter((row) => row.getBoundingClientRect().height > 0);
