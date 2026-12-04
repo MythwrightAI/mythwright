@@ -103,6 +103,18 @@ impl Engine {
         Ok(now)
     }
 
+    /// Says how many bytes of what each step was handed are kept once it
+    /// has ended, from now (`journal::letgo::RECEIVED_KEPT` with nothing),
+    /// and says so.
+    pub async fn keep_received(&self, bytes: Option<usize>, by: &Principal) -> Result<Keeping> {
+        let (was, now) = self.journal().keep_received(&self.inner.logs, bytes, &by.name).await?;
+        let said = json!({
+            "received_kept": now.received(), "was": was.received(), "by": by.actor(), "by_name": by.name,
+        });
+        self.emit("system.logs", Source::default(), said).await;
+        Ok(now)
+    }
+
     /// Lets go of what is older than the factory keeps, where it says,
     /// in every journal and every folder; `counted` is, for each journal
     /// by its name, the place a comparison counts from there, which

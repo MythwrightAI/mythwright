@@ -12,6 +12,14 @@
 //!   and nothing else of the journal either. Whoever does the taking
 //!   keeps where it took up to ([`Went`]), so that a run's page can say
 //!   that its steps' detail was let go, and after how long.
+//! - **How much of what each step was handed** ([`Keeping::received_kept`]).
+//!   A step's row keeps the whole of what it was decided as while it is
+//!   in hand, which is what it is taken up as after a stop; once it has
+//!   ended, what it was handed is kept cut to so many bytes
+//!   ([`RECEIVED_KEPT`] unsaid), so that a run's page shows what each
+//!   step received. Nought keeps only its key and action, as every step
+//!   did before. It is kept with how long, and goes into a copy as that
+//!   does.
 //! - **Where** ([`Writing`]). Unsaid, a run's steps write in the data
 //!   folder, as they always did. Said as a folder, they write there from
 //!   then on, under `runs/` as in the data folder: one the owner names is
@@ -45,6 +53,13 @@ const KEY: &str = "factory";
 /// The most days that may be said: a hundred years.
 pub const MOST_DAYS: u32 = 36_500;
 
+/// How many bytes of what a step was handed are kept once it has ended,
+/// unless the owner says otherwise: a table's contract and the row it
+/// was made into whole, a long prompt cut.
+pub const RECEIVED_KEPT: usize = 16 * 1024;
+/// The most bytes of it that may be said, for each step.
+pub const MOST_RECEIVED: usize = 1024 * 1024;
+
 /// How many events are taken out in one piece of the database's work, so
 /// that a journal that has kept a great deal does not hold the writer for
 /// the whole of it.
@@ -64,6 +79,10 @@ pub struct Keeping {
     /// How far it was last let go of.
     #[serde(default)]
     pub went: Option<Went>,
+    /// How many bytes of what a step was handed are kept once it has
+    /// ended; [`RECEIVED_KEPT`] where nothing is said.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub received_kept: Option<usize>,
 }
 
 /// How far the detail of runs' steps was let go of: what was last before
@@ -79,6 +98,11 @@ impl Keeping {
     /// was let go: nothing for one that ended since, or under way.
     pub fn of_run(&self, ended: Option<i64>) -> Option<String> {
         said_of_run(self.went, ended)
+    }
+
+    /// How many bytes of what a step was handed are kept once it has ended.
+    pub fn received(&self) -> usize {
+        self.received_kept.unwrap_or(RECEIVED_KEPT)
     }
 }
 
@@ -158,8 +182,37 @@ impl Journal {
             )));
         }
         let was = self.logs_kept().await;
-        let now = Keeping { days, by: Some(by.to_string()), at: Some(self.now_ms()), went: was.went };
+        let at = Some(self.now_ms());
+        let now = Keeping { days, by: Some(by.to_string()), at, ..was.clone() };
         self.kv_set(KEEPS, KEY, &json!(now)).await?;
+        Ok((was, now))
+    }
+
+    /// Says how many bytes of what a step was handed are kept once it has
+    /// ended, and has `logs` keep so many from now: `bytes`, or
+    /// [`RECEIVED_KEPT`] with nothing. Steps that ended before keep what
+    /// they kept. Gives back what was said before and what is said now.
+    pub async fn keep_received(
+        &self,
+        logs: &Logs,
+        bytes: Option<usize>,
+        by: &str,
+    ) -> Result<(Keeping, Keeping)> {
+        if let Some(bytes) = bytes.filter(|bytes| *bytes > MOST_RECEIVED) {
+            return Err(Error::invalid(format!(
+                "what a step was handed is kept to {MOST_RECEIVED} bytes at most, and {bytes} is more; or say \
+                 `usual` for {RECEIVED_KEPT}, or 0 to keep none of it"
+            )));
+        }
+        let was = self.logs_kept().await;
+        let now = Keeping {
+            received_kept: bytes,
+            by: Some(by.to_string()),
+            at: Some(self.now_ms()),
+            ..was.clone()
+        };
+        self.kv_set(KEEPS, KEY, &json!(now)).await?;
+        logs.receives(now.received());
         Ok((was, now))
     }
 
@@ -182,7 +235,9 @@ impl Journal {
     /// Has `logs` write and read where was said: for a factory as it
     /// starts.
     pub async fn tell_logs(&self, logs: &Logs) {
-        logs.has_gone(self.logs_kept().await.went);
+        let kept = self.logs_kept().await;
+        logs.has_gone(kept.went);
+        logs.receives(kept.received());
         let writing = self.writing().await;
         let before = writing.before.iter().map(PathBuf::from).collect();
         logs.write_runs_in(writing.folder.map(PathBuf::from), before);

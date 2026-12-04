@@ -861,7 +861,7 @@ pub(crate) async fn record(
         saved,
         started,
         finished,
-        decided: cx.decided.kept(step, status),
+        decided: cx.decided.kept(step, status, cx.engine.logs().received_kept()),
     };
     cx.put_step(info, says).await;
 }

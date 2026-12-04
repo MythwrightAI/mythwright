@@ -146,10 +146,15 @@ pub fn events() -> Vec<EventSpec> {
             .field("removed", List, "the names taken away")
             .maybe("by", String, "who did it, as an actor")
             .field("by_name", String, "who did it, by name"),
-        EventSpec::new("system.logs", "How long the detail of runs' steps is kept, or where their output is written, was said.")
+        EventSpec::new(
+            "system.logs",
+            "How long the detail of runs' steps is kept, where their output is written, or how much of what each was \
+             handed is kept once it has ended, was said.",
+        )
             .maybe("days", Int, "for how many days, where it is said; nothing for ever")
-            .maybe("was", Any, "what was said before: days, or a folder")
+            .maybe("was", Any, "what was said before: days, a folder, or bytes")
             .maybe("folder", String, "where runs' steps write, where it is said; nothing for the data folder")
+            .maybe("received_kept", Int, "how many bytes of what each step was handed are kept once it has ended, where it is said")
             .field("by", String, "who said so, as an actor")
             .field("by_name", String, "who said so, by name"),
         EventSpec::new(

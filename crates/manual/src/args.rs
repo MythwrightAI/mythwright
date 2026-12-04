@@ -151,6 +151,8 @@ const TAKES_VALUE: &[&str] = &[
     "goes",
     "lands",
     "keep",
+    // How many bytes of what each step received are kept once it has ended (`logs --received-kept`).
+    "received-kept",
     "count",
     "prompt",
     "to",

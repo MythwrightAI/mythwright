@@ -216,8 +216,8 @@ try {
   expect(`each step how it came out, the failure let fail said so, got ${JSON.stringify(stood)}`, JSON.stringify(stood) === JSON.stringify(['ok', 'let fail', 'ok', 'ok', 'ok']));
   expect('a step said by its key', (await stepRow('build').locator('td.grid-title .cell-words').innerText()).trim() === 'build');
   const did = [await cellOf('build', column('action')), await cellOf('deploy', column('action'))];
-  // A step that ended keeps only its action of what it was decided as: the blueprint a call called is its child's, opened in its row.
-  expect(`what each did, got ${JSON.stringify(did)}`, did[0] === 'shell' && did[1] === 'call');
+  // A step that ended keeps what it was handed (card 904): a call says the blueprint it called.
+  expect(`what each did, got ${JSON.stringify(did)}`, did[0] === 'shell' && did[1] === 'call deploy');
   expect('how long each took', /\d/.test(await cellOf('build', column('took'))));
   const why = await cellOf('tests', column('made'));
   expect(`why the failure let fail failed, in its row, got "${why}"`, why.startsWith('Let fail:') && why.includes('exited with code 3'));

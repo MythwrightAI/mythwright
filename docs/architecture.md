@@ -1557,7 +1557,10 @@ and is done:
   the journal keeps that it has them (`numbered::HOLES`) and the newest
   so many are then counted from its rows. What a run came to stays: its
   row and its steps' rows, and `run.finished` and `run.failed` where
-  they were kept. All of these are kept in the first place only where a
+  they were kept, and what each step was handed, kept as it ended cut to
+  the owner's `received_kept` (`--received-kept`, 16 KB a step unless
+  said, nought for none, card 904), which goes with the run's row and not
+  with the days. Those events are kept in the first place only where a
   text in force could be owed them (`runner::owed`, above), and are
   passed on otherwise, so what is let go is what something heard and
   has been handed; a journal that passes them on keeps that it has holes
