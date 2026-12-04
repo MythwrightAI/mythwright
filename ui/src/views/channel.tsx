@@ -820,8 +820,8 @@ function Composer({ channel, thread, members, hint, ask, say, wide, onWide }: Co
           }}
         />
         {/* Which people are writing in the channel just now: a small line at the top of the box, over its tools, its room
-            there whether or not anybody is, so nothing moves as it comes and goes. Beside it, the pill of the channel's
-            agents, which says how many there are and how many are at work, and opens to each (`agentspill.tsx`). An
+            there whether or not anybody is, so nothing moves as it comes and goes. Beside it, while any of the channel's
+            agents is at work, words saying how many are, which open to each (`agentspill.tsx`). An
             agent is never said to be typing. Whoever writes in a thread is said in the thread's line, above. */}
         {!thread && (
           <div class="composer-status">
