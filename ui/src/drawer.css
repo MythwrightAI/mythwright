@@ -16,6 +16,16 @@
 @container main (min-width: 800px) {
   .main:has(> .drawer) > .panes { --drawer-room: inherit; }
 }
+/* The one head of whatever is at the right of the page, the drawer and a Tools panel beside a table alike
+   (`views/panelhead.tsx`, card 881): as tall in each, its title in the one size and weight, centred on the line of the
+   page's own head beside it (the head's 14 px over its title's 29 px line), and the » at its right end, as far in. */
+.panel-top {
+  display: flex; flex: none; align-items: center; gap: 4px; min-width: 0;
+  padding: calc(14px * var(--density)) 10px calc(8px * var(--density)) 14px; border-bottom: 1px solid var(--line);
+}
+.panel-top > :first-child:is(button) { margin-left: -6px; }
+.panel-top > button { flex: none; }
+.panel-top-title { flex: 1; min-width: 0; margin: 0; font-size: calc(15px * var(--size)); font-weight: 650; line-height: calc(29px * var(--size)); }
 /* A page shown in place, with no row of tabs (`barless`), has the drawer from its top. */
 .main:has(.panes.barless) > :is(.drawer, .drawer-leaving) { top: 0; }
 /* The drawer comes in from the right edge of the workbench it lies over,
