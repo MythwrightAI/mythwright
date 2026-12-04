@@ -75,7 +75,7 @@ fn read(file: &Path, before: &mut Before) {
 /// The factory the program from before left, laid out in `data`, each
 /// project's folder made in `dir` from the repository it held; and what
 /// was live in it, read before anything of this program opened it.
-fn laid(data: &Path, dir: &Path, package: bool) -> Before {
+pub(crate) fn laid(data: &Path, dir: &Path, package: bool) -> Before {
     std::fs::create_dir_all(data.join("journals")).unwrap();
     std::fs::copy(fixture("factory.db"), data.join("journal.db")).unwrap();
     for project in ["shop", "yard"] {

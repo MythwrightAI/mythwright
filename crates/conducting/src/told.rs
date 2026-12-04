@@ -193,12 +193,15 @@ impl Conducting {
                 limit: 100_000,
                 ..InstanceFilter::default()
             };
-            let newer = engine.instances(filter).await?.iter().any(|one| {
-                one.key == row.key
-                    && one.project == row.project
-                    && one.id != row.id
-                    && one.created > row.created
-            });
+            // A conductor is always followed by a newer one under its key, applied in its place: that is no
+            // reason to let its failure be.
+            let newer = !a_conductor(&row)
+                && engine.instances(filter).await?.iter().any(|one| {
+                    one.key == row.key
+                        && one.project == row.project
+                        && one.id != row.id
+                        && one.created > row.created
+                });
             let run = engine.runs(&row.id, 1).await?.first().map(|run| run.id.clone());
             owed.push(json!({
                 "instance": row.id, "name": row.key, "project": row.project, "updated": row.updated,
