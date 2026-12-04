@@ -191,7 +191,8 @@ try {
   await under('Git').locator('[data-held="refs/heads/topic"]').click();
   await page.locator('.git-tab[data-git-tab="commits"][aria-selected="true"]').waitFor();
   await until('the Git page listing topic’s commits', () => page.locator('.git-page select[aria-label="Whose commits"]').inputValue(), 'refs/heads/topic');
-  await page.locator('.git-commit .git-subject', { hasText: 'The shop begins' }).waitFor();
+  // The list is of topic once topic's commits are read; until then it says it is reading them, and lists none of main's.
+  await page.locator('.git-page .git-list[data-of="refs/heads/topic"] .git-commit .git-subject', { hasText: 'The shop begins' }).waitFor();
   // The environment's drawer is its Environments page's, and stays with it.
   await page.locator('.drawer, .drawer-leaving').first().waitFor({ state: 'detached' });
   expect('no commit of main’s after topic was made among topic’s', (await page.locator('.git-commit .git-subject', { hasText: 'Notes, not pushed yet' }).count()) === 0);
