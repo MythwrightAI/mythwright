@@ -104,7 +104,8 @@ try {
     if ((await resources.getAttribute('aria-pressed')) !== 'true') await resources.click();
     await unfoldAll(page);
     await page.locator('.nav').getByRole('button', { name: 'Docs', exact: true }).first().click();
-    await page.locator('.library-line', { hasText: 'Opening hours' }).locator('.rows-line').click();
+    // In a tab of its own, as Ctrl opens it: a press alone peeks at it in the drawer (card 872, docpeek.mjs).
+    await page.locator('.library-line', { hasText: 'Opening hours' }).locator('.rows-line').click({ modifiers: ['Control'] });
     await page.locator('.topic-post .ProseMirror p', { hasText: 'Closed on the first' }).waitFor();
     await page.locator('.topic-doc-joining').waitFor({ state: 'detached' });
     return page;

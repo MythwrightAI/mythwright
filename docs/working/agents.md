@@ -161,8 +161,8 @@ the stand-in program (`crates/hosting/standin`).
   `ui/scripts/reported.mjs`.
 - An agent is never said to be typing: the line over where one writes says
   which people are (`channel.typing`, *What an agent is doing* in
-  `docs/working/client.md`). The channel's agents are a chip beside that
-  line, counting those at work (`0 agents` at none) and opening to what each does: answering
+  `docs/working/client.md`). Beside that line, words count the channel's
+  agents at work (`1 agent at work`; nothing at none, card 876) and open to what each does: answering
   (a turn that writes where it was asked, `writesThere` in `ui/src/typing.ts`),
   at work on a card (pressed, the card opens), with the bar of its steps.
   Checked by `ui/scripts/carried.mjs` and `planbar.mjs`.

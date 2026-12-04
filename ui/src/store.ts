@@ -314,6 +314,8 @@ export const hints = signal<Record<string, Hint>>({});
 
 export interface Drawer {
   title: string;
+  /** What it holds says its own name, at its top (a document peeked at from its library): its head says it no again. */
+  untitled?: boolean;
   body: () => ComponentChildren;
   /** Where what it holds has a page of its own, which its head offers to open it on in a tab (`drawerpage.ts`). */
   page?: Paged;

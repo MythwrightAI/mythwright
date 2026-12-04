@@ -39,6 +39,9 @@ stream.on(['system.stopping'], (event) => {
   if (said) stopped.value = said;
 });
 
+/** Whether the daemon drained and stopped, which the page says itself: nothing waits for it to come back (`restarting.tsx`). */
+export const drainedAndStopped = (): boolean => stopped.value !== null;
+
 /** The line that says so, where the daemon drains or drained; nothing where it does not. */
 export function Draining() {
   const draining = drainingOf(meta.value?.draining);

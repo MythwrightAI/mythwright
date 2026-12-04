@@ -106,7 +106,8 @@ try {
     const docsLine = page.locator('.nav').getByRole('button', { name: 'Docs', exact: true }).first();
     await (how.isMobile ? docsLine.tap() : docsLine.click());
     const line = page.locator('.library-line', { hasText: 'Opening hours' }).locator('.rows-line');
-    await (how.isMobile ? line.tap() : line.click());
+    // In a tab of its own, as Ctrl opens it, and as a phone's tap does: a press alone peeks at it in the drawer (card 872, docpeek.mjs).
+    await (how.isMobile ? line.tap() : line.click({ modifiers: ['Control'] }));
     await shown(page);
     return page;
   };

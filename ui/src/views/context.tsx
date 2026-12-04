@@ -53,6 +53,13 @@ import { ToolsBack, useSteps } from './toolsback.tsx';
 import { SlideMark } from './slidemark.tsx';
 import { PinnedList } from './marked.tsx';
 import { signs } from './signs.tsx';
+import { boundTo, keysSaid } from './keycaps.tsx';
+
+/** The » at the row's start, said with its keys where it has any. */
+const foldSaid = (): string => {
+  const [keys] = boundTo('tools.fold');
+  return keys ? `Close the tools panel (${keysSaid(keys.keys)})` : 'Close the tools panel';
+};
 
 interface ContextProps {
   channel: Channel;
@@ -133,6 +140,13 @@ export function Context({ channel, messages, thread, onCloseThread, writing, onC
             <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
               <path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
+          </button>
+        )}
+        {/* At a desk, folded away from the start of its row, before Channel, as the drawer is from its head (card 873): the
+            same » in the same grey, its tip saying its keys as the keymap has them now. */}
+        {!phone.value && (
+          <button class="ghost icon context-fold-away" aria-label="Close the tools panel" title={foldSaid()} onClick={onAway}>
+            {signs.foldRight()}
           </button>
         )}
         <div role="tablist" aria-label="Tools" class="view-tabs-list" ref={row} onWheel={sideways}>

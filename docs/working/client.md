@@ -575,10 +575,11 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   seconds (`POST /api/channels/{id}/typing`, `channel.typing`, kept nowhere), and every other
   page forgets them six seconds after they were last said to be, or when their message comes
   (`ui/src/peopletyping.ts`; the one timer there is that forgetting).
-- Beside that line, the chip of the channel's agents (`views/agentspill.tsx`), there in a channel
-  that has agents: it counts those with a turn in hand and no others (card 770: `0 agents`, `1
-  agent`), and says what it counts where it is pointed at and read out (`0 agents at work`). Its
-  dot is the theme's neutral at none and breathes while any is. It follows `working`, which the
+- Beside that line, words that count the channel's agents at work (`views/agentspill.tsx`): those
+  with a turn in hand and no others (card 770), and nothing at all while none is (card 876). With
+  one or more they are words, not a pill (`1 agent at work`, `3 agents at work`), underlined as the
+  app's links are, the app's own mark on their left in the faint grey, breathing (still where less
+  movement is asked for); read out and pointed at the same. It follows `working`, which the
   events of turns beginning and ending keep, and asks nothing; a reading of the agents that a turn's
   event overtook is not drawn over it (`refreshAgents` reads again). Pressed, or Enter, it opens over the
   box a list of the agents doing something (at work first, then those with something waiting for
@@ -1115,6 +1116,19 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   (`heldOnce`): a dangerous action is offered to whoever could do it once
   elevated, never hidden for want of it.
 
+## Starting, and the daemon away
+
+- **A quiet screen while the client starts** (card 869, `ui/src/booting.ts`, `booting.css`): the
+  mark in the faint grey on the theme's ground, in `index.html` before anything of the client
+  has loaded. It comes only once loading has taken 400 ms, so a quick start shows nothing of it,
+  and fades out once the first view is drawn whole (`booted` in `main.tsx`); where the client
+  could not start it goes at once, so that what is said of it is seen.
+- **The same over an open page while the daemon is away** (`views/restarting.tsx`): the events'
+  stream lost (`standing`), after the same moment, saying "Waiting for the daemon", over the page
+  and taking every press, until the events arrive again. A daemon that drained and stopped is not
+  waited for: the page says so itself (`draining.tsx`). No spinner and no colour in either;
+  where less movement is asked for they are there and gone without fading.
+
 ## The drawer
 
 - The drawer is one element, drawn by the frame (`ui/src/app.tsx`), which also owns its width
@@ -1136,6 +1150,26 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   changed in place as the breadcrumb renames it (`views/titleline.tsx`). Every other drawer (a
   card, a row, a person, a run) shows a thing the page behind it does not, and keeps its heading;
   so does a page's on a phone, where it lies over the whole page.
+- **Its tabs give way softly** (card 871, `ui/src/panefade.ts`), and the Tools panels' too: a tab
+  pressed (a click or a key), what it shows fades in while a still copy of what showed before
+  (`still.ts`), fixed where it was seen, fades out over it, opacity alone, 140 ms. Nothing is laid
+  out differently for it: the row of tabs and the content stand where they would at once. Only a
+  press fades: a drawer opening, given back at rest, or handed other contents simply is there, and
+  nothing fades where less movement is asked for. What a tab row shows is what follows it
+  (`.view-tabs`, `.context-tabs`) in its parent; past 3,000 elements no copy is made and what came
+  before goes at once.
+- **A library's document is peeked at in the drawer** (card 872, `views/docpeek.tsx`), as
+  Notion's side peek: its line or its Open pressed, the page itself in the drawer, written in place
+  there (its title in its path, its properties over its text, `peekprops.tsx`, its text), with no
+  drawer of its own: what that would show opens the page in a tab. The drawer's head says no name
+  and offers Open in new tab; Ctrl or Cmd, or the middle button, on a line or its Open opens the tab
+  at once. While it is open, another line pressed or the arrows up and down (where nothing written
+  in has the keyboard; in a table, the keyboard's row) take it to that row. On a phone the page is
+  opened, the drawer having the whole screen there. A row of any other table keeps its form.
+- **A channel's Tools panel folds away from its own row** (card 873, `views/context.tsx`): a »
+  at the start of its row of tabs, the drawer's own in the same grey, its tip saying its keys as
+  the keymap has them (`tools.fold`); on a phone, where the panel lies over the channel, the way
+  back stands there instead.
 - It slides in from the right (`ui/src/drawer.css`): `transform` only, about a quarter of a
   second, by the style sheet's animation, no timer, no relayout of the page under it, not kept
   after it ends, not done where reduced motion is asked for. It stays the same element while

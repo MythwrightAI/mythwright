@@ -6,8 +6,9 @@
 // is drawn inside it (its `::before`), inset from each of its edges, in a grey, behind its mark and its name, which
 // stand where they stood. The tab shown is as it was: the page's ground, lifted, its feet flaring into the page, and
 // so it stays when it is pointed at. A table's view tabs the same: the one not chosen, pointed at, a pill inside it and
-// no ground; the chosen one its line under it and nothing behind it. In the dark and in the light (SCHEME). The
-// environment variables are those of walkthrough.mjs.
+// no ground; the chosen one its line under it and nothing behind it. A page's drawer's tabs (Details, Comments, History)
+// draw nothing behind them as they are pointed at, no ground and no pill, their words only brightening. In the dark and
+// in the light (SCHEME). The environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -15,6 +16,7 @@ import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { chromium } from 'playwright-core';
 import { blueprint, loaded } from './behaved.mjs';
+import { drawerAtRest } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { saysWhere } from './where.ts';
 
@@ -51,6 +53,7 @@ try {
   await loaded(cli, home, NOTES);
   await cli('apply', 'notes', '--project', 'shop');
   await cli('record', 'add', 'shop', 'notes', 'title=First');
+  await cli('page', 'make', '--discussion', 'Palette', '--body', 'A paragraph.', '--json');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -131,6 +134,22 @@ try {
   await notChosen.hover();
   await page.screenshot({ path: `${out}/tabpill-2-views-${scheme}.png`, clip: { x: 300, y: 40, width: 700, height: 120 } });
   expect('views drawn', (await views.count()) >= 2);
+
+  // ── A page's drawer: nothing behind a tab pointed at, its words brightening ──
+  await page.goto(`${url}/topic/Palette`);
+  await page.locator('.topic-post .ProseMirror p', { hasText: 'A paragraph.' }).waitFor();
+  await page.locator('.topic-top .topic-drawer-open').click();
+  const paneTab = drawerAtRest(page).locator('.topic-drawer [role="tab"]:not([aria-selected="true"])').first();
+  await paneTab.waitFor();
+  const words = (tab) => tab.evaluate((one) => getComputedStyle(one).color);
+  await page.mouse.move(0, 0);
+  const restingWords = await words(paneTab);
+  await paneTab.hover();
+  const paneSeen = await drawn(paneTab);
+  const brightWords = await words(paneTab);
+  expect(`a drawer's tab pointed at with nothing behind it, got ${JSON.stringify(paneSeen)}`, paneSeen.ground === clear && (paneSeen.pill === null || paneSeen.pill === clear));
+  expect(`its words brighter as it is pointed at, got ${restingWords} then ${brightWords}`, restingWords !== brightWords);
+  await page.screenshot({ path: `${out}/tabpill-3-drawer-${scheme}.png`, clip: { x: 880, y: 40, width: 400, height: 120 } });
 
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
 } catch (err) {

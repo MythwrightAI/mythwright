@@ -1,12 +1,12 @@
-// The agents of a channel, as a chip beside the line over where one writes
-// that says which people are typing: there in a channel that has agents,
-// counting those with a turn in hand and no others (the owner, card 770: "we
-// shouldn't have a raw agent count like this, it should only count agents
-// actively working on something", and at none "0 agents"), with a quiet dot
-// that breathes while any is. What it counts is said where it is pointed at
-// and to whoever hears it read out (`2 agents at work`). It follows the
-// turns as they begin and end (`working`), and asks nothing. A channel with
-// no agents has none.
+// The agents of a channel at work, beside the line over where one writes
+// that says which people are typing: counting those with a turn in hand and
+// no others (the owner, card 770: "it should only count agents actively
+// working on something"). With none at work nothing is there; with one or
+// more, words, not a pill (the owner, card 876): "1 agent at work", "3 agents
+// at work", underlined as the app's links are, the app's own mark beside them
+// on the left, quietly breathing in grey (still where less movement is
+// asked for). It follows the turns as they begin and end (`working`), and
+// asks nothing. A channel with no agents has none.
 //
 // Pressed, it opens over the box a list of the agents of the channel doing
 // something (the owner, 2026-12-01: at work, or with something waiting for
@@ -19,8 +19,8 @@
 // waiting, with the way to everybody in the channel. An `@` typed in the
 // box offers every agent and bot that can be asked.
 //
-// By the keyboard: Tab reaches the chip, Enter opens it at its first line,
-// the arrows go from line to line, and Escape closes it, back on the chip.
+// By the keyboard: Tab reaches the words, Enter opens the list at its first
+// line, the arrows go from line to line, and Escape closes it, back on them.
 
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { heldIn } from '../heldin.ts';
@@ -32,14 +32,15 @@ import { agentState, classes } from '../util.ts';
 import { Floating } from './offered.tsx';
 import { PlanBar } from './planbar.tsx';
 import { atWork } from './seen.tsx';
+import { BootMark } from './restarting.tsx';
 import { reads, runsOn, Standing } from './who.tsx';
 
 // Not to take the caret out of the box, which a press on a button would.
 const stay = (event: Event) => event.preventDefault();
 
-/** What the chip says: how many of the channel's agents are at work, as a count of agents. */
+/** What it says: how many of the channel's agents are at work. */
 export function pillSaid(busy: number): string {
-  return `${busy} agent${busy === 1 ? '' : 's'}`;
+  return `${busy} agent${busy === 1 ? '' : 's'} at work`;
 }
 
 /** One agent of the channel doing something, as its line in the list says it. */
@@ -141,7 +142,8 @@ export function AgentsPill({ those, onAsk }: { those: Mentionable[]; onAsk: (han
     if (at && at !== document.body) return;
     list.current?.querySelector<HTMLElement>('.agents-ask, .agents-everyone')?.focus();
   }, [open, doingNow, busy === 0]);
-  if (!those.some((one) => one.kind === 'agent')) return null;
+  // With none at work there is nothing to say (the list, opened while one was, stays until it is closed).
+  if (!those.some((one) => one.kind === 'agent') || (busy === 0 && !open)) return null;
   const says = pillSaid(busy);
   // The arrows go from line to line, each at the same place in it; Escape closes, back on the pill.
   const keys = (event: KeyboardEvent) => {
@@ -164,15 +166,17 @@ export function AgentsPill({ those, onAsk }: { those: Mentionable[]; onAsk: (han
         ref={pill}
         type="button"
         class={classes('agents-pill', busy > 0 && 'busy', open && 'on')}
-        aria-label={`${says} at work`}
-        title={`${says} at work`}
+        aria-label={says}
+        title={says}
         aria-haspopup="dialog"
         aria-expanded={open}
         onMouseDown={stay}
         onClick={() => (open ? close(false) : setOpen(true))}
       >
-        <span class="agents-pill-dot" aria-hidden="true" />
-        {says}
+        <span class="agents-pill-mark" aria-hidden="true">
+          <BootMark />
+        </span>
+        <span class="agents-pill-words">{says}</span>
       </button>
       {open && (
         <Floating

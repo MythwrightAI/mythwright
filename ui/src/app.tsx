@@ -17,6 +17,7 @@ import { saidOf } from './standing.ts';
 import { DRAWER_WIDTH, DrawerEdge } from './views/draweredge.tsx';
 import { SideEdge } from './views/sideedge.tsx';
 import { Draining } from './views/draining.tsx';
+import { Restarting } from './views/restarting.tsx';
 import { ElevationAsk } from './views/elevated.tsx';
 import { SIDE_COMING, useSideSlid } from './views/sideslide.ts';
 import {
@@ -199,10 +200,10 @@ export function App() {
             <div class="drawer-head">
               {/* A page's own drawer, beside the page that says its name, does not say it again (the owner): its Details have its
                   Title. On a phone it lies over the whole page, and says what it is of. */}
-              {pageOfDrawer(drawer.value) && !phone.value ? <span class="grow" /> : <h2 class="grow truncate">{drawer.value.title}</h2>}
+              {(pageOfDrawer(drawer.value) && !phone.value) || drawer.value.untitled ? <span class="grow" /> : <h2 class="grow truncate">{drawer.value.title}</h2>}
               {/* What it holds opened on its own page, in a tab, where it has one that is not the page showing (`drawerpage.ts`). */}
               {opensOut(drawer.value.page, active.value) && (
-                <button class="ghost icon drawer-out" aria-label="Open in a tab" title="Open in a tab of its own" onClick={() => openedOut(drawer.value?.page)}>
+                <button class="ghost icon drawer-out" aria-label="Open in new tab" title="Open in new tab" onClick={() => openedOut(drawer.value?.page)}>
                   {signs.openOut()}
                 </button>
               )}
@@ -284,6 +285,7 @@ function Notices() {
         </div>
       )}
       <Draining />
+      <Restarting />
       <ElevationAsk />
       {daemonBehind.value && (
         <div class="toast notice">
