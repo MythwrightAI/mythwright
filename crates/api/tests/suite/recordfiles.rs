@@ -389,9 +389,11 @@ async fn an_attachment_taken_away_goes_into_the_trash_and_is_given_back_whole_or
     let (_, kept) = attach(&rig, &rig.token, "shop-1", "till.png", "image/png", b"\x89PNG the till").await;
     let id = kept["id"].as_str().unwrap().to_string();
     let file = rig.config.data_dir.join("attachments").join(&id);
-    let history = async |topic: &str| -> Vec<String> {
+    // The lines on `topic` of the card's history, once there are `count` of them: the keeper of histories writes
+    // each as it reads the journal, after the answer to what made it.
+    let history = async |topic: &str, count: usize| -> Vec<String> {
         let mut written = rig.follow("collection.history");
-        crate::soon(&format!("{topic} in the card's history"), async {
+        crate::soon(&format!("{count} of {topic} in the card's history"), async {
             loop {
                 let lines = rig.read("/api/records/shop-1/history").await;
                 let said: Vec<String> = lines["history"]
@@ -401,7 +403,7 @@ async fn an_attachment_taken_away_goes_into_the_trash_and_is_given_back_whole_or
                     .filter(|line| line["topic"] == topic)
                     .map(|line| line["said"].as_str().unwrap().to_string())
                     .collect();
-                if !said.is_empty() {
+                if said.len() >= count {
                     return said;
                 }
                 written.next().await.unwrap();
@@ -423,7 +425,7 @@ async fn an_attachment_taken_away_goes_into_the_trash_and_is_given_back_whole_or
     );
     assert_eq!(fetched(&rig, &rig.token, &id).await.0, StatusCode::NOT_FOUND);
     assert!(!file.exists() && rig.config.data_dir.join("trash").join(&trash).join("kept").exists());
-    assert_eq!(history("record.detached").await, ["Ada took away till.png, moving it to the Trash"]);
+    assert_eq!(history("record.detached", 1).await, ["Ada took away till.png, moving it to the Trash"]);
     let listed = rig.read("/api/trash").await;
     let entry =
         listed["trash"].as_array().unwrap().iter().find(|one| one["id"] == trash.as_str()).unwrap().clone();
@@ -449,7 +451,7 @@ async fn an_attachment_taken_away_goes_into_the_trash_and_is_given_back_whole_or
     let (status, _, _, bytes) = fetched(&rig, &rig.token, &id).await;
     assert_eq!((status, bytes.as_slice()), (StatusCode::OK, &b"\x89PNG the till"[..]));
     assert!(file.exists() && !rig.config.data_dir.join("trash").join(&trash).exists());
-    assert_eq!(history("record.attached").await.last().unwrap(), "Ada gave till.png back from the Trash");
+    assert_eq!(history("record.attached", 2).await.last().unwrap(), "Ada gave till.png back from the Trash");
 
     // Taken away again and deleted for good, it is gone, file and all.
     let (_, gone) = rig
