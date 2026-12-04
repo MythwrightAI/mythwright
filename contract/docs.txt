@@ -310,6 +310,7 @@ page commands/table.md
 page commands/tier.md
 page commands/to.md
 page commands/trash.md
+page commands/tree.md
 page commands/unfollow.md
 page commands/unsave.md
 page commands/up.md
@@ -725,6 +726,7 @@ page help/steps.md
 page help/stores.md
 page help/table.md
 page help/trash.md
+page help/tree.md
 page help/up.md
 page help/views.md
 page help/wall.md
