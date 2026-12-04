@@ -665,7 +665,7 @@ environment holds.
   --when`, Smart connect's Keep in sync), `std/connect` 3's `when`, held
   where `asked` was: the floor (`connect.floor`'s `when`) and the agent's
   answer (`connect.check`'s `when`).
-- **What syncs it**: `std/fills` 2 keeps a `std/synced` 1 going for each
+- **What syncs it**: `std/fills` 2 keeps a `std/synced` 2 going for each
   file pipeline that is on and syncs by itself (`fill.contracts` says
   `synced`, the `when`, for a file's row; `synced-<row>`), stops it as the
   row is paused, made `asked` or taken away, and starts it again as the
@@ -673,7 +673,14 @@ environment holds.
   child (`every`, kept across a restart and begun again each time it ends,
   heard as `instance.finished`); `at`, a `std/pipeline-at` child (`at`,
   heard as `pipeline.due`, a time come while the daemon was away said once
-  as it is back); `watch`, `source.follow`; and stops the others. On
+  as it is back); and stops the others. A watched file is followed
+  (`source.follow`) from the instance's own first moment (`instance.active`,
+  its handler `first`), never in its main run: what is said before an
+  instance is active is heard by nobody, so a change said between a follow
+  begun there and that moment was lost (1 did so, card 891). As it is first
+  followed a round is asked for with `first`, begun only where the file is
+  other than the last round read, so a change made before the following
+  began (as it was connected, paused or edited) is read too. On
   `system.started` a watched file is followed again and checked.
 - **Following a file** (`sources::timed`): `source.follow` keeps the file
   of the row followed in memory (`Followed`, one task each, spawned by the
@@ -681,14 +688,15 @@ environment holds.
   blueprint's `stops` says), through `hosting::Watch::files` with
   `or_looking_slowly`. A change begins a wait of `SETTLE` (2 s) on the
   conductor's clock, said as it begins (`project.connect.changing`, passed
-  on, never kept) and begun again by each change; once quiet, where the
-  file's size or time written differs from what it was, it says
+  on, never kept) and begun again by each change; once quiet, where what the
+  file holds (its fingerprint) differs from what it was, it says
   `project.connect.changed` (kept), which `std/synced` hears.
 - **A round asked for** (`sync.begin`): none where the pipeline no longer
   syncs by itself or is paused; none for a change where a round began
   after it was said (`since`, the event's time: that round read it); with
-  `check` (a watched file as the daemon starts), none where the file's
-  fingerprint is the last complete round's (`sync::fingerprint_left`).
+  `check` (a watched file as the daemon starts) or `first` (as it is first
+  followed), none where the file's fingerprint is the last complete
+  round's (`sync::fingerprint_left`); only `check` says the round is late.
   Begun as whoever last wrote the pipeline's row (`edited_by`, else who made
   it: who connected it, changed when it syncs, or resumed it), as they hold
   now through `Identity::holder`: a person holding what Sync now takes who

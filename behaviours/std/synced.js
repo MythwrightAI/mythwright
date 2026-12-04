@@ -14,6 +14,13 @@
 //           has one round); a round once a change has been quiet a while,
 //           and one more after a round under way, however often it changed
 //
+// A file is followed from this instance's own first moment
+// (`instance.active`), never in its first run: what is said before an
+// instance is active is heard by nobody, and a change said between a
+// follow begun there and that moment was lost (1 did so). As it is first
+// followed, a round is asked for where the file is other than the last
+// round read, so that a change before the following began is read too.
+//
 // Each round is asked for (`sync.begin`): begun as Sync now begins one, as
 // whoever last set the pipeline, and never while one is under way. One
 // begun late, the factory having been stopped, says so. Where none can be
@@ -22,7 +29,7 @@
 
 var meta = {
   name: "std/synced",
-  version: "1",
+  version: "2",
   labels: ["pipeline"],
   description: "Keeps a file in sync by itself: a round of it on a timer, at a time of day, or as the file changes, each begun as whoever set its pipeline.",
   takes: [
@@ -32,6 +39,8 @@ var meta = {
   ],
   one_at_a_time: true,
   hears: [
+    // Its own first moment: the file followed from then (a watch).
+    { name: "first", on: "instance.active", scope: "own" },
     // What is followed is kept in memory: asked again as the daemon starts.
     { name: "started", on: "system.started" },
     // Its timer is over.
@@ -65,13 +74,45 @@ var meta = {
       ] },
     },
     {
-      name: "as the file changes, it follows the file",
+      name: "as the file changes, it waits for nothing else, and follows the file only once it is itself listening",
       view: { about: { project: "shop", pipeline: "shop-fills-1", when: "watch" }, done: [] },
       answer: { do: [
         { key: "every", do: "stop", with: { instance: "every", missing_ok: true } },
         { key: "at", do: "stop", with: { instance: "at", missing_ok: true } },
-        { key: "follow", do: "source.follow", with: { pipeline: "shop-fills-1" } },
       ] },
+    },
+    {
+      name: "at its own first moment, the file is followed, and a round asked for where it is other than the last round read",
+      view: {
+        instance: { id: "in_s1" },
+        about: { project: "shop", pipeline: "shop-fills-1", when: "watch" },
+        heard: { topic: "instance.active", source: { instance: "in_s1" }, data: {} },
+        done: [{ key: "follow", do: "source.follow", status: "ended", output: { path: "data/c.csv", told: true } }],
+      },
+      answer: { do: [
+        { key: "follow", do: "source.follow", with: { pipeline: "shop-fills-1" } },
+        { key: "begin", do: "sync.begin", with: { pipeline: "shop-fills-1", why: "watch", first: true } },
+      ] },
+    },
+    {
+      name: "the first moment of its timer is not its own, and does nothing",
+      view: {
+        instance: { id: "in_s1" },
+        about: { project: "shop", pipeline: "shop-fills-1", when: "every 1h" },
+        heard: { topic: "instance.active", source: { instance: "in_t1" }, data: {} },
+        done: [],
+      },
+      answer: { end: "on" },
+    },
+    {
+      name: "at its own first moment on a timer, it follows nothing",
+      view: {
+        instance: { id: "in_s1" },
+        about: { project: "shop", pipeline: "shop-fills-1", when: "every 1h" },
+        heard: { topic: "instance.active", source: { instance: "in_s1" }, data: {} },
+        done: [],
+      },
+      answer: { end: "on" },
     },
     {
       name: "its timer over, a round is asked for and the timer begun again",
@@ -178,7 +219,8 @@ function setUp(s, about) {
   else s.tried("every", "stop", { instance: "every", missing_ok: true });
   if (said.word === "at") s.tried("at", "start", { blueprint: "std/pipeline-at", as: "at", with: { project: about.project, row: about.pipeline, at: said.rest } });
   else s.tried("at", "stop", { instance: "at", missing_ok: true });
-  s.tried("follow", said.word === "watch" ? "source.follow" : "source.unfollow", { pipeline: about.pipeline });
+  // A file to follow is followed once this is listening (`first`); one followed before is let go.
+  if (said.word !== "watch") s.tried("follow", "source.unfollow", { pipeline: about.pipeline });
   return s.answer();
 }
 
@@ -203,6 +245,12 @@ function next(view) {
   if (!heard) return setUp(s, about);
   var data = heard.data || {};
   switch (heard.topic) {
+    case "instance.active":
+      // Its own, and not that of a timer it started.
+      if ((heard.source || {}).instance !== (view.instance || {}).id || when(about).word !== "watch") return s.answer();
+      if (!s.tried("follow", "source.follow", { pipeline: about.pipeline })) return s.answer();
+      begin(s, about, { why: "watch", first: true });
+      return s.answer();
     case "system.started":
       if (when(about).word !== "watch") return s.answer();
       if (!s.tried("follow", "source.follow", { pipeline: about.pipeline })) return s.answer();

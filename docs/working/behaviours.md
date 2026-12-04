@@ -3513,7 +3513,7 @@ answered by the program's own, so an instance begun under 1 is taken up by
 
 A file kept in sync may sync by itself, on a timer, at a time of day, or
 as it changes (`docs/working/projects.md`, *a file synced by itself*).
-`std/synced` 1, JavaScript, one a pipeline (`synced-<row>`), kept going by
+`std/synced` 1 (2 since card 891, below), JavaScript, one a pipeline (`synced-<row>`), kept going by
 `std/fills` 2: its main run starts what waits for its rounds (`std/later`,
 `std/pipeline-at`, or `source.follow`), and each of its handlers asks for a
 round (`sync.begin`, crate `sources`), which `std/connect` 3 runs as Sync
@@ -3528,6 +3528,28 @@ syncs it (missing, a step that changes nothing). Nothing of the runner
 changed.
 
 **Not raced**: what each changes is a part none had.
+
+**`std/synced` 2 (card 891).** 1 followed a watched file in a step of its
+main run. What is said before an instance is active is heard by nobody
+(runner.md, *How handlers behave*), so a change said between that step and
+`instance.active` was lost, and one written before the step was taken by
+the follower's first look for how the file is: either was read only once
+the file changed again. 2's main run follows nothing; its handler `first`
+(its own `instance.active`, not a timer's) follows the file and asks for
+a round with `first` (`sync.begin`: begun only where the file is other
+than the last round read, and not said to be late). 1 is answered by what
+ships now (`behaviours::WAS`): an instance of 1 is already active and
+following, follows again on `system.started` as 2 does, and never hears
+its first moment again. **The race** (`syncedraced.rs`, 1 as it last
+shipped kept as `raced/synced1.js`): a file connected and written at once,
+written once it is followed, written while paused and resumed, and written
+while the factory was stopped. 2 began a round for each, each `synced`;
+1 began none for the first and the third, its rounds the same as 2's
+otherwise, and the table the same once the file changed while it was
+stopped. Crowded 40 at once on two processors, 0 failed. The tests:
+`selfsynced`'s file written as its following begins (on 1, 2 failed of
+80; on 2, 0 of 160) and written before it began (36 of 40 failed on 1; 0
+of 80 on 2).
 
 ## Questions the design left open, answered
 
