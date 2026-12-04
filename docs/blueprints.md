@@ -705,8 +705,10 @@ How to read the table:
 | `collection.ensure` | `views.*.chart.colour` | string | the column whose values colour its points: a choice, a text, somebody or a flag, a line of the legend for each |
 | `collection.ensure` | `views.*.chart.count` | bool | its rows counted by the value of the x axis, a bar for each |
 | `collection.ensure` | `views.*.chart.log` | bool | its y axis by powers of ten |
-| `collection.ensure` | `views.*.chart.y_from`, `y_to` | number | where its y axis is held from and to, so that it opens zoomed; either alone, the other where its rows reach |
-| `collection.ensure` | `views.*.chart.x_from`, `x_to` | number or string | where its x axis is held from and to: a number, or along a time a day (`2026-11-22`) with the time of day or not (`2026-11-22T09:30`) |
+| `collection.ensure` | `views.*.chart.y_from` | number | where its y axis is held from, so that it opens zoomed; left out, where its rows reach |
+| `collection.ensure` | `views.*.chart.y_to` | number | where its y axis is held to, so that it opens zoomed; left out, where its rows reach |
+| `collection.ensure` | `views.*.chart.x_from` | any | where its x axis is held from: a number, or along a time a day (`2026-11-22`) with the time of day or not (`2026-11-22T09:30`) |
+| `collection.ensure` | `views.*.chart.x_to` | any | where its x axis is held to: a number, or along a time a day with the time of day or not |
 | `record.add` | `declaring.*` | each | a field of the collection, by its name |
 | `record.add` | `declaring.*.type` | string | what it holds: `text` where it is not said |
 | `record.add` | `declaring.*.type.text` | word | words |
