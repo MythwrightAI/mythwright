@@ -137,16 +137,17 @@ export function One({ project, name, row, back, closed, closedFor, at }: { proje
   const named: Named = { ...others, [name]: { fields: table.fields, rows: rows ?? [row] } };
   return (
     <>
-      <div class="row-acts">
-        {back && (
+      {back && (
+        <div class="row-acts">
           <button type="button" class="ghost link sits-back" onClick={back}>
             ‹ All {rowWords(table).many}
           </button>
-        )}
-        {/* A document and a mockup have addresses of their own, as files; a card is its board's. */}
-        {table.store !== 'documents' && table.store !== 'mockups' && name !== 'board' && <RowLink project={project} name={name} id={row.id} />}
-      </div>
-      <Whole project={project} name={name} row={row} fields={columnsOf(table.fields)} groups={table.groups} people={people} named={named} what={rowWords(table).one} onDone={back ?? (() => (drawer.value = null))} closed={closed} closedFor={closedFor} kept={closedWhy(table)} at={at} review={name === DESIGNS ? <DesignReview project={project} id={row.id} /> : name === releasing ? <ReleaseCards project={project} row={row} /> : undefined} />
+        </div>
+      )}
+      <Whole
+        // On the line of its tabs, at their right (card 880). A document and a mockup have addresses of their own, as files; a card is its board's.
+        acts={table.store !== 'documents' && table.store !== 'mockups' && name !== 'board' && <RowLink project={project} name={name} id={row.id} />}
+        project={project} name={name} row={row} fields={columnsOf(table.fields)} groups={table.groups} people={people} named={named} what={rowWords(table).one} onDone={back ?? (() => (drawer.value = null))} closed={closed} closedFor={closedFor} kept={closedWhy(table)} at={at} review={name === DESIGNS ? <DesignReview project={project} id={row.id} /> : name === releasing ? <ReleaseCards project={project} row={row} /> : undefined} />
     </>
   );
 }
@@ -274,11 +275,10 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
       title: knownBy(row, table.fields),
       body: () => (
         <>
-          <div class="row-acts">
-            <RowLink project={project} name={name} id={row.id} />
-          </div>
           <Whole
             key={row.id}
+            // On the line of its tabs, at their right (card 880).
+            acts={<RowLink project={project} name={name} id={row.id} />}
             project={project}
             name={name}
             row={row}
@@ -427,7 +427,7 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
  * or taken away is whoever opened it to say (`onDone`). A row of a table
  * what keeps it writes is read, each field as words, and neither.
  */
-function Whole(props: { project: string; name: string; row: Row; fields: Field[]; groups?: Group[] | null; people: Person[]; named: Named; what: string; onDone: () => void; closed?: string | null; closedFor?: (field: Field) => string | null; kept?: string | null; at?: number; review?: ComponentChildren }) {
+function Whole(props: { acts?: ComponentChildren; project: string; name: string; row: Row; fields: Field[]; groups?: Group[] | null; people: Person[]; named: Named; what: string; onDone: () => void; closed?: string | null; closedFor?: (field: Field) => string | null; kept?: string | null; at?: number; review?: ComponentChildren }) {
   const { project, row, fields, groups, people, named, what, onDone, closed, closedFor } = props;
   // Where its table's rows are written only by what keeps it (`byhand.ts`), every field is read as words and none is
   // changed here, nor is the row taken away: it is what happened. What was said on it, its history and what is
@@ -470,7 +470,7 @@ function Whole(props: { project: string; name: string; row: Row; fields: Field[]
   return (
     // One row of tabs at the top, as a card's form has them: Details, which is the form and what takes the row away;
     // what was said on it, with the box to say more, apart from what happened to it; and what is attached to it.
-    <RecordTabs record={row.id} kept={`row-tab:${row.id}`} of={`What is kept of this ${what}`} lines={lines} box={box} at={props.at} may={!closed} reply={{ record: row.id, among: 'record' }} empty="Nothing has been kept of it yet.">
+    <RecordTabs record={row.id} kept={`row-tab:${row.id}`} of={`What is kept of this ${what}`} lines={lines} box={box} at={props.at} acts={props.acts} may={!closed} reply={{ record: row.id, among: 'record' }} empty="Nothing has been kept of it yet.">
       {/* A card of the project's designer is reviewed before what it keeps: its files before and after, and what is done with them. */}
       {props.review}
       <div class="form" style={flagColumn(fields) ? { '--flag-column': flagColumn(fields) } : undefined}>

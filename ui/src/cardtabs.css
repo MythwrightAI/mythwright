@@ -67,8 +67,16 @@
 /* The row is as wide as the form, whichever tab shows, and a tab is as wide shown as not: under its words is their
    bold, as they are drawn showing, taking room and no height, so that what follows it does not move as it is chosen. */
 .record-tabs .view-tabs-list { flex: 1 1 auto; gap: 0; overscroll-behavior-x: contain; }
-.record-tabs .view-tab.record-tab { flex: none; flex-direction: column; justify-content: center; gap: 0; padding: 0 7px; }
+.record-tabs .view-tab.record-tab { flex: none; flex-direction: column; justify-content: center; gap: 0; padding: 0 6px; }
 .record-tabs .view-tab.record-tab::after { content: attr(data-name) attr(data-count); height: 0; overflow: hidden; visibility: hidden; font-weight: 600; white-space: pre; }
 .record-tabs .view-tabs-list[data-cut="end"] { mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); }
 .record-tabs .view-tabs-list[data-cut="start"] { mask-image: linear-gradient(to left, #000 calc(100% - 24px), transparent); }
 .record-tabs .view-tabs-list[data-cut="both"] { mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent); }
+/* What is done with the record (a row's Copy link) stands at the right end of its row of tabs, on their line and
+   centred on them, above the rule under them (card 880; the owner: "the link and the tabs should be inline"). */
+.record-tabs-acts { display: flex; flex: none; align-items: center; gap: 2px; align-self: center; margin-left: 2px; }
+.record-tabs-acts > button.icon { width: calc(26px * var(--tall)); height: calc(26px * var(--tall)); color: var(--dim); }
+/* Under a finger it is a finger's size, still on the tabs' line. */
+@media (pointer: coarse), (max-width: 760px) {
+  .record-tabs-acts > button.icon { width: 40px; height: 40px; }
+}
