@@ -1003,7 +1003,8 @@ part of itself; that one is not run alone.
 - `tabpill.mjs` (card 868): a tab of the window's row not shown, pointed at, with no ground of its own and a pill
   inside it (its `::before`), inset from each edge and rounded at each corner, its words where they stood; the tab
   shown as it was, pointed at or not; a table's view tab not chosen, pointed at, the same, and the chosen one with
-  nothing behind it (`tabpill-*-<scheme>.png`).
+  nothing behind it; a page's drawer's tab pointed at with nothing behind it, no ground and no pill, its words only
+  brightening (`tabpill-*-<scheme>.png`).
 - `insights.mjs` (card 864): Shop made with Insights and Mill without; the New project dialog offering Insights, not
   on; nothing of it filled as Shop was made; one Insights line, Shop's, opening its guide on one screen at a desk's
   width (what an insight table is in plain words, the full guide a link away, four starting points); Build times used,
