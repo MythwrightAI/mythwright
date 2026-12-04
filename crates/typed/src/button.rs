@@ -13,6 +13,13 @@
 //! added to a table a blueprint keeps (`by_hand: false`) as to any other:
 //! it changes no row by being there.
 //!
+//! A column may hold several buttons side by side in each of its cells
+//! (card 882): what it says of a press is then a list, each with its own
+//! words and what it does, kept and written as one button is where there
+//! is one ([`Buttons`]). Each is drawn as its words, its icon, or its icon
+//! and its words (`shows`); an icon alone still has its words, which are
+//! what it is called to whoever points at it or hears it read out.
+//!
 //! What is kept is words, never words of a closed list read strictly, so
 //! that a program from before a word was added reads a button that says
 //! it, and only what is written is checked ([`read`]).
@@ -34,8 +41,12 @@ pub const PRESSED: &str = "pressed";
 pub const OPENS: [&str; 4] = ["file", "record", "link", "row"];
 /// Where it opens: the drawer, in place of the page, or a new tab.
 pub const WHERE: [&str; 3] = ["drawer", "same", "new"];
+/// How one is drawn: its words, its icon alone, or its icon and its words.
+pub const SHOWS: [&str; 3] = ["words", "icon", "both"];
+/// The most buttons one column holds.
+pub const MOST: usize = 6;
 /// What is said of one.
-const KEYS: [&str; 6] = ["label", "open", "field", "link", "in", "do"];
+const KEYS: [&str; 8] = ["label", "open", "field", "link", "in", "do", "icon", "shows"];
 /// The longest web address one makes, before the row's cells are put in.
 const LONGEST_LINK: usize = 2000;
 
@@ -61,6 +72,56 @@ pub struct Button {
     /// What it does in place of opening anything.
     #[serde(default, rename = "do", skip_serializing_if = "Option::is_none")]
     pub does: Option<Step>,
+    /// The icon it is drawn with, by its name ([`crate::icons::name`]); none
+    /// where it is words alone.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub icon: String,
+    /// How it is drawn, one of [`SHOWS`]: its words where nothing is said.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub shows: String,
+}
+
+/// The buttons of one column, in the order they stand in its cells: one
+/// at least. One is kept and written as a mapping, as a column of one
+/// button always was; several as a list of them.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Buttons(pub Vec<Button>);
+
+impl Buttons {
+    /// One button.
+    pub fn one(button: Button) -> Buttons {
+        Buttons(vec![button])
+    }
+
+    /// The `which`th, counted from 1, where there is one.
+    pub fn nth(&self, which: usize) -> Option<&Button> {
+        which.checked_sub(1).and_then(|at| self.0.get(at))
+    }
+}
+
+impl Serialize for Buttons {
+    fn serialize<S: serde::Serializer>(&self, to: S) -> std::result::Result<S::Ok, S::Error> {
+        match self.0.as_slice() {
+            [one] => one.serialize(to),
+            all => all.serialize(to),
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for Buttons {
+    fn deserialize<D: serde::Deserializer<'de>>(from: D) -> std::result::Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        #[serde(untagged)]
+        enum Kept {
+            Several(Vec<Button>),
+            One(Box<Button>),
+        }
+        Ok(match Kept::deserialize(from)? {
+            Kept::Several(all) if all.is_empty() => Buttons::one(Button::usual()),
+            Kept::Several(all) => Buttons(all),
+            Kept::One(one) => Buttons::one(*one),
+        })
+    }
 }
 
 impl Button {
@@ -69,9 +130,19 @@ impl Button {
         Button { open: "row".into(), within: "drawer".into(), ..Button::default() }
     }
 
-    /// What pressing `field` does: as it says, else the usual.
+    /// What pressing `field` does: as its first button says, else the usual.
     pub fn of(field: &Field) -> Button {
-        field.button.clone().unwrap_or_else(Button::usual)
+        Button::nth(field, 1).unwrap_or_else(Button::usual)
+    }
+
+    /// What pressing the `which`th button of `field` does, counted from 1:
+    /// the first is the usual where nothing is said; none where it has
+    /// fewer.
+    pub fn nth(field: &Field, which: usize) -> Option<Button> {
+        match &field.button {
+            Some(all) => all.nth(which).cloned(),
+            None => (which == 1).then(Button::usual),
+        }
     }
 
     /// The words on it, for the column `field`.
@@ -142,7 +213,56 @@ pub fn read(name: &str, said: &Value, fields: &[Field]) -> Result<Button> {
             return Err(wrong(name, format!("opens `in: {within}`, which is none of: {}", WHERE.join(", "))));
         }
     };
-    Ok(Button { label, open, field, link, within, does })
+    let icon = match words("icon") {
+        empty if empty.is_empty() => empty,
+        icon => crate::icons::name(&icon)
+            .map_err(|err| wrong(name, format!("says `icon`, and {}", err.message)))?,
+    };
+    let shows = match words("shows") {
+        shows if shows.is_empty() || shows == "words" => String::new(),
+        shows if !SHOWS.contains(&shows.as_str()) => {
+            return Err(wrong(name, format!("shows `{shows}`, which is none of: {}", SHOWS.join(", "))));
+        }
+        _ if icon.is_empty() => {
+            return Err(wrong(
+                name,
+                "is drawn with its icon, and says none: say `icon`, as in `icon: refresh-cw`".into(),
+            ));
+        }
+        shows => shows,
+    };
+    Ok(Button { label, open, field, link, within, does, icon, shows })
+}
+
+/// What the presses of the column `name` do, as `said` writes them: one
+/// button as a mapping (nothing said being the usual), or several as a
+/// list of them, each checked as one is and each with its own words.
+pub fn read_all(name: &str, said: &Value, fields: &[Field]) -> Result<Buttons> {
+    let Value::Array(all) = said else {
+        return read(name, said, fields).map(Buttons::one);
+    };
+    if all.is_empty() || all.len() > MOST {
+        return Err(wrong(
+            name,
+            format!("says a list of from 1 to {MOST} buttons, and it says {}", all.len()),
+        ));
+    }
+    let mut read_each = Vec::with_capacity(all.len());
+    for (at, one) in all.iter().enumerate() {
+        let button = read(name, one, fields)?;
+        // Several side by side are told apart by their words, which an icon alone has as its name.
+        if all.len() > 1 && button.label.is_empty() {
+            return Err(wrong(
+                name,
+                format!(
+                    "has several buttons, and its button {} says no words (`label`): each says its own",
+                    at + 1
+                ),
+            ));
+        }
+        read_each.push(button);
+    }
+    Ok(Buttons(read_each))
 }
 
 /// The column `said` that a button opening `open` goes by: words that say
@@ -208,19 +328,22 @@ pub fn given(
     said: Option<&Value>,
     like: Option<&Field>,
     fields: &[Field],
-) -> Result<Option<Button>> {
+) -> Result<Option<Buttons>> {
     match (kind == KIND, said) {
         (false, Some(said)) if !said.is_null() => {
             Err(Error::invalid(format!("`{name}` is a `{kind}`, and only a button says what a press does")))
         }
         (false, _) => Ok(None),
-        (true, Some(said)) => read(name, said, fields).map(Some),
-        (true, None) => Ok(Some(like.map(Button::of).unwrap_or_else(Button::usual))),
+        (true, Some(said)) => read_all(name, said, fields).map(Some),
+        (true, None) => Ok(Some(
+            like.and_then(|like| like.button.clone()).unwrap_or_else(|| Buttons::one(Button::usual())),
+        )),
     }
 }
 
-/// The fields `read` as a table declares them, each button with what a
-/// press of it does checked against the rest; why not, where one is not.
+/// The fields `read` as a table declares them, each button column with
+/// what a press of each of its buttons does checked against the rest; why
+/// not, where one is not.
 pub fn declared(fields: &mut [Field], said: &[(String, Value)]) -> Result<()> {
     let all = fields.to_vec();
     for field in fields.iter_mut() {

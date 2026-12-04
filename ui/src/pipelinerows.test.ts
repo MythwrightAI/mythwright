@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Fill } from './fills.ts';
-import { CONNECTED, CONNECTING, FILLS, ON, ONCE, PAUSED, PIPELINE_FIELDS, WAITS, RUNS, SOURCES, SYNCED, SYNCING, TABLES, fillSource, pausedOf, pipelineRows, rowIdOf, runningOf } from './pipelinerows.ts';
+import { CONNECTED, CONNECTING, FILLS, ON, ONCE, PAUSED, PIPELINE_FIELDS, WAITS, actionOf, RUNS, SOURCES, SYNCED, SYNCING, TABLES, fillSource, pausedOf, pipelineRows, rowIdOf, runningOf } from './pipelinerows.ts';
 import { rowGraph } from './rowgraph.ts';
 
 function builds(more: Partial<Fill> = {}): Fill {
@@ -136,7 +136,10 @@ test('a file kept in sync is its file, a row of its own kind, and says where a r
   assert.equal(drawn([round('syncing', false)])[0]!.data.state, SYNCING);
   // A round that ended is the pipeline's state again; and a round is never a row of its own.
   assert.deepEqual(drawn([round('synced', false)]).map((one) => one.data.state), [ON]);
-  assert.ok(PIPELINE_FIELDS.some((one) => one.name === 'sync' && one.kind === 'button'));
+  // Sync now is the first of the Actions column's two icon buttons, Pause or resume the second.
+  const actions = PIPELINE_FIELDS.find((one) => one.name === 'actions' && one.kind === 'button');
+  assert.deepEqual(Array.isArray(actions?.button) ? actions.button.map((one) => [one.label, one.shows]) : null, [['Sync now', 'icon'], ['Pause or resume', 'icon']]);
+  assert.deepEqual([actionOf(1), actionOf(2)], ['sync', 'switch']);
 });
 
 test('a file kept in sync says when it syncs and, where it syncs by itself on a timer, when next', () => {

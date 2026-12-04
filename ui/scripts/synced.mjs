@@ -179,7 +179,8 @@ try {
 
   // ── The file changed, and synced from its row ──
   await file(head + ada(40) + grace + edsger + barbara);
-  await row.locator('.grid-button button', { hasText: 'Sync now' }).click();
+  // The first of the row's Actions, an icon called Sync now (card 882).
+  await row.locator('.grid-button').getByRole('button', { name: /^Sync now, for / }).click();
   await page.locator('.toast', { hasText: 'A round of Clients began' }).first().waitFor();
   await row.locator('.cell-opens').click();
   const about = drawn.locator('.pipeline-about[data-fill="Clients"]');

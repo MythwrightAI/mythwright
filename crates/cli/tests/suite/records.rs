@@ -711,4 +711,15 @@ async fn a_button_is_added_through_the_api_command_and_pressed_from_the_terminal
     rig.run(&["api", "POST", "/api/collections/shop/sprints/fields", "--body", body]).await.ok();
     let refused = rig.run(&["record", "press", "shop-sprints-1", "look"]).await;
     assert!(refused.err.contains("opened where it is pressed"), "{}", refused.err);
+    // A column of several buttons, said with `table column --button` as a list: each pressed by which it is.
+    let both = r#"[{"label": "Reopen", "icon": "rotate-ccw", "shows": "icon", "do": {"do": "set", "field": "open", "to": true}}, {"label": "Close", "do": {"do": "set", "field": "open", "to": false}}]"#;
+    rig.run(&["table", "column", "shop", "sprints", "close", "--button", both]).await.ok();
+    rig.run(&["record", "press", "shop-sprints-1", "close", "1"]).await.ok();
+    let shown = rig.run(&["record", "show", "shop-sprints-1"]).await.ok();
+    assert!(shown.contains("open: true") || shown.contains("open = true"), "{shown}");
+    rig.run(&["record", "press", "shop-sprints-1", "close", "2"]).await.ok();
+    let shown = rig.run(&["record", "show", "shop-sprints-1"]).await.ok();
+    assert!(shown.contains("open: false") || shown.contains("open = false"), "{shown}");
+    let refused = rig.run(&["record", "press", "shop-sprints-1", "close", "second"]).await;
+    assert!(refused.err.contains("say its number, counted from 1"), "{}", refused.err);
 }

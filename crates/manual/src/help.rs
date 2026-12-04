@@ -215,7 +215,7 @@ described in docs/extensions.md."
 {cli} record earlier <record> <number>
 {cli} record title <project> <collection> <words...> | --usual
 {cli} record kept <project> <collection> by-hand|kept
-{cli} record press <record> <button>
+{cli} record press <record> <button> [<which>]
 {cli} record views <project> <collection>
 {cli} record share <project> <collection> <view>
 
@@ -313,8 +313,11 @@ row: it opens the file a column of the row says, the row or page a column
 names, a web address made from the row's cells, or the row (in the
 drawer, in place of the page, or in a new tab), or it does one of the
 things an automation does, for that row, as whoever presses it and with
-what they may do. `press` presses one that does something; one that
-opens something is opened in the client. A button is added, as any
+what they may do. A column may hold several buttons side by side, each
+its words, its icon, or both (`button` a list, each with its `label`,
+and `icon` and `shows` where it is drawn with an icon). `press` presses
+one that does something, the first of its column's or the one `which`
+counts to from 1; one that opens something is opened in the client. A button is added, as any
 column is, in the client (Add a property, kind Button) or with `{cli} api
 POST /api/collections/<project>/<collection>/fields` and a body that says
 its `label`, `kind` `button` and `button` (what a press does, as

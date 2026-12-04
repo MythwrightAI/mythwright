@@ -6,12 +6,21 @@
 // automation does, by its own editor, `StepEditor`, done for the row as
 // whoever presses it). It keeps nothing: each change is handed over whole.
 // The daemon checks what is saved and says what it refuses in a sentence.
+//
+// A column may hold several buttons side by side (card 882): its menu's What
+// a press does lists them in the order they stand, each pressed to say what
+// it does under the list, moved up or down, or removed, with Add a button
+// at the foot; and each is drawn as its words, its icon, or both.
 
-import { useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import type { Collection } from '../api.ts';
 import { stepOf } from '../automations.ts';
-import { OPENS, openedBy, USUAL, WHERES } from '../buttons.ts';
+import { buttonsOf, keptAs, MOST, OPENS, openedBy, SHOWN, shownAs, USUAL, WHERES } from '../buttons.ts';
 import type { Button } from '../buttons.ts';
+import { classes } from '../util.ts';
+import { IconPicker } from './iconpicker.tsx';
+import { ButtonIcon } from './pressed.tsx';
+import { signs } from './signs.tsx';
 import { collections, refreshCollections, tablesChangedHere, attempt } from '../store.ts';
 import { heading } from '../table.ts';
 import type { Field } from '../table.ts';
@@ -40,6 +49,7 @@ export function ButtonSettings({ of, value, onChange, own }: { of: Choosing; val
         <span>Words on it</span>
         <input type="text" aria-label="Words on the button" placeholder="Its column’s name" maxLength={64} value={value.label ?? ''} onInput={(event) => put({ label: event.currentTarget.value })} />
       </label>
+      <Drawn value={value} put={put} />
       <div class="pills buttonform-ways" role="group" aria-label="A press">
         <button type="button" aria-pressed={!does} onClick={() => does && onChange({ label: value.label, ...USUAL })}>
           Opens
@@ -96,13 +106,80 @@ export function ButtonSettings({ of, value, onChange, own }: { of: Choosing; val
   );
 }
 
-/** What a press of a button somebody added does, changed from its column's menu and saved for everybody. */
+/** How a button is drawn: its words, its icon, or both, and the icon, chosen from the set as a column's is. */
+function Drawn({ value, put }: { value: Button; put: (next: Partial<Button>) => void }) {
+  const [picking, setPicking] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
+  const shows = value.icon ? shownAs(value) : 'words';
+  return (
+    <>
+      <div class="buttonform-drawn">
+        <span>Shown as</span>
+        <div class="pills buttonform-ways" role="group" aria-label="Shown as">
+          {SHOWN.map((one) => (
+            <button
+              key={one.shows}
+              type="button"
+              aria-pressed={shows === one.shows}
+              // An icon is chosen first where there is none to show: the picker opens.
+              onClick={() => (one.shows !== 'words' && !value.icon ? setPicking(true) : put({ shows: one.shows === 'words' ? undefined : one.shows }))}
+            >
+              {one.says}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div class="buttonform-icon">
+        <span>Icon</span>
+        <button ref={opener} type="button" class="ghost buttonform-icon-pick" aria-haspopup="dialog" aria-expanded={picking} onClick={() => setPicking(!picking)}>
+          {value.icon ? <ButtonIcon name={value.icon} /> : <span class="faint">None</span>}
+          <span class="grow truncate">{value.icon ?? 'Choose an icon'}</span>
+        </button>
+      </div>
+      {picking && (
+        <IconPicker
+          opener={opener}
+          called={value.label?.trim() || 'the button'}
+          chosen={value.icon ?? null}
+          removeSays="Remove the icon: the button is its words"
+          onChoose={(icon) => {
+            setPicking(false);
+            // Chosen, an icon is shown, alone unless both were asked for; taken away, the words are.
+            put(icon ? { icon, shows: value.shows === 'both' ? 'both' : 'icon' } : { icon: undefined, shows: undefined });
+          }}
+          onClose={() => setPicking(false)}
+        />
+      )}
+    </>
+  );
+}
+
+/** What a button is called in the list of its column's: its words, else which it is. */
+const listedAs = (button: Button, at: number) => button.label?.trim() || `Button ${at + 1}`;
+
+/**
+ * What the presses of a button column somebody added do, changed from its column's menu and saved for everybody: its
+ * buttons in the order they stand, the one pressed said under them; one added, moved or removed.
+ */
 export function ButtonEdit({ of, field, onDone }: { of: Choosing; field: Field; onDone: () => void }) {
-  const [value, setValue] = useState<Button>(field.button ?? USUAL);
+  const [all, setAll] = useState<Button[]>(() => buttonsOf(field));
+  const [open, setOpen] = useState(0);
   const [asking, setAsking] = useState(false);
+  const at = Math.min(open, all.length - 1);
+  const change = (next: Button[], now = at) => {
+    setAll(next);
+    setOpen(Math.max(0, Math.min(now, next.length - 1)));
+  };
+  const moved = (from: number, by: number) => {
+    const to = from + by;
+    if (to < 0 || to >= all.length) return;
+    const next = [...all];
+    [next[from], next[to]] = [next[to]!, next[from]!];
+    change(next, to);
+  };
   const save = async () => {
     setAsking(true);
-    const done = await attempt(() => pressButton(of.project, of.name, field.name, value));
+    const done = await attempt(() => pressButton(of.project, of.name, field.name, keptAs(all)));
     setAsking(false);
     if (done === undefined) return;
     tablesChangedHere(of.project);
@@ -111,7 +188,36 @@ export function ButtonEdit({ of, field, onDone }: { of: Choosing; field: Field; 
   };
   return (
     <>
-      <ButtonSettings of={of} value={value} onChange={setValue} own={field.name} />
+      <div class="buttonlist" role="list" aria-label={`The buttons of ${heading(field)}`}>
+        {all.map((button, nth) => (
+          <div key={nth} role="listitem" class={classes('buttonlist-line', nth === at && 'chosen')}>
+            <button type="button" class="ghost buttonlist-name" aria-pressed={nth === at} title="Say what this button does, under the list" onClick={() => setOpen(nth)}>
+              {button.icon ? <ButtonIcon name={button.icon} /> : <span class="buttonlist-words-mark" aria-hidden="true">Aa</span>}
+              <span class="grow truncate">{listedAs(button, nth)}</span>
+            </button>
+            {all.length > 1 && (
+              <>
+                <button type="button" class="ghost icon" aria-label={`Move ${listedAs(button, nth)} up`} title="Stand it before the one before it in each cell" disabled={nth === 0} onClick={() => moved(nth, -1)}>
+                  {signs.raise()}
+                </button>
+                <button type="button" class="ghost icon" aria-label={`Move ${listedAs(button, nth)} down`} title="Stand it after the one after it in each cell" disabled={nth === all.length - 1} onClick={() => moved(nth, 1)}>
+                  {signs.lower()}
+                </button>
+                <button type="button" class="ghost icon" aria-label={`Remove ${listedAs(button, nth)}`} title="Remove this button from the column" onClick={() => change(all.filter((_, one) => one !== nth))}>
+                  {signs.cross()}
+                </button>
+              </>
+            )}
+          </div>
+        ))}
+        {all.length < MOST && (
+          <button type="button" class="ghost buttonlist-add" onClick={() => change([...all, { ...USUAL, label: `Button ${all.length + 1}` }], all.length)}>
+            {signs.plus()}
+            <span>Add a button</span>
+          </button>
+        )}
+      </div>
+      <ButtonSettings key={at} of={of} value={all[at] ?? USUAL} onChange={(next) => change(all.map((one, nth) => (nth === at ? next : one)))} own={field.name} />
       <div class="colform-foot">
         <span class="grow faint">For everybody who opens this table.</span>
         <button type="button" class="primary" disabled={asking} onClick={() => void save()}>

@@ -259,7 +259,8 @@ as the row keeps it.
 | `POST /api/projects/{id}/automations` | `records:write`, and what each thing it does takes; `projects:write` for the first, which makes the table | Makes one: `table`, `when` (`matches`, `added`, `changed`), `if`, `then`, `title`, `limit` (times an hour at most). It is on. |
 | `POST /api/projects/{id}/automations/try` | as making it takes | What one would say for `record`, or for the newest row, and whether it matches: nothing is done. |
 | `PATCH /api/automations/{automation}` | `records:write`, and what each thing it does takes where those change | Changes what one says, or switches it (`on`). |
-| `POST /api/records/{id}/press/{field}` | what reading the row takes, and what the thing the button does takes | Presses a button of a row that does something: it is done now, for that row, as whoever pressed it. Says what was done (`did`). One that opens something is refused: it is opened where it is pressed. |
+| `POST /api/records/{id}/press/{field}` | what reading the row takes, and what the thing the button does takes | Presses a button of a row that does something: it is done now, for that row, as whoever pressed it. Says what was done (`did`). One that opens something is refused: it is opened where it is pressed. Of a column of several buttons, the first. |
+| `POST /api/records/{id}/press/{field}/{which}` | as the one before | Presses the `which`th of a column's several buttons, counted from 1 in the order they stand in its cells; refused where it has fewer. |
 
 A column may be a **button** (`kind: button`), which holds nothing. What
 a press does is its `button`: `{ "open": "file", "field": "log" }` opens
@@ -270,8 +271,13 @@ the row (nothing said is that); `"in"` is `drawer` (the usual), `same` or
 `new` (a web address opens in a tab, `new` where nothing says). Or `{
 "do": <one thing an automation does> }`: `set`, `tell`, `ring`, `say`, or
 `ask` (the agent named in the project's channel by whoever presses it).
-`label` is the words on it. A blueprint declares one the same way, in a
-field's `button`.
+`label` is the words on it; `icon` an icon's name (`refresh-cw`) and
+`shows` whether it is drawn as its `words` (the usual), its `icon` alone
+(its words its tip and its name to a screen reader) or `both`. A column
+holds several buttons side by side where `button` is a list of them, from
+one to six, each with its own `label`; a column of one is written as the
+one. A view may stand a column with no heading (`unheaded`, a list of
+columns). A blueprint declares one the same way, in a field's `button`.
 
 ### Saved requests
 
