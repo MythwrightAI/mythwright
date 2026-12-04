@@ -13,6 +13,8 @@
 import { choiceOf, guessed } from './charts.ts';
 import type { Choice, Column } from './charts.ts';
 import { clockOf, joined, momentSaid, wallOf } from './charttime.ts';
+import { endOf, endSaid, keptNumber } from './chartzoom.ts';
+import type { Held, Range } from './chartzoom.ts';
 import { rowColumns } from './rowcharts.ts';
 import { heading } from './table.ts';
 import type { ChartSaid, Field, Row } from './table.ts';
@@ -100,6 +102,30 @@ export function saidOf(choice: Choice, columns: Column[], time: string | null): 
   return said;
 }
 
+/** The range a chart view holds its axes to, as it says it: only what it says. */
+export function heldOf(said: ChartSaid | null | undefined): Pick<ChartSaid, 'y_from' | 'y_to' | 'x_from' | 'x_to'> {
+  const held: Pick<ChartSaid, 'y_from' | 'y_to' | 'x_from' | 'x_to'> = {};
+  for (const key of ['y_from', 'y_to', 'x_from', 'x_to'] as const) if (said?.[key] !== undefined && said[key] !== null) (held as Record<string, unknown>)[key] = said[key];
+  return held;
+}
+
+/** What a chart view holds its axes to, as a chart draws it (`chartzoom.ts`): each end where it says one, a time read as its rows' are. */
+export function heldFor(said: ChartSaid | null | undefined): Held {
+  const end = (value: number | string | null | undefined) => endOf(value);
+  const held: Held = {};
+  if (said?.y_from != null || said?.y_to != null) held.y = { lo: end(said?.y_from), hi: end(said?.y_to) };
+  if (said?.x_from != null || said?.x_to != null) held.x = { lo: end(said?.x_from), hi: end(said?.x_to) };
+  return held;
+}
+
+/** A zoom kept as the range a chart view holds its axes to: along a time, a day and the time of day; else numbers. */
+export function keptRange(range: { x?: Range; y?: Range }, time: boolean): Partial<ChartSaid> {
+  const kept: Partial<ChartSaid> = {};
+  if (range.y) Object.assign(kept, { y_from: keptNumber(range.y.lo), y_to: keptNumber(range.y.hi) });
+  if (range.x) Object.assign(kept, time ? { x_from: endSaid(range.x.lo), x_to: endSaid(range.x.hi) } : { x_from: keptNumber(range.x.lo), x_to: keptNumber(range.x.hi) });
+  return kept;
+}
+
 /** What a reader may draw a chart's x axis along, its y axis by, and colour its points by, of these fields: what the chart's settings offer. */
 export function chartOffers(fields: Field[]): { x: Field[]; time: Field[]; y: Field[]; colour: Field[] } {
   const drawn = fields.filter((field) => field.kind !== 'record' && field.kind !== 'records' && (!field.stamp || TIMES[field.name]));
@@ -133,11 +159,18 @@ export function offerColumns(fields: Field[], said: ChartSaid | null | undefined
 export function changedChart(was: ChartSaid | null | undefined, fields: Field[], change: Partial<ChartSaid>): ChartSaid {
   const columns = offerColumns(fields, was);
   const now = saidOf(choiceFor(was, columns), columns, was?.time ?? null);
-  const next: ChartSaid = { ...now, ...change };
-  // A new x axis is drawn along on its own: what it was counted by and the time of day of the one before go with it.
+  const next: ChartSaid = { ...now, ...heldOf(was), ...change };
+  // A new x axis is drawn along on its own: what it was counted by, the time of day and the range of the one before go with it.
   if (change.x !== undefined && change.x !== now.x) {
     if (change.time === undefined) delete next.time;
     if (change.count === undefined) delete next.count;
+    if (change.x_from === undefined) delete next.x_from;
+    if (change.x_to === undefined) delete next.x_to;
+  }
+  // A log scale holds no axis at nothing or less.
+  if (next.log && ((next.y_from ?? 1) <= 0 || (next.y_to ?? 1) <= 0)) {
+    delete next.y_from;
+    delete next.y_to;
   }
   // Counted, the y axis is how many rows there are, and the bars are no points to colour.
   if (next.count) {

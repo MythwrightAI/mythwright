@@ -50,6 +50,7 @@ import { whatIs } from './running.tsx';
 import { typeOf } from '../typesof.ts';
 import { AddColumn, duplicate, FileLine, Gone, huesBy, Kinds, NameBox, Options, ShapeMark, ShownOnLine, Takes, useButtonsAdded, useColumnsChanged, useShaping } from './shaping.tsx';
 import { ButtonEdit } from './buttonform.tsx';
+import { ShownAs } from './shownchart.tsx';
 import { KEPT_SAID, turned } from '../stamps.ts';
 
 /** What the heads of a table's columns go by: the view being looked at, and what changes it. */
@@ -259,7 +260,7 @@ const WIDE = 252;
 function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, heads, opener, onPick, onInsert, onClose }: MenuProps) {
   const panel = useRef<HTMLDivElement>(null);
   // What is opened from a line in the menu's place: what the view is held to here, the figures, and what changes the column itself.
-  const [within, setWithin] = useState<'figure' | 'type' | 'options' | 'takes' | 'delete' | 'button' | null>(null);
+  const [within, setWithin] = useState<'figure' | 'type' | 'options' | 'takes' | 'delete' | 'button' | 'chart' | null>(null);
   const [place, setPlace] = useState<{ left: number; top: number } | null>(null);
   const name = heading(field);
   const may = choosing !== null && heads !== undefined;
@@ -526,6 +527,7 @@ function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, he
           {shaped.includes('options') && shape('options', 'Options', 'What this column offers to choose from, in what order and in what colours', () => setWithin('options'), String(field.of.length), true)}
           {choosing && heads && !known && !field.stamp && field.kind === 'text' && <FileLine of={choosing} field={field} />}
           {choosing && heads && (field.kind === 'record' || field.kind === 'records') && field.of[0] && !field.of[0].startsWith('@') && <ShownOnLine of={choosing} field={field} />}
+          {choosing && heads && field.shown_on && shape('chart', 'Shown as', 'How each row it names shows the rows that name it: a list, or a small chart of them', () => setWithin('chart'), field.shown_chart ? 'Chart' : 'List', true)}
           {pressing && choosing && shape('button', 'What a press does', 'What pressing this button opens or does, for each row', () => setWithin('button'), '', true)}
           <div class="headmenu-rule" role="separator" />
           {all.filter((one) => one !== 'left' && one !== 'right').map(line)}
@@ -568,6 +570,7 @@ function HeadMenu({ field, known, sort, onSort, choosing, where: of, shaping, he
       {within === 'type' && choosing && <Kinds of={choosing} field={field} onBack={() => setWithin(null)} onDone={() => onClose(true)} />}
       {within === 'options' && choosing && <Options of={choosing} field={field} shapes={shaping} onBack={() => setWithin(null)} />}
       {within === 'takes' && of && <Takes of={of} field={field} onBack={() => setWithin(null)} />}
+      {within === 'chart' && choosing && <ShownAs of={choosing} field={field} back={back} />}
       {within === 'button' && choosing && (
         <>
           {back(`What ${name} does`)}

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { MOST_COLOURS, plotted, tonesOf } from './charts.ts';
 import type { Column } from './charts.ts';
-import { changedChart, chartColumns, chartGuess, choiceFor, latestFirst, saidOf } from './chartviews.ts';
+import { changedChart, chartColumns, chartGuess, choiceFor, heldFor, keptRange, latestFirst, saidOf } from './chartviews.ts';
 import { STAMPS } from './stamps.ts';
 import type { Field, Row } from './table.ts';
 
@@ -98,4 +98,20 @@ test('a chart of a table too large to read whole reads its latest rows by its x 
   assert.deepEqual(latestFirst({ x: 'date', time: 'began' }, FIELDS), [{ field: 'date', down: true }, { field: 'began', down: true }]);
   assert.deepEqual(latestFirst({ x: 'created' }, FIELDS), [{ field: 'created', down: true }]);
   assert.deepEqual(latestFirst({ x: 'kind' }, FIELDS), [], 'along no time, as the view sorts them');
+});
+
+test('the range a chart view holds its axes to is kept through every change of it, let go of with its x axis, and as nothing', () => {
+  const held = { kind: 'scatter' as const, x: 'date', time: 'began', y: ['seconds'], y_from: 75, y_to: 150, x_from: '2026-11-22', x_to: '2026-11-25T18:00' };
+  assert.deepEqual(changedChart(held, FIELDS, { colour: 'result' }), { ...held, colour: 'result' });
+  assert.deepEqual(changedChart(held, FIELDS, { x: 'created' }), { kind: 'scatter', x: 'created', y: ['seconds'], y_from: 75, y_to: 150 }, 'an x range goes with its x axis');
+  assert.deepEqual(changedChart(held, FIELDS, { y_from: null, y_to: null, x_from: null, x_to: null }), { kind: 'scatter', x: 'date', time: 'began', y: ['seconds'] });
+  assert.deepEqual(changedChart({ ...held, y_from: 0 }, FIELDS, { log: true }), { kind: 'scatter', x: 'date', time: 'began', y: ['seconds'], log: true, x_from: '2026-11-22', x_to: '2026-11-25T18:00' }, 'a log scale holds nothing at nothing');
+});
+
+test('a held range is drawn by the times its rows are placed at, and a zoom kept as the view keeps one', () => {
+  assert.deepEqual(heldFor(null), {});
+  assert.deepEqual(heldFor({ y_from: 75 }), { y: { lo: 75, hi: null } });
+  assert.deepEqual(heldFor({ x_from: '2026-11-22', x_to: '2026-11-25T18:00' }), { x: { lo: Date.UTC(2026, 10, 22), hi: Date.UTC(2026, 10, 25, 18) } });
+  assert.deepEqual(keptRange({ y: { lo: 74.99999, hi: 150.0001 }, x: { lo: Date.UTC(2026, 10, 22, 9, 30), hi: Date.UTC(2026, 10, 23) } }, true), { y_from: 75, y_to: 150, x_from: '2026-11-22T09:30', x_to: '2026-11-23' });
+  assert.deepEqual(keptRange({ x: { lo: 1.23456, hi: 9 } }, false), { x_from: 1.235, x_to: 9 });
 });

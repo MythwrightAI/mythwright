@@ -256,6 +256,19 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   draws tables that name one another as one tree (`client-panels.md`, *Tables that name one
   another*). Neither is declared: a relation is all there is. `records.mjs`, `nested.mjs` and
   `notestree.mjs` check it.
+- **A linked series as a small chart** (card 886; the owner, 2026-12-03, wanting a build's resource usage as a graph in its
+  Build times row). A relation shown on the rows it names may be shown there as a chart rather than chips: its column's
+  menu has **Shown as** once Show on is on, a list of lines as the menu's others are (`ShownAs` in
+  `views/shownchart.tsx`): A list or A chart, then the chart's Kind (Lines, Points, Bars), what it goes Along and what
+  goes Up, each a line the arrows reach. A chart is first guessed (`shownGuess` in `ui/src/shownchart.ts`, with cases):
+  lines along the table's first number (seconds into a build) where it has another to draw, else along a day or words,
+  up every other number. It is the field's `shown_chart`, a view's chart as `typed::charted::Chart` says one, of the
+  naming table's own columns (`PATCH …/fields/{field}` with `shown_chart`, `null` to list them again,
+  `mw table column … --show-chart <json>|off`), checked as a view's chart is, kept when the table is declared again and
+  let go of a column taken away. In a row's form and a page's Details the rows are drawn under the property's label the
+  form's whole width (`NamedChart`), by the one chart drawing (`Panels`, 150 px a panel), each number a panel of its own
+  (`apart`): a table's numbers say no unit, and CPU and memory up one axis would be read on one scale. A point says its
+  row near it and opens it pressed; a row written comes in as the rest of what names it does. `namedchart.mjs` checks it.
 
 ## Cells that say where a file is
 
@@ -761,7 +774,8 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   What it draws is the view's `chart` (`typed::charted::Chart`, `ChartSaid` in `table.ts`): its
   `kind` (bars, lines, scatter, stacked), `x` (a column, or `created` or `edited`), `time` (where `x`
   is a date, the text column of the time of day on it), `y` (columns of numbers, at most eight),
-  `colour` (a choice, text, somebody or a flag), `count` and `log`. It is kept however the view is laid
+  `colour` (a choice, text, somebody or a flag), `count`, `log`, and the range each axis is held to (`y_from`, `y_to`,
+  `x_from`, `x_to`). It is kept however the view is laid
   out, as a table keeps what a board went by (`goes`), so a chart laid out as a table and back is the
   chart it was. A blueprint may declare one (`views.*.chart`, `docs/blueprints.md`). What it names is
   checked as the view is declared or saved (`View::shows`), each refusal a sentence, never as it is
@@ -792,6 +806,22 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
   column and names each value. Pointing at a point says its row (`Tip`): its title, its place along
   the x axis, each value up the y axis and the colour column's; pressing it opens the row
   (`onPick`). The table layout stays the way to read exact values.
+- **A tip only near a mark, and zooming into a range** (card 879; the owner, 2026-12-03: "no matter where i point my
+  mouse i get a tooltip" and "if i wanted to basically see the top and bottom as 75 and 150"; `ui/src/chartzoom.ts`, with
+  cases). A chart says a row only where the pointer is near one of its marks: a point within `NEAR` (12 px) of its middle,
+  a bar within `SLACK` of its edges and never less than `LEAST` tall, and along a line the nearest place along the x axis
+  as a crosshair finds it, but only over the plot; nothing over empty plot or the axes' words. A press opens a row only
+  where it is near a point. The plot takes the keyboard (the page's ring): the arrows, Home and End go from mark to mark
+  left to right, the tip said for each, Enter opens its row, Escape puts the tip away. A box dragged over the plot zooms it
+  to that range, x and y (one axis where it was dragged along one alone, `DRAGGED`), drawn anew with the marks settling in
+  by their opacity, not where less motion is asked for; a double-click, `0` or Reset zoom puts it back. An x axis of
+  words is zoomed to the places the box took in. Every chart has it, a written table's too. A view laid out as a chart
+  may hold either axis to a range (`y_from`, `y_to`, `x_from`, `x_to` of `chart`; along a time a day with the time of
+  day or not, `2026-11-22T09:30`), set under its settings' Range (Auto lets both go) or kept from a zoom by Keep range in
+  the panel's head, a change to the view as any is. A held axis starts and ends where it is held (`heldScale`), its ends
+  named and the round values between ruled where they do not crowd them; what is past an end is cut off there, never
+  piled on it. The panel's head says Held or Zoomed and to what. An x range is drawn only where the x axis places its
+  points (lines and points along numbers or a time); bars along words are zoomed by a box alone. `chartzoom.mjs` checks it.
 - **Rows are read with a bound** (`views/chartlayout.tsx`): a table of `WHOLE` rows or fewer is drawn
   from the rows the page holds, filtered and searched as the view is; one larger is read by the chart
   itself a window at a time (`useChartRows`, at most 200 a window, as the view has it, the reader's

@@ -252,7 +252,7 @@ impl View {
         kinds.extend(stamps_of(fields).map(|stamp| (stamp.name, stamp.kind)));
         self.shown.check(&self.name, &self.kind, &kinds)?;
         if let Some(chart) = &self.chart {
-            chart.fits(&self.name, fields, &kinds)?;
+            chart.fits(&format!("the view `{}`", self.name), fields, &kinds)?;
         }
         Colouring::fits(&self.name, self.colours.as_deref().unwrap_or_default(), &kinds)?;
         for named in self.stamps.iter().flatten() {
