@@ -233,7 +233,7 @@ one thread per database). How work goes is **settings** and
 **behaviours**. Settings are rows of a project's tables, mirrored by TOML
 files of its folder (`mw settings`), for what exists and who does what.
 A behaviour is what decides what happens next: one pure function,
-`next(view)`, asked by the runner (the `conductor` crate) what is to be
+`next(view)`, asked by the runner (the `runner` crate) what is to be
 done, answering with decisions, each an *action* written in Rust, which
 the runner does and records. Behaviours are Rust for the core everyone
 uses (the card's round, merging, reviews, the stages) and JavaScript for
@@ -256,7 +256,7 @@ Dependencies point one way. A crate may use the crates before it in this
 list, never those after it (the `layers` gate):
 
 `brand`, `link` → `kernel` → `journal`, `behaviour` → `runs`, `people`,
-`manual`, `windowed` → `environments` → `conductor`, `projects` →
+`manual`, `windowed` → `environments` → `runner`, `projects` →
 `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` →
 `comparisons`, `hosting`, `studio` → `deciding`, `trash`, `places`,
 `told`, `outline`, `topics`, `extensions`, `settings`, `analytics`, `sources` →
@@ -275,7 +275,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 - `manual`: the command line's help, the public guides, pages written from them.
 - `windowed`: a table's rows read a window at a time.
 - `environments`: the factory's profile variables and a project's environments.
-- `conductor`: the runner: instances, runs a behaviour decides, steps, handlers, applying, restarts, where words are found.
+- `runner`: the runner: instances, runs a behaviour decides, steps, handlers, applying, restarts, where words are found.
 - `projects`: a project's row, folder, the factory's place for its own files, and Trash files.
 - `blocks`: built-in actions (`pool.turn`, `text.put`, `profile.set`, `environment.ensure`, `flag.set`) and what parts put together come to.
 - `talk`: channels, members, messages, attachments, the factory's bot, the inbox.
@@ -431,7 +431,7 @@ When a gate fails it says why it exists.
 - **Running factories keep working across an upgrade.** An instance of
   a text a program from before ran is carried, as the daemon starts, to
   the behaviour of its name, from what its rows hold
-  (`crates/conductor/src/upgraded.rs`; the API suite's `upgraded.rs`
+  (`crates/runner/src/upgraded.rs`; the API suite's `upgraded.rs`
   plays a factory the installed build left). A behaviour's earlier
   versions stay registered for as long as instances may be on them: a
   change of meaning is a new version beside the old, never the old one

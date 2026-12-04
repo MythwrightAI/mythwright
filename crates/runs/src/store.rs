@@ -114,7 +114,7 @@ pub struct InstanceInfo {
     #[serde(skip)]
     pub previous: Option<Definition>,
     /// How its text reads a handler or a wait that says no `scope`
-    /// (`conductor::whose`): `project` in one taken by a program that has
+    /// (`runner::whose`): `project` in one taken by a program that has
     /// the word; nothing in one from before, which hears the whole
     /// factory, as it did, until somebody applies it again.
     pub heard: Option<String>,
@@ -151,7 +151,7 @@ pub struct Definition {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub principal: Option<Principal>,
     /// The state to go back to with it, where going back to a definition
-    /// is going back to its state too (`conductor::carry`).
+    /// is going back to its state too (`runner::carry`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub state: Option<Fields>,
     /// In one kept to go back to: what the instance held and which
@@ -160,7 +160,7 @@ pub struct Definition {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub before: Option<Started>,
     /// How it reads a handler or a wait that says no `scope`
-    /// (`conductor::whose`). `None` in one written down before the word
+    /// (`runner::whose`). `None` in one written down before the word
     /// `project` was there: it hears the whole factory, as it was meant.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub heard: Option<String>,
@@ -369,9 +369,8 @@ pub struct Store {
 impl Store {
     pub async fn open(journal: &Journal) -> Result<Store> {
         let db = journal.db().clone();
-        // Under the runner's name, as they always were: the tables were
-        // the conductor's own before they were a crate's, and a journal
-        // from before knows them by that.
+        // Under `conductor`, the runner crate's name when they were made: every journal knows its
+        // steps by it (`contract/steps.txt`), so it stays now the crate is `runner`.
         db.migrate("conductor", SCHEMA).await?;
         // What a journal from before still has that nothing reads, where
         // taking it away is nothing.

@@ -25,7 +25,7 @@ brand = { workspace = true }
 kernel = { workspace = true }
 journal = { workspace = true }
 runs = { workspace = true }
-conductor = { workspace = true }
+runner = { workspace = true }
 comparisons = { workspace = true }
 hosting = { workspace = true }
 studio = { workspace = true }

@@ -234,7 +234,7 @@ pub fn checked(spec: &ActionSpec, args: &Fields) -> std::result::Result<(), Stri
 }
 
 /// How many instances there are whose text could be owed each of the
-/// topics the runner says of its own steps and runs (`conductor::PASSED_ON`,
+/// topics the runner says of its own steps and runs (`runner::PASSED_ON`,
 /// which it is made with), and whether everything is being taken up
 /// again. It came out of the runner, which offers it under the names it
 /// always gave (`crate::owed` there) and says what it keeps by it.

@@ -3,13 +3,13 @@
 //! What the parts come to is a function of the parts and of the files
 //! they name ([`crate::parts`]). What is asked of the runner is finding
 //! each file among the words that ship, those a behaviour of somebody's
-//! own was loaded with, or the project's own (`conductor::words`), before
+//! own was loaded with, or the project's own (`runner::words`), before
 //! the parts are put together.
 
 use crate::parts::{ACTION, FOLDER, Files, links, own_as, own_key, owned, put};
 use behaviour::{ActionSpec, ValueType};
-use conductor::{ActionError, ActionResult, Registry};
 use kernel::BoxFut;
+use runner::{ActionError, ActionResult, Registry};
 use serde_json::{Value, json};
 
 /// Adds `text.put`, which is [`put`] for a behaviour.
@@ -37,9 +37,9 @@ pub fn register(registry: &mut Registry) {
             // path put together here.
             let mut files = Files::new();
             for from in links(parts).map_err(ActionError::new)? {
-                let name = conductor::words::linked_as(cx.behaviour(), &from);
+                let name = runner::words::linked_as(cx.behaviour(), &from);
                 // A way of a comparison may have given what started this
-                // other words for the file (`conductor::comparing`).
+                // other words for the file (`runner::comparing`).
                 if let Some(instead) = cx.engine().read_instead(cx.instance(), &name).await {
                     files.insert(from, instead);
                     continue;

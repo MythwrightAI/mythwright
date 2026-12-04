@@ -9,7 +9,7 @@
 //! ending said, and nothing is made of how long it took.
 
 use behaviour::{ActionSpec, ValueType};
-use conductor::Registry;
+use runner::Registry;
 use serde_json::{Map, Value, json};
 
 use super::{flag, text};

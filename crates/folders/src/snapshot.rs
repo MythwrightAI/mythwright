@@ -43,11 +43,11 @@ use std::time::Instant;
 use behaviour::ActionSpec;
 
 use behaviour::ValueType as T;
-use conductor::{ActionResult, Registry};
 use journal::Journal;
 use journal::copy::Connection;
 use journal::moment::Moment;
 use kernel::{BoxFut, Error, Result};
+use runner::{ActionResult, Registry};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use studio::Projects;
@@ -162,7 +162,7 @@ pub struct LeftOut {
     /// What no snapshot holds, in words.
     pub never: Vec<String>,
     /// Instances, runs and steps that were in progress, and are in it as ended.
-    pub ended: conductor::copy::Ended,
+    pub ended: runner::copy::Ended,
     /// Services and routers that were running.
     pub unhosted: hosting::copy::Unhosted,
     /// Agents' turns that were waiting or under way, and are in it as failed.
@@ -256,7 +256,7 @@ pub(crate) fn understood<'a>(
 ) -> Result<()> {
     let known: BTreeMap<&str, usize> = [
         journal::copy::KNOWS,
-        conductor::copy::KNOWS,
+        runner::copy::KNOWS,
         hosting::copy::KNOWS,
         crate::studio_copy::KNOWS,
         agents::copy::KNOWS,
@@ -287,7 +287,7 @@ pub(crate) fn understood<'a>(
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct Removed {
     pub measurements: usize,
-    pub ended: conductor::copy::Ended,
+    pub ended: runner::copy::Ended,
     pub unhosted: hosting::copy::Unhosted,
     pub studio: crate::studio_copy::Removed,
     pub stood: agents::copy::Stood,
@@ -305,7 +305,7 @@ pub(crate) fn leave_out(connection: &Connection, at: i64, making: Option<(&str, 
     let all = |all: &Connection| -> rusqlite::Result<Removed> {
         let spoken_for = [
             journal::copy::TABLES,
-            conductor::copy::TABLES,
+            runner::copy::TABLES,
             hosting::copy::TABLES,
             crate::studio_copy::TABLES,
             agents::copy::TABLES,
@@ -315,7 +315,7 @@ pub(crate) fn leave_out(connection: &Connection, at: i64, making: Option<(&str, 
         .concat();
         let removed = Removed {
             measurements: journal::copy::leave_out(all)?,
-            ended: conductor::copy::leave_out(all, at, making)?,
+            ended: runner::copy::leave_out(all, at, making)?,
             unhosted: hosting::copy::leave_out(all)?,
             studio: crate::studio_copy::leave_out(all)?,
             stood: agents::copy::leave_out(all, at)?,
@@ -356,7 +356,7 @@ fn together<T>(
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Beside {
     /// What was running for the project there, and is in it as ended.
-    pub ended: conductor::copy::Ended,
+    pub ended: runner::copy::Ended,
     /// What it holds of the project's tables that whoever takes the
     /// copy is told of.
     pub studio: crate::studio_copy::Beside,
@@ -393,7 +393,7 @@ pub(crate) fn leave_out_beside(
             |row| row.get(0),
         )?;
         let ended = match runs {
-            true => conductor::copy::leave_out(all, at, making)?,
+            true => runner::copy::leave_out(all, at, making)?,
             false => Default::default(),
         };
         let studio = crate::studio_copy::leave_out_beside(all)?;
@@ -402,7 +402,7 @@ pub(crate) fn leave_out_beside(
         // any other table that is there is emptied. (The agents' own
         // are all made where turns are kept, and all spoken for.)
         let apart = studio::apart::KEPT_APART.iter().map(|(table, _)| *table);
-        let spoken_for: Vec<&str> = [journal::copy::TABLES, conductor::copy::TABLES, agents::copy::TABLES]
+        let spoken_for: Vec<&str> = [journal::copy::TABLES, runner::copy::TABLES, agents::copy::TABLES]
             .concat()
             .into_iter()
             .chain(apart)

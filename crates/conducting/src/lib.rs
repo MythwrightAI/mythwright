@@ -29,7 +29,7 @@ pub mod told;
 use std::sync::{Arc, OnceLock};
 
 use answer::Answer;
-use conductor::Registry;
+use runner::Registry;
 
 /// What the conductors' actions and routes share: the answer, the
 /// projects there are, and the channels each project's conductor speaks in.

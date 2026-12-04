@@ -58,8 +58,8 @@ use std::path::{Component, Path, PathBuf};
 use std::process::Stdio;
 use std::sync::Arc;
 
-use conductor::{ActionCx, ActionError, ActionResult};
 use kernel::{Fields, git};
+use runner::{ActionCx, ActionError, ActionResult};
 use serde_json::{Value, json};
 
 mod asking;
@@ -181,7 +181,7 @@ struct Place {
     common: tokio::sync::OnceCell<Option<PathBuf>>,
     /// A use of the project's folder, held while git is asked there: it
     /// is not moved from under the action.
-    _use: conductor::WorkdirUse,
+    _use: runner::WorkdirUse,
 }
 
 impl Place {

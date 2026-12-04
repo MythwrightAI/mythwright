@@ -23,7 +23,7 @@
 //! things a way had, by the text, which is what a total is divided by.
 //!
 //! Whoever starts it must be somebody who may be told of those events
-//! ([`conductor::Engine::may_hear`]); one said of something kept from them is passed
+//! ([`runner::Engine::may_hear`]); one said of something kept from them is passed
 //! by. The events are followed in the journal from a place that is kept,
 //! so a daemon that was away counts what was said meanwhile. The place is
 //! taken as a comparison is started, before whoever started it is
@@ -117,7 +117,7 @@ impl Comparisons {
     /// For each journal by its name, the place events are counted from
     /// there, where a comparison that counts goes on counting any of
     /// `topics`: what is said after it is still to be counted, and is not
-    /// taken out of the journal (`conductor::letgo`). Nothing where none
+    /// taken out of the journal (`runner::letgo`). Nothing where none
     /// counts any of them.
     pub async fn counted_from(&self, topics: &[&str]) -> std::collections::BTreeMap<String, u64> {
         let (_, _, counted) = self.counting().await;

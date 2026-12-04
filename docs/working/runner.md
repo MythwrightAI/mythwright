@@ -1,10 +1,10 @@
 # The runner
 
-This file covers the runner (the `conductor` crate and the crates it stands
+This file covers the runner (the `runner` crate, `conductor` until card 859's C9, and the crates it stands
 on: `runs`, `comparisons`): how an instance is given what it runs, how its
 handlers hear events, what the runner records and emits of its own steps
 and runs, where words are found, and how comparisons plug in. Read it
-before changing anything in `crates/conductor` or `crates/runs`, or before
+before changing anything in `crates/runner` or `crates/runs`, or before
 writing a behaviour whose handlers must behave in a particular order.
 
 **What an instance runs is a behaviour's definition.** Since the
@@ -16,7 +16,7 @@ handlers, hooks). Where this file says *text*, read the definition an
 instance is given. A source that names no behaviour is refused
 (`reach::retired`); what a factory from before left running on a text is
 carried to its behaviour, or ended, as a conductor starts
-(`crates/conductor/src/upgraded.rs`, *As built: the language removed* in
+(`crates/runner/src/upgraded.rs`, *As built: the language removed* in
 `behaviours.md`). Holes (`${params.x}`, `${event.data.card}`,
 `${state.n + 1}`) and conditions (a `wait`'s `where`, a decision's or a
 handler's `when`) are filled by `runs::holes` in the expression language
@@ -37,7 +37,7 @@ happens when the daemon stops in the middle of any of this is in
   and refuses what is wrong. A step of a running instance goes through
   `apply_from` with the calling step and its kind (`Asker::Spawn`,
   `Asker::Call`), and goes on with the last text that checked
-  (`crates/conductor/src/reach.rs`). Code that
+  (`crates/runner/src/reach.rs`). Code that
   starts a behaviour for a person uses `apply`; nothing but a step uses
   `apply_from`.
 - How an instance comes to a text is one rule, held by `Engine::reapply`
@@ -57,7 +57,7 @@ happens when the daemon stops in the middle of any of this is in
   `Turn::given_since`; if the instance was given anything since (came into
   hand, a text or params put in force, a carry asked for) it reads again and
   works out the definition, params and reach again. `reapply` is handed the turn and takes none.
-  Checked by `crates/conductor/tests/suite/in_turn.rs`, which plays every
+  Checked by `crates/runner/tests/suite/in_turn.rs`, which plays every
   number of turns between the read and the turn.
 - Something new that reads anything for an instance and then applies it
   takes the mark before its first read and calls `given_since` once it has
@@ -78,7 +78,7 @@ happens when the daemon stops in the middle of any of this is in
   it is shown (`Engine::shown`); a route that hands out an `InstanceInfo` as
   stored says nothing of it.
 - A child's key is exactly what its step says with `as:`
-  (`crates/conductor/src/child.rs`); `#<position>` is only for a `for_each`
+  (`crates/runner/src/child.rs`); `#<position>` is only for a `for_each`
   step without `as:`.
 - An apply refuses what it can see is wrong. A test that wants a called
   blueprint to be wrong when called puts it in the library after the caller
@@ -198,7 +198,7 @@ happens when the daemon stops in the middle of any of this is in
   begun when its turn comes, so a `running` run with no step may not have
   begun.
 - A list a text keeps of what it has in hand is changed one entry at a time
-  with `keep` and `drop` (`conductor::intrinsic`), never by `set` of a whole
+  with `keep` and `drop` (`runner::intrinsic`), never by `set` of a whole
   list, because handlers run side by side and a whole list set from one
   handler's read removes what another just kept. Each is written with the
   record that its step has acted. Entries are matched `by` a named field; an
@@ -277,7 +277,7 @@ happens when the daemon stops in the middle of any of this is in
   read scope.
 - With no `scope`, a handler or `wait` hears its own project's events and
   the factory's own (no project's); `scope: fleet` hears every project
-  (`crates/conductor/src/whose.rs`, `trigger::in_scope`). An instance
+  (`crates/runner/src/whose.rs`, `trigger::in_scope`). An instance
   applied for no project hears only events that are nobody's. `for:`
   narrows, never widens.
 - Whose an event is, is one function, `Engine::whose`: the project its data
@@ -305,7 +305,7 @@ happens when the daemon stops in the middle of any of this is in
   top by what the factory installs, `Engine::set_supervisors`, or by
   `Engine::supervise`). Where nothing does, the field is absent, never
   null. What a supervisor does is no part of the runner: it hears this,
-  and reads the rest from the row (`crates/conductor/src/supervised.rs`),
+  and reads the rest from the row (`crates/runner/src/supervised.rs`),
   so that what failed while nothing listened is found all the same.
 - A handler hears from several journals (`Engine::hears_from`: its
   project's and the factory's, or every one for `scope: fleet` and for a
@@ -379,7 +379,7 @@ happens when the daemon stops in the middle of any of this is in
 
 ## What the runner emits of its own work
 
-- The runner's own topics (`conductor::owed::OWN`: `step.started`,
+- The runner's own topics (`runner::owed::OWN`: `step.started`,
   `step.finished`, `step.failed`, `step.retrying`, `step.skipped`,
   `step.cancelled`, `step.waiting`, `run.started`, `run.resumed`,
   `run.failed`, `run.finished`) are stored only while some text in force
@@ -416,7 +416,7 @@ happens when the daemon stops in the middle of any of this is in
   checked by the API suite's `rescanned.rs`).
 - The client's stream: `/api/events` resumed from a place after which
   something was passed on (`Last-Event-ID`, a `cursor`), or falling behind,
-  first sends a `behind` frame with `conductor::PASSED_ON`, which is no
+  first sends a `behind` frame with `runner::PASSED_ON`, which is no
   event and moves no place (`Journal::passed_after` decides). Opened from
   now it sends a frame with an `id` alone. In the client a subscription
   says how it reads again (`again`, last argument of `useEvents` and
@@ -434,7 +434,7 @@ happens when the daemon stops in the middle of any of this is in
   new that passes a step over uses `pass_over`; to learn afterwards which
   steps were passed over, read the run's steps, never the journal.
 - A step whose action only decides has no write either (`ActionSpec::deciding`,
-  `RunCx::hush`, `Held::quietly` in `crates/conductor/src/run.rs`): when
+  `RunCx::hush`, `Held::quietly` in `crates/runner/src/run.rs`): when
   nothing is done around it (no hook, no watching rule, no list, no other
   device) and no other step of its run is at work, its records are held and
   written with the run's next write. Stopped before that, it has no record
@@ -445,7 +445,7 @@ happens when the daemon stops in the middle of any of this is in
 - A step whose action is idempotent (`.idempotent()`, including `emit`,
   `set`, `wait`, `stop`) and does more than decide has its ending held the
   same way and its beginning written as usual (`Quiet::Ending`,
-  `conductor::holds`). Stopped while its ending is held, it is taken up as a
+  `runner::holds`). Stopped while its ending is held, it is taken up as a
   step stopped mid-action, told so (`ActionCx::again`), from what it saved,
   without re-evaluating `when`. Its beginning is never held. The API suite's
   `quiet.rs` lists every action by what is held of it and checks that a
@@ -470,7 +470,7 @@ happens when the daemon stops in the middle of any of this is in
   (`Engine::run_here`). Rows from an earlier version have no `nth` and sort
   first. The number is handed to nobody (`STEP_COLUMNS`, `StepInfo`), and
   nothing re-sorts steps after reading. New writes of `steps` go through
-  `runs::put`. Checked by `crates/conductor/tests/suite/ordered.rs` and the
+  `runs::put`. Checked by `crates/runner/tests/suite/ordered.rs` and the
   runs suite's `ordered.rs`.
 - A journal made now keeps no index of events by instance or by run
   (`journal::events::UNKEPT`). Every read by instance or run after a restart
@@ -496,7 +496,7 @@ happens when the daemon stops in the middle of any of this is in
   new version beside the old, registered for as long as instances may be
   on the old (the Rust behaviours keep their earlier versions in
   `behaviours::register`, as `std/reviewing` 18 and 19 are).
-- Words a behaviour asks in are found through `conductor::words`: those
+- Words a behaviour asks in are found through `runner::words`: those
   that ship are built into the program with the behaviours
   (`behaviours/std/prompts/`, `behaviours::words`) and a package's beside
   its manifest; a project's own (`text.put`'s `own:`, a role's prompt)
@@ -507,7 +507,7 @@ happens when the daemon stops in the middle of any of this is in
   itself (a brief, a checklist, a decision line) are found the same way
   by `blocks::told::Prompt`, a project's own first, and filled in code;
   `docs/working/agents.md`, *The words an agent is told are files*.
-- What moved between two definitions is said by version (`conductor::Moved`
+- What moved between two definitions is said by version (`runner::Moved`
   went with texts); how many definitions an instance has had is shown in
   the client as which time it was applied (`called` in `ui/src/versions.ts`).
 
@@ -558,13 +558,13 @@ happens when the daemon stops in the middle of any of this is in
   Something new that tells a daemon task that something changed keeps the
   notification for it the same way.
 - The runner knows only that something may answer for comparisons and asks
-  it three things (`crates/conductor/src/comparing.rs`,
-  `conductor::Compared`): what a step starts instead (`way_for`), what an
+  it three things (`crates/runner/src/comparing.rs`,
+  `runner::Compared`): what a step starts instead (`way_for`), what an
   instance reads instead (`read_instead`), and that a conductor is starting
   (`Engine::resume`). `Comparisons::attach` installs the answers, and must
   be called before `resume`. With nothing installed the runner behaves as if
   no comparison ever ran; comparison tests live in the `comparisons` suite,
-  since `conductor` may not depend on it even for tests (the `layers` gate).
+  since `runner` may not depend on it even for tests (the `layers` gate).
   What is installed is handed the engine per call and holds none.
 - What a comparison shows is laid out once by the daemon
   (`crates/comparisons/src/beside.rs`, `beside` in `/api/comparisons/<name>`):

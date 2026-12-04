@@ -379,7 +379,7 @@ that waits in line for a lock does not notice the disk.
 
 ### The plays of one test are made several at a time
 
-`crates/conductor/tests/suite/anywhere/abreast.rs` for the runner's
+`crates/runner/tests/suite/anywhere/abreast.rs` for the runner's
 plays, each on a thread and a conductor of its own, twice as many at a
 time as the program runs tests (as many, until 2026-11-20: a play is
 two threads that take turns); `at_once` in the API suite's `simulation.rs`
@@ -1379,7 +1379,7 @@ of which the board read whole for a card's position and by a stage
 
 **What the runner says of its own steps and runs passed on** (2026-11-21): `step.*` and `run.*` are passed on with their numbers, in
 the writes they were said in, and kept only where a text that is running
-could hear them (`conductor::owed`). Measured by the test that holds a
+could hear them (`runner::owed`). Measured by the test that holds a
 card to its budget (`costed.rs`), 192 runs of the program before and 384
 after, six at a time held to two processors, a card (plain, with a
 command, with a second review of two seats) came to:
@@ -1404,7 +1404,7 @@ runs); nothing like it in the 192 before, nor in some 3,200 runs since
 with what was said written down for just that, and so it was not found
 why.
 
-With a step's ending held as well (`conductor::held`), 240 runs
+With a step's ending held as well (`runner::held`), 240 runs
 of each, six at a time held to two processors, of main as it was and of
 both together:
 
@@ -1462,7 +1462,7 @@ three are the same in every run:
 Events, instances and runs are of forty-eight runs on 2026-11-21, six at a
 time held to two processors; the rest of 480 runs the same way, once a step
 whose action is the same done twice had its ending written with the next
-thing its run writes (`conductor::holds`). Before that they were 634 to
+thing its run writes (`runner::holds`). Before that they were 634 to
 643, 684 to 696 and 921 to 933 pieces of work, 243 to 249, 258 to 263 and
 357 to 361 writes, and 1158 to 1262, 1274 to 1379 and 1692 to 1864 frames:
 some twenty writes a card, every one of them the runner's. Two of the 480
@@ -1489,13 +1489,13 @@ about or not by which of two things side by side came first, and each
 such piece of work is measured as itself, so that the test takes it out:
 
 - a handler's place kept for events it passed over, each 256 it was
-  handed or each 256 of a topic it waits on (`conductor::PLACES_KEPT`):
+  handed or each 256 of a topic it waits on (`runner::PLACES_KEPT`):
   which card it falls in goes by everything said before, and by how a
   handler's reading fell (seven to ten a plain card, and some ten more
   on a board that 250 cards were added to);
 - a step's record written by itself that would have been held for the
   next thing its run writes, but for another step of the run at work in
-  that moment (`conductor::WRITTEN_BESIDE`);
+  that moment (`runner::WRITTEN_BESIDE`);
 - an instance's row read for want of it in hand, its parent or whose it
   is, as it ends (`runs::LOOKED_UP`, four to fifteen a card);
 - a page a follower read back from the log, of what was said between
@@ -1958,7 +1958,7 @@ flight, the factory's share 1.04 / 2.09 s, 232 events and writes a card,
    `step.started` and `step.finished`, were kept in the journal with
    their indexes, and that telling them to followers without keeping them
    would take half the events and a quarter of the bytes. They were not
-   kept: that was done on 2026-11-21 (`conductor::owed`), and the 232 is
+   kept: that was done on 2026-11-21 (`runner::owed`), and the 232 is
    what is *said* (numbered), passed on with it. A card keeps some 60
    (*The events a card keeps, 2026-12-03*, below).
 
@@ -1969,9 +1969,9 @@ whoever follows and not kept, taking half of a card's 232 events and a
 quarter of its bytes off the project's database thread (item 3 of *What
 would raise it most*, above). That was already so, and had been since
 2026-11-21: what the runner says of its own steps and runs
-(`conductor::PASSED_ON`: `step.*`, `run.*`) is numbered and passed on in
+(`runner::PASSED_ON`: `step.*`, `run.*`) is numbered and passed on in
 the write it is said in, and kept only while a text in force could be
-owed it, a handler or a `wait` of it (`conductor::owed`; *What the runner
+owed it, a handler or a `wait` of it (`runner::owed`; *What the runner
 emits of its own work* in `docs/working/runner.md`). No text of the fleet
 that ships is owed any but `run.failed`. The 232 was what was *said*:
 `cargo xtask rate` counts the events the factory numbered, and the card's

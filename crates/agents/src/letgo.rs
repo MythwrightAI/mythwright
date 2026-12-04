@@ -17,7 +17,7 @@
 use behaviour::ActionSpec;
 
 use behaviour::ValueType as T;
-use conductor::{ActionCx, ActionError, Registry};
+use runner::{ActionCx, ActionError, Registry};
 use serde_json::json;
 
 use crate::Agents;

@@ -24,8 +24,8 @@
 
 use std::path::Path;
 
-use conductor::{ActionError, ActionResult};
 use kernel::{Fields, git};
+use runner::{ActionError, ActionResult};
 use serde_json::json;
 
 use super::styled::{self, Style};

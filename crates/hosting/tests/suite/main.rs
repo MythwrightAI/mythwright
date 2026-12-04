@@ -30,10 +30,10 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
-use conductor::{Applied, Apply, Engine, Registry, RunInfo, StepInfo};
 use hosting::Hosting;
 use journal::{Follow, Journal, Logs};
 use kernel::{Event, ManualClock, Principal, PrincipalKind};
+use runner::{Applied, Apply, Engine, Registry, RunInfo, StepInfo};
 use serde_json::Value;
 
 /// The stand-in for a program, which the tests here start where they

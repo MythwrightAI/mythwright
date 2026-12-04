@@ -5,9 +5,9 @@ import { test } from 'node:test';
 import { followsAny, Stream } from './events.ts';
 
 // What the daemon passes on as it says it and does not keep, read from
-// where it is written (`conductor::owed::OWN`): what the stream's `behind`
+// where it is written (`runner::owed::OWN`): what the stream's `behind`
 // frame names.
-const owed = readFileSync(new URL('../../crates/conductor/src/owed.rs', import.meta.url), 'utf8');
+const owed = readFileSync(new URL('../../crates/runner/src/owed.rs', import.meta.url), 'utf8');
 const PASSED_ON: string[] = [
   ...(owed.match(/pub const OWN: \[&str; \d+\] = \[([^\]]*)\]/)?.[1] ?? '').matchAll(/"([^"]+)"|SKIPPED/g),
 ].map((found): string => found[1] ?? 'step.skipped');

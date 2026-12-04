@@ -53,7 +53,7 @@ pub struct Trash {
     secrets: Option<hosting::secrets::Secrets>,
     /// The runner, where there is one: what it holds of a project's
     /// environments for what runs under them goes with the project.
-    engine: Option<conductor::Engine>,
+    engine: Option<runner::Engine>,
     /// What more goes with a project deleted for good that is kept above
     /// the Trash (what runs for it and its agents, which the agents keep),
     /// where whoever opens the Trash says it ([`Trash::with_also`]).
@@ -114,7 +114,7 @@ impl Trash {
 
     /// The same, telling the runner when a project's environments go
     /// with it for good.
-    pub fn with_engine(mut self, engine: conductor::Engine) -> Trash {
+    pub fn with_engine(mut self, engine: runner::Engine) -> Trash {
         self.engine = Some(engine);
         self
     }

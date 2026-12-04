@@ -163,7 +163,7 @@ impl Agents {
     /// are now: `project`'s own where it has them, else the factory's,
     /// else as they ship (`blocks::told::Prompt::told`).
     pub(crate) fn told(&self, prompt: &Prompt, project: Option<&str>, with: &[(&str, &str)]) -> String {
-        let engine = self.inner.engine.get().and_then(conductor::Downgraded::upgrade);
+        let engine = self.inner.engine.get().and_then(runner::Downgraded::upgrade);
         prompt.told(engine.as_ref(), project, with)
     }
 }

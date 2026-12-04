@@ -45,9 +45,9 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock};
 
-use conductor::{Engine, InstanceInfo, Registry};
 use journal::{Journal, Logs};
 use kernel::{Result, Source};
+use runner::{Engine, InstanceInfo, Registry};
 use serde_json::json;
 use tokio::task::AbortHandle;
 

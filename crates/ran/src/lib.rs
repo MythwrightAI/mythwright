@@ -152,7 +152,7 @@ impl Ran {
 
 /// What this crate says, among what the factory describes, and the action
 /// an agent runs a page's block with, there while running blocks is on.
-pub fn register(registry: &mut conductor::Registry, ran: &Ran) {
+pub fn register(registry: &mut runner::Registry, ran: &Ran) {
     registry.emits(events::events());
     registry.also(Arc::new(actions::Offered { ran: ran.clone() }));
 }

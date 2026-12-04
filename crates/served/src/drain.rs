@@ -26,8 +26,8 @@ use kernel::{Error, Result, Source};
 use serde_json::{Value, json};
 
 use agents::Agents;
-use conductor::Engine;
 use journal::Journal;
+use runner::Engine;
 
 /// How long a drain waits where nobody says.
 pub const USUAL: Duration = Duration::from_secs(600);

@@ -26,7 +26,7 @@ impl Agents {
     /// ([`shipped`]).
     pub(crate) fn decide(&self, slot: &Slot, asked: &Asked) -> Decision {
         let _ = slot;
-        let engine = self.inner.engine.get().and_then(conductor::Downgraded::upgrade);
+        let engine = self.inner.engine.get().and_then(runner::Downgraded::upgrade);
         let about = serde_json::to_value(asked).ok().and_then(|about| about.as_object().cloned());
         let mut about = about.unwrap_or_default();
         if let Ok(free) = serde_json::to_value(in_turn(&asked.signins)) {

@@ -9,7 +9,7 @@
 //!
 //! This stands on the runner and is no part of it. The runner knows that
 //! something may answer for comparisons and asks it four things as it
-//! runs (`conductor::Compared`): what a step starts in place of what it
+//! runs (`runner::Compared`): what a step starts in place of what it
 //! names, what an instance reads in place of a file it links, which kept
 //! texts are still wanted as it starts, and that it is starting.
 //! [`Comparisons::attach`] installs the answers. Everything else is asked
@@ -32,7 +32,7 @@ pub mod shaped;
 
 use std::sync::Arc;
 
-use conductor::{Compared, Engine, Registry};
+use runner::{Compared, Engine, Registry};
 
 pub use compared::{COMPARED, Compare, Comparison, Ran, TEXT, WAY, Way};
 pub use counted::{ACCEPTED, CAME, Counted, GIVEN};

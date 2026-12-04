@@ -13,9 +13,9 @@
 use std::sync::Arc;
 
 use behaviour::EventSpec;
-use conductor::Engine;
 use journal::Journal;
 use kernel::{BoxFut, Event, Principal, PrincipalKind, Source};
+use runner::Engine;
 use serde_json::Value;
 use studio::{Store, Studio};
 use talk::following::May;

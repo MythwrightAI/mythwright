@@ -114,7 +114,7 @@ impl Channels {
 
     /// The message the same step said before, where the run it is said
     /// in keeps nothing as it goes and was begun again in the place of
-    /// one a stop cut (`conductor::ActionCx::anew_since`): said in the
+    /// one a stop cut (`runner::ActionCx::anew_since`): said in the
     /// channel since the kept step that asked for both began, by the same
     /// step and the same of what is done under its name, in a run of the
     /// same asking (`ActionCx::alike`). A round of a card begun again
@@ -124,7 +124,7 @@ impl Channels {
         reader: &Reader,
         by: &SaidBy,
         since: i64,
-        cx: &conductor::ActionCx,
+        cx: &runner::ActionCx,
     ) -> Result<Option<Message>> {
         let Some(channel) = reader.channel().map(str::to_string) else { return Ok(None) };
         // A little before, for a clock the two were not read from alike.

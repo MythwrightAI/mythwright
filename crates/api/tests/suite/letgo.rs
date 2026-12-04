@@ -82,7 +82,7 @@ async fn what_runs_steps_said_and_printed_is_let_go_after_the_days_said_and_what
     assert_eq!((said["days"].clone(), said["folder"].clone()), (Value::Null, Value::Null), "{said}");
 
     // What the runner says of its steps and runs is kept only where
-    // something could be owed it (`conductor::owed`); here it is all kept,
+    // something could be owed it (`runner::owed`); here it is all kept,
     // as where something heard it, so that there is something to let go.
     rig.node().app.engine.keeps_all_it_says();
     let old = id(&worked(&rig, "old").await);

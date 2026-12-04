@@ -6,8 +6,8 @@
 //! it begins by itself (`std/synced`): on a timer, at a time of day, or as
 //! the file changes. Found by the file it names.
 
-use conductor::{Engine, InstanceFilter, InstanceInfo};
 use kernel::Result;
+use runner::{Engine, InstanceFilter, InstanceInfo};
 use serde_json::Value;
 use studio::Record;
 

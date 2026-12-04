@@ -4,7 +4,7 @@
 //! blanks, read as it is told, so that words a person changed while the
 //! daemon runs are told from the next time, and nothing is built again.
 //!
-//! A file is found where the runner finds words (`conductor::words`): a
+//! A file is found where the runner finds words (`runner::words`): a
 //! project's own first (`prompts/<name>` of the factory's place for the
 //! project), then the factory's, which are those that ship unless the
 //! factory made them its own (its application project's `prompts/`).
@@ -18,7 +18,7 @@
 //! will not do is said to them where the factory's parts are looked at
 //! (`shaped`), with [`Prompt::unfit`]'s sentence.
 
-use conductor::Engine;
+use runner::Engine;
 use serde_json::{Map, Value};
 
 /// A file of words the daemon fills and tells.

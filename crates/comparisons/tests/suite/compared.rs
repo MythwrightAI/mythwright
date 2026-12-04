@@ -6,9 +6,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use comparisons::{CAME, Compare, Counted, GIVEN, Reads, Way};
-use conductor::{InstanceFilter, InstanceInfo};
 use journal::MetricQuery;
 use kernel::{ErrorKind, Principal, PrincipalKind, Source};
+use runner::{InstanceFilter, InstanceInfo};
 use serde_json::json;
 
 use crate::plan::{Plan, hearing, plan_taking, step};
@@ -729,7 +729,7 @@ async fn what_came_of_a_projects_things_is_counted_while_its_conductor_is_stoppe
         rig.plan(one);
     }
     let asked =
-        conductor::Apply { project: Some("yard".into()), ..rig.request(shop_of("test/work"), json!({})) };
+        runner::Apply { project: Some("yard".into()), ..rig.request(shop_of("test/work"), json!({})) };
     rig.engine.apply(asked).await.unwrap();
     // What is said of the project is in its own journal: waited for there.
     let said = async |topic: &'static str, times: usize| {
@@ -797,7 +797,7 @@ async fn what_a_thing_of_a_project_reads_under_its_way_is_kept_in_the_projects_o
     }
     words(&rig);
     let asked =
-        conductor::Apply { project: Some("yard".into()), ..rig.request(shop_of("test/work"), json!({})) };
+        runner::Apply { project: Some("yard".into()), ..rig.request(shop_of("test/work"), json!({})) };
     let shop = rig.engine.apply(asked).await.unwrap().instance;
     let its = shop.clone();
     let mut active = own.follow(0, "instance.active");

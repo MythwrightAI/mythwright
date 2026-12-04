@@ -2,7 +2,7 @@
 //! project's says which project.
 //!
 //! What hears an event with nothing said hears its own project's and what
-//! is nobody's (`conductor::whose`), and whose an event is, is read from
+//! is nobody's (`runner::whose`), and whose an event is, is read from
 //! the event: the project its data names, or that of the instance that
 //! said it. An event of an agent's or of a channel's names no instance,
 //! so it has to say its project itself; one that did not was nobody's,

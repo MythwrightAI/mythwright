@@ -9,8 +9,8 @@
 use behaviour::ActionSpec;
 
 use behaviour::ValueType as T;
-use conductor::Registry;
 use kernel::flags;
+use runner::Registry;
 use serde_json::{Value, json};
 
 use crate::add;

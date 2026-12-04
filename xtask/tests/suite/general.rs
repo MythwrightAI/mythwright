@@ -62,15 +62,15 @@ pub(crate) fn gate_said(gate: &str, files: &[(&str, &str)]) -> (bool, String) {
 #[test]
 fn the_runner_may_speak_of_a_card_in_its_notes_and_never_in_its_code() {
     let notes = "//! A lane's steps claim its card.\npub fn runs() {} // as a stage's card would\n";
-    let (passed, told) = said(&[("crates/conductor/src/lib.rs", notes)]);
+    let (passed, told) = said(&[("crates/runner/src/lib.rs", notes)]);
     assert!(passed, "{told}");
 
     for code in
         ["pub fn card_of(id: &str) {}\n", "pub struct StageKind;\n", "pub const LANES: &str = \"x\";\n"]
     {
-        let (passed, told) = said(&[("crates/conductor/src/lib.rs", code)]);
+        let (passed, told) = said(&[("crates/runner/src/lib.rs", code)]);
         assert!(!passed, "{code}: {told}");
-        assert!(told.contains("crates/conductor/src/lib.rs:1: the runner names a"), "{told}");
+        assert!(told.contains("crates/runner/src/lib.rs:1: the runner names a"), "{told}");
     }
     // What the runner keeps on disk is the runner's code as much.
     let (passed, told) = said(&[("crates/runs/src/lib.rs", "pub fn card_of(id: &str) {}\n")]);

@@ -38,7 +38,7 @@ mod tree;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::time::Duration;
 
-use conductor::Registry;
+use runner::Registry;
 
 pub use events::events;
 

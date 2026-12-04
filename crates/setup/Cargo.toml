@@ -25,7 +25,7 @@ behaviour = { workspace = true }
 kernel = { workspace = true }
 journal = { workspace = true }
 deciding = { workspace = true }
-conductor = { workspace = true }
+runner = { workspace = true }
 studio = { workspace = true }
 typed = { workspace = true }
 agents = { workspace = true }

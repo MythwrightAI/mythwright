@@ -3,7 +3,7 @@
 //! Each is a [`behaviour::Behaviour`]: what it says of itself and its
 //! `next`, a pure function of what it is shown, tested as a table of
 //! cases (this crate's suite). The runner asks it and does what it
-//! decides (`conductor::asked`); nothing here does anything.
+//! decides (`runner::asked`); nothing here does anything.
 //!
 //! Beside them are the behaviours that ship written as JavaScript
 //! ([`SCRIPTS`], the texts of `behaviours/std/`): what a team is likely

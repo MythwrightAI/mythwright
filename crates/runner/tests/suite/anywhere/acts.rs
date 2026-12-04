@@ -5,7 +5,7 @@
 use std::future::Future;
 use std::pin::Pin;
 
-use conductor::InstanceFilter;
+use runner::InstanceFilter;
 
 use super::Does;
 use crate::Rig;

@@ -179,7 +179,7 @@ below), which refuses anything else with a sentence:
   "with": { … } }, … ] }`. Each is one action of the registry or one of
   the runner's own (`emit`, `set`, `keep`, `drop`, `wait`, `start`,
   `call`, `stop`), with its arguments, checked as a step's are
-  (`conductor::check_args`). A key is unique in the run (1 to 80
+  (`runner::check_args`). A key is unique in the run (1 to 80
   characters). A decision whose key is already in `done` is not done
   again: it is waited for if in hand, and its output is in the view if
   ended. So an answer may name everything the behaviour wants so far;
@@ -206,7 +206,7 @@ done as a text's step was):
 | `timeout` | How long its step may take (`2m`) | `timeout` |
 | `retry` | `{ "max", "backoff", "factor", "max_backoff" }`: tried again where it fails | `retry` |
 | `on_start`, `on_success`, `on_fail`, `on_timeout`, `on_finish` | What is done as its step starts, goes well, fails, runs out of time, ends: each `{ "do", "with", "when" }`, filled from the step (`${self.error}`); as it fails or runs out of time an entry may be `retry`, `continue` or `fail` | the step's hooks |
-| `recoveries` | How many times at most an entry of `on_fail` or `on_timeout` saying `retry` sends the step back for another go: 2 where not said (`conductor`'s `MOST_RECOVERIES`), so an agent that keeps answering retry cannot loop for ever; a behaviour hands it from a setting of its own where people are to change it (card 720) | none: the runner's two |
+| `recoveries` | How many times at most an entry of `on_fail` or `on_timeout` saying `retry` sends the step back for another go: 2 where not said (`runner`'s `MOST_RECOVERIES`), so an agent that keeps answering retry cannot loop for ever; a behaviour hands it from a setting of its own where people are to change it (card 720) | none: the runner's two |
 | `watch` | Rules while it runs: once `after` so long, `every` so often, or on a line it prints (`log`); each `emit`s an event or does an action (`do`, `with`), `when` a condition holds, and may `fail` the step | `watch` |
 | `again` | Done again from its start where a restart came in its middle, though its action does not say it is safe to | `again: true` |
 | `when` | A condition asked as the step begins (`state.n > 2`); where it does not hold the step is passed over | `when` |
@@ -233,7 +233,7 @@ a run may carry.
 - **A restart re-asks and gets the same answer.** Every decision is a step
   of the run, named by its key, begun in one write and ended in one write
   with its output, as a text's step is today (`steps.began`, the held
-  endings of `conductor::holds`). A daemon stopped anywhere comes back,
+  endings of `runner::holds`). A daemon stopped anywhere comes back,
   takes up the steps that were in hand as it takes up any step (told
   `again`, from its checkpoint: *Taking up a step* in `restarts.md`),
   makes the view again from the rows, and asks again. The rows are what
@@ -401,7 +401,7 @@ trait implemented is `behaviour::Behaviour`.
 | | `Decision.each`, `mod each` (`items`, `parts`), `const MOST_EACH: usize = 100_000` | A decision over a list (*As built: what is done for each of a list*) |
 | `modules` | `fn script(source: &str, fuel: u64) -> Result<Arc<dyn Behaviour>, String>`, `fn module(bytes: &[u8], fuel: u64) -> Result<Arc<dyn Behaviour>, String>`, `struct Loader` (implements `Loads`), `script::FUEL` (400,000,000), `MEMORY` (64 MB), `engine()`, `compiled()`, `system`, `warm` | The WebAssembly host |
 | `runs` | `mod asked`: `fn view(about, words, heard, kept, steps: &[StepInfo]) -> View`, `fn fresh(answer: &Answer, view: &View) -> Vec<Decision>` (what is new), `fn step_of(decision: &Decision) -> runs::model::Step` | The pure half of an asked run |
-| `conductor` | `mod asked` (`asked::steps`, the third arm of `run_flow`), `Engine::set_behaviours`, `runs::model::Flow::asked: Option<Asked>` with `struct Asked { name, version }` | The one door |
+| `runner` | `mod asked` (`asked::steps`, the third arm of `run_flow`), `Engine::set_behaviours`, `runs::model::Flow::asked: Option<Asked>` with `struct Asked { name, version }` | The one door |
 | `behaviours` | `fn register(into: &mut Shipped)`, one module a behaviour (`review.rs` for `std/review`, …), each `impl Behaviour` with `meta()` and `next()` | What ships, in Rust |
 | `settings` | `enum Kind { Team, Board, Hosting, Pipelines, Bots }`, `struct Definition { kind, name, version, rows }`, `fn export(&Definition) -> String`, `fn parse(kind, text) -> Result<Definition, Vec<Refused>>`, `fn diff(&Definition, &Definition) -> Vec<Change>`, `struct Refused { line, cell, sentence }` | Section 4 |
 
@@ -445,7 +445,7 @@ The layers, with them (the new crates in bold):
 
 `brand`, `link`, `reader` → `blueprint`, `kernel` → `journal`,
 **`behaviour`** → `runs`, `people`, `manual`, `windowed` → `texts`,
-`environments` → `conductor`, `projects` → … → `studio` →
+`environments` → `runner`, `projects` → … → `studio` →
 `deciding`, … → `agents`, **`behaviours`** → `gateway` →
 `folders` → `setup`, `served`, **`settings`**, **`modules`** → `api` →
 `cli`.
@@ -466,7 +466,7 @@ The layers, with them (the new crates in bold):
   `Engine::resume`. With nothing installed, a run that would ask a
   behaviour fails with a sentence, and nothing else changes.
 - **The one door in the runner.** Today `run_flow`
-  (`crates/conductor/src/run.rs`) runs either a text's steps
+  (`crates/runner/src/run.rs`) runs either a text's steps
   (`run_steps`) or what a carry does (`carry::steps`). A flow may now be
   *asked*: `runs::model::Flow` gains `asked: Option<Asked>` (the
   behaviour's name and version), and `run_flow` gets a third arm,
@@ -477,7 +477,7 @@ The layers, with them (the new crates in bold):
   parts go below it: what the view is from a run's step rows, which of an
   answer's decisions are new, and what a run's ending is from an `end`
   (`runs::asked`, which needs no engine, about 350 lines);
-  `crates/conductor/src/asked.rs` is the rest (about 250).
+  `crates/runner/src/asked.rs` is the rest (about 250).
 - **A behaviour's definition is a model, not a text.** An instance of a
   behaviour is given a `blueprint::Blueprint` built from its meta (params
   from `takes`, a handler for each of `hears` whose flow is asked, a main
@@ -1280,7 +1280,7 @@ The first step built sections 1 to 3's runner side: the `behaviour` crate (the
 interface, `read` with its table of cases, `Shipped`), `runs::asked` (the
 view from a run's rows, what is new of an answer, the step a decision is
 done as, the definition a behaviour's instance is given), the third arm
-of `run_flow` (`crates/conductor/src/asked.rs`), `Engine::set_behaviours`
+of `run_flow` (`crates/runner/src/asked.rs`), `Engine::set_behaviours`
 (installed by `api` before the node takes anything up), and the
 `behaviours` crate with `std/review` (`review.rs`, version 12). What it
 departs from above, and why:
@@ -2753,7 +2753,7 @@ What was removed, by where it was (lines at the base, `322afa8e`):
   fewer in the build (`build-budget.toml`, `packages`).
 - The conductor's arm for texts (about 23,000 lines with its suite): pins,
   vouching, following (`taking`), forks, putting a tree back, what moved
-  between two texts (`conductor::Moved`), reach through texts, and the
+  between two texts (`runner::Moved`), reach through texts, and the
   plays of each word of the language (`held.rs`, `fixtures/words`).
 - The routes `/api/blueprints/*` (list, source, check, format, summary,
   used, stands, language, schema), `/api/projects/{id}/blueprints`,
@@ -2783,7 +2783,7 @@ What moved, and where:
   addresses and what a run was handed (`address.rs`, `ran.rs`).
 - `blocks`: what parts of words come to (`parts.rs`), and `text.put`
   reading the words that ship and a project's own.
-- `conductor`: where words are found (`conductor::words`, the trait the
+- `runner`: where words are found (`runner::words`, the trait the
   node installs: `api::words::Found`), reach as one check of a behaviour
   (`reach.rs`), and the carry of an upgrade (`upgraded.rs`).
 - `projects::own`: where a project's own words are kept (`@blueprints/`,
@@ -3417,7 +3417,7 @@ wrote each of the cells it goes by (`table_by`, `when_by`, `if_by`,
 
 The removal of the language took the runner's plays with it: what they played
 was written in its words. Each is played again, stopped at every place,
-on behaviours of the conductor's suite (`crates/conductor/tests/suite/plays/`,
+on behaviours of the conductor's suite (`crates/runner/tests/suite/plays/`,
 from 23 tests to 108), and every feature a blueprint could use at
 `67fab12b` is reached from a behaviour: a decision's fields and the
 runner's own `end` and `noop` (section 1, *What a decision may say
@@ -3436,7 +3436,7 @@ Played so, the runner was found wrong in five places, each put right:
   gave is read in the write that rests it (`Store::rest_instance`).
 - A run taken up a second time with an item of a decision over a list
   over read that item's steps as steps a text had left, and failed in
-  the decision's place (`conductor::asked::steps`).
+  the decision's place (`runner::asked::steps`).
 - A `call` taken up after a stop said again that a comparison left the
   name it starts as written (`Engine::way_for`, `plays::compared`).
 - A decision's own `emit`, done again, found what its `on_start` said

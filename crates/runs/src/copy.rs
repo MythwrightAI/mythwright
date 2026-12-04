@@ -25,7 +25,7 @@
 //! with it.
 //!
 //! What the runner keeps beside its rows, in the small durable state, is
-//! the runner's to leave out (`conductor::copy`), which asks this first.
+//! the runner's to leave out (`runner::copy`), which asks this first.
 //!
 //! No hook runs and nothing is torn down: that would be done to what the
 //! factory the copy was taken from is running.
@@ -35,8 +35,9 @@ use rusqlite::params;
 use serde::{Deserialize, Serialize};
 
 /// The tables this crate keeps, by the name they are migrated under, and
-/// the version of each this build knows. The name is the runner's, which
-/// they were always migrated under ([`crate::Store::open`]).
+/// the version of each this build knows. The name is the one the runner's
+/// crate had (`conductor`), which they were always migrated under and still
+/// are now that the crate is `runner` ([`crate::Store::open`]).
 pub const KNOWS: &[(&str, usize)] = &[("conductor", crate::schema::SCHEMA.len())];
 
 /// The tables this crate keeps, each spoken for above: one that no crate

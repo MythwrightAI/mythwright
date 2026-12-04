@@ -3,7 +3,7 @@
 //! as it can be, the rest called off, and asked again the same done twice.
 
 use agents::SlotSpec;
-use conductor::{RunInfo, RunStatus};
+use runner::{RunInfo, RunStatus};
 use serde_json::{Value, json};
 
 use std::sync::Arc;

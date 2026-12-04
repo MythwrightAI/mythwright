@@ -4,12 +4,12 @@
 //! where the comparison leaves it so, saying why.
 //!
 //! The runner knows only that something may answer for comparisons
-//! (`conductor::Compared`); what does in a factory is the `comparisons`
+//! (`runner::Compared`); what does in a factory is the `comparisons`
 //! crate, which this suite may not use. So it installs a stand-in that
 //! answers by the name alone.
 
 use behaviour::{Shipped, View};
-use conductor::{Chosen, Compared, Starts};
+use runner::{Chosen, Compared, Starts};
 use serde_json::{Value, json};
 
 use super::said;

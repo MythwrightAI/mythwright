@@ -11,7 +11,7 @@ ceilings, one test binary per crate) are at the end.
 - Dependencies point one way. A crate may use the crates before it and
   never those after it:
   `brand`, `link` → `kernel` → `journal`, `behaviour` → `runs`, `people`,
-  `manual`, `windowed` → `environments` → `conductor`, `projects` →
+  `manual`, `windowed` → `environments` → `runner`, `projects` →
   `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` →
   `comparisons`, `hosting`, `studio` → `deciding`, `trash`, `places`,
   `told`, `outline`, `topics`, `extensions`, `settings`, `analytics`, `sources` →
@@ -83,8 +83,8 @@ ceilings, one test binary per crate) are at the end.
   handed to whoever may or may not be told what set it off (`handed`),
   stops under way
   (`stops`), what a run left under way results in (`left`), and what is
-  kept beside the rows (`beside`). `conductor` re-exports it
-  (`conductor::InstanceInfo`, `conductor::copy`). Something new of the
+  kept beside the rows (`beside`). `runner` re-exports it
+  (`runner::InstanceInfo`, `runner::copy`). Something new of the
   runner's that needs nothing of the engine but a started task goes
   here first.
 - **`people`**: accounts and sessions, invitations to register,
@@ -122,17 +122,17 @@ ceilings, one test binary per crate) are at the end.
   project's environments as plain values (`environments::project`),
   with rules, flags and what is held for every conductor (`held`), and
   what is asked of one over the API as plain values (`asked`). The
-  runner offers it as `conductor::profile`, `Engine::variables`,
+  runner offers it as `runner::profile`, `Engine::variables`,
   `Engine::set_variables`, and keeps each environment with its events
-  in `conductor::environs`.
-- **`conductor`**: the runner engine for one journal (`Engine`): apply,
+  in `runner::environs`.
+- **`runner`** (`conductor` until card 859's C9): the runner engine for one journal (`Engine`): apply,
   update, carry over, stop, runs a behaviour decides (`asked`), steps,
   handlers, hooks, where words are found (`words`, installed by the node:
   `Engine::set_words`), and what a start does with what a program that
   ran texts left (`upgraded`). It re-exports `runs` under the names it
   always gave and keeps the thin wrappers that first find which conductor
   keeps a thing. It calls the
-  comparisons through what is installed (`conductor::Compared`,
+  comparisons through what is installed (`runner::Compared`,
   `Engine::set_compared`) and knows nothing else of them.
 - **`projects`**: a project and its files: its row, its folder and the
   factory's place for its own files (`Roots`, `own`: a role's words, and
@@ -258,8 +258,8 @@ ceilings, one test binary per crate) are at the end.
   field or a view is, or whether a value fits one, goes here; what asks
   the rows or the other tables is the studio's.
 - **`comparisons`**: one behaviour started several ways
-  (`comparisons::Comparisons`). Stands on `conductor` and answers the
-  four questions the runner asks through `conductor::Compared`. The
+  (`comparisons::Comparisons`). Stands on `runner` and answers the
+  four questions the runner asks through `runner::Compared`. The
   shapes of a comparison and what is a function of them alone
   (`comparisons::shaped`, with the rule its shares grow by,
   `shaped::rolled`), and what a percentage flag started as one asks for
@@ -485,7 +485,7 @@ ceilings, one test binary per crate) are at the end.
   (`behaviours::conducts`) under the key `conductor`, one for each project
   and the factory's (`@`), running as a `Bot` of its own
   (`kernel::Principal::conductor`). `answer` is what the runner asks who
-  looks after what it makes at the top (`conductor::Supervisors`), kept by
+  looks after what it makes at the top (`runner::Supervisors`), kept by
   place from the rows and from what is said as a conductor starts and
   ends, and what refuses anybody else the conductors' key and blueprint.
   `actions` are what a conductor does (`process.owed`, `process.adopt`,
@@ -549,7 +549,7 @@ ceilings, one test binary per crate) are at the end.
   what the blueprints that ship in Rust are applied with), held as files
   of its application project (`catalog`), read from there first
   (`words::Found`, which the runner finds words through;
-  `conductor::words::Defaults`; `agents::Agents::came_with`), loaded as
+  `runner::words::Defaults`; `agents::Agents::came_with`), loaded as
   the factory's own blueprint as a file is saved (`followed`), and
   carried across an upgrade: what was not changed written again, what
   was offered as a card with a three-way merge (`merged`, `upgraded`,

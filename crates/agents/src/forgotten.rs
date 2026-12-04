@@ -25,8 +25,8 @@
 
 use std::time::Duration;
 
-use conductor::{Engine, InstanceFilter};
 use kernel::{Error, Principal, PrincipalKind, Result};
+use runner::{Engine, InstanceFilter};
 
 use crate::Agents;
 

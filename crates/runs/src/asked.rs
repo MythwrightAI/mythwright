@@ -5,7 +5,7 @@
 //! how many times running it was taken up with an asking due.
 //!
 //! None of it asks anything: the asking, and the doing of what it
-//! decided, is the conductor's (`conductor::asked`).
+//! decided, is the conductor's (`runner::asked`).
 
 use behaviour::ValueType;
 use behaviour::{Answer, Decision, Done, DoneStatus, Hears, Meta, Setting, Stop, View};

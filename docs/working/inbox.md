@@ -273,7 +273,7 @@ member views. Channels themselves are in `docs/working/channels.md`.
   factory's database only, never as files (`studio::factory::placed`); its
   records are `@-topics-12`; its events carry `project: "@"`, which keeps them
   in the factory's journal and makes them nobody's to whatever hears by project
-  (`conductor::whose`), so a handler of any project hears them and narrows by
+  (`runner::whose`), so a handler of any project hears them and narrows by
   what the event names.
 - `std/topics` declares `topics` (the model `topic`, `studio::models::TOPIC`,
   struct `Topic`) and `categories`; it is applied when the first topic is made,

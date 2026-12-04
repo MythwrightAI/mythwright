@@ -9,8 +9,8 @@
 use std::path::PathBuf;
 
 use agents::{SlotSpec, TurnRequest};
-use conductor::{Apply, RunStatus};
 use kernel::{Error, ErrorKind, Event, Principal, PrincipalKind};
+use runner::{Apply, RunStatus};
 
 use std::sync::Arc;
 

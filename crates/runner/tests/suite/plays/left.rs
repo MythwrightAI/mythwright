@@ -19,8 +19,8 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use behaviour::{Hears, Shipped, Stop, ValueType, View};
-use conductor::Registry;
 use journal::EventQuery;
+use runner::Registry;
 use serde_json::{Map, Value, json};
 
 use crate::anywhere::{Does, Found, Place, Scenario, Seen, anywhere, differs, once, then};

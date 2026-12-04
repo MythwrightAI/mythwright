@@ -20,7 +20,7 @@ axum = { workspace = true }
 behaviour = { workspace = true }
 behaviours = { workspace = true }
 brand = { workspace = true }
-conductor = { workspace = true }
+runner = { workspace = true }
 hosting = { workspace = true }
 journal = { workspace = true }
 kernel = { workspace = true }

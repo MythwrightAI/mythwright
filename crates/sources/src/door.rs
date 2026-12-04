@@ -7,9 +7,9 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use conductor::{Apply, Engine, InstanceFilter, RunStatus};
 use journal::EventQuery;
 use kernel::{Error, Principal, PrincipalKind, Result, Source};
+use runner::{Apply, Engine, InstanceFilter, RunStatus};
 use serde_json::{Value, json};
 use studio::Studio;
 use typed::contract;
@@ -60,7 +60,7 @@ const WAITS: [(&str, &str, &str, &str); 3] = [
 /// it made, which is kept as private as the file; nobody else, whoever may
 /// read runs: a key of whoever asked that may not read the file neither.
 /// Any other run is not a file's connecting.
-pub async fn reads_whole(studio: &Studio, one: &conductor::InstanceInfo, who: &Principal) -> bool {
+pub async fn reads_whole(studio: &Studio, one: &runner::InstanceInfo, who: &Principal) -> bool {
     if one.behaviour.split('@').next() != Some(BLUEPRINT) {
         return true;
     }
@@ -260,7 +260,7 @@ impl Connects {
         Ok(None)
     }
 
-    pub(crate) async fn going(&self, project: &str) -> Result<Vec<conductor::InstanceInfo>> {
+    pub(crate) async fn going(&self, project: &str) -> Result<Vec<runner::InstanceInfo>> {
         let filter = InstanceFilter {
             project: Some(project.to_string()),
             behaviour: Some(BLUEPRINT.into()),
@@ -271,7 +271,7 @@ impl Connects {
     }
 
     /// The main run of `instance`, with its steps.
-    async fn main_run(&self, instance: &str) -> Result<Option<conductor::RunInfo>> {
+    async fn main_run(&self, instance: &str) -> Result<Option<runner::RunInfo>> {
         let runs = self.engine.runs(instance, 5).await?;
         match runs.into_iter().find(|run| run.flow == "main") {
             Some(run) => Ok(Some(self.engine.run(&run.id).await?)),
@@ -306,7 +306,7 @@ impl Connects {
         self.shown(&one, true, by).await
     }
 
-    async fn shown(&self, one: &conductor::InstanceInfo, whole: bool, by: &Principal) -> Result<Value> {
+    async fn shown(&self, one: &runner::InstanceInfo, whole: bool, by: &Principal) -> Result<Value> {
         let param = |name: &str| one.params.get(name).cloned().unwrap_or(Value::Null);
         let path = param("path").as_str().unwrap_or_default().to_string();
         let project = one.project.clone().unwrap_or_default();
@@ -315,7 +315,7 @@ impl Connects {
             let run = run.as_ref()?;
             run.steps
                 .iter()
-                .find(|step| step.step == key && step.status == conductor::StepStatus::Ok)
+                .find(|step| step.step == key && step.status == runner::StepStatus::Ok)
                 .map(|step| step.output.clone())
         };
         let last = run.as_ref().and_then(|run| run.steps.last());
@@ -337,7 +337,7 @@ impl Connects {
             at.and(last).filter(|step| at.is_some_and(|(key, ..)| step.step == *key)).map(|step| step.status);
         let waits = at.is_some()
             && said.is_none()
-            && !matches!(heard, Some(conductor::StepStatus::Ok | conductor::StepStatus::Failed));
+            && !matches!(heard, Some(runner::StepStatus::Ok | runner::StepStatus::Failed));
         let asks = at.filter(|_| waits).map(|(_, _, _, asks)| *asks);
         let stage = match run.as_ref().map(|run| run.status) {
             Some(RunStatus::Ok) => run
@@ -359,7 +359,7 @@ impl Connects {
                 _ => "declined".into(),
             },
             // Its wait over with nothing said: past the time it waits.
-            _ if heard == Some(conductor::StepStatus::Ok) => "expired".into(),
+            _ if heard == Some(runner::StepStatus::Ok) => "expired".into(),
             _ if heard.is_some() => "failed".into(),
             _ => stage_of(last.map(|step| step.step.as_str()).unwrap_or("read")).into(),
         };
@@ -424,7 +424,7 @@ impl Connects {
                 .collect();
             // An agent that could not answer, which leaves the floor offered, said with why.
             let failed = run.iter().flat_map(|run| &run.steps).filter(|step| {
-                (step.step == "turn" || step.step == "turn-2") && step.status == conductor::StepStatus::Failed
+                (step.step == "turn" || step.step == "turn-2") && step.status == runner::StepStatus::Failed
             });
             wrong.extend(failed.map(|step| {
                 json!(format!("the agent could not answer: {}", step.error.as_deref().unwrap_or("it failed")))
@@ -578,7 +578,7 @@ impl Connects {
         Ok(run.and_then(|run| {
             run.steps
                 .into_iter()
-                .find(|step| step.step == key && step.status == conductor::StepStatus::Ok)
+                .find(|step| step.step == key && step.status == runner::StepStatus::Ok)
                 .map(|step| step.output)
         }))
     }

@@ -200,7 +200,7 @@ with more authority than whoever asked for it.
   `takes: each`) is refused to the agent that row brings up
   (`Collections::not_its_own`, checked in `Records::update` and `remove`,
   answered from what `own::install` registered, with the engine held
-  weakly through `conductor::Downgraded`). Something new that changes a
+  weakly through `runner::Downgraded`). Something new that changes a
   slot, or writes such a row, checks the same; tests in the API suite's
   `slotted.rs`.
 
@@ -802,7 +802,7 @@ session. So whoever could have a command run could be the owner.
   `/pipelines/ran` says of each run only its id, how it went and when,
   and `/pipelines/begun` only the id of a run `tells_of` lets the reader
   read, both to `blueprints:read`.
-- Every line of every crate but the runner's own (`conductor`, `runs`)
+- Every line of every crate but the runner's own (`runner`, `runs`)
   and of the desktop window that reads a run or a step's log from the
   runner (`engine.run(`, `engine.runs(`, `.recent_runs(`, `.wait_run(`,
   `.step_log(`, a run's type) hands it out through `handed::run` or
@@ -813,7 +813,7 @@ session. So whoever could have a command run could be the owner.
 - What the runner emits about such a run (started, each step's start,
   end, failure, retry, skip, each log line, a failed hook, how it ended)
   takes what the triggering event took, through `RunCx::about`
-  (`crates/conductor/src/run.rs`), read once from the stored event
+  (`crates/runner/src/run.rs`), read once from the stored event
   (`run::took`, `run::Fired`), so a run resumed after a restart, or ended
   by a conductor, emits the same. `RunCx::source` and `ActionCx::source`
   take nothing and are for what a blueprint has its run emit (`emit`, an

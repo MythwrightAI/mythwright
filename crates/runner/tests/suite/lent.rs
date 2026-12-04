@@ -4,8 +4,8 @@
 use std::sync::Arc;
 
 use behaviour::ActionSpec;
-use conductor::{ActionCx, ActionResult};
 use kernel::{BoxFut, Fields};
+use runner::{ActionCx, ActionResult};
 use serde_json::json;
 
 use crate::Shared;
@@ -16,7 +16,7 @@ use crate::Shared;
 pub(crate) struct Lent(pub(crate) Arc<Shared>);
 
 impl Lent {
-    fn here(&self) -> Vec<Arc<dyn conductor::Action>> {
+    fn here(&self) -> Vec<Arc<dyn runner::Action>> {
         if !*self.0.lent.lock().unwrap() {
             return Vec::new();
         }
@@ -24,7 +24,7 @@ impl Lent {
             .into_iter()
             .map(|name| {
                 let spec = ActionSpec::new(name, "Say that it was lent.").capability("lent").idempotent();
-                Arc::new(Echo(spec)) as Arc<dyn conductor::Action>
+                Arc::new(Echo(spec)) as Arc<dyn runner::Action>
             })
             .collect()
     }
@@ -32,7 +32,7 @@ impl Lent {
 
 struct Echo(ActionSpec);
 
-impl conductor::Action for Echo {
+impl runner::Action for Echo {
     fn spec(&self) -> &ActionSpec {
         &self.0
     }
@@ -42,8 +42,8 @@ impl conductor::Action for Echo {
     }
 }
 
-impl conductor::Brought for Lent {
-    fn action(&self, name: &str) -> Option<Arc<dyn conductor::Action>> {
+impl runner::Brought for Lent {
+    fn action(&self, name: &str) -> Option<Arc<dyn runner::Action>> {
         self.here().into_iter().find(|action| action.spec().name == name)
     }
 

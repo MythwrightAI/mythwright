@@ -2,7 +2,7 @@
 //! conductor asks of another.
 //!
 //! A project whose journal keeps what is run for it has a conductor of
-//! its own (`conductor::set`). Each can be stopped alone and started
+//! its own (`runner::set`). Each can be stopped alone and started
 //! again on what it left, and what another asks of it meanwhile waits:
 //! here a scenario with three conductors in it is played with one of
 //! them stopped just after each place the play passes, the others never
@@ -25,8 +25,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use behaviour::{Hears, Shipped, Stop, ValueType, View};
-use conductor::{ActionError, Registry};
 use kernel::Event;
+use runner::{ActionError, Registry};
 use serde_json::{Map, Value, json};
 
 use crate::anywhere::{Does, Place, Play, STILL, Scenario, Way, anywhere, differs, once, then};
@@ -421,8 +421,7 @@ async fn what_is_asked_of_a_conductor_stopped_alone_is_answered_once_it_has_been
     }
     let rig = in_memory().await;
     rig.journal.own(LAST).await.unwrap();
-    let of_it =
-        |source: &str| conductor::Apply { project: Some(LAST.into()), ..rig.request(source, json!({})) };
+    let of_it = |source: &str| runner::Apply { project: Some(LAST.into()), ..rig.request(source, json!({})) };
     let slow = rig.engine.apply(of_it("behaviour:test/held-slow@1")).await.unwrap();
     rig.reached("held").await;
     // Somebody waits for its run, through the factory's conductor.
@@ -445,7 +444,7 @@ async fn what_is_asked_of_a_conductor_stopped_alone_is_answered_once_it_has_been
     let engine = rig.engine.clone();
     let listed = tokio::spawn(async move {
         let its =
-            conductor::InstanceFilter { project: Some(LAST.into()), live_only: true, ..Default::default() };
+            runner::InstanceFilter { project: Some(LAST.into()), live_only: true, ..Default::default() };
         engine.instances(its).await
     });
     for _ in 0..500 {
@@ -461,7 +460,7 @@ async fn what_is_asked_of_a_conductor_stopped_alone_is_answered_once_it_has_been
     assert!(rig.engine.is_there(&hand.instance).await);
     rig.open("held");
     let run = rig.soon("the run that was waited for", waited).await.unwrap().unwrap();
-    assert_eq!(run.status, conductor::RunStatus::Ok, "{:?}", run.error);
+    assert_eq!(run.status, runner::RunStatus::Ok, "{:?}", run.error);
     assert_eq!(rig.shared.count("slow-after"), 1);
 
     // One that is running is not started a second time, and is told why.

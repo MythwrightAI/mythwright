@@ -43,10 +43,10 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
-use conductor::{Engine, Registry};
 use hosting::Hosting;
 use journal::Journal;
 use kernel::{Cancel, Error, Principal, PrincipalKind, Result, Source};
+use runner::{Engine, Registry};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use studio::{CredentialKind, Identity};
@@ -84,7 +84,7 @@ struct Inner {
     /// it reaches other devices) holds the gateway, and an engine held
     /// back by them was never given back, a node's whole in memory for
     /// every node a test started.
-    engine: OnceLock<conductor::Downgraded>,
+    engine: OnceLock<runner::Downgraded>,
     joined: Mutex<Option<Joined>>,
     /// What carries a link to a hub at a given address.
     carry: Carry,
@@ -275,7 +275,7 @@ impl Gateway {
 
     /// The engine it was attached to, while that is there.
     fn engine(&self) -> Option<Engine> {
-        self.inner.engine.get().and_then(conductor::Downgraded::upgrade)
+        self.inner.engine.get().and_then(runner::Downgraded::upgrade)
     }
 
     pub fn hub(&self) -> &Hub {
@@ -721,8 +721,7 @@ impl Gateway {
         let kept = self.inner.journal.kv_list(copy::STARTED).await.unwrap_or_default();
         let alive = match self.engine() {
             Some(engine) => {
-                let filter =
-                    conductor::InstanceFilter { live_only: true, limit: 100_000, ..Default::default() };
+                let filter = runner::InstanceFilter { live_only: true, limit: 100_000, ..Default::default() };
                 engine.instances(filter).await.unwrap_or_default()
             }
             None => Vec::new(),

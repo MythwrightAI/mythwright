@@ -22,9 +22,9 @@
 //! itself, and each change is said in the card's history as its own.
 
 use behaviour::Labels;
-use conductor::InstanceFilter;
 use kernel::talked::{Follows, Placed, Said, Speaker, Talk, says_stop, talk_as};
 use kernel::{Event, Principal, PrincipalKind};
+use runner::InstanceFilter;
 use serde_json::{Map, Value, json};
 use studio::models::POLICY;
 
@@ -317,7 +317,7 @@ impl Agents {
     pub async fn followed(&self, project: &str) -> Followed {
         let mut followed =
             Followed { follows: true, done: "done".to_string(), history: HAPPENED, comments: SAID };
-        let Some(engine) = self.inner.engine.get().and_then(conductor::Downgraded::upgrade) else {
+        let Some(engine) = self.inner.engine.get().and_then(runner::Downgraded::upgrade) else {
             return followed;
         };
         let filter = InstanceFilter {
@@ -628,7 +628,7 @@ impl Agents {
         came: &Talk,
         mut shown: Map<String, Value>,
     ) -> Result<String, String> {
-        let engine = self.inner.engine.get().and_then(conductor::Downgraded::upgrade);
+        let engine = self.inner.engine.get().and_then(runner::Downgraded::upgrade);
         let engine = engine.ok_or("the factory is stopping")?;
         let file = |name: &str| {
             let own = name.replacen("std/", "", 1);

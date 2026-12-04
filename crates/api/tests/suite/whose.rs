@@ -1,6 +1,6 @@
 //! Whose an event is: the project its data names, or that of the instance
 //! that said it, and otherwise nobody's, the factory's own
-//! (`conductor::whose`). What says no `scope` hears its own project's and
+//! (`runner::whose`). What says no `scope` hears its own project's and
 //! what is nobody's, so an event of a project's that did not say so would
 //! be heard in every project.
 //!

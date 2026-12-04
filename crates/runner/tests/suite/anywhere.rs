@@ -54,8 +54,8 @@ use std::fmt;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use conductor::InstanceFilter;
 use kernel::Event;
+use runner::InstanceFilter;
 use serde_json::{Map, Value, json};
 
 use crate::Rig;
@@ -563,7 +563,7 @@ impl Play {
         let rig = &self.rig;
         let filter = InstanceFilter { limit: 10_000, ..Default::default() };
         let all = rig.engine.instances(filter).await.unwrap();
-        let by_id: HashMap<&str, &conductor::InstanceInfo> =
+        let by_id: HashMap<&str, &runner::InstanceInfo> =
             all.iter().map(|one| (one.id.as_str(), one)).collect();
         let path = |id: &str| -> String {
             let (mut names, mut at) = (Vec::new(), by_id.get(id).copied());

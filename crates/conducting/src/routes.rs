@@ -4,8 +4,8 @@
 //! its project nothing live looks after. The routes are thin, and ask here.
 
 use behaviours::conducts::NAME;
-use conductor::{Engine, InstanceFilter, InstanceInfo};
 use kernel::{Error, Result};
+use runner::{Engine, InstanceFilter, InstanceInfo};
 use serde_json::{Value, json};
 
 use crate::answer::live;
@@ -94,7 +94,7 @@ pub async fn conductor(engine: &Engine, journal: &journal::Journal, project: &st
     let mut first_run = Vec::new();
     let mut before = Vec::new();
     for one in engine.instances(filter).await? {
-        if one.status != conductor::InstanceStatus::Failed || one.project.as_deref() != place {
+        if one.status != runner::InstanceStatus::Failed || one.project.as_deref() != place {
             continue;
         }
         if one.decided.as_deref() == Some("nothing") && !engine.ever_stood(&one.id).await? {

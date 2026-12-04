@@ -7,7 +7,7 @@
 //! none of it is written in a behaviour: a comparison is said from
 //! outside, of a behaviour by its name, and is done where that behaviour
 //! is started by a step: the runner asks there what to start
-//! (`conductor::Compared`), and is answered here.
+//! (`runner::Compared`), and is answered here.
 //!
 //! - **A comparison is of one behaviour** (`of`), in one project or in
 //!   none, and has **ways**. A way may say another behaviour to start in
@@ -43,8 +43,8 @@ use std::collections::{BTreeMap, BTreeSet};
 pub use crate::shaped::{COMPARED, Compare, Comparison, Ran, TEXT, WAY, Way};
 use crate::shaped::{next, word};
 use behaviour::Labels;
-use conductor::{Chosen, Start, Starts};
 use kernel::{Error, Principal, Result, Source};
+use runner::{Chosen, Start, Starts};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -74,9 +74,9 @@ pub(crate) struct Kept {
     pub(crate) counting: tokio::sync::Mutex<bool>,
     pub(crate) changed: tokio::sync::Notify,
     /// What has the topics counted kept in the journal where the runner
-    /// would only pass them on (`conductor::Keeping`): they are read
+    /// would only pass them on (`runner::Keeping`): they are read
     /// again from the place kept.
-    pub(crate) keeping: std::sync::Mutex<Option<conductor::Keeping>>,
+    pub(crate) keeping: std::sync::Mutex<Option<runner::Keeping>>,
 }
 
 /// The way a thing went, when it was given it, and the text it last ran.

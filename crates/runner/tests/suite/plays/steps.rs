@@ -294,29 +294,29 @@ async fn an_item_that_fails_at_what_may_not_fail_fails_the_run_once_what_came_be
 
 /// What does what a step sends to another device, in this suite: the
 /// action, here, as that device would. The runner hands it on through
-/// what the gateway installs (`conductor::Remote`), which this suite may
+/// what the gateway installs (`runner::Remote`), which this suite may
 /// not use.
 pub struct Elsewhere;
 
-impl conductor::Remote for Elsewhere {
+impl runner::Remote for Elsewhere {
     fn run_action(
         &self,
         _device: &str,
         action: &str,
         args: kernel::Fields,
-        cx: conductor::ActionCx,
-    ) -> kernel::BoxFut<'static, conductor::ActionResult> {
+        cx: runner::ActionCx,
+    ) -> kernel::BoxFut<'static, runner::ActionResult> {
         match cx.engine().registry().get(action) {
             Some(handler) => handler.run(cx, args),
             None => {
                 let missing = format!("there is no action called `{action}` there");
-                Box::pin(async move { Err(conductor::ActionError::new(missing)) })
+                Box::pin(async move { Err(runner::ActionError::new(missing)) })
             }
         }
     }
 }
 
 /// Hands `engine` what does what is sent to another device.
-pub fn elsewhere(engine: &conductor::Engine) {
+pub fn elsewhere(engine: &runner::Engine) {
     engine.set_remote(Arc::new(Elsewhere));
 }

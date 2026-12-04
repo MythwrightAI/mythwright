@@ -17,8 +17,8 @@ use behaviour::ActionSpec;
 use behaviour::ValueType as T;
 use behaviours::conducts::policy::{NOTHING, TOLD};
 use behaviours::conducts::{KEY, NAME};
-use conductor::{ActionCx, ActionError, ActionResult, Engine, InstanceFilter, InstanceInfo, Registry};
 use kernel::{BoxFut, Principal};
+use runner::{ActionCx, ActionError, ActionResult, Engine, InstanceFilter, InstanceInfo, Registry};
 use serde_json::{Value, json};
 
 use crate::Conducting;
@@ -156,7 +156,7 @@ impl Conducting {
     /// after).
     async fn found(&self, engine: &Engine, me: &InstanceInfo, row: &InstanceInfo) -> Result<Found, String> {
         let project = me.project.as_deref();
-        if row.status != conductor::InstanceStatus::Failed || row.parent.is_some() {
+        if row.status != runner::InstanceStatus::Failed || row.parent.is_some() {
             return Err("it is no failure at the top".into());
         }
         if !Self::of_place(project, row) || row.id == me.id {

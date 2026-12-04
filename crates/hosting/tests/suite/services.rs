@@ -1,5 +1,5 @@
-use conductor::{InstanceStatus, RunStatus};
 use hosting::Status;
+use runner::{InstanceStatus, RunStatus};
 use serde_json::json;
 
 use std::sync::Arc;
@@ -202,10 +202,8 @@ async fn what_a_projects_service_says_of_itself_is_kept_with_what_else_is_said_o
     let shop = rig.journal.own("shop").await.unwrap();
     // Its check is a line either system's shell reads, and ends well.
     let with = json!({ "name": "web", "cmd": idles(), "health": { "cmd": "exit 0", "interval": "100ms" } });
-    let request = conductor::Apply {
-        project: Some("shop".into()),
-        ..rig.request(starts("owned", &[], with), json!({}))
-    };
+    let request =
+        runner::Apply { project: Some("shop".into()), ..rig.request(starts("owned", &[], with), json!({})) };
     let applied = rig.engine.apply(request).await.unwrap();
     let said = async |topic: &'static str| {
         let mut follow = shop.follow(0, topic);
@@ -240,10 +238,8 @@ async fn a_service_started_for_a_project_is_that_projects_and_still_is_after_a_r
     let mut rig = Rig::new().await;
     // Its check is a line either system's shell reads, and ends well.
     let with = json!({ "name": "web", "cmd": idles(), "health": { "cmd": "exit 0", "interval": "100ms" } });
-    let request = conductor::Apply {
-        project: Some("shop".into()),
-        ..rig.request(starts("owned", &[], with), json!({}))
-    };
+    let request =
+        runner::Apply { project: Some("shop".into()), ..rig.request(starts("owned", &[], with), json!({})) };
     let applied = rig.engine.apply(request).await.unwrap();
     rig.event("service.healthy", |_| true).await;
     assert_eq!(rig.hosting.services()[0].project.as_deref(), Some("shop"));
@@ -314,7 +310,7 @@ async fn starting_the_same_service_again_is_a_no_op_and_a_different_one_is_refus
     let port = step(&rig.finished(&first).await, "start").output["port"].clone();
 
     let again =
-        rig.engine.apply(conductor::Apply { force: true, ..rig.request(idle(), json!({})) }).await.unwrap();
+        rig.engine.apply(runner::Apply { force: true, ..rig.request(idle(), json!({})) }).await.unwrap();
     assert_eq!(
         step(&rig.finished(&again).await, "start").output["port"],
         port,
@@ -353,7 +349,7 @@ async fn a_service_says_measurements_and_events_of_its_own_in_what_it_prints() {
     let mut lines = rig.lines();
     // Everything measured under it carries the label it was started with.
     let labels = [("variant".to_string(), "b".to_string())].into_iter().collect();
-    let asked = conductor::Apply { labels, ..rig.request(talker(), json!({})) };
+    let asked = runner::Apply { labels, ..rig.request(talker(), json!({})) };
     let applied = rig.engine.apply(asked).await.unwrap();
     rig.finished(&applied).await;
     line(&mut lines, "all said").await;

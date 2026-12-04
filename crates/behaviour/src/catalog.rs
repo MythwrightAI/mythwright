@@ -1,7 +1,7 @@
 //! The catalog of actions a behaviour may decide: what each takes, says
 //! and needs, as the crate that adds it describes it. A behaviour's `does`
 //! is checked against it as it is loaded, and a decision's arguments as
-//! it is done (`conductor::check_args`).
+//! it is done (`runner::check_args`).
 
 use serde::Serialize;
 
@@ -25,7 +25,7 @@ pub struct ActionSpec {
     /// twice (one that leaves something looks for it then). So its
     /// step's ending is held, and written with the next thing its run
     /// writes: a stop before that is taken up as one in the middle of
-    /// its action is (`conductor::holds`).
+    /// its action is (`runner::holds`).
     pub idempotent: bool,
     /// Says nothing, writes nothing and does nothing outside the factory:
     /// what it gives is worked out from what it is handed and what it

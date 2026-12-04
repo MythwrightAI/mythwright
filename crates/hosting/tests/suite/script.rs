@@ -202,7 +202,7 @@ async fn a_step_and_a_health_check_have_the_shell_read_a_script_with_quotation_m
     let source = plan("read", &[], steps, json!({}));
     let applied = rig.apply(source, json!({})).await;
     let run = rig.finished(&applied).await;
-    assert_eq!(run.status, conductor::RunStatus::Ok, "{:?}", run.error);
+    assert_eq!(run.status, runner::RunStatus::Ok, "{:?}", run.error);
     assert_eq!(step(&run, "said").output["stdout"].as_str(), Some(said));
     assert_eq!(step(&run, "ready").output["healthy"], true);
     rig.engine.stop(&applied.instance).await.unwrap();

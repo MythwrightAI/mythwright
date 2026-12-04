@@ -12,7 +12,7 @@
 use behaviour::ActionSpec;
 
 use behaviour::ValueType as T;
-use conductor::{ActionError, Registry};
+use runner::{ActionError, Registry};
 use serde_json::{Value, json};
 
 use crate::add;
@@ -97,7 +97,7 @@ pub fn register(registry: &mut Registry) {
 
 /// What `agent.counted` answers for `args`: a function, called by the
 /// action and by a behaviour alike (`crate::answer`).
-pub fn counted_said(args: &kernel::Fields) -> conductor::ActionResult {
+pub fn counted_said(args: &kernel::Fields) -> runner::ActionResult {
     let text = |key: &str| args.get(key).and_then(Value::as_str).unwrap_or_default();
     let number = |key: &str| match args.get(key) {
         None | Some(Value::Null) => Ok(0),

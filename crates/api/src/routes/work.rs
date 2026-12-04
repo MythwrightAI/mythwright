@@ -3,8 +3,8 @@
 use axum::extract::{Path, Query, State};
 use axum::routing::{get, post};
 use axum::{Json, Router};
-use conductor::{Apply, InstanceFilter};
 use kernel::Error;
+use runner::{Apply, InstanceFilter};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
@@ -237,7 +237,8 @@ async fn still_running(app: &App, project: &str, who: &kernel::Principal) -> Val
             ..InstanceFilter::default()
         };
         let applied = app.engine.instances(filter).await.unwrap_or_default();
-        let one = |one: &conductor::InstanceInfo| json!({ "id": one.id, "blueprint": one.behaviour, "key": one.key });
+        let one =
+            |one: &runner::InstanceInfo| json!({ "id": one.id, "blueprint": one.behaviour, "key": one.key });
         // But its conductor, which nobody applied and which the factory's stops as the project goes.
         let applied = applied.iter().filter(|one| one.key != behaviours::conducts::KEY);
         still["instances"] = json!(applied.map(one).collect::<Vec<_>>());

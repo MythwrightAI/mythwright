@@ -11,8 +11,8 @@
 use behaviour::ActionSpec;
 use behaviour::ValueType as T;
 use behaviours::conducts::NAME;
-use conductor::{ActionCx, ActionError, ActionResult, Engine, InstanceInfo, Registry};
 use kernel::{BoxFut, Fields, Principal};
+use runner::{ActionCx, ActionError, ActionResult, Engine, InstanceInfo, Registry};
 use serde_json::{Value, json};
 
 use crate::Conducting;
@@ -241,9 +241,9 @@ pub async fn ensure(
     conducting: &Conducting,
     project: &str,
     by: &str,
-) -> kernel::Result<conductor::Applied> {
+) -> kernel::Result<runner::Applied> {
     let answer = &conducting.answer;
-    let mut apply = conductor::Apply::new(conducting.blueprint(), Principal::conductor(Some(project)));
+    let mut apply = runner::Apply::new(conducting.blueprint(), Principal::conductor(Some(project)));
     apply.key = Some(behaviours::conducts::KEY.to_string());
     apply.project = Some(project.to_string());
     // The daemon's own, applied by no person: under none of the project's

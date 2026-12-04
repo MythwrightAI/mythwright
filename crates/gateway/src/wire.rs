@@ -9,8 +9,8 @@
 use std::collections::BTreeMap;
 use std::time::Duration;
 
-use conductor::{ActionError, ActionResult, FailureKind};
 use kernel::{BoxFut, Fields, Principal, Source};
+use runner::{ActionError, ActionResult, FailureKind};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tokio::sync::mpsc;

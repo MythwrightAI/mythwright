@@ -36,7 +36,7 @@ const TOP: &str = "crates/cli/src/main.rs";
 /// The runner, which is the crate that comes nearest its ceiling of lines
 /// again and again: what a change to it costs, it alone, so that its
 /// growth shows as seconds and not only as lines.
-const RUNNER: (&str, &str) = ("conductor", "crates/conductor/src/lib.rs");
+const RUNNER: (&str, &str) = ("runner", "crates/runner/src/lib.rs");
 
 struct Budget {
     rebuild_bottom_s: f64,
@@ -62,7 +62,7 @@ struct Row {
     /// this was measured has none, which is not the same as none at all.
     tests_ms: Option<u128>,
     /// What each crate's tests took of that, the longest first, as it is
-    /// written (`conductor:163012 api:135100 others:16000`): the programs
+    /// written (`runner:163012 api:135100 others:16000`): the programs
     /// are run one after another, so the first of them is where a run of
     /// every test is to be made shorter. A line from before has none.
     tests_by_crate: String,

@@ -144,11 +144,11 @@ async fn several_asked_about_one_thing_are_each_a_different_agent_while_there_ar
     rig.planned.add(seats);
     let mut asked = Vec::new();
     for seat in 1..=3 {
-        let request = conductor::Apply {
+        let request = runner::Apply {
             params: kernel::fields(json!({ "seat": seat })),
             project: Some("shop".into()),
             key: Some(format!("seat-{seat}")),
-            ..conductor::Apply::new("test/seats@1", ada())
+            ..runner::Apply::new("test/seats@1", ada())
         };
         asked.push(tokio::spawn({
             let engine = rig.engine.clone();

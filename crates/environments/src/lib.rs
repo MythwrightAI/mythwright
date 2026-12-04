@@ -3,7 +3,7 @@
 //! held in memory for every conductor of the factory ([`factory`]).
 //!
 //! It came out of the runner, which offers it under the names it always
-//! gave (`conductor::profile`, `Engine::variables`,
+//! gave (`runner::profile`, `Engine::variables`,
 //! `Engine::set_variables`) and says what was changed itself: what is
 //! kept, and how a change is worked out, is here; what an expression is
 //! handed, and what is said of a change, is the runner's.

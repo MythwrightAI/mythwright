@@ -12,7 +12,7 @@
 //! in (Rust that ships, or a script loaded while the daemon runs), and
 //! [`read`], which turns what one answered into what the runner does, or
 //! into the sentence that refuses it. Nothing here runs anything: the
-//! runner is the conductor's (`conductor::asked`), and what a run's rows
+//! runner is the conductor's (`runner::asked`), and what a run's rows
 //! come to as a view is `runs::asked`.
 //!
 //! It names no piece of work: what a behaviour decides is actions by name

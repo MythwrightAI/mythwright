@@ -13,8 +13,8 @@
 //! a worktree of the item's own holding what was never committed, or a
 //! branch of its own with work the other's has not, is refused.
 
-use conductor::{ActionError, ActionResult};
 use kernel::Fields;
+use runner::{ActionError, ActionResult};
 use serde_json::json;
 
 use super::{Place, Said, UNDER, named};

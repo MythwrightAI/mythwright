@@ -20,9 +20,9 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock};
 
-use conductor::{Downgraded, Engine};
 use journal::Journal;
 use kernel::Event;
+use runner::{Downgraded, Engine};
 
 /// How many instances' behaviours are remembered before the memory is let
 /// go of and begun again: a step says many things in a row, and an
@@ -74,11 +74,11 @@ impl SaidBy {
                 for journal in journals {
                     // Read only where it was let go of first, which goes by
                     // how the instance's ending fell: measured as such a
-                    // reading is ([`conductor::LOOKED_UP`]).
+                    // reading is ([`runner::LOOKED_UP`]).
                     let began = std::time::Instant::now();
-                    found = conductor::behaviour_kept(journal.db(), instance).await;
+                    found = runner::behaviour_kept(journal.db(), instance).await;
                     let took = began.elapsed().as_secs_f64() * 1000.0;
-                    journal.measure(conductor::LOOKED_UP, &[("kind", "blueprint")], took, true);
+                    journal.measure(runner::LOOKED_UP, &[("kind", "blueprint")], took, true);
                     if found.is_some() {
                         break;
                     }

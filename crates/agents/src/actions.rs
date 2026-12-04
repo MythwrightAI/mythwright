@@ -4,8 +4,8 @@
 use behaviour::ActionSpec;
 
 use behaviour::ValueType as T;
-use conductor::{ActionCx, ActionError, ActionResult, Registry};
 use kernel::{BoxFut, Fields};
+use runner::{ActionCx, ActionError, ActionResult, Registry};
 use serde_json::{Value, json};
 
 use crate::{Agents, Candidate, Order, Slot, SlotSpec, TurnInfo, TurnRequest, dispatch};
@@ -209,7 +209,7 @@ pub(crate) async fn dispatched(
 /// as it is, to be run again by the next one.
 struct StopOnDrop {
     agents: Agents,
-    engine: conductor::Engine,
+    engine: runner::Engine,
     turn: Option<String>,
 }
 
@@ -292,7 +292,7 @@ struct Task {
     agents: Agents,
 }
 
-impl conductor::Action for Task {
+impl runner::Action for Task {
     fn spec(&self) -> &ActionSpec {
         &self.spec
     }
@@ -946,7 +946,7 @@ pub(crate) fn register(registry: &mut Registry, agents: &Agents) {
 /// down as it goes (`durable: false`, said at the top of the text): an
 /// instance of it that the daemon was stopped under is over, and begun
 /// again is another instance under the same name.
-pub(crate) fn keeps_nothing(engine: &conductor::Engine, source: &str) -> bool {
+pub(crate) fn keeps_nothing(engine: &runner::Engine, source: &str) -> bool {
     // A behaviour says so of itself.
     if let Some(says) = engine.behaviour_keeps_nothing(source) {
         return says;

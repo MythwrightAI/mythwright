@@ -31,8 +31,8 @@ pub mod pressed;
 
 use std::collections::BTreeMap;
 
-use conductor::{Apply, Engine, RunStatus};
 use kernel::{Error, ErrorKind, Principal, Result, Source};
+use runner::{Apply, Engine, RunStatus};
 use serde_json::{Map, Value, json};
 use studio::collections::Say;
 use studio::{Collection, Record, Store, Studio};
@@ -45,7 +45,7 @@ use windowed::acts;
 pub const BLUEPRINT: &str = "std/automations";
 
 /// What this crate says, and the steps it adds.
-pub fn register(registry: &mut conductor::Registry, studio: &Studio) {
+pub fn register(registry: &mut runner::Registry, studio: &Studio) {
     registry.emits(events::events());
     actions::register(registry, studio);
 }
@@ -350,7 +350,7 @@ impl Automations {
     /// of automations is `table`.
     async fn running(&self, engine: &Engine, table: Option<&Collection>) -> bool {
         let Some(owner) = table.and_then(|table| table.owner.as_deref()) else { return false };
-        use conductor::InstanceStatus::{Failed, Stopped};
+        use runner::InstanceStatus::{Failed, Stopped};
         engine.instance(owner).await.is_ok_and(|instance| !matches!(instance.status, Failed | Stopped))
     }
 }

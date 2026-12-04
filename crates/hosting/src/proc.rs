@@ -574,12 +574,12 @@ impl Tail {
 /// next conductor to adopt.
 pub(crate) struct KillOnDrop {
     pid: u32,
-    engine: conductor::Engine,
+    engine: runner::Engine,
     armed: bool,
 }
 
 impl KillOnDrop {
-    pub fn new(pid: u32, engine: conductor::Engine) -> Self {
+    pub fn new(pid: u32, engine: runner::Engine) -> Self {
         Self { pid, engine, armed: true }
     }
 

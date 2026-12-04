@@ -15,10 +15,10 @@
 //! those.
 
 use behaviour::{ActionSpec, ValueType};
-use conductor::environs::Flagging;
-use conductor::{ActionError, ActionResult, Registry};
 use kernel::flags::{self, Kind};
 use kernel::{BoxFut, Error};
+use runner::environs::Flagging;
+use runner::{ActionError, ActionResult, Registry};
 use serde_json::{Value, json};
 
 /// Adds `flag.set` to what a behaviour can do.
@@ -102,7 +102,7 @@ pub fn register(registry: &mut Registry) {
                     value: value.clone(),
                     asked_by: asked_by.clone(),
                     approved_by: approved_by.clone(),
-                    expected: expected.clone().map(|asked| conductor::environs::Expected { asked, was: was.clone() }),
+                    expected: expected.clone().map(|asked| runner::environs::Expected { asked, was: was.clone() }),
                 };
                 let flagged = engine.set_flag(flagging, cx.principal(), cx.source()).await?;
                 unchanged |= flagged.unchanged;

@@ -573,7 +573,7 @@ const READS_WHAT_IT_TAKES: &[(&str, &str, usize, &str)] = &[
         "saying what an event takes (`Source::taking`), which is not reading it",
     ),
     (
-        "crates/conductor/src/run.rs",
+        "crates/runner/src/run.rs",
         "Ok(source) => source.takes,",
         1,
         "the runner reading what the event that set a run off took, from the event as the run keeps it, to say \
@@ -606,79 +606,79 @@ fn what_an_event_takes_is_read_by_the_one_question_and_by_nothing_that_hands_an_
 /// event may have set off.
 const SAID_AS_TAKING_NOTHING: &[(&str, &str, usize, &str)] = &[
     (
-        "crates/conductor/src/run.rs",
+        "crates/runner/src/run.rs",
         "takes: None,",
         1,
         "`RunCx::source` itself: where what a blueprint has a run say comes from",
     ),
     (
-        "crates/conductor/src/run.rs",
+        "crates/runner/src/run.rs",
         "self.source(step).taking(self.event.took.as_deref())",
         1,
         "`RunCx::about` itself: the same, made to take what the event that set the run off took, which was \
          read once as the run's context was made (`run::Fired`)",
     ),
     (
-        "crates/conductor/src/intrinsic.rs",
+        "crates/runner/src/intrinsic.rs",
         "let source = cx.source((!call.step.is_empty()).then_some(call.step));",
         1,
         "an `emit` step, and what a `wait` says once it is listening: what a text has its run say is its own to \
          say, as whoever applied it, who was let say that topic",
     ),
     (
-        "crates/conductor/src/child.rs",
+        "crates/runner/src/child.rs",
         "cx.engine.way_for(&start, &cx.source(Some(&step.id)), &mut labels, said)",
         1,
         "a step starting something: who asks, handed to whatever answers for comparisons, which says under it \
          only that a call went on with a kept text (`instance.call_kept`): the text's doing, and no word of a run",
     ),
     (
-        "crates/conductor/src/child.rs",
+        "crates/runner/src/child.rs",
         "Some((cx.source(Some(&step.id)), asker)),",
         1,
         "the same step applying what it starts: said under it is `instance.call_kept` and nothing else",
     ),
     (
-        "crates/conductor/src/action.rs",
+        "crates/runner/src/action.rs",
         "takes: None,",
         1,
         "`ActionCx::source` itself: where an action's own events come from, in every crate that has actions",
     ),
     (
-        "crates/conductor/src/action.rs",
+        "crates/runner/src/action.rs",
         "self.inner.engine.kept_in(&data).emit(topic, self.source(), data)",
         1,
         "an action saying an event of its own (`ActionCx::emit`), for the blueprint that asked it and as \
          whoever applied that",
     ),
     (
-        "crates/conductor/src/carry.rs",
+        "crates/runner/src/carry.rs",
         "Source { instance: Some(live.id.clone()), run: Some(run.to_string()), ..Source::default() };",
         1,
         "the end of a run that was to carry an instance over to a text and never came to: no event sets such \
          a run off",
     ),
     (
-        "crates/conductor/src/engine.rs",
+        "crates/runner/src/engine.rs",
         "..Source::default()",
         2,
         "an instance's own (`instance_source`, and that it started): what is said of an instance is not said \
          of one run",
     ),
     (
-        "crates/conductor/src/settle.rs",
+        "crates/runner/src/settle.rs",
         "..Source::default()",
         1,
         "that an instance taken down as a conductor starts is over: the instance's own",
     ),
     (
-        "crates/conductor/src/letgo.rs",
+        "crates/runner/src/letgo.rs",
         "self.emit(\"system.logs\", Source::default(), said).await;",
         2,
         "how long the detail of runs' steps is kept, or where it is written, being said: no instance's and no run's",
     ),
     (
-        "crates/conductor/src/letgo.rs",
+        "crates/runner/src/letgo.rs",
         "self.emit(\"system.logs.let_go\", Source::default(), json!(done)).await;",
         1,
         "that what was old of many runs was let go of: no one run's, and it says nothing a run kept",
@@ -695,7 +695,7 @@ const SAID_AS_TAKING_NOTHING: &[(&str, &str, usize, &str)] = &[
 
 #[test]
 fn what_the_runner_says_of_a_run_for_itself_is_said_as_taking_what_the_event_that_set_it_off_took() {
-    let lines = lines_of(&["crates/conductor/src", "crates/runs/src"]);
+    let lines = lines_of(&["crates/runner/src", "crates/runs/src"]);
     let plain = [".source(", "takes: None", "Source::default()"];
     let wrong = held_to(&lines, &plain, |_| false, SAID_AS_TAKING_NOTHING);
     assert!(

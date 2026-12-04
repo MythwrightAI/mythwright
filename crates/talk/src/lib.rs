@@ -61,7 +61,7 @@ pub mod telling;
 pub mod trashed;
 mod typing;
 
-use conductor::Registry;
+use runner::Registry;
 
 pub use archived::Archived;
 pub use attachments::{Attachment, Attachments, Posted};

@@ -15,9 +15,9 @@
 
 use behaviour::ActionSpec;
 use behaviour::ValueType as T;
-use conductor::{ActionError, Apply, Engine, InstanceFilter, Registry, RunStatus};
 use journal::EventQuery;
 use kernel::{BoxFut, Error, Fields, Principal, Result, Source};
+use runner::{ActionError, Apply, Engine, InstanceFilter, Registry, RunStatus};
 use serde_json::{Map, Value, json};
 use studio::{Record, Studio};
 use typed::contract::{self, CONTRACT, Contract, ON, TABLE};
@@ -89,14 +89,14 @@ fn on(row: &Record) -> bool {
 /// Whether somebody is told what a round of a pipeline gave, as far as
 /// the event that set it off goes: what the daemon asks of every run it
 /// hands out (`api::handed`), given by the route that asks.
-pub type Told<'a> = dyn Fn(&conductor::RunInfo) -> bool + Sync + 'a;
+pub type Told<'a> = dyn Fn(&runner::RunInfo) -> bool + Sync + 'a;
 
 /// Whether `who` may read what the runs of `instance` gave, where it is a
 /// pipeline's that fills a table (`std/fill`): a round's diff is rows of
 /// that table, and its steps read the row its key names, which whoever may
 /// read runs may not read. Whoever may read the table it fills; where its
 /// pipeline is gone, whoever applied it alone. Any other is no pipeline's.
-pub async fn reads_rounds(studio: &Studio, instance: &conductor::InstanceInfo, who: &Principal) -> bool {
+pub async fn reads_rounds(studio: &Studio, instance: &runner::InstanceInfo, who: &Principal) -> bool {
     if instance.behaviour.split('@').next() != Some(ENGINE) {
         return true;
     }
@@ -190,7 +190,7 @@ pub fn register(registry: &mut Registry, studio: &Studio) {
     .output("on", "whether it is on")
     .output("made", "whether the table it fills is there")
     .output("declare", "what its table is declared as where it is not there");
-    registry.add_fn(spec, move |cx, args| -> BoxFut<'static, conductor::ActionResult> {
+    registry.add_fn(spec, move |cx, args| -> BoxFut<'static, runner::ActionResult> {
         let studio = held.clone();
         Box::pin(async move {
             let project = Some(text(&args, "project")).filter(|one| !one.is_empty()).or(cx.project().map(str::to_string));
@@ -218,7 +218,7 @@ pub fn register(registry: &mut Registry, studio: &Studio) {
     .arg("project", T::String, "which project (default: this instance's)")
     .capability("records:read")
     .output("contracts", "each: its row's id, its name, whether it runs, the topic it hears, why not; a file's, when it is read again by itself (`synced`, empty where it is not)");
-    registry.add_fn(spec, move |cx, args| -> BoxFut<'static, conductor::ActionResult> {
+    registry.add_fn(spec, move |cx, args| -> BoxFut<'static, runner::ActionResult> {
         let studio = held.clone();
         Box::pin(async move {
             let project = Some(text(&args, "project")).filter(|one| !one.is_empty()).or(cx.project().map(str::to_string));
@@ -268,7 +268,7 @@ pub fn register(registry: &mut Registry, studio: &Studio) {
             )
             .output("none", "why nothing is written of it, where nothing is");
     let held_by = studio.clone();
-    registry.add_fn(spec, move |cx, args| -> BoxFut<'static, conductor::ActionResult> {
+    registry.add_fn(spec, move |cx, args| -> BoxFut<'static, runner::ActionResult> {
         let studio = held_by.clone();
         let (project, by) = (cx.project().map(str::to_string), cx.principal().clone());
         Box::pin(async move {
@@ -462,7 +462,7 @@ impl Fills {
         Ok(())
     }
 
-    async fn keeper(&self, project: &str) -> Result<Option<conductor::InstanceInfo>> {
+    async fn keeper(&self, project: &str) -> Result<Option<runner::InstanceInfo>> {
         let filter = InstanceFilter {
             live_only: true,
             project: Some(project.to_string()),
@@ -473,7 +473,7 @@ impl Fills {
     }
 
     /// What runs each pipeline, by its row's id: the latest instances of `behaviour` (`std/fill`) under the keeper.
-    async fn engines(&self, project: &str, behaviour: &str) -> Result<Vec<conductor::InstanceInfo>> {
+    async fn engines(&self, project: &str, behaviour: &str) -> Result<Vec<runner::InstanceInfo>> {
         let filter = InstanceFilter {
             project: Some(project.to_string()),
             behaviour: Some(behaviour.into()),
@@ -491,8 +491,8 @@ impl Fills {
         &self,
         project: &str,
         row: &Record,
-        engines: &[conductor::InstanceInfo],
-    ) -> Result<Vec<conductor::InstanceInfo>> {
+        engines: &[runner::InstanceInfo],
+    ) -> Result<Vec<runner::InstanceInfo>> {
         if let Some(path) = crate::connected::file_of(row) {
             return crate::connected::rounds_of(&self.engine, project, &row.id, &path).await;
         }
@@ -515,7 +515,7 @@ impl Fills {
         let mut listed = Vec::new();
         for row in &rows {
             let ran = self.ran_for(project, row, &engines).await?;
-            let ran: Vec<&conductor::InstanceInfo> = ran.iter().collect();
+            let ran: Vec<&runner::InstanceInfo> = ran.iter().collect();
             listed.push(self.shown(project, row, &ran, since, (by, told)).await?);
         }
         Ok(listed)
@@ -527,7 +527,7 @@ impl Fills {
         let row = self.row(project, name, by).await?;
         let engines = self.engines(project, ENGINE).await?;
         let ran = self.ran_for(project, &row, &engines).await?;
-        let ran: Vec<&conductor::InstanceInfo> = ran.iter().collect();
+        let ran: Vec<&runner::InstanceInfo> = ran.iter().collect();
         let mut shown = self.shown(project, &row, &ran, 0, (by, told)).await?;
         shown["text"] = row.data.get(CONTRACT).cloned().unwrap_or(Value::Null);
         shown["versions"] = json!(self.versions(&row).await?);
@@ -557,7 +557,7 @@ impl Fills {
         &self,
         project: &str,
         row: &Record,
-        ran: &[&conductor::InstanceInfo],
+        ran: &[&runner::InstanceInfo],
         since: i64,
         (by, told): (&Principal, &Told<'_>),
     ) -> Result<Value> {
@@ -660,7 +660,7 @@ impl Fills {
     /// `shapes` or `writes`.
     async fn failed_at(&self, run: &str) -> String {
         let Ok(run) = self.engine.run(run).await else { return "writes".into() };
-        let failed = run.steps.iter().rev().find(|step| step.status == conductor::StepStatus::Failed);
+        let failed = run.steps.iter().rev().find(|step| step.status == runner::StepStatus::Failed);
         match failed.map(|step| step.step.as_str()) {
             Some("contract" | "shaped" | "shaped-by") => "shapes".into(),
             _ => "writes".into(),
@@ -677,7 +677,7 @@ impl Fills {
 
 /// One round as a page lists it: when, how it went, and what it came to,
 /// where it is said `whole` to whoever reads it (else `kept_from`, as a run is).
-pub fn round(run: &conductor::RunInfo, whole: bool) -> Value {
+pub fn round(run: &runner::RunInfo, whole: bool) -> Value {
     if !whole {
         let seq = run.event.get("seq").cloned().unwrap_or(Value::Null);
         return json!({ "run": run.id, "at": run.started, "status": run.status, "seq": seq, "kept_from": true });

@@ -125,7 +125,7 @@ const LAYERS: &[&[&str]] = &[
     &["journal", "behaviour"],
     &["runs", "people", "manual", "windowed"],
     &["environments"],
-    &["conductor", "projects"],
+    &["runner", "projects"],
     &["blocks", "talk", "pages", "design"],
     &["workspaces", "search", "typed"],
     &["comparisons", "hosting", "studio"],
@@ -156,7 +156,7 @@ const MAX_CRATE_LINES: usize = 15_000;
 /// A crate that is let past the ceiling for a while, with how far and why.
 /// One that is here is owed a split, and is taken off this list by it.
 ///
-/// None is. The runner (`conductor`) was, at 17,100, until what it keeps
+/// None is. The runner (`runner`, once `conductor`) was, at 17,100, until what it keeps
 /// on disk became a crate of its own (`runs`); comparisons and the
 /// built-in actions came out after (`comparisons`, `blocks`), which left
 /// it eight lines under the ceiling. It was here again at 15,300, for

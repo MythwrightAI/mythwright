@@ -167,7 +167,7 @@ async fn a_first_message_sent_again_by_somebody_else_ends_nothing_and_gets_them_
     // The device's own session was not ended by any of it: work for it is
     // done over the link it had, which never dropped.
     let run = rig.hub.run(crate::afar()).await;
-    assert_eq!(run.status, conductor::RunStatus::Ok, "{run:?}");
+    assert_eq!(run.status, runner::RunStatus::Ok, "{run:?}");
     let links = rig.hub.topics("device.connected").await.len();
     assert_eq!(links, 1, "the link was never made again");
 }

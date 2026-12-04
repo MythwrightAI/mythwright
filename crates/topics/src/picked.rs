@@ -18,10 +18,10 @@
 
 use behaviour::ActionSpec;
 use behaviour::ValueType as T;
-use conductor::{ActionError, Apply, InstanceFilter, Registry};
 use kernel::BoxFut;
 use kernel::topics::visual::{self, FAILED, ROW, TABLE, VISUALS, WRITTEN, Written};
 use kernel::{Error, Principal, Result};
+use runner::{ActionError, Apply, InstanceFilter, Registry};
 use serde_json::{Map, Value, json};
 use studio::models::Topic;
 
@@ -201,7 +201,7 @@ pub(crate) fn register(registry: &mut Registry, topics: Topics) {
     .arg("agent", T::String, "the agent to make it, by its name; the project's tutor where none is named")
     .capability("records:write")
     .output("visual", "the page's visual asked for, being made");
-    registry.add_fn(spec, move |cx, args| -> BoxFut<'static, conductor::ActionResult> {
+    registry.add_fn(spec, move |cx, args| -> BoxFut<'static, runner::ActionResult> {
         let topics = Topics { engine: Some(cx.engine().clone()), ..topics.clone() };
         Box::pin(async move {
             let found =

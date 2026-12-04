@@ -134,7 +134,7 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
     ),
     (
         "crates/settings/src/ran.rs",
-        "use conductor::{Engine, InstanceFilter, RunInfo, RunStatus};",
+        "use runner::{Engine, InstanceFilter, RunInfo, RunStatus};",
         1,
         "the type named, for the runs `begun` finds, below",
     ),
@@ -161,7 +161,7 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
     ),
     (
         "crates/settings/src/fills.rs",
-        "pub type Told<'a> = dyn Fn(&conductor::RunInfo) -> bool + Sync + 'a;",
+        "pub type Told<'a> = dyn Fn(&runner::RunInfo) -> bool + Sync + 'a;",
         1,
         "the question the route hands down for each round (`Inner::told_of`): the type named, nothing read",
     ),
@@ -202,7 +202,7 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
     ),
     (
         "crates/settings/src/fills.rs",
-        "pub fn round(run: &conductor::RunInfo, whole: bool) -> Value {",
+        "pub fn round(run: &runner::RunInfo, whole: bool) -> Value {",
         1,
         "one round said, whole or not as the rounds above decided",
     ),
@@ -261,13 +261,13 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
     ),
     (
         "crates/told/src/read.rs",
-        "fn shown(info: &conductor::InstanceInfo, ran: Vec<conductor::RunInfo>) -> Vec<Value> {",
+        "fn shown(info: &runner::InstanceInfo, ran: Vec<runner::RunInfo>) -> Vec<Value> {",
         1,
         "the same: each run said by its id, what it is a run of, how it went, when it began and ended",
     ),
     (
         "crates/sources/src/door.rs",
-        "async fn main_run(&self, instance: &str) -> Result<Option<conductor::RunInfo>> {",
+        "async fn main_run(&self, instance: &str) -> Result<Option<runner::RunInfo>> {",
         1,
         "the run that connects a file, shown by `/api/connect` only to whoever `reads_whole` lets (the person \
          who asked, or whoever may read the file and the table it made) and as not there to anybody else, and \
@@ -287,7 +287,7 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
     ),
     (
         "crates/sources/src/sync.rs",
-        ") -> kernel::Result<Vec<(conductor::InstanceInfo, conductor::RunInfo)>> {",
+        ") -> kernel::Result<Vec<(runner::InstanceInfo, runner::RunInfo)>> {",
         1,
         "the rounds of a file kept in sync, read by the round that begins (`sync.contract`, as whoever began \
          it, who may read the file and the table) for the fingerprint, the columns and the time the last left: \
@@ -307,23 +307,23 @@ const READ_AND_NOT_HANDED_THERE: &[(&str, &str, usize, &str)] = &[
     ),
     (
         "crates/sources/src/sync.rs",
-        "fn ended<'a>(run: &'a conductor::RunInfo, key: &str) -> Option<&'a Value> {",
+        "fn ended<'a>(run: &'a runner::RunInfo, key: &str) -> Option<&'a Value> {",
         1,
         "the same: what a step of that run gave, read by the round",
     ),
     (
         "crates/sources/src/sync.rs",
-        "fn complete(run: &conductor::RunInfo) -> Option<Value> {",
+        "fn complete(run: &runner::RunInfo) -> Option<Value> {",
         1,
         "the same: the fingerprint a round that left nothing undone read, read by the round that begins and by \
          what begins one as the file it follows changed while the daemon was stopped (card 822); handed to nobody",
     ),
 ];
 
-/// The runner's own crates, which keep runs and run them: `conductor`,
+/// The runner's own crates, which keep runs and run them: `runner`,
 /// and `runs`, whose `handed` is what a run is handed out as. Every other
 /// crate is read, so that a new one that reads runs is never missed.
-const THE_RUNNERS: &[&str] = &["conductor", "runs"];
+const THE_RUNNERS: &[&str] = &["runner", "runs"];
 
 #[test]
 fn a_run_leaves_the_daemon_only_through_what_asks_whether_its_reader_may_be_told_what_set_it_off() {

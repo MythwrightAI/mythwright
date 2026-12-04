@@ -42,7 +42,7 @@ const OFF: &str = "off:";
 pub const MANAGE: &str = "admin";
 
 /// What is said of each counted.
-pub fn register(registry: &mut conductor::Registry) {
+pub fn register(registry: &mut runner::Registry) {
     registry.emits(events::events());
 }
 

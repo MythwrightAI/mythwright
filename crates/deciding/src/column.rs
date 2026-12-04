@@ -14,7 +14,7 @@
 use behaviour::ActionSpec;
 
 use behaviour::ValueType as T;
-use conductor::{ActionError, Registry};
+use runner::{ActionError, Registry};
 use serde_json::{Value, json};
 
 use crate::add;
@@ -243,7 +243,7 @@ pub fn paced(asked: &Paced) -> Result<String, String> {
 
 /// What `column.paced` answers for `args`: a function, called by the
 /// action and by a behaviour alike (`crate::answer`).
-pub fn paced_said(args: &kernel::Fields) -> conductor::ActionResult {
+pub fn paced_said(args: &kernel::Fields) -> runner::ActionResult {
     let args = crate::begun::with(args, "said", &[("why", "why"), ("limit", "limit"), ("pool", "pool")]);
     let text = |key: &str| args.get(key).and_then(Value::as_str).unwrap_or_default().to_string();
     let words = |key: &str| -> Vec<String> {
@@ -347,7 +347,7 @@ pub fn register(registry: &mut Registry) {
 }
 
 /// What `column.changed` answers for what it is handed.
-pub fn changed_said(args: &kernel::Fields) -> conductor::ActionResult {
+pub fn changed_said(args: &kernel::Fields) -> runner::ActionResult {
     let args = crate::begun::with(
         args,
         "taken",
@@ -375,7 +375,7 @@ pub fn changed_said(args: &kernel::Fields) -> conductor::ActionResult {
 }
 
 /// What `column.wrong` answers for what it is handed.
-pub fn wrong_said(args: &kernel::Fields) -> conductor::ActionResult {
+pub fn wrong_said(args: &kernel::Fields) -> runner::ActionResult {
     let flag = |key: &str| args.get(key).and_then(Value::as_bool).unwrap_or(false);
     let columns = args.get("columns").and_then(Value::as_array).map(|columns| {
         columns.iter().filter_map(|column| column.as_str().map(str::to_string)).collect::<Vec<_>>()

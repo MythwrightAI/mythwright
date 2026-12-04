@@ -836,7 +836,7 @@ reviews, segments and its tables) is in `fleet.md`.
   back where the card has moved on, or is in hand and owed no round.
   Never have the pool drop a second asking; it cannot tell a meant one
   from an unmeant one.
-- Something holding its place is not said to wait (`conductor::pool::told`).
+- Something holding its place is not said to wait (`runner::pool::told`).
   One that gave its place back and must wait behind someone else is told
   then (`told` in the pool's `released`). One that waited holding nothing
   and is asked for again did wait, whichever asking its place is given for
@@ -872,7 +872,7 @@ reviews, segments and its tables) is in `fleet.md`.
   state is what `pool.turn` takes). A copy of `std/pool` that keeps more
   names again what `pool.turn` takes: who holds, who waits, why it is
   paused, what each asked about.
-- Who a pool gives a place to is `conductor::pool::turn` (`pool.turn`); the
+- Who a pool gives a place to is `runner::pool::turn` (`pool.turn`); the
   order of waiters is the pool's `order` (`first`, `last`, `priority`:
   `kernel::pool::Order`, cases in the `blocks` suite's `ranked.rs`), set
   for a stage by its row (`next`). `priority` is a number each asker gives

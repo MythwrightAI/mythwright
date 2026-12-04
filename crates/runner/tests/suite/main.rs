@@ -22,11 +22,11 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use behaviour::{ActionSpec, ValueType};
-use conductor::{
-    ActionCx, ActionError, ActionResult, Applied, Apply, Engine, InstanceInfo, Registry, RunInfo, StepInfo,
-};
 use journal::{EventQuery, Journal, Logs, Order};
 use kernel::{BoxFut, Event, Fields, ManualClock, Principal, PrincipalKind};
+use runner::{
+    ActionCx, ActionError, ActionResult, Applied, Apply, Engine, InstanceInfo, Registry, RunInfo, StepInfo,
+};
 use serde_json::{Value, json};
 use tokio::sync::Semaphore;
 
@@ -429,7 +429,7 @@ impl Durable {
     }
 }
 
-impl conductor::Action for Durable {
+impl runner::Action for Durable {
     fn spec(&self) -> &ActionSpec {
         &self.spec
     }
@@ -640,7 +640,7 @@ impl Rig {
                 idle < STALLED,
                 "the conductors' start did not come to its end, and asks nothing of any database any more: it \
                  waits for something that cannot come while it starts. What a start does itself does not wait \
-                 on a conductor that starts after it (`standing` in `crates/conductor/src/set.rs`)"
+                 on a conductor that starts after it (`standing` in `crates/runner/src/set.rs`)"
             );
         }
         stepped

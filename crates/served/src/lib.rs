@@ -67,7 +67,7 @@ pub mod ways;
 
 use std::sync::Arc;
 
-use conductor::Registry;
+use runner::Registry;
 
 pub use events::events;
 pub use guard::Names;

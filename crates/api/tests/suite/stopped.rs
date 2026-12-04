@@ -25,7 +25,7 @@
 //! with nobody told (twenty-nine of thirty plays, six at once on two
 //! processors). Everything under what is stopped is now called off
 //! before any of it is taken down, which is the runner's
-//! (`conductor::meets`, `Engine::call_off`): the round is cut before
+//! (`runner::meets`, `Engine::call_off`): the round is cut before
 //! its agent's turn is called off.
 //!
 //! An agent that somebody stops by itself, under a card in hand, is the
@@ -113,7 +113,7 @@ async fn held(later: bool) -> Held {
 
 /// The fleet of `shop`, which is alive: its id.
 async fn the_fleet(rig: &Rig) -> String {
-    let filter = conductor::InstanceFilter {
+    let filter = runner::InstanceFilter {
         live_only: true,
         project: Some("shop".into()),
         behaviour: Some("std/fleet".into()),

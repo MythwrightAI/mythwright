@@ -1,6 +1,6 @@
 -- The runner's tables as the program before this one made them: its
 -- twelve steps, in order, as they stood when the tables were the
--- conductor's own (`crates/conductor/src/store.rs`). Nothing here is
+-- conductor's own (`crates/runner/src/store.rs`). Nothing here is
 -- changed when the tables are: it is what a journal from before holds.
 
 -- Step 1.

@@ -736,7 +736,7 @@ async fn what_a_behaviour_decides_says_what_an_agent_draws_its_sign_in_from() {
         step("work", "agent.task", json!({ "slot": "builder", "prompt": "build the cart" })),
     ];
     let run = pool.rig.run(plan("fleet", &[], steps, json!({})), json!({})).await;
-    assert_eq!(run.status, conductor::RunStatus::Ok, "{:?}", run.error);
+    assert_eq!(run.status, runner::RunStatus::Ok, "{:?}", run.error);
     let slot = pool.rig.agents.slot("builder").await.unwrap();
     assert_eq!(slot.signins, ["subscription", "paid"]);
     assert_eq!(pool.starts().pop().unwrap()[1], "token-of-plan");

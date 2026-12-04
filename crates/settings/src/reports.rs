@@ -25,8 +25,8 @@
 //! the project's people would not all read; and one archived, where
 //! nothing is said.
 
-use conductor::{Apply, InstanceFilter, InstanceInfo, RunStatus};
 use kernel::{Error, ErrorKind, Principal, Result};
+use runner::{Apply, InstanceFilter, InstanceInfo, RunStatus};
 use serde::Serialize;
 use serde_json::json;
 

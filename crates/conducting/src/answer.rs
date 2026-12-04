@@ -1,4 +1,4 @@
-//! The installed answer (`conductor::Supervisors`): who looks after what
+//! The installed answer (`runner::Supervisors`): who looks after what
 //! is applied at the top of a project, or of nobody's, which is the live
 //! `std/conductor` under the key `conductor` there, and what is kept for
 //! the conductors alone.
@@ -16,8 +16,8 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use behaviours::conducts::{KEY, NAME};
-use conductor::{Engine, InstanceFilter, InstanceInfo};
 use kernel::{Principal, PrincipalKind, Result};
+use runner::{Engine, InstanceFilter, InstanceInfo};
 
 /// The place of a project, or of nobody's, as it is kept here.
 type Place = Option<String>;
@@ -28,7 +28,7 @@ pub struct Answer {
     known: Mutex<HashMap<Place, String>>,
 }
 
-impl conductor::Supervisors for Answer {
+impl runner::Supervisors for Answer {
     fn of(&self, project: Option<&str>, behaviour: &str) -> Option<String> {
         // A conductor is looked after by whom applies it, never by the answer.
         if named(behaviour) == NAME {

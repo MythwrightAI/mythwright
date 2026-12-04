@@ -11,8 +11,8 @@
 use behaviour::ActionSpec;
 
 use behaviour::ValueType as T;
-use conductor::{ActionError, Registry};
 use kernel::BoxFut;
+use runner::{ActionError, Registry};
 use serde_json::{Value, json};
 
 pub use kernel::tickets::*;
@@ -30,7 +30,7 @@ pub(crate) fn register(registry: &mut Registry) {
         .output("tickets", "the tickets, in the order they are listed")
         .output("why", "why they could not be read, where they could not")
         .idempotent();
-    registry.add_fn(spec, |_cx, args| -> BoxFut<'static, conductor::ActionResult> {
+    registry.add_fn(spec, |_cx, args| -> BoxFut<'static, runner::ActionResult> {
         Box::pin(async move {
             let read = read(args.get("content").and_then(Value::as_str).unwrap_or_default());
             Ok(json!({ "came": read.came.word(), "tickets": read.tickets, "why": read.why }))
@@ -54,7 +54,7 @@ pub(crate) fn register(registry: &mut Registry) {
     .output("listed", "the ids as a sentence lists them")
     .output("content", "the document, saying `in_place` where its block was")
     .idempotent();
-    registry.add_fn(spec, |_cx, args| -> BoxFut<'static, conductor::ActionResult> {
+    registry.add_fn(spec, |_cx, args| -> BoxFut<'static, runner::ActionResult> {
         Box::pin(async move {
             let text = |key: &str| args.get(key).and_then(Value::as_str).unwrap_or_default();
             let list = |key: &str| args.get(key).and_then(Value::as_array).cloned().unwrap_or_default();

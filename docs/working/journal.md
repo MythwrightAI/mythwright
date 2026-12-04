@@ -198,13 +198,13 @@ each point and restarted, then compared with a run never stopped.
 - Whose an event is, is decided with the journal it was heard in
   (`whose_heard`).
 - A project whose journal keeps runs has its own conductor
-  (`crates/conductor/src/set.rs`), with rows in its file and its own tasks,
+  (`crates/runner/src/set.rs`), with rows in its file and its own tasks,
   waiters and instance lock. The factory's conductor runs everything else and
   is the front other crates call.
 - A call is answered by the conductor that keeps the thing: an apply by
   project (`Engine::of`), an instance or run by own rows then elsewhere
   (`Engine::elsewhere`, `elsewhere_run`), lists from all
-  (`conductor::routed`). Inside the runner, `self.inner.store` and
+  (`runner::routed`). Inside the runner, `self.inner.store` and
   `self.live(..)` mean this conductor's own; code handed an outside id calls
   a routing public method or `elsewhere`. A new public `Engine` method that
   names an instance, run or project routes the same way, and one that lists
@@ -220,7 +220,7 @@ each point and restarted, then compared with a run never stopped.
 - A conductor is called once it has taken up what it keeps (`standing`).
   Reaching another conductor goes through a door that waits while it starts
   or was halted (`Engine::of`, `elsewhere`, `elsewhere_run`, `keeper`,
-  `conductor::routed`); row-only reads by key (`whose`, `alive_everywhere`)
+  `runner::routed`); row-only reads by key (`whose`, `alive_everywhere`)
   never wait. `Engine::is_there` is awaited and answers from rows for a
   conductor that is not up.
 - A start never waits on a conductor that starts after it. Conductors start
@@ -246,7 +246,7 @@ each point and restarted, then compared with a run never stopped.
 ## What a conductor keeps beside its rows
 
 - A conductor's `kv` state is kept where its rows are (`runs::beside`,
-  `crates/conductor/src/beside.rs`). Every key is a line of
+  `crates/runner/src/beside.rs`). Every key is a line of
   `runs::beside::KEPT` saying whose it is (comparisons' in
   `comparisons::copy::KEPT`): an instance's, a project's, the conductor's own
   (pinned texts by revision) or the factory's (text taking, profile
@@ -265,7 +265,7 @@ each point and restarted, then compared with a run never stopped.
   the factory's (`runs::beside::OWED`); the conductor brings them over once
   (`Engine::bring_over`) before taking anything up. Never tidy over less than
   may still be kept, and never move keys by an unnoted look.
-- A copy drops all of it in every file (`conductor::copy::leave_out`).
+- A copy drops all of it in every file (`runner::copy::leave_out`).
 
 ## What is kept where, by project
 
@@ -520,9 +520,9 @@ each point and restarted, then compared with a run never stopped.
 - Two settings in the factory's journal (`journal::letgo`): `logs.kept`
   (days; copied) and `logs.folder` (where step output goes; not copied).
 - After the days set, step files and the runner's own step and run events
-  (`conductor::letgo::TOPICS`) are removed, never what a run resulted in.
+  (`runner::letgo::TOPICS`) are removed, never what a run resulted in.
   Those events are kept at all only where a text in force could be owed them
-  (`conductor::owed`); tests keep them as a listener would
+  (`runner::owed`); tests keep them as a listener would
   (`Engine::keeps_all_it_says`).
 - Nothing owed is removed. Pruning asks how far every listener got
   (`Engine::held_back`; everything is held while a handler is awaited, an

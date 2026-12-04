@@ -235,7 +235,7 @@ impl crate::Rig {
                     .await
                     .unwrap();
                 let api = kernel::fields(json!({ "api": format!("https://{environment}.example") }));
-                let set = |held: &mut conductor::environs::Environment| held.set(&api, None);
+                let set = |held: &mut runner::environs::Environment| held.set(&api, None);
                 self.engine
                     .change_environment(project, environment, set, &crate::user(), source)
                     .await

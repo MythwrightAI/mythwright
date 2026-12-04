@@ -27,9 +27,9 @@
 //! ([`kinded`]).
 
 use behaviours::board::{KINDS, kinds};
-use conductor::{Engine, InstanceFilter};
 use journal::{EventQuery, Journal};
 use kernel::{Principal, Source};
+use runner::{Engine, InstanceFilter};
 use serde_json::{Map, Value, json};
 use studio::board::{Changes, New, Through};
 use studio::defaults::BY;

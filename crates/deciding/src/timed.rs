@@ -25,7 +25,7 @@
 use behaviour::ActionSpec;
 
 use behaviour::ValueType as T;
-use conductor::Registry;
+use runner::Registry;
 use serde_json::{Map, Value, json};
 
 use crate::add;
@@ -272,7 +272,7 @@ pub fn register(registry: &mut Registry) {
         .idempotent(),
         |_, args| async move {
             let columns = words(&args, "columns");
-            let fields = fields(&columns).map_err(conductor::ActionError::new)?;
+            let fields = fields(&columns).map_err(runner::ActionError::new)?;
             Ok(json!({ "fields": fields, "last": columns.last() }))
         },
     );
@@ -301,7 +301,7 @@ pub fn register_reading(registry: &mut Registry, studio: &studio::Studio) {
         .output("reached", "how many times it came to the last column")
         .output("worked", "who worked it")
         .idempotent(),
-        move |cx, args| -> kernel::BoxFut<'static, conductor::ActionResult> {
+        move |cx, args| -> kernel::BoxFut<'static, runner::ActionResult> {
             let studio = studio.clone();
             Box::pin(async move {
                 let id = args.get("id").and_then(Value::as_str).unwrap_or_default().to_string();
@@ -322,7 +322,7 @@ pub fn register_reading(registry: &mut Registry, studio: &studio::Studio) {
                     .collect();
                 let columns = words(&args, "columns");
                 let working = args.get("working").and_then(Value::as_str).unwrap_or("doing");
-                let timed = timed(&lines, &columns, working).map_err(conductor::ActionError::new)?;
+                let timed = timed(&lines, &columns, working).map_err(runner::ActionError::new)?;
                 let title = record.data.get("title").and_then(Value::as_str).unwrap_or_default();
                 Ok(json!({
                     "came": timed.came, "row": row(&timed, &id, title, &columns), "number": record.number,

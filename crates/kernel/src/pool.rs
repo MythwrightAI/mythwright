@@ -6,7 +6,7 @@
 //! gives a place back is worked out here, from plain values, with
 //! nothing kept and no engine in it: a behaviour asks it as `pool.turn`
 //! (`blocks::pool`), and the runner offers it under the names it always
-//! had (`conductor::pool`).
+//! had (`runner::pool`).
 
 use std::collections::BTreeMap;
 

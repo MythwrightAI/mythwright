@@ -23,7 +23,7 @@ journal = { workspace = true }
 people = { workspace = true }
 behaviour = { workspace = true }
 runs = { workspace = true }
-conductor = { workspace = true }
+runner = { workspace = true }
 projects = { workspace = true }
 talk = { workspace = true }
 hosting = { workspace = true }

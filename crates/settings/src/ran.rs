@@ -17,8 +17,8 @@
 //! which step asked for it (`runs.asked_by`), so that two presses at one
 //! moment each open their own run and never the other's ([`begun`]).
 
-use conductor::{Engine, InstanceFilter, RunInfo, RunStatus};
 use kernel::Result;
+use runner::{Engine, InstanceFilter, RunInfo, RunStatus};
 use serde_json::{Map, Value, json};
 
 /// How many of a pipeline's runs are read for what it came to.

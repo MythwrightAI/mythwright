@@ -36,8 +36,8 @@
 //! next start finds the text it applied and only takes the note off.
 
 use agents::{Agents, Brought, EXTERNAL, Slot, SlotSpec};
-use conductor::{Apply, Engine, RunStatus};
 use kernel::{Error, Fields, Principal, Result};
+use runner::{Apply, Engine, RunStatus};
 use serde_json::{Value, json};
 
 /// The text an agent is set up by.
@@ -229,7 +229,7 @@ async fn in_by_hand(
     engine: &Engine,
     agents: &Agents,
     name: &str,
-) -> Result<Option<(Slot, conductor::InstanceInfo)>> {
+) -> Result<Option<(Slot, runner::InstanceInfo)>> {
     let Brought::Own(own) = agents.brought_by(name, engine).await? else { return Ok(None) };
     let slot = agents.slot(name).await?;
     Ok((slot.active && !slot.leaving).then_some((slot, own)))

@@ -57,7 +57,7 @@ environment holds.
   installs it unasked), the themes offered to everybody (`GET /api/themes`,
   each `part-<id>` with `stands_for` where it is one that ships, which the
   client wears in its place), and what a behaviour is applied with unless
-  told (`conductor::words::Defaults`, filled in `Engine::read` for a
+  told (`runner::words::Defaults`, filled in `Engine::read` for a
   setting the request does not say, checked against the behaviour's kinds
   by `shaped::words::fitted`). A file holding the marks of a merge is not
   read.
@@ -477,7 +477,7 @@ environment holds.
   pipeline and its topic), stops it when paused or removed and starts it
   again when the contract changes. A `std/fill` hears its contract's topic
   (`on: "${params.topic}"`, `outside: true`: the runner fills a setting in
-  what an outside handler hears, `conductor`'s `trigger/heard.rs`, and
+  what an outside handler hears, `runner`'s `trigger/heard.rs`, and
   only to a topic that may be said from outside). A door's write of `fills`
   is answered once the keeper took it and the child it started has begun
   to listen, so what is said next is heard.
@@ -767,7 +767,7 @@ environment holds.
   `Whose::Project`), so a copy and a move of the project to its own journal
   take them by that line.
 - Each change is one write with its event, holding one turn for every
-  conductor (`Engine::change_environment` in `conductor::environs`, the turn
+  conductor (`Engine::change_environment` in `runner::environs`, the turn
   `Inner.environs`), emitted by name and never by value
   (`project.environment.*`). Something new kept of an environment is a field
   of `environments::project::Environment`, read back by `read`, and changed

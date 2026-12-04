@@ -10,8 +10,8 @@
 
 use behaviour::ActionSpec;
 use behaviour::ValueType as T;
-use conductor::{ActionError, ActionResult, Registry};
 use kernel::{BoxFut, Fields};
+use runner::{ActionError, ActionResult, Registry};
 use serde_json::{Value, json};
 use studio::Studio;
 
@@ -45,7 +45,7 @@ pub fn register(registry: &mut Registry, studio: Studio) {
     });
 }
 
-async fn begin(cx: &conductor::ActionCx, studio: &Studio, args: &Fields) -> ActionResult {
+async fn begin(cx: &runner::ActionCx, studio: &Studio, args: &Fields) -> ActionResult {
     let who = cx.principal();
     let name = args.get("name").and_then(Value::as_str).unwrap_or_default().trim().to_string();
     let asked =

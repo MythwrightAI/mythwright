@@ -487,7 +487,7 @@ struct Steps {
     project: std::sync::Mutex<Option<String>>,
 }
 
-impl conductor::words::Words for Steps {
+impl runner::words::Words for Steps {
     fn shipped(&self, name: &str) -> Option<String> {
         (name == "std/prompts/steps.md").then(|| self.factory.lock().unwrap().clone())
     }

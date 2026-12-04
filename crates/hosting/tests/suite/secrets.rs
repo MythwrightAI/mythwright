@@ -4,8 +4,8 @@
 
 use std::sync::Arc;
 
-use conductor::RunStatus;
 use hosting::Status;
+use runner::RunStatus;
 use serde_json::{Value, json};
 
 use crate::plan::{Plan, plan, step as decided};
@@ -35,7 +35,7 @@ async fn written_down(rig: &Rig) -> String {
     for event in rig.events("**").await {
         all.push_str(&serde_json::to_string(&event).unwrap());
     }
-    for instance in rig.engine.instances(conductor::InstanceFilter::default()).await.unwrap() {
+    for instance in rig.engine.instances(runner::InstanceFilter::default()).await.unwrap() {
         all.push_str(&serde_json::to_string(&instance).unwrap());
         for run in rig.engine.runs(&instance.id, 50).await.unwrap() {
             all.push_str(&serde_json::to_string(&rig.engine.run(&run.id).await.unwrap()).unwrap());
