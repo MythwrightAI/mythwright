@@ -278,7 +278,11 @@ async fn vouching_takes_agents_write_and_every_scope_the_template_gives() {
     let (status, refused) =
         rig.call(Method::POST, "/api/agent/templates/records/vouch", Some(&reader), Some(json!({}))).await;
     assert_eq!(status, StatusCode::FORBIDDEN, "it takes `agents:write`: {refused}");
-    let with = key(&rig, &["agents", "records"]).await;
+    let member = key(&rig, &["agents", "records", "projects"]).await;
+    let (status, refused) =
+        rig.call(Method::POST, "/api/agent/templates/records/vouch", Some(&member), Some(json!({}))).await;
+    assert_eq!(status, StatusCode::FORBIDDEN, "it takes managing the factory: {refused}");
+    let with = key(&rig, &["admin", "agents", "records"]).await;
     let (status, vouched) =
         rig.call(Method::POST, "/api/agent/templates/records/vouch", Some(&with), Some(json!({}))).await;
     assert_eq!(status, StatusCode::OK, "{vouched}");
@@ -366,4 +370,31 @@ async fn a_shipped_template_changed_here_and_in_the_new_version_waits_on_a_card_
     rig.send("/api/projects", json!({ "name": "shop" })).await;
     let made = rig.send("/api/agents", json!({ "name": "w", "template": "worker", "project": "shop" })).await;
     assert_eq!(made["rank"], 2, "{made}");
+}
+
+#[tokio::test]
+async fn a_member_saves_no_template_and_is_told_who_may() {
+    let rig = Rig::new().await;
+    rig.send("/api/tier", json!({ "tier": "premium" })).await;
+    let member = crate::kept::person(&rig, "Mira").await;
+    rig.send("/api/agents", json!({ "name": "helping", "template": "helper" })).await;
+    for body in [json!({ "text": "title = \"Mine\"\n" }), json!({ "from": "helping", "title": "Mine" })] {
+        let (status, refused) =
+            rig.call(Method::PUT, "/api/agent/templates/mine", Some(&member.token), Some(body)).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
+        assert!(
+            said_of(&refused).contains("only the factory's owner and whoever manages it (`admin`) do"),
+            "{refused}"
+        );
+    }
+    // A member who may add agents still makes one from a template as it is.
+    let (status, made) = rig
+        .call(
+            Method::POST,
+            "/api/agents",
+            Some(&member.token),
+            Some(json!({ "name": "theirs", "template": "channel-assistant" })),
+        )
+        .await;
+    assert_eq!(status, StatusCode::OK, "{made}");
 }

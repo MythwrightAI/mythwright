@@ -41,7 +41,8 @@ door says, nor its name, program, model or channel; and `holds` never names
 A template is used only as somebody vouched for it: what ships, by shipping;
 one saved with `template save`, by whoever saved it; one written any other
 way (in an editor, by an agent), by `template vouch`, which shows it whole
-first. Each takes `agents:write` and holding everything the template gives.
+first. Each is the factory's owner's or whoever manages it (`admin`), and
+takes `agents:write` and holding everything the template gives.
 One whose file changed since is refused at every door until it is vouched
 for again, so an agent that may write files cannot have the next person
 give more than they read."
