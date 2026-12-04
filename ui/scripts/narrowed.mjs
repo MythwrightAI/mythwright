@@ -270,7 +270,7 @@ try {
   await listed(whose, 'Market Stall, Riverside Shop', 'and to follow it back');
   await page.screenshot({ path: `${out}/narrowed-3-activity.png` });
   // Activity is a page of tables, and fills its tab (`filled.mjs`).
-  await fillsPage(page, 'Activity', page.locator('.view-body').first(), { ready: page.locator('.view-head'), shot: `${out}/narrowed-activity-filled` });
+  await fillsPage(page, 'Activity', page.locator('.view-body').first(), { ready: page.locator('.view-head').first(), shot: `${out}/narrowed-activity-filled` });
   // And the measurements: what was measured for each project, and for a workspace its projects' added up by the daemon.
   await open('Measurements', '.tile');
   const runsOf = async (project) => {
@@ -352,7 +352,7 @@ try {
   await listed(whose, 'no column, some listed', 'the activity of one project');
   // Read again, it is what was chosen.
   await page.reload();
-  await page.locator('.view-head').waitFor();
+  await page.locator('.view-head').first().waitFor();
   await listed(chosen, 'market-stall', 'the project to be chosen still when the page is read again');
   await listed(showing, 'Print works', 'the panel to be of the same workspace');
   // The other workspace visited meanwhile, with a choice of its own there.
@@ -392,7 +392,7 @@ try {
   // ---- what a browser kept from before: one project for the whole factory
   await page.evaluate(() => localStorage.setItem('client.factory.project', 'harbour-notes'));
   await page.reload();
-  await page.locator('.view-head').waitFor();
+  await page.locator('.view-head').first().waitFor();
   await listed(showing, 'Print works', 'the panel to be of the workspace it was of');
   // It is another workspace's project: the workspace showing is shown whole, and not that project.
   await listed(lines, 'Print works* | Projects[Riverside Shop] | — | All workspaces', 'what was kept before not to be taken for this workspace\'s choice');
