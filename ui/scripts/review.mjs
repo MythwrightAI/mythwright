@@ -312,10 +312,11 @@ try {
   expect('the box to be empty again', (await remark.inputValue()) === '');
   await spokenLines.last().scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${out}/review-5-answered.png` });
+  // The question is said in the project's channel by its conductor (card 859), which speaks for the factory's bot there.
   const kept = (await cli('board', 'history', 'shop-1')).stdout.trim().split('\n').map((line) => line.replace(/^\S+\s+/, ''));
   expect(
     `the history to end with what was asked and said, got ${JSON.stringify(kept.slice(-5))}`,
-    kept.slice(-5).join('|') === `builder asked: Which total: with tax, or without? · via ask|${bot} said: @ada Which total: with tax, or without? · via ask|Ada said: Without tax.|that answered what builder asked · via std/cards|Ada said: Thanks.`,
+    kept.slice(-5).join('|') === `builder asked: Which total: with tax, or without? · via ask|Shop conductor said: @ada Which total: with tax, or without? · via ask|Ada said: Without tax.|that answered what builder asked · via std/cards|Ada said: Thanks.`,
   );
   expect(`putting the question on the card and taking it off not to be said in its history, got ${JSON.stringify(kept)}`, !kept.some((one) => one.includes('question')));
 

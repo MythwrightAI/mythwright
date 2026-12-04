@@ -129,9 +129,10 @@ async fn the_factorys_bot_is_on_the_cards_it_moved_or_gave_to_somebody_marked_as
     let applied = rig.send("/api/apply", json!({ "source": MOVES, "project": "shop", "wait": true })).await;
     assert_eq!(applied["finished"]["status"], "ok", "{applied}");
     let found = members("shop-1").await;
-    let bot = found["members"].as_array().unwrap().iter().find(|one| one["actor"] == "bot:conductor");
+    // In a project, the factory's bot is its conductor.
+    let bot = found["members"].as_array().unwrap().iter().find(|one| one["actor"] == "conductor:shop");
     let bot = bot.unwrap_or_else(|| panic!("the bot on the card: {found:#}"));
-    assert_eq!((&bot["kind"], &bot["name"]), (&json!("bot"), &json!("conductor")), "{bot:#}");
+    assert_eq!(bot["kind"], json!("conductor"), "{bot:#}");
     assert_eq!(bot["marks"], json!(["moved", "assigned"]), "{bot:#}");
     assert!(bot["applies"].get("notify").is_none(), "a bot is told nothing: {bot:#}");
     let (_, counted) =
@@ -140,13 +141,13 @@ async fn the_factorys_bot_is_on_the_cards_it_moved_or_gave_to_somebody_marked_as
 
     // A card it did nothing to has no bot on it.
     let other = members("shop-2").await;
-    assert!(other["members"].as_array().unwrap().iter().all(|one| one["kind"] != "bot"), "{other:#}");
+    assert!(other["members"].as_array().unwrap().iter().all(|one| one["kind"] != "conductor"), "{other:#}");
 
     // Called something else, it is on the card by its new name.
     rig.send("/api/system/speaker", json!({ "name": "foreman" })).await;
     let renamed = members("shop-1").await;
     assert!(
-        renamed["members"].as_array().unwrap().iter().any(|one| one["actor"] == "bot:foreman"),
+        renamed["members"].as_array().unwrap().iter().any(|one| one["actor"] == "conductor:shop"),
         "{renamed:#}"
     );
 }

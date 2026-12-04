@@ -996,3 +996,4 @@ export async function signOut(everywhere = false): Promise<void> {
 export function projectName(id: string | null | undefined): string {
   return projects.value.find((project) => project.id === id)?.name ?? id ?? '';
 }
+

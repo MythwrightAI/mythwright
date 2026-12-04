@@ -57,9 +57,13 @@ fn one(found: &Value) -> String {
         Some(id) => format!("its conductor is {id}, as {}\n", text(found, "actor")),
         None => "it has no conductor running\n".to_string(),
     };
-    for (said, at) in
-        [("it looks after", "looks_after"), ("of its place, nothing live looks after", "unlooked")]
-    {
+    for (said, at) in [
+        ("it looks after", "looks_after"),
+        ("of its place, nothing live looks after", "unlooked"),
+        ("failed, and not decided yet", "undecided"),
+        ("failed on its first run", "failed_first"),
+        ("failed before it was looked after, which is never decided", "failed_before"),
+    ] {
         let all = list(&found[at]);
         match all.is_empty() {
             true => out.push_str(&format!("\n{said}: nothing\n")),

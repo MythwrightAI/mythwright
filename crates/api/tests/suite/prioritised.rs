@@ -109,7 +109,7 @@ async fn a_board_from_before_takes_the_numbers_its_cards_hold_as_words_once_each
                 .find(|one| one["said"] == line.as_str())
                 .unwrap()
                 .clone();
-            assert_eq!(line["who"], "conductor", "{store}: {line}");
+            assert_eq!(line["who"], "Shop conductor", "{store}: {line}");
         }
         let lines = rig.read(&format!("/api/records/{plain}/history")).await;
         assert!(!lines.to_string().contains("came to be"), "{store}: {lines}");

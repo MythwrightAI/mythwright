@@ -172,10 +172,12 @@ impl Channels {
                 .db()
                 .call(move |connection| {
                     let mut statement = connection.prepare(&format!(
-                        "SELECT rowid, {MESSAGE} FROM messages WHERE author IN (SELECT value FROM json_each(?1)) \
+                        "SELECT rowid, {MESSAGE} FROM messages \
+                         WHERE (author IN (SELECT value FROM json_each(?1)) OR author LIKE 'conductor:%') \
                          AND rowid < ?2 ORDER BY rowid DESC LIMIT 200"
                     ))?;
-                    let rows = statement.query_map(params![authors, before], |row| Ok((row.get(0)?, read_from(row, 1)?)));
+                    let rows = statement
+                        .query_map(params![authors, before], |row| Ok((row.get(0)?, read_from(row, 1)?)));
                     rows?.collect()
                 })
                 .await?;
@@ -185,7 +187,11 @@ impl Channels {
                 page.into_iter()
                     .map(|(_, message)| message)
                     .filter(|message| reads.contains(&message.channel))
-                    .filter(|message| self.speaker.said_as(&message.author, message.created)),
+                    // Or as a project's conductor, which it is in that project's channels.
+                    .filter(|message| {
+                        crate::channels::kind_of(&message.author) == "conductor"
+                            || self.speaker.said_as(&message.author, message.created)
+                    }),
             );
         }
         said.truncate(most);

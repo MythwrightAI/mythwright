@@ -71,7 +71,7 @@ async fn a_card_sent_back_once_and_passed_has_been_each_column_with_who_held_it_
     std::fs::remove_file(at.join("sends-back")).unwrap();
     moved(&rig, &id, "done", back).await;
     let done = format!(
-        "conductor moved it from review to done, saying: approved by shop-reviewer-1; lane/{id} was merged"
+        "Shop conductor moved it from review to done, saying: approved by shop-reviewer-1; lane/{id} was merged"
     );
     history(&rig, &id, &done).await;
 

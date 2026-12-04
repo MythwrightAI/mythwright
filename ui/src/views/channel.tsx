@@ -7,7 +7,7 @@ import { LEAST_WIDTH, threadsOf, writtenOf } from '../context.ts';
 import { newline, toolFor } from '../format.ts';
 import { countDrawn } from '../drawn.ts';
 import { PANEL_WIDTH } from './edge.tsx';
-import { command, commanding, complete, matching, mention, mentionable, taking, typing, under } from '../mentions.ts';
+import { command, commanding, complete, handleOfMember, matching, mention, mentionable, taking, typing, under } from '../mentions.ts';
 import type { Mentionable } from '../mentions.ts';
 import { phone, touched } from '../phone.ts';
 import { recall, sentHere } from '../recalled.ts';
@@ -20,7 +20,7 @@ import { agents, attempt, channels, contextFront, contextOpen, contextWidth, con
 import { Empty, Prose } from '../ui.tsx';
 import { SaidIn, WordsOf } from './pathlink.tsx';
 import { Formatting, use, write } from './formatting.tsx';
-import { actorKind, agentState, classes, initials, when } from '../util.ts';
+import { actorKind, agentState, classes, initials, isBot, when } from '../util.ts';
 import { AgentsPill } from './agentspill.tsx';
 import { AddChannelMember, Participants } from './participants.tsx';
 import { Context } from './context.tsx';
@@ -172,8 +172,8 @@ export function ChannelView({ id }: { id: string }) {
   // A bot's repeated updates folded under the latest of each (`folded.ts`), one asked for never hidden.
   const drawn = folded(list ?? [], unfolded, flash);
   const keys = drawn.flatMap((one) => (one.earlier ? [one.earlier.key] : []));
-  // Those that answer by themselves when asked: agents, bots and councils.
-  const answering = members.filter((member) => ['agent', 'bot', 'council'].includes(actorKind(member.actor)));
+  // Those that answer by themselves when asked: agents, bots (a project's conductor among them) and councils.
+  const answering = members.filter((member) => ['agent', 'bot', 'conductor', 'council'].includes(actorKind(member.actor)));
   // Those that answer here: one the factory does not start is asked nothing by what is said.
   const agentsHere = members.filter((member) => actorKind(member.actor) === 'agent' && !isExternal(agents.value.find((slot) => slot.name === member.name)));
 
@@ -333,7 +333,7 @@ export function ChannelView({ id }: { id: string }) {
         <div class="members" aria-label="Agents and bots in this channel">
           {answering.map((member) => (
             // Pressing one begins asking it: its name goes where the caret is.
-            <Participant key={member.actor} member={member} onAsk={() => ask.current?.(member.actor.slice(member.actor.indexOf(':') + 1))} />
+            <Participant key={member.actor} member={member} onAsk={() => ask.current?.(handleOfMember(member))} />
           ))}
         </div>
       )}
@@ -509,7 +509,7 @@ function MessageRow(props: { message: Message; follows?: Message; flash: boolean
                 )}
               </span>
             )}
-            {(kind === 'bot' || kind === 'council') && <span class="when">{kind}</span>}
+            {(isBot(kind) || kind === 'council') && <span class="when">{kind}</span>}
             {about && (
               <span class="when about-project" title={`Of the project ${about}`}>
                 {about}
@@ -569,7 +569,7 @@ function MessageRow(props: { message: Message; follows?: Message; flash: boolean
   );
 }
 
-const KIND_GLYPH = { agent: '◈', bot: '⚙', council: '⁂', user: '●', system: '◆' };
+const KIND_GLYPH = { agent: '◈', bot: '⚙', conductor: '⚙', council: '⁂', user: '●', system: '◆' };
 
 type Ask = { current: ((handle: string) => void) | null };
 
@@ -634,10 +634,11 @@ function Composer({ channel, thread, members, hint, ask, say, wide, onWide }: Co
   };
 
   // Everyone in the channel but whoever is typing; and the factory's bot, which can be written to in any channel
-  // and is of it from the first thing said to it there.
+  // and is of it from the first thing said to it there, unless it is here as the project's conductor already.
   const bot = speaker.value;
   const here = members.filter((member) => member.actor !== me.value?.actor);
-  const others = bot && !here.some((member) => member.actor === `bot:${bot.name}`) ? [...here, { actor: `bot:${bot.name}`, name: bot.name }] : here;
+  const conductor = here.find((member) => actorKind(member.actor) === 'conductor');
+  const others = bot && !conductor && !here.some((member) => member.actor === `bot:${bot.name}`) ? [...here, { actor: `bot:${bot.name}`, name: bot.name }] : here;
   const offered: Mentionable[] = at ? matching(mentionable(others), at.typed) : [];
   // What it takes that what was typed could still become. Offered and never taken for the reader: Enter sends, as it does.
   const taken = !at && toBot && bot ? taking(bot.commands, toBot.typed) : [];
@@ -650,7 +651,7 @@ function Composer({ channel, thread, members, hint, ask, say, wide, onWide }: Co
   const look = (area: HTMLTextAreaElement) => {
     const one = area.selectionStart === area.selectionEnd;
     const now = one ? typing(area.value, area.selectionStart) : null;
-    const said = one && !now ? commanding(area.value, area.selectionStart, speaker.value?.name) : null;
+    const said = one && !now ? (commanding(area.value, area.selectionStart, speaker.value?.name) ?? commanding(area.value, area.selectionStart, conductor && handleOfMember(conductor))) : null;
     if (now?.typed !== at?.typed || now?.from !== at?.from || said?.typed !== toBot?.typed) setMarked(0);
     setAt(now);
     setToBot(said);
@@ -825,7 +826,7 @@ function Composer({ channel, thread, members, hint, ask, say, wide, onWide }: Co
         {!thread && (
           <div class="composer-status">
             <Typing names={writingIn(writing.value, channel)} />
-            <AgentsPill those={mentionable(others).filter((one) => one.kind === 'agent' || one.kind === 'bot' || one.kind === 'council')} onAsk={name} />
+            <AgentsPill those={mentionable(others).filter((one) => one.kind === 'agent' || isBot(one.kind) || one.kind === 'council')} onAsk={name} />
           </div>
         )}
         <textarea

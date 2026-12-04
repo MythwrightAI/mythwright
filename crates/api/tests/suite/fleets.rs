@@ -270,12 +270,12 @@ async fn a_card_goes_between_a_worker_and_a_reviewer_and_passed_is_merged_and_do
         &rig,
         &id,
         &format!(
-            "conductor moved it from review to done, saying: approved by shop-reviewer-1; lane/{id} was merged"
+            "Shop conductor moved it from review to done, saying: approved by shop-reviewer-1; lane/{id} was merged"
         ),
     )
     .await;
     for line in [
-        "conductor moved it from review to doing, saying: shop-reviewer-1: The total is wrong.",
+        "Shop conductor moved it from review to doing, saying: shop-reviewer-1: The total is wrong.",
         "shop-reviewer-1 approved it: It does what the card asks.",
     ] {
         assert!(said.contains(&line.to_string()), "{said:?}");
@@ -322,7 +322,7 @@ async fn those_who_review_are_a_council_that_passes_what_most_approve_each_looki
         &rig,
         &id,
         &format!(
-            "conductor moved it from review to done, saying: approved by {}, 2 of 3; lane/{id} was merged",
+            "Shop conductor moved it from review to done, saying: approved by {}, 2 of 3; lane/{id} was merged",
             passed.data["by"].as_str().unwrap()
         ),
     )
@@ -655,13 +655,13 @@ async fn a_stage_added_to_the_line_has_its_role_look_at_each_card_before_it_is_d
         &rig,
         &id,
         &format!(
-            "conductor moved it from test to done, saying: approved by shop-tester-1; lane/{id} was merged"
+            "Shop conductor moved it from test to done, saying: approved by shop-tester-1; lane/{id} was merged"
         ),
     )
     .await;
     for line in [
-        "conductor moved it from review to test, saying: approved by shop-reviewer-1",
-        "conductor moved it from test to doing, saying: shop-tester-1: It does not start.",
+        "Shop conductor moved it from review to test, saying: approved by shop-reviewer-1",
+        "Shop conductor moved it from test to doing, saying: shop-tester-1: It does not start.",
     ] {
         assert!(said.contains(&line.to_string()), "{said:?}");
     }
@@ -752,7 +752,7 @@ async fn a_stage_given_another_column_has_the_cards_that_arrive_there_from_then_
         &rig,
         &id,
         &format!(
-            "conductor moved it from check to done, saying: approved by shop-reviewer-1; lane/{id} was merged"
+            "Shop conductor moved it from check to done, saying: approved by shop-reviewer-1; lane/{id} was merged"
         ),
     )
     .await;

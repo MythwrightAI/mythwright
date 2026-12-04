@@ -572,9 +572,11 @@ dependencies = [
  "conductor",
  "journal",
  "kernel",
+ "people",
  "projects",
  "runs",
  "serde_json",
+ "talk",
  "tokio",
 ]
 

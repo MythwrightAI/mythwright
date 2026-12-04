@@ -15,10 +15,10 @@ import { coalesce } from '../events.ts';
 import { doingNow } from '../doing.ts';
 import { heldIn } from '../heldin.ts';
 import { hashed } from '../kept.ts';
-import { fixedWords } from '../mentions.ts';
+import { fixedWords, handleOf } from '../mentions.ts';
 import { active, agents, channels, drawer, me, openTab, projectName, showMember, speaker, working } from '../store.ts';
 import { useEvents } from '../ui.tsx';
-import { actorKind, when } from '../util.ts';
+import { actorKind, conductorName, isBot, when } from '../util.ts';
 import { isExternal } from '../external.ts';
 import { ExternalSeen } from './external.tsx';
 import { AgentHolds, PersonHolds } from './holds.tsx';
@@ -50,7 +50,7 @@ export function readAbout(actor: string, name: string): void {
 function Seen({ member }: { member: Member }) {
   const kind = actorKind(member.actor);
   if (kind === 'agent') return <AgentSeen slot={member.actor.slice('agent:'.length)} />;
-  if (kind === 'bot') return <BotSeen member={member} project={null} />;
+  if (isBot(kind)) return <BotSeen member={member} project={null} />;
   return <PersonSeen member={member} />;
 }
 
@@ -159,22 +159,26 @@ function SaidLately({ actor, messages }: { actor: string; messages: Message[] })
  * which blueprint had it say each.
  */
 export function BotSeen({ member, messages, onSay, project }: { member: Member; messages?: Message[]; onSay?: (words: string) => void; project: string | null }) {
-  const handle = member.actor.slice('bot:'.length);
-  const own = speaker.value?.name === handle ? speaker.value : null;
+  // A project's conductor (`conductor:<project>`) is the factory's bot as it is in that project's channels, asked by
+  // the word its name now is written as (`@shop-conductor`), whatever name what was pressed was said under.
+  const conducts = actorKind(member.actor) === 'conductor';
+  const handle = conducts ? handleOf(conductorName(member.actor, speaker.value?.name ?? '', projectName)) : member.actor.slice('bot:'.length);
+  const own = conducts || speaker.value?.name === handle ? speaker.value : null;
+  const of = conducts ? member.actor.slice('conductor:'.length).replace(/^@$/, '') || null : project;
   return (
     <div class="context-about">
       <div class="row">
         <strong class="context-card-title">{member.name}</strong>
         <span class="grow" />
-        <span class="faint">bot</span>
+        <span class="faint">{conducts ? 'conductor' : 'bot'}</span>
       </div>
       {own ? (
         <>
           <p class="muted">The factory's own voice in a channel: what its blueprints have to say is said by it. It has no model and guesses nothing. It takes the commands below, and does each as whoever asks, with what they hold.</p>
           {/* A project's channel is where that project is asked about: the daemon holds it to that, and this says so. */}
-          {project && (
+          {of && (
             <p class="muted">
-              In this channel it is {projectName(project)}'s: what it is asked here is about that project, and it does nothing to another's.
+              {conducts ? `It is ${projectName(of)}'s conductor, the factory's bot in that project's channels` : `In this channel it is ${projectName(of)}'s`}: what it is asked here is about that project, and it does nothing to another's.
             </p>
           )}
           <h3>Commands</h3>

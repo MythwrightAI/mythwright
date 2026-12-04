@@ -368,7 +368,10 @@ async fn answer_to(rig: &Rig, id: &str) -> String {
     let id = id.to_string();
     let answer = rig
         .event("channel.message", move |event| {
-            event.data["reply_to"] == id.as_str() && event.data["author"] == "bot:conductor"
+            event.data["reply_to"] == id.as_str()
+                && event.data["author"]
+                    .as_str()
+                    .is_some_and(|author| author == "bot:conductor" || author.starts_with("conductor:"))
         })
         .await;
     answer.data["body"].as_str().unwrap().to_string()

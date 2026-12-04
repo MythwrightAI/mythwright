@@ -8,13 +8,13 @@
 import { assignedTo } from '../assigned.ts';
 import type { Assigned } from '../assigned.ts';
 import { usePeople } from '../peopleknown.ts';
-import { agents, me } from '../store.ts';
+import { agents, me, projectName } from '../store.ts';
 import { classes } from '../util.ts';
 
 /** Whom `assignee` names, as the page knows them now. */
 export function useAssigned(assignee: string): Assigned {
   const people = usePeople();
-  return assignedTo(assignee, agents.value, me.value ? { actor: me.value.actor, name: me.value.account?.name ?? null } : null, people);
+  return assignedTo(assignee, agents.value, me.value ? { actor: me.value.actor, name: me.value.account?.name ?? null } : null, people, projectName);
 }
 
 /** The words for whom a card is assigned to, as a tooltip says them whole. */

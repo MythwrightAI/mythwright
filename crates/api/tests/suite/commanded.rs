@@ -39,7 +39,10 @@ async fn answer_to(rig: &Rig, id: &str) -> String {
     let id = id.to_string();
     let answer = rig
         .event("channel.message", move |event| {
-            event.data["reply_to"] == id.as_str() && event.data["author"] == "bot:conductor"
+            event.data["reply_to"] == id.as_str()
+                && event.data["author"]
+                    .as_str()
+                    .is_some_and(|author| author == "bot:conductor" || author.starts_with("conductor:"))
         })
         .await;
     answer.data["body"].as_str().unwrap().to_string()
@@ -79,7 +82,7 @@ async fn a_message_that_names_the_bot_is_one_of_the_command_lines_commands_and_i
     assert!(help.contains("`board move <card> <column> [--note TEXT] [--give N]`"), "{help}");
     // It is in the channel from the first thing it says there.
     let floor = rig.read("/api/channels/floor").await;
-    assert!(floor["members"].as_array().unwrap().iter().any(|member| member["actor"] == "bot:conductor"));
+    assert!(floor["members"].as_array().unwrap().iter().any(|member| member["actor"] == "conductor:shop"));
 }
 
 #[tokio::test]
@@ -177,7 +180,7 @@ async fn what_is_not_a_command_is_answered_once_with_what_is_and_no_agent_takes_
     .await;
     let said = said_on_the_floor(&rig).await;
     let by = |author: &str| said.iter().filter(|message| message["author"] == author).count();
-    assert_eq!((by("bot:conductor"), by("agent:helper")), (1, 1), "{said:#?}");
+    assert_eq!((by("conductor:shop"), by("agent:helper")), (1, 1), "{said:#?}");
 }
 
 #[tokio::test]

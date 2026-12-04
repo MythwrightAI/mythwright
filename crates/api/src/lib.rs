@@ -294,8 +294,14 @@ impl Node {
         let requests_later = requests::actions::Later::default();
         requests::register(&mut registry, requests_later.clone());
         automations::register(&mut registry, &studio);
-        let conducting = conducting::Conducting::new(studio.projects.clone());
+        let conducting = conducting::Conducting::new(
+            studio.projects.clone(),
+            studio.channels.clone(),
+            studio.identity.clone(),
+        );
         conducting::register(&mut registry, &conducting);
+        // Boxed, as what the node's start awaits is held on whatever stack awaits the start.
+        Box::pin(conducting.named()).await?;
         analytics::register(&mut registry);
         registry
             .emits(modules::events::events())
@@ -464,12 +470,13 @@ impl Node {
         let mut serving = Serving(Some(tokio::spawn(async move {
             let _ = axum::serve(listener, router).await;
         })));
+        // Read before anything is taken up, and before a start held there is let go: what fails from here on
+        // is the conductors' to read.
+        let since = journal.now_ms();
         if let Some(held) = &config.held {
             app.resuming.tells(held.clone());
             held.here(addr).await;
         }
-        // Read before anything is taken up: what fails from here on is the conductors' to read.
-        let since = journal.now_ms();
         let taken = take_up(&app).await;
         let resumed = match taken {
             Ok(resumed) => resumed,
@@ -484,7 +491,8 @@ impl Node {
         shaped::offered::take_up(&app.shaped, made.as_ref().map(|made| made.account.id.as_str())).await;
         // Last before the door opens: the conductors, who look after what is applied at the top from here.
         let conducted =
-            conducting::take_up::take_up(&conducting, &app.engine, &journal, made.is_some(), since).await?;
+            Box::pin(conducting::take_up::take_up(&conducting, &app.engine, &journal, made.is_some(), since))
+                .await?;
         // Each project's settings files and its rows brought together, for
         // whatever changed while the daemon was away, before it says it is
         // up; and what changes from here, heard from before that look.

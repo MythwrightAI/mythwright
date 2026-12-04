@@ -131,7 +131,20 @@ struct Noted {
     data: Value,
 }
 
+/// The project a table's place is, none for the factory's own (`@`).
+pub(crate) fn placed(place: Option<&str>) -> Option<&str> {
+    place.filter(|place| !kernel::place::is_factory(place))
+}
+
 impl Collections {
+    /// What the factory's bot is called in the place `project`: that
+    /// project's conductor, or itself for the factory's own. What it did
+    /// is credited so where it is read, and kept as it was written.
+    pub(crate) fn bot_in(&self, project: &str) -> String {
+        let named = |speaker: &talk::speaker::Speaker| speaker.name_in(placed(Some(project)));
+        self.bot.get().map(named).unwrap_or_else(|| talk::speaker::DEFAULT.into())
+    }
+
     /// The journals that may keep what is kept of a record called `id`:
     /// that of each project the id may be of, each once. An id begins
     /// with its project, and a project's own id may hold a dash, so
@@ -181,10 +194,19 @@ impl Collections {
             lines.extend(kept);
         }
         lines.sort_by_key(|line| line.seq);
-        // What a behaviour's step did is said as the bot is called now.
-        if let Some(bot) = self.bot.get().map(|speaker| speaker.name()) {
+        // What a behaviour's step did is said as the bot is called now, in the record's project: its conductor.
+        // The record's row says which (an id does not), and with no row, the bot is said as itself.
+        let project = self.record(record).await.ok().map(|(table, _)| table.project);
+        if let Some(speaker) = self.bot.get() {
+            // Taken away, by the projects there are.
+            let project = project.or_else(|| speaker.project_of(record));
+            let (bot, itself) = (speaker.name_in(placed(project.as_deref())), speaker.actors());
             for line in &mut lines {
                 (line.who, line.said) = as_called(&line.who, &line.said, &line.data, &bot);
+                // What it did by itself (a rule's move, an automation's act), under the name it had then.
+                if line.actor.as_ref().is_some_and(|actor| itself.contains(actor)) && line.who != bot {
+                    (line.said, line.who) = (line.said.replacen(&line.who, &bot, 1), bot.clone());
+                }
             }
         }
         Ok(lines)
@@ -204,6 +226,7 @@ impl Collections {
         // and whoever applied it only lent the authority. Where the step was
         // told whose work it did it from (an agent's, `wrote`), that is said
         // after the sentence (`as_called`).
+        // Kept as the bot is called, the project named nowhere: what reads it says it as the project's conductor.
         let bot =
             self.bot.get().map(|speaker| speaker.name()).unwrap_or_else(|| talk::speaker::DEFAULT.into());
         // What a step said for itself says no `through`: it is found from

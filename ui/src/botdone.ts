@@ -38,18 +38,20 @@ export const doneLately = (limit = LATEST): Promise<Lately> => call<Lately>('GET
  * a record, the history's sentence with the record in the place of `it`
  * (`moved shop-17 from ready to doing`), or the usual words after the
  * record (`shop-notes-2: created`); of a message, where it was said and
- * how it begins. `called` says what a channel is called, by its id.
+ * how it begins. `called` says what a channel is called, by its id, and
+ * `named` a project, by its id: what the bot did in a project's record is
+ * credited to that project's conductor (`Shop conductor moved it`), which
+ * is the bot there, and is left out as the bot is.
  */
-export function doneWords(line: Done, bot: string, called: (channel: string) => string): string {
+export function doneWords(line: Done, bot: string, called: (channel: string) => string, named: (project: string) => string = (id) => id): string {
   if (line.kind === 'said') {
     const first = line.said.trim().split('\n')[0] ?? '';
     return `said in ${called(line.channel ?? '')}: ${first || 'something attached'}`;
   }
   const record = line.record ?? 'a record';
-  if (line.said.startsWith(`${bot}: `)) return `${record}: ${line.said.slice(bot.length + 2)}`;
-  if (line.said.startsWith(`${bot} `)) {
-    const rest = line.said.slice(bot.length + 1);
-    return /\bit\b/.test(rest) ? rest.replace(/\bit\b/, record) : `${rest} (${record})`;
-  }
-  return `${line.said} (${record})`;
+  const who = [line.project && line.project !== '@' ? `${named(line.project)} ${bot}` : null, bot].find((one) => one !== null && (line.said.startsWith(`${one}: `) || line.said.startsWith(`${one} `)));
+  if (!who) return `${line.said} (${record})`;
+  if (line.said.startsWith(`${who}: `)) return `${record}: ${line.said.slice(who.length + 2)}`;
+  const rest = line.said.slice(who.length + 1);
+  return /\bit\b/.test(rest) ? rest.replace(/\bit\b/, record) : `${rest} (${record})`;
 }
