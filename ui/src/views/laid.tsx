@@ -51,7 +51,7 @@ import { isStamped } from './stamped.tsx';
 import { answering, answerOf } from '../study.ts';
 import { StudyLayout } from './study.tsx';
 import { ChartLayout } from './chartlayout.tsx';
-import { FindBox, useViewsKept } from './viewfind.tsx';
+import { FindBox, NewButton, useViewsKept } from './viewfind.tsx';
 import { TuneRow } from './viewtune.tsx';
 import type { TuneProps } from './viewtune.tsx';
 import { thingSaid, whoSaid } from '../stamps.ts';
@@ -318,7 +318,7 @@ const SORTED_ONE = 10_000;
  * drawer (`aside`), which has no gear, also the button for the tables that sit beside this one; a page that is a tab
  * says those in its gear.
  */
-export function ViewsHead({ views, rows, counted, what = 'record', aside, onPanel, search, onTool }: { views: Views; rows?: Row[] | null; counted?: { count: number; of: number } | null; what?: string; aside?: boolean; onPanel?: () => void; search?: ComponentChildren; onTool?: (at: string) => void }) {
+export function ViewsHead({ views, rows, counted, what = 'record', aside, onPanel, search, onTool, onNew }: { views: Views; rows?: Row[] | null; counted?: { count: number; of: number } | null; what?: string; aside?: boolean; onPanel?: () => void; search?: ComponentChildren; onTool?: (at: string) => void; onNew?: () => void }) {
   const [open, setOpen] = useState(false);
   // A view's tab opens its menu (`tabmenu.tsx`), whose Settings is the layout panel.
   const renamed = useRenaming();
@@ -375,6 +375,8 @@ export function ViewsHead({ views, rows, counted, what = 'record', aside, onPane
         {...tune}
         // At the row's right end and over its own room: the table under it does not move when it comes or goes.
         end={views.drafted && <DraftBar {...views.drafted} />}
+        // A new row, for whoever may write one, at the row's right end in every layout, as Notion's New (card 885).
+        adds={onNew && <NewButton what={what} onNew={onNew} />}
       >
         {search ?? <FindBox key={views.at} typed={views.find} onTyped={views.seek} what={what} />}
       </TuneRow>
@@ -436,15 +438,37 @@ export function Laid({ views, own, adding, onChange, onAdd, byHand, reads, unhel
   const rows = { ...all, rows: sorts ? sorted(held, views.heads.fields, views.sorts) : held, inOrder: sorts || undefined, tint };
   const drawn = own?.[layout];
   if (drawn) return <>{drawn(rows.rows)}</>;
+  // Only a table has a row to write a new record in: elsewhere it is asked for above what is laid out (the toolbar's New).
+  const writing = adding && onAdd && layout !== 'table' ? <NewRow what={rows.what} onDone={onAdd} /> : null;
+  const above = writing && <div class="rows-page">{writing}</div>;
   // A chart draws the rows the view shows, or reads its own where the page holds none of a table too large to.
-  if (layout === 'chart') return <ChartLayout views={views} rows={unheld === undefined || unheld === null ? rows.rows : null} of={unheld} what={rows.what} onOpen={rows.onOpen} />;
+  if (layout === 'chart') {
+    return (
+      <>
+        {above}
+        <ChartLayout views={views} rows={unheld === undefined || unheld === null ? rows.rows : null} of={unheld} what={rows.what} onOpen={rows.onOpen} />
+      </>
+    );
+  }
   // A graph draws the rows the view shows as things, and what each names as lines (`rowgraph.tsx`).
   if (layout === 'graph') {
     const group = views.group ? all.fields.find((field) => field.name === views.group) : undefined;
-    return <RowGraph of={views.of} at={views.at} rows={rows.rows} fields={all.fields} named={all.named} group={group} say={sayIn(views.heads.fields)} what={rows.what} onOpen={rows.onOpen} onBeside={onBeside} called={called} current={current} />;
+    return (
+      <>
+        {above}
+        <RowGraph of={views.of} at={views.at} rows={rows.rows} fields={all.fields} named={all.named} group={group} say={sayIn(views.heads.fields)} what={rows.what} onOpen={rows.onOpen} onBeside={onBeside} called={called} current={current} />
+      </>
+    );
   }
   // A study asks what the view holds, one row at a time: what it is held to is what it asks.
-  if (layout === 'study') return <StudyLayout {...rows} of={views.of} answer={answerOf(rows.fields, by)} onChange={byHand === false ? undefined : onChange} />;
+  if (layout === 'study') {
+    return (
+      <>
+        {above}
+        <StudyLayout {...rows} of={views.of} answer={answerOf(rows.fields, by)} onChange={byHand === false ? undefined : onChange} />
+      </>
+    );
+  }
   const unchanged = () => undefined;
   // What the view leaves out is not drawn as a column, nor as a line of a list or a card of a gallery. A row is still opened to the whole of it.
   const shown = { ...rows, fields: rows.fields.filter((field) => !views.hides.includes(field.name)) };
@@ -457,14 +481,12 @@ export function Laid({ views, own, adding, onChange, onAdd, byHand, reads, unhel
   }
   // A list and a gallery say a record's fields side by side in the order the view's columns stand in.
   shown.fields = banded(shown.fields, all.groups, views.view.columns).flatMap((band) => band.fields);
-  // Only a table has a row to write a new record in: elsewhere it is asked for above what is laid out.
-  const writing = adding && onAdd ? <NewRow what={rows.what} onDone={onAdd} /> : null;
   if (layout === 'calendar') {
     const day = by ?? 'created';
     const dated = rows.fields.find((field) => field.name === day && field.kind === 'date');
     return (
       <>
-        {writing && <div class="rows-page">{writing}</div>}
+        {above}
         <CalendarLayout {...rows} by={day} onMove={dated && onChange ? (row, to) => onChange(row, dated, to) : undefined} />
       </>
     );
@@ -473,7 +495,7 @@ export function Laid({ views, own, adding, onChange, onAdd, byHand, reads, unhel
   if (layout === 'order') {
     return (
       <>
-        {writing && <div class="rows-page">{writing}</div>}
+        {above}
         <OrderLayout fields={rows.fields} rows={rows.rows} every={all.rows} named={named} by={by} doneBy={views.done} group={views.group} at={views.at} what={rows.what} onOpen={rows.onOpen} />
       </>
     );
@@ -482,7 +504,7 @@ export function Laid({ views, own, adding, onChange, onAdd, byHand, reads, unhel
   if (choice) {
     return (
       <>
-        {writing && <div class="rows-page">{writing}</div>}
+        {above}
         <Bands
           rows={rows.rows}
           by={rows.fields.find((field) => field.name === views.group)}
