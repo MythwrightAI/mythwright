@@ -384,7 +384,7 @@ try {
   expect(`the cell to say what was written, got ${await words('Count of reviewer')}`, (await words('Count of reviewer')) === '1');
 
   // A row is added there and taken away again: opened, its form takes the table's place and gives it back.
-  await aside.getByRole('button', { name: 'Add an agent', exact: true }).click();
+  await aside.getByRole('button', { name: 'New agent', exact: true }).click();
   const naming = table.locator('.cell-edit input').first();
   await naming.waitFor();
   await naming.fill('second');
