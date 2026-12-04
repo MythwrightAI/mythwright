@@ -12,6 +12,14 @@ export const CONNECTABLE = ['csv', 'tsv', 'json', 'jsonl', 'ndjson', 'txt'];
 /** Where a file from somebody's computer is put in the project before it is connected. */
 export const IMPORTS = 'imports';
 
+/**
+ * The files Smart connect offers: those of the project's folder that can be connected, as read, with each already
+ * offered (`was`): a file brought from this computer while the read was under way is offered still, and stays chosen.
+ */
+export function offeredFiles(read: readonly { path: string; dir: boolean }[], was: readonly string[] | null): string[] {
+  return [...new Set([...read.filter((one) => !one.dir && connectable(one.path)).map((one) => one.path), ...(was ?? [])])].sort();
+}
+
 /** Whether a file can be connected, by the end of its name. */
 export function connectable(path: string): boolean {
   const at = path.lastIndexOf('.');

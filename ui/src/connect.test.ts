@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cameFrom, connectOf, connectable, kindWords, madeWords, proposedBy, readWords, stageWords } from './connect.ts';
+import { cameFrom, connectOf, connectable, kindWords, offeredFiles, madeWords, proposedBy, readWords, stageWords } from './connect.ts';
 
 test('a file is offered to connect by the end of its name', () => {
   for (const path of ['data/customers.csv', 'a.TSV', 'export.json', 'log.jsonl', 'x.ndjson']) assert.equal(connectable(path), true, path);
@@ -43,4 +43,12 @@ test('a told line opens the connect its place names, and a pipeline says the fil
   assert.equal(connectOf('shop-4'), null);
   assert.equal(cameFrom({ origin: 'connect', contract: { source: { kind: 'file', path: 'data/c.csv' } } }), 'data/c.csv');
   assert.equal(cameFrom({ origin: 'event', contract: { source: { kind: 'event' } } }), null);
+});
+
+test('the files offered are the folder’s that can be connected, and one brought while the folder was read is offered still', () => {
+  const read = [{ path: 'data/c.csv', dir: false }, { path: 'data', dir: true }, { path: 'notes.md', dir: false }];
+  assert.deepEqual(offeredFiles(read, null), ['data/c.csv']);
+  // Read before the file was brought, answered after: the file brought stays among them, and so stays chosen.
+  assert.deepEqual(offeredFiles(read, ['imports/customers.csv']), ['data/c.csv', 'imports/customers.csv']);
+  assert.deepEqual(offeredFiles([...read, { path: 'imports/customers.csv', dir: false }], ['imports/customers.csv']), ['data/c.csv', 'imports/customers.csv']);
 });
