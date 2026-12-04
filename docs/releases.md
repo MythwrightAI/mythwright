@@ -131,8 +131,10 @@ refused it in any group where the type's table is.
 
 ### Upgrading from 0.3
 
-This was played on a factory that a build between 0.3.0 and this one
-made, the last before the conductors: a project whose fleet had two
+It was played on a factory 0.3.1 itself made, with a fleet's five cards
+in hand: stopped, and started by 0.4.0 on its data, it finished every
+card and none failed. It was also played on a factory that a build
+between 0.3.0 and this one made, the last before the conductors: a project whose fleet had two
 workers and a reviewer on stand-ins for agents' programs, a card being
 worked and one in review with their turns in hand, automations with one
 due and its agent's turn in hand, a table filled by a pipeline, a file
