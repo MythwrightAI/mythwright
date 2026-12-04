@@ -1115,6 +1115,19 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   (`heldOnce`): a dangerous action is offered to whoever could do it once
   elevated, never hidden for want of it.
 
+## Starting, and the daemon away
+
+- **A quiet screen while the client starts** (card 869, `ui/src/booting.ts`, `booting.css`): the
+  mark in the faint grey on the theme's ground, in `index.html` before anything of the client
+  has loaded. It comes only once loading has taken 400 ms, so a quick start shows nothing of it,
+  and fades out once the first view is drawn whole (`booted` in `main.tsx`); where the client
+  could not start it goes at once, so that what is said of it is seen.
+- **The same over an open page while the daemon is away** (`views/restarting.tsx`): the events'
+  stream lost (`standing`), after the same moment, saying "Waiting for the daemon", over the page
+  and taking every press, until the events arrive again. A daemon that drained and stopped is not
+  waited for: the page says so itself (`draining.tsx`). No spinner and no colour in either;
+  where less movement is asked for they are there and gone without fading.
+
 ## The drawer
 
 - The drawer is one element, drawn by the frame (`ui/src/app.tsx`), which also owns its width

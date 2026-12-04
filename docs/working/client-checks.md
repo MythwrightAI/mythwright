@@ -643,6 +643,14 @@ part of itself; that one is not run alone.
 - `assigned.mjs`: whom a card is assigned to, said the same everywhere it is drawn.
 - `attached.mjs`: files attached to a card or row, in their Attachments tab, and the Trash.
 - `hued.mjs`: the colour each option of a choice is drawn in: from the Result column's menu, Options first, each option's colour button, the ten colours in order, failed given Red and every failed chip in the table red (by computed style) and kept by the daemon; from a cell's dropdown, the colours of passed in the options' place, nothing over anything, Green chosen and the dropdown the options again, every passed chip green; a board by result headed by the options' chips (skipped, given none, in its own colour), a board by kind whose cards' result chips are coloured; the chart coloured by result, its legend and each series' points passed green, failed red, skipped the palette's; the same in the other scheme, each colour the other theme's own; back to as declared (card 818): Kind declaring check blue, check given Purple from a cell's dropdown and then As declared, offered first with the declared swatch only once another was chosen, drawn blue again with nothing kept as chosen; a table only its pipeline writes offering Options in Result's menu and nothing else that changes its columns, its failed declared pink, no As declared before it is given Red nor of passed, which declares none, and As declared from Options making it pink again (`hued-*.png`). Run it with `LOOK` and `SCHEME=light` too.
+- `booting.mjs` (card 869): the quiet screen as the client starts and while the daemon is started again under an open
+  page, read frame by frame through something in front of the daemon that holds `/api/meta` and stands for a daemon
+  away: a start as it comes, the screen seen (if at all) only after 400 ms and gone once the sign-in is drawn; a held
+  start, the screen coming after 400 ms, fading in, over the whole window on the theme's ground with the mark in the
+  faint grey, no words, nothing turning, never the accent, then fading out as it is let go; signed in, the daemon
+  stopped and started again on the same data, the screen over the page saying it waits for the daemon and fading out
+  once the events arrive, the page signed in and answering a press; with less movement asked for, no frame between
+  there and gone (`booting-*-<scheme>.png`).
 - `panefade.mjs` (card 871): a drawer's and a Tools panel's tabs giving way softly, read by every `animate` asked for,
   every still copy put on the page and every frame drawn: a page's drawer opening at rest with nothing fading; Comments
   pressed, and History by Enter, fading in by opacity alone over 120 to 160 ms while a fixed, unpressable copy of what
