@@ -330,7 +330,15 @@ test_run_s = 450
 # ceiling, which gave it some 3,000 lines of room (card 954).
 # Raised to 489 on 2026-12-05 for `forms`, a crate of our own and no library besides: a form's send and
 # who may send it (card 926), beside `studio`, which is at its ceiling.
-packages = 489
+# Raised to 519 on 2026-12-05 for TLS, on the owner's word ("Add rustls"):
+# reqwest's rustls-no-provider with rustls on ring, so that the factory
+# can fetch over https at all (a link's site icon, card 963; a bookmark's
+# headline and picture, 967; an article read into the drawer, 966; later,
+# connectors to outside services). Of the 30 names, the platform
+# verifier's for Windows, macOS and Android (windows-*, schannel,
+# security-framework, jni, ...) are compiled only there; on Linux it is
+# rustls, ring, the verifier, tokio-rustls and hyper-rustls and their few.
+packages = 519
 
 # How much the Rust may grow, in percent, before a build has to be measured
 # again for the history to mean anything.
