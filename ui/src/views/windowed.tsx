@@ -247,6 +247,8 @@ export function TableLayout(props: TableProps) {
   );
   /** One row. A record that holds several of what the rows are gathered by is drawn under each, and is one record all the same. */
   const drawLine = (row: Row, band: string, rank?: number, kept?: string, mark?: Mark, marked?: boolean) => {
+    // Counted for the checks, which hold a change of one row to drawing that row alone (`hovering.mjs`).
+    countDrawn('row');
     // A row opens into what is under it where there is something: every row, unless the table says which (`opens`).
     const turns = props.within !== undefined && (!props.opens || props.opens(row));
     const isOpen = turns && opened.includes(row.id);
