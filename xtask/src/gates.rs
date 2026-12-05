@@ -60,6 +60,15 @@ pub const ALL: &[Gate] = &[
         run: crate::decisions::decisions,
     },
     Gate {
+        name: "glossary",
+        slow: false,
+        why: "people read one word and the code says another for several things (a process is an instance, a \
+              blueprint a behaviour, a page a topic), and every conversation about one goes through that \
+              translation; the glossary is it, written down, and a row that no longer says what people read or \
+              what the code says would mislead whoever reads it, so a rename on either side that misses it fails",
+        run: crate::glossary::glossary,
+    },
+    Gate {
         name: crate::unsafety::NAME,
         slow: false,
         why: "what the compiler cannot hold to being sound is in one crate, small enough to be read whole and \
