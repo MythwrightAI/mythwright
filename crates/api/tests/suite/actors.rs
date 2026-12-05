@@ -268,7 +268,7 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/topics/src/lib.rs", 1, TAIL_AS_NAME),
     ("crates/topics/src/picked.rs", 1, NO_AGENT),
     ("crates/topics/src/shelf.rs", 1, NOT_AN_ACTOR),
-    ("crates/typed/src/contract.rs", 1, NOT_AN_ACTOR),
+    ("crates/typed/src/contract/changing.rs", 1, NOT_AN_ACTOR),
     ("crates/typed/src/declared.rs", 1, NOT_AN_ACTOR),
     ("crates/typed/src/documents.rs", 2, NOT_AN_ACTOR),
     ("crates/typed/src/mockups.rs", 1, NOT_AN_ACTOR),
