@@ -1195,6 +1195,14 @@ part of itself; that one is not run alone.
   which reads the next 25 in order; Failed the failed alone; a table with one view its row straight under it; a view
   pressed opening the table on it; what was unfolded unfolded again after a reload (`viewtree-*-<scheme>.png`). Run it
   with `SCHEME=light` too.
+- `rungraph.mjs`: a run's steps as a graph beside their list (`views/rungraph.tsx`, card 930): a run of four steps one
+  after another four nodes left to right in order with three edges, every node inside the canvas as it opens, the four
+  listed with how long each took; the second node pressed chosen in both and opened in the drawer (Status Ended, Action
+  shell, Took, what it gave); j choosing the next line and Enter opening it; Zoom in growing the nodes and Fit fitting
+  them again; Table showing the steps' table, kept across a reload, and Graph again; a run whose fourth step failed
+  showing that node failed and the three before it ended; a run waiting on an event its wait running, and once the
+  event is said from a terminal the wait and the last step ended with no reload (`rungraph-*-<scheme>.png`). Run it with
+  `SCHEME=light` too.
 - `toolsfolded.mjs`: a page's editing tools on one row whatever its width (`views/toolsfolded.tsx`, `toolsfold.ts`):
   every tool on the row at 1680; at 1280 with the drawer open (the page about 585px) and at 390px one row by the
   buttons' boxes, inside the head, nothing over anything else nor sideways, the row's first tools in order with Comment

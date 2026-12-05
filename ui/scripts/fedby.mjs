@@ -242,6 +242,8 @@ try {
   // A run of it: its steps laid out over its table, each lit by how the run came to it, and a step's data in and out.
   await fedPage.locator('[data-process-tab="runs"]').click();
   // A run of what it heard (its own steps' run, which makes the table, is its housekeeping).
+  // Its steps as the table they were, with the row of boxes over it (the graph is `rungraph.mjs`'s).
+  await page.evaluate(() => localStorage.setItem('client.run.shown', 'table'));
   await fedPage.locator('.process-runs tbody tr[data-row]', { hasText: 'heard: build.ran' }).first().locator('.cell-opens').click();
   const run = page.locator('.view:not([hidden]) .pipeline-run');
   await run.locator('.run-boxes [data-box="had"]').waitFor();
