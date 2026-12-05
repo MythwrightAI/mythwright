@@ -14,6 +14,7 @@ mod crowd;
 mod decisions;
 mod general;
 mod generations;
+mod glossary;
 // Unix's: what stands in for a build here is that system's (programs
 // called with no ending), and the commands an install puts on a path
 // are held to as links, which Windows does not give out freely.
