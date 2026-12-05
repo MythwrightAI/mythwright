@@ -28,6 +28,12 @@ the stand-in program (`crates/hosting/standin`).
   `byhand`, so that a project's fork of `std/agent` sets it up. A setting new
   to a slot is a param of `std/agent` (with its `description`), a line of
   `byhand::params_of` and `said`, and an argument of `agent.ensure`.
+- An agent's `permission_mode` is its program's own approval mode (card 918), kept as the factory's
+  word it stands for (`read`, `edit`, `full`), which a package's `args` start a turn by. It is said in the
+  program's words where the package says its `modes` (`extensions::modes`, `docs/extensions.md`), or by
+  the word; `agent.ensure` maps one to the other (`word_of`) and refuses a mode the program lacks naming
+  the ones it has (`refused`). A fleet row's `permission` is a text that suggests the three words, and
+  any other word takes `shell`, as `full` does (`*` in a text's `takes`, `typed::fields::OTHER`).
 - A turn is started as its slot says (`permission_mode`, the wall, `web`),
   and nothing else is read: not the row, the stage, nor whoever moved the
   card. The one thing a card says of it is the model its turns there run

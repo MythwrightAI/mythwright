@@ -33,7 +33,12 @@ pub fn settings() -> Vec<behaviour::Setting> {
         ("instructions", "text", text(""), "What it is told on every turn."),
         ("adapter", "text", text(""), "What runs it; the device's usual, if empty."),
         ("model", "text", text(""), "Which model, where what runs it has a choice."),
-        ("permission", "text", text("edit"), "How much it may do unasked: `read`, `edit` or `full`."),
+        (
+            "permission",
+            "text",
+            text("edit"),
+            "Its program's own approval mode, in its words, or `read`, `edit` or `full`, the factory's words for them.",
+        ),
         (
             "holds",
             "list",
@@ -100,8 +105,7 @@ pub fn settings() -> Vec<behaviour::Setting> {
 }
 
 pub fn behaviour() -> Stands {
-    let settings = one_of(settings(), "permission", &["read", "edit", "full"]);
-    let settings = one_of(settings, "leave", &["", "finish", "now"]);
+    let settings = one_of(settings(), "leave", &["", "finish", "now"]);
     let settings = one_of(settings, "on_stop", &["", "fail", "keep", "hand_on"]);
     let settings = one_of(settings, "order", &["", "oldest", "people_first", "cards_first"]);
     let settings = one_of(settings, "usual", &["on", "off"]);

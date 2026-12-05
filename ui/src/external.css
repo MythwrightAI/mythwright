@@ -86,3 +86,8 @@ details.add-folded[open] > summary { margin-bottom: 10px; }
 @media (max-width: 520px) {
   .program-pair { grid-template-columns: minmax(0, 1fr); }
 }
+/* An agent's approval mode, set by its program (card 918): its words with the ? that says which enforces what. */
+.program-mode-head { display: inline-flex; align-items: center; gap: 2px; }
+.program-mode-head .about-mark-press { width: auto; height: auto; padding: 0 4px; }
+/* Opened from the left of a dialog, its words lie to the right of the ?, inside what clips the dialog. */
+.program-mode .about-mark-said { left: 0; right: auto; }

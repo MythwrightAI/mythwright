@@ -164,8 +164,8 @@ async fn an_agent_is_not_run_more_freely_than_it_was_meant_to_be() {
     assert_eq!(status, StatusCode::BAD_REQUEST, "{error}");
     assert_eq!(
         error["error"]["message"],
-        "an agent on Stand-in cannot be held to `edit`; its program can only be given `full` (anything, unasked). \
-         Choose that for this agent if it is what you mean"
+        "`edit` is not an approval mode of Stand-in: its modes are `full`. Approval modes are the program's own, and \
+         differ from one program to another. Choose one of those for this agent if it is what you mean"
     );
     let (status, _) = rig
         .post("/api/agents", json!({ "name": "loose", "adapter": "standin", "permission_mode": "read" }))
@@ -192,6 +192,63 @@ async fn an_agent_is_not_run_more_freely_than_it_was_meant_to_be() {
             .as_str()
             .unwrap()
             .contains("`agent.permissions` lists \"most\", which is not one of read, edit, full"),
+        "{error}"
+    );
+}
+
+/// A stand-in package whose program has approval modes of its own: one that only looks, one that changes files,
+/// its default, and none that does anything.
+fn moded(rig: &Rig) -> String {
+    let modes = "  modes:\n    - name: look\n      is: read\n      says: 'It looks, and changes nothing.'\n    - name: tidy\n      is: edit\n      default: true\n      says: 'It changes files where it works, unasked.'\n  input:";
+    package(rig).replace("  input:", modes)
+}
+
+#[tokio::test]
+async fn an_agent_is_offered_its_programs_own_approval_modes_and_given_one_by_its_name_or_by_the_old_word() {
+    let rig = Rig::new().await;
+    rig.send("/api/packages", json!({ "source": moded(&rig) })).await;
+    let listed = rig.read("/api/agents").await;
+    let standin = listed["providers"].as_array().unwrap().iter().find(|p| p["name"] == "standin").unwrap();
+    assert_eq!(
+        standin["modes"],
+        json!([
+            { "name": "look", "is": "read", "says": "It looks, and changes nothing.", "default": false },
+            { "name": "tidy", "is": "edit", "says": "It changes files where it works, unasked.", "default": true },
+        ]),
+        "{standin}"
+    );
+    assert_eq!(standin["permissions"], json!(["read", "edit"]), "the factory's words its modes stand for");
+    // Said in its program's words, it is kept as the factory's word, which a turn is started by.
+    let made = rig
+        .send("/api/agents", json!({ "name": "looker", "adapter": "standin", "permission_mode": "look" }))
+        .await;
+    assert_eq!(made["permission_mode"], "read", "{made}");
+    // The old words are its modes too.
+    let made = rig
+        .send("/api/agents", json!({ "name": "tidier", "adapter": "standin", "permission_mode": "edit" }))
+        .await;
+    assert_eq!(made["permission_mode"], "edit", "{made}");
+    // A mode its program lacks, in its words or the factory's, is refused, naming the ones it has.
+    let refused = "is not an approval mode of Stand-in: its modes are `look` (read), `tidy` (edit)";
+    for asked in ["plan", "full"] {
+        let (status, error) = rig
+            .post("/api/agents", json!({ "name": "loose", "adapter": "standin", "permission_mode": asked }))
+            .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "{error}");
+        let said = error["error"]["message"].as_str().unwrap();
+        assert!(said.starts_with(&format!("`{asked}` {refused}")), "{said}");
+    }
+    // A built-in program's modes are the factory's words.
+    let builtin = listed["providers"].as_array().unwrap().iter().find(|p| p["name"] == "builtin").unwrap();
+    let names: Vec<&str> =
+        builtin["modes"].as_array().unwrap().iter().map(|mode| mode["name"].as_str().unwrap()).collect();
+    assert_eq!(names, ["read", "edit", "full"]);
+    // A package's modes stand for the factory's words, one each.
+    let (status, error) =
+        rig.post("/api/packages", json!({ "source": moded(&rig).replace("is: edit", "is: read") })).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert!(
+        error["error"]["message"].as_str().unwrap().contains("has more than one mode that `is: read`"),
         "{error}"
     );
 }
