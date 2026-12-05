@@ -807,6 +807,21 @@ session. So whoever could have a command run could be the owner.
   publisher may read in `left_out`. The design itself is the publisher's,
   and is what they publish. `docs.export` writes the program's own pages
   and reads nothing of a factory.
+- A form (card 926; decisions 0001 and 0002) opens writing a row of a
+  table, never reading it, to whoever its view's `senders` let in: a
+  person in a session only (no key, however narrowed, nor an agent, a
+  device or a caller), named by `members`, `user:<id>` or a `group:<id>`
+  they are in, while whoever said so (`granted_by`) may change the table
+  still; whoever may change the table sends it anyway. A send writes only
+  what the form asks: an answer to any other field is refused and nothing
+  is written. It goes through the add path past its gate
+  (`studio::Records::added`), so `record.created` keeps to the table's
+  `reads`, and `form.sent` is told to the sender alone; no answer says a
+  row's id. Every miss (no such project, table or form, not shared, not
+  theirs, broken since it was saved, a lapsed leave) is one sentence and
+  one status (`forms::not_here`). Which form it is, who may send it and
+  who let them in are never read from what is sent or declared, and left
+  out of what a table type writes.
 - An event about a private record or file is emitted with
   `Source::taking`, and whatever hands an event to somebody calls
   `App::may_hear` or `Engine::hears`, never the topic alone. What an event

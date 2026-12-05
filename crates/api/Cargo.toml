@@ -53,6 +53,7 @@ behaviour = { workspace = true }
 behaviours = { workspace = true }
 gateway = { workspace = true }
 folders = { workspace = true }
+forms = { workspace = true }
 setup = { workspace = true }
 settings = { workspace = true }
 sources = { workspace = true }
