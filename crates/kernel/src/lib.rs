@@ -37,6 +37,7 @@ pub mod given;
 pub mod go;
 pub mod graph;
 pub mod id;
+pub mod importmap;
 pub mod inked;
 pub mod inside;
 pub mod members;

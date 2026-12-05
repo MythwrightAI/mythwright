@@ -68,3 +68,5 @@ index lists every entry with its status and date.
 
 | Number | Title | Status | Date |
 |---|---|---|---|
+| [0001](0001-a-published-site-is-read-as-whoever-will-read-it.md) | A published site is read as whoever will read it | proposed | 2026-12-05 |
+| [0002](0002-three-is-the-one-library-the-app-ships-to-pages.md) | three.js is the one library the app ships to pages | proposed | 2026-12-05 |

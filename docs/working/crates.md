@@ -430,7 +430,8 @@ ceilings, one test binary per crate) are at the end.
   allowed origin (`guard`, `Names`), reading through what was sent past a
   route's limit before a refusal (`sent`), library pages (`library`),
   ways in (`ways`, `Ways`) and mockups and a project's pages served under
-  one (`mockups`, `pages`), where a node listens (`listening`), what may
+  one (`mockups`, `pages`), three under every way in (`three`) and a
+  frame's folder and three written out with a site (`exported`), where a node listens (`listening`), what may
   change anything held while the daemon takes up what it was doing
   (`resuming`), a board's rules in sentences as the column menu shows
   them (`rules`, out of `agents` at its ceiling), a daemon asked to stop once what it has in hand is done
