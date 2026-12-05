@@ -28,6 +28,7 @@ projects = { workspace = true }
 talk = { workspace = true }
 hosting = { workspace = true }
 studio = { workspace = true }
+typed = { workspace = true }
 settings = { workspace = true }
 agents = { workspace = true }
 deciding = { workspace = true }

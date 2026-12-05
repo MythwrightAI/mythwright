@@ -17,6 +17,7 @@ import { showAbout } from '../aboutshown.ts';
 import { attempt, collections, meta, openTab, projects, refreshCollections } from '../store.ts';
 import { useEvents } from '../ui.tsx';
 import { onClipboard } from './codeblock.tsx';
+import { InsightsSwitch } from './insightsswitch.tsx';
 import { tableTab } from './relation.tsx';
 import builds from '../../../examples/insights/build-times.toml';
 import deployments from '../../../examples/insights/deployments.toml';
@@ -80,6 +81,8 @@ export function InsightsView({ project }: { project: string }) {
     <div class="insights-page">
       <div class="view-head">
         <h1 class="grow truncate">{name} insights</h1>
+        {/* Its ready-made Builds, Test runs and Deploys in one press, filled from what `measure` says (card 949). */}
+        <InsightsSwitch project={project} />
       </div>
       <div class="view-body insights-body">
         <section class="insights-lead">

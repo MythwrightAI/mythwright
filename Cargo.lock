@@ -3699,6 +3699,7 @@ dependencies = [
  "talk",
  "tokio",
  "toml",
+ "typed",
 ]
 
 [[package]]

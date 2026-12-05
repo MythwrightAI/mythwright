@@ -541,6 +541,11 @@ ceilings, one test binary per crate) are at the end.
   each node, its links to what is gone for good told to whoever arranges
   it; `GET`/`POST /api/workspaces/{id}/tree` (`trees`). Its cases are one
   table with the client's (`ui/src/treecases.json`).
+  A project's ready-made insights (card 949; `insights`): its Builds,
+  Test runs and Deploys switched on and off, each a pipeline set through
+  `settings::Fills` from the contract the factory has as a part
+  (`shaped::insights`) and a table offered its charts;
+  `GET`/`PUT /api/projects/{id}/insights`, in the same router (`trees`).
   Resource types (G4, design §7; `types`, `typekept`, `typefile`, `used`,
   `typeroutes`): kept types in the small state, mirrored as
   `types/<name>.toml` of the application project (followed as `shaped`'s

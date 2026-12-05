@@ -295,6 +295,7 @@ async fn act(args: &Args) -> ExitCode {
         "history" => histories::history(&client, args).await,
         "events" => collab::events(&client, args).await,
         "emit" => collab::emit(&client, args).await,
+        "insights" => measured::insights(&client, args).await,
         "api" => sent::api(&client, args).await,
         "metrics" => collab::metrics(&client, args).await,
         "compare" | "comparisons" => compare::compare(&client, args).await,
