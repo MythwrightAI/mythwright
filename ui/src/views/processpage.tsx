@@ -33,6 +33,7 @@ import { useFills } from './fills.tsx';
 import type { Fill } from '../fills.ts';
 import { sideways } from './sideways.ts';
 import { SlideMark } from './slidemark.tsx';
+import { Cardable } from './cardable.tsx';
 
 /** A process's steps laid out, read once and again as a run of it ends. */
 export function useLaidOut(instance: string): LaidOut | null {
@@ -193,26 +194,28 @@ function VersionsTab({ instance }: { instance: string }) {
   }, [instance]);
   if (!versions) return <div class="empty">Reading its versions</div>;
   return (
-    <table class="process-versions">
-      <thead>
-        <tr>
-          <th>Version</th>
-          <th>Applied</th>
-          <th>By</th>
-          <th>Came to</th>
-        </tr>
-      </thead>
-      <tbody>
-        {versions.map((one) => (
-          <tr key={one.version} data-version={one.version}>
-            <td>{one.version}</td>
-            <td class="muted">{when(one.applied)}</td>
-            <td>{one.by_name || one.by || 'from before this was kept'}</td>
-            <td>{one.outcome}</td>
+    <Cardable at={640}>
+      <table class="process-versions">
+        <thead>
+          <tr>
+            <th>Version</th>
+            <th>Applied</th>
+            <th>By</th>
+            <th>Came to</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {versions.map((one) => (
+            <tr key={one.version} data-version={one.version}>
+              <td>{one.version}</td>
+              <td class="muted">{when(one.applied)}</td>
+              <td>{one.by_name || one.by || 'from before this was kept'}</td>
+              <td>{one.outcome}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Cardable>
   );
 }
 

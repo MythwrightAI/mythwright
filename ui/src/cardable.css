@@ -1,0 +1,43 @@
+/* A plain table that becomes cards where its own room is narrow (`views/cardable.tsx`, card 942): its box is the
+   container whose width is asked, so a drawer beside the page turns it as a phone does. Below the width a table's
+   columns need (`cards-480`, `cards-640`, `cards-820`), each row is a card: its first cell the title, each other cell
+   a line said by its column's head (`data-label`), a cell of actions alone at the card's top corner. Nothing scrolls
+   sideways and nothing is cut: long words break. The heads stay in the page for whatever reads it out. The three
+   blocks are the same rules at three widths: a container's width cannot be a variable. */
+.cardable { container: cardable / inline-size; min-width: 0; }
+
+@container cardable (max-width: 819.98px) {
+  .cards-820 > table { display: block; width: 100%; }
+  .cards-820 > table > thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .cards-820 > table > tbody { display: grid; gap: 8px; padding: 4px 0; }
+  .cards-820 > table > tbody > tr { position: relative; display: grid; gap: 3px; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); background: var(--bg1); }
+  .cards-820 > table > tbody > tr > :is(td, th) { position: static; display: flex; gap: 12px; align-items: baseline; min-width: 0; max-width: 100%; padding: 0; border: 0; background: none; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+  .cards-820 > table > tbody > tr > :is(td, th)[data-label]:not(:first-child, [data-label=""])::before { content: attr(data-label); flex: 0 0 auto; width: 9em; max-width: 40%; color: var(--faint); font-size: calc(11px * var(--size)); font-weight: 650; letter-spacing: 0.05em; text-transform: uppercase; overflow-wrap: anywhere; }
+  .cards-820 > table > tbody > tr > :first-child { padding-right: 40px; color: var(--text); font-weight: 600; }
+  .cards-820 > table > tbody > tr > [data-acts] { position: absolute; top: 6px; right: 8px; }
+  .cards-820 > table > tbody > tr > :is(td, th) > * { min-width: 0; max-width: 100%; }
+}
+
+@container cardable (max-width: 639.98px) {
+  .cards-640 > table { display: block; width: 100%; }
+  .cards-640 > table > thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .cards-640 > table > tbody { display: grid; gap: 8px; padding: 4px 0; }
+  .cards-640 > table > tbody > tr { position: relative; display: grid; gap: 3px; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); background: var(--bg1); }
+  .cards-640 > table > tbody > tr > :is(td, th) { position: static; display: flex; gap: 12px; align-items: baseline; min-width: 0; max-width: 100%; padding: 0; border: 0; background: none; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+  .cards-640 > table > tbody > tr > :is(td, th)[data-label]:not(:first-child, [data-label=""])::before { content: attr(data-label); flex: 0 0 auto; width: 9em; max-width: 40%; color: var(--faint); font-size: calc(11px * var(--size)); font-weight: 650; letter-spacing: 0.05em; text-transform: uppercase; overflow-wrap: anywhere; }
+  .cards-640 > table > tbody > tr > :first-child { padding-right: 40px; color: var(--text); font-weight: 600; }
+  .cards-640 > table > tbody > tr > [data-acts] { position: absolute; top: 6px; right: 8px; }
+  .cards-640 > table > tbody > tr > :is(td, th) > * { min-width: 0; max-width: 100%; }
+}
+
+@container cardable (max-width: 479.98px) {
+  .cards-480 > table { display: block; width: 100%; }
+  .cards-480 > table > thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .cards-480 > table > tbody { display: grid; gap: 8px; padding: 4px 0; }
+  .cards-480 > table > tbody > tr { position: relative; display: grid; gap: 3px; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); background: var(--bg1); }
+  .cards-480 > table > tbody > tr > :is(td, th) { position: static; display: flex; gap: 12px; align-items: baseline; min-width: 0; max-width: 100%; padding: 0; border: 0; background: none; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+  .cards-480 > table > tbody > tr > :is(td, th)[data-label]:not(:first-child, [data-label=""])::before { content: attr(data-label); flex: 0 0 auto; width: 9em; max-width: 40%; color: var(--faint); font-size: calc(11px * var(--size)); font-weight: 650; letter-spacing: 0.05em; text-transform: uppercase; overflow-wrap: anywhere; }
+  .cards-480 > table > tbody > tr > :first-child { padding-right: 40px; color: var(--text); font-weight: 600; }
+  .cards-480 > table > tbody > tr > [data-acts] { position: absolute; top: 6px; right: 8px; }
+  .cards-480 > table > tbody > tr > :is(td, th) > * { min-width: 0; max-width: 100%; }
+}
