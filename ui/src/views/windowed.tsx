@@ -606,6 +606,18 @@ function useWindowed(
 ) {
   const scroller = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLTableSectionElement>(null);
+  // The scrollbar beside the rows alone, never over the head (card 977): its track begins where the head ends, as tall as
+  // it is measured, said as `--grid-head` (`table.css`), and again as the head changes height (a group's headings, a size).
+  useEffect(() => {
+    const box = scroller.current;
+    const head = box?.querySelector(':scope > table > thead');
+    if (!box || !head) return;
+    const said = () => box.style.setProperty('--grid-head', `${head.getBoundingClientRect().height}px`);
+    said();
+    const sized = new ResizeObserver(said);
+    sized.observe(head);
+    return () => sized.disconnect();
+  }, []);
   const [place, setPlace] = useKept<Place>('rows.place', { top: 0, base: 0, view: 800, head: FIRST });
   // How tall a row is (the first drawn, measured), a band's head, and the rows measured otherwise, by band.
   const [sizes, setSizes] = useKept<{ each: number; head: number; odd: Record<string, Odd> }>('rows.sizes', { each: FIRST, head: FIRST, odd: {} });

@@ -1005,6 +1005,14 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 - A check that reads rows after a sort or hold waits for them (`sortedAs` in `headed.mjs`).
   `bigtable.mjs` checks all of it.
 
+## The scrollbar beside the rows
+
+- A table's vertical scrollbar runs beside its rows alone, never up over its head (card 977): its track is held in
+  by the head's height, measured as it changes (`--grid-head`, `views/windowed.tsx`), through
+  `::-webkit-scrollbar-track`. That draws the table's scrollbars by those rules, so `.grid-scroll` says
+  `scrollbar-width: auto` over the client's thin one, and draws them as thin. The head stays as the rows scroll, and
+  comes sideways with them. `scrollbar.mjs` holds it.
+
 ## The row whose drawer is open, found and marked
 
 - The row whose form is open in the drawer is its table's current row (card 976): marked in whatever lays the
