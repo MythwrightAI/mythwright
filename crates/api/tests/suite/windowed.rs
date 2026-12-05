@@ -351,3 +351,38 @@ steps:
         );
     }
 }
+
+/// A row whose drawer is opened from its address is found where it stands in the view, however deep, and the window
+/// about it read, so that the table is brought to it and marks it (card 976); one the view leaves out says what keeps
+/// it out, and is never placed.
+#[tokio::test]
+async fn a_row_two_thousand_deep_in_a_views_sort_and_search_is_found_where_it_stands_and_one_left_out_says_why()
+ {
+    let rig = Rig::new().await;
+    rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    planted(&rig, "many", 1, 5000).await;
+    let applied = rig.send("/api/apply", json!({ "source": TABLES, "project": "shop", "wait": true })).await;
+    assert_eq!(applied["finished"]["status"], "ok", "{applied}");
+
+    // Greatest points first and only the rows that say `other`: the 2,000 rows from 3001 stand before row 3000.
+    let about =
+        window(&rig, "many", "view=rows&sort=-points&find=other&around=shop-many-3000&limit=20").await;
+    assert_eq!((&about["around"]["in"], &about["around"]["rank"]), (&json!(true), &json!(2000)), "{about}");
+    let from = about["rank"].as_u64().unwrap();
+    let drawn = ids(&about);
+    let at = drawn.iter().position(|id| id == "shop-many-3000").expect("the row among those read about it");
+    assert_eq!(from + at as u64, 2000, "the window read is the one the row stands in: {drawn:?} from {from}");
+
+    // By its number too, as an address may say it.
+    let by_number = window(&rig, "many", "view=rows&sort=-points&find=other&around=3000&limit=1").await;
+    assert_eq!(by_number["around"]["rank"], 2000);
+
+    // A row the search leaves out: not placed, and what keeps it out said.
+    let out = window(&rig, "many", "view=rows&sort=-points&find=other&around=shop-many-50").await;
+    assert_eq!(
+        (&out["around"]["in"], &out["around"]["kept_out"]),
+        (&json!(false), &json!(["find"])),
+        "{out}"
+    );
+    assert!(out["around"]["rank"].is_null(), "a row left out stands nowhere in the view: {out}");
+}
