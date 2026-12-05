@@ -140,7 +140,9 @@ async fn a_projects_parts_are_rows_called_by_their_kinds_that_hold_no_name_and_a
         for name in ["customers", "secrets"] {
             assert!(!one.to_string().contains(name), "no row holds a part's name: {one}");
         }
-        assert!(number_of(&kept[*key]) > number_of(&first), "numbered after the page made");
+        // The keeper begins as the first page makes the pages' table, and numbers its rows beside that page's:
+        // whichever comes first, the page keeps a row of its own (card 905, B3).
+        assert_ne!(kept[*key], first, "the page made keeps its own row");
     }
     // Listed nowhere, and passed over by title: the page called Board is found by it.
     let listed = rig.read("/api/pages").await;
