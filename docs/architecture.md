@@ -4704,10 +4704,22 @@ doing anything; that is the shape of what hammered the old hub.
   A library's folders are not looked at instead: a document written by
   another program is then found when the project's files are next looked
   over, after a run or when someone asks.
+- **Nothing is looked at where there is nothing to look at.** A follower
+  of no folders yet (projects' own blueprints where no project's files are
+  followed, the factory's own parts before it has an application project)
+  is told, not looking; the resource types, which have no folder until a first type is
+  written, follow the application project's folder until then, where the
+  system says the folder is made. Taken otherwise, each looked at nothing
+  once a second, and a factory at rest woke six times a second for them
+  (card 956). How many look now is `Watch::looking`, which the API suite's
+  `resting.rs` holds to none at rest.
 
 Measured here with 30 services doing nothing: the daemon went from 417
 wake-ups a second (2.2% of a processor) to none. With a health check on each,
-from 468 to 37, which is the checks themselves.
+from 468 to 37, which is the checks themselves. A factory of four projects
+with their fleets and nothing asked of it (card 956, `ui/scripts/restrate.mjs`,
+held to `[rest]` of `build-budget.toml`): from 392 wake-ups a minute and 27 ms
+of a processor a minute to 38 and 3, which are the rows below that run at rest.
 
 What still runs on a timer, in full:
 
@@ -4747,7 +4759,8 @@ What still runs on a timer, in full:
 | Letting go of what runs' steps printed and what was said of them, older than the factory's owner said (`api::letgo`, `runner::letgo`) | once as the daemon starts, then once an hour; where no number of days is said it reads that and does nothing more | nothing |
 | A digest of what changed in something somebody follows hourly or daily (`talk::followers::digests`, on the daemon's clock: it sleeps until the first digest that is due, the next whole hour or time of day after a change came to wait, and is woken as one comes; a digest due while the daemon was away is told as it is back, once) | once an hour or a day for each thing followed so in which something changed, and never where nothing did | things followed hourly or daily that changed |
 | Emptying the Trash of what has been there longer than the factory's owner said (`api::trash`, `trash::Trash::empty`, measured quietly as `trash.emptied`) | once as the daemon starts, after it has finished what a stop left half done with a file, then once an hour, and when the owner says how long; it reads the rows of the Trash, which are few, and does nothing more where nothing is due | what is in the Trash |
-| Writing measurements to disk | 10 s while anything worth a write was measured; at rest, once an hour | nothing |
+| Writing measurements to disk (`journal::housekept`: a wake every 10 s, at rest a write once an hour) | 10 s while anything worth a write was measured; at rest, once an hour | nothing |
+| Taking out of every journal the events older than 14 days, each keeping its newest 50,000, and the measurements older than 90 days (`journal::housekept`, on the same wake as the row above) | once an hour | journals |
 | A sign-in that was set aside being good again | once, at the earliest such moment, and only while a turn waits for one | turns waiting for a sign-in |
 | Sampling this device's load and memory | 30 s, kept in memory | nothing |
 
