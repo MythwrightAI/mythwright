@@ -29,6 +29,7 @@ import { useAskedPaths, withPaths, WordsOf } from './views/pathlink.tsx';
 import { PageAmong } from './views/livepage.tsx';
 import { pageOfLink } from './livepage.ts';
 import { DesignEmbed, LayoutUndrawn, tokenDrawn } from './views/layoutblocks.tsx';
+import { PageBlock, subPagesOf } from './views/pageblock.tsx';
 
 /** A word in a coloured pill; `says` is what it means, read where it is pointed at or reached by the keyboard. */
 export function Badge({ status, children, says }: { status: string; children?: ComponentChildren; says?: string }) {
@@ -322,6 +323,8 @@ function ownOf(own: string | null, record: string | null, where: string): Own<Co
     route: (to) => (to.startsWith('/') ? null : { href: to, target: '_blank', rel: 'noopener noreferrer' }),
     embed: (embed) => <DesignEmbed embed={embed} record={record} />,
     undrawn: (lang, text, wrong) => <LayoutUndrawn lang={lang} text={text} wrong={wrong} />,
+    // A paragraph that is nothing but a link to one of the page's sub-pages is that page's block (card 905, B1).
+    held: (topic) => (record && subPagesOf(record).some((one) => one.id === topic) ? <PageBlock id={topic} /> : null),
   };
 }
 

@@ -31,23 +31,41 @@ import { DocField } from './topicdoc.tsx';
 import { TopicIcon } from './pageicon.tsx';
 import type { Heading } from '../contents.ts';
 import { Headed } from '../ui.tsx';
+import { held } from '../pageblocks.ts';
+import { UnplacedNote } from './pageblock.tsx';
 
-/** A page directly under the topic, as its reading hands it. */
+/** A page directly under the topic, as its reading hands it: `unplaced` where its block was taken out of the body, by whom where that is known (card 905, B1). */
 export interface Under extends Named {
   status: Status | null;
+  unplaced?: string | null;
 }
 
 /** A page's address, as a link on the page: opened as a tab beside what is open when it is pressed. */
 export const pageHref = (page: Named): string => hrefOf({ kind: 'topic', id: page.id, title: page.title });
 
-/** The pages directly under a page, in the order they stand, each opening its page; and, for whoever may write, a way to add one. */
-export function PagesIn({ pages, mayAdd, onAdd }: { pages: Under[]; mayAdd: boolean; onAdd: () => void }) {
+/**
+ * The pages directly under a page that have no block in its body (card 905, B1: those that have are drawn there), in
+ * the order they stand, each opening its page, and said where its block was taken out; and, for whoever may write, a
+ * way to add one.
+ */
+export function PagesIn({ pages, body = '', mayAdd, onAdd }: { pages: Under[]; body?: string; mayAdd: boolean; onAdd: () => void }) {
   if (pages.length === 0) return null;
+  const ids = new Set(pages.map((page) => page.id));
+  const blocked = new Set(held(body, (page) => ids.has(page)).map((one) => one.page));
+  const listed = pages.filter((page) => !blocked.has(page.id));
+  const adding = mayAdd && (
+    <button type="button" class="ghost topic-new-page" onClick={onAdd}>
+      + New page
+    </button>
+  );
+  if (listed.length === 0) return adding ? <section class="topic-pages topic-pages-held" aria-label="Pages in it">
+        {adding}
+      </section> : null;
   return (
     <section class="topic-pages" aria-label="Pages in it">
       <h2 class="topic-part-label">Pages in it</h2>
       <ul class="topic-pages-list">
-        {pages.map((page) => {
+        {listed.map((page) => {
           const how = statusSaid(page.status);
           return (
             <li key={page.id}>
@@ -58,15 +76,12 @@ export function PagesIn({ pages, mayAdd, onAdd }: { pages: Under[]; mayAdd: bool
                 <span class="topic-pages-title">{page.title}</span>
                 {how && <span class="faint topic-pages-status">{how}</span>}
               </a>
+              {page.unplaced !== undefined && <UnplacedNote page={page.id} by={page.unplaced} mayClear={mayAdd} />}
             </li>
           );
         })}
       </ul>
-      {mayAdd && (
-        <button type="button" class="ghost topic-new-page" onClick={onAdd}>
-          + New page
-        </button>
-      )}
+      {adding}
     </section>
   );
 }
@@ -171,7 +186,7 @@ export function Article(props: Props) {
           </section>
         )}
         <ArticleEnd topic={topic.id} body={topic.body} />
-        <PagesIn pages={pages} mayAdd={mayChange} onAdd={props.onAddPage} />
+        <PagesIn pages={pages} body={topic.body} mayAdd={mayChange} onAdd={props.onAddPage} />
       </div>
       {props.boxes && (
         <aside class="topic-article-boxes" data-part="boxes">

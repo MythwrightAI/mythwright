@@ -97,6 +97,18 @@ pub fn events() -> Vec<EventSpec> {
              told of that one alone",
         ),
         topic(
+            "topic.blocks.kept",
+            "What a change of a page's sub-pages left was taken up by the keeper of their places, and nothing of the \
+             page's body, nor of where its sub-pages stand, needed changing (card 905, B1). It tells nobody.",
+        ),
+        topic(
+            "topic.unplaced",
+            "A sub-page's block was taken out of the body of the page it is under, and it is listed after the body \
+             now (card 905, B1); or that mark was cleared, by a block typed back or the note's ×. It tells nobody.",
+        )
+        .field("parent", String, "the page it is under, by its id")
+        .field("cleared", Bool, "true where the mark was cleared, false where it was marked"),
+        topic(
             "topic.discussion.on",
             "A page's discussion was switched on: its replies, its answer, where it stands and who follows it, as \
              they were when it was switched off.",

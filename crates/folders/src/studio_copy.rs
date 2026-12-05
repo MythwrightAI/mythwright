@@ -130,6 +130,9 @@ pub const TABLES: &[&str] = &[
 pub const KEPT: &[&str] = &[
     // A project's parts as pages, and the numbers of records taken away for good (card 905, B3).
     kernel::topics::PARTS,
+    // What a change of a page's sub-pages left for their keeper, and that every page was given its blocks (card 905, B1).
+    kernel::topics::PLACING,
+    kernel::topics::BLOCKED,
     studio::retired::RETIRED,
     "board.columns",
     "history",
