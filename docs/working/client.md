@@ -42,6 +42,16 @@ that is not a single page. The side panel and page heads are in `client-panels.m
 - Reading a file the daemon follows is itself reported as an event on that file.
   `hosting::Watch` drops those; anything that woke on them would read for ever.
 
+## Preact without compat
+
+- The client is Preact alone: nothing imports `preact/compat`, whose hook on every element drawn
+  cost about a tenth of every drawing (cards 955, 957; `compatless.test.ts` holds it). What compat
+  made of React's words is said as Preact says it: `onInput` on a box typed in (`onChange` is the
+  commit, as the browser says it: Enter or leaving the box, and a checkbox, radio, file or select
+  changed); `onFocusIn` and `onFocusOut` where focus is heard as it moves within a part, as
+  compat made of `onFocus` and `onBlur`; `createPortal` from `preact`, which carries context
+  (`Headed`, `LiveOf`, `VisualsOf`) as compat's did; and `memo` from `ui/src/memo.ts`.
+
 ## Finding in a text
 
 - Finding is the code editor's, wherever that editor is: a file opened as code, a document's

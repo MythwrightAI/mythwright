@@ -89,7 +89,7 @@ function ViewName({ name, onRename }: { name: string; onRename: (name: string) =
       title="What this view is called: Enter keeps it"
       defaultValue={titled(name)}
       key={name}
-      onBlur={(event) => {
+      onFocusOut={(event) => {
         const next = event.currentTarget.value.trim();
         if (next && next !== titled(name)) onRename(next);
         else event.currentTarget.value = titled(name);

@@ -118,7 +118,7 @@ function Ranges({ said, x, placed, change }: { said: ChartSaid; x: Field | undef
       placeholder="Auto"
       step={kind === 'number' ? 'any' : undefined}
       defaultValue={endIn(said[key], kind)}
-      onChange={(event) => {
+      onInput={(event) => {
         const text = event.currentTarget.value.trim();
         const value = text === '' ? null : kind === 'number' ? Number(text) : text;
         if (value === null || (typeof value === 'number' ? Number.isFinite(value) : true)) change({ [key]: value });

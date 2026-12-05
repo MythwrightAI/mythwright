@@ -19,7 +19,7 @@
 // follows what the daemon says (`collection.fields`). What is refused is
 // said in the daemon's own sentence.
 
-import { createPortal } from 'preact/compat';
+import { createPortal } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { filling, goes, KINDS, kindCalled, labelled, mayShape, option, placing, refusedLabel } from '../added.ts';
 import type { Place } from '../added.ts';
@@ -163,7 +163,7 @@ export function NameBox({ of, field, fields, onDone }: { of: Choosing; field: Fi
           say();
           onDone();
         }}
-        onBlur={say}
+        onFocusOut={say}
       />
       {refused && (
         <div class="headmenu-refused" role="alert">
@@ -342,7 +342,7 @@ export function OptionsList({ label, options, edits, hued, onOffer, onRename, on
                   if (event.key === 'Enter') (event.preventDefault(), rename());
                   if (event.key === 'Escape') (event.stopPropagation(), (answered.current = true), setRenaming(null));
                 }}
-                onBlur={rename}
+                onFocusOut={rename}
               />
             ) : (
               <span class="grow options-tag">
@@ -379,7 +379,7 @@ export function OptionsList({ label, options, edits, hued, onOffer, onRename, on
             event.stopPropagation();
             add();
           }}
-          onBlur={add}
+          onFocusOut={add}
         />
       )}
     </div>
