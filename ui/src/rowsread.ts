@@ -102,6 +102,8 @@ export interface Reading {
   drawn: (row: Row) => Row;
   /** Reads the view about a row, by its id or its number, for the drawing to bring into view; marked there, unless it says not. */
   goTo: (said: string, mark?: boolean) => Promise<Gone>;
+  /** Whether the view holds a row, by its id or its number, read about without bringing the drawing to it. */
+  holds: (said: string) => Promise<Gone>;
   /** A row the drawing is to keep where it was or bring into view, once; taken by `took`. */
   placed: Placed | null;
   took: () => void;
@@ -451,6 +453,16 @@ export function useRowsRead(project: string, name: string, asking: Asking, on = 
         if (mark) held.marked = found.id;
         held.now.draw();
         return { in: true, id: found.id };
+      } catch (error) {
+        return { missing: error instanceof Error ? error.message : String(error) };
+      }
+    },
+    holds: async (said) => {
+      try {
+        const first = await rowsApi.window(held.now.project, held.now.name, { ...asked(null), from: { around: said }, limit: 1 });
+        if (!first.around) return { missing: said };
+        if (!first.around.in) return { in: false, id: first.around.id ?? said, out: first.around.kept_out ?? [], row: first.around.row ?? null };
+        return { in: true, id: first.around.id ?? said };
       } catch (error) {
         return { missing: error instanceof Error ? error.message : String(error) };
       }

@@ -54,7 +54,7 @@ import { useRowsRead, WHOLE } from '../rowsread.ts';
 import { SMALL } from '../window.ts';
 import { goneBy } from '../drawerkept.ts';
 import { RowsFind } from './rowsfind.tsx';
-import { notInView, openedRow } from '../rowfound.ts';
+import { bringing, notInView, openedRow } from '../rowfound.ts';
 import { outSaid } from '../rowslive.ts';
 import { askFilter } from './viewtune.tsx';
 import { ButtonCell } from './pressed.tsx';
@@ -100,6 +100,8 @@ function pageOfRow(project: string, table: Collection | undefined, row: string):
  * reader's to read, is said so in the drawer, in the same words.
  */
 export function showRow(project: string, name: string, id: string): void {
+  // Asked for by where it is: its table is brought to it as it shows (card 976).
+  bringing.value = id;
   openTab({ kind: 'table', project, name });
   const none = () => {
     drawer.value = {
@@ -264,28 +266,42 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
   // tab, from a link or the address, or deep in a table read a window at a time), where it stands in the view is read
   // and the table brought to it; where the view leaves it out, the drawer's head says so and how to show it.
   const opened = aside ? null : openedRow(drawer.value?.page, project, name);
+  // The table is brought to the row only where the row was asked for by where it is (`bringing`): a row opened over a
+  // table already showing (a press, what an automation acted on) is marked where it is, and the table is left where it
+  // was, as it is when the drawer closes.
   useEffect(() => {
     if (!opened || !table) {
       if (notInView.peek() && !opened) notInView.value = null;
       return;
     }
+    const bring = bringing.peek() === opened;
     let gone = false;
     const drawn = () => shown.current?.closest('.view')?.querySelector(`[data-row="${CSS.escape(opened)}"]`) ?? null;
     if (drawn()) {
       if (notInView.peek()?.id !== opened) notInView.value = null;
-      drawn()?.scrollIntoView({ block: 'nearest' });
+      if (bring) {
+        drawn()?.scrollIntoView({ block: 'nearest' });
+        bringing.value = null;
+      }
       return;
     }
-    void reading.goTo(opened, false).then((found) => {
+    bringing.value = null;
+    // Not drawn: brought to where it was asked for by where it is, and otherwise only asked whether the view holds it.
+    void (bring ? reading.goTo(opened, false) : reading.holds(opened)).then((found) => {
       if (gone) return;
       if ('in' in found && !found.in) {
         const out = found.out;
-        const show = () => (out.includes('find') ? views.seek('') : out[0] && askFilter(views.at, out[0]));
+        // Shown by asking for it: the table is brought to it as the view lets it in.
+        const show = () => {
+          bringing.value = opened;
+          if (out.includes('find')) views.seek('');
+          else if (out[0]) askFilter(views.at, out[0]);
+        };
         notInView.value = { id: opened, said: outSaid(out, columnsOf(table.fields)), show };
         return;
       }
       if (notInView.peek()?.id === opened) notInView.value = null;
-      requestAnimationFrame(() => drawn()?.scrollIntoView({ block: 'nearest' }));
+      if (bring) requestAnimationFrame(() => drawn()?.scrollIntoView({ block: 'nearest' }));
     });
     return () => {
       gone = true;
@@ -443,6 +459,8 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
           fields={fields}
           groups={table.groups}
           current={opened}
+          // Marked only: the table is brought to it here, where it came with the row's drawer open (above).
+          brings={false}
           rows={rows ?? []}
           reads={{ reading, sort, setSort, large: (counted?.of ?? 0) > SMALL }}
           // Too large to be read whole, a chart of it reads its own rows, at most so many (`chartlayout.tsx`).

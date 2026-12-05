@@ -96,6 +96,9 @@ interface TableProps extends Rows {
   sought?: string;
   /** The row marked as the one somebody asked to see (a pipeline a table's Fed by opened), by its id: brought into view once as it is asked. */
   current?: string | null;
+  /** Whether the table is brought to `current` as it is asked (the default), or `current` is only marked: a row's drawer
+   *  opened over a table already showing leaves the table where it is (card 976, `records.tsx`). */
+  brings?: boolean;
 }
 
 /** A choice of the reader's that is kept in this browser. */
@@ -382,7 +385,7 @@ export function TableLayout(props: TableProps) {
   useEffect(() => (windowed.scroller.current ? keepGrid(windowed.scroller.current) : undefined), []);
   // The row somebody asked to see is brought into view once it is drawn, each time it is asked.
   useEffect(() => {
-    if (props.current) windowed.scroller.current?.querySelector(`tr[data-row="${CSS.escape(props.current)}"]`)?.scrollIntoView({ block: 'nearest' });
+    if (props.current && props.brings !== false) windowed.scroller.current?.querySelector(`tr[data-row="${CSS.escape(props.current)}"]`)?.scrollIntoView({ block: 'nearest' });
   }, [props.current, props.rows.length > 0]);
   const count = counted ? counted.count : props.rows.length;
   return (
@@ -777,6 +780,19 @@ function useWindowed(
     had.current = scroller.current?.contains(document.activeElement) ?? false;
   });
   const focused = () => (had.current = true);
+  // Given to something else outside it (the drawer, by its keys), the keyboard is not the table's to take back as it is
+  // drawn again: only where it went to nothing, as it does with the row it was in, is it kept here. Read as it leaves,
+  // since the table may not be drawn again before then (a row's drawer opened over it, card 976).
+  useEffect(() => {
+    const box = scroller.current;
+    if (!box) return;
+    const left = (event: FocusEvent) => {
+      const to = event.relatedTarget;
+      if (to instanceof Node && !box.contains(to)) had.current = false;
+    };
+    box.addEventListener('focusout', left);
+    return () => box.removeEventListener('focusout', left);
+  }, []);
 
   const pieces: ComponentChildren[] = [];
   // Room as tall as nothing is not drawn: a table whose rows are all on the screen is its rows alone.

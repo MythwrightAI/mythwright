@@ -54,7 +54,13 @@ export function bookmarkFeeds(): Plugin<Fed> {
         const wide = view.dom.clientWidth >= WIDE;
         if (!view.isDestroyed && wide !== key.getState(view.state)?.wide) view.dispatch(view.state.tr.setMeta(key, wide).setMeta('addToHistory', false));
       });
-      watched.observe(view.dom);
+      // A browser that will not watch the page's size leaves its feeds laid out as they were first: never the page
+      // unbuilt, as a throw here would leave it, with what other parts began for it still listening (drawnwrite.mjs).
+      try {
+        watched.observe(view.dom);
+      } catch {
+        watched.disconnect();
+      }
       return { destroy: () => watched.disconnect() };
     },
   });
