@@ -307,6 +307,9 @@ impl Node {
         if config.greets {
             conducting.greets();
         }
+        if let Some((reached, go)) = &config.conductor_held {
+            conducting.holds_once(reached.clone(), go.clone());
+        }
         // Boxed, as what the node's start awaits is held on whatever stack awaits the start.
         Box::pin(conducting.named()).await?;
         analytics::register(&mut registry);

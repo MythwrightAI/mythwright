@@ -26,7 +26,7 @@ pub mod routes;
 pub mod take_up;
 pub mod told;
 
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use answer::Answer;
 use runner::Registry;
@@ -55,6 +55,9 @@ pub struct Conducting {
     pub(crate) version: Arc<OnceLock<String>>,
     /// Whether the factory's conductor has a channel of its own ([`greeted`]).
     pub(crate) greeting: Arc<OnceLock<()>>,
+    /// Where a test holds the factory's conductor, once, as it has read
+    /// what it owes ([`Conducting::holds_once`]).
+    pub(crate) held: Arc<Mutex<Option<(kernel::Cancel, kernel::Cancel)>>>,
 }
 
 impl Conducting {
@@ -67,7 +70,29 @@ impl Conducting {
         let (answer, since) = (Arc::new(Answer::default()), Arc::default());
         let (born, own) = (Arc::default(), Arc::default());
         let (version, greeting) = (Arc::default(), Arc::default());
-        Conducting { answer, projects, channels, identity, since, born, own, journal, version, greeting }
+        let held = Arc::default();
+        Conducting {
+            answer,
+            projects,
+            channels,
+            identity,
+            since,
+            born,
+            own,
+            journal,
+            version,
+            greeting,
+            held,
+        }
+    }
+
+    /// Holds the factory's conductor the first time it has read what it
+    /// owes (`process.owed`): `reached` is cancelled there, and it goes on
+    /// once `go` is. For a factory that is its own test, which makes
+    /// something between that reading and the conductor listening. Never
+    /// said for a factory that is run.
+    pub fn holds_once(&self, reached: kernel::Cancel, go: kernel::Cancel) {
+        *self.held.lock().expect("held lock") = Some((reached, go));
     }
 
     /// Has the factory's conductor make a channel of its own as a start
