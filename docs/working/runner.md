@@ -128,7 +128,15 @@ happens when the daemon stops in the middle of any of this is in
 - A handler listens only from when its instance is active. Work whose
   consequences the instance must hear is started in a handler, not in its
   steps: a stage takes up the cards already in its column from `first`, on
-  its own `instance.active`.
+  its own `instance.active`. Anything its first run reads as it stands
+  (what exists, what it owes) is read again there: what changed between
+  that reading and the instance becoming active was heard by nothing
+  (`std/conductor` 3 gave a project made as it first ran no conductor
+  until the next start; 4 reads again on `listening`). An attachment
+  is begun before its target's steps, but listens only once its own
+  first run is over: `std/log-feed` 4 lists, on `listening`, the
+  services its target runs already (`service.list`) and follows each,
+  where 3 followed only those it heard start.
 - What is sent to an instance before it is listening is not heard, and what
   an instance remembers is gone when another takes its place. So state that
   says a question was asked lives on the row it is about (`std/cards` writes
