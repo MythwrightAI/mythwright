@@ -54,6 +54,30 @@ pub fn events() -> Vec<EventSpec> {
              (`agent` of a told line), whoever the card is given to since",
         ),
         EventSpec::new(
+            "cards.measured",
+            "A card came to its board's last column, and this is what it came to, said once for a pipeline to keep as a \
+             row with no program of its own, and no line of the card's history (`std/cards`, over `board.measures`): the figures `board cost` and `board \
+             activity --times` give of it.",
+        )
+        .field("card", String, "the card")
+        .field("project", String, "the project whose board it is on")
+        .maybe("title", String, "what the card is called")
+        .maybe("column", String, "the column it came to")
+        .maybe("cost_usd", Number, "what its agents' turns cost, of those whose program said")
+        .maybe("cost_unsaid", Int, "how many of its turns said nothing of what they cost")
+        .maybe("turns", Int, "how many turns its agents took on it, working and answering")
+        .maybe("sent", Int, "what its agents read, in tokens")
+        .maybe("wrote", Int, "what its agents wrote, in tokens")
+        .maybe("work_ms", Int, "how long its agents' programs were at work on it")
+        .maybe("rounds", Int, "how many rounds it was worked in")
+        .maybe("back", Int, "how often it was sent back")
+        .maybe("verdicts", Int, "how often that was a verdict on the work: a move back whose note begins `Not a verdict:` is not")
+        .maybe("added", Int, "when it was added")
+        .maybe("done", Int, "when it came to the last column")
+        .maybe("whole_ms", Int, "the time between")
+        .maybe("columns", Object, "how long it was in each column, by the column's name, in milliseconds")
+        .maybe("worked", List, "who worked it, in the order they first did"),
+        EventSpec::new(
             "train.landed",
             "A merge train landed a card: its work is merged into the branch the train merges into, with the cards \
              that rode with it (`std/merge-train`). Said from outside too, of a train somebody's own tools ran \
@@ -74,5 +98,5 @@ pub fn events() -> Vec<EventSpec> {
         )
         .open(),
     ];
-    heard(all, &[("card", "board:read"), ("train", "board:read")])
+    heard(all, &[("card", "board:read"), ("train", "board:read"), ("cards", "board:read")])
 }

@@ -20,7 +20,7 @@ use crate::stepped::{Did, Stands, Steps, ended, one_of, shown, takes};
 pub const NAME: &str = "std/cards";
 /// What it is for, in a sentence: shown where blueprints are listed.
 pub const DESCRIPTION: &str = "What the cards of a board can do beyond being moved: hold a question, say why they wait, and count how often they were sent back.";
-pub const VERSION: &str = "8";
+pub const VERSION: &str = "9";
 
 fn heard_by() -> Vec<Handler> {
     let project = || json!({ "project": "${params.project}" });
@@ -73,6 +73,7 @@ pub fn behaviour() -> Stands {
         "board.after",
         "board.settle",
         "board.held",
+        "board.measures",
     ];
     let meta = Meta {
         // Called so where a person sees its process (card 901).
@@ -92,11 +93,30 @@ pub fn behaviour() -> Stands {
     Stands { meta, next }
 }
 
+/// Version 8, before a card's measures were said as it was done: registered for as long as instances may be on it,
+/// each going on as it was.
+pub fn was() -> Stands {
+    let mut was = behaviour();
+    was.meta.version = "8".into();
+    was.meta.does.retain(|one| one != "board.measures");
+    was.next = next_was;
+    was
+}
+
 /// What is next for `view`.
 pub fn next(view: &View) -> Value {
+    answer(view, true)
+}
+
+fn next_was(view: &View) -> Value {
+    answer(view, false)
+}
+
+/// What is next for `view`, saying a card's measures as it is done where `measures`.
+fn answer(view: &View, measures: bool) -> Value {
     let mut steps = Steps::new(view);
     let came = match view.by.as_str() {
-        "moved" => moved(&mut steps),
+        "moved" => moved(&mut steps, measures),
         "asked" => asked(&mut steps),
         "said" => said(&mut steps),
         "waits" => waits(&mut steps),
@@ -135,7 +155,7 @@ fn put(steps: &mut Steps, key: &str, id: &Value, fields: Value) -> Option<Did> {
 }
 
 /// A card was moved: only where there may be something to do.
-fn moved(steps: &mut Steps) -> Option<()> {
+fn moved(steps: &mut Steps, measures: bool) -> Option<()> {
     let by_hand = heard(steps, "/data/through").is_null();
     let (from, to) = (heard_text(steps, "/data/from"), heard_text(steps, "/data/to"));
     if !(by_hand || to == "doing" || to == done(steps) || from == "review") {
@@ -163,6 +183,11 @@ fn moved(steps: &mut Steps) -> Option<()> {
     if came == "finished" {
         let said = json!({ "topic": "card.finished", "card": id, "project": project(steps), "stage": heard(steps, "/data/to") });
         steps.must("finished", "emit", said)?;
+        // What it came to, said once as it is done, for a pipeline to keep as a row with no program of its own
+        // (card 915): the figures `board cost` and `board activity --times` give.
+        if measures {
+            measured(steps, &id)?;
+        }
     }
     if what.holds("/rests") {
         put(steps, "rested", &id, json!({ "waiting": "" }))?;
@@ -171,6 +196,17 @@ fn moved(steps: &mut Steps) -> Option<()> {
         let holds = what.or("/holds", json!([])).as_array().cloned().unwrap_or_default();
         again(steps, "asks", &holds)?;
     }
+    Some(())
+}
+
+/// The card `id`'s measures, said as it is done (`cards.measured`).
+fn measured(steps: &mut Steps, id: &Value) -> Option<()> {
+    let read = steps.must("measures", "board.measures", json!({ "id": id }))?;
+    let mut said = read.out.clone();
+    said["topic"] = json!("cards.measured");
+    said["card"] = id.clone();
+    said["project"] = project(steps);
+    steps.must("measured", "emit", said)?;
     Some(())
 }
 

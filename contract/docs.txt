@@ -31,6 +31,7 @@ page actions/board.get.md
 page actions/board.held.md
 page actions/board.hold.md
 page actions/board.list.md
+page actions/board.measures.md
 page actions/board.move.md
 page actions/board.press.md
 page actions/board.said.md
@@ -368,6 +369,7 @@ page events/card.approved.md
 page events/card.asked.md
 page events/card.left.md
 page events/card.routed.md
+page events/cards.measured.md
 page events/channel.archived.md
 page events/channel.attachment.placed.md
 page events/channel.created.md

@@ -1,13 +1,14 @@
 # Insights: builds, deployments and merge trains as tables
 
-Four pipelines that fill three tables of a project from what is said
-happened outside the factory:
+Five pipelines that fill four tables of a project, four from what is said
+happened outside the factory and one from what its board says of a card as it is done:
 
 | Pipeline | Contract | Hears | Fills |
 |---|---|---|---|
 | Build times | `build-times.toml` | `build.ran` | **Build-times**: a row for each build |
 | Deployments | `deployments.toml` | `release.installed` | **Deployments**: a row for each install of a release |
 | Merge trains | `merge-trains.toml` | `train.landed` | **Merge-trains**: a row for each release commit, changed as it is said again |
+| Card measures | `card-measures.toml` | `cards.measured` | **Card-measures**: a row for each card as it is done: what its turns cost and took, its rounds, how often it was sent back and how often that was a verdict, and its time from added to done. The board says it itself (`std/cards`): nothing outside the factory does |
 | Train installs | `train-installs.toml` | `release.installed` | **Merge-trains**: the train of the commit installed is marked so; it makes no rows (`makes = false`), and an install of a train not kept writes nothing |
 
 Nothing writes these rows but the pipelines. A build wrapper, a CI job, a
@@ -33,6 +34,7 @@ mw pipeline set shop examples/insights/build-times.toml
 mw pipeline set shop examples/insights/deployments.toml
 mw pipeline set shop examples/insights/merge-trains.toml
 mw pipeline set shop examples/insights/train-installs.toml
+mw pipeline set shop examples/insights/card-measures.toml
 mw pipeline list shop
 ```
 

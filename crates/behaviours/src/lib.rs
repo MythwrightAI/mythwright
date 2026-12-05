@@ -200,6 +200,7 @@ pub fn register(into: &mut Shipped) {
     into.add(Arc::new(pool::behaviour()));
     into.add(Arc::new(pool::was()));
     into.add(Arc::new(cards::behaviour()));
+    into.add(Arc::new(cards::was()));
     into.add(Arc::new(agent::behaviour()));
     into.add(Arc::new(role::behaviour()));
     into.add(Arc::new(arrangement::behaviour()));

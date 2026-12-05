@@ -874,7 +874,7 @@ fn held(example: &Path) -> u64 {
 
 /// Whether what is named `named` runs what a case says by `of`: the text of
 /// that name, or the behaviour that has taken its place, which is named by
-/// its version as well (`std/cards@8`).
+/// its version as well (`std/cards@9`).
 fn runs_as(named: &Value, of: &str) -> bool {
     named
         .as_str()

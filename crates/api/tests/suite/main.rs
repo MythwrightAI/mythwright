@@ -213,6 +213,7 @@ mod looked;
 mod made;
 mod managed;
 mod marked;
+mod measured;
 mod membered;
 mod merging;
 mod mirrored;
