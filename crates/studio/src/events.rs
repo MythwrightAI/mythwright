@@ -202,6 +202,7 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("through", String, through),
         record("record.created", "A record was added to a collection.")
             .maybe("restored", Bool, "that it was given back from the Trash")
+            .maybe("carried", String, "the record it was before, of another table it was carried from, by its id (a council's own tables carried into its project's tables of councils, card 962)")
             .maybe("with", String, "the record it was given back with, which it went into the Trash with: the page it is under, at any depth, of a page given back with the pages under it")
             .maybe("wrote", String, wrote)
             .maybe("doing", String, doing)
@@ -225,6 +226,7 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("with", String, "the record it was taken away with, in the same write: the page it is under, at any depth, of a page deleted with the pages under it")
             .maybe("trash", String, "what the record it went with is in the Trash, which gives it back with it; left out where it went at once")
             .maybe("into", String, "where it was moved, `the Trash`, for its history to say; left out where it went at once")
+            .maybe("carried", String, "the record it is now, of the table it was carried into, by its id")
             .maybe(typed::kept::MENDED, Bool, typed::kept::MENDED_IS)
             .maybe(HELD, Bool, HELD_IS),
         record("record.reworded", "A number a record held came to a word, as its field was declared a choice that says what nothing stands for: once, as the table is declared so.")

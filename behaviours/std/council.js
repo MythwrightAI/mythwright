@@ -17,19 +17,31 @@
 // its turns in the channel is, so a branch, a commit or a file of the
 // project's repository named in what was asked is there for it to read.
 //
-// It keeps two tables in its channel's project, whose rows are written by
-// its sessions and by nobody by hand (`by_hand: false`): its sessions, a row
-// each (what was asked and by whom, what it was about, which round of that
-// it is, what it came to and what changed since the round before), and its
-// seats' answers, a row each (who, the word and the reason, and the word the
-// round before). Declared as it is applied (version 2); a council applied
-// before declares them as it is next asked. A council of a channel that is
-// no project's keeps none.
+// Its sessions and its seats' answers are rows of two tables of its channel's
+// project that every council of the project keeps its own in (version 3,
+// card 962), written by their sessions and by nobody by hand (`by_hand:
+// false`): Review councils, a row a session (what was asked and by whom,
+// what it was about, which round of that it is, what it came to and what
+// changed since the round before), and Review council seats, a row a seat's
+// answer (who, the word and the reason, and the word the round before). Each
+// row says its council (`council`), and each table has a view of the
+// council's rows alone (`@<name>`, `council.carried`). Declared as it is
+// applied. A council that kept tables of its own before (version 2,
+// `<channel>-<name>-sessions` and `-seats`) has their rows carried into these
+// once, as the daemon starts or as it is next asked, and the emptied tables
+// go to the Trash; while one of its sessions is under way, it keeps writing
+// where that one began, and carries them the next time. A council of a
+// channel that is no project's keeps none.
+
+// The project's tables of every council's sessions and seats' answers (version 3): named before what its cases are
+// worked out from.
+var SESSIONS = "review-councils";
+var SEATS = "review-council-seats";
 
 var meta = {
   name: "std/council",
   process_name: "@${params.name}",
-  version: 2,
+  version: 3,
   description: "A member of a channel made of several seats, asked one thing with an @, whose answers are counted.",
   takes: [
     { name: "channel", kind: "text", says: "The channel it is a member of." },
@@ -50,8 +62,9 @@ var meta = {
   ],
   // A channel may be a project's or nobody's, whatever this was applied
   // for: so it hears the whole factory, and holds itself to its own.
-  hears: [{ name: "asked", on: "channel.message", scope: "fleet" }],
-  does: ["council.seated", "channel.ensure", "channel.join", "channel.leave", "collection.ensure"],
+  // And as the daemon starts, to carry what it kept before into its project's tables of councils (version 3).
+  hears: [{ name: "asked", on: "channel.message", scope: "fleet" }, { name: "started", on: "system.started" }],
+  does: ["council.seated", "channel.ensure", "channel.join", "channel.leave", "collection.ensure", "council.carried"],
   ends: ["on"],
   stops: [{ do: "channel.leave", with: { channel: "${state.channel}", name: "${params.name}", kind: "council" } }],
   cases: [
@@ -75,7 +88,7 @@ var meta = {
       view: {
         about: { channel: "shop", name: "review", seats: ["agent:ann", "agent:bo"], mode: "independent", outcome: "verdict", needed: 0, yes: "approve", no: "reject", scale: 10, turns: 6, within: "", waits: "1d" },
         kept: { channel: "c1", called: "review", seats: [{ kind: "agent", who: "ann" }, { kind: "agent", who: "bo" }],
-          tables: { project: "shop", sessions: "shop-review-sessions", seats: "shop-review-seats" } },
+          tables: { project: "shop", sessions: "review-councils", seats: "review-council-seats", view: "@review" } },
         heard: { data: { channel: "c1", channel_name: "shop", project: "shop", id: "m1", mentions: ["review"], author: "user:u1", author_kind: "user", author_name: "Ada", body: "@review look at shop-12" } },
         done: [],
       },
@@ -83,36 +96,85 @@ var meta = {
         channel: "c1", channel_name: "shop", root: "m1", asked: "@review look at shop-12", asker: "user:u1", asker_name: "Ada",
         council: "review", seats: [{ kind: "agent", who: "ann" }, { kind: "agent", who: "bo" }], mode: "independent", outcome: "verdict",
         needed: 0, yes: "approve", no: "reject", scale: 10, turns: 6, within: "", waits: "1d",
-        project: "shop", sessions: "shop-review-sessions", seats_table: "shop-review-seats",
+        project: "shop", sessions: "review-councils", seats_table: "review-council-seats",
       } } }] },
     },
     {
-      name: "a council applied before it kept tables declares them as it is next asked, in its channel's project",
+      name: "a council applied before it kept tables declares its project's tables of councils as it is next asked",
       view: {
         about: { channel: "shop", name: "review", seats: ["agent:ann"], mode: "independent", outcome: "verdict", needed: 0, yes: "approve", no: "reject", scale: 10, turns: 6, within: "", waits: "1d" },
         kept: { channel: "c1", called: "review", seats: [{ kind: "agent", who: "ann" }] },
         heard: { data: { channel: "c1", channel_name: "shop", project: "shop", id: "m1", mentions: ["review"], author: "user:u1", author_kind: "user", author_name: "Ada", body: "@review look" } },
         done: [],
       },
-      answer: { do: [{ key: "sessions-table", do: "collection.ensure", with: sessionsTable("shop", "shop-review-sessions", "review", "shop") }] },
+      answer: { do: [{ key: "sessions-table", do: "collection.ensure", with: sessionsTable("shop") }] },
+    },
+    {
+      name: "a council that kept tables of its own carries them into its project's tables of councils as the daemon starts",
+      view: {
+        about: { channel: "shop", name: "review", seats: ["agent:ann"] },
+        kept: { channel: "c1", called: "review", seats: [{ kind: "agent", who: "ann" }], tables: { project: "shop", sessions: "shop-review-sessions", seats: "shop-review-seats" } },
+        heard: { topic: "system.started", data: {} },
+        done: [{ key: "sessions-table", status: "ended", output: {} }, { key: "seats-table", status: "ended", output: {} }],
+      },
+      answer: { do: [
+        { key: "sessions-table", do: "collection.ensure", with: sessionsTable("shop") },
+        { key: "seats-table", do: "collection.ensure", with: seatsTable("shop") },
+        { key: "carried", do: "council.carried", with: { project: "shop", council: "review", sessions: "review-councils", seats: "review-council-seats",
+          from_sessions: "shop-review-sessions", from_seats: "shop-review-seats" } },
+      ] },
+    },
+    {
+      name: "carried, it keeps its sessions in its project's tables of councils from then on",
+      view: {
+        about: { channel: "shop", name: "review", seats: ["agent:ann"] },
+        kept: { channel: "c1", called: "review", seats: [{ kind: "agent", who: "ann" }], tables: { project: "shop", sessions: "shop-review-sessions", seats: "shop-review-seats" } },
+        heard: { topic: "system.started", data: {} },
+        done: [{ key: "sessions-table", status: "ended", output: {} }, { key: "seats-table", status: "ended", output: {} },
+          { key: "carried", status: "ended", output: { carried: true, sessions: 3, seats: 6 } }],
+      },
+      answer: { do: [
+        { key: "sessions-table", do: "collection.ensure", with: sessionsTable("shop") },
+        { key: "seats-table", do: "collection.ensure", with: seatsTable("shop") },
+        { key: "carried", do: "council.carried", with: { project: "shop", council: "review", sessions: "review-councils", seats: "review-council-seats",
+          from_sessions: "shop-review-sessions", from_seats: "shop-review-seats" } },
+        { key: "tables", do: "set", with: { tables: { project: "shop", sessions: "review-councils", seats: "review-council-seats", view: "@review" } } },
+      ] },
+    },
+    {
+      name: "while one of its sessions is under way it keeps the tables it had, and carries them another time",
+      view: {
+        about: { channel: "shop", name: "review", seats: ["agent:ann"] },
+        kept: { channel: "c1", called: "review", seats: [{ kind: "agent", who: "ann" }], tables: { project: "shop", sessions: "shop-review-sessions", seats: "shop-review-seats" } },
+        heard: { topic: "system.started", data: {} },
+        done: [{ key: "sessions-table", status: "ended", output: {} }, { key: "seats-table", status: "ended", output: {} },
+          { key: "carried", status: "ended", output: { carried: false, under_way: 1 } }],
+      },
+      answer: { end: "on" },
+    },
+    {
+      name: "one whose tables are its project's tables of councils does nothing as the daemon starts",
+      view: {
+        about: { channel: "shop", name: "review", seats: ["agent:ann"] },
+        kept: { channel: "c1", called: "review", tables: { project: "shop", sessions: "review-councils", seats: "review-council-seats", view: "@review" } },
+        heard: { topic: "system.started", data: {} },
+        done: [],
+      },
+      answer: { end: "on" },
     },
   ],
 };
 
 var WAIT = {};
 
-// The names of a council's tables: its channel's and its own, as `shop-review-sessions`.
-function slug(words) {
-  return String(words).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-}
-
-// Its sessions: a row each, written by the session (`std/council-session`).
-function sessionsTable(project, name, called, channel) {
+// Every council's sessions: a row each, written by the session (`std/council-session`).
+function sessionsTable(project) {
   return {
-    project: project, name: name, title: "@" + called + " sessions", by_hand: false,
-    description: "Each time @" + called + " in #" + channel + " was asked: what, by whom, about what and which round of it, and what its seats came to.",
+    project: project, name: SESSIONS, title: "Review councils", by_hand: false,
+    description: "Each time a council of the project was asked: which, what, by whom, about what and which round of it, and what its seats came to.",
     fields: {
       title: { type: "text", required: true },
+      council: { type: "text" },
       asked_by: { type: "actor" },
       about: { type: "text" },
       round: { type: "number" },
@@ -128,7 +190,7 @@ function sessionsTable(project, name, called, channel) {
       thread: { type: "text", hidden: true },
     },
     groups: [
-      { Asked: ["title", "asked_by", "about", "round"] },
+      { Asked: ["title", "council", "asked_by", "about", "round"] },
       { "Came to": ["outcome", "came_to", "since_last_round"] },
       { How: ["counted_as", "talked_over", "seats", "cost"] },
     ],
@@ -136,14 +198,15 @@ function sessionsTable(project, name, called, channel) {
   };
 }
 
-// Its seats' answers: a row a seat of each session.
-function seatsTable(project, name, sessions, called) {
+// Every council's seats' answers: a row a seat of each session.
+function seatsTable(project) {
   return {
-    project: project, name: name, title: "@" + called + " seats", by_hand: false,
-    description: "What each seat of @" + called + " answered in each session: its word and its reason, and its word the round before.",
+    project: project, name: SEATS, title: "Review council seats", by_hand: false,
+    description: "What each seat of each council of the project answered in each session: its word and its reason, and its word the round before.",
     fields: {
       title: { type: "text", required: true },
-      session: { type: "record", of: sessions },
+      council: { type: "text" },
+      session: { type: "record", of: SESSIONS },
       kind: { type: "choice", of: ["agent", "person", "command"], colours: { agent: "blue", person: "green", command: "grey" } },
       round: { type: "number" },
       about: { type: "text" },
@@ -155,7 +218,7 @@ function seatsTable(project, name, sessions, called) {
       seconds: { type: "number" },
     },
     groups: [
-      { Seat: ["title", "kind", "session", "round", "about"] },
+      { Seat: ["title", "council", "kind", "session", "round", "about"] },
       { Said: ["word", "word_before", "reason", "answered"] },
       { Took: ["cost", "seconds"] },
     ],
@@ -163,13 +226,24 @@ function seatsTable(project, name, sessions, called) {
   };
 }
 
-// Declares its two tables in `project`, the keys of its steps beginning with `at`: what it then keeps of them.
-function declared(s, at, project, called, channel) {
-  var sessions = slug(channel + "-" + called + "-sessions");
-  var seats = slug(channel + "-" + called + "-seats");
-  s.need(at + "sessions-table", "collection.ensure", sessionsTable(project, sessions, called, channel));
-  s.need(at + "seats-table", "collection.ensure", seatsTable(project, seats, sessions, called));
-  return { project: project, sessions: sessions, seats: seats };
+// Declares the project's tables of councils, gives the council its views of them and carries into them what it kept
+// in tables of its own before (`was`), the keys of its steps beginning with `at`: the tables it keeps its sessions in
+// now, which are those it kept before while one of its sessions is under way.
+function declared(s, at, project, called, was) {
+  s.need(at + "sessions-table", "collection.ensure", sessionsTable(project));
+  s.need(at + "seats-table", "collection.ensure", seatsTable(project));
+  var from = was && was.sessions && was.sessions !== SESSIONS ? was : null;
+  var carried = s.need(at + "carried", "council.carried", {
+    project: project, council: called, sessions: SESSIONS, seats: SEATS,
+    from_sessions: from ? from.sessions : "", from_seats: from ? from.seats || "" : "",
+  });
+  if (from && carried.carried === false) return was;
+  return { project: project, sessions: SESSIONS, seats: SEATS, view: "@" + called };
+}
+
+// Whether what it keeps of its tables is of the project's tables of councils.
+function current(tables) {
+  return !!tables && tables.sessions === SESSIONS;
 }
 
 function steps(view) {
@@ -206,8 +280,16 @@ function next(view) {
       var channel = s.need("channel", "channel.ensure", { name: about.channel });
       var join = s.need("join", "channel.join", { channel: channel.id, name: about.name, kind: "council" });
       var project = channel.project || (view.instance || {}).project || "";
-      var tables = project ? declared(s, "", project, join.called, channel.name) : null;
+      var tables = project ? declared(s, "", project, join.called, kept.tables || null) : null;
       s.need("remember", "set", { channel: channel.id, called: join.called, seats: seats.seats, tables: tables });
+      return { end: "on" };
+    }
+    // As the daemon starts: what it kept in tables of its own before, carried into its project's tables of councils.
+    if (view.heard.topic === "system.started") {
+      var had = kept.tables || null;
+      if (!had || current(had) || !had.project) return { end: "on" };
+      var now = declared(s, "", had.project, kept.called, had);
+      if (now !== had) s.need("tables", "set", { tables: now });
       return { end: "on" };
     }
     var data = view.heard.data || {};
@@ -215,11 +297,14 @@ function next(view) {
     // its seats say in its thread never asks it again.
     var named = (data.mentions || []).indexOf(kept.called) >= 0;
     if (data.channel !== kept.channel || !named || data.author_kind !== "user") return { end: "on" };
-    // Applied before it kept tables, it declares them now, where its channel is a project's.
+    // Applied before it kept tables, it declares them now, where its channel is a project's; and what it kept in
+    // tables of its own before is carried into its project's tables of councils, where no session of it is under way.
     var tables = kept.tables || null;
-    if (!tables && data.project) {
-      tables = declared(s, "", data.project, kept.called, data.channel_name || "council");
-      s.need("tables", "set", { tables: tables });
+    var project = tables && tables.project ? tables.project : data.project;
+    if (!current(tables) && project) {
+      var now = declared(s, "", project, kept.called, tables);
+      if (now !== tables) s.need("tables", "set", { tables: now });
+      tables = now;
     }
     s.need("session", "start", {
       blueprint: "std/council-session",
