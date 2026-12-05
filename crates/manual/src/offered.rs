@@ -1,4 +1,4 @@
-//! What the MCP door (`crate::mcp`) lets an app run: the commands that
+//! What the MCP door (the command line's `mcp`) lets an app run: the commands that
 //! act on the factory, as the agent the door was started as, and nothing
 //! that acts on this machine or would hand out a credential.
 //!

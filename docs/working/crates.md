@@ -104,7 +104,9 @@ ceilings, one test binary per crate) are at the end.
   (`manual::commands`): a new command is a line of `COMMANDS` and a new
   topic a line of `TOPICS`. The pages are listed in `contract/docs.txt`
   (`WRITE_DOCS=1`, `BREAK_DOCS="why"`); the CLI suite's `documented.rs`
-  runs every `mw …` in a public guide's code blocks.
+  runs every `mw …` in a public guide's code blocks. Which commands the
+  MCP door offers is here too (`manual::offered`), out of `cli` when that
+  was at its ceiling.
 - **`windowed`**: a table's rows read a window at a time as plain values:
   a row as a record (`Record`, `read_record`, `record_id`), records kept
   as files (`windowed::files`), what a window asks and returns (`Asked`,
@@ -267,8 +269,11 @@ ceilings, one test binary per crate) are at the end.
   ceiling, with their cases.
 - **`hosting`**: services, processes and the wrapper that starts them
   (`proc`, `kept`, `wrapped`, `group`), ports, walls, secrets on disk,
-  file watching (`hosting::Watch`), routers and rollouts, and this device
-  measured as the daemon runs (`hosting::sampled`, `device.sample`).
+  file watching (`hosting::Watch`), routers and rollouts, this device
+  measured as the daemon runs (`hosting::sampled`, `device.sample`), and a
+  command run and measured for `measure` (`hosting::measured`, with the
+  test counts read from its output in `hosting::tested`, which came here
+  because `kernel` and `cli` were at their ceilings).
 - **`studio`**: a project's tables, records, histories, board, views,
   columns and documents (`Collections`, `Records`, `Board`). What is of
   a project's tables, records, board and files is the studio's.
