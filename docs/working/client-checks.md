@@ -187,9 +187,11 @@ part of itself; that one is not run alone.
   no save is sent there or as the tab is left and shown again, and the daemon keeps exactly what was set;
   a word typed, and another in a line with `~`: only those change, nothing marked that was not.
 - `toolsline.mjs`: the tools of what is written in a topic a row of their own under the top row (card 848),
-  beginning where its reading column's text begins and over the column alone, by their boxes, at the left, centred, full width and with nothing chosen, its Contents
-  shown and hidden, held at the top while she writes, with the drawer open; at a phone's width at the
-  head's left as before.
+  over the column alone and centred over its text where every tool fits (card 959: the row's middle within a pixel of
+  the text's), by their boxes, at the left, centred, full width and with nothing chosen, its Contents shown and hidden,
+  held at the top while she writes, with the drawer open; at 780 px in the largest text some under "…", the row filling
+  from where the text begins; the line under it as wide as the tools each time; at a phone's width at the head's left
+  as before.
 - `pagecrumb.mjs`: a page's title the end of its path, always (card 848): on a page of a wiki, its path ending
   in its title, the page's one heading, none in its head; pressed, a field in the title's own box with all of it
   chosen, Escape leaving it, the keyboard taken from it by the editor keeping nothing (the field open with its
@@ -335,6 +337,9 @@ part of itself; that one is not run alone.
   empty one out a step and then out of the list; ticked by a press on the box (its words struck, the caret kept) and by
   Ctrl and Enter; kept as a GitHub task list, byte for byte as expected, and ticked as left once reloaded; read by one
   who may not change the page, four boxes, two ticked, none to be ticked, a press changing nothing (`todo-*.png`).
+- `todobox.mjs` (card 958): each to-do's box on the middle of its first line, by element boxes (within a pixel): a short
+  item, one that wraps and an empty one begun with Enter, the caret's line for that, at every size and density of
+  `looks.ts`, in the writer and where the page is read by one who may not change it (`.prose-todo`) (`todobox-*.png`).
 - `prreview.mjs` (card 921): a card in review on a branch, its fleet of nobody, read as a pull request at the top of its
   Details: Waiting on you to review with `2 files, +4 −1 lines` and Approve beside Send back, above what its worker
   handed back in its three parts, above its two files (each folded, one new), above its own fields; a file opened to its
