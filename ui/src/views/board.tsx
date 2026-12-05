@@ -26,8 +26,8 @@ import { agents, attempt, drawer, hints, me, openTab, projectName, takeHint } fr
 import { covers } from '../holds.ts';
 import { GiveBoard } from './giveboard.tsx';
 import { groupable, holds } from '../ordered.ts';
-import { columns as columnsOf, goesBy, keptIn, layouts as layoutsOf, offered, leavingOut, leftOut, leftOutAtFirst, nameFor, sorted } from '../table.ts';
-import type { Change, Layout, Row, View } from '../table.ts';
+import { columns as columnsOf, goesBy, keptIn, knownBy, layouts as layoutsOf, offered, leavingOut, leftOut, leftOutAtFirst, nameFor, sorted } from '../table.ts';
+import type { Change, Field, Layout, Named, Row, View } from '../table.ts';
 import { Empty, Modal, useEvents, useFocus } from '../ui.tsx';
 import { CardMarks } from './cardmarks.tsx';
 import { blockersOf, dependsOf } from '../blocked.ts';
@@ -321,6 +321,16 @@ export function BoardView({ project }: { project: string }) {
   const keptActions = useRef<{ key: string; value: ReturnType<typeof among> } | null>(null);
   const opening = useRef<(item: Item) => void>(() => undefined);
   const keptRows = useRef<{ deps: unknown[]; value: Row[] } | null>(null);
+  // Each card's row, kept by the card it was made of: a card changed is a new card, and the rest keep the rows they
+  // had, so that a row of a table drawn from them is drawn again only where its card changed (`hovering.mjs`).
+  const rowsOf = useMemo(() => new WeakMap<Item, Row>(), [project]);
+  // What a table of the cards is drawn with beside the rows, the same from one drawing to the next where it is the same:
+  // a table draws every row again where any of it is new (`windowed.tsx`), and a card changed is to draw its row alone.
+  const keptStamped = useRef<{ deps: unknown[]; value: Field[] } | null>(null);
+  const keptNamed = useRef<{ deps: unknown[]; value: Named } | null>(null);
+  const keptOf = useRef<{ deps: unknown[]; value: { project: string; name: string; then: () => void } } | null>(null);
+  const now = useRef<{ open: (row: Row) => void; change: (row: Row, field: Field, value: unknown) => Promise<void> } | null>(null);
+  const steadily = useMemo(() => ({ open: (row: Row) => now.current?.open(row), change: async (row: Row, field: Field, value: unknown) => now.current?.change(row, field, value) }), []);
   const keptAbout = useRef<{ deps: unknown[]; value: About } | null>(null);
   const keptLaid = useRef<{ deps: unknown[]; value: NonNullable<LayoutMenuProps['groups']> } | null>(null);
   const keptTint = useRef<{ deps: unknown[]; value: ((row: Row) => Tinted) | null } | null>(null);
@@ -351,7 +361,7 @@ export function BoardView({ project }: { project: string }) {
   const naming = board.items.map((item) => item.more?.[RELEASE]).find((id) => typeof id === 'string' && id !== '');
   const fields = columnsOf(table.fields).filter((field) => !hides.includes(field.name) && !releaseUnmade(field, releaseRows, naming));
   // What every row has that the view shows: columns of its table, lines on its cards (`stamps.ts`).
-  const stamped = [...columnsOf(table.fields), ...stampsOf(table.fields)];
+  const stamped = workedOut(keptStamped, [table.fields], () => [...columnsOf(table.fields), ...stampsOf(table.fields)]);
   const stamps = stampsShown(view, table.fields);
   // A list and a gallery say a card's fields side by side in the order the view's columns stand in; a table works its own out.
   const inOrder = bandedBy(fields, table.groups, view.columns).flatMap((band) => band.fields);
@@ -395,7 +405,15 @@ export function BoardView({ project }: { project: string }) {
   const where = keptIn({ ...table, store }, 'card');
   // Every card, and those this view shows: all of them, unless it is held to some, as it is saved or as the reader chose
   // for now; of those, the ones that have the words typed in its search; in the order it is shown in (`viewfind.ts`).
-  const every = workedOut(keptRows, [board.items], () => board.items.map(rowOf));
+  const every = workedOut(keptRows, [board.items], () =>
+    board.items.map((item) => {
+      const kept = rowsOf.get(item);
+      if (kept) return kept;
+      const made = rowOf(item);
+      rowsOf.set(item, made);
+      return made;
+    }),
+  );
   const at = `${project}.board.${view.name}`;
   // The words typed in the view's search: the reader's and the view's alone, kept by the tab in this browser
   // (`viewtools.ts`). What they choose of its filter and order is a change to the view, theirs until saved for
@@ -420,16 +438,26 @@ export function BoardView({ project }: { project: string }) {
   const rows = items.map((item) => byId.get(item.id)!);
   const say = thingCalled(stamped, { ...others, board: { fields: table.fields, rows: every } }, people);
   const about = workedOut(keptAbout, [board.items, board.columns, table.fields, others, stages, sat, agents.value], () => aboutOf(board, table.fields, others, stages, among(sat)));
-  const open = (row: Row) => {
-    const item = board.items.find((one) => one.id === row.id);
-    if (item) openCard(item, about, () => heard(item.id));
+  now.current = {
+    open: (row: Row) => {
+      const item = board.items.find((one) => one.id === row.id);
+      if (item) openCard(item, about, () => heard(item.id));
+    },
+    change: async (row: Row, field: Field, value: unknown) => {
+      await attempt(() => api.changeItem(row.id, { [field.name]: value }));
+      heard(row.id);
+    },
   };
+  const open = steadily.open;
+  // The cards as the board's own record fields name them: new only where what a card is known by changed.
+  const namedBy = workedOut(keptNamed, [others, table.fields, every.map((row) => `${row.id}\t${knownBy(row, table.fields)}`).join('\n')], () => ({ ...others, board: { fields: table.fields, rows: every } }));
+  const of = workedOut(keptOf, [project, reload], () => ({ project, name: 'board', then: reload }));
   opening.current = (item) => openCard(item, about, () => heard(item.id));
   // What colours each card by the view's rules (`tinting.ts`), worked out once a card as the board is read, and less
   // the rules of a column that is gone.
   const colours = (view.colours ?? []).filter((rule) => stamped.some((field) => field.name === rule.field) && (!rule.cell || stamped.some((field) => field.name === rule.cell)));
   const tint = workedOut(keptTint, [JSON.stringify(colours), table.fields], () => tinter(colours, table.fields, readerNow(), (field, thing) => (thing === 'me' ? 'Me' : say(field, thing)))) ?? undefined;
-  const laid = { fields, groups: table.groups, rows, people, named: { ...others, board: { fields: table.fields, rows: every } }, what: 'card', onOpen: open, tint };
+  const laid = { fields, groups: table.groups, rows, people, named: namedBy, what: 'card', onOpen: open, tint };
   // Where a board or an order gathers its cards in bands: by which field, and where what is folded is kept.
   const banded = layout === 'board' || layout === 'order' ? table.fields.find((field) => field.name === view.group) : undefined;
   // Laid out in columns with nothing searched or held to, the board is read a column's window at a time; anything else
@@ -717,7 +745,7 @@ export function BoardView({ project }: { project: string }) {
       {layout === 'table' && !partial && (
         <TableLayout
           {...laid}
-          of={{ project, name: 'board', then: reload }}
+          of={of}
           fields={[...laid.fields, ...stamps]}
           heads={{ view, fields: stamped, groups: table.groups, name: 'board', owner: table.owner, at, rows: every, named: laid.named, change: save }}
           lines={lines}
@@ -725,10 +753,7 @@ export function BoardView({ project }: { project: string }) {
           ordered={sorts.length > 0}
           sought={typed}
           adding={adding}
-          onChange={async (row, field, value) => {
-            await attempt(() => api.changeItem(row.id, { [field.name]: value }));
-            heard(row.id);
-          }}
+          onChange={steadily.change}
           onAdd={addFirst}
         />
       )}
