@@ -4,7 +4,8 @@
 //! began, the most memory it held and, for tests, how many passed and failed. It exits as the command did. A factory
 //! that does not answer is said so once, on the standard error, and the command's own code is kept.
 //!
-//! It says it as whoever this command line is, which takes `emit:<the topic>`.
+//! It says it with the project's measuring key where one is here for it (an agent's, handed it as a file, or the one
+//! the factory's data folder keeps, on its own machine), else as whoever this command line is.
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -13,7 +14,7 @@ use hosting::measured::{self, Around, KINDS};
 use serde_json::Value;
 
 use crate::args::Args;
-use crate::client::{Client, encode};
+use crate::client::{Client, encode, url_of};
 
 pub async fn measure(args: &Args) -> ExitCode {
     let cli = brand::CLI;
@@ -49,7 +50,7 @@ pub async fn measure(args: &Args) -> ExitCode {
         }
     };
     let code = ExitCode::from(u8::try_from(ran.exit()).unwrap_or(1));
-    let Ok(client) = client else {
+    let Ok(mut client) = client else {
         eprintln!("{cli} measure: no factory is known here, so {name} was not said");
         return code;
     };
@@ -80,6 +81,9 @@ pub async fn measure(args: &Args) -> ExitCode {
         worktree: dir.file_name().map(|name| name.to_string_lossy().into_owned()).unwrap_or_default(),
         whose: std::env::var(brand::env_var("SLOT")).ok().filter(|slot| !slot.is_empty()),
     };
+    if let Some(key) = key_for(&project, &client) {
+        client.ask_as(Some(&key));
+    }
     let topic = measured::topic(&kind, &project);
     let path = format!("/api/emit/{}?from={}", encode(&topic), encode(&format!("{cli} measure")));
     match client.post(&path, measured::said(&around, &ran)).await {
@@ -109,6 +113,20 @@ async fn project_of(client: &Client, dir: &Path) -> Result<Option<String>, Strin
     let found = listed["projects"].as_array().into_iter().flatten().filter(holds);
     let deepest = found.max_by_key(|project| project["path"].as_str().map_or(0, str::len));
     Ok(deepest.and_then(|project| project["id"].as_str()).map(str::to_string))
+}
+
+/// The project's measuring key, where one is here for it: an agent's, by the file it is handed, or, on the factory's
+/// own machine, the one its data folder keeps (where that folder is the one serving the factory asked).
+fn key_for(project: &str, client: &Client) -> Option<String> {
+    let read = |path: &Path| {
+        std::fs::read_to_string(path).ok().map(|key| key.trim().to_string()).filter(|key| !key.is_empty())
+    };
+    if let Some(file) = std::env::var_os(brand::env_var("MEASURE_KEY_FILE")) {
+        return read(Path::new(&file));
+    }
+    let data = client.data_asked();
+    let serves = api::folder::served(&data).map(url_of).is_some_and(|url| url == client.url);
+    serves.then(|| read(&agents::measure_key_in(&data.join(api::snapshot::SLOTS), project))).flatten()
 }
 
 /// `insights [status] <project>`, `insights on <project> [builds|tests|deploys]...`, `insights off <project> [...]`:
@@ -145,6 +163,9 @@ pub async fn insights(client: &Client, args: &Args) -> Result<(), String> {
             one["table"].as_str().unwrap_or_default(),
             one["topic"].as_str().unwrap_or_default()
         );
+    }
+    if said["key"] == true {
+        println!("its measuring key is kept here: `{cli} measure` says its measurements with it");
     }
     Ok(())
 }

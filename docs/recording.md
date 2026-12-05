@@ -43,8 +43,11 @@ says:
 A factory that is not there is said so once, and the build is never failed
 for it.
 
-Switched off, the pipelines are paused and the rows stay. Each contract is
-a part of the factory (`insights/<table>.toml` of the application project),
+Switching insights on also makes the project's measuring key. It may say
+those three topics and nothing else. `mw measure` uses it on the factory's
+machine, and the project's agents are handed it as a file. With every
+insight off, the key is withdrawn and the rows stay. Each contract is a
+part of the factory (`insights/<table>.toml` of the application project),
 which you may change like any other part. `mw help measure` and `mw help
 insights` say the rest.
 

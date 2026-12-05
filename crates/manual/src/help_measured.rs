@@ -3,6 +3,7 @@
 
 pub fn topic(name: &str) -> Option<String> {
     let cli = brand::CLI;
+    let env = brand::env_var("MEASURE_KEY_FILE");
     Some(match name {
         "measure" | "measured" => format!(
             "{cli} measure <name> [--kind build|test|deploy] [--project <project>] -- <command>...
@@ -28,8 +29,10 @@ did. For `--kind test`, `passed` and `failed` too, where its output says them
 as cargo, Go's `-v`, pytest, Node's runner, Jest or Vitest do.
 
 The project is `--project`, else the one an agent works in, else the one whose
-folder holds where it runs. It is said as whoever this command line is, which
-takes `emit:<the topic>`.
+folder holds where it runs. It is said with the project's measuring key where
+one is here: the file an agent is handed (`{env}`), or, on the factory's own
+machine, the one its data folder keeps (`{cli} help insights`); else as
+whoever this command line is, which takes `emit:<the topic>`.
 
 A factory that does not answer, or that refuses it, is said so once on the
 standard error, and the command's own code is kept: a build is never failed
@@ -52,7 +55,13 @@ Each contract is a part of the factory, `insights/<table>.toml` of the
 application project, changed as any part is: the project's id is put where it
 says `{{project}}`, and what is said from then is kept the new way.
 
-Switching them on takes `blueprints:run` and `records:write`."
+Switched on, the project has its measuring key: a key made as whoever switched
+them on that may say `build.ran.<project>`, `test.ran.<project>` and
+`deploy.ran.<project>` and nothing else. It is kept in the factory's data
+folder, where `{cli} measure` on the factory's own machine finds it, and is
+handed to the project's agents as a file (`{env}`). With every insight of the
+project off, it is withdrawn and its file taken away. Switching them on takes
+a signed-in person who holds `emit`, `blueprints:run` and `records:write`."
         ),
         _ => return None,
     })
