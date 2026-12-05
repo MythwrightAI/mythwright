@@ -51,6 +51,7 @@ mod keymap;
 mod kinds;
 mod laidout;
 mod lanes;
+mod live;
 mod machine;
 mod membered;
 mod offered;
@@ -126,6 +127,7 @@ pub fn router(app: App) -> Router {
         .merge(laidout::routes())
         .merge(lanes::routes())
         .merge(rows::routes())
+        .merge(live::routes())
         // Channels and what is said to somebody, by the crate below (`channelled`), behind who is asking.
         .merge(
             channelled::routes()

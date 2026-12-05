@@ -17,6 +17,8 @@ pub fn events() -> Vec<EventSpec> {
             .field("id", String, "the card")
             .field("project", String, "the project whose board it is on")
             .maybe(crate::fieldsaid::KEY, Object, carried)
+            // A row of the table `board`, read again by its id where a view of it is live (card 947, L1).
+            .of_row()
     };
     let record = |topic: &str, summary: &str| {
         EventSpec::new(topic, summary)
@@ -30,6 +32,7 @@ pub fn events() -> Vec<EventSpec> {
                 "what the blueprint that did it did it for, as the factory's own doing (a pipeline's name, else                  the blueprint's of a table people do not write): the row's history says the factory's bot did it                  for that, and its stamps say `system:<this>`; left out where it is whoever's it is said to be",
             )
             .maybe(crate::fieldsaid::KEY, Object, carried)
+            .of_row()
     };
     let automation = |topic: &str, summary: &str| {
         EventSpec::new(topic, summary)
@@ -292,7 +295,9 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("owner", String, "the instance whose blueprint declared it, or `type:<name>` of a table a type owns")
             .field("made", Bool, "it was not there before")
             .maybe("type", String, "the resource type it is of, where one made it (`type use`)")
-            .maybe("type_version", Int, "the version of that type it was declared at"),
+            .maybe("type_version", Int, "the version of that type it was declared at")
+            // What its rows are, or what a view shows of them, changed with no event of a row: read again whole (L1).
+            .of_table(),
         EventSpec::new(
             "collection.grown",
             "A table made by an earlier version was given, as the daemon started, the fields what declares it now \
@@ -309,11 +314,14 @@ pub fn events() -> Vec<EventSpec> {
         .field("retyped", List, "the lists it had that now name records, by name: every word its rows held of each is the id of one")
         .field("worded", List, "the rules of its history it was given, by the event (or the field of one) each says: `board.item.updated.after.added`")
         .maybe("paired", List, "the relations it had that are now named back by another of its fields (a card's `after`, by `blocking`), by name: each row was named back as it named")
-        .field("by", String, "what declares it: the blueprint, by name"),
+        .field("by", String, "what declares it: the blueprint, by name")
+        .of_table(),
         EventSpec::new("collection.views", "The views kept of a collection changed.")
             .field("project", String, "the project")
             .field("name", String, "the collection")
-            .field("view", String, "the view that was saved or taken away"),
+            .field("view", String, "the view that was saved or taken away")
+            // What its rows are, or what a view shows of them, changed with no event of a row: read again whole (L1).
+            .of_table(),
         EventSpec::new("collection.icon", "Somebody chose the icon a field's column is drawn with, or took their choice away.")
             .field("project", String, "the project")
             .field("name", String, "the collection")
@@ -345,7 +353,8 @@ pub fn events() -> Vec<EventSpec> {
         .field("name", String, "the collection")
         .field("field", String, "the field, by the name records keep it under")
         .field("did", String, "what was done: `added`, `called`, `retyped`, `options`, `filed` (whether its words name a file), `shown` (whether the rows it names show the rows that name them), `button` (what a press of it does), `coloured` (the colours of its options), `removed`, or `renamed` (an added column called the next free name to make room for a field its table's model came to have, its label kept)")
-        .maybe("was", String, "for `renamed`: the name it was kept under before"),
+        .maybe("was", String, "for `renamed`: the name it was kept under before")
+        .of_table(),
         EventSpec::new(
             "collection.indexed",
             "A column of a table was kept in order by an index from here on, so that a table of many rows is read a \
@@ -373,7 +382,8 @@ pub fn events() -> Vec<EventSpec> {
         )
         .field("project", String, "the project")
         .field("name", String, "the collection")
-        .field("store", String, "where its records were kept: `local`, `files` or `service`; files and a service keep theirs"),
+        .field("store", String, "where its records were kept: `local`, `files` or `service`; files and a service keep theirs")
+        .of_table(),
     ];
     // Who may be told of each: whoever may read what it is about.
     let mut all = behaviour::events::heard(

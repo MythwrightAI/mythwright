@@ -200,6 +200,46 @@ fn untaken(answer: &Value, said: String) -> String {
     }
 }
 
+/// A table's rows as they change (card 947, L1): its live stream (`/api/live`), each row the view shows with a `+`,
+/// each that leaves it with a `-`, until the table is taken away. With `--json`, each frame as the stream says it.
+async fn follow(client: &Client, project: &str, collection: &str, view: Option<&str>) -> Result<(), String> {
+    let view = view.map(|view| format!("?view={}", encode(view))).unwrap_or_default();
+    let mut response =
+        client.stream(&format!("/api/live/{}/{}{view}", encode(project), encode(collection))).await?;
+    let mut buffer = String::new();
+    while let Some(chunk) =
+        response.chunk().await.map_err(|err| format!("the table's stream broke: {err}"))?
+    {
+        buffer.push_str(&String::from_utf8_lossy(&chunk));
+        while let Some(end) = buffer.find("\n\n") {
+            let frame: String = buffer.drain(..end + 2).collect();
+            let kind = frame.lines().find_map(|line| line.strip_prefix("event:")).map_or("", str::trim);
+            let data = frame.lines().find_map(|line| line.strip_prefix("data:"));
+            let Some(said) = data.and_then(|data| serde_json::from_str::<Value>(data.trim()).ok()) else {
+                continue;
+            };
+            if client.json {
+                println!("{}", json!({ "kind": kind, "said": said }));
+                continue;
+            }
+            match kind {
+                "row" => {
+                    let cells: Vec<String> = held(&said["row"])
+                        .into_iter()
+                        .map(|(name, value)| format!("{name} {}", begins(&value)))
+                        .collect();
+                    println!("+ {}  {}", text(&said, "id"), cells.join("  "));
+                }
+                "gone" => println!("- {}", text(&said, "id")),
+                "again" => println!("(read again whole: {})", text(&said, "why")),
+                "ended" => println!("({})", text(&said, "said")),
+                _ => {}
+            }
+        }
+    }
+    Ok(())
+}
+
 /// What a write asks of the daemon where it mends a row of a table written
 /// by what keeps it, by hand (`--override`, `typed::kept`): nothing else.
 fn over(args: &Args) -> &'static str {
@@ -208,6 +248,10 @@ fn over(args: &Args) -> &'static str {
 
 pub async fn record(client: &Client, args: &Args) -> Result<(), String> {
     match args.word(1) {
+        Some("list") if args.has("follow") => {
+            let (project, collection) = (args.need(2, "the project")?, args.need(3, "the collection")?);
+            follow(client, project, collection, args.value("view")).await?;
+        }
         Some("list") => {
             let (project, collection) = (args.need(2, "the project")?, args.need(3, "the collection")?);
             let found = client
