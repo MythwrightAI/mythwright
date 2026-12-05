@@ -582,8 +582,17 @@ pub async fn events(client: &Client, args: &Args) -> Result<(), String> {
             // passed on and did not keep: there is no event to print.
             if frame.lines().any(|line| line.trim() == "event: behind") {
                 if !client.json {
+                    // With `all`, events were taken out of the journal past where this had got to (card 947).
+                    let all =
+                        frame.lines().any(|line| line.starts_with("data:") && line.contains("\"all\":true"));
                     println!(
-                        "(what was said of steps and runs meanwhile was passed on and not kept, and is not here)"
+                        "{}",
+                        if all {
+                            "(events after this place were taken out of the journal, and are not here: what they \
+                             said is read again from what is there now)"
+                        } else {
+                            "(what was said of steps and runs meanwhile was passed on and not kept, and is not here)"
+                        }
                     );
                 }
                 continue;
