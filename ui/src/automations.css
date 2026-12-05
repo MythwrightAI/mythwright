@@ -42,6 +42,9 @@
 }
 /* How a table's rows get here (`views/rowsource.tsx`), over what acts on them. */
 .automations-part { gap: calc(14px * var(--density)); }
+/* Its groups say what they are to a reader of the page by their labels alone, with no heading drawn (card 970): kept
+   apart by a line between them, across the panel. */
+.automations-part > .tools-group + :is(.tools-group, .tools-part-lines) { padding-top: calc(12px * var(--density)); border-top: 1px solid var(--line); }
 .rows-source p { margin: 0; }
 .rows-source-people { cursor: default; }
 .table-tools-body .rows-source-people:hover { background: none; }

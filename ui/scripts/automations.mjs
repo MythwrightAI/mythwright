@@ -167,9 +167,9 @@ try {
     await openPart(page, 'Automations');
     const held = partOf(page);
     const parts = {
-      'how its rows get here': held.locator('.rows-source .tools-heading'),
+      'how its rows get here': held.getByRole('group', { name: 'How its rows get here' }),
       'the line of what feeds it': held.locator('.rows-source .table-details-lines > :last-child'),
-      'what acts on its rows': held.locator('.automations-part > .tools-group:nth-child(2) .tools-heading'),
+      'what acts on its rows': held.getByRole('group', { name: 'What acts on its rows' }),
       'what is said of its automations': held.locator('.automations > p').first(),
       'New automation': held.locator('.automation-new'),
     };
