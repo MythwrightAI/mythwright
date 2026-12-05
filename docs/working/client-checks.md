@@ -340,8 +340,9 @@ part of itself; that one is not run alone.
 - `tabrow.mjs` (card 971): the desktop window where the client draws its own buttons, twelve pages as tabs and a page's
   drawer open, by element boxes in each density: the drawer from the window's top to its foot with a rule at its left,
   its head on the row of tabs' line and its » clear of the window's buttons; every row ending where its page ends, no tab
-  seen nor Help and the bell over the drawer; the chosen tab on its page's ground with nothing between; split in two,
-  each row over its own column; put away, the row reaching the window's buttons again (`tabrow-*.png`).
+  seen nor Help and the bell over the drawer; the chosen tab on its page's ground with nothing between; split in two
+  at 1400, where the right group would be left a strip, the drawer over the page under the row and a tab of the right
+  row clear of Help and the bell (`cramped.ts`), and at 1960 each row over its own column; put away, the row reaching the window's buttons again (`tabrow-*.png`).
 - `tabswitch.mjs` (card 961, decision 0007): the desktop window with thirty tabs, twenty-eight of them large pages: a tab of
   the last four shown drawn in the frame of its press with nothing reading or waiting in any frame, scrolled where it
   was left; one away keeping its old title while retitled and saying it is gone from its room; an older one drawn from
