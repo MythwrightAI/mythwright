@@ -129,6 +129,8 @@ try {
         buttons: of('.window-controls'),
         row: of('.panes > .tabs'),
         onTop: hit !== null && plus.contains(hit),
+        // What is drawn there instead, where it is not the +: named, so that a check that fails says what covered it.
+        over: hit === null || plus.contains(hit) ? null : `${hit.tagName.toLowerCase()}${hit.id ? `#${hit.id}` : ''}${[...hit.classList].map((one) => `.${one}`).join('')} in ${hit.parentElement?.className ?? ''}`,
         scrolls: (() => {
           const strip = document.querySelector('.panes > .tabs');
           return { left: strip.scrollLeft, most: strip.scrollWidth - strip.clientWidth };
@@ -139,7 +141,7 @@ try {
   const r = (value) => Math.round(value * 10) / 10;
   /** The + in sight at the row's end: on top where it is, inside the row, against Help and the bell, clear of the corner and the window's buttons. */
   const inSight = (at, what) => {
-    const said = `${what}: ${JSON.stringify({ plus: at.plus, tail: at.tail, corner: at.corner, buttons: at.buttons, row: at.row, onTop: at.onTop, wide: at.wide })}`;
+    const said = `${what}: ${JSON.stringify({ plus: at.plus, tail: at.tail, corner: at.corner, buttons: at.buttons, row: at.row, onTop: at.onTop, over: at.over, wide: at.wide })}`;
     expect(`the + drawn on top of what is under it ${said}`, at.onTop);
     expect(`the + inside the row ${said}`, at.plus.left >= at.row.left - 0.5 && at.plus.right <= at.row.right + 0.5);
     expect(`the + within the window ${said}`, at.plus.left >= 0 && at.plus.right <= at.wide + 0.5);
@@ -174,6 +176,15 @@ try {
   expect(`the + called New tab, with Ctrl and T, got ${JSON.stringify(look)}`, look.label === 'New tab' && look.title === 'New tab (Ctrl T)');
   const atStart = await row(page);
   expect(`the start page alone at first, got ${JSON.stringify(atStart)}`, atStart.keys.join() === 'home');
+  // The page settled with nothing drawn over the + before it is measured (card 952): once, under a full walk's load,
+  // something was drawn over it for a moment just after signing in, and is waited out as the page shows it gone. What
+  // stays over it is named by the check that follows (`over`).
+  await until(page, 'the + with nothing drawn over it', () => {
+    const plus = document.querySelector('.panes > .tabs .tabs-new');
+    const box = plus?.getBoundingClientRect();
+    const hit = box && document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    return Boolean(hit && plus.contains(hit));
+  }).catch(() => undefined);
   const first = await corner(page);
   inSight(first, 'with one tab');
   // Right after the last tab, as a browser has it, while the row has room, the tab shown drawn over it so that its right
