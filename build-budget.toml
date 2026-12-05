@@ -161,7 +161,20 @@ clean_dev_s = 300
 # added. What is owed for 200: a scenario's factory set up once and
 # copied for every play (half of a play's processor; the doc says what
 # it takes), and a line measured on a quiet machine.
-test_run_s = 400
+#
+# Raised on 2026-12-05, from 400 to 450, at 430.2 s (the API's suite
+# 316.2 s, the runner's 46.8 s, the command line's 38.8 s), begun at a
+# load of 3.5 that rose to 12 from work of the owner's factory beside it.
+# The Rust is 10.5% longer than at the last line (261,135 to 288,570
+# lines: the crates split out of `kernel` and `api`, free nesting's
+# first part, the public site's safety fix, `mw measure` and the insights
+# tables), and nothing new is slow: `cargo xtask timings` names the same
+# longest scenario as before (the chain of merge trains, 80.4 s where it
+# was 119.3 s) and the simulation makes 1,213 plays. A bottom rebuild
+# took 10.3 s where it took 9.4 s, so the machine was not much slower
+# than at the last line. What is owed is as above, and lowering this to
+# what a line measured with nothing else on the machine says.
+test_run_s = 450
 
 # Packages in Cargo.lock. Every one is compiled by everyone on every clean
 # build, so the count is watched: the gate says it on every run. It is a
