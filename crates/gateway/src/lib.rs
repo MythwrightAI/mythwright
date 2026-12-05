@@ -442,7 +442,7 @@ impl Gateway {
             )));
         }
         let until = self.inner.journal.now_ms() + expires.as_millis() as i64;
-        let invitation = self.inner.door.invite(name, until, at).await?;
+        let invitation = self.inner.door.invite(name, until, at, &by.actor()).await?;
         let _ = self
             .inner
             .journal
@@ -512,6 +512,15 @@ impl Gateway {
         Ok(devices)
     }
 
+    /// What a device linked by `linked_by` opens now (decision 0008): what they open, as their rows say; for one linked
+    /// before who linked it was kept, what the owner opens.
+    pub fn opens_of_device(&self, linked_by: Option<&str>) -> kernel::Opens {
+        match linked_by {
+            Some(actor) => self.inner.identity.opens_of_actor(actor),
+            None => kernel::Opens::Every,
+        }
+    }
+
     fn device_of(who: &Principal) -> Result<&str> {
         if who.kind != PrincipalKind::Device {
             return Err(Error::denied("only a device, by the key it proved, can open its link"));
@@ -531,8 +540,13 @@ impl Gateway {
     }
 
     /// The device a session is for, as what may act here: its record's
-    /// name and scopes.
-    fn device(linked: &Linked) -> Principal {
+    /// name and scopes, opening what whoever linked it opens now (decision
+    /// 0008), worked out again at each request as a key's is from its
+    /// maker. One linked before who linked it was kept was linked by the
+    /// factory's manager while only the owner was one, and opens what the
+    /// owner opens.
+    fn device(&self, linked: &Linked) -> Principal {
+        let opens = self.opens_of_device(linked.linked_by.as_deref());
         Principal {
             kind: PrincipalKind::Device,
             id: linked.device.clone(),
@@ -540,6 +554,7 @@ impl Gateway {
             scopes: linked.scopes.clone(),
             key: None,
             held_back: Vec::new(),
+            opens,
         }
     }
 
@@ -560,7 +575,7 @@ impl Gateway {
         let (linked, frame) = self.inner.door.session(body)?;
         linked.session.open_next(Kind::Open, frame).map_err(|err| Error::unauthenticated(err.to_string()))?;
         self.inner.door.proved(&linked)?;
-        let stream = self.open_link(&Self::device(&linked)).await?;
+        let stream = self.open_link(&self.device(&linked)).await?;
         Ok(SealedStream { stream, linked, hub: self.inner.hub.clone() })
     }
 
@@ -578,7 +593,7 @@ impl Gateway {
         // account of why could quote it where nothing is sealed.
         let report: Report = serde_json::from_slice(&content)
             .map_err(|_| Error::invalid("what was sealed there is not a report this hub can read"))?;
-        let ack = self.report(&Self::device(&linked), report).await?;
+        let ack = self.report(&self.device(&linked), report).await?;
         let mut answer = number.to_be_bytes().to_vec();
         answer.extend(serde_json::to_vec(&ack).unwrap_or_default());
         let (_, sealed) =

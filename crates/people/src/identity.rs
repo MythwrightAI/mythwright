@@ -176,14 +176,17 @@ pub struct Account {
 impl Account {
     /// What the account holds by its role and what it was given, and
     /// nothing by the groups it is in: [`Identity::principal_of`] adds
-    /// those.
+    /// those, and what it opens. Here the owner opens every project, by
+    /// role, and anybody else none (decision 0008): what they open is the
+    /// rows', which only `Identity` reads.
     pub fn principal(&self) -> Principal {
-        self.principal_with(&[])
+        let opens = if self.role == "owner" { kernel::Opens::Every } else { kernel::Opens::nothing() };
+        self.principal_with(&[], opens)
     }
 
     /// What the account holds with `grouped` besides, which is what the
-    /// groups it is in hold.
-    pub fn principal_with(&self, grouped: &[String]) -> Principal {
+    /// groups it is in hold, opening `opens`.
+    pub fn principal_with(&self, grouped: &[String], opens: kernel::Opens) -> Principal {
         let mut scopes: Vec<String> = MEMBER_SCOPES.iter().map(|scope| scope.to_string()).collect();
         // The owner holds what nobody is given without their saying so:
         // the installation's settings, what a table keeps private, and the
@@ -211,6 +214,7 @@ impl Account {
             scopes,
             key: None,
             held_back: Vec::new(),
+            opens,
         }
     }
 }
@@ -392,7 +396,8 @@ impl Identity {
     /// What `account` holds as things stand: its role, what it was given
     /// and what the groups it is in hold.
     pub fn principal_of(&self, account: &Account) -> Principal {
-        account.principal_with(&self.groups.held_by(&format!("user:{}", account.id)))
+        let actor = format!("user:{}", account.id);
+        account.principal_with(&self.groups.held_by(&actor), self.opens_of(&actor, account.role == "owner"))
     }
 
     /// Has passwords hashed as `hashing` says from here on, where nothing
@@ -514,8 +519,9 @@ impl Identity {
                 source.clone(),
                 json!({ "account": row.id, "role": row.role }),
             )?;
-            if !first {
-                membered.made_account(writing, &format!("user:{}", row.id), &source)?;
+            match first {
+                true => membered.owner_made(writing, &row.id),
+                false => membered.made_account(writing, &format!("user:{}", row.id), &source)?,
             }
             Ok(Registered::Made)
         });
@@ -825,6 +831,7 @@ impl Identity {
             // request, with its credential as it was.
             CredentialKind::Agent => {
                 let scopes = self.grouped_agent(&subject, scopes);
+                let opens = self.opens_of(&format!("agent:{subject}"), false);
                 let agent = Principal {
                     kind: PrincipalKind::Agent,
                     id: subject,
@@ -832,6 +839,7 @@ impl Identity {
                     scopes,
                     key: None,
                     held_back: Vec::new(),
+                    opens,
                 };
                 (agent.at_rest(), None)
             }
@@ -839,9 +847,11 @@ impl Identity {
             // nothing it can send: a credential made for one, before that
             // was so, is nobody's.
             CredentialKind::Device => return Err(refused()),
+            // A key opens what its maker opens, at each request.
             CredentialKind::Key => (
                 Principal {
                     kind: PrincipalKind::User,
+                    opens: self.opens_of_maker(&subject).await,
                     id: subject,
                     name,
                     scopes,
@@ -852,70 +862,6 @@ impl Identity {
                 Some(id),
             ),
         })
-    }
-
-    /// Who an event's actor is now, with what they hold now: an account
-    /// (`user:<id>`), a key somebody made (`key:<id>`, which holds what it
-    /// was given and nothing of its maker's besides) or an agent
-    /// (`agent:<slot>`). Nobody, for one that is gone or withdrawn, and for
-    /// anything else an actor can be: what a caller or the factory itself
-    /// did was done by nobody who holds anything.
-    pub async fn holder(&self, actor: &str) -> Result<Option<Principal>> {
-        let (kind, id) = actor.split_once(':').unwrap_or((actor, ""));
-        let wanted = match kind {
-            "user" => {
-                return Ok(self
-                    .account(id)
-                    .await
-                    .ok()
-                    .map(|account| self.principal_of(&account).for_later()));
-            }
-            "key" => ("id", CredentialKind::Key),
-            "agent" => ("subject", CredentialKind::Agent),
-            _ => return Ok(None),
-        };
-        let (by, id) = (wanted.0, id.to_string());
-        // A key says which key it is; an agent is its slot and no key.
-        let key = (wanted.1 == CredentialKind::Key).then(|| id.clone());
-        let found: Option<(String, String, String)> = self
-            .journal
-            .db()
-            .call(move |connection| {
-                optional(connection.query_row(
-                    &format!(
-                        "SELECT subject, name, scopes FROM credentials WHERE {by} = ?1 AND kind = ?2 AND revoked IS NULL"
-                    ),
-                    params![id, wanted.1.as_str()],
-                    |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
-                ))
-            })
-            .await?;
-        Ok(found.map(|(subject, name, scopes)| {
-            let scopes: Vec<String> = serde_json::from_str(&scopes).unwrap_or_default();
-            let agent = wanted.1 == CredentialKind::Agent;
-            Principal {
-                kind: if agent { PrincipalKind::Agent } else { PrincipalKind::User },
-                scopes: if agent { self.grouped_agent(&subject, scopes) } else { scopes },
-                id: subject,
-                name,
-                key,
-                held_back: Vec::new(),
-            }
-            // What a blueprint asks of an actor is never what is held
-            // only while elevated: that is a person's, done directly.
-            .at_rest()
-        }))
-    }
-
-    /// What the agent `name` holds by its credential, `scopes`, and by the
-    /// groups it is in.
-    fn grouped_agent(&self, name: &str, mut scopes: Vec<String>) -> Vec<String> {
-        for scope in self.groups.held_by(&format!("agent:{name}")) {
-            if !kernel::principal::covers(&scopes, &scope) {
-                scopes.push(scope);
-            }
-        }
-        scopes
     }
 
     pub async fn account(&self, id: &str) -> Result<Account> {

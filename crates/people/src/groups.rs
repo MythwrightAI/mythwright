@@ -362,7 +362,8 @@ fn narrow_people(transaction: &rusqlite::Connection, people: &[String]) -> rusql
             read_account,
         ))?;
         let Some(account) = found else { continue };
-        let holds = account.principal_with(&held_through(transaction, actor)?).scopes;
+        let holds =
+            account.principal_with(&held_through(transaction, actor)?, kernel::Opens::nothing()).scopes;
         narrowed += narrow_keys(transaction, id, &holds)?;
     }
     Ok(narrowed)

@@ -119,7 +119,7 @@ impl Agents {
             }
             // Offered only what it may run: what it is refused it would
             // try, and fill its answer with having been refused.
-            let principal = slot.principal();
+            let principal = self.principal_of(slot);
             let may = May { read: principal.can("records:read"), write: principal.can("records:write") };
             let asks = visualise.clone().filter(|_| may.read && may.write).unwrap_or_default();
             let about = About { asks, ..about.clone() };
@@ -162,7 +162,7 @@ impl Agents {
             None if answer.reply.text.trim().is_empty() => format!("{name} gave no answer."),
             None => {
                 let agent = match self.slot(name).await {
-                    Ok(slot) => slot.principal(),
+                    Ok(slot) => self.principal_of(&slot),
                     // Taken away since it answered: its answer is its all the same.
                     Err(_) => Principal {
                         kind: PrincipalKind::Agent,
@@ -171,6 +171,7 @@ impl Agents {
                         scopes: Vec::new(),
                         key: None,
                         held_back: Vec::new(),
+                        opens: kernel::Opens::nothing(),
                     },
                 };
                 match self.say_once(&topic, parent, &agent, &answer.reply.text, unless_said).await {

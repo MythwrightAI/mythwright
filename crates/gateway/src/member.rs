@@ -125,6 +125,8 @@ impl Member {
             scopes: allow,
             key: None,
             held_back: Vec::new(),
+            // What a hub's command is held to is its scopes; what it opens is the principal it is sent as.
+            opens: kernel::Opens::Every,
         };
         Member {
             inner: Arc::new(Inner {

@@ -108,9 +108,12 @@ impl Identity {
                      VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
                     params![made.id, made.email, made.name, role, made.tier.as_str(), external, made.created],
                 )?;
-                if role == "member" {
-                    let source = kernel::Source::actor(format!("user:{}", made.id));
-                    membered.made_account(writing, &format!("user:{}", made.id), &source)?;
+                match role {
+                    "owner" => membered.owner_made(writing, &made.id),
+                    _ => {
+                        let source = kernel::Source::actor(format!("user:{}", made.id));
+                        membered.made_account(writing, &format!("user:{}", made.id), &source)?;
+                    }
                 }
                 Ok(Ok(Account { role: role.to_string(), ..made }))
             })

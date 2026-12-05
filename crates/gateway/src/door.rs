@@ -155,6 +155,11 @@ pub struct Member {
     /// cross, and is not answered with a session.
     #[serde(default)]
     pub heard: u64,
+    /// Who linked it, as an actor: it opens what they open, worked out at each request (decision 0008). None for one
+    /// linked before that was kept, which only the factory's manager could have linked, and which opens what the
+    /// owner does.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub linked_by: Option<String>,
 }
 
 impl Member {
@@ -177,6 +182,9 @@ struct Invited {
     /// case that the hub's first answer never reached it.
     #[serde(default)]
     spent_by: Option<String>,
+    /// Who made it, as an actor: the device it lets in opens what they open (decision 0008).
+    #[serde(default)]
+    by: Option<String>,
 }
 
 /// What a device says in its first message.
@@ -226,6 +234,8 @@ pub struct Answered {
 pub struct Linked {
     pub device: String,
     pub scopes: Vec<String>,
+    /// Who linked it ([`Member::linked_by`]).
+    pub linked_by: Option<String>,
     pub session: Session,
     /// Which handshake of this hub's it came of, in order.
     made: u64,
@@ -355,7 +365,7 @@ impl Door {
     }
 
     /// Makes an invitation for `device`, kept by the hash of its secret.
-    pub async fn invite(&self, device: &str, expires: i64, at: Vec<String>) -> Result<Invitation> {
+    pub async fn invite(&self, device: &str, expires: i64, at: Vec<String>, by: &str) -> Result<Invitation> {
         let now = self.journal.now_ms();
         // What stopped working is of no more use, spent or not.
         for (hash, kept) in self.journal.kv_list(INVITATIONS).await? {
@@ -365,7 +375,13 @@ impl Door {
             }
         }
         let secret = kernel::id::secret();
-        let kept = Invited { device: device.to_string(), expires, spent: None, spent_by: None };
+        let kept = Invited {
+            device: device.to_string(),
+            expires,
+            spent: None,
+            spent_by: None,
+            by: Some(by.to_string()),
+        };
         self.journal.kv_set(INVITATIONS, &hashed(&secret), &json!(kept)).await?;
         Ok(Invitation {
             hub: self.journal.device().to_string(),
@@ -629,6 +645,7 @@ impl Door {
             scopes: vec!["fleet".to_string()],
             joined: now,
             heard: hello.number,
+            linked_by: invited.by.clone(),
         };
         self.journal.kv_set(DEVICES, &invited.device, &json!(member)).await?;
         let spent = Invited { spent: Some(now), spent_by: Some(proved), ..invited.clone() };
@@ -783,6 +800,7 @@ impl Door {
         let linked = Linked {
             device,
             scopes: member.scopes,
+            linked_by: member.linked_by,
             session,
             made,
             at: now,

@@ -20,3 +20,14 @@ pub fn place_new_with(
         membered.made_project(writing, project, placed.as_deref(), by)
     }
 }
+
+/// [`crate::forget_project`], with the project in no workspace for who opens it: what `studio` hands its projects.
+pub fn forget_with(
+    membered: Membered,
+) -> impl Fn(&mut Writing<'_>, &str, &Source) -> rusqlite::Result<()> + Send + Sync + 'static {
+    move |writing, project, by| {
+        crate::forget_project(writing, project, by)?;
+        membered.forgot(writing, project);
+        Ok(())
+    }
+}

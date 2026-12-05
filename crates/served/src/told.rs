@@ -44,6 +44,9 @@ impl Told {
                 scopes: held.to_vec(),
                 key: None,
                 held_back: Vec::new(),
+                // Asked of its scopes alone (`may_hear`); which project an event is of is the journal's to ask
+                // (`may_tell_as`), by the actor.
+                opens: kernel::Opens::nothing(),
             };
             let event = Event {
                 seq: 0,

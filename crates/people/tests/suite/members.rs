@@ -2,8 +2,8 @@
 //! changed by whoever manages the factory alone; a row naming somebody deciding their reach over their groups'; and an
 //! account invited given its rows in the write that makes it, so that one that fails leaves its invitation unused.
 
-use kernel::{ErrorKind, Principal};
-use people::{Identity, Reach, Tier};
+use kernel::{ErrorKind, Opens, Principal};
+use people::{CredentialKind, Identity, Reach, Tier};
 
 use crate::Rig;
 
@@ -211,4 +211,96 @@ async fn a_failed_registration_leaves_its_invitation_unused_and_writes_nothing()
     let used =
         identity.register("ida@example.com", "Ida", "correct horse", Some(&code), true).await.unwrap_err();
     assert_eq!(used.kind, ErrorKind::Denied, "{used}");
+}
+
+/// The projects `project` of `workspace` placed as the crate that keeps the workspaces would have placed them, read into
+/// memory: this suite opens people alone.
+async fn placed(rig: &Rig, places: &[(&str, &str)]) {
+    let places: Vec<(String, String)> = places.iter().map(|(p, w)| (p.to_string(), w.to_string())).collect();
+    rig.journal
+        .db()
+        .call(move |connection| {
+            connection.execute("CREATE TABLE IF NOT EXISTS workspaces (id TEXT PRIMARY KEY)", [])?;
+            connection.execute(
+                "CREATE TABLE IF NOT EXISTS workspace_projects (project TEXT PRIMARY KEY, workspace TEXT)",
+                [],
+            )?;
+            for (project, workspace) in &places {
+                connection.execute("INSERT OR IGNORE INTO workspaces (id) VALUES (?1)", [workspace])?;
+                connection.execute(
+                    "INSERT INTO workspace_projects (project, workspace) VALUES (?1, ?2)",
+                    [project, workspace],
+                )?;
+            }
+            Ok(())
+        })
+        .await
+        .unwrap();
+    rig.identity.membered().reload(&rig.journal).await.unwrap();
+}
+
+fn projects(opens: &Opens) -> Vec<String> {
+    match opens {
+        Opens::Every => vec!["*".to_string()],
+        Opens::Only { projects, .. } => projects.iter().cloned().collect(),
+    }
+}
+
+#[tokio::test]
+async fn the_owner_opens_every_project_and_anybody_else_what_their_rows_say_at_each_request() {
+    let rig = Rig::new().await;
+    let identity = &rig.identity;
+    let owner = identity.register("ada@example.com", "Ada", "correct horse", None, true).await.unwrap();
+    let ada = owner.account.principal();
+    identity.set_tier(&ada, Tier::Premium).await.unwrap();
+    placed(&rig, &[("shop", "home"), ("yard", "home"), ("pier", "lab")]).await;
+    let code = identity.invite(&ada, None).await.unwrap();
+    let grace =
+        identity.register("grace@example.com", "Grace", "correct horse", Some(&code), true).await.unwrap();
+    let me = format!("user:{}", grace.account.id);
+
+    assert!(identity.authenticate(&owner.token).await.unwrap().opens.every(), "the owner, by role");
+    // Invited with nothing said, she is `whole` in every workspace: every project.
+    let opened = identity.authenticate(&grace.token).await.unwrap().opens;
+    assert_eq!(projects(&opened), ["pier", "shop", "yard"]);
+    assert!(opened.workspace_opened("home") && opened.workspace_opened("lab"));
+
+    // Made `named` in one, and named on one project of it; taken out of the other; a project closed to its workspace.
+    identity.put_member("home", &me, Reach::Named, &ada).await.unwrap();
+    identity.name_member("shop", &me, &ada).await.unwrap();
+    identity.take_member("lab", &me, &ada).await.unwrap();
+    let opened = identity.authenticate(&grace.token).await.unwrap().opens;
+    assert_eq!(projects(&opened), ["shop"], "at her next request, with no new sign-in");
+    assert!(
+        opened.workspace_opened("home") && !opened.workspace_opened("lab"),
+        "a named member opens its own"
+    );
+
+    // A key opens its maker's, as she is now.
+    let key = identity.issue(CredentialKind::Key, &grace.account.id, "ci", None).await.unwrap();
+    assert_eq!(projects(&identity.authenticate(&key).await.unwrap().opens), ["shop"]);
+    identity.put_member("home", &me, Reach::Whole, &ada).await.unwrap();
+    assert_eq!(projects(&identity.authenticate(&key).await.unwrap().opens), ["shop", "yard"]);
+    identity.open_project("yard", false, &ada).await.unwrap();
+    assert_eq!(projects(&identity.authenticate(&key).await.unwrap().opens), ["shop"]);
+    assert_eq!(
+        projects(&identity.holder(&me).await.unwrap().unwrap().opens),
+        ["shop"],
+        "an event's actor, the same"
+    );
+    assert_eq!(projects(&identity.opens_of_actor(&me)), ["shop"]);
+    assert!(identity.opens_of_actor(&format!("user:{}", owner.account.id)).every());
+    assert_eq!(
+        projects(&identity.opens_of_actor("conductor:shop")),
+        Vec::<String>::new(),
+        "no member of anything"
+    );
+
+    // An agent opens what its rows say, groups with them.
+    let token = identity.issue(CredentialKind::Agent, "helper", "helper", None).await.unwrap();
+    assert_eq!(projects(&identity.authenticate(&token).await.unwrap().opens), Vec::<String>::new());
+    let group = identity.make_group("crew", &[], &ada).await.unwrap();
+    identity.join_group(&group.id, "agent:helper", &ada).await.unwrap();
+    identity.put_member("lab", &format!("group:{}", group.id), Reach::Whole, &ada).await.unwrap();
+    assert_eq!(projects(&identity.authenticate(&token).await.unwrap().opens), ["pier"]);
 }

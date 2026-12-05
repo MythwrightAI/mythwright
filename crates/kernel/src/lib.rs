@@ -42,6 +42,7 @@ pub mod inked;
 pub mod inside;
 pub mod members;
 pub mod merged;
+pub mod opens;
 pub mod outline;
 pub mod parts;
 pub mod paths;
@@ -71,6 +72,7 @@ pub use chain::Chain;
 pub use clock::{Clock, ManualClock, SystemClock};
 pub use error::{Error, ErrorKind, Result};
 pub use event::{Event, Source};
+pub use opens::Opens;
 pub use principal::{Principal, PrincipalKind};
 
 /// A boxed future. Traits that cross crate boundaries return this instead of

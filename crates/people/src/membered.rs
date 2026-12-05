@@ -22,7 +22,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex};
 
 use journal::{Journal, Writing};
-use kernel::{Error, Principal, Result, Source};
+use kernel::{Error, Opens, Principal, Result, Source};
 use rusqlite::{OptionalExtension, params};
 use serde::Serialize;
 use serde_json::json;
@@ -102,9 +102,48 @@ pub struct Kept {
     pub shut: BTreeSet<String>,
     /// Whether a workspace made after the upgrade takes in everybody `whole` somewhere (§4).
     pub new_workspaces_open: bool,
+    /// Which workspace each project is in, as the workspaces' rows say it (`workspaces`), kept here so that what a
+    /// principal opens is worked out without asking anything (`Kept::opened`). Not handed out.
+    #[serde(skip)]
+    pub placed: BTreeMap<String, String>,
+    /// The accounts that own the factory, who open every project by role: kept here so that an event's actor is
+    /// answered without asking anything (`Identity::opens_of_actor`). Not handed out.
+    #[serde(skip)]
+    pub owners: BTreeSet<String>,
 }
 
 impl Kept {
+    /// What `member`, in `groups`, opens (M3, decision 0008), but by holding `everywhere`: the projects they are named
+    /// on, directly or through a group, and those of each workspace they are `whole` in that are open to it; and the own
+    /// channels and pages of each workspace they are a member of, whatever their reach.
+    pub fn opened(&self, member: &str, groups: &[String]) -> Opens {
+        let through: Vec<String> = groups.iter().map(|group| format!("group:{group}")).collect();
+        let is = |one: &String| one == member || through.contains(one);
+        let mut projects: BTreeSet<String> = self
+            .projects
+            .iter()
+            .filter(|(_, named)| named.iter().any(is))
+            .map(|(project, _)| project.clone())
+            .collect();
+        let workspaces: BTreeSet<String> = self
+            .workspaces
+            .keys()
+            .filter(|workspace| self.reach_of(workspace, member, groups).is_some())
+            .cloned()
+            .collect();
+        let whole: BTreeSet<&String> = workspaces
+            .iter()
+            .filter(|workspace| self.reach_of(workspace, member, groups) == Some(Reach::Whole))
+            .collect();
+        projects.extend(
+            self.placed
+                .iter()
+                .filter(|(project, workspace)| whole.contains(workspace) && !self.closed.contains(*project))
+                .map(|(project, _)| project.clone()),
+        );
+        Opens::Only { projects, workspaces }
+    }
+
     /// `member`'s reach in `workspace`, where they are one of it, as somebody in `groups` (M2): a row naming them
     /// directly decides it over any of a group's; where there is none, a group's `whole` over a group's `named`.
     pub fn reach_of(&self, workspace: &str, member: &str, groups: &[String]) -> Option<Reach> {
@@ -192,6 +231,11 @@ impl Membered {
         *self.kept.lock().expect("membered lock") = kept;
         self.say_withdrawn();
         Ok(())
+    }
+
+    /// What `read` makes of what is kept now, without a copy of it.
+    pub fn with<T>(&self, read: impl FnOnce(&Kept) -> T) -> T {
+        read(&self.kept.lock().expect("membered lock"))
     }
 
     /// What is kept now.
@@ -418,7 +462,10 @@ impl Membered {
             by.clone(),
             json!({ "project": project, "was": was, "workspace": into, "gains": gains, "loses": loses }),
         )?;
-        self.once_kept(writing, |_| {});
+        let (project, into) = (project.to_string(), into.to_string());
+        self.once_kept(writing, move |kept| {
+            kept.placed.insert(project, into);
+        });
         Ok(())
     }
 
@@ -436,6 +483,31 @@ impl Membered {
         Ok(())
     }
 
+    /// `project` put in `workspace` by what keeps every project in one, in `writing`: a project from before that was in
+    /// none (`workspaces::Workspaces::settle`).
+    pub fn placed(&self, writing: &mut Writing<'_>, project: &str, workspace: &str) {
+        let (project, workspace) = (project.to_string(), workspace.to_string());
+        self.once_kept(writing, move |kept| {
+            kept.placed.insert(project, workspace);
+        });
+    }
+
+    /// `project` forgotten, in the write that forgets it: in no workspace, so opened by naming alone while it is gone.
+    pub fn forgot(&self, writing: &mut Writing<'_>, project: &str) {
+        let project = project.to_string();
+        self.once_kept(writing, move |kept| {
+            kept.placed.remove(&project);
+        });
+    }
+
+    /// The account `id` made the factory's owner, in the write that makes it.
+    pub fn owner_made(&self, writing: &mut Writing<'_>, id: &str) {
+        let id = id.to_string();
+        self.once_kept(writing, move |kept| {
+            kept.owners.insert(id);
+        });
+    }
+
     // ---- what is made after the upgrade (§4), each in the write that makes it ----
 
     /// A project made in `workspace` by `maker`: its maker named on it, and open to its workspace as the workspace says.
@@ -450,10 +522,13 @@ impl Membered {
         let transaction = writing.transaction();
         transaction.execute("DELETE FROM project_members WHERE project = ?1", [project])?;
         transaction.execute("DELETE FROM project_reach WHERE project = ?1", [project])?;
-        let anew = project.to_string();
+        let (anew, placed) = (project.to_string(), workspace.map(str::to_string));
         self.once_kept(writing, move |kept| {
             kept.projects.remove(&anew);
             kept.closed.remove(&anew);
+            if let Some(placed) = placed {
+                kept.placed.insert(anew, placed);
+            }
         });
         if let Some(actor) = maker.actor.as_deref().filter(|actor| is_member(actor)) {
             self.name_on(writing, project, actor, maker)?;
@@ -585,6 +660,15 @@ fn read_all(connection: &mut rusqlite::Connection) -> rusqlite::Result<Kept> {
     let mut asked =
         connection.prepare("SELECT workspace FROM workspace_reach WHERE new_projects_open = 0")?;
     kept.shut = asked.query_map([], |row| row.get(0))?.collect::<rusqlite::Result<_>>()?;
+    let mut asked = connection.prepare("SELECT id FROM accounts WHERE role = 'owner'")?;
+    kept.owners = asked.query_map([], |row| row.get(0))?.collect::<rusqlite::Result<_>>()?;
+    if !workspaces(connection)?.is_empty() {
+        let mut asked = connection.prepare(
+            "SELECT w.project, w.workspace FROM workspace_projects w JOIN workspaces s ON s.id = w.workspace",
+        )?;
+        kept.placed =
+            asked.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?.collect::<rusqlite::Result<_>>()?;
+    }
     let open: Option<i64> = connection
         .query_row("SELECT value FROM member_defaults WHERE name = 'new_workspaces_open'", [], |row| {
             row.get(0)
@@ -599,19 +683,54 @@ pub const UPGRADE: &str = "membered.upgrade";
 
 /// The step that gives everybody their rows at the upgrade (§5), in a list of its own, run once every table it reads
 /// is there (after workspaces and slots are opened): every account but the owner and every slot `whole` in every
-/// workspace. Every project is open to its workspace and every workspace's new projects open, which is what no row
+/// workspace, and every slot named on its project, as one made after is. Every project is open to its workspace and every workspace's new projects open, which is what no row
 /// says; and the factory's new workspaces open, likewise. A factory made fresh has nobody to give rows to.
 pub const SEED: &[&str] = &["
     INSERT OR IGNORE INTO workspace_members (workspace, member, reach, by, at)
         SELECT w.id, 'user:' || a.id, 'whole', 'upgrade', 0 FROM workspaces w, accounts a WHERE a.role = 'member';
     INSERT OR IGNORE INTO workspace_members (workspace, member, reach, by, at)
         SELECT w.id, 'agent:' || s.name, 'whole', 'upgrade', 0 FROM workspaces w, slots s;
+    INSERT OR IGNORE INTO project_members (project, member, by, at)
+        SELECT s.project, 'agent:' || s.name, 'upgrade', 0 FROM slots s WHERE s.project IS NOT NULL AND s.project != '';
 "];
 
 impl crate::Identity {
     /// What is kept of membership ([`Membered`]).
     pub fn membered(&self) -> &Membered {
         &self.membered
+    }
+
+    /// What `actor` opens now (decision 0008): every project, for the owner, by role; else what the rows say of them
+    /// and of the groups they are in.
+    pub fn opens_of(&self, actor: &str, owner: bool) -> Opens {
+        if owner {
+            return Opens::Every;
+        }
+        let groups: Vec<String> = self.groups.of(actor).into_iter().map(|group| group.id).collect();
+        self.membered.with(|kept| kept.opened(actor, &groups))
+    }
+
+    /// What the actor of an event opens now, asked where nothing can be waited for (who may be told what was said,
+    /// `journal::Journal::may_tell_as`): a person by their account, the owner every project; an agent by its rows; the
+    /// factory itself every project; anybody else, a key or a caller from outside included, nothing.
+    pub fn opens_of_actor(&self, actor: &str) -> Opens {
+        match actor.split_once(':') {
+            Some(("user", id)) => {
+                let owner = self.membered.with(|kept| kept.owners.contains(id));
+                self.opens_of(actor, owner)
+            }
+            Some(("agent", _)) => self.opens_of(actor, false),
+            None if actor == "system" => Opens::Every,
+            _ => Opens::nothing(),
+        }
+    }
+
+    /// What a key made by the account `maker` opens: its maker's, at each request; nothing, where they are gone.
+    pub(crate) async fn opens_of_maker(&self, maker: &str) -> Opens {
+        match self.account(maker).await {
+            Ok(account) => self.opens_of(&format!("user:{}", account.id), account.role == "owner"),
+            Err(_) => Opens::nothing(),
+        }
     }
 
     /// Gives everybody there was before membership their rows, once ([`SEED`]): run as the daemon starts, once the

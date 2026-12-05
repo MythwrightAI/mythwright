@@ -18,7 +18,7 @@ impl Agents {
             return false;
         }
         let projects = &self.inner.studio.projects;
-        let kept = projects.kept_from(project, &slot.principal());
+        let kept = projects.kept_from(project, &self.principal_of(slot));
         !kept.is_empty() && projects.history_holds(project, &kept).await
     }
 }

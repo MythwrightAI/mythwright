@@ -32,6 +32,7 @@ fn somebody_held_within_a_ceiling_holds_what_both_hold_and_never_more_than_they_
         scopes: held(scopes),
         key: Some("cred_1".into()),
         held_back: Vec::new(),
+        opens: kernel::Opens::Every,
     };
     let cases: &[(&[&str], &[&str], &[&str])] = &[
         // Everything, held to a few: those few.
@@ -62,6 +63,7 @@ fn person(scopes: &[&str]) -> kernel::Principal {
         scopes: scopes.iter().map(|scope| scope.to_string()).collect(),
         key: None,
         held_back: Vec::new(),
+        opens: kernel::Opens::Every,
     }
 }
 

@@ -267,6 +267,7 @@ pub fn ada() -> Principal {
         scopes: vec!["*".into()],
         key: None,
         held_back: Vec::new(),
+        opens: kernel::Opens::Every,
     }
 }
 

@@ -464,6 +464,7 @@ pub fn user() -> Principal {
         scopes: vec!["*".into()],
         key: None,
         held_back: Vec::new(),
+        opens: kernel::Opens::Every,
     }
 }
 
