@@ -135,7 +135,17 @@ try {
 
   // ── Zoom and Fit ───────────────────────────────────────────────────────
   const width = (now) => now.nodes[0].right - now.nodes[0].left;
-  const before = width(await drawn());
+  // The drawer put away gives its room back to the page, and the graph, fitted as its canvas grows (a resize it is
+  // told of a moment later), is fitted again to it: what Fit is to come back to. Read before that, on a busy machine,
+  // the width was of the narrower canvas, and Fit, fitting the wider one, never came back to it (card 965).
+  await page.locator('.main > .drawer, .main > .drawer-leaving').waitFor({ state: 'detached' });
+  let was = null;
+  const settled = await until((now) => {
+    const same = was !== null && now.fitted && now.canvas.right === was.canvas.right && now.canvas.left === was.canvas.left && width(now) === width(was);
+    was = now;
+    return same;
+  }, 'the graph fitted again to the room the drawer gave back, the same two frames running');
+  const before = width(settled);
   await graph.getByRole('button', { name: 'Zoom in' }).click();
   const larger = await until((now) => width(now) > before * 1.2, 'Zoom in to grow the nodes');
   expect('the graph no longer said to be fitted once zoomed', !larger.fitted);
