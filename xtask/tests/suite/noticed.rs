@@ -10,7 +10,6 @@
 //! the top of the repository, which `notices.rs` holds.
 
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -84,9 +83,7 @@ impl Tree {
 
     /// A stand-in for a program, looked for before any other of its name.
     fn program(&self, name: &str, does: &str) {
-        let file = self.root.join("first").join(name);
-        write(&file, &format!("#!/bin/sh\n{does}\n"));
-        fs::set_permissions(&file, fs::Permissions::from_mode(0o755)).unwrap();
+        crate::program(&self.root.join("first").join(name), &format!("#!/bin/sh\n{does}\n"));
     }
 
     /// A stand-in for cargo with the tool as `version` answers for it:
