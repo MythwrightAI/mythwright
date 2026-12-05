@@ -1,5 +1,5 @@
 //! Resource types people make (card 865, G4; design §7): a table with a shape, kept by name in the factory's small
-//! durable state (`studio::typedrule::KEPT`), used in a resource group through one door ([`crate::used`]), and mirrored
+//! durable state (`studio::typedrule::KEPT`), used in a project through one door ([`crate::used`]), and mirrored
 //! as `types/<name>.toml` in the application project where the factory has one ([`crate::typefile`]).
 //!
 //! A type holds what `collection.ensure` takes of a table (its fields, views and buttons), what it is called and

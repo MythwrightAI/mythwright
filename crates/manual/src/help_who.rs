@@ -779,10 +779,8 @@ link to the same on the project's Git page."
 {cli} project outline <project> --name <thing> --to <name>
 {cli} project outline <project> --link-to channel:<name> | page:<title> [--in <path>] [--before <thing>] | --unlink <the same>
 
-A project is what people read in the client as a resource group: its
-tables, libraries, board, channels, agents and processes, and its home
-folder. The commands keep the word `project`, and its address is
-`project:<id>` (`{cli} help resource`).
+A project is its tables, libraries, board, channels, agents and processes,
+and its home folder. Its address is `project:<id>` (`{cli} help resource`).
 
 `project create <name>` makes a project in the factory's own place.
 `--path DIR` takes up a directory that is already there, as it is; that is

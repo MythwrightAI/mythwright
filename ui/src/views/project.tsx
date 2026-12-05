@@ -114,8 +114,6 @@ export function ProjectHome({ id }: { id: string }) {
       <div class="view-head">
         <Titled>
           <h1>{project.name}</h1>
-          {/* What it is, as people read it (card 865): a resource group, which the code and the commands call a project. */}
-          <span class="faint project-kind">Resource group</span>
           <NotTrusted project={id} />
           <code class="faint truncate">{project.path}</code>
         </Titled>
@@ -167,7 +165,7 @@ export function ProjectHome({ id }: { id: string }) {
           <div class="panel">
             <div class="panel-head">
               <h2>Said lately</h2>
-              <span class="muted">where the resource group is talked about</span>
+              <span class="muted">where the project is talked about</span>
             </div>
             <table class="said">
               <tbody>
@@ -191,7 +189,7 @@ export function ProjectHome({ id }: { id: string }) {
         <div class="panel">
           <div class="panel-head">
             <h2>Recent runs</h2>
-            <span class="muted">of what was applied for this resource group</span>
+            <span class="muted">of what was applied for this project</span>
             <span class="grow" />
             <button class="ghost link" onClick={narrowed({ kind: 'activity' })}>
               All its activity
@@ -225,7 +223,7 @@ export function ProjectHome({ id }: { id: string }) {
         <div class="panel">
           <div class="panel-head">
             <h2>{about?.name ?? 'README.md'}</h2>
-            <span class="muted">what the resource group says it is</span>
+            <span class="muted">what the project says it is</span>
             <span class="grow" />
             <button class="ghost link" onClick={() => openTab({ kind: 'repo', project: id })}>
               Its repo
@@ -244,7 +242,7 @@ export function ProjectHome({ id }: { id: string }) {
           </div>
           {!about ? (
             <Empty title="This project has no README.md">
-              <span>What a resource group is for is best said in one. Ask an agent to write it, or add the file to its folder.</span>
+              <span>What a project is for is best said in one. Ask an agent to write it, or add the file to its folder.</span>
             </Empty>
           ) : readme == null ? (
             <div class="empty">Reading {about.name}</div>

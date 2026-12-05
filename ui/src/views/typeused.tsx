@@ -166,7 +166,7 @@ function SaveAsType({ table, onClose }: { table: Collection; onClose: () => void
             ? named.wrong
             : kept
               ? `The type ${named.name} is kept at version ${kept.version}: this is saved as version ${kept.version + 1}, and its tables are updated where somebody updates them.`
-              : `Its properties and its views are saved as the type ${named.name}, to be used in any resource group.`}
+              : `Its properties and its views are saved as the type ${named.name}, to be used in any project.`}
         </p>
         {wrong && (
           <p role="alert" class="kept-wrong">
