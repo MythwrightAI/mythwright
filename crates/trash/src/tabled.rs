@@ -285,7 +285,7 @@ impl Trash {
 
 /// Every column of the row of `name` of `project` among the tables, by its name: what puts it back as it was,
 /// whatever columns a later program gives that row.
-fn whole(
+pub(crate) fn whole(
     transaction: &rusqlite::Connection,
     project: &str,
     name: &str,

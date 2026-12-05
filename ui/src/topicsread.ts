@@ -101,7 +101,7 @@ export const topicsApi = {
   /** Joins a document of it written by several at once, as the page `client`: the room's text, version and steps since, and who is here (`topiclive.tsx`). */
   join: (topic: string, field: string, client: string) => call<Joined & { here: unknown[] }>('POST', `/pages/${at(topic)}/live`, { field, client }),
   /** Steps of a document of it, at the version the page has. */
-  steps: (topic: string, body: { field: string; room: string; client: string; version: number; steps: unknown[] }) => call<Sent>('POST', `/pages/${at(topic)}/live/steps`, body),
+  steps: (topic: string, body: { field: string; room: string; client: string; version: number; steps: unknown[]; took_out?: string[] }) => call<Sent>('POST', `/pages/${at(topic)}/live/steps`, body),
   /** Where the page is in it, or that it went (`keepalive`, as it goes): who is here. */
   here: (topic: string, body: Record<string, unknown>, keepalive = false) => call<{ here: unknown[] }>('POST', `/pages/${at(topic)}/live/here`, body, { keepalive }),
   /** Marks the reply said at `reply` as what answered it, or, with nothing, opens it again. */

@@ -25,6 +25,11 @@
 .grid.lined th:not(:first-child), .grid.lined td:not(:first-child) { border-left: 1px solid var(--line); }
 .grid .grid-title { min-width: 260px; max-width: 420px; }
 .grid td.grid-title { font-weight: 600; }
+/* Each row is a painting of its own (`isolation`), so that the pointer moving onto a row repaints that row and the one
+   it left and nothing else: lit by its cells' ground, a row painted with the page repainted the whole page with it at
+   each move, which in the desktop window left the lit row behind the pointer (card 955, `hovering.mjs`). A row whose
+   cell is being changed is not one, so that what its editor opens is over the rows under it. */
+.grid tbody tr:not(:has(> td.editing)) { isolation: isolate; }
 .grid tbody tr:hover td { background: var(--bg1); }
 .grid-head { display: flex; align-items: center; gap: 7px; width: 100%; height: calc(33px * var(--tall)); padding: 0 9px; border: 0; border-radius: 0; background: transparent; color: var(--dim); font-size: calc(12.5px * var(--size)); justify-content: flex-start; }
 .grid-head:hover { background: var(--bg2); color: var(--text); }

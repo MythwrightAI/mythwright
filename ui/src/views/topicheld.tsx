@@ -33,6 +33,7 @@ import { FoldedTools } from './toolsfolded.tsx';
 import { runCommand } from '../commandlist.ts';
 import { contextsAt } from '../keyed.ts';
 import { HELD_HEAD } from '../write/placed.ts';
+import { useAwayRef } from '../away.ts';
 
 /** What a document hands the page: how it stands as to saving, what saves it now (`leaving`: as the page goes), and what uses a tool on it. */
 export interface Field {
@@ -82,6 +83,7 @@ export type Saver = (name: DocName, text: string, base: string, sitting: string,
  * save; `writes` is whether whoever reads it may change it.
  */
 export function useHolding(head: RefObject<HTMLElement | null>, saver: Saver, writes: boolean) {
+  const awayRef = useAwayRef();
   const fields = useRef(new Map<DocName, { current: Field }>());
   const [states, setStates] = useState<Partial<Record<DocName, SaveState>>>({});
   const [ever, setEver] = useState(false);
@@ -177,6 +179,7 @@ export function useHolding(head: RefObject<HTMLElement | null>, saver: Saver, wr
       over = document.querySelector('.scrim, [role="menu"]') !== null;
     };
     const then = (event: KeyboardEvent) => {
+      if (awayRef.current) return;
       const where = whereOf(event.target, head.current?.closest('.topic-page') ?? null);
       const act = pressOf({ key: event.key, ctrl: event.ctrlKey, meta: event.metaKey, alt: event.altKey, shift: event.shiftKey, used: event.defaultPrevented, where, over }, true);
       if (act === null) return;
@@ -251,11 +254,18 @@ function useOverColumn(line: { current: HTMLDivElement | null }) {
       const reach = parseFloat(headStyle.getPropertyValue('--tools-reach')) || 0;
       const [padLeft, padRight] = [parseFloat(headStyle.paddingLeft), parseFloat(headStyle.paddingRight)];
       const side = Math.min(padLeft, padRight);
-      const left = Math.max(reach - side, column.left + parseFloat(style.paddingLeft) - (line.left + padLeft));
-      const right = Math.max(reach - side, line.right - padRight - (column.right - parseFloat(style.paddingRight)));
+      const [inLeft, inRight] = [column.left + parseFloat(style.paddingLeft) - (line.left + padLeft), line.right - padRight - (column.right - parseFloat(style.paddingRight))];
+      const left = Math.max(reach - side, inLeft);
+      const right = Math.max(reach - side, inRight);
       const px = (value: number) => `${Math.round(value * 100) / 100}px`;
       tools.style.setProperty('--over-left', px(left));
       tools.style.setProperty('--over-right', px(right));
+      // Centred where every tool fits (card 959): an edge held in from where the text reaches moves the room's middle off
+      // the text's, so the row is moved back by as much, never further than the room it has to spare at that side.
+      const bar = tools.querySelector<HTMLElement>(':scope > .tools-folded');
+      const spare = bar ? Math.max(0, (line.width - padLeft - padRight - left - right - (bar.getBoundingClientRect().width - 2 * reach)) / 2) : 0;
+      const off = (left - inLeft - (right - inRight)) / 2;
+      tools.style.setProperty('--over-shift', px(-Math.sign(off) * Math.min(Math.abs(off), spare)));
       tools.classList.add('over-column');
     };
     const soon = () => {
@@ -266,6 +276,9 @@ function useOverColumn(line: { current: HTMLDivElement | null }) {
     sized.observe(page);
     // The head's own room changing (the drawer opened beside it while something is written) moves where the line is.
     if (tools.parentElement) sized.observe(tools.parentElement);
+    // The row itself growing or shrinking as tools fold and unfold changes how far it may be moved back (`--over-shift`).
+    const bar = tools.querySelector(':scope > .tools-folded');
+    if (bar) sized.observe(bar);
     const article = page.querySelector('.topic-article');
     if (article) sized.observe(article);
     // The Contents shown or hidden, the column made or put away, and how a page is read chosen.

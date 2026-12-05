@@ -157,6 +157,36 @@ async fn files_that_cannot_be_watched_are_looked_at_instead_when_that_is_asked_f
     let _ = std::fs::remove_dir_all(dir);
 }
 
+/// What follows folders it has none of yet (the application project's
+/// parts, a project's files before it has any) asks of no folders at all:
+/// that is told, as there is nothing to look at, and nothing of the watch
+/// looks on a timer. Taken as not told, each looked at nothing once a
+/// second, and a factory at rest woke five or six times a second for it
+/// (card 956). A folder that cannot be watched is looked at, and counted
+/// for as long as it is.
+#[tokio::test]
+async fn nothing_to_follow_is_told_and_nothing_is_looked_at_for_it() {
+    let watch = Watch::new();
+    let none = watch.within(&[]).or_looking_slowly();
+    let no_files = watch.files(&[]).or_looking_slowly();
+    assert!(none.told() && no_files.told());
+    assert_eq!(watch.looking(), 0);
+    let dir = folder("looked-at");
+    let missing = dir.join("not").join("there");
+    let looked = watch.within(&[&missing]).or_looking_slowly();
+    assert!(!looked.told());
+    assert_eq!(watch.looking(), 1);
+    drop(looked);
+    assert_eq!(watch.looking(), 0);
+    // Following a folder the system says of, from now, it is no longer looked at.
+    let mut changes = watch.within(&[&missing]).or_looking_slowly();
+    assert_eq!(watch.looking(), 1);
+    watch.within_now(&mut changes, &[&dir]);
+    assert!(changes.told(), "{:?}", watch.problem());
+    assert_eq!(watch.looking(), 0);
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 /// What follows files people save and acts on each (a branch moved, a
 /// part of the factory or a project's settings edited) is not told of
 /// them where the system gives no more watches, which it gives a user

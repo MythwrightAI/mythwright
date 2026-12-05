@@ -129,7 +129,7 @@ export function TagBox({
           look(event.currentTarget);
         }}
         onClick={(event) => look(event.currentTarget)}
-        onBlur={() => {
+        onFocusOut={() => {
           setAt(null);
           setLinking(null);
         }}

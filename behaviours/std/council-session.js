@@ -16,7 +16,9 @@
 // (`<root>:seat-<n>`), so one in hand as the daemon stops is found again
 // and nobody is asked twice; what a seat answered is kept with its step.
 //
-// Where its council keeps tables (`sessions`, `seats_table`, version 2), the
+// Where its council keeps tables (`sessions`, `seats_table`, version 2; the
+// project's tables of every council's from version 3, each row saying its
+// council, and its rounds counted among its council's alone), the
 // session is a row of the first as it begins (what was asked, by whom, what
 // it is about as `council.about` reads it, and which round of that it is:
 // the sessions about the same thing before it, in the order they were made,
@@ -29,7 +31,7 @@
 
 var meta = {
   name: "std/council-session",
-  version: 2,
+  version: 3,
   description: "One asking of a council, held in a thread: its seats talk it over or answer each for itself, and what they come to is counted and told.",
   takes: [
     { name: "channel", kind: "text", says: "The channel's id." },
@@ -101,6 +103,28 @@ var meta = {
           counted_as: "verdict", talked_over: false, seats: 1, channel: "c1", thread: "m1" } } },
         { key: "rounds", do: "rows.read", with: { project: "shop", collection: "shop-review-sessions", saying: { about: "branch shop-12" } } },
         { key: "round", do: "record.update", with: { id: "s-3", fields: { round: 2 } } },
+      ] },
+    },
+    {
+      name: "in its project's tables of councils, its row says its council and its rounds are its council's alone",
+      view: {
+        about: { channel: "c1", root: "m1", asked: "@review look again: the branch shop-12", asker: "user:u1", council: "review",
+          seats: [{ kind: "agent", who: "ann" }], mode: "independent", outcome: "verdict", project: "shop", sessions: "review-councils", seats_table: "review-council-seats" },
+        done: [
+          { key: "opened", do: "channel.post", status: "ended", output: { id: "m2" } },
+          { key: "about", do: "council.about", status: "ended", output: { about: "branch shop-12", kind: "branch", named: "shop-12" } },
+          { key: "row", do: "record.add", status: "ended", output: { id: "s-3" } },
+          { key: "rounds", do: "rows.read", status: "ended", output: { chosen: [{ id: "s-3", outcome: "asking" }] } },
+        ],
+      },
+      answer: { do: [
+        { key: "opened", do: "channel.post", with: { channel: "c1", thread: "m1", as: "review", kind: "council", body: "Asking 1 seat: ann, each for itself, for a verdict." } },
+        { key: "about", do: "council.about", with: { asked: "@review look again: the branch shop-12", project: "shop" } },
+        { key: "row", do: "record.add", with: { project: "shop", collection: "review-councils", fields: {
+          title: "@review look again: the branch shop-12", asked_by: "user:u1", about: "branch shop-12", outcome: "asking",
+          counted_as: "verdict", talked_over: false, seats: 1, channel: "c1", thread: "m1", council: "review" } } },
+        { key: "rounds", do: "rows.read", with: { project: "shop", collection: "review-councils", saying: { about: "branch shop-12", council: "review" } } },
+        { key: "round", do: "record.update", with: { id: "s-3", fields: { round: 1 } } },
       ] },
     },
   ],
@@ -268,6 +292,16 @@ function other(seat, one, about) {
   return { by: by, decision: "", words: or(out.stdout, "").trim(), reads: true };
 }
 
+// The project's tables of every council's sessions (version 3, `std/council`).
+var SHARED = "review-councils";
+
+// What a row says, with its council where its council keeps its sessions in the project's tables of councils: a
+// session begun in a council's own tables before (version 2) writes none, which those have not got.
+function ofCouncil(fields, about) {
+  if (about.sessions === SHARED) fields.council = about.council;
+  return fields;
+}
+
 // A seat's kind, as a row of the seats says it.
 var KINDS = { agent: "agent", person: "person", bot: "command" };
 
@@ -277,17 +311,18 @@ var KINDS = { agent: "agent", person: "person", bot: "command" };
 function begun(s, about) {
   if (!about.sessions) return null;
   var asked = s.need("about", "council.about", { asked: about.asked, project: about.project });
-  var row = s.decide("row", "record.add", { project: about.project, collection: about.sessions, fields: {
+  var row = s.decide("row", "record.add", { project: about.project, collection: about.sessions, fields: ofCouncil({
     title: about.asked.split("\n")[0].slice(0, 300), asked_by: about.asker, about: asked.about, outcome: "asking",
     counted_as: about.outcome, talked_over: about.mode === "discuss", seats: (about.seats || []).length,
     channel: about.channel, thread: about.root,
-  } });
+  }, about) });
   if (!row) throw WAIT;
   if (row.status !== "ended") return null;
   var kept = { id: (row.output || {}).id, about: asked.about, round: 1, before: null };
   if (!asked.about) return kept;
   // The sessions about the same thing, its own among them, in the order they were made: its round is where it stands.
-  var read = s.decide("rounds", "rows.read", { project: about.project, collection: about.sessions, saying: { about: asked.about } });
+  // Its council's alone, in a table every council of the project keeps its sessions in (version 3).
+  var read = s.decide("rounds", "rows.read", { project: about.project, collection: about.sessions, saying: ofCouncil({ about: asked.about }, about) });
   if (!read) throw WAIT;
   var same = read.status === "ended" ? (read.output || {}).chosen || [] : [];
   var at = -1;
@@ -327,11 +362,11 @@ function ended(s, about, kept, said, tally) {
     var seat = (about.seats || [])[at] || {};
     if (kept.before && before[one.by] !== undefined && before[one.by] !== word) changed.push(one.by + ": " + (before[one.by] || "nothing") + " → " + (word || "nothing"));
     if (typeof one.cost_usd === "number") cost += one.cost_usd;
-    var row = s.decide("seat-row-" + (at + 1), "record.add", { project: about.project, collection: about.seats_table, fields: {
+    var row = s.decide("seat-row-" + (at + 1), "record.add", { project: about.project, collection: about.seats_table, fields: ofCouncil({
       title: one.by, session: kept.id, kind: KINDS[seat.kind] || seat.kind || "", round: kept.round, about: kept.about,
       word: word, word_before: kept.before ? or(before[one.by], "") : "", reason: one.words, answered: one.answered !== false,
       cost: or(one.cost_usd, null), seconds: typeof one.took_ms === "number" ? Math.round(one.took_ms / 1000) : null,
-    } });
+    }, about) });
     if (!row) all = false;
   });
   var outcome = or(tally.came, "");

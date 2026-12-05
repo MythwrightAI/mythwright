@@ -13,11 +13,11 @@
 // at the branch shop-12": the council says in the thread under it who it
 // asks, marked council, and in time what they came to. Its face pressed
 // reads about it in the Tools panel: a council, how it is asked, and its
-// settings in plain words, and its Sessions open the table of its sessions, a
-// row each time it was asked (what, about the branch, its first round, what it
-// came to), with no new row offered; its seats' answers are a table too, a row
-// each, naming the session; both are among the project's tables in the side
-// panel. Nothing of the dialog or the panel lies over
+// settings in plain words, and its Sessions open the project's table of every
+// council's sessions, Review councils, at its view, a row each time it was asked
+// (what, about the branch, its first round, what it came to), with no new row
+// offered; its seats' answers are a table too, a row each, naming the session;
+// both are among the project's tables in the side panel (card 962). Nothing of the dialog or the panel lies over
 // anything else at the desk's width or a phone's. The environment
 // variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
@@ -176,7 +176,7 @@ try {
   expect(`what was asked, as its title, got ${JSON.stringify(sessions)}`, sessions[0].title.startsWith('@review look at the branch shop-12'));
   expect('no new row offered: its rows are written by its sessions', (await page.locator('.view:not([hidden])').getByRole('button', { name: /^New/ }).count()) === 0);
   await page.screenshot({ path: `${out}/council-5-sessions.png` });
-  await page.evaluate(() => (location.hash = '#/table/shop/shop-review-seats'));
+  await page.evaluate(() => (location.hash = '#/table/shop/review-council-seats'));
   // A seat's title cell has Open beside its words.
   const seats = await until('a row each seat answered, naming its session by what was asked', grid, (cells) => cells.length === 2 && cells.every((one) => one.session.includes('@review look at the branch shop-12')));
   expect(`ann and bo, each in the first round, got ${JSON.stringify(seats)}`, seats.map((one) => one.title.replace(/Open$/, '')).sort().join() === 'ann,bo' && seats.every((one) => one.round === '1'));
@@ -185,7 +185,7 @@ try {
   await unfoldAll(page);
   const resources = page.locator('.rail').getByRole('button', { name: 'Resources', exact: true });
   if ((await resources.getAttribute('aria-pressed')) !== 'true') await resources.click();
-  await resourcesOf(page).getByText('@review sessions', { exact: true }).first().waitFor();
+  await resourcesOf(page).getByText('Review councils', { exact: true }).first().waitFor();
   await page.screenshot({ path: `${out}/council-7-side-panel.png` });
 
   // Beside its line of the Members page's Bots, the same two.

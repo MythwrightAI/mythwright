@@ -164,7 +164,7 @@ function Settings({ one, may, change, remove }: { one: OnCard; may: boolean; cha
           disabled={!may}
           placeholder="No limit"
           value={now === null || now === undefined ? '' : String(now)}
-          onChange={(event) => change({ [setting]: event.currentTarget.value === '' ? null : Number(event.currentTarget.value) })}
+          onInput={(event) => change({ [setting]: event.currentTarget.value === '' ? null : Number(event.currentTarget.value) })}
         />
       </label>
     );

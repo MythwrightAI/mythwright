@@ -35,6 +35,11 @@ import { ChooseBetween } from './topicchoose.tsx';
 import { useFileOfPage } from './pagefile.tsx';
 import { beginReply } from './replies.tsx';
 import { besideDocument } from './bringing.tsx';
+import { render } from 'preact';
+import { atEnd, blockOf, tookOut } from '../pageblocks.ts';
+import { PageBlock, subPagesOf, titleNow, TookOutBar, useTablesOffered } from './pageblock.tsx';
+import { call } from '../api.ts';
+import { topics } from '../topicsread.ts';
 
 /**
  * One of the topic's documents (its summary, its post): read as it is by
@@ -92,9 +97,32 @@ export function DocField(props: {
   const timer = useRef(0);
   const flying = useRef(false);
   const replacing = useRef(false);
+  // Others' steps being taken in: no change of this page's own (card 905, B1).
+  const receiving = useRef(false);
+  // The article's sub-pages, whose blocks are drawn by their titles; and those whose blocks this page took out by hand,
+  // sent with its next steps (`took_out`) and said in the bar until it is put away.
+  const isBody = props.name === 'body' && !filed;
+  const subPaged = useMemo(
+    () =>
+      isBody
+        ? {
+            pages: () => subPagesOf(props.record).map((one) => one.id),
+            draw: (host: HTMLElement, page: string) => {
+              render(<PageBlock id={page} />, host);
+              return () => render(null, host);
+            },
+            listen: (redraw: () => void) => topics.subscribe(() => queueMicrotask(redraw)),
+          }
+        : undefined,
+    [isBody, props.record],
+  );
+  const outToSend = useRef<string[]>([]);
+  const [outSaid, setOutSaid] = useState<string[]>([]);
   const alive = useRef(true);
   const state = useRef<SaveState>(draft !== null ? 'waiting' : 'saved');
   const writing = props.editable && holding !== null;
+  // Tables of the page's project, offered by the `/` menu (card 905, B2).
+  const tablesOffered = useTablesOffered(props.record, isBody && writing);
   // Written with others (`topiclive.tsx`): the room it joined, once it has; nothing while it joins, `alone` where it
   // could not (it is written alone then, as a page saves itself).
   const live = useContext(LiveOf);
@@ -231,9 +259,16 @@ export function DocField(props: {
     while (own < after.length && after[own]!.client === live.client) own++;
     if (own > 0) handle.confirm(own);
     const theirs = after.slice(own);
-    if (theirs.length > 0 && !handle.receive(theirs.map((one) => one.step))) void rejoin();
-    // Where the room's steps came to what is kept, it is written back as that, byte for byte.
-    else handle.keepAs(read.current);
+    receiving.current = true;
+    // Brought by the steps of the page that saves.
+    if (theirs.length > 0) untaken.current = null;
+    try {
+      if (theirs.length > 0 && !handle.receive(theirs.map((one) => one.step))) void rejoin();
+      // Where the room's steps came to what is kept, it is written back as that, byte for byte.
+      else handle.keepAs(read.current);
+    } finally {
+      receiving.current = false;
+    }
   };
   // This page's steps, sent to the room one lot at a time.
   const pushing = useRef(false);
@@ -243,8 +278,12 @@ export function DocField(props: {
     const out = handle.sendable();
     if (!out) return;
     pushing.current = true;
-    const answer = await live.send(props.name, room.current, out.version, out.steps);
+    const outNow = outToSend.current;
+    outToSend.current = [];
+    const answer = await live.send(props.name, room.current, out.version, out.steps, outNow);
     pushing.current = false;
+    // Not taken: said again with the steps sent next.
+    if (!answer?.taken) outToSend.current = [...outNow, ...outToSend.current];
     const now = editor.current;
     // Not sent (the daemon not answering): sent again with what is typed next.
     if (!now || !answer) return;
@@ -307,7 +346,10 @@ export function DocField(props: {
       else if (heard.from === at && !now.receive(heard.steps)) void rejoin();
       else if (heard.from === at) now.keepAs(read.current);
     });
-    const watching = live.watch(() => editor.current?.cursors(live.cursors(props.name)));
+    const watching = live.watch(() => {
+      editor.current?.cursors(live.cursors(props.name));
+      takeKept.current();
+    });
     return () => {
       hearing();
       watching();
@@ -319,6 +361,24 @@ export function DocField(props: {
   // One that came while something was typed is put in once nothing is (where a save did not take it in first).
   const read = useKeptRef(`read:${props.name}`, props.saved);
   const pending = useRef(false);
+  // Written with others, what another door saved (a keeper's blocks, an agent's whole text) while another page was the
+  // one that saves is brought by that page's steps; where it went first, this page puts it in once it is the one that
+  // saves, so long as nothing was typed here since.
+  const untaken = useRef<{ showing: string } | null>(null);
+  const takeKept = useRef(() => {});
+  takeKept.current = () => {
+    const handle = editor.current;
+    const was = untaken.current;
+    if (!together || !handle || !was || !live.leads()) return;
+    if (showing.current !== was.showing || handle.unsent() !== 0 || flying.current || choosingNow.current) return;
+    untaken.current = null;
+    replacing.current = true;
+    handle.replace(read.current, true);
+    replacing.current = false;
+    showing.current = handle.written();
+    shown.current = handle.normal(base.current);
+    void push();
+  };
   useEffect(() => {
     const fresh = props.saved !== read.current;
     read.current = props.saved;
@@ -338,7 +398,10 @@ export function DocField(props: {
           replacing.current = false;
           showing.current = handle.written();
           void push();
-        } else void check();
+        } else {
+          untaken.current = { showing: showing.current };
+          void check();
+        }
         shown.current = handle.normal(props.saved);
         return;
       }
@@ -437,7 +500,14 @@ export function DocField(props: {
         // it, so that nothing moves as that one takes its place (a tab shown again is where it was scrolled from its
         // first frame: `returned.tsx`); not written in until then, so that nothing is typed into what is about to go, and
         // what is pressed or chosen in it is carried into the room's editor as it takes its place.
-        <Joining holds={wrap} onGoing={() => (carried.current = joining.current?.chosenInPage() ?? null)}>
+        <Joining
+          holds={wrap}
+          onGoing={() => {
+            carried.current = joining.current?.chosenInPage() ?? null;
+            // Its editor is gone with it: held here, all it drew would be kept for as long as the page is (card 961).
+            joining.current = null;
+          }}
+        >
           <Writer
             key="joining"
             readOnly
@@ -482,11 +552,20 @@ export function DocField(props: {
           visuals={visualMarks}
           elsewhere
           picturing={picturing}
-          linking={{ page: props.record }}
-          offered={() => [...offeredFor(designOf), ...linkedHere(props.record)]}
+          linking={{ page: props.record, subPages: subPaged }}
+          offered={() => [...offeredFor(designOf), ...linkedHere(props.record), ...tablesOffered()]}
           pages={pages}
           running={props.name === 'body' ? `topic:${props.record}` : undefined}
           onChange={(markdown) => {
+            // Blocks of sub-pages this page took out by hand: sent with its steps, and said (card 905, B1).
+            if (subPaged && !replacing.current && !receiving.current) {
+              const subs = new Set(subPaged.pages());
+              const out = tookOut(showing.current, markdown, (page) => subs.has(page));
+              if (out.length > 0) {
+                outToSend.current = [...outToSend.current, ...out];
+                setOutSaid((was) => [...was.filter((one) => !out.includes(one)), ...out]);
+              }
+            }
             showing.current = markdown;
             if (together) void push();
             if (replacing.current) return;
@@ -512,6 +591,22 @@ export function DocField(props: {
             showing.current = handle.written();
             takeUp();
           }}
+        />
+      )}
+      {outSaid.length > 0 && (
+        <TookOutBar
+          pages={outSaid}
+          onDelete={(page) => {
+            setOutSaid((was) => was.filter((one) => one !== page));
+            void call('DELETE', `/records/${encodeURIComponent(page)}`);
+          }}
+          onBack={(page) => {
+            const handle = editor.current;
+            if (!handle) return;
+            setOutSaid((was) => was.filter((one) => one !== page));
+            handle.replace(atEnd(handle.written(), blockOf(page, titleNow(page) ?? '')), together);
+          }}
+          onClose={() => setOutSaid([])}
         />
       )}
       {props.remove && (
@@ -564,7 +659,8 @@ export function Summary(props: { record: string; saved: string; editable: boolea
 }
 
 /**
- * What is drawn while a document's room is joined, not written in. As it goes, it tells the document (`onGoing`), which
+ * What is drawn while a document's room is joined, not written in: the document as it was, and nothing said of
+ * waiting (card 961: a tab shown again shows what it showed, with no loader). As it goes, it tells the document (`onGoing`), which
  * keeps what was chosen in it, and holds what it is in as tall as it was until the editor that takes its place has
  * drawn, a frame or two: nothing on the page is laid out shorter meanwhile, which would bring a page scrolled further
  * than that back up.
@@ -585,7 +681,7 @@ function Joining({ holds, onGoing, children }: { holds: { current: HTMLElement |
     [],
   );
   return (
-    <div ref={own} class="topic-doc-joining" aria-busy="true">
+    <div ref={own} class="topic-doc-joining">
       {children}
     </div>
   );

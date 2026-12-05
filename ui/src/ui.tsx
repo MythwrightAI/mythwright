@@ -13,6 +13,7 @@ import { cardsIn, saidOf } from './prose.ts';
 import { proseDrawn } from './prosedrawn.ts';
 import type { Own } from './prosedrawn.ts';
 import { MADE } from './views/prosemade.tsx';
+import { Away, HELD_MOST } from './away.ts';
 import { foldSide, hasBoard, meta, projects, showCard, side } from './store.ts';
 import { classes } from './util.ts';
 import { Cite, NotesList } from './views/cited.tsx';
@@ -30,6 +31,7 @@ import { BookmarkFeed } from './views/bookmark.tsx';
 import type { Bookmark } from './bookmarks.ts';
 import { pageOfLink } from './livepage.ts';
 import { DesignEmbed, LayoutUndrawn, tokenDrawn } from './views/layoutblocks.tsx';
+import { PageBlock, subPagesOf } from './views/pageblock.tsx';
 
 /** A word in a coloured pill; `says` is what it means, read where it is pointed at or reached by the keyboard. */
 export function Badge({ status, children, says }: { status: string; children?: ComponentChildren; says?: string }) {
@@ -192,7 +194,31 @@ export function useEvents(patterns: string | string[], handler: Handler, deps: u
   latest.current = handler;
   const reread = useRef(again);
   reread.current = again;
-  useEffect(() => stream.on(patterns, (event) => latest.current(event), again ? () => reread.current?.() : undefined), deps);
+  // Away in the desktop window (`away.ts`), what is said is held and handed over in order as the tab shows again:
+  // nothing is drawn for a tab nobody sees. Past what is held, the tab is let go of, to be drawn anew as it shows.
+  const away = useContext(Away);
+  const awayNow = useRef(away);
+  awayNow.current = away;
+  const held = useRef<Parameters<Handler>[0][]>([]);
+  useEffect(
+    () =>
+      stream.on(
+        patterns,
+        (event) => {
+          if (!awayNow.current?.away) return latest.current(event);
+          if (held.current.length < HELD_MOST) held.current.push(event);
+          else awayNow.current.overflowed();
+        },
+        again ? () => reread.current?.() : undefined,
+      ),
+    deps,
+  );
+  useLayoutEffect(() => {
+    if (away?.away || held.current.length === 0) return;
+    const now = held.current;
+    held.current = [];
+    for (const event of now) latest.current(event);
+  }, [away?.away]);
 }
 
 /**
@@ -299,6 +325,8 @@ function ownOf(own: string | null, record: string | null, where: string): Own<Co
     route: (to) => (to.startsWith('/') ? null : { href: to, target: '_blank', rel: 'noopener noreferrer' }),
     embed: (embed) => <DesignEmbed embed={embed} record={record} />,
     undrawn: (lang, text, wrong) => <LayoutUndrawn lang={lang} text={text} wrong={wrong} />,
+    // A paragraph that is nothing but a link to one of the page's sub-pages is that page's block (card 905, B1).
+    held: (topic) => (record && subPagesOf(record).some((one) => one.id === topic) ? <PageBlock id={topic} /> : null),
     // Where the words are a page's (`where`), a paragraph that is only a link outside is a bookmark, drawn as a card.
     ...(where ? { feed: (marks: Bookmark[]) => <BookmarkFeed marks={marks} /> } : {}),
   };

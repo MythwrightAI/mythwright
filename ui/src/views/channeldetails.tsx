@@ -158,7 +158,7 @@ function DetailField(props: {
           setTyped(event.currentTarget.value);
           setWrong(null);
         }}
-        onBlur={() => void save()}
+        onFocusOut={() => void save()}
       />
       {under && (
         <p id={`${props.id}-says`} role={wrong ? 'alert' : undefined} class={wrong ? 'error-text channel-detail-says' : 'faint channel-detail-says'}>

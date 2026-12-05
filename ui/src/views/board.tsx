@@ -92,6 +92,7 @@ import type { Faces } from './boardcolumn.tsx';
 import { arrived, counting, dropBefore, heldOf, keptSince, leftOf, LONG, more, partsIndex, read, shownAs, totalOf } from '../longcolumns.ts';
 import { parentOf } from '../kinds.ts';
 import { RELEASE, releaseUnmade, releasesOf } from '../releasing.ts';
+import { SHOWN_VIEW } from '../away.ts';
 
 /** A choice of the reader's that is kept in this browser. */
 /** How a board is looked at where nothing was saved of it: as a board, by where its cards are. */
@@ -304,7 +305,7 @@ export function BoardView({ project }: { project: string }) {
     // A card of a long column that was not read is read to be opened.
     else if (hint?.item && board) void api.boardItem(hint.item).then((card) => openCard(card, about(), () => heard(card.id), hint.at), () => undefined);
     // Asked at a column (the Tools panel's list said how many more it has): that column in view.
-    if (hint?.column) document.querySelector(`.board > .column[data-column="${CSS.escape(hint.column)}"]`)?.scrollIntoView({ block: 'nearest', inline: 'start' });
+    if (hint?.column) document.querySelector(`${SHOWN_VIEW} .board > .column[data-column="${CSS.escape(hint.column)}"]`)?.scrollIntoView({ block: 'nearest', inline: 'start' });
   }, [board === null || stages === undefined, named]);
 
   // A card moved to another column, by whoever moved it, slides there (`cardslide.ts`); not while one is carried, nor the one let go by hand,
@@ -943,7 +944,7 @@ function NewCard({ onDone }: { onDone: (title: string) => void }) {
         value={title}
         placeholder="What needs doing? Enter to add"
         onInput={(event) => setTitle(event.currentTarget.value)}
-        onBlur={() => done(title.trim())}
+        onFocusOut={() => done(title.trim())}
         onKeyDown={(event) => event.key === 'Escape' && done('')}
       />
     </form>

@@ -4,7 +4,7 @@
 // where it can, and anything else is said not to be shown here. It is read from the daemon's own copy
 // (`api.attachmentUrl`) and only as far as is shown (`peeked.ts`): the page stops reading there.
 
-import { createPortal } from 'preact/compat';
+import { createPortal } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { api, pageKey } from '../api.ts';
 import type { Attachment } from '../api.ts';

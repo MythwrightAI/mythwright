@@ -158,6 +158,7 @@ import './tints.css';
 import './hues.css';
 import './palette.css';
 import './commands.css';
+import './meter.css';
 import './extensions.css';
 import './types.css';
 import './study.css';

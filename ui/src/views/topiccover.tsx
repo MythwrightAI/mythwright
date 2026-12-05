@@ -17,7 +17,7 @@
 // its line of history (`set` of the page). Nothing is fetched from
 // anywhere: what the field says is one of its kinds, or no cover.
 
-import { createPortal } from 'preact/compat';
+import { createPortal } from 'preact';
 import { tabRound } from '../ui.tsx';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api, projectFileUrl, upload } from '../api.ts';

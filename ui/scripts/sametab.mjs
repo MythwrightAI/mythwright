@@ -110,7 +110,7 @@ try {
     if (windowed)
       await page.addInitScript(() => {
         window.ipc = { postMessage: () => undefined };
-        window.desktop = { frame: 'page' };
+        window.desktop = { frame: 'page', awake: 0 };
       });
     await page.goto(url);
     await page.getByLabel('Email').fill('ada@example.com');
@@ -359,10 +359,15 @@ try {
       const part = await openPart(page, 'Automations');
       await part.getByRole('button', { name: 'New automation' }).click();
       await page.locator('.automation-editor').getByRole('button', { name: 'Save', exact: true }).click();
+      // Its line of the panel's one list opens its controls (card 970).
+      await part.locator('.automation-line').first().click();
       await part.locator('.automation').first().waitFor();
       await build('w99', 9900);
       await part.locator('.automation').first().getByRole('button', { name: /^Last acted .* on check gate · w99$/ }).waitFor();
-    } else await openPart(page, 'Automations');
+    } else {
+      const part = await openPart(page, 'Automations');
+      if ((await part.locator('section.automation').count()) === 0) await part.locator('.automation-line').first().click();
+    }
     await page.locator(TABLE).locator('.grid-scroll').evaluate((box) => (box.scrollTop = 300));
     const acted = await leftAs(page);
     await partOf(page).locator('.automation').first().getByRole('button', { name: /^Last acted .* on check gate · w99$/ }).click();
@@ -373,6 +378,8 @@ try {
     await backAs(page, acted, `${how}: the drawer closed, from what an automation acted on`);
 
     // ── Read again under a path ──
+    // From an automation's controls back to the panel's one list, where what fills the table is (card 970).
+    if ((await partOf(page).locator('section.automation').count()) > 0) await page.locator('.view .table-with > .table-tools').first().locator('.tools-back').click();
     await fedBy(page).click();
     await pipelineMarked(page);
     await roundRun(page);

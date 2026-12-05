@@ -204,7 +204,7 @@ function Line({ turn, bar, where, open, onToggle }: { turn: Turn; bar: Bar | nul
     <div class={classes('turn', open && 'open')} data-turn={turn.id} data-ended={how} data-tokens={tokens}>
       <div class="turn-top" ref={top} {...pointed}>
         {kept ? (
-          <div class="turn-line" tabIndex={0} aria-describedby={shown ? id : undefined} onFocus={show} onBlur={hide}>
+          <div class="turn-line" tabIndex={0} aria-describedby={shown ? id : undefined} onFocusIn={show} onFocusOut={hide}>
             {said}
           </div>
         ) : (
@@ -215,8 +215,8 @@ function Line({ turn, bar, where, open, onToggle }: { turn: Turn; bar: Bar | nul
             aria-controls={open ? `${id}-whole` : undefined}
             aria-describedby={shown ? id : undefined}
             onClick={onToggle}
-            onFocus={(event) => event.currentTarget.matches(':focus-visible') && show()}
-            onBlur={hide}
+            onFocusIn={(event) => event.currentTarget.matches(':focus-visible') && show()}
+            onFocusOut={hide}
           >
             {said}
           </button>

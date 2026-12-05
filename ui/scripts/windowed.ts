@@ -31,7 +31,9 @@ function window(): void {
   const here = globalThis as unknown as { top: unknown; ipc?: unknown; desktop?: unknown };
   if (here.top !== here || here.desktop) return;
   here.ipc = { postMessage: () => undefined };
-  here.desktop = { frame: 'system' };
+  // No tab kept drawn while another shows (`src/awake.ts`): what a check asks of the page finds what shows alone. The
+  // check of those kept drawn frames its page itself (`tabswitch.mjs`).
+  here.desktop = { frame: 'system', awake: 0 };
 }
 
 if (!inPlace) {

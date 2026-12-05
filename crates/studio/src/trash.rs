@@ -299,7 +299,7 @@ impl Collections {
             let mut all: Vec<Record> = std::iter::once(record).chain(with).collect();
             let (top, sentence) = match &keeper {
                 Some(keeper) => {
-                    let sentence = keeper.given_back(writing.transaction(), &collection, &mut all)?;
+                    let sentence = keeper.given_back(writing, &collection, &mut all)?;
                     (all[0].id.clone(), sentence)
                 }
                 None => (all[0].id.clone(), None),

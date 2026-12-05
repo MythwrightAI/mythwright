@@ -42,6 +42,10 @@
 }
 /* How a table's rows get here (`views/rowsource.tsx`), over what acts on them. */
 .automations-part { gap: calc(14px * var(--density)); }
+/* One list (card 970): what fills the table and each automation a line alike; one that is off says so, faint. */
+.automation-line.automation-off > .truncate { color: var(--dim); }
+.automation-line-off { flex: none; margin-left: auto; font-size: calc(12px * var(--size)); }
+.automations > .automation-new { margin-top: 4px; }
 .rows-source p { margin: 0; }
 .rows-source-people { cursor: default; }
 .table-tools-body .rows-source-people:hover { background: none; }

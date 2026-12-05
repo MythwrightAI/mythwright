@@ -69,10 +69,11 @@ pub trait Written: Send + Sync {
     /// as, the one taken out first and those that went with it after:
     /// changed where they are to be, inside the write that gives them
     /// back, as things stand there; and a sentence saying where the first
-    /// came to be, where that is not where it was.
+    /// came to be, where that is not where it was. What more the keeper
+    /// keeps beside them it keeps in the same write.
     fn given_back(
         &self,
-        _connection: &rusqlite::Connection,
+        _writing: &mut Writing<'_>,
         _collection: &Collection,
         _records: &mut [Record],
     ) -> rusqlite::Result<Option<String>> {

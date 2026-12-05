@@ -34,6 +34,7 @@ pub mod carded;
 pub use kernel::came;
 pub mod copy;
 mod council;
+pub mod councilled;
 mod credential;
 pub use credential::measure_key_in;
 mod discussing;
@@ -851,6 +852,7 @@ impl Agents {
         answer::register(registry, self);
         assign::register(registry, self);
         letgo::register(registry, self);
+        councilled::register(registry, self);
         lead::register(registry, self);
         places::register(registry, &self.inner.places);
         deciding::register(registry, |registry| present::register(registry, self));

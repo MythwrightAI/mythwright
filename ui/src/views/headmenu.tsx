@@ -28,7 +28,7 @@
 // every change of a view is: from the view as it is when the change is
 // made, in its turn (`Change`, `inturn.ts`).
 
-import { createPortal } from 'preact/compat';
+import { createPortal } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { kindCalled, placing, shapes, whose } from '../added.ts';
 import { carries, landing, lines, sortedBy, stepped, steps, unheading } from '../columns.ts';

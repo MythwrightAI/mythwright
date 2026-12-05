@@ -2,7 +2,9 @@
 // ten things a second happening in it (cards moved, messages posted), the browser four times slower than this machine
 // as the desktop window's engine is slower than Chromium (card 955): every row lit at the frame after the pointer got
 // there; with cards changing, no frame of the crossing over 100 ms and at most ten over 50; the cards changed drawing
-// again their own rows and those whose place they changed, never every row shown; and the page at rest, with the mark
+// again their own rows and those whose place they changed, never every row shown; a change of the row pointed at
+// painting that row and the one it left and not the page (each row a painting of its own), with what a cell's editor
+// opens still over the rows under it; and the page at rest, with the mark
 // of agents at work on it, drawing nothing once that has breathed. It says, from the browser's trace, the frames, the
 // longest tasks and the time spent working out styles, laying out, painting and running script, at rest and per
 // change of the row pointed at.
@@ -12,7 +14,8 @@
 // `CARDS=<n>` says how many cards the board has (three hundred), `RATE=<n>` how many things happen a second (ten) and
 // `HAPPEN=cards|messages|both` which; `THROTTLE=<n>` how many times slower the browser goes (four; one is this
 // machine's pace); `UI=<folder>` serves another build of the client to measure against; `PROFILE=1` says where the
-// script's time went while things happened; `MEASURE=1` only says what it measured; `TRACE=<folder>` keeps the
+// script's time went while things happened; `STYLE=<css>` tries a rule on the page; `INVALIDATIONS=1` keeps in the
+// traces what the browser worked out again and why; `MEASURE=1` only says what it measured; `TRACE=<folder>` keeps the
 // browser's traces. The other environment variables are those of walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, readFile, rm } from 'node:fs/promises';
@@ -113,6 +116,8 @@ try {
   await page.getByRole('menuitem', { name: /^Table/ }).click();
   await page.getByRole('tablist', { name: 'Views' }).getByRole('tab', { name: 'Table', exact: true, selected: true }).waitFor();
   await page.locator('table.grid tbody tr[data-row]').first().waitFor();
+  // A rule tried on the page, to measure what it changes (`STYLE=<css>`).
+  if (process.env.STYLE) await page.addStyleTag({ content: process.env.STYLE });
   const settle = () => page.evaluate(() => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn))));
   await settle();
 
@@ -120,7 +125,7 @@ try {
    *  drew, the tasks over 50 ms, and what ran as script, by what started it. */
   const traced = async (name, does) => {
     const path = join(process.env.TRACE ? resolve(process.env.TRACE) : out, `hovering-${name}.json`);
-    await browser.startTracing(page, { path, screenshots: false, categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'disabled-by-default-devtools.timeline.frame', 'blink.user_timing'] });
+    await browser.startTracing(page, { path, screenshots: false, categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'disabled-by-default-devtools.timeline.frame', 'blink.user_timing', ...(process.env.INVALIDATIONS ? ['disabled-by-default-devtools.timeline.invalidationTracking'] : [])] });
     const began = Date.now();
     const more = await does();
     await settle();
@@ -300,6 +305,18 @@ try {
     [pointedBusy, 'with things happening'],
   ])
     if (cost.lagged) throw new Error(`${cost.lagged} of ${cost.moves} moves of the pointer across the rows ${what} were not lit at the frame after it got there`);
+  // A row lit repaints itself and the row it left, each a painting of its own, and not the page with them.
+  const painted = quiet.paint.ms / quiet.moves;
+  if (painted > 2.5 * THROTTLE) throw new Error(`a change of the row pointed at took ${painted.toFixed(1)} ms painting, the browser ${THROTTLE} times slower: no more than ${2.5 * THROTTLE}, as each row is a painting of its own (\`table.css\`)`);
+  // What a cell's editor opens is over the rows under it: the row whose cell is changed is no painting of its own.
+  await page.mouse.move(first.x + 400, first.y - 200);
+  await page.locator('table.grid tbody tr[data-row]').first().getByRole('button', { name: /^Status of / }).click();
+  const menu = page.locator('.cell-edit .select-menu');
+  await menu.waitFor();
+  const opened = await menu.boundingBox();
+  const over = await page.evaluate(([x, y]) => !!document.elementFromPoint(x, y)?.closest('.select-menu'), [opened.x + opened.width / 2, opened.y + opened.height - 6]);
+  if (!over || opened.height < first.height * 2) throw new Error(`the first row's Status opened ${Math.round(opened.height)} px high, and its foot was ${over ? '' : 'not '}over the rows under it`);
+  await page.keyboard.press('Escape');
   // At rest, with the mark of agents at work on the page, nothing drawn once it has breathed.
   if (rest.frames > 30) throw new Error(`the page at rest drew ${rest.frames} frames in 5 s with the agents' mark on it: it is to breathe a few times and hold still`);
   // Cards changing ten times a second leave the pointer's frames on time, the browser four times slower.

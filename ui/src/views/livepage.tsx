@@ -23,7 +23,7 @@ import { hello, heardAt, simHeard } from '../simframes.ts';
 import { stateSaid } from '../simproto.ts';
 import { LinkButton, PinButton, Titled } from './pagehead.tsx';
 import { DrawerGear, openPageDrawer, pageOfDrawer, PageTop, useDrawerGoesWith } from './pagetop.tsx';
-import { LIVE_GEAR, LiveDrawer, sayLivePage } from './livedrawer.tsx';
+import { forgetLivePage, LIVE_GEAR, LiveDrawer, sayLivePage } from './livedrawer.tsx';
 import type { LivePane } from './livedrawer.tsx';
 import { useKept } from './returned.tsx';
 
@@ -147,6 +147,8 @@ export function PageView({ project, path }: { project: string; path: string }) {
   };
   // What it has said to its drawer, as it is drawn.
   useEffect(() => sayLivePage(of, { project, path, pane, choose: setPane, width, onWidth: setWidth }));
+  // Let go of as it goes: what it said holds what it draws.
+  useEffect(() => () => forgetLivePage(of), [of]);
   const tab = { kind: 'livepage', project, path } as const;
   return (
     <div class="split live-page">

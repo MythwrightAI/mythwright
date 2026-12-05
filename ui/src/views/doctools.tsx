@@ -50,7 +50,10 @@ export interface DocLive {
 }
 
 /** What each document's page said last of its document, by its tab. */
-const { said: live, say } = saidTo<DocLive>();
+const { said: live, say, forget } = saidTo<DocLive>();
+
+/** Lets go of what a document's page said, as the page goes. */
+export const forgetDoc = forget;
 
 /** Says what a document's page has of its document now, for its drawer to draw. */
 export function sayDoc(of: string, now: DocLive): void {

@@ -101,7 +101,7 @@ import { Contents, headingMarks, useSections } from './topiccontents.tsx';
 import { FollowButton } from './followbutton.tsx';
 import { answerTo, paneShown, showingOf } from '../topicdrawer.ts';
 import type { TopicPane } from '../topicdrawer.ts';
-import { openTopicDrawer, sayLive, topicOfDrawer } from './topicdrawer.tsx';
+import { forgetLive, openTopicDrawer, sayLive, topicOfDrawer } from './topicdrawer.tsx';
 import { DesignOf, PageTokens } from './layoutblocks.tsx';
 import { DrawerGear, PageTop } from './pagetop.tsx';
 import { PageWhere } from './pagewhere.tsx';
@@ -240,7 +240,12 @@ export function TopicPage({ id, wiki, document: filed, peek = false }: { id: str
         closeTab(tabKey({ kind: 'topic', id }), true);
         return;
       }
-      const pages = (whole.pages ?? []).map((page) => ({ ...namedOf(page), status: statusOf((page as Record<string, unknown>).status) }));
+      // Each with whether its block was taken out of the body, and by whom where that is known (card 905, B1).
+      const pages = (whole.pages ?? []).map((page) => {
+        const said = page as Record<string, unknown>;
+        const unplaced = 'unplaced' in said ? { unplaced: typeof said.unplaced === 'string' ? said.unplaced : null } : {};
+        return { ...namedOf(page), status: statusOf(said.status), ...unplaced };
+      });
       setRead({ topic: wholeOf(whole.page), replies: whole.replies.map(replyOf), path: (whole.path ?? []).map(namedOf), pages, gone: null, failed: null });
     } catch (error) {
       if (mine !== asked.current) return;
@@ -378,6 +383,11 @@ export function TopicPage({ id, wiki, document: filed, peek = false }: { id: str
     else if (open) drawer.value = null;
     if (wanted.section) sections.jumpTo(wanted.section);
   }, [wanted, ours, topic?.id]);
+  // What it has said to its drawer, let go of as it goes (it holds what the page draws).
+  useEffect(() => {
+    const id = topic?.id;
+    return id ? () => forgetLive(id) : undefined;
+  }, [topic?.id]);
   // What it has said to its drawer, as it is drawn.
   useEffect(() => {
     if (topic && parts) {
@@ -437,7 +447,7 @@ export function TopicPage({ id, wiki, document: filed, peek = false }: { id: str
         />
       )}
       <ArticleEnd topic={topic.id} body={topic.body} />
-      <PagesIn pages={read.pages} mayAdd={mayChange} onAdd={() => void newPage()} />
+      <PagesIn pages={read.pages} body={topic.body} mayAdd={mayChange} onAdd={() => void newPage()} />
     </>
   );
 

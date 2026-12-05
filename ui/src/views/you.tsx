@@ -62,7 +62,7 @@ export function YouPanel() {
             maxLength={60}
             onInput={(event) => setName(event.currentTarget.value)}
             onKeyDown={(event) => event.key === 'Enter' && void named()}
-            onBlur={() => void named()}
+            onFocusOut={() => void named()}
           />
         </label>
         {who.password === false && (
