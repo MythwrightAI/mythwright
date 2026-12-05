@@ -4276,6 +4276,7 @@ dependencies = [
  "design",
  "journal",
  "kernel",
+ "projects",
  "runner",
  "rusqlite",
  "serde_json",

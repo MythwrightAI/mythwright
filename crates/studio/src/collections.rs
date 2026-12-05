@@ -754,11 +754,12 @@ impl Collections {
         by: &Principal,
         say: impl FnOnce(&Record) -> Vec<Say> + Send,
     ) -> Result<Record> {
-        self.add_numbered(collection, data, (position, None), by, say).await
+        self.add_numbered(collection, data, (position, None), by, say, None).await
     }
 
-    /// The same, numbered `number` where one is said ([`crate::records::Records::keep`]):
-    /// refused where a record of the table has that number.
+    /// The same, numbered `number` where one is said ([`crate::records::Records::keep`]): refused where a record of
+    /// the table has that number, or had it and was taken away for good. With what else the write that adds it does
+    /// (`also`, as its model's keeper adds one): only of a table kept in the journal's database ([`Collections::save_also`]).
     pub async fn add_numbered(
         &self,
         collection: &Collection,
@@ -766,6 +767,7 @@ impl Collections {
         (position, number): (f64, Option<i64>),
         by: &Principal,
         say: impl FnOnce(&Record) -> Vec<Say> + Send,
+        also: Option<crate::retired::AlsoOf>,
     ) -> Result<Record> {
         let mut data = check(collection, data)?;
         let said = |value: &Value| !value.is_null() && *value != json!("") && *value != json!([]);
@@ -809,6 +811,16 @@ impl Collections {
                     collection.name
                 )));
             }
+            // A number taken away for good is never given again (card 905, B3): what was kept under its id (its
+            // history, who looked at it) would be another record's.
+            // Refused as nothing there to change: a conflict would be taken for a record standing under it.
+            Some(number) if number <= self.retired_of(collection).await? => {
+                return Err(Error::invalid(format!(
+                    "`{}`'s record numbered {number} was taken away for good, and its number is not given again: \
+                     keep it under a number above every record the table has had",
+                    collection.name
+                )));
+            }
             Some(number) => number,
             None => self.last_number_of(collection).await? + 1,
         };
@@ -827,7 +839,8 @@ impl Collections {
         };
         let said = say(&record);
         crate::whole::made(&mut record, &said);
-        self.save(collection, &record, said).await?;
+        let also = also.map(|also| also(&record.id));
+        self.save_also(collection, &record, said, also).await?;
         Ok(record)
     }
 
@@ -844,13 +857,20 @@ impl Collections {
         }
         let (project, name) = (collection.project.clone(), collection.name.clone());
         // And after what of it is in the Trash, which is given back under the id it had.
+        // And after every number taken away for good where that is kept (`RETIRED`), read in the same reading, so that
+        // a removal landing between two readings never gives its number again.
         let highest = format!(
-            "SELECT max((SELECT coalesce(max(number), 0) FROM records WHERE project = ?1 AND collection = ?2), ({}))",
-            Collections::trashed_number_sql()
+            "SELECT max((SELECT coalesce(max(number), 0) FROM records WHERE project = ?1 AND collection = ?2), ({}), \
+             (SELECT coalesce(max(CAST(value AS INTEGER)), 0) FROM kv WHERE namespace = '{}' AND key = ?3))",
+            Collections::trashed_number_sql(),
+            crate::retired::RETIRED
         );
+        let key = crate::retired::key_of(collection);
         self.rows(&collection.project)
             .db()
-            .call(move |connection| connection.query_row_kept(&highest, [&project, &name], |row| row.get(0)))
+            .call(move |connection| {
+                connection.query_row_kept(&highest, [&project, &name, &key], |row| row.get(0))
+            })
             .await
     }
 

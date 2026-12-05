@@ -185,6 +185,31 @@ with more authority than whoever asked for it.
   keeps a table private and reads it as somebody else gives that key the
   scope. What reads a kept channel one is not in is `elevated:read`,
   held only while elevated (*Elevated access*).
+- `records:arrange` (card 905, B1b) lets its holder reorder pages and move
+  one under another page of its own project or workspace, and nothing
+  that changes what a page says: no save, live step, rename, new page,
+  `place` to another owner, or move of a library's document (which moves
+  its file). `covers` knows no verb that includes another, so
+  `records:write` stands in for it at the one check that asks,
+  `Collection::may_arrange` (`move_to`'s `arranged_by`), as `board:write`
+  does for `records:write` in `may_save`. Standing in gives nobody the
+  word: `records:write` alone cannot give `records:arrange`, and giving a
+  group the area `records` takes all three of its parts. An arranger also
+  needs `records:read`, without which nothing is found. The client offers
+  the drag and Move to…'s page lines (`mayArrangeTopic`), never Another
+  place. Tests: the API suite's `pageparts.rs`, the people suite's
+  `groups.rs`.
+- A project's parts have rows of the pages' table (card 905, B3), which
+  anyone who reads records may read row by row: so no row and no body
+  holds a part's name (a row says its kind alone, `home`, and is called by
+  its kind's word; which part it is is kept in `pages.parts`, which no
+  route hands out), and a table kept private has no row at all. What a
+  reader can still tell is how many parts that are not private a project
+  has, and of which kinds, which the side panel lists to them anyway.
+  Only the keeper writes or removes one (`Model::holds`), for good and
+  never through the Trash, and a number it removes is never given again
+  (`records.retired`), so nothing kept under a removed row's id reaches
+  another page. Tests: the API suite's `pageparts.rs`.
 - An agent holds no `blueprints:run` unless its slot says so
   (`AGENT_SCOPES`). A test that has an agent apply gives it `blueprints`.
 - A new agent added by hand holds nothing until it is given something or

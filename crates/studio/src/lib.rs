@@ -55,6 +55,8 @@ pub mod pressed;
 mod questioned;
 pub mod records;
 mod replied;
+pub mod retired;
+pub mod roomed;
 pub use replied::PARENT;
 mod reworded;
 pub mod rows;

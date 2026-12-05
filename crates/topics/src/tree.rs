@@ -34,7 +34,8 @@ use crate::{FACTORY, Topics, revised, said_place, shown};
 pub(crate) const ARRANGING: &str = "the tree of the factory's topics";
 
 /// The cells of a topic the tree is read from, and nothing of what it says.
-const CELLS: &[&str] = &["title", "status", kernel::topics::DISCUSSION, PARENT, "workspace", "project"];
+const CELLS: &[&str] =
+    &["title", "status", kernel::topics::DISCUSSION, PARENT, "workspace", "project", kernel::topics::HOME];
 
 /// A page as the tree reads it.
 pub(crate) struct Page {
@@ -79,6 +80,7 @@ impl Topics {
                 parent: page.text(PARENT),
                 position: page.position,
                 owner: page.place().as_ref().map(said_place),
+                home: page.text(kernel::topics::HOME),
             })
             .collect();
         Ok((pages, lines))
@@ -94,6 +96,19 @@ impl Topics {
             ))
         })?;
         table.may_change(by)?;
+        Ok(table)
+    }
+
+    /// The table of topics, held to whoever asks being able to arrange it: reorder its pages, and move one under
+    /// another, without changing what any says (card 905, B1b).
+    async fn arranged_by(&self, by: &Principal) -> Result<Collection> {
+        let table = self.studio.collections.get(FACTORY, TOPICS).await.map_err(|_| {
+            Error::not_found(format!(
+                "this factory has no pages yet: `{} page make` makes the first",
+                brand::CLI
+            ))
+        })?;
+        table.may_arrange(by)?;
         Ok(table)
     }
 
@@ -129,6 +144,7 @@ impl Topics {
         let status = kernel::topics::made_status(status).map_err(Error::invalid)?;
         let table = self.changed_by(by).await?;
         let above = self.find(under, by).await?;
+        no_part_above(&above)?;
         let _turn = self.studio.collections.changing(ARRANGING).await;
         let (_, above) = self.studio.collections.record(&above.id).await?;
         let place = Place::of(&above.data).ok_or_else(|| {
@@ -163,14 +179,25 @@ impl Topics {
                 return Err(shelved.refused("carried elsewhere in the tree, nor is anything carried into it"));
             }
         }
-        let table = self.changed_by(by).await?;
-        let page = self.find(named, by).await?.id;
+        // Arranging takes `records:arrange` alone, which `records:write` stands in for (card 905, B1b).
+        let table = self.arranged_by(by).await?;
+        let page = self.find(named, by).await?;
+        not_moved_part(&page)?;
+        let page = page.id;
         let under = match under {
-            Some(under) => Some(self.find(under, by).await?.id),
+            Some(under) => {
+                let found = self.find(under, by).await?;
+                no_part_above(&found)?;
+                Some(found.id)
+            }
             None => None,
         };
         let before = match before {
-            Some(before) => Some(self.find(before, by).await?.id),
+            Some(before) => {
+                let found = self.find(before, by).await?;
+                not_moved_part(&found)?;
+                Some(found.id)
+            }
             None => None,
         };
         let _turn = self.studio.collections.changing(ARRANGING).await;
@@ -214,6 +241,7 @@ impl Topics {
         }
         let table = self.changed_by(by).await?;
         let found = self.find(named, by).await?;
+        not_moved_part(&found)?;
         let cli = brand::CLI;
         if workspace.is_none_or(str::is_empty) && project.is_none_or(str::is_empty) {
             // Never the usual workspace by default: a page is given another owner only where one is said.
@@ -468,4 +496,27 @@ fn whose(place: &Place) -> String {
 /// made does (`make_in`).
 fn last_of(lines: &[Line]) -> f64 {
     lines.iter().map(|line| line.position).fold(0.0_f64, f64::max)
+}
+
+/// Refuses a part's row as the page another goes under, until its project's tree is drawn (card 905, B3): a page under
+/// one would be drawn nowhere.
+fn no_part_above(above: &Record) -> Result<()> {
+    match kernel::topics::home_of(&above.data) {
+        None => Ok(()),
+        Some(_) => Err(Error::invalid(format!(
+            "pages go under {} once the project's tree is drawn",
+            studio::models::Topic::read(&above.data).title
+        ))),
+    }
+}
+
+/// Refuses moving a part's row, or one before it, until its project's tree is drawn (card 905, B3).
+fn not_moved_part(page: &Record) -> Result<()> {
+    match kernel::topics::home_of(&page.data) {
+        None => Ok(()),
+        Some(_) => Err(Error::invalid(format!(
+            "`{}` moves with its project's tree once it is drawn",
+            studio::models::Topic::read(&page.data).title
+        ))),
+    }
 }

@@ -78,6 +78,7 @@ impl Placed {
         move |writing, project, asked, by| {
             writing.forget(NAMESPACE, project)?;
             writing.forget(kernel::outline::NAMESPACE, project)?;
+            writing.forget(kernel::topics::PARTS, project)?;
             placing.as_ref().map_or(Ok(()), |placing| placing(writing, project, asked, by))
         }
     }
@@ -93,6 +94,7 @@ impl Placed {
             if for_good {
                 writing.forget(NAMESPACE, project)?;
                 writing.forget(kernel::outline::NAMESPACE, project)?;
+                writing.forget(kernel::topics::PARTS, project)?;
             }
             forgetting.as_ref().map_or(Ok(()), |forgetting| forgetting(writing, project, by))
         }
