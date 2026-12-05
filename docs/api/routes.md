@@ -535,8 +535,8 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `GET /api/pages/{id}/linked` | `records:read` | The pages that link to a page. |
 | `GET /api/workspaces/{id}/graph` | `records:read` or `board:read`; each thing as reading it takes | A workspace's pages, documents, cards and records (`nodes`: `id`, `kind`, `title`, `project`, `links_in`, `links_out`) and what links them (`edges`: `from`, `to`, `via`), narrowed by `project` and `kind`. |
 | `GET /api/pages/{id}/revisions` | `records:read` | What a page said before, oldest first. |
-| `POST /api/pages/{id}/move` | `records:write` | Moves a page in its wiki's tree: `under`, `before`. |
-| `POST /api/pages/{id}/place` | `records:write` | Moves a wiki and its pages to a `workspace` or `project`. |
+| `POST /api/pages/{id}/move` | `records:write` | Moves a page among its own project's (or workspace's) pages: `under`, `before`. Under another owner's page it is refused. |
+| `POST /api/pages/{id}/place` | `records:write` | Gives a page and the pages under it to another `workspace` or `project`, which is said; a page under another comes out from under it. |
 
 ## Secrets and the Trash
 

@@ -74,7 +74,7 @@ impl Topics {
         if linking.is_empty() {
             return Ok(Vec::new());
         }
-        let (pages, lines) = self.pages(table, false).await?;
+        let (pages, lines) = self.pages(table).await?;
         let tree = Tree::read(&lines);
         let title = |id: &str| {
             pages.iter().find(|page| page.id == id).map(crate::tree::Page::title).unwrap_or_default()

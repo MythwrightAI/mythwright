@@ -79,7 +79,7 @@ async fn wiki_of(studio: &Studio, top: &str, who: &Principal) -> Vec<(String, Op
             id: id.clone(),
             parent: said(cells, PARENT),
             position: *position,
-            space: None,
+            owner: None,
         })
         .collect();
     let titles: BTreeMap<&str, String> =

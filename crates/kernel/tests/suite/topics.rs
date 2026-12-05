@@ -189,6 +189,13 @@ fn a_follower_is_told_of_a_reply_a_revision_a_status_and_a_move_and_of_nothing_e
         ("topic.moved", json!({ "parent": "@-topics-1", "was": { "parent": "@-topics-2" } }), true, true),
         ("topic.moved", json!({ "parent": "@-topics-1", "was": { "parent": "@-topics-1" } }), true, false),
         ("topic.moved", json!({ "parent": null, "was": { "parent": "" } }), false, false),
+        // Cut loose as it is put with another owner: told once, by its `topic.placed` below.
+        (
+            "topic.moved",
+            json!({ "parent": null, "was": { "parent": "@-topics-1" }, "placed": true }),
+            false,
+            false,
+        ),
         // A wiki put in another place is told of; a page carried along with it is not.
         ("topic.placed", json!({ "was": "workspace:w1" }), false, true),
         ("topic.placed", json!({ "was": "workspace:w1" }), true, false),
@@ -297,7 +304,7 @@ fn pages(table: &Value, said: &Value) -> Vec<Line> {
             id: line["id"].as_str().unwrap().to_string(),
             parent: line["parent"].as_str().map(str::to_string),
             position: line["position"].as_f64().unwrap(),
-            space: line["space"].as_str().map(str::to_string),
+            owner: line["owner"].as_str().map(str::to_string),
         })
         .collect()
 }

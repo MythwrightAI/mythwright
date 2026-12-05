@@ -2,10 +2,18 @@
 // tree is read as and where a page lands when it is moved, the daemon's
 // rules (`kernel::topics::tree`) held case for case to one table
 // (`wikicases.json`). A wiki is a page with no page above it; a parent
-// that names no page, and every page of a ring, are read as none.
+// that names no page, and every page of a ring, are read as none. A page
+// goes only under a page of its own owner, the project or workspace it is
+// of: placing a page never changes whose it is (card 905).
 
-/** A page as the tree is read from. */
-export type Line = { id: string; parent: string | null; position: number; space: string | null };
+/** A page as the tree is read from: `owner` is `project:<id>` or `workspace:<id>`, as the daemon says whose a page is. */
+export type Line = { id: string; parent: string | null; position: number; owner: string | null };
+
+/** Whose a page is, as a line of the tree says it: its project's, else its workspace's. */
+export function ownerOf(page: { project?: string | null; workspace?: string | null }): string | null {
+  if (page.project) return `project:${page.project}`;
+  return page.workspace ? `workspace:${page.workspace}` : null;
+}
 
 /** The pages as one tree. */
 export type Tree = { lines: Line[]; above: Map<string, string | null> };
@@ -84,7 +92,7 @@ export function landing(tree: Tree, page: string, under: string | null, before: 
   }
   if (under !== null) {
     if (pathOf(tree, under).includes(page)) return { refused: 'itself' };
-    if ((lineOf(tree, under)?.space ?? null) !== (lineOf(tree, page)?.space ?? null)) return { refused: 'elsewhere' };
+    if ((lineOf(tree, under)?.owner ?? null) !== (lineOf(tree, page)?.owner ?? null)) return { refused: 'elsewhere' };
   }
   if (before === page) return aboveOf(tree, page) === under ? { stays: true } : { refused: 'beside' };
   if (before !== null && aboveOf(tree, before) !== under) return { refused: 'beside' };
@@ -125,15 +133,15 @@ export interface Paged {
 
 /**
  * The pages as the panel draws them: the tree they are read as (`readTree`,
- * a page's workspace being what `space` says of it), and each wiki in the
+ * whose each page is being what `owner` says of it), and each wiki in the
  * order it stands with the pages under it. A page carries its wiki's place,
  * so the wikis of a workspace are those `held` lists, and every page under
  * one is listed with it; a closed wiki stands apart (`closed`), with its
  * pages under it, and a closed page under an open one stays where it is.
  */
-export function listedWikis<T extends Paged>(lines: readonly T[], space: (line: T) => string | null, held: (line: T) => boolean): { tree: Tree; listed: Drawn<T>[]; closed: Drawn<T>[] } {
+export function listedWikis<T extends Paged>(lines: readonly T[], owner: (line: T) => string | null, held: (line: T) => boolean): { tree: Tree; listed: Drawn<T>[]; closed: Drawn<T>[] } {
   const byId = new Map(lines.map((line) => [line.id, line] as const));
-  const tree = readTree(lines.map((line) => ({ id: line.id, parent: line.parent, position: line.position, space: space(line) })));
+  const tree = readTree(lines.map((line) => ({ id: line.id, parent: line.parent, position: line.position, owner: owner(line) })));
   const drawn = (id: string): Drawn<T> => ({ line: byId.get(id)!, pages: besideOf(tree, id).map((one) => drawn(one.id)) });
   const wikis = besideOf(tree, null)
     .map((one) => byId.get(one.id)!)
@@ -157,10 +165,11 @@ export type Move = { kind: 'top'; here: boolean } | { kind: 'page'; id: string; 
 
 /**
  * Where Move to… offers to put `page`: the top, and every page of the
- * wikis of its workspace at its depth, in the order the panel draws them,
- * with the page itself and every page under it left out (it cannot go
- * there). Where it is now is marked (`here`). Nothing where it is not a
- * page there is.
+ * wikis of its own owner (its project, or its workspace) at its depth, in
+ * the order the panel draws them, with the page itself and every page
+ * under it left out (it cannot go there). Where it is now is marked
+ * (`here`). Nothing where it is not a page there is. Another owner is
+ * offered apart, as a place to give the page to (`wikimoved.tsx`).
  */
 export function movesFor(tree: Tree, page: string): Move[] {
   const it = tree.lines.find((line) => line.id === page);
@@ -172,7 +181,7 @@ export function movesFor(tree: Tree, page: string): Move[] {
     moves.push({ kind: 'page', id, depth, here: above === id });
     for (const one of besideOf(tree, id)) walk(one.id, depth + 1);
   };
-  for (const wiki of besideOf(tree, null)) if (wiki.space === it.space) walk(wiki.id, 0);
+  for (const wiki of besideOf(tree, null)) if (wiki.owner === it.owner) walk(wiki.id, 0);
   return moves;
 }
 
@@ -192,6 +201,29 @@ export function documentMovesFor(tree: Tree, page: string, library: string): Mov
   return moves;
 }
 
+/** Another owner Move to… offers to give a page to: a project, or a workspace's own. */
+export type Owner = { kind: 'project' | 'workspace'; id: string; name: string };
+
+/**
+ * The owners Move to… offers to give `page` to (card 905), never the one it is of: the workspace it is in, where it
+ * is a project's; each other project of that workspace, in the order they are listed; and each other workspace.
+ * `space` is the workspace it is in (`spaceOfTopic`).
+ */
+export function ownersFor(
+  page: { project?: string | null },
+  space: { id: string; name: string; projects: readonly string[] } | null,
+  all: readonly { id: string; name: string }[],
+  projects: readonly { id: string; name: string }[],
+): Owner[] {
+  const own = page.project ?? null;
+  const here: Owner[] = space && own ? [{ kind: 'workspace', id: space.id, name: space.name }] : [];
+  const beside: Owner[] = space
+    ? projects.filter((one) => one.id !== own && space.projects.includes(one.id)).map((one) => ({ kind: 'project', id: one.id, name: one.name }))
+    : [];
+  const others: Owner[] = all.filter((one) => one.id !== space?.id).map((one) => ({ kind: 'workspace', id: one.id, name: one.name }));
+  return [...here, ...beside, ...others];
+}
+
 /** What a page that is just made is called, until somebody calls it something else. */
 export const UNTITLED = 'Untitled';
 
@@ -201,12 +233,17 @@ export function withPages(title: string, under: number): string {
   return `${title} and its ${under === 1 ? 'page' : `${under} pages`}`;
 }
 
-/** Asked before a wiki is put in another workspace (`moveto.ts` asks the same of a project); `was` is the project it is of now, where it is one's. */
-export function wikiQuestion(title: string, under: number, to: string, was: string | null = null): { title: string; says: string } {
+/**
+ * Asked before a page is given to another project or workspace (`moveto.ts` asks the same of a project); `was` is
+ * the project it is of now, where it is one's, and `above` the page it is under, where it is under one: it comes
+ * out from under that page and stands at the end of the pages there.
+ */
+export function wikiQuestion(title: string, under: number, to: string, was: string | null = null, above: string | null = null): { title: string; says: string } {
   const many = under > 0;
   const left = was ? ` ${many ? 'They are' : 'It is'} ${was}'s no longer.` : '';
+  const out = above ? ` ${title} leaves ${above} and is a wiki of ${to}, at the end of it.` : '';
   return {
     title: `Move ${title} to ${to}?`,
-    says: `${withPages(title, under)} ${many ? 'are' : 'is'} listed in ${to} from now on, for everybody.${left} Nothing else of ${many ? 'them' : 'it'} changes: what was said and answered stays as it is, and nobody is let in or kept out by where ${many ? 'they are' : 'it is'} listed.`,
+    says: `${withPages(title, under)} ${many ? 'are' : 'is'} listed in ${to} from now on, for everybody.${left}${out} Nothing else of ${many ? 'them' : 'it'} changes: what was said and answered stays as it is, and nobody is let in or kept out by where ${many ? 'they are' : 'it is'} listed.`,
   };
 }

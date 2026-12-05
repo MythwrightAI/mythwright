@@ -360,7 +360,10 @@ pub fn status_said(before: Option<&Map<String, Value>>, after: &Map<String, Valu
 /// wiki, in another workspace or project (`topic.placed` of a page that
 /// is under none). A page put in another order among the pages beside
 /// it, and one carried along with the page above it, is where it was in
-/// its wiki, and tells nobody; nor does anything else of it.
+/// its wiki, and tells nobody; nor does anything else of it. A page cut
+/// loose from the page above it as it is put with another owner says both
+/// in one write, its `topic.moved` with `placed`: that one tells nobody,
+/// so that its followers are told once, by its `topic.placed` (card 905).
 pub fn tells_followers(topic: &str, data: &Value, under: bool) -> bool {
     fn parent(data: Option<&Value>) -> Option<&str> {
         data.and_then(|data| data.get(PARENT)).and_then(Value::as_str).filter(|said| !said.is_empty())
@@ -375,7 +378,9 @@ pub fn tells_followers(topic: &str, data: &Value, under: bool) -> bool {
         | "topic.untracked"
         | "topic.discussion.on"
         | "topic.discussion.off" => true,
-        "topic.moved" => parent(Some(data)) != parent(data.get("was")),
+        "topic.moved" => {
+            parent(Some(data)) != parent(data.get("was")) && data.get("placed") != Some(&Value::Bool(true))
+        }
         "topic.placed" => !under,
         _ => false,
     }

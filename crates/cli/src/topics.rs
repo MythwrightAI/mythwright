@@ -17,7 +17,7 @@ fn usage() -> String {
         "usage: {} page list [--discussions] [--status S] [--followed] | make <title...> [--body TEXT] \
          [--discussion] [--status open|standing] [--workspace W | --project P | --under <page>] | show <page> | \
          discussion <page> on|off | reply <page> <words...> [--to <reply>] | answer <page> <reply>|--none | \
-         move <page> --under <page>|--top [--before <page>] | move <wiki> --workspace W|--project P | \
+         move <page> --under <page>|--top [--before <page>] | move <page> --workspace W|--project P | \
          follow <page> [--with-pages] [--often once|hourly|daily|off] [--at HH:MM] [--not] | \
          icon <page> <emoji>|<name>[:<colour>]|none [--colour C] | \
          cover <page> <gallery>|--file <picture>|--library <path>|none [--position 0-100] | \

@@ -220,7 +220,7 @@ pub fn pages() -> String {
 {cli} page reply <page> <words...> [--to <reply>]
 {cli} page answer <page> <reply> | --none
 {cli} page move <page> --under <page> | --top [--before <page>]
-{cli} page move <wiki> --workspace W | --project P
+{cli} page move <page> --workspace W | --project P
 {cli} page follow <page> [--with-pages] [--often once|hourly|daily|off] [--at HH:MM] [--not]
 {cli} page icon <page> <emoji> | <name>[:<colour>] | none [--colour C]
 {cli} page cover <page> <gallery> | --file <picture> | --library <path> | none [--position 0-100]
@@ -259,10 +259,12 @@ its column blank.
 A page may hold pages under it, to any depth: a page with nothing above
 it is a wiki. `make --under` makes one under a page; `move --under` moves
 one there and `--top` makes it a wiki of its own, before the page
-`--before` names or at the end, with every page under it. A page is where
-its wiki is: a wiki is put in a workspace or a project with every page
-under it, and moves only within its workspace otherwise. `show` says where
-a page is and the pages under it.
+`--before` names or at the end, with every page under it. A page and the
+page above it are of one project (or one workspace): a page moves only
+among its own project's pages, and moving it never makes it another
+project's. `--workspace` or `--project` gives a page, with every page under
+it, to another, and a page under another comes out from under it there.
+`show` says where a page is and the pages under it.
 
 A project's library is a wiki too, its folders and documents the pages
 under it, each document still the Markdown file it is: `shop-docs` is
