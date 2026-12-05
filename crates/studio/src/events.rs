@@ -200,7 +200,8 @@ pub fn events() -> Vec<EventSpec> {
             .maybe("with", String, "the record it was given back with, which it went into the Trash with: the page it is under, at any depth, of a page given back with the pages under it")
             .maybe("wrote", String, wrote)
             .maybe("doing", String, doing)
-            .maybe(typed::kept::MENDED, Bool, typed::kept::MENDED_IS),
+            .maybe(typed::kept::MENDED, Bool, typed::kept::MENDED_IS)
+            .maybe("form", String, "the form it was sent through, by its id, where somebody sent one (`forms`)"),
         record("record.updated", "A record's fields were changed.")
             .field("changed", List, "the names of the fields that changed")
             .maybe("approved_by", String, "who approved it, as an actor, where it was changed as whoever asked for it once somebody who could make it approved (`record.asked`)")
