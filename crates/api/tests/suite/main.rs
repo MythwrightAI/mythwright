@@ -186,6 +186,7 @@ mod hued;
 mod icons;
 mod inbox;
 mod inside;
+mod insights;
 mod journals;
 mod kept;
 mod kept_agents;

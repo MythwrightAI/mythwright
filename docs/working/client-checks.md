@@ -522,6 +522,7 @@ part of itself; that one is not run alone.
   call opened into its child's steps, rows open as left when the tab is shown again), and a project's Pipelines page (its own
   behaviours that ran there and what its triggers name, rows of its table, each opened in the
   drawer; its All processes view with the board's process among the pipelines) with Run, asked of the triggers where they are kept, and a refusal of theirs said.
+- `measured.mjs` (cards 948, 949): a project's Pipelines page has the switch Builds, tests and deploys, off; pressed, it is on and lists Builds, Test runs and Deploys; a build measured from a terminal (`measure client --project shop -- <program> version`) passes the program's output through as it was and is a row of Builds, client and passed; its views Time over days and Passed and failed each draw a mark, the second coloured by result; pressed again the switch is off and the row stays; at 390 px the switch is inside the window (`measured-*.png`). Run it with `SCHEME=light` too.
 - `pipelinetable.mjs` (card 809): the Pipelines page as one table and a view of it laid out as a
   graph: headed with the pipelines mark, as its side panel line is (not ▶); Build times, Merge
   trains and a pipeline of the project's own as rows, Name, Does and Blueprint first, each saying

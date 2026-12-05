@@ -1,4 +1,5 @@
-//! `help measure`: a command run and measured, said as an event of the project's own.
+//! `help measure` and `help insights`: a command run and measured, said as an event of the project's own, and the
+//! ready-made tables a project switches on to keep what is said.
 
 pub fn topic(name: &str) -> Option<String> {
     let cli = brand::CLI;
@@ -33,6 +34,25 @@ takes `emit:<the topic>`.
 A factory that does not answer, or that refuses it, is said so once on the
 standard error, and the command's own code is kept: a build is never failed
 for being measured."
+        ),
+        "insights" | "insight" => format!(
+            "{cli} insights <project>
+{cli} insights on <project> [builds|tests|deploys]...
+{cli} insights off <project> [builds|tests|deploys]...
+
+A project's ready-made insights: a Builds, a Test runs and a Deploys table,
+each filled by a pipeline from what `{cli} measure` says of the project, with
+no contract to write. `on` switches on those named, or every one: each
+pipeline is set from its contract, its table is made the first time and is
+offered two charts (Time over days, and Passed and failed). `off` pauses
+them, and the rows stay. Its Pipelines and Insights pages have the same
+switch.
+
+Each contract is a part of the factory, `insights/<table>.toml` of the
+application project, changed as any part is: the project's id is put where it
+says `{{project}}`, and what is said from then is kept the new way.
+
+Switching them on takes `blueprints:run` and `records:write`."
         ),
         _ => return None,
     })

@@ -110,3 +110,41 @@ async fn project_of(client: &Client, dir: &Path) -> Result<Option<String>, Strin
     let deepest = found.max_by_key(|project| project["path"].as_str().map_or(0, str::len));
     Ok(deepest.and_then(|project| project["id"].as_str()).map(str::to_string))
 }
+
+/// `insights [status] <project>`, `insights on <project> [builds|tests|deploys]...`, `insights off <project> [...]`:
+/// a project's ready-made Builds, Test runs and Deploys, switched on or off, every one where none is said.
+pub async fn insights(client: &Client, args: &Args) -> Result<(), String> {
+    let cli = brand::CLI;
+    let usage = || format!("`{cli} insights on|off|status <project> [builds|tests|deploys]...`");
+    let (verb, project, at) = match (args.word(1), args.word(2)) {
+        (Some(verb @ ("on" | "off" | "status")), Some(project)) => (verb, project, 3),
+        (Some(project), None) => ("status", project, 2),
+        _ => return Err(usage()),
+    };
+    let path = format!("/api/projects/{}/insights", encode(project));
+    let said = match verb {
+        "status" => client.get(&path).await?,
+        _ => {
+            let body = serde_json::json!({ "on": verb == "on", "insights": args.words_from(at) });
+            client.call(reqwest::Method::PUT, &path, Some(body)).await?
+        }
+    };
+    if args.has("json") {
+        println!("{said:#}");
+        return Ok(());
+    }
+    for one in said["insights"].as_array().into_iter().flatten() {
+        let state = match (one["on"].as_bool(), one["set"].as_bool()) {
+            (Some(true), _) => "on",
+            (_, Some(true)) => "off, its rows kept",
+            _ => "off",
+        };
+        println!(
+            "{:<10} {:<9} {}  {state}",
+            one["name"].as_str().unwrap_or_default(),
+            one["table"].as_str().unwrap_or_default(),
+            one["topic"].as_str().unwrap_or_default()
+        );
+    }
+    Ok(())
+}

@@ -17,6 +17,8 @@
 //!   is open ([`crate::started`]).
 //! - `agents/<name>.toml`: an agent template, where a new agent starts
 //!   ([`crate::templates`]).
+//! - `insights/<table>.toml`: the contract of a ready-made insight's
+//!   pipeline, which a project switches on ([`crate::insights`]).
 
 use std::path::Path;
 
@@ -47,6 +49,7 @@ pub enum Kind {
     Setting,
     Start,
     Template,
+    Insight,
 }
 
 impl Kind {
@@ -60,6 +63,7 @@ impl Kind {
             Kind::Setting => "setting",
             Kind::Start => "start",
             Kind::Template => "template",
+            Kind::Insight => "insight",
         }
     }
 }
@@ -89,6 +93,7 @@ pub fn kind_of(path: &str) -> Option<Kind> {
         SETTINGS if rest.ends_with(".toml") => Some(Kind::Setting),
         crate::started::FOLDER if path == crate::started::SCREEN => Some(Kind::Start),
         crate::templates::FOLDER if crate::templates::name_of(path).is_some() => Some(Kind::Template),
+        crate::insights::FOLDER if crate::insights::is_insight(path) => Some(Kind::Insight),
         _ => None,
     }
 }
@@ -167,6 +172,9 @@ pub fn shipped(packages: Option<&Path>) -> Vec<Part> {
     for (name, text) in behaviours::TEMPLATES {
         let path = crate::templates::path_of(name);
         all.push(Part { path, kind: Kind::Template, text: text.to_string() });
+    }
+    for (_, _, table, text) in crate::insights::SHIPPED {
+        all.push(Part { path: crate::insights::path_of(table), kind: Kind::Insight, text: text.to_string() });
     }
     all.push(Part {
         path: crate::started::SCREEN.to_string(),
