@@ -40,6 +40,7 @@ pub mod given;
 pub mod groups;
 pub mod handle;
 pub mod hashing;
+pub mod holders;
 pub mod identity;
 pub mod invited;
 pub mod issued;

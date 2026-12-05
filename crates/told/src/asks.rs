@@ -116,7 +116,7 @@ impl Ask {
         cells.filter_map(|cell| Some((cell["name"].as_str()?.to_string(), cell["after"].clone()))).collect()
     }
 
-    /// Who asked, as their principal: holding nothing, since the change is
+    /// Who asked, as their principal: holding and opening nothing, since the change is
     /// theirs by name and never by what they hold.
     pub fn asker(&self) -> Principal {
         let text = |key: &str| self.asker[key].as_str().unwrap_or_default().to_string();
@@ -127,6 +127,8 @@ impl Ask {
             scopes: Vec::new(),
             key: self.asker["key"].as_str().map(str::to_string),
             held_back: Vec::new(),
+            // And opening nothing (decision 0008).
+            opens: kernel::Opens::nothing(),
         }
     }
 

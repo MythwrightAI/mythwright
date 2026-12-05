@@ -16,6 +16,7 @@ fn nell() -> Principal {
         scopes: vec!["channels".into()],
         key: None,
         held_back: Vec::new(),
+        opens: kernel::Opens::Every,
     }
 }
 

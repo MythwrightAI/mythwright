@@ -444,7 +444,7 @@ impl Workspaces {
     pub async fn settle(&self, owner: Option<&str>) -> Result<Settled> {
         let name = owner.map(called_after);
         let now = self.journal.now_ms();
-        let system = || Source::actor("system");
+        let (system, membered) = (|| Source::actor("system"), self.membered.clone());
         let written = self.journal.write(move |writing| {
             let transaction = writing.transaction();
             let mut settled = Settled::default();
@@ -472,6 +472,7 @@ impl Workspaces {
             settled.placed = loose.query_map([], |row| row.get(0))?.collect::<rusqlite::Result<_>>()?;
             for project in &settled.placed {
                 transaction.execute(PLACE, params![project, into])?;
+                membered.placed(writing, project, &into);
                 writing.say_here(
                     "project.placed",
                     system(),

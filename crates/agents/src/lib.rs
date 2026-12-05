@@ -89,7 +89,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex, OnceLock};
 
 use journal::{Journal, optional};
-use kernel::{Cancel, Error, Principal, PrincipalKind, Result, Source};
+use kernel::{Cancel, Error, Opens, Principal, PrincipalKind, Result, Source};
 use runner::{Engine, InstanceFilter, InstanceInfo, Registry};
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -274,8 +274,19 @@ pub struct Slot {
 }
 
 impl Slot {
-    /// The principal this slot's agent acts as.
+    /// The principal this slot's agent acts as, opening its own project alone: what it opens besides is what its rows
+    /// say (decision 0008), which [`Agents::principal_of`] reads.
     pub fn principal(&self) -> Principal {
+        let opens = self
+            .project
+            .as_deref()
+            .filter(|project| !project.is_empty())
+            .map_or_else(Opens::nothing, Opens::project);
+        self.principal_opening(opens)
+    }
+
+    /// The same, opening `opens`.
+    pub fn principal_opening(&self, opens: Opens) -> Principal {
         Principal {
             kind: PrincipalKind::Agent,
             id: self.name.clone(),
@@ -283,6 +294,7 @@ impl Slot {
             scopes: self.scopes.clone(),
             key: None,
             held_back: Vec::new(),
+            opens,
         }
     }
 }
@@ -787,6 +799,17 @@ impl Agents {
                 ))
             })
             .await
+    }
+
+    /// The principal `slot`'s agent acts as, opening what its rows say now (decision 0008), its own project always.
+    pub fn principal_of(&self, slot: &Slot) -> Principal {
+        let mut opens = self.inner.studio.identity.opens_of(&format!("agent:{}", slot.name), false);
+        if let (Opens::Only { projects, .. }, Some(project)) = (&mut opens, slot.project.as_deref())
+            && !project.is_empty()
+        {
+            projects.insert(project.to_string());
+        }
+        slot.principal_opening(opens)
     }
 
     pub async fn slot(&self, name: &str) -> Result<Slot> {

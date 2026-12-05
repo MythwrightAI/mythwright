@@ -167,7 +167,7 @@ impl Studio {
         let channels = Channels::open(journal.clone(), attachments).await?;
         // Who a word after an `@` names among the accounts, for what a
         // message puts in the box of somebody it names.
-        channels.names_with(Arc::new(people::named));
+        channels.names_with(Arc::new(identity.naming()));
         channels.inbox.holds_with(Arc::new(people::held));
         // A project's new channel is put where each person keeps its siblings in their own arrangement.
         channels.arranges_with(Arc::new(people::arranged::followed));
@@ -201,7 +201,9 @@ impl Studio {
         projects
             .placed()
             .makes_with(Arc::new(::workspaces::members::place_new_with(identity.membered().clone())));
-        projects.placed().forgets_with(Arc::new(::workspaces::forget_project));
+        projects
+            .placed()
+            .forgets_with(Arc::new(::workspaces::members::forget_with(identity.membered().clone())));
         Ok(Studio {
             identity,
             themes,

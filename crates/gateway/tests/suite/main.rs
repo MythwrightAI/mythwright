@@ -7,6 +7,7 @@
 mod held;
 mod invited;
 mod link;
+mod opened;
 mod outage;
 mod placing;
 #[path = "../../../runs/tests/suite/plan.rs"]
@@ -43,6 +44,7 @@ pub fn ada() -> Principal {
         scopes: vec!["*".into()],
         key: None,
         held_back: Vec::new(),
+        opens: kernel::Opens::Every,
     }
 }
 
@@ -494,6 +496,7 @@ impl Rig {
             scopes: vec!["fleet".into()],
             key: None,
             held_back: Vec::new(),
+            opens: kernel::Opens::Every,
         };
         let wire = Arc::new(Wire {
             hub: Mutex::new(hub.gateway.clone()),

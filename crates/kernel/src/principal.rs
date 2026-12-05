@@ -6,6 +6,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::Opens;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum PrincipalKind {
@@ -39,6 +41,10 @@ pub struct Principal {
     /// for a program, which never holds it at all.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub held_back: Vec<String>,
+    /// Which projects, and which workspaces' own channels and pages, it opens (decision 0008, [`Opens`]): said
+    /// wherever one is made, and read as every one only of a principal kept from before.
+    #[serde(default = "Opens::kept_from_before")]
+    pub opens: Opens,
 }
 
 /// Every scope the system checks, with what it allows.
@@ -363,6 +369,7 @@ impl Principal {
             scopes: vec!["*".into()],
             key: None,
             held_back: Vec::new(),
+            opens: Opens::Every,
         }
     }
 
@@ -383,6 +390,8 @@ impl Principal {
             scopes: CONDUCTOR_SCOPES.iter().map(|scope| scope.to_string()).collect(),
             key: None,
             held_back: Vec::new(),
+            // A project's opens its own project; the factory's, every one.
+            opens: project.map_or(Opens::Every, Opens::project),
         }
     }
 
@@ -390,7 +399,16 @@ impl Principal {
     pub fn public() -> Self {
         let scopes = PUBLIC_SCOPES.iter().map(|scope| scope.to_string()).collect();
         let name = "whoever reads what is published".into();
-        Self { kind: PrincipalKind::Bot, id: "public".into(), name, scopes, key: None, held_back: Vec::new() }
+        // What is published is read by whoever reads it, of whatever project it is.
+        Self {
+            kind: PrincipalKind::Bot,
+            id: "public".into(),
+            name,
+            scopes,
+            key: None,
+            held_back: Vec::new(),
+            opens: Opens::Every,
+        }
     }
 
     /// This principal with nothing held only while elevated: what a
@@ -446,6 +464,11 @@ impl Principal {
 
     pub fn can(&self, scope: &str) -> bool {
         covers(&self.scopes, scope)
+    }
+
+    /// Whether it opens `project` (decision 0008): nothing of a project it does not open is handed to it.
+    pub fn opens(&self, project: &str) -> bool {
+        self.opens.project_opened(project)
     }
 
     /// This principal held to no more than `allow`: what both hold, a
