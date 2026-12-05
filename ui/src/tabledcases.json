@@ -1,0 +1,33 @@
+{
+  "layouts": ["table", "board", "list", "gallery", "calendar", "order", "study", "chart", "graph"],
+  "read": [
+    { "says": "a page and a layout", "inside": "page: @-topics-120\nlayout: board\nfull: true\n", "block": { "page": "@-topics-120", "layout": "board", "view": null, "full": true } },
+    { "says": "a saved view", "inside": "page: @-topics-120\nview: Open cards\n", "block": { "page": "@-topics-120", "layout": null, "view": "Open cards", "full": false } },
+    { "says": "nothing said is a table", "inside": "page: @-topics-120\n", "block": { "page": "@-topics-120", "layout": "table", "view": null, "full": false } },
+    { "says": "no page", "inside": "layout: board\n", "error": "a table block names its table's row: `page: @-topics-<n>`, as the editor's insert writes it" },
+    { "says": "a table's name is no row", "inside": "page: shop/tasks\n", "error": "a table block names its table's row: `page: @-topics-<n>`, as the editor's insert writes it" },
+    { "says": "both", "inside": "page: @-topics-1\nlayout: board\nview: Open\n", "error": "a table block says `layout:` or `view:`, not both" },
+    { "says": "no such kind", "inside": "page: @-topics-1\nlayout: kanban\n", "error": "`layout: kanban` is no kind of view: it is one of table, board, list, gallery, calendar, order, study, chart, graph" },
+    { "says": "a line of something else", "inside": "page: @-topics-1\ncolour: red\n", "error": "a table block has no `colour`: it says `page:`, `layout:` or `view:`, and `full:`" }
+  ],
+  "full": [
+    { "says": "a full table alone: the page is the table", "body": "```table\npage: @-topics-120\nfull: true\n```\n", "sub": [], "full": true },
+    { "says": "sub-page blocks never count against it", "body": "```table\npage: @-topics-120\nfull: true\n```\n\n[Notes](topic:@-topics-7)\n", "sub": ["@-topics-7"], "full": true },
+    { "says": "words beside it do", "body": "Intro.\n\n```table\npage: @-topics-120\nfull: true\n```\n", "sub": [], "full": false },
+    { "says": "a link to a page that is no sub-page does", "body": "```table\npage: @-topics-120\nfull: true\n```\n\n[Elsewhere](topic:@-topics-9)\n", "sub": [], "full": false },
+    { "says": "not said full", "body": "```table\npage: @-topics-120\n```\n", "sub": [], "full": false }
+  ],
+  "bare": [
+    { "says": "a board by the first choice", "layout": "board", "fields": [["title", "text", false], ["stage", "choice", false], ["kind", "choice", false]], "drawn": ["board", "stage", null] },
+    { "says": "a board with no choice is a table", "layout": "board", "fields": [["title", "text", false]], "drawn": ["table", null, "drawn as a table: name a saved view"] },
+    { "says": "a calendar by the first date", "layout": "calendar", "fields": [["due", "date", false]], "drawn": ["calendar", "due", null] },
+    { "says": "a calendar with no date goes by when made", "layout": "calendar", "fields": [], "drawn": ["calendar", "created", null] },
+    { "says": "an order by the first list", "layout": "order", "fields": [["after", "list", false]], "drawn": ["order", "after", null] },
+    { "says": "an order by its own table's records", "layout": "order", "fields": [["people", "records", false], ["after", "records", true]], "drawn": ["order", "after", null] },
+    { "says": "an order with neither is a table", "layout": "order", "fields": [["people", "records", false]], "drawn": ["table", null, "drawn as a table: name a saved view"] },
+    { "says": "a study by none", "layout": "study", "fields": [["answer", "text", false]], "drawn": ["study", null, null] },
+    { "says": "a chart needs a spec", "layout": "chart", "fields": [], "drawn": ["table", null, "drawn as a table: name a saved view"] },
+    { "says": "a graph needs a spec", "layout": "graph", "fields": [], "drawn": ["table", null, "drawn as a table: name a saved view"] },
+    { "says": "a list is a list", "layout": "list", "fields": [], "drawn": ["list", null, null] }
+  ]
+}

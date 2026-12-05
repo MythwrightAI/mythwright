@@ -55,6 +55,7 @@ mod offered;
 mod outlined;
 mod outside;
 mod parts;
+mod placed;
 mod posted;
 mod profiles;
 mod recordfiles;
@@ -166,6 +167,7 @@ pub fn router(app: App) -> Router {
         .merge(behaved::routes())
         .merge(outlined::routes())
         .merge(topics::routes())
+        .merge(placed::routes())
         .merge(automated::routes())
         .merge(saved::routes())
         .merge(crate::letgo::routes())

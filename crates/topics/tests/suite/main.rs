@@ -1,6 +1,7 @@
 //! One test binary for the crate; add modules here.
 
 mod asked;
+mod blocks;
 mod context;
 mod kept;
 mod linked;

@@ -68,3 +68,4 @@ index lists every entry with its status and date.
 
 | Number | Title | Status | Date |
 |---|---|---|---|
+| [0006](0006-sub-pages-as-blocks.md) | A page's sub-pages are blocks of its body, kept in step after the write | accepted | 2026-12-05 |

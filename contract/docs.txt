@@ -623,6 +623,7 @@ page events/theme.kept.md
 page events/theme.offered.md
 page events/theme.withdrawn.md
 page events/topic.answered.md
+page events/topic.blocks.kept.md
 page events/topic.closed.md
 page events/topic.discussion.off.md
 page events/topic.discussion.on.md
@@ -634,6 +635,7 @@ page events/topic.opened.md
 page events/topic.placed.md
 page events/topic.revised.md
 page events/topic.standing.md
+page events/topic.unplaced.md
 page events/topic.untracked.md
 page events/topic.visual.md
 page events/train.cancel.md
