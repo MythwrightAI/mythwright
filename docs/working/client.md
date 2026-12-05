@@ -600,9 +600,22 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   a small one of itself, anything else a sheet's mark over its kind (`kindOf` in `filekind.ts`, with cases: what its
   name ends in, else its type), each called by its name and size where it is pointed at and to a screen reader, with
   × on its corner. Several wrap, and the row scrolls in itself past three lines. A long bar with the name in it read
-  as something else; the name is a hover away.
+  as something else. Under each is its name (card 932; the owner, 2026-12-04, of a CSV whose square said only CSV: "we
+  still need a title"), on one line as wide as the item, cut short with its ending kept (`endKept` in `peeked.ts`:
+  `quarter…2026.csv`) and whole where it is pointed at.
+- **A file is looked at before it goes** (card 932; `views/peek.tsx`, `peeked.ts` with its cases): its square pressed,
+  or Enter on it, opens it in a dialog that changes nothing (× stays its own button): a picture as itself, a CSV or TSV
+  as a table (its header, the first 500 rows, scrolled both ways, and how many more there are), text, Markdown, JSON and
+  code as their lines, numbered, a PDF in a frame where the browser shows one (the daemon serves an attachment
+  `sandbox`ed, which a browser may refuse a PDF under; Save a copy opens it then), and anything else its name, kind and
+  size and that it cannot be shown here. Its head has the name, kind and size, and Close (Esc). It is read from the
+  daemon's copy (`api.attachmentUrl`) and only as far as is shown (`TABLE_ROWS`, `TEXT_MOST`): how many more rows is
+  exact where the file was read to its end, and reckoned from its size where it was not. A file posted that is no
+  picture and no page (`attached.tsx`) opens the same, with Save a copy, on a press; pressed with Ctrl (or ⌘, Shift,
+  Alt) it is saved at once, as a link is. It is put on the page's body: the strip over the box is a layer of its own,
+  under the drawer and the panels.
 - **On a phone the box has no edge or ground of its own**, as at a desk: it is part of the channel.
-- `attaching.mjs` checks all three.
+- `attaching.mjs` checks the first three, `peek.mjs` what waits named and looked at.
 
 ## Changes made in turn
 
