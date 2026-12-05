@@ -469,7 +469,7 @@ value said as `null` (`usual`) is said no more.
   walkthrough's and `greeting.mjs`'s. What failed of no
   project, and a project's conductor that failed, are said there.
 - **Said once ever.** On its first run, and at each start, the factory's
-  conductor (`std/conductor` 3) says what `process.owed` says it owes:
+  conductor (`std/conductor` 3 and on) says what `process.owed` says it owes:
   the greeting on a new factory (`conductor/born` is `new`), the note on
   one from before, through `conductor.say` with `once`. The mark
   (`conductor/once:<word>`) is written in the write that posts
@@ -491,8 +491,18 @@ value said as `null` (`usual`) is said no more.
   is the factory's conductor's greeting or note. `std/conductor` 3 was
   raced against 2 on the same work, each in a factory of its own
   (`Config::conductor_at`, `api`'s suite `conductedraced.rs`): the same
-  adopting and telling, and the greeting once besides. `mw offer`, `mw tour`,
-  `mw begin a project`, and `@conductor tour` / `@conductor start a
+  adopting and telling, and the greeting once besides. `std/conductor` 4
+  is 3 that looks again at what it owes once it listens (its own
+  `instance.active`, the handler `listening`): its handlers listen only
+  from then, and its first run reads what it owes before, so a project
+  made between the two (as one made just as a new factory starts is) was
+  given no conductor until the next start. Played by `conductors.rs`
+  (`Config::conductor_held` holds the factory's first `process.owed`
+  while a project is made), and raced against 3 in `conductedraced.rs`.
+  Conductors left at 3 are carried to 4 as the daemon starts: the
+  factory's is applied again over its own, and its first steps on the
+  new text apply each project's again (`conductors.rs`). `mw offer`,
+  `mw tour`, `mw begin a project`, and `@conductor tour` / `@conductor start a
   project` are the same. The client draws the buttons under the message
   and says what one begins before it does (`ui/src/views/offers.tsx`).
 - **What they begin.** `std/tutorial` says each step under the greeting
