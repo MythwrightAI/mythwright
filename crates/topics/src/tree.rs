@@ -419,7 +419,7 @@ impl Topics {
             .filter_map(|(page, _)| records.iter().find(|record| record.id == *page))
             .map(|record| (record.id.clone(), record.position))
             .collect();
-        let _moving = crate::placed::moving(moving);
+        let _moving = crate::placed::moving(self.journal.factory(), moving);
         let source = Source::actor(by.actor()).taking(table.reads.as_deref());
         let actor = by.actor();
         let said = move |written: &[Record]| {
