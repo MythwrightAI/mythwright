@@ -263,8 +263,10 @@ impl Topics {
             table.may_read(by)?;
             let replies = self.studio.records.commented(FACTORY, TOPICS, by).await?;
             let records = self.studio.collections.records(&table).await?;
-            // A part's row is drawn nowhere until its project's tree is (card 905, B3).
+            // A part's row is drawn nowhere until its project's tree is (card 905, B3); and a page is listed by its
+            // place (decision 0008, D5).
             let records = records.iter().filter(|record| kernel::topics::home_of(&record.data).is_none());
+            let records = records.filter(|record| by.opens.row_opened(FACTORY, TOPICS, &record.data));
             pages.extend(records.map(|record| {
                 let mut topic = shown(record);
                 topic["replies"] = json!(replies.get(&record.id).copied().unwrap_or(0));

@@ -183,6 +183,15 @@ impl studio::search::Rows for Tables {
         })
     }
 
+    fn row_opened<'a>(&'a self, id: &'a str, who: &'a Principal) -> Asked<'a, bool> {
+        Box::pin(async move {
+            Ok(match self.collections.record(id).await {
+                Ok((table, record)) => who.opens.row_opened(&table.project, &table.name, &record.data),
+                Err(_) => false,
+            })
+        })
+    }
+
     fn libraries(&self) -> Asked<'_, Vec<Library>> {
         Box::pin(async move {
             let tables = self.collections.list(None).await?;

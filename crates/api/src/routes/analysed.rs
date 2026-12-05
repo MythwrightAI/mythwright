@@ -43,6 +43,14 @@ async fn read(
     Path((project, name)): Table,
     asked: Asked,
 ) -> Answer {
+    // The pages' Analytics count and name every page, of whatever place: a member who opens only some has none, as of
+    // a table that is not there (decision 0008, D5); the pages they open are read as pages.
+    if project == kernel::place::FACTORY && name == kernel::topics::TOPICS && !who.0.opens.every() {
+        return Err(kernel::Error::not_found(format!(
+            "the project `{project}` has no collection called `{name}`"
+        ))
+        .into());
+    }
     let (analytics, activity) = (&app.analytics, path.as_str().ends_with("/activity"));
     Ok(Json(match activity {
         true => analytics.activity(&project, &name, &asked, &who.0).await?,

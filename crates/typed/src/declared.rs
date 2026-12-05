@@ -52,6 +52,16 @@ impl Collection {
         self.open_to(by)
     }
 
+    /// Refuses unless `by` may read the row `id` of this, which holds `data`: as any of its rows, and a page by its
+    /// place (decision 0008, D5), one not opened answered as a row that is not there.
+    pub fn may_read_row(&self, id: &str, data: &Map<String, Value>, by: &Principal) -> Result<()> {
+        self.may_read(by)?;
+        if !by.opens.row_opened(&self.project, &self.name, data) {
+            return Err(Error::not_found(format!("there is no record `{id}`")));
+        }
+        Ok(())
+    }
+
     /// Refuses where it is kept private and `by` does not hold what it is
     /// kept under.
     /// What reading a record of this takes, every scope of it.
@@ -61,6 +71,13 @@ impl Collection {
     }
 
     pub fn open_to(&self, by: &Principal) -> Result<()> {
+        // A table of a project not opened is not there for whoever asks (decision 0008, D2): said as one that is not.
+        if !by.opens(&self.project) {
+            return Err(Error::not_found(format!(
+                "the project `{}` has no collection called `{}`",
+                self.project, self.name
+            )));
+        }
         match self.reads.as_deref().filter(|scope| !by.can(scope)) {
             Some(scope) => Err(Error::denied(format!(
                 "`{}` in `{}` is kept private: its records take `{scope}`, which {} does not hold",

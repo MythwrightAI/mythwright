@@ -61,6 +61,29 @@ impl Opens {
         }
     }
 
+    /// Whether it opens what is at `place` (a page's, D5): a project's by the project, a workspace's own by the
+    /// workspace; what says no place, only where it opens everything.
+    pub fn place_opened(&self, place: Option<&crate::topics::Place>) -> bool {
+        match place {
+            Some(crate::topics::Place::Project(project)) => self.project_opened(project),
+            Some(crate::topics::Place::Workspace(workspace)) => self.workspace_opened(workspace),
+            None => self.every(),
+        }
+    }
+
+    /// Whether it opens the row `data` of `table` at `project`: a page's by its place, anything else by its project.
+    pub fn row_opened(
+        &self,
+        project: &str,
+        table: &str,
+        data: &serde_json::Map<String, serde_json::Value>,
+    ) -> bool {
+        if project == crate::place::FACTORY && table == crate::topics::TOPICS {
+            return self.place_opened(crate::topics::Place::of(data).as_ref());
+        }
+        self.project_opened(project)
+    }
+
     /// Whether it opens everything.
     pub fn every(&self) -> bool {
         matches!(self, Opens::Every)
