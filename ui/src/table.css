@@ -231,9 +231,10 @@ button.within-turn:hover { background: var(--bg2); color: var(--text); }
 .view-tab-sized { display: inline-grid; min-width: 0; }
 .view-tab-sized::after { content: attr(data-words); grid-area: 1 / 1; height: 0; overflow: hidden; visibility: hidden; white-space: pre; padding-right: 1px; }
 .view-tab-name, .view-tab-name:focus { grid-area: 1 / 1; width: 100%; min-width: 2ch; height: auto; padding: 0; border: 0; border-radius: 0; background: transparent; font: inherit; line-height: inherit; letter-spacing: inherit; color: inherit; outline: none; box-shadow: none; }
-/* A row of tabs with a thin line under the whole of it, as a code-hosting site draws a repository's: its tabs reach down to the line,
-   and the accent's line under the one showing is drawn over it, being the tab's own and the tab drawn after the row. */
-.tabs-ruled { box-shadow: inset 0 -1px 0 var(--line); }
+/* A row of tabs has no line under the whole of it, wherever it is (the owner, 2026-12-04, of a card's tabs: "the orange border we
+   want but we don't want the grey border that extends from out of it", as beside a channel since card 837): the accent's line
+   under the one showing is all. The class stays as what such a row is called; its tabs still reach down to the row's foot. */
+.tabs-ruled { box-shadow: none; }
 .view-add { left: 0; right: auto; }
 .view-add.view-add-leftward { left: auto; right: 0; }
 .layout-name { width: 100%; margin-bottom: 8px; font-weight: 600; }
