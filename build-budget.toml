@@ -308,7 +308,10 @@ test_run_s = 400
 # Raised to 485 on 2026-12-03 for `resources`, a crate of our own and no
 # library besides: what an address names and who may follow it (card 865,
 # G1), on a line of its own below `api`, which is near its ceiling.
-packages = 485
+# Raised to 486 on 2026-12-05 for `work`, a crate of our own and no library
+# besides: how work is given out and taken up, as plain values, split out
+# of `kernel`, which had reached its size (the rule is to split, not trim).
+packages = 486
 
 # How much the Rust may grow, in percent, before a build has to be measured
 # again for the history to mean anything.

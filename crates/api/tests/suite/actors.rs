@@ -159,12 +159,6 @@ const READERS: &[(&str, usize, &str)] = &[
     ("crates/journal/src/metrics.rs", 2, NOT_AN_ACTOR),
     ("crates/kernel/src/addressed.rs", 1, NOT_AN_ACTOR),
     ("crates/kernel/src/contents.rs", 2, NOT_AN_ACTOR),
-    (
-        "crates/kernel/src/discussed.rs",
-        3,
-        "a discussion is begun by a person and carried by agents; any other author begins and \
-         carries none (the third line splits a form's `name: what for`)",
-    ),
     ("crates/kernel/src/following.rs", 2, NOT_AN_ACTOR),
     ("crates/kernel/src/members.rs", 2, NO_AGENT),
     ("crates/kernel/src/parts.rs", 1, AS_THE_FACTORY),
@@ -480,6 +474,12 @@ const READERS: &[(&str, usize, &str)] = &[
         6,
         "a conductor is pressed to be read about as a bot is (`isBot`), and shown pointed at as the \
          factory's own voice in its project's channels, written to by its name now",
+    ),
+    (
+        "crates/work/src/discussed.rs",
+        3,
+        "a discussion is begun by a person and carried by agents; any other author begins and \
+         carries none (the third line splits a form's `name: what for`)",
     ),
 ];
 

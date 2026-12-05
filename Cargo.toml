@@ -31,6 +31,7 @@ new_without_default = "allow"
 [workspace.dependencies]
 brand = { path = "crates/brand" }
 link = { path = "crates/link" }
+work = { path = "crates/work" }
 kernel = { path = "crates/kernel" }
 journal = { path = "crates/journal" }
 behaviour = { path = "crates/behaviour" }

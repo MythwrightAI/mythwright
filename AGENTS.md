@@ -260,7 +260,7 @@ doors to the same HTTP API.
 Dependencies point one way. A crate may use the crates before it in this
 list, never those after it (the `layers` gate):
 
-`brand`, `link` → `kernel` → `journal`, `behaviour` → `runs`, `people`,
+`brand`, `link`, `work` → `kernel` → `journal`, `behaviour` → `runs`, `people`,
 `manual`, `windowed` → `environments` → `runner`, `projects` →
 `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` →
 `comparisons`, `hosting`, `studio` → `deciding`, `trash`, `places`,
@@ -272,6 +272,7 @@ One line each (more in [docs/working/crates.md](docs/working/crates.md)):
 
 - `brand`: the product's name, read from `brand.toml`.
 - `link`: the installation's secret, its keys, the Noise handshake, sealed frames.
+- `work`: how work is given out and taken up, as plain values: cards, presses, tickets, pools, an agent's queue, a discussion's turns; `kernel` offers each under its old name.
 - `kernel`: plain values and pure functions with tables of cases (durations, what a value is as text); uses nothing else here.
 - `journal`: events, databases, migrations, event numbers, one journal per project.
 - `behaviour`: what a behaviour is: the interface, what it is shown and says of itself, how its answer is read, what finds and loads one; the catalog of actions, events, labels, kinds of value, times of day; nothing of WebAssembly (that is `modules`).
