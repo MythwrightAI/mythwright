@@ -26,7 +26,8 @@
 //     which its row says;
 //   - Build-times' Automations names the process that fills it first, Build
 //     times, and nothing else, nor anything of other tables; pressed, it
-//     opens that process's page on its runs (card 904);
+//     opens that process's page on its runs (card 904), its tab called
+//     Build times and nothing of its blueprint or key;
 //   - and nothing over anything else nor scrolling sideways at three widths
 //     and a phone's.
 //
@@ -225,6 +226,12 @@ try {
   const fedPage = page.locator('.view:not([hidden]) .blueprint-page[data-blueprint="std/fill"]');
   await fedPage.locator('[data-process-tab="runs"][aria-selected="true"]').waitFor();
   await fedPage.locator('.process-runs tbody tr[data-row]').first().waitFor();
+  // Its tab says what it is called, as its page's title does, and nothing of its blueprint or key.
+  const shownTab = page.locator('.panes > .tabs [role="tab"][aria-selected="true"], .placebar-shown').first();
+  await page.waitForFunction(() => /Build times/.test(document.querySelector('.panes > .tabs [role="tab"][aria-selected="true"], .placebar-shown')?.textContent ?? ''), null, { timeout: 10000 }).catch(async () => {
+    throw new Error(`expected the process's tab to be called Build times, got "${await shownTab.innerText()}"`);
+  });
+  expect(`its tab nothing of its blueprint or key, got "${await shownTab.innerText()}"`, !/std\/fill|fill-shop/.test(await shownTab.innerText()));
   await page.screenshot({ path: `${out}/fedby-4-process.png` });
   // Its steps laid out, as its blueprint says them: each event heard, step by step.
   await fedPage.locator('[data-process-tab="steps"]').click();
