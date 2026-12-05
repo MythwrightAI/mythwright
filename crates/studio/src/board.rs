@@ -17,12 +17,10 @@
 
 use journal::Journal;
 use kernel::{Error, Principal, Result, Source};
-use serde::Serialize;
-use serde_json::{Value, json};
+use serde_json::json;
 
-use crate::collections::{Collection, Collections, Field, Record, Say, Spec, Store, View};
-use crate::history::Rule;
-use crate::models::{CARD, Card};
+use crate::collections::{Collection, Collections, Field, Record, Say, Spec, Store};
+use crate::models::Card;
 
 // What a board does is in a file for each: a card added, changed and
 // moved, and what boards were before they were collections. What is
@@ -46,51 +44,14 @@ pub use parts::{Named, PART_OF, Parts};
 /// The name of the collection that is a project's board, which what a
 /// table takes to read and change goes by (`typed`).
 pub use ::typed::BOARD;
-use ::typed::boarded::{check_status, lowest, own_among};
-
-/// The choice of a card that is the column it is in. A board is its cards
-/// by this; what it can be is the board's columns, which the behaviour
-/// that makes the board says.
-pub const COLUMN: &str = "status";
-
-/// The columns a board has when the behaviour that makes it names none.
-pub const DEFAULT_COLUMNS: &[&str] = &["draft", "ready", "doing", "review", "done"];
+use ::typed::boarded::{check_status, columns_of, in_order, lowest, own_among};
+// What a card is read as, a board's records and how its journey is said, are plain values (`typed::boarded`).
+pub use ::typed::boarded::{COLUMN, DEFAULT_COLUMNS, Item, item, item_value, rules, spec};
 
 // What a behaviour's step did, and who a row it wrote is credited to, are
 // plain values (`typed::through`).
 pub use ::typed::through::Through;
 pub(crate) use ::typed::through::{told, told_as};
-
-#[derive(Clone, Debug, PartialEq, Serialize)]
-pub struct Item {
-    /// `<project>-<number>`.
-    pub id: String,
-    pub project: String,
-    pub number: i64,
-    /// What it is: its title, the column it is in and the rest, said
-    /// beside the others as they always were.
-    #[serde(flatten)]
-    pub card: Card,
-    /// Order within its column; smaller is higher.
-    pub position: f64,
-    pub created_by: String,
-    pub created: i64,
-    pub updated: i64,
-    /// When it was last edited, and by whom (`windowed::Record::edited`).
-    pub edited: i64,
-    pub edited_by: Option<String>,
-}
-
-/// A card on a board is read as the card it is: `item.title`, and not
-/// `item.card.title`, everywhere a card was read before the two were told
-/// apart.
-impl std::ops::Deref for Item {
-    type Target = Card;
-
-    fn deref(&self) -> &Card {
-        &self.card
-    }
-}
 
 #[derive(Clone)]
 pub struct Board {
@@ -113,64 +74,6 @@ pub type Gives = std::sync::Arc<
         + Send
         + Sync,
 >;
-
-pub(crate) fn item(record: Record) -> Item {
-    Item {
-        card: Card::read(record.data),
-        id: record.id,
-        project: record.project,
-        number: record.number,
-        position: record.position,
-        created_by: record.created_by,
-        created: record.created,
-        updated: record.updated,
-        edited: record.edited,
-        edited_by: record.edited_by,
-    }
-}
-
-/// What a board's records are made of, for columns `columns`: a card's
-/// fields, as the model has them. A behaviour that makes a board writes
-/// the same out, and is held to it.
-pub fn spec(columns: &[String], store: Store) -> Spec {
-    let fields = CARD
-        .fields
-        .iter()
-        .map(|has| has.field(if has.name == COLUMN { columns.to_vec() } else { Vec::new() }))
-        .collect();
-    // The board. Whoever looks at it saves the other ways of laying
-    // the same records out: a table, a calendar and the rest.
-    let views =
-        vec![View { name: BOARD.into(), kind: "board".into(), by: Some(COLUMN.into()), ..View::default() }];
-    let mut spec = Spec::of(fields, views, store);
-    (spec.history, spec.model) = (rules(), Some(CARD.name.into()));
-    spec
-}
-
-/// What is kept of a card's journey across its board, and how it is said.
-/// A behaviour that makes a board says the same in its own words.
-pub fn rules() -> Vec<Rule> {
-    let says = |topic: &str, sentence: &str| Rule {
-        topic: topic.into(),
-        says: (!sentence.is_empty()).then(|| sentence.to_string()),
-    };
-    vec![
-        says("board.item.created", "{actor} added it to {status}"),
-        says(
-            "board.item.moved",
-            "{actor} moved it from {from} to {to}[, saying: {note}][, giving it more rounds: {given}]",
-        ),
-        says("board.item.updated", kernel::became::NOW_SAID),
-        says("board.item.updated.due", "changed its due date from {was} to {now}"),
-        says("board.item.removed", "{actor} took it away"),
-        // What is said on the card itself: whatever anyone says, and what
-        // an agent asked instead of guessing, which a lane says of its card.
-        says("record.commented", "{actor} said: {body}"),
-        says("card.asked", "{asker} asked: {question}"),
-        // Anything else that is said of a card, in the usual words.
-        says("board.item.*", ""),
-    ]
-}
 
 impl Board {
     pub async fn open(journal: Journal, collections: Collections) -> Result<Board> {
@@ -359,24 +262,4 @@ impl Board {
         let removed = Say::new("board.item.removed", (Source::actor(by.actor()), data));
         Ok(self.collections.trash_saying(&board, &record, vec![removed], by).await?.trash)
     }
-}
-
-/// A board's columns: what the column of a card can be, in order.
-fn columns_of(board: &Collection) -> Vec<String> {
-    board.field(COLUMN).map(|field| field.of.clone()).unwrap_or_default()
-}
-
-/// A board's cards column by column and top to bottom, of two at one
-/// place the one made first first, as they are handed in that order.
-fn in_order(board: &Collection, mut items: Vec<Item>) -> Vec<Item> {
-    let columns = columns_of(board);
-    let column_of =
-        |item: &Item| columns.iter().position(|column| *column == item.status).unwrap_or(usize::MAX);
-    items.sort_by(|a, b| column_of(a).cmp(&column_of(b)).then(a.position.total_cmp(&b.position)));
-    items
-}
-
-/// A card as an action returns it.
-pub fn item_value(item: &Item) -> Value {
-    serde_json::to_value(item).unwrap_or(Value::Null)
 }

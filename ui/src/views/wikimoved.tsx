@@ -31,7 +31,7 @@ import type { Move, Owner } from '../wikis.ts';
 import { spaceOfTopic } from '../workspaces.ts';
 import { unfolded } from './outline.tsx';
 import { askMoving } from './spaces.tsx';
-import { topicsListedNow } from './topics.tsx';
+import { mayMakeTopic, topicsListedNow } from './topics.tsx';
 
 /** What the daemon said, as a page says it: without the marks a terminal reads commands by. */
 const said = (refused: unknown) => (refused instanceof Error ? refused.message : String(refused)).replaceAll('`', '');
@@ -71,8 +71,9 @@ export function WikiMoved({ page, onClose }: { page: TopicLine; onClose: () => v
   const wiki = (tree.above.get(page.id) ?? null) === null;
   const under = Math.max(0, subtreeOf(tree, page.id).length - 1);
   const space = spaceOfTopic(page, workspaces.value, projects.value);
-  // A library's document is its project's file, and goes to no other owner.
-  const elsewhere = library || shelved.has(page.id) ? [] : ownersFor(page, space, workspaces.value, projects.value).filter((one) => words.length === 0 || says(words, [one.name]));
+  // A library's document is its project's file, and goes to no other owner; and only whoever may write pages gives
+  // one to another owner (`place`), so whoever may only arrange them is offered none (card 905, B1b).
+  const elsewhere = library || shelved.has(page.id) || !mayMakeTopic() ? [] : ownersFor(page, space, workspaces.value, projects.value).filter((one) => words.length === 0 || says(words, [one.name]));
   const above = wiki ? null : titleOf(tree.above.get(page.id) ?? '');
   const go = async (move: Move) => {
     if (move.here || busy) return;

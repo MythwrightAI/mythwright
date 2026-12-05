@@ -154,6 +154,10 @@ impl studio::factory::Written for Revised {
             let now = Record { data: held(data), ..record.clone() };
             return self.status(writing, before.as_ref(), &now, &by, source);
         }
+        // A part's row (card 905, B3) is the keeper's and says nothing of its own: no revision, nor any line of one.
+        if kernel::topics::home_of(data).is_some() {
+            return Ok(());
+        }
         let sitting = taken(&record.id, data);
         if kernel::topics::revised(before, data) {
             let last = latest(writing, &record.id)?;
@@ -282,10 +286,17 @@ impl studio::factory::Written for Revised {
 /// work on the database that keeps it.
 fn lines(connection: &rusqlite::Connection, collection: &Collection) -> rusqlite::Result<Vec<Line>> {
     let mut asked = connection.prepare(
-        "SELECT id, json_extract(data, '$.parent'), position FROM records WHERE project = ?1 AND collection = ?2",
+        "SELECT id, json_extract(data, '$.parent'), position, json_extract(data, '$.home') FROM records WHERE project = ?1 AND \
+         collection = ?2",
     )?;
     let read = asked.query_map(params![collection.project, collection.name], |row| {
-        Ok(Line { id: row.get(0)?, parent: row.get(1)?, position: row.get(2)?, owner: None })
+        Ok(Line {
+            id: row.get(0)?,
+            parent: row.get(1)?,
+            position: row.get(2)?,
+            owner: None,
+            home: row.get(3)?,
+        })
     })?;
     read.collect()
 }

@@ -25,14 +25,16 @@ async fn a_topic_is_made_replied_to_under_a_reply_answered_and_moved_from_a_term
         .await
         .ok();
     assert!(
-        made.contains("made @-topics-1") && made.contains("open") && made.contains("Why the build is slow"),
+        made.contains("made @-topics-") && made.contains("open") && made.contains("Why the build is slow"),
         "{made}"
     );
+    // Its number is after those of Shop's parts' rows where the keeper made them first (card 905, B3).
+    let id = made.split_whitespace().nth(1).expect(&made).to_string();
 
     let first =
         rig.run(&["page", "reply", "why the BUILD is slow", "Linking", "is", "most", "of", "it."]).await.ok();
     let seq = first.trim().strip_prefix("said at ").expect(&first).to_string();
-    rig.run(&["page", "reply", "@-topics-1", "Which", "linker?", "--to", &seq]).await.ok();
+    rig.run(&["page", "reply", &id, "Which", "linker?", "--to", &seq]).await.ok();
     let shown = rig.run(&["page", "show", "Why the build is slow"]).await.ok();
     assert!(shown.contains("It takes minutes."), "{shown}");
     assert!(shown.contains(&format!("{seq}  [")) && shown.contains("] Linking is most of it."), "{shown}");
@@ -51,8 +53,8 @@ async fn a_topic_is_made_replied_to_under_a_reply_answered_and_moved_from_a_term
     assert!(listed.contains("answered") && listed.contains("2 replies"), "{listed}");
 
     // What a topic says is changed as any record is; where it is, not so.
-    rig.run(&["record", "set", "@-topics-1", "summary=Mostly linking."]).await.ok();
-    let refused = rig.run(&["record", "set", "@-topics-1", "project=elsewhere"]).await;
+    rig.run(&["record", "set", &id, "summary=Mostly linking."]).await.ok();
+    let refused = rig.run(&["record", "set", &id, "project=elsewhere"]).await;
     assert_ne!(refused.code, 0);
     assert!(refused.err.contains("`page move`"), "{}", refused.err);
     let none = rig.run(&["page", "show", "Nothing like it"]).await;
@@ -206,12 +208,14 @@ async fn a_pages_cover_is_one_of_the_gallerys_a_picture_from_a_file_or_of_its_li
  {
     let rig = Rig::signed_in().await;
     rig.run(&["project", "create", "--bare", "Shop"]).await.ok();
-    rig.run(&["page", "make", "Handbook", "--project", "shop"]).await.ok();
-    let data = || async { rig.run(&["record", "show", "@-topics-1", "--json"]).await.ok() };
+    let made = rig.run(&["page", "make", "Handbook", "--project", "shop"]).await.ok();
+    // Its number is after those of Shop's parts' rows where the keeper made them first (card 905, B3).
+    let id = made.split_whitespace().nth(1).expect(&made).to_string();
+    let data = || async { rig.run(&["record", "show", &id, "--json"]).await.ok() };
 
     let dusk = rig.run(&["page", "cover", "handbook", "Dusk"]).await.ok();
-    assert!(dusk.starts_with("its cover is gradient:dusk: @-topics-1"), "{dusk}");
-    let blue = rig.run(&["page", "cover", "@-topics-1", "colour:blue"]).await.ok();
+    assert!(dusk.starts_with(&format!("its cover is gradient:dusk: {id}")), "{dusk}");
+    let blue = rig.run(&["page", "cover", &id, "colour:blue"]).await.ok();
     assert!(blue.starts_with("its cover is colour:blue:"), "{blue}");
 
     // A picture from a file is attached to the page, and made its cover; shown from where it is said.
@@ -223,7 +227,7 @@ async fn a_pages_cover_is_one_of_the_gallerys_a_picture_from_a_file_or_of_its_li
         pictured.starts_with("its cover is attachment:ratt_") && pictured.contains("30% down"),
         "{pictured}"
     );
-    let listed = rig.run(&["record", "attachments", "@-topics-1"]).await.ok();
+    let listed = rig.run(&["record", "attachments", &id]).await.ok();
     assert!(listed.contains("harbour.png"), "{listed}");
     let moved = rig.run(&["page", "cover", "Handbook", "--position", "70"]).await.ok();
     assert!(moved.contains("attachment:ratt_") && moved.contains("70% down"), "the same picture: {moved}");
@@ -250,7 +254,7 @@ async fn a_pages_cover_is_one_of_the_gallerys_a_picture_from_a_file_or_of_its_li
     assert!(none.starts_with("it has no cover:"), "{none}");
     assert!(!data().await.contains("library:"), "{}", data().await);
     // The same field, as any record's is set.
-    rig.run(&["record", "set", "@-topics-1", "cover=gradient:sea"]).await.ok();
+    rig.run(&["record", "set", &id, "cover=gradient:sea"]).await.ok();
     assert!(data().await.contains("\"cover\": \"gradient:sea\""), "{}", data().await);
 }
 

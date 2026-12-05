@@ -28,7 +28,8 @@ async fn an_agent_asked_on_a_page_to_show_something_asks_for_a_simulation_and_it
         let helper = [
             "read",
             "where",
-            "visualise @-topics-1 --heading \"Load\" --simulation --changes",
+            // Its number comes after its project's parts' rows where the keeper made them first (card 905, B3).
+            "--heading \"Load\" --simulation --changes",
             "(",
             "held",
             &hold,
@@ -50,7 +51,6 @@ async fn an_agent_asked_on_a_page_to_show_something_asks_for_a_simulation_and_it
     let page =
         rig.send("/api/pages", json!({ "title": "Scaling out", "body": BODY, "project": "learn" })).await;
     let page = page["id"].as_str().unwrap().to_string();
-    assert_eq!(page, "@-topics-1");
     for (name, role) in [("helper", ""), ("tutor", "tutor")] {
         let agent =
             json!({ "name": name, "adapter": name, "project": "learn", "role": role, "template": "helper" });
@@ -109,8 +109,10 @@ async fn an_agent_asked_on_a_page_to_show_something_asks_for_a_simulation_and_it
         .await;
     assert_eq!(
         ready.data["body"],
-        "The simulation of \"Load\" asked for here is ready in [Scaling out](topic:@-topics-1), beside that section \
-         and in the Visual tab of the page's drawer."
+        format!(
+            "The simulation of \"Load\" asked for here is ready in [Scaling out](topic:{page}), beside that section \
+             and in the Visual tab of the page's drawer."
+        )
     );
     rig.event("agent.turn.finished", |event| event.data["slot"] == "helper").await;
     let read = rig.read(&format!("/api/pages/{page}")).await;

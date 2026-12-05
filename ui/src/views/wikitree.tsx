@@ -74,7 +74,7 @@ import { NothingFound } from './panelseek.tsx';
 import { signs } from './signs.tsx';
 import { removeLine } from './tableremoved.tsx';
 import { FieldIcon } from './pageicon.tsx';
-import { mayMakeTopic, topicsListedNow } from './topics.tsx';
+import { mayArrangeTopic, mayMakeTopic, topicsListedNow } from './topics.tsx';
 import { saidDeleted } from './trash.tsx';
 import { useTreeCarry } from './treedrag.tsx';
 import { followMoved, WikiMoved } from './wikimoved.tsx';
@@ -181,7 +181,9 @@ function pageLines(line: TopicLine): Offered[] {
   const tab: Tab = { kind: 'topic', id: line.id, title: line.title };
   // Shown under a project too, staying in its wiki, by whoever may arrange projects (`outlinelinks.tsx`).
   const shown = showInProject({ kind: 'page', id: line.id }, line.title || 'Untitled');
-  if (!mayMakeTopic()) return [...shown, ...newTabLines(tab)];
+  // Whoever may arrange pages and not write them is offered Move to… alone, which offers no other owner (card 905, B1b).
+  const moving: Offered[] = mayArrangeTopic() ? [{ label: 'Move to…', mark: signs.move(), act: () => (asking.value = { kind: 'move', id: line.id }) }] : [];
+  if (!mayMakeTopic()) return [...moving, ...shown, ...newTabLines(tab)];
   const trash = async () => {
     const gone = await attempt(() => api.removeRecord(line.id));
     if (gone === undefined) return;
@@ -371,7 +373,7 @@ function PageLine({ page, found, may, apart, inProject, called, ofProject }: { p
   const label = called ?? line.title;
   const acts = (
     <RowActs>
-      {(may || inPlace) && <More label={`${label}: more`} items={() => pageLines(line)} />}
+      {(may || inPlace || (!shelved && mayArrangeTopic())) && <More label={`${label}: more`} items={() => pageLines(line)} />}
     </RowActs>
   );
   // For whoever may change the page its icon is a button of its own; for anybody else it is part of the name's.
@@ -459,15 +461,21 @@ export function WikiTree({ found, text }: { found: Found | null; text: string })
   useEffect(wantTopics, []);
   const { tree, listed, documents, closed } = topicsListedNow();
   const may = mayMakeTopic();
+  // Carried by whoever may arrange pages (card 905, B1b); a library's document only by whoever may write it, since
+  // moving one moves its file.
   const carried = useTreeCarry(
-    may
+    mayArrangeTopic()
       ? {
           land: async (node, to, by) => {
             const came = await movePage(node, to.into ?? null, to.before ?? null);
             if (came && by === 'keys' && to.into) unfolded(TOPICS.page(to.into));
             return came;
           },
-          allows: (node, to) => documentLands(topics.value, node, to.into ?? null) ?? (!shelvedAmong([node, to.into, to.before]) && !('refused' in landing(tree, node, to.into ?? null, to.before ?? null))),
+          allows: (node, to) => {
+            const shelf = documentLands(topics.value, node, to.into ?? null);
+            if (shelf !== null) return may && shelf;
+            return !shelvedAmong([node, to.into, to.before]) && !('refused' in landing(tree, node, to.into ?? null, to.before ?? null));
+          },
         }
       : null,
   );

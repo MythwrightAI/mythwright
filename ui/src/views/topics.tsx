@@ -68,3 +68,14 @@ export const mayMakeTopic = (): boolean => {
   const scopes = me.value?.principal.scopes ?? [];
   return covers(scopes, 'records:write') && (topics.value.length > 0 || covers(scopes, 'admin'));
 };
+
+/**
+ * Whether whoever reads the page may arrange pages: reorder them and move one under another of its own project or
+ * workspace, by a drag or Move to…'s page lines (card 905, B1b). `records:arrange` gives it without the right to
+ * change what any page says, and `records:write` stands in for it, as the daemon's `may_arrange` lets it. Making,
+ * renaming, removing and giving a page to another owner stay `mayMakeTopic`'s.
+ */
+export const mayArrangeTopic = (): boolean => {
+  const scopes = me.value?.principal.scopes ?? [];
+  return (covers(scopes, 'records:arrange') || covers(scopes, 'records:write')) && topics.value.length > 0;
+};

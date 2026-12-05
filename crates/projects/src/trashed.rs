@@ -105,6 +105,7 @@ pub fn take_out(
     if entry.kind == Kind::Project && topic == "trash.gone" {
         writing.forget(crate::own::NAMESPACE, &entry.thing)?;
         writing.forget(kernel::outline::NAMESPACE, &entry.thing)?;
+        writing.forget(kernel::topics::PARTS, &entry.thing)?;
     }
     let mut data = entry.about();
     if let (Value::Object(data), Value::Object(more)) = (&mut data, more) {
