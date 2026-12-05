@@ -98,6 +98,8 @@ impl Topics {
     /// many were asked for; an error where none can be (the setting off, or the page given its most).
     pub async fn pick(&self, named: &str, writer: &str, by: &Principal) -> Result<u32> {
         let found = self.page(named, by).await?;
+        // No agent's turn is spent on a part's row, which has no body to picture (card 905, B3).
+        crate::not_a_part(&found)?;
         let project = self.project_of(&found).await?;
         let Some(engine) = &self.engine else {
             return Err(Error::unavailable(

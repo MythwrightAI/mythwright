@@ -99,6 +99,12 @@ impl Conducting {
     /// before, or nothing where either was said, or there is nowhere to
     /// say it.
     pub(crate) async fn greet_owed(&self) -> Result<Value> {
+        // Where it says anything at all, a run taken up as the daemon starts reads this once the start has made the
+        // channel and read whether the factory was new (card 953); nothing else of what it owes waits for that.
+        if self.greeting.get().is_none() {
+            return Ok(Value::Null);
+        }
+        self.taken.cancelled().await;
         if self.own_channel().is_none() {
             return Ok(Value::Null);
         }

@@ -637,3 +637,39 @@ fn kind_of<'a>(fields: &'a [Field], name: &str) -> Option<&'a str> {
 pub fn stamps_of(fields: &[Field]) -> impl Iterator<Item = &'static kernel::stamped::Stamp> + '_ {
     kernel::stamped::STAMPED.iter().filter(|stamp| !fields.iter().any(|field| field.name == stamp.name))
 }
+
+/// Every name of a field a view says, in what it says of it, called `to` where it said `from`: its grouping, its
+/// board's and its done, its sorting, what it hides, its stamps, its filters' and sorts' fields, and the keys of
+/// what it keeps by field.
+pub fn renamed_in(value: &mut Value, from: &str, to: &str) {
+    const NAMING: &[&str] = &["by", "group", "done", "sort", "field", "column"];
+    const LISTING: &[&str] = &["hides", "stamps", "order", "columns"];
+    const KEYED: &[&str] = &["only", "lanes", "widths"];
+    match value {
+        Value::Object(map) => {
+            for (key, one) in map.iter_mut() {
+                match one {
+                    Value::String(said) if NAMING.contains(&key.as_str()) && said == from => {
+                        *said = to.to_string()
+                    }
+                    Value::Array(list) if LISTING.contains(&key.as_str()) => {
+                        for item in list.iter_mut() {
+                            match item {
+                                Value::String(said) if said == from => *said = to.to_string(),
+                                other => renamed_in(other, from, to),
+                            }
+                        }
+                    }
+                    Value::Object(keyed) if KEYED.contains(&key.as_str()) && keyed.contains_key(from) => {
+                        if let Some(moved) = keyed.remove(from) {
+                            keyed.insert(to.to_string(), moved);
+                        }
+                    }
+                    other => renamed_in(other, from, to),
+                }
+            }
+        }
+        Value::Array(list) => list.iter_mut().for_each(|one| renamed_in(one, from, to)),
+        _ => {}
+    }
+}

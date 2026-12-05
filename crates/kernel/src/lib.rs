@@ -48,7 +48,6 @@ pub mod pinned;
 pub mod place;
 pub mod principal;
 pub mod ranked;
-pub mod remembered;
 pub mod rows;
 pub mod shared;
 pub mod sought;

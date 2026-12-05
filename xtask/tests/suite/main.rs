@@ -14,6 +14,7 @@ mod crowd;
 mod decisions;
 mod general;
 mod generations;
+mod glossary;
 // Unix's: what stands in for a build here is that system's (programs
 // called with no ending), and the commands an install puts on a path
 // are held to as links, which Windows does not give out freely.
@@ -40,3 +41,22 @@ mod tools;
 mod unsafety;
 mod ways;
 mod zip;
+
+/// Makes `path` a program of the shell that does `text`, written by a shell
+/// of its own and never by this process. These tests share a process with
+/// others that start programs, and a program being started holds a copy of
+/// every file its parent has open until it is under way: one started in the
+/// instant this process had the file open to write keeps it so, and the
+/// system then refuses to run it ("Text file busy"). That failed the gate
+/// once in some dozens for `crowd.rs`, and again for `noticed.rs`, whose
+/// stand-in cargo could not be run and was taken for no tool at all.
+#[cfg(unix)]
+pub fn program(path: &std::path::Path, text: &str) {
+    std::fs::create_dir_all(path.parent().expect("a program is in a folder")).unwrap();
+    let made = std::process::Command::new("sh")
+        .args(["-c", "printf '%s' \"$1\" > \"$2\" && chmod 755 \"$2\"", "sh", text])
+        .arg(path)
+        .status()
+        .unwrap();
+    assert!(made.success(), "{} could not be written", path.display());
+}

@@ -8,7 +8,7 @@
 
 use kernel::{Error, Principal, Result};
 
-use crate::collections::Collection;
+use crate::Collection;
 
 /// Where the factory keeps the types people made, by name, in its small
 /// durable state (`resources::types`), and which a copy takes.
@@ -24,7 +24,7 @@ pub fn type_of(owner: Option<&str>) -> Option<&str> {
 
 /// Refuses declaring `there`, a table a type owns, as anything but that
 /// type. One kept from whoever asks is refused in words that say nothing of it.
-pub(crate) fn declared_by_its_type(there: &Collection, by: &Principal) -> Result<()> {
+pub fn declared_by_its_type(there: &Collection, by: &Principal) -> Result<()> {
     let Some(of) = type_of(there.owner.as_deref()) else { return Ok(()) };
     let (name, project) = (&there.name, &there.project);
     Err(Error::conflict(match there.open_to(by) {
@@ -38,7 +38,7 @@ pub(crate) fn declared_by_its_type(there: &Collection, by: &Principal) -> Result
 }
 
 /// Refuses saying a table a type owns is not written by hand.
-pub(crate) fn always_by_hand(table: &Collection) -> Result<()> {
+pub fn always_by_hand(table: &Collection) -> Result<()> {
     match type_of(table.owner.as_deref()) {
         Some(of) => Err(Error::conflict(format!(
             "`{}` is a table of the type `{of}`, whose rows people and its blueprint write; it is always written by \

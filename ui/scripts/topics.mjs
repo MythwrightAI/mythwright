@@ -213,16 +213,17 @@ try {
   expect('no New page or discussion for Nell', (await other.getByRole('button', { name: 'New page or discussion', exact: true }).count()) === 0);
 
   // ── Topics made from a terminal, arriving on both pages ─────────────────
-  await cli('page', 'make', '--discussion', 'Why the build is slow on Windows', '--body', 'It takes ten minutes.');
+  // Each page by the id it was made with: a project's parts' rows may be numbered among them (card 905, B3).
+  const slow = (await cli('page', 'make', '--discussion', 'Why the build is slow on Windows', '--body', 'It takes ten minutes.')).stdout.match(/@-topics-\d+/)[0];
   await cli('page', 'make', '--discussion', 'Payment provider options', '--project', 'shop', '--status', 'open');
-  await cli('page', 'make', '--discussion', 'An old question');
-  await cli('record', 'set', '@-topics-3', 'status=closed');
+  const old = (await cli('page', 'make', '--discussion', 'An old question')).stdout.match(/@-topics-\d+/)[0];
+  await cli('record', 'set', old, 'status=closed');
   await cli('workspace', 'create', 'Back office');
   const back = (await cli('workspace', 'list')).stdout.split('\n').find((line) => line.includes('Back office')).split(/\s+/)[0];
   await cli('page', 'make', '--discussion', 'Where the ledgers are', '--workspace', back);
   const said = (await cli('page', 'reply', 'Payment provider options', 'The one with the lowest fees.')).stdout.trim().replace('said at ', '');
   await cli('page', 'answer', 'Payment provider options', said);
-  await cli('record', 'set', '@-topics-1', 'summary=It is the linker, on Windows alone.');
+  await cli('record', 'set', slow, 'summary=It is the linker, on Windows alone.');
   const listed = '¶Why the build is slow on Windows | ¶Payment provider options(answered) | ▸Closed[1]';
   const open = `${listed.replace('▸Closed[1]', '▾Closed[1]')} | ¶An old question`;
   await until(page, open, "the topics of the workspace, each a wiki in the order they were made, each with how it stands (its project said where it is pointed at, not in the line), and Closed unfolded as Ada's browser kept it under the Topics node");

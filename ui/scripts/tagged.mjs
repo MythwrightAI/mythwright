@@ -111,7 +111,8 @@ try {
   await cli('record', 'add', 'shop', 'sprints', 'title=November');
   await cli('record', 'add', 'shop', 'notes', 'title=Pricing');
   await cli('channel', 'create', 'general');
-  await cli('page', 'make', '--discussion', 'Deploying');
+  // By the id it was made with: Shop's parts' rows may be numbered before it (card 905, B3).
+  const deploying = (await cli('page', 'make', '--discussion', 'Deploying')).stdout.match(/@-topics-\d+/)[0];
   await nell('page', 'follow', 'Deploying');
   // A page she follows rings her bell once she chooses it (card 760).
   await nell('notices', 'on', 'followed');
@@ -311,7 +312,7 @@ try {
   // ── A page she follows ──────────────────────────────────────────
   // Changed by Ada, the page she follows is one line of her bell (news, and nothing of it in her inbox), saying
   // who, on what and what the change did; changed again it is the same line, raised; pressed, it opens the page.
-  for (const body of ['Tag, then push.', 'Tag, then push, then watch.']) await cli('record', 'set', '@-topics-1', `body=${body}`);
+  for (const body of ['Tag, then push.', 'Tag, then push, then watch.']) await cli('record', 'set', deploying, `body=${body}`);
   await theirs.mouse.move(640, 500);
   await theirs.locator('button.bell').click();
   const follows = theirs.locator('.bell-log .bell-line', { hasText: 'Deploying' });

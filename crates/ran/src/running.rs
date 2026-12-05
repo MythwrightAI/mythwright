@@ -237,6 +237,7 @@ impl Ran {
         let runs = self.on()?;
         Ran::may_run(&runs, by)?;
         let page = self.page(&asked.page, by).await?;
+        page.not_a_part()?;
         let kept_block = crate::blocks::nth(&page.text, asked.block);
         let (language, code) = match (&asked.code, &asked.language, &kept_block) {
             (Some(code), Some(language), _) => (language.trim().to_lowercase(), code.clone()),

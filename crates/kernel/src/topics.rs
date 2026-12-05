@@ -490,3 +490,16 @@ pub fn fits(data: &serde_json::Map<String, serde_json::Value>, name: &str) -> Re
     cover::fits(data, name)?;
     page::fits(data, name)
 }
+
+/// The field of a topic that says it is a project's part's row, by the kind of part (card 905, B3; `typed::parts`):
+/// set by the keeper alone, and holding the row.
+pub const HOME: &str = "home";
+
+/// Where which part each part's row is, is kept, in the factory's small state: one value per project, from each
+/// part's key to its row's id. Read by the keeper alone, and handed out by no route.
+pub const PARTS: &str = "pages.parts";
+
+/// The kind of part a row of the topics table is, where it is one.
+pub fn home_of(data: &Map<String, Value>) -> Option<&str> {
+    data.get(HOME).and_then(Value::as_str).filter(|said| !said.is_empty())
+}

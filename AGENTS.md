@@ -453,6 +453,17 @@ When a gate fails it says why it exists.
   README's index lists every entry with its status and date. A decision
   that no longer holds is marked superseded and linked, never rewritten
   or deleted.
+- **What people read and what the code says are written down side by
+  side** (`glossary`). `docs/glossary.md` is one table, a row a word people
+  read (in the client, in `mw` and the guides), with the code's word where
+  it differs, where each lives, what it means, and `on purpose` for a pair
+  kept apart by a decision (a process is an `instance`, a blueprint a
+  `Behaviour`, a page a `topic`, a pipeline that fills a table a `fill`).
+  Every conversation about such a pair goes through that translation, so
+  the gate holds each row to what is so: the word people read is in the
+  client or `mw`'s help, each code word is in the sources, each place is
+  there. A rename on either side that misses the glossary fails, naming the
+  row: change the row with the rename.
 
 The `ui` gate type-checks, tests and builds the client.
 
@@ -500,6 +511,7 @@ Each file under [docs/working/](docs/working/) is readable on its own.
 Read the one for the area you change.
 
 - [decisions/](docs/decisions/README.md): the ledger of architectural decisions, with their reasons, what each lost to and what supersedes it (`decisions` gate).
+- [glossary.md](docs/glossary.md): each word people read beside the code's, where each lives and what it means; the pairs split on purpose (`glossary` gate).
 
 - [crates.md](docs/working/crates.md): each crate, and where new code goes.
 - [runner.md](docs/working/runner.md): instances, runs, handlers, words, comparisons.
