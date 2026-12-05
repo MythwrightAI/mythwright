@@ -211,6 +211,8 @@ pub const TOPIC: Model = Model {
         // The kind of part it is the row of (`crate::parts`), set by the keeper alone and holding the row:
         // nothing but the keeper writes or removes such a row (card 905, B3).
         Has { name: kernel::topics::HOME, kind: "text", required: false, own: true },
+        // That its block was taken out of the body of the page it is under, and by whom (card 905, B1): the keeper's.
+        Has { name: kernel::topics::UNPLACED, kind: "text", required: false, own: true },
         // What stands before its title wherever it is named (`kernel::topics::icon_said`).
         Has { name: kernel::topics::ICON, kind: "text", required: false, own: false },
         // The wide picture across the top of its page, and how far down it its band shows (`kernel::topics::cover`).
@@ -241,6 +243,7 @@ pub const TOPIC: Model = Model {
         kernel::topics::page::BACKGROUNDS,
         kernel::topics::visual::VISUALS,
         kernel::topics::DISCUSSION,
+        kernel::topics::UNPLACED,
     ],
     // A cover is one of its kinds, its position a number from 0 to 100, and its page settings what they may be.
     fits: Some(crate::parts::fits),
@@ -785,6 +788,9 @@ pub struct Topic {
     /// The kind of part it is the row of, where it is one (card 905, B3): set by the keeper alone.
     #[serde(default, deserialize_with = "kept")]
     pub home: Option<String>,
+    /// That its block was taken out of the body of the page it is under, by whom (card 905, B1): the keeper's.
+    #[serde(default, deserialize_with = "kept")]
+    pub unplaced: Option<String>,
     /// What stands before its title: an emoji, or the name of an icon of
     /// the client's set; nothing for the plain page's.
     #[serde(default, deserialize_with = "kept")]

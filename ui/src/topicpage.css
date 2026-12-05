@@ -209,3 +209,28 @@ button.topic-status-add { height: auto; padding: 1px 8px; font-size: calc(12px *
   .topic-top { flex-wrap: wrap; }
   .topic-top > .topic-path { flex: 1 1 0; min-width: min(100%, 10em); }
 }
+/* A page's blocks (card 905, views/pageblock.tsx): a sub-page's block, drawn by its title as it is now, in the article
+   read and as it is written, where the paragraph's own words are drawn over by it; the bar that says a block was taken
+   out by hand, the note on a page listed after the body for that, and a table on the page. */
+.page-block { display: flex; align-items: center; gap: 8px; min-height: calc(32px * var(--tall)); padding: 4px 6px; margin: 2px -6px; border-radius: calc(6px * var(--round)); color: var(--text); text-decoration: none; font-weight: 500; }
+.page-block:hover, .page-block:focus-visible { background: var(--bg1); text-decoration: none; }
+.page-block-icon { flex: none; color: var(--faint); display: inline-flex; }
+.page-block-title { min-width: 0; overflow-wrap: anywhere; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; }
+.page-block-held { position: relative; }
+/* The paragraph's own words are kept where the editor finds them (its handle, the caret), drawn over by the block. */
+.page-block-held > :not(.page-block-drawn) { position: absolute; left: 6px; top: 50%; width: 0; height: 0; overflow: hidden; white-space: nowrap; }
+.page-block-drawn { display: block; user-select: none; }
+.took-out-bar { display: flex; flex-direction: column; gap: 4px; position: relative; margin-top: 8px; padding: 8px 36px 8px 12px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); background: var(--bg1); font-size: calc(13px * var(--size)); }
+.took-out-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.took-out-line button { height: calc(26px * var(--tall)); padding: 0 8px; }
+.took-out-close { position: absolute; top: 6px; right: 6px; width: calc(26px * var(--tall)); height: calc(26px * var(--tall)); padding: 0; }
+.unplaced-note { display: inline-flex; align-items: center; gap: 4px; margin-left: 30px; font-size: calc(12px * var(--size)); }
+.unplaced-clear { width: calc(22px * var(--tall)); height: calc(22px * var(--tall)); padding: 0; }
+.topic-pages-held { margin-top: 4px; }
+.table-block { margin: 12px 0; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); overflow: auto; }
+.table-block-full { border: none; }
+.table-block-head { display: flex; align-items: baseline; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--line); font-size: calc(13px * var(--size)); }
+.table-block-name { font-weight: 600; }
+.table-block-note { font-size: calc(12px * var(--size)); }
+.table-block-kept, .table-block-said { margin: 12px 0; padding: 10px 12px; border: 1px dashed var(--line); border-radius: calc(8px * var(--round)); color: var(--dim); font-size: calc(13px * var(--size)); }
+.page-block-held.chosen .page-block { background: var(--bg2); box-shadow: inset 0 0 0 1px var(--dim); }
