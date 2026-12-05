@@ -5,8 +5,9 @@
 // loading has taken a moment (`BOOTING_WAITS`), so a quick start shows nothing of it; it fades out once the first view
 // has been drawn whole (`booted`, from `main.tsx`), or at once where the client could not start, to say so. Where the
 // daemon is not answering an open page (it is being started again), `views/restarting.tsx` puts the same screen over
-// the page, saying what it waits on, until the events arrive again. It goes as a slight, calm fade, nothing else moving
-// (card 938, the owner: "just a very slight fade nothing crazy"); where less movement is asked for, a shorter one, since
+// the page, saying what it waits on, until the events arrive again. While it waits, a calm wave passes through the
+// mark's strokes (card 974, `booting.css`), stilled as the screen goes. It goes as a slight, calm fade, nothing else
+// moving (card 938, the owner: "just a very slight fade nothing crazy"); where less movement is asked for, a shorter one, since
 // a fade moves nothing, and where the engine has no `animate`, the same fade as a transition of its opacity.
 
 import { still as lessMotion } from './tabheld.ts';
