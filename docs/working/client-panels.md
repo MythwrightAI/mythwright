@@ -1045,7 +1045,7 @@ checks in `client-checks.md`.
 ## A workspace's tree
 
 - **Above each group's outline, the workspace's own arrangement** (card 865, G3; `ui/src/tree.ts`,
-  `views/treeview.tsx`, the daemon's `resources::tree`): its resource groups, its own pages and
+  `views/treeview.tsx`, the daemon's `resources::tree`): its projects, its own pages and
   channels, folders of its own (`w1`, ...) and links to any resource by address. Each workspace's
   tree is read as the workspaces are, whichever is shown, so that choosing one asks the daemon
   nothing that says which is looked at (`tabbed.mjs`), and again as `workspace.arranged` (or a

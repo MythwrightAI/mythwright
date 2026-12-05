@@ -1,6 +1,6 @@
 //! `type list|show|save|remove|use|update`: the resource types (card 865, G4). A type is saved from its file (TOML, as
-//! the application project keeps it, read here so that a wrong line is said by its line), or from a group's table as
-//! it is declared now (`--from <group>/<table>`). Use and Update show what they come to and ask yes first, unless
+//! the application project keeps it, read here so that a wrong line is said by its line), or from a project's table as
+//! it is declared now (`--from <project>/<table>`). Use and Update show what they come to and ask yes first, unless
 //! told `--yes`.
 
 use reqwest::Method;
@@ -40,7 +40,7 @@ pub async fn types(client: &Client, args: &Args) -> Result<(), String> {
         }
         Some(doing @ ("use" | "update")) => {
             let (Some(group), Some(name)) = (args.word(2), args.word(3)) else {
-                return Err(format!("say the group and the type: `{cli} type {doing} <group> <type>`"));
+                return Err(format!("say the project and the type: `{cli} type {doing} <project> <type>`"));
             };
             let plan =
                 client.get(&format!("/api/types/{}/plan?group={}", encode(name), encode(group))).await?;
@@ -66,20 +66,20 @@ pub async fn types(client: &Client, args: &Args) -> Result<(), String> {
     Ok(())
 }
 
-/// Saves a type: from its file, or from a group's table (`--from <group>/<table>`).
+/// Saves a type: from its file, or from a project's table (`--from <project>/<table>`).
 async fn save(client: &Client, args: &Args) -> Result<(), String> {
     let cli = brand::CLI;
     let Some(said) = args.word(2) else {
         return Err(format!(
             "say the type's file, or its name and the table it is made of: `{cli} type save <file>` or `{cli} type \
-             save <type> --from <group>/<table>`"
+             save <type> --from <project>/<table>`"
         ));
     };
     let (name, body) = match args.value("from") {
         Some(from) => {
             let Some((group, table)) = from.split_once('/') else {
                 return Err(format!(
-                    "`--from {from}` says a group's table as `<group>/<table>`, as in `research/trials`"
+                    "`--from {from}` says a project's table as `<project>/<table>`, as in `research/trials`"
                 ));
             };
             let says = args.value("says").unwrap_or_default();

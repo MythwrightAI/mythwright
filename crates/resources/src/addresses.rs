@@ -29,7 +29,7 @@ pub enum Address {
     Agent(String),
     /// A process: an instance of a blueprint, by its id.
     Process(String),
-    /// A resource group, by its id.
+    /// A project, by its id.
     Project(String),
     /// A resource type the factory keeps, by its name (card 865, G4).
     Type(String),
@@ -42,8 +42,8 @@ fn is_slug(part: &str) -> bool {
 
 /// What an address is, said where one was not.
 fn forms() -> String {
-    "`page:<id>`, `table:<group>/<name>`, `record:<group>/<table>/<id>`, `channel:<id>`, `repository:<group>`, \
-     `library:<group>/<name>`, `agent:<name>`, `process:<id>`, `project:<id>` or `type:<name>`"
+    "`page:<id>`, `table:<project>/<name>`, `record:<project>/<table>/<id>`, `channel:<id>`, `repository:<project>`, \
+     `library:<project>/<name>`, `agent:<name>`, `process:<id>`, `project:<id>` or `type:<name>`"
         .to_string()
 }
 
@@ -80,7 +80,7 @@ impl Address {
         let two = |what: &str| -> Result<(String, String)> {
             let (group, name) = rest
                 .split_once('/')
-                .ok_or_else(|| wrong(&format!("a {kind} is `{kind}:<group>/<{what}>`")))?;
+                .ok_or_else(|| wrong(&format!("a {kind} is `{kind}:<project>/<{what}>`")))?;
             Ok((slug(group, "group")?, slug(name, what)?))
         };
         Ok(match kind {
@@ -92,7 +92,7 @@ impl Address {
             "record" => {
                 let mut parts = rest.splitn(3, '/');
                 let (Some(group), Some(table), Some(id)) = (parts.next(), parts.next(), parts.next()) else {
-                    return Err(wrong("a record is `record:<group>/<table>/<id>`"));
+                    return Err(wrong("a record is `record:<project>/<table>/<id>`"));
                 };
                 if id.is_empty() {
                     return Err(wrong("it names no record of its table"));

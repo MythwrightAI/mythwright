@@ -19,7 +19,7 @@ pub fn events() -> Vec<EventSpec> {
     let all = vec![
         EventSpec::new(
             ARRANGED,
-            "How a workspace's resource groups, pages, channels, folders and links are arranged in the side panel \
+            "How a workspace's projects, pages, channels, folders and links are arranged in the side panel \
              was changed: a folder made or renamed, something moved, a link put in or taken out.",
         )
         .field("workspace", String, "the workspace")

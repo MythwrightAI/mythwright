@@ -3,11 +3,10 @@
 //!
 //! A resource is named by **its address**, which says every part outright
 //! and is never read out of an id: `page:<topic id>`,
-//! `table:<group>/<name>`, `record:<group>/<table>/<id>`, `channel:<id>`,
-//! `repository:<group>` (its home folder), `library:<group>/<name>`,
-//! `agent:<name>`, `process:<instance id>`, `project:<id>` and `type:<name>`. People read
-//! a group as a "resource group"; the code, the API and the contract keep
-//! `project` ([`addresses`]).
+//! `table:<project>/<name>`, `record:<project>/<table>/<id>`, `channel:<id>`,
+//! `repository:<project>` (its home folder), `library:<project>/<name>`,
+//! `agent:<name>`, `process:<instance id>`, `project:<id>` and `type:<name>`. A project
+//! is called a project wherever it is read, by people and in the code alike ([`addresses`]; card 940).
 //!
 //! **Resolving one** asks first whether the reader may read it: the type's
 //! scope before anything is looked up, so that a reader without it learns
@@ -20,13 +19,13 @@
 //! ([`Caller`]); its refusals are answered exactly as `api`'s are
 //! ([`Refused`]).
 //!
-//! **A workspace's tree** (card 865, G3; [`tree`]) arranges its resource groups, its own pages and channels, folders
+//! **A workspace's tree** (card 865, G3; [`tree`]) arranges its projects, its own pages and channels, folders
 //! of its own and links to any resource in the side panel; it is read and changed under `/api/workspaces/{id}/tree`
 //! ([`trees`]), each change one write that says `workspace.arranged` ([`events`]).
 //!
 //! **Resource types** (card 865, G4; [`types`]) are tables with a shape people make: kept by name, mirrored as files
 //! of the application project ([`typefile`]), read and written under `/api/types` ([`type_routes`]), and used in a
-//! group through one door that declares the table as its type and applies its blueprint (`used`).
+//! project through one door that declares the table as its type and applies its blueprint (`used`).
 //!
 //! **Agent templates** (card 870) are read and written under `/api/agent/templates` ([`template_routes`]) by the same
 //! layer: what they are and who may use one is `shaped::templated`'s.

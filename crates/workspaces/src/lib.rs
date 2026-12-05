@@ -133,7 +133,7 @@ pub struct Settled {
 /// The workspace made first that is still there: by when each was made,
 /// and of two made in one moment the one written first.
 /// Where each workspace's tree is kept (card 865, G3), in the factory's small durable state by the workspace's id: how
-/// its resource groups, its own pages and channels, its folders and its links are arranged in the side panel. It is
+/// its projects, its own pages and channels, its folders and its links are arranged in the side panel. It is
 /// `resources`' to read and change; it is named here so that a workspace taken away forgets it in the write that takes
 /// the workspace away, and a start forgets any whose workspace is not there ([`Workspaces::settle`]).
 pub const TREE: &str = "workspace.tree";
