@@ -685,7 +685,11 @@ part of itself; that one is not run alone.
   nothing asked of it, read from `/proc` three minutes with no page open and three with a page
   on a board's table: the daemon's processor time and its threads woken a minute, the page's
   renderer's processor time, and the frames the page draws in ten seconds, each held to `[rest]`
-  of `build-budget.toml` and said by thread, with the events said meanwhile (card 956).
+  of `build-budget.toml` and said by thread, with the events said meanwhile (card 956). Then each
+  other page a person leaves open, a minute each by its address (the start page, a channel, a board
+  laid out as a board, a project's table, Activity, the agents): what its renderer spends and the
+  frames it draws, the most of any held to `other_pages_ms` and `other_pages_frames`, a field that
+  opened with the keyboard let go of first and said (card 49). `PAGES=` and `PAGE_MINUTES=` choose.
   `HISTORY=1` adds its line to `docs/rest-history.csv`, `PERIOD=1` says when the daemon wakes a
   tenth of a second at a time, `MEASURE=1` only says what it measured. Linux only.
 - `linkclicks.mjs`: a page's links as Notion has them (cards 963, 964): an outside link with its
