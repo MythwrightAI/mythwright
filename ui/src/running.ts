@@ -49,9 +49,13 @@ export function named(what: Known): string {
   return `${what.blueprint} · ${what.key}`;
 }
 
-/** What stands for an id where there is room for one line of words and nothing to press: a tab's name. */
+/**
+ * What stands for an id where there is room for one line of words and nothing to press: a tab's name. A process called
+ * for what it does (card 901) is that, as its page's title is (Build times, never `std/fill@2 · fill-shop-fills-1`);
+ * one called nothing is its blueprint and key, as its page's title is its blueprint.
+ */
 export function titled(id: string, what: Known | 'gone' | undefined): string {
-  return what === undefined ? id : what === 'gone' ? `${id} (gone)` : named(what);
+  return what === undefined ? id : what === 'gone' ? `${id} (gone)` : what.name || named(what);
 }
 
 // An id is `in_` and then letters and figures the journal gave it. A word

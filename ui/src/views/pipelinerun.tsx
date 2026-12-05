@@ -1,7 +1,9 @@
 // One run of any blueprint as a pipeline run, a page of its own with an
 // address (`#/run/<id>`): what ran and how it stands, the rows it wrote,
-// its process's steps laid out as a row of boxes lit by the run (card 904,
-// `processpage.tsx`), and its steps as one table (`steprows.ts`, laid out by the one table
+// and its steps as a graph beside their list (card 930, `rungraph.tsx`), or,
+// switched to (Table, kept in this browser), its process's steps laid out as
+// a row of boxes lit by the run (card 904, `processpage.tsx`) over its steps
+// as one table (`steprows.ts`, laid out by the one table
 // view): how each stands, the action it did, when it began, how long it
 // took and what it made (`made.ts`). A row opens, where there is more to
 // it than its line, into what it received (`received.ts`), why it failed,
@@ -40,6 +42,10 @@ import { useKept } from './returned.tsx';
 import { Running, WithRunning } from './running.tsx';
 import { StepInside, receivedToShow } from './stepout.tsx';
 import { RunBoxes } from './processpage.tsx';
+import { RunGraph } from './rungraph.tsx';
+import { litSaid } from '../laidout.ts';
+import { trackOf } from '../steprows.ts';
+import type { Edge } from '../rungraph.ts';
 import { receivedOf } from '../received.ts';
 import { drawer, openTab } from '../store.ts';
 import { signs } from './signs.tsx';
@@ -51,6 +57,53 @@ const DEEPEST = 5;
 
 /** The run's first step, by its key: the one handed what set the run off. */
 const firstOf = (run: Run): string | null => run.steps?.reduce<Step | null>((first, one) => (!first || one.started < first.started ? one : first), null)?.step ?? null;
+
+/** How the page shows a run's steps: as a graph beside their list, or as a table; kept in this browser. */
+type Shown = 'graph' | 'table';
+const SHOWN = 'client.run.shown';
+function shownKept(): Shown {
+  try {
+    return localStorage.getItem(SHOWN) === 'table' ? 'table' : 'graph';
+  } catch {
+    return 'graph';
+  }
+}
+
+/** What each step needs, where the graph of what it runs says so; nothing for a behaviour, which says none. */
+const needsOf = (graph: Graph | null): Edge[] => (graph?.edges ?? []).filter((one) => one.kind === 'needs').map(({ from, to }) => ({ from, to }));
+
+/** What a step is, over what it received and gave in the drawer (card 930): how it stands, its action, how long it took, its desired state and whether it was reached. */
+function StepAbout({ step, now }: { step: Step; now: number }) {
+  const track = trackOf(step, now);
+  return (
+    <dl class="step-about">
+      <dt>Status</dt>
+      <dd data-said="status">{litSaid(step.status)}</dd>
+      {step.decided?.do && (
+        <>
+          <dt>Action</dt>
+          <dd>
+            <code>{step.decided.do}</code>
+          </dd>
+        </>
+      )}
+      <dt>Took</dt>
+      <dd>{step.finished ? duration(step.finished - step.started) : `${duration(now - step.started)}, under way`}</dd>
+      {step.track?.desired && (
+        <>
+          <dt>Desired</dt>
+          <dd data-said="desired">{step.track.desired}</dd>
+        </>
+      )}
+      {track && (
+        <>
+          <dt>Reached</dt>
+          <dd data-said="track">{track}</dd>
+        </>
+      )}
+    </dl>
+  );
+}
 
 /** What the page read of its run: the run, what it is a run of, and the graph of the very text it ran. */
 interface Read {
@@ -105,6 +158,15 @@ export function PipelineRun({ id }: { id: string }) {
   const [kept, setRead] = useKept<Read | null>('pipelinerun.read', null);
   const read = kept?.run.id === id ? kept : null;
   const [missing, setMissing] = useState('');
+  const [shown, setShown] = useState<Shown>(shownKept);
+  const show = (way: Shown) => {
+    setShown(way);
+    try {
+      localStorage.setItem(SHOWN, way);
+    } catch {
+      /* not remembered */
+    }
+  };
   const reload = useMemo(
     () =>
       coalesce(
@@ -131,6 +193,29 @@ export function PipelineRun({ id }: { id: string }) {
   const [branch, commit] = [handed('branch'), handed('commit')];
   const began = run.event && typeof run.event === 'object' && 'topic' in run.event ? String((run.event as { topic: unknown }).topic) : null;
   const link = linkTo({ kind: 'run', id });
+  // A step opened in the drawer: what it is, what it received and gave, what it printed, and the run it called.
+  const openStep = (key: string) => {
+    const line = stepLines(run, graph, now).find((one) => one.step?.step === key);
+    if (!line?.step) return;
+    const step = line.step;
+    const logged = !keptFrom(run) && !letGo(run) && step.logged === true;
+    drawer.value = {
+      title: `${line.key} · ${instance.blueprint}`,
+      body: () => (
+        <>
+          <StepAbout step={step} now={Date.now()} />
+          <StepInside
+            run={run.id}
+            step={step}
+            made={line.made}
+            logged={logged}
+            received={receivedOf(step, run, firstOf(run) === step.step)}
+            more={line.calls ? <ChildSteps parent={run.instance} child={childOf(step)} since={step.started} depth={1} now={Date.now()} /> : undefined}
+          />
+        </>
+      ),
+    };
+  };
   // The rows its steps wrote, named under its facts: what a round of a pipeline that fills a table came to.
   const wrote = rowsWritten(stepLines(run, graph, now).map((line) => line.made));
   return (
@@ -185,18 +270,24 @@ export function PipelineRun({ id }: { id: string }) {
         <RunAsks run={run.id} />
         {keptFrom(run) && <p class="faint">{keptFrom(run)}</p>}
         {letGo(run) && <p class="faint">{letGo(run)}</p>}
-        <RunBoxes
-          instance={instance.id}
-          run={run}
-          onStep={(key) => {
-            const line = stepLines(run, graph, now).find((one) => one.step?.step === key);
-            if (!line?.step) return;
-            const step = line.step;
-            const logged = !keptFrom(run) && !letGo(run) && step.logged === true;
-            drawer.value = { title: `${line.key} · ${instance.blueprint}`, body: () => <StepInside run={run.id} step={step} made={line.made} logged={logged} received={receivedOf(step, run, firstOf(run) === step.step)} /> };
-          }}
-        />
-        <StepsTable run={run} graph={graph} instance={instance} now={now} depth={0} />
+        {/* As a graph beside its list, as a CI service's run summary draws a workflow's (card 930), or as the table it was. */}
+        <div class="view-tabs tabs-ruled run-shown">
+          <div class="view-tabs-list" role="tablist" aria-label="Its steps shown">
+            {(['graph', 'table'] as const).map((way) => (
+              <button key={way} type="button" role="tab" class="view-tab" data-run-shown={way} aria-selected={shown === way} onClick={() => show(way)}>
+                {way === 'graph' ? 'Graph' : 'Table'}
+              </button>
+            ))}
+          </div>
+        </div>
+        {shown === 'graph' ? (
+          <RunGraph run={run} instance={instance.id} needs={needsOf(graph)} now={now} onOpen={openStep} />
+        ) : (
+          <>
+            <RunBoxes instance={instance.id} run={run} onStep={openStep} />
+            <StepsTable run={run} graph={graph} instance={instance} now={now} depth={0} />
+          </>
+        )}
       </div>
     </div>
   );
