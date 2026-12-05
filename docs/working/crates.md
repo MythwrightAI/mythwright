@@ -267,7 +267,14 @@ ceilings, one test binary per crate) are at the end.
   names it had (`studio::collections::Field`, `studio::models`,
   `studio::shown`). Its cases are in the studio's suite. What a table, a
   field or a view is, or whether a value fits one, goes here; what asks
-  the rows or the other tables is the studio's.
+  the rows or the other tables is the studio's. A project's parts as
+  pages (`parts`, card 905), what a card is read as and how a board's
+  records and their journey are said (`boarded`), what a column somebody
+  adds or a change of one is said in and whose a column is (`chosen`),
+  what is said of a record in the write that keeps it (`fieldsaid::Say`)
+  and who is told of a record by what it holds (`models::notified`,
+  `followers`) came here when the studio was over its ceiling, and are
+  offered there under the names they had.
 - **`comparisons`**: one behaviour started several ways
   (`comparisons::Comparisons`). Stands on `runner` and answers the
   four questions the runner asks through `runner::Compared`. The

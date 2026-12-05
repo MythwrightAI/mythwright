@@ -23,6 +23,7 @@ mod laid;
 mod looked;
 mod models;
 mod ordered;
+mod pageparts;
 mod pages;
 mod parts;
 #[path = "../../../runs/tests/suite/plan.rs"]

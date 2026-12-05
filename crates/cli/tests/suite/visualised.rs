@@ -20,9 +20,10 @@ const ASKED: &str = "Show what happens as load rises.";
 /// makes a visual.
 async fn rig() -> Rig {
     let dir = crate::scratch("visualised");
-    let visualise = [BINARY, "page", "visualise", "@-topics-1", "--heading", "Load", "--simulation"];
+    // The page by its title: its number comes after its project's parts' rows where the keeper made them first.
+    let visualise = [BINARY, "page", "visualise", "Scaling out", "--heading", "Load", "--simulation"];
     let helper = [
-        &["read", "where", "page visualise @-topics-1 --heading \"Load\" --simulation", "("][..],
+        &["read", "where", "--heading \"Load\" --simulation", "("][..],
         &["where", "a line that links to\nit is said under the reply for you once it is ready", "("],
         &["run", "("],
         &visualise,
@@ -63,7 +64,7 @@ async fn rig() -> Rig {
 /// What was said on the page, as `page show --json` hands it.
 async fn replies(rig: &Rig) -> (Value, Vec<Value>) {
     let shown: Value =
-        serde_json::from_str(&rig.run(&["page", "show", "@-topics-1", "--json"]).await.ok()).unwrap();
+        serde_json::from_str(&rig.run(&["page", "show", "Scaling out", "--json"]).await.ok()).unwrap();
     let replies = shown["replies"].as_array().cloned().unwrap_or_default();
     (shown, replies)
 }
@@ -74,7 +75,8 @@ async fn a_comment_asking_in_plain_words_to_see_something_gets_a_simulation_made
     let rig = rig().await;
     rig.run(&["project", "create", "--bare", "Learn"]).await.ok();
     let body = "# Scaling out\n\n## Load\n\nRequests queue when load rises past what one machine serves.\n";
-    rig.run(&["page", "make", "Scaling", "out", "--body", body, "--project", "learn"]).await.ok();
+    let made = rig.run(&["page", "make", "Scaling", "out", "--body", body, "--project", "learn"]).await.ok();
+    let id = made.split_whitespace().nth(1).expect(&made).to_string();
     rig.run(&[
         "agent",
         "add",
@@ -108,19 +110,8 @@ async fn a_comment_asking_in_plain_words_to_see_something_gets_a_simulation_made
 
     // A comment on the words of the section, naming the helper, asking in plain words.
     let before = now(&rig);
-    let asking = [
-        "record",
-        "comment",
-        "@-topics-1",
-        "@helper",
-        "show",
-        "me",
-        "what",
-        "happens",
-        "as",
-        "load",
-        "rises",
-    ];
+    let asking =
+        ["record", "comment", &id, "@helper", "show", "me", "what", "happens", "as", "load", "rises"];
     let on = ["--on", "Requests queue", "--under", "Scaling out", "--under", "Load"];
     rig.run(&[&asking[..], &on[..]].concat()).await.ok();
     let asked = event_after(&rig, before.clone(), "record.commented", |event| {
@@ -150,8 +141,10 @@ async fn a_comment_asking_in_plain_words_to_see_something_gets_a_simulation_made
     let line = ready.data["body"].as_str().unwrap();
     assert_eq!(
         line,
-        "The simulation of \"Load\" asked for here is ready in [Scaling out](topic:@-topics-1), beside that section \
-         and in the Visual tab of the page's drawer."
+        format!(
+            "The simulation of \"Load\" asked for here is ready in [Scaling out](topic:{id}), beside that section \
+             and in the Visual tab of the page's drawer."
+        )
     );
     assert!(under.iter().any(|(by, body)| *by == "system" && *body == line), "{under:?}");
 

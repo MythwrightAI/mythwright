@@ -32,6 +32,20 @@ impl Collection {
         }
     }
 
+    /// Refuses unless `by` may arrange its records, reordering them and moving one under another, without changing
+    /// what any says (card 905, B1b): `records:arrange`, which `records:write` stands in for here and nowhere else, as
+    /// `board:write` does where a view is saved; then what changing one takes beside that.
+    pub fn may_arrange(&self, by: &Principal) -> Result<()> {
+        if !by.can("records:write") {
+            by.require("records:arrange")?;
+        }
+        self.open_to(by)?;
+        match &self.takes {
+            Some(scope) => by.require(scope),
+            None => Ok(()),
+        }
+    }
+
     /// Refuses unless `by` holds what reading a record of this takes.
     pub fn may_read(&self, by: &Principal) -> Result<()> {
         by.require(if self.name == BOARD { "board:read" } else { "records:read" })?;
