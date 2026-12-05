@@ -1,10 +1,11 @@
 // One run of any blueprint as a pipeline run, a page of its own with an
 // address (`#/run/<id>`): what ran and how it stands, the rows it wrote,
-// and its steps as one table (`steprows.ts`, laid out by the one table
+// its process's steps laid out as a row of boxes lit by the run (card 904,
+// `processpage.tsx`), and its steps as one table (`steprows.ts`, laid out by the one table
 // view): how each stands, the action it did, when it began, how long it
 // took and what it made (`made.ts`). A row opens, where there is more to
-// it than its line, into why it failed, the whole of what it gave, what it
-// wrote to its log (`stepout.tsx`) and, for a call, the called blueprint's
+// it than its line, into what it received (`received.ts`), why it failed,
+// the whole of what it gave, what it wrote to its log (`stepout.tsx`) and, for a call, the called blueprint's
 // own steps, in a table of their own.
 //
 // It reads once and follows what the daemon says of the run (`run.*` and
@@ -27,7 +28,7 @@ import { underSaid } from '../projectenvs.ts';
 import { tell } from '../running.ts';
 import { appliedBy, graphOf, runIs, runsOf } from '../runread.ts';
 import { childAt, childOf, childRun, failedAt, stagesOf } from '../staged.ts';
-import { FIRST_VIEW, noStepsSaid, opensInto, STEP_FIELDS, stepFields, stepLines, stepRows, STEPS_AT, STEPS_LIST, underStep } from '../steprows.ts';
+import { FIRST_VIEW, nextStuck, noStepsSaid, opensInto, STEP_FIELDS, stepFields, stepLines, stepRows, STEPS_AT, STEPS_LIST, underStep } from '../steprows.ts';
 import type { StepLine } from '../steprows.ts';
 import type { Row } from '../table.ts';
 import { Badge, Empty, useEvents } from '../ui.tsx';
@@ -37,7 +38,9 @@ import { copy } from './pagehead.tsx';
 import { openRow, showRow } from './records.tsx';
 import { useKept } from './returned.tsx';
 import { Running, WithRunning } from './running.tsx';
-import { StepInside } from './stepout.tsx';
+import { StepInside, receivedToShow } from './stepout.tsx';
+import { RunBoxes } from './processpage.tsx';
+import { receivedOf } from '../received.ts';
 import { drawer, openTab } from '../store.ts';
 import { signs } from './signs.tsx';
 // What a run waits for a person to let it go on with, drawn under its head: Approve and Decline, by the run.
@@ -45,6 +48,9 @@ import { RunApproval as RunAsks } from './gopart.tsx';
 
 /** How deep a call is opened into its child's steps, and its child's, in place: past it the child is a link. */
 const DEEPEST = 5;
+
+/** The run's first step, by its key: the one handed what set the run off. */
+const firstOf = (run: Run): string | null => run.steps?.reduce<Step | null>((first, one) => (!first || one.started < first.started ? one : first), null)?.step ?? null;
 
 /** What the page read of its run: the run, what it is a run of, and the graph of the very text it ran. */
 interface Read {
@@ -58,7 +64,7 @@ interface Read {
 async function readRun(id: string): Promise<Read> {
   const run = await api.run(id);
   const detail = await api.instance(run.instance);
-  tell(detail.instance.id, { blueprint: detail.instance.blueprint, key: detail.instance.key, project: detail.instance.project });
+  tell(detail.instance.id, { blueprint: detail.instance.blueprint, key: detail.instance.key, project: detail.instance.project, name: detail.instance.process_name || undefined });
   runIs(id, detail.instance.blueprint);
   const graph = graphOf(run, detail);
   // The version it was running as this run began: who applied that.
@@ -179,6 +185,17 @@ export function PipelineRun({ id }: { id: string }) {
         <RunAsks run={run.id} />
         {keptFrom(run) && <p class="faint">{keptFrom(run)}</p>}
         {letGo(run) && <p class="faint">{letGo(run)}</p>}
+        <RunBoxes
+          instance={instance.id}
+          run={run}
+          onStep={(key) => {
+            const line = stepLines(run, graph, now).find((one) => one.step?.step === key);
+            if (!line?.step) return;
+            const step = line.step;
+            const logged = !keptFrom(run) && !letGo(run) && step.logged === true;
+            drawer.value = { title: `${line.key} · ${instance.blueprint}`, body: () => <StepInside run={run.id} step={step} made={line.made} logged={logged} received={receivedOf(step, run, firstOf(run) === step.step)} /> };
+          }}
+        />
         <StepsTable run={run} graph={graph} instance={instance} now={now} depth={0} />
       </div>
     </div>
@@ -196,7 +213,16 @@ type Lines = ReadonlyMap<string, StepLine>;
 function StepsTable({ run, graph, instance, now, depth }: { run: Run; graph: Graph | null; instance: Instance; now: number; depth: number }) {
   const lines = useMemo(() => stepLines(run, graph, now), [run, graph]);
   const byId: Lines = useMemo(() => new Map(lines.map((line) => [line.id, line])), [lines]);
-  const rows = useMemo(() => stepRows(lines, graph, run.flow, now), [lines]);
+  // A step said on track becomes stuck at a moment no event says: the page draws itself again then, and on no other
+  // timer (card 904; a row of *Being told, not looking* in docs/architecture.md).
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const at = nextStuck(run.steps ?? [], Date.now());
+    if (at === null) return;
+    const timer = setTimeout(() => setTick((was) => was + 1), at - Date.now() + 1);
+    return () => clearTimeout(timer);
+  }, [run, tick]);
+  const rows = useMemo(() => stepRows(lines, graph, run.flow, Math.max(now, Date.now())), [lines, tick]);
   const fields = useMemo(() => stepFields(rows), [rows]);
   const table = useMemo(() => listTable(STEPS_AT, STEPS_LIST, STEP_FIELDS, FIRST_VIEW), []);
   const views = useViews(STEPS_AT, table, STEPS_LIST, 'table', KEPT_HERE);
@@ -208,6 +234,8 @@ function StepsTable({ run, graph, instance, now, depth }: { run: Run; graph: Gra
   const kept = keptFrom(run) !== null || letGo(run) !== null;
   // The step whose failure is the run's, marked, brought into view and open as the run is first read: a run that failed is opened to read why.
   const failedRow = failed ? `${run.id}/${failed}` : null;
+  // What each step received, and for the run's first step what set the run off (card 904).
+  const received = (step: Step) => receivedOf(step, run, firstOf(run) === step.step);
   const inside = (line: StepLine) =>
     line.step && (
       <StepInside
@@ -215,6 +243,7 @@ function StepsTable({ run, graph, instance, now, depth }: { run: Run; graph: Gra
         step={line.step}
         made={line.made}
         logged={!kept && logged(line.step)}
+        received={received(line.step)}
         more={line.calls ? <ChildSteps parent={run.instance} child={childOf(line.step)} since={line.step.started} depth={depth + 1} now={now} /> : undefined}
       />
     );
@@ -245,7 +274,7 @@ function StepsTable({ run, graph, instance, now, depth }: { run: Run; graph: Gra
           }}
           opens={(row) => {
             const line = lineOf(row);
-            return !!line && opensInto(line, !kept && logged(line.step));
+            return !!line && (opensInto(line, !kept && logged(line.step)) || (!!line.step && receivedToShow(received(line.step))));
           }}
           turnSaid="What it gave whole, what it wrote to its log, and a call's own steps"
           openedAs={run.id}

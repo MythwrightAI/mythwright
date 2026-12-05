@@ -216,6 +216,7 @@ done as a text's step was):
 | `measure` | A name its step's time and outcome are measured under too | `measure` |
 | `code` | What its failure is called, beside why (`error.data.code`) | `else` |
 | `description` | What it is for, shown with its step | `description` |
+| `desired` | The state its step is meant to reach (card 904): `says` (in at most 300 characters), and as may be `check` (a path of its output there once it is reached), `by` (how long, from its beginning) and `waits` (for a person or an event: never stuck). Nothing the runner does: kept with the step and read where a run is read alone (`runs::track`) | none |
 
 And two more of the runner's own: `end` (`{ "status": "ok" | "failed",
 "reason" }`), which ends the run where it is done, inside a list too;
@@ -1335,8 +1336,14 @@ departs from above, and why:
 - **What a step's record keeps** (one table step at the end, `conductor` 22:
   `steps.decided`, `runs.asked_again`): what it was decided as, whole the
   first time it is written in hand (what it is taken up as after a stop,
-  `with` and all), and only its key and action once it has ended, which
-  is all a view shows of it. A run taken up at a start with nothing in
+  `with` and all), and once it has ended its key, its action, its
+  `timeout` and what it was handed (`with`, `each`) cut to the owner's
+  `received_kept` (16 KB unless said; its largest values first, each made
+  `… cut: <n> bytes`, so the row still reads as a decision), written once,
+  by the first write that says it settled (`runs::received`, card 904). A
+  view shows only its key and action; a run's page shows the rest as the
+  step's Received, and whoever the run is kept from is handed its key and
+  action alone (`runs::asked::key_and_action`, card 906). A run taken up at a start with nothing in
   hand (so an asking was due or under way) is counted, in a write of its
   own; at the third time running it fails with the sentence of section 1,
   and the count begins again once an asking after a start is answered.

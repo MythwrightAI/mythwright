@@ -286,9 +286,10 @@ try {
   await unfoldAll(page);
   await openPart(page, 'Automations');
   const source = partOf(page).locator('.rows-source');
-  await source.locator('.rows-source-synced').waitFor();
+  await source.locator('[data-fed="Clients"]').waitFor();
   const automations = await source.innerText();
-  expect(`its Automations say it is fed by its pipeline and kept in sync, got "${automations}"`, automations.includes('Fed by: Clients') && automations.includes('Kept in sync with data/customers.csv by email') && !automations.includes('People write its rows'));
+  // The process that keeps it, by its name and nothing else (card 904): how it syncs is on its page.
+  expect(`its Automations name the process that keeps it, got "${automations}"`, automations.trim().split('\n').at(-1)?.trim() === 'Clients' && !automations.includes('Kept in sync') && !automations.includes('People write its rows'));
   await page.screenshot({ path: `${out}/synced-5-table.png` });
 
   expect(`the page never read again, got ${loads} loads`, loads === 0);

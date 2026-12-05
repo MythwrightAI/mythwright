@@ -457,7 +457,6 @@ const READERS: &[(&str, usize, &str)] = &[
     ("ui/src/views/present.tsx", 2, CLIENT_AS_A_BOT),
     ("ui/src/views/projecttree.tsx", 2, NOT_AN_ACTOR),
     ("ui/src/views/replies.tsx", 1, NO_PERSON),
-    ("ui/src/views/rowsource.tsx", 1, NO_AGENT),
     (
         "ui/src/views/seen.tsx",
         4,

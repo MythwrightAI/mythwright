@@ -124,8 +124,9 @@ changed with each field's was and now, and removed.
 
 Each process that runs one is called by the pipeline's name (`{cli} processes
 --label pipeline`). The Pipelines page of the project shows the same, each
-pipeline said by what it does, and a table a pipeline fills says first in its
-Automations: Fed by."
+pipeline said by what it does, and a table a pipeline fills names in its
+Automations the process that fills it, which opens that process's page: its
+runs, its steps laid out, and what each step received and gave."
     )
 }
 

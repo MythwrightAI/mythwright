@@ -311,6 +311,7 @@ secret is filled by the daemon and is never in what is kept or answered.
 | `POST /api/processes/{id}/apply` | `blueprints:run` | Applies a running process again as it is now; `wait`. With `take`, by what its blueprint's name finds now for its project (a project's own loaded since, or what ships once that is taken away). |
 | `POST /api/processes/{id}/stop` | `blueprints:run` | Stops a process and what it started. |
 | `GET /api/processes/{id}/versions` | `blueprints:read` | Every definition the process was applied with, latest first. |
+| `GET /api/processes/{id}/steps` | `blueprints:read` | Its steps laid out, a flow at a time (`flows`: each its `flow`, whether its blueprint lays it out or they were learned from its runs, whether it is housekeeping, how many `runs` were of it, and each step's `key`, what it `says`, and in how many of its last 100 runs it `ended`, `failed` and was `not_run`; `more` learned past twelve), and how many `runs` were read. |
 | `GET /api/conductors` | `blueprints:read` | Each conductor, the factory's first: its `project` (`@` for the factory's), its `process`, the `actor` it runs as, and how many processes it `looks_after`. |
 | `GET /api/conductors/{project}` | `blueprints:read` | The conductor of a project (`@` for the factory's): its `process` and `actor`, what it `looks_after`, what of the project nothing live looks after (`unlooked`), and what of it failed: not decided yet (`undecided`), on its first run (`failed_first`), and before it was looked after (`failed_before`). |
 | `POST /api/conductors/{project}/apply` | `blueprints:run` | Applies the conductor of a project again now (`@` for the factory's), with its settings file as it stands: as that conductor, looked after by the factory's; whoever asks adds no authority. |
@@ -322,7 +323,7 @@ secret is filled by the daemon and is never in what is kept or answered.
 | `GET /api/runs/{id}/steps/{step}/log` | `blueprints:read`, and being told of the run's event | What a step printed: `after`, `limit`, `tail`. |
 | `GET /api/pipelines/begun` | `blueprints:read`, as a run | The run a pipeline's press began: `project`, `asked`. |
 | `GET /api/pipelines/ran` | `blueprints:read` | What each pipeline that runs (`name`, said once for each) of a `project` came to `since` (milliseconds): when it `last` began, how many began (`today`) and `failed` since, and its `latest` runs, the newest first, as far as 500 runs of each. |
-| `GET /api/fills` | `records:read`; `blueprints:read` for what its rounds came to | A project's pipelines that fill a table (`project`), each with its contract, version, whether it is `on`, why it cannot run (`says`), its four `steps` with what each came to `since` (milliseconds), what `failed` and at which step, and its latest `rounds` (a file's, each with what `began` it and why it was `late` where it was); a file kept in sync by itself says when its `next` round begins, where that can be said. |
+| `GET /api/fills` | `records:read`; `blueprints:read` for what its rounds came to | A project's pipelines that fill a table (`project`), each with its contract, version, whether it is `on`, why it cannot run (`says`), its four `steps` with what each came to `since` (milliseconds), what `failed` and at which step, and its latest `rounds` (each its `run` and the process it is a run of, `instance`; a file's, each with what `began` it and why it was `late` where it was); a file kept in sync by itself says when its `next` round begins, where that can be said. |
 | `GET /api/fills/{project}/{name}` | as above | One, as above, with its contract as `text` and each of its `versions` (who, when, the line of the row's history). |
 | `PUT /api/fills/{project}` | `blueprints:run`, `records:write`; `projects:write` for the first, which makes the table | Sets a pipeline's `contract` (TOML): added, or its next version where one of its name is there. Refused, a sentence for each thing wrong, where it is wrong or does not fit the table it fills; a file's contract only where smart connect made it, and never from once to kept in sync or back. |
 | `PUT /api/fills/{project}/{name}/on` | `blueprints:run` | Switches it on (`on: true`) or pauses it (`on: false`). |
@@ -572,8 +573,8 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `DELETE /api/system/names/{name}` | `admin` | Removes one. |
 | `GET /api/system/drain` | `fleet:read` | Whether the daemon is draining; `wait=true` answers when it is done. |
 | `POST /api/system/stop` | `admin` | Stops the daemon: at once, by draining (`drain`, `within`), or at a step. |
-| `GET /api/system/logs` | `admin` | How long steps' logs are kept, and where. |
-| `POST /api/system/logs` | `admin` | Sets that: `days`, `folder`. |
+| `GET /api/system/logs` | `admin` | How long steps' logs are kept, where, how many bytes of what each step was handed are kept once it has ended (`received_kept`, `received_usual`), and how many times its usual time a step may take before it is stuck (`stuck_after`, `stuck_after_usual`). |
+| `POST /api/system/logs` | `admin` | Sets that: `days`, `folder`, `received_kept` (bytes, 0 for none, or `usual`), `stuck_after` (1 to 100 times, or `usual`). |
 | `GET /api/system/across` | signed in | What is said across the top of every page. |
 | `POST /api/system/across` | `admin` | Sets that: `says`, `quiet`. |
 | `GET /api/experiments` | signed in | The features not finished yet, and which are on. |

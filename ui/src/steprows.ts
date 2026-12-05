@@ -25,6 +25,26 @@ export const STEPS_LIST = '@steps';
 export const STEPS_AT = '@';
 export const ALL_STEPS = 'All steps';
 
+/** Where a step stands against what it is meant to reach, in words, in the order a column offers them (card 904). */
+export const TRACKS = ['reached', 'not reached', 'on track', 'stuck', 'running', 'waiting', 'failed', 'skipped', 'cancelled'];
+
+/**
+ * Where a step stands at `now`, in words: as the daemon said it, and stuck once a step said on track runs past when it
+ * becomes stuck, which no event says. Nothing for a step the daemon judged nothing of.
+ */
+export function trackOf(step: Pick<Step, 'track'> | null, now: number): string | null {
+  const said = step?.track;
+  if (!said) return null;
+  if (said.track === 'on_track' && typeof said.stuck_at === 'number' && now >= said.stuck_at) return 'stuck';
+  return said.track.replace('_', ' ');
+}
+
+/** The next moment one of `steps` becomes stuck after `now`, for the page to draw itself again then; nothing where none will. */
+export function nextStuck(steps: readonly Pick<Step, 'track'>[], now: number): number | null {
+  const at = steps.map((one) => one.track?.stuck_at).filter((one): one is number => typeof one === 'number' && one > now);
+  return at.length > 0 ? Math.min(...at) : null;
+}
+
 /** How a step stands, in the order a status column offers them. */
 export const STATUSES = ['running', 'ok', 'failed', 'let fail', 'skipped', 'cancelled', 'waiting', 'not run'];
 
@@ -35,13 +55,15 @@ export const STEP_FIELDS: Field[] = [
   field('title', 'text', { label_chosen: 'Step', required: true }),
   field('status', 'choice', { of: STATUSES, label_chosen: 'Status', colours: { running: 'blue', ok: 'green', failed: 'red', 'let fail': 'amber', skipped: 'grey', cancelled: 'grey', waiting: 'grey', 'not run': 'grey' } }),
   field('action', 'text', { label_chosen: 'Action' }),
+  field('desired', 'text', { label_chosen: 'Desired' }),
+  field('track', 'choice', { of: TRACKS, label_chosen: 'Track', colours: { reached: 'green', 'not reached': 'amber', 'on track': 'blue', stuck: 'red', running: 'grey', waiting: 'grey', failed: 'red', skipped: 'grey', cancelled: 'grey' } }),
   field('started', 'time', { label_chosen: 'Started' }),
   field('took', 'duration', { label_chosen: 'Took' }),
   field('made', 'text', { label_chosen: 'Made' }),
 ];
 
 /** The view everything is in, its columns as wide as what they hold is long. */
-export const FIRST_VIEW: Pick<View, 'name' | 'kind'> & Partial<View> = { name: ALL_STEPS, kind: 'table', widths: { title: 160, status: 100, action: 120, started: 110, took: 80, made: 360 } };
+export const FIRST_VIEW: Pick<View, 'name' | 'kind'> & Partial<View> = { name: ALL_STEPS, kind: 'table', widths: { title: 160, status: 100, action: 120, desired: 220, track: 100, started: 110, took: 80, made: 300 } };
 
 /** A step of a run as its row is drawn from it. */
 export interface StepLine {
@@ -119,6 +141,8 @@ export function stepRows(lines: readonly StepLine[], graph: Pick<Graph, 'nodes'>
         title: line.key,
         status: standingOf(line),
         action: actionOf(step, nodes.get(line.key), line.calls),
+        desired: step?.track?.desired ?? '',
+        track: trackOf(step, now),
         started: started ?? null,
         took: started === null ? null : (finished ?? now) - started,
         made: line.made.words,
@@ -136,10 +160,10 @@ export function opensInto(line: Pick<StepLine, 'made' | 'calls' | 'step'>, logge
   return line.step !== null && (line.made.more || line.calls || logged);
 }
 
-/** The columns drawn: what no row says anything in is left out until one does (the action, of a run whose text says none). */
+/** The columns drawn: what no row says anything in is left out until one does (the action, of a run whose text says none; what a step is meant to reach and where it stands, of a run read in a list or from a daemon from before). */
 export function stepFields(rows: readonly Row[]): Field[] {
   const said = (name: string) => rows.some((row) => row.data[name] !== null && row.data[name] !== undefined && row.data[name] !== '');
-  return STEP_FIELDS.filter((one) => one.name !== 'action' || said('action'));
+  return STEP_FIELDS.filter((one) => !['action', 'desired', 'track'].includes(one.name) || said(one.name));
 }
 
 /**

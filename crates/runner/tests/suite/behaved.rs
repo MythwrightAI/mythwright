@@ -339,8 +339,8 @@ async fn a_behaviour_is_asked_what_is_next_and_its_decision_is_done_as_a_step_ke
     assert_eq!(run.outputs, json!({ "marked": "hi" }));
     assert_eq!(rig.shared.count("hi"), 1);
     let mark = crate::step(&run, "mark");
-    // Ended, its record keeps what it was decided as and no more.
-    assert_eq!(mark.decided, Some(json!({ "key": "mark", "do": "test.mark" })));
+    // Ended, its record keeps its key, its action and what it was handed (card 904), and no more.
+    assert_eq!(mark.decided, Some(json!({ "key": "mark", "do": "test.mark", "with": { "key": "hi" } })));
     let ended = rig.events("run.finished").await;
     assert!(ended.iter().any(|event| event.data["ended"] == "done"), "{ended:?}");
 }
@@ -492,9 +492,18 @@ async fn what_is_done_for_each_of_a_thousand_is_one_decision_and_each_is_done_on
     let counted: Vec<u64> = (0..1000).map(|at| rig.shared.count(&format!("m-{at}"))).collect();
     assert!(counted.iter().all(|count| *count == 1), "{counted:?}");
     assert_eq!(rig.shared.count("unsaid"), 0, "an item's own `key` is said over the decision's `with`");
-    // One step, and what it was decided as is not kept once it has ended.
+    // One step, and once it has ended what it was decided as is kept cut to what the factory keeps (card 904):
+    // its key, its action and the list it was done for, the largest elements cut first, the list still a list.
     assert_eq!(run.steps.len(), 1);
-    assert_eq!(crate::step(&run, "marks").decided, Some(json!({ "key": "marks", "do": "test.mark" })));
+    let kept = crate::step(&run, "marks").decided.clone().expect("what it was decided as");
+    assert_eq!((&kept["key"], &kept["do"]), (&json!("marks"), &json!("test.mark")));
+    let each = kept["each"].as_array().expect("the list it was done for, kept as a list");
+    assert_eq!(each.len(), 1000, "no element taken away, only cut");
+    assert!(
+        kept.to_string().len() <= journal::letgo::RECEIVED_KEPT + 64,
+        "{} bytes kept",
+        kept.to_string().len()
+    );
 }
 
 #[tokio::test]

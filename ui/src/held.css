@@ -1,0 +1,19 @@
+/* A place held while what fills it is read (card 912: "a loader ... because the block shifts around"): the words it
+   is usually filled with, hidden, keep its size, so nothing moves as the answer comes; over them a quiet bar in the
+   lines' grey, which comes only once reading has taken a moment, and is still where less movement is asked for. */
+.held-place { position: relative; }
+.held-place > *, .held-place { color: transparent !important; }
+.held-place::after {
+  content: '';
+  position: absolute;
+  inset: 0.45em 35% 0.45em 0;
+  border-radius: calc(4px * var(--round, 1));
+  background: var(--line);
+  opacity: 0;
+  animation: held-in 200ms ease-out 250ms forwards, held-breathe 1.6s ease-in-out 450ms infinite;
+}
+@keyframes held-in { to { opacity: 0.7; } }
+@keyframes held-breathe { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) {
+  .held-place::after { animation: held-in 1ms step-end 250ms forwards; }
+}

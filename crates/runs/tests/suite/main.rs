@@ -10,18 +10,22 @@
 //! are read in (`ordered`), where the text an instance runs is kept
 //! (`texts`), what becomes of a journal an earlier program made
 //! (`before`), what a stop by name leaves be (`unless`), and whether a run
-//! taken up is asked again (`answered`).
+//! taken up is asked again (`answered`), and what is kept of what a step
+//! was handed once it has ended (`received`).
 
 mod addressed;
 mod answered;
 mod apart;
 mod before;
 mod holes;
+mod laid;
 mod moved;
 mod ordered;
 mod places;
+mod received;
 mod supervised;
 mod texts;
+mod track;
 mod unless;
 
 use std::path::PathBuf;

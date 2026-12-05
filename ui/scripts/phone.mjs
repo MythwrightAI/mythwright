@@ -708,8 +708,8 @@ async function walk(browser, url, width, whole, problems) {
     await page.locator('.tab[aria-selected="true"]', { hasText: '◈' }).waitFor();
     await page.waitForTimeout(500);
     await seen('instance');
-    // The board is a blueprint: its page says what it says of itself and lists its runs, with no text to have views of.
-    await page.locator('.blueprint-runs tbody tr').first().scrollIntoViewIfNeeded();
+    // The board is a blueprint: its page says what it says of itself and lists its runs first, with no text to have views of.
+    await page.locator('.process-runs tbody tr').first().scrollIntoViewIfNeeded();
     await seen('instance-runs');
     await resources();
     await nav.getByText('Shop', { exact: true }).tap();

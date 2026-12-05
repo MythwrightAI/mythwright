@@ -206,7 +206,7 @@ try {
   const stepRow = (key, of = ranId) => page.locator(`tr[data-row="${of}/${key}"]`);
   const cellOf = async (key, nth, of) => (await stepRow(key, of).locator(':scope > td').nth(nth).innerText()).trim();
   const columns = await steps.locator('thead tr:last-child th[data-column]').evaluateAll((all) => all.map((one) => one.dataset.column));
-  expect(`the columns step, status, action, started, took and made, got ${JSON.stringify(columns)}`, JSON.stringify(columns) === JSON.stringify(['title', 'status', 'action', 'started', 'took', 'made']));
+  expect(`the columns step, status, action, desired, track, started, took and made, got ${JSON.stringify(columns)}`, JSON.stringify(columns) === JSON.stringify(['title', 'status', 'action', 'desired', 'track', 'started', 'took', 'made']));
   expect('Made headed so', (await steps.locator('thead th[data-column="made"]').innerText()).includes('Made'));
   const column = (name) => columns.indexOf(name);
   const keys = await page.evaluate((of) => [...document.querySelectorAll('tr[data-row]')].map((one) => one.dataset.row).filter((id) => id.startsWith(`${of}/`)).map((id) => id.slice(of.length + 1)), ranId);
@@ -216,9 +216,14 @@ try {
   expect(`each step how it came out, the failure let fail said so, got ${JSON.stringify(stood)}`, JSON.stringify(stood) === JSON.stringify(['ok', 'let fail', 'ok', 'ok', 'ok']));
   expect('a step said by its key', (await stepRow('build').locator('td.grid-title .cell-words').innerText()).trim() === 'build');
   const did = [await cellOf('build', column('action')), await cellOf('deploy', column('action'))];
-  // A step that ended keeps only its action of what it was decided as: the blueprint a call called is its child's, opened in its row.
-  expect(`what each did, got ${JSON.stringify(did)}`, did[0] === 'shell' && did[1] === 'call');
+  // A step that ended keeps what it was handed (card 904): a call says the blueprint it called.
+  expect(`what each did, got ${JSON.stringify(did)}`, did[0] === 'shell' && did[1] === 'call deploy');
   expect('how long each took', /\d/.test(await cellOf('build', column('took'))));
+  // What each was meant to reach, in the runner's own words where its blueprint says none, and where it stands (card 904).
+  const meant = [await cellOf('build', column('desired')), await cellOf('deploy', column('desired'))];
+  expect(`what each was meant to reach, got ${JSON.stringify(meant)}`, meant[0] === 'ended' && meant[1] === 'the called run ended');
+  const tracks = [await cellOf('build', column('track')), await cellOf('tests', column('track'))];
+  expect(`where each stands, got ${JSON.stringify(tracks)}`, tracks[0] === 'reached' && tracks[1] === 'failed');
   const why = await cellOf('tests', column('made'));
   expect(`why the failure let fail failed, in its row, got "${why}"`, why.startsWith('Let fail:') && why.includes('exited with code 3'));
   // A row opens where there is more to it than its line: the build, which wrote to its log, and every line it wrote.

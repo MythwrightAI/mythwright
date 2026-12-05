@@ -349,8 +349,8 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   the owner, 2026-12-02: "created on the same tab you're already on but show a breadcrumb ... just
   make it easy to go back to where you were"). Its blueprint and that blueprint's runs (How its rows
   get here, Its blueprint), its Analytics (a board's head button too), the Activity and
-  Measurements of its project, and the project's Pipelines page from the table's Fed by (card 805:
-  at that pipeline, its row marked, as `showPipeline` opens it), pressed in a table's, a library's or a
+  Measurements of its project, and the page of the process that fills it from the table's line of it (card 904:
+  on its runs), pressed in a table's, a library's or a
   board's page, are opened by `placeFrom`: shown in the same tab, under a path back (`Trail`,
   `Build-times › insights › Run`, `Build times › Pipelines › Run`, drawn by `workbench.tsx` over
   the view). What is pressed in one of them of the same kinds (a run of the blueprint, a process
@@ -386,8 +386,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   `WithinKeys`): an effect after the paint missed keys pressed as the path came, which crowding
   `sametab.mjs` found in the window now and then. A table's Analytics has an address now: `/<project>/analytics/<table>`
   (`analytics` is one of the words under a project, so a table called so is `tables/analytics`).
-  In a browser a page shown again is shown as it was left, drawer and all: the Pipelines page
-  gone back to, or opened again from Fed by, has the Runs drawer open where a run was opened from it.
+  In a browser a page shown again is shown as it was left, drawer and all.
   `ui/scripts/sametab.mjs` checks both ways and a phone.
 - **Split is a command, not a button** (card 706): `tab.split` (Alt, Shift and S, in the desktop
   window: `splitTab` in `commandlist.ts`) shows the tab of the group with the keyboard beside the
@@ -655,6 +654,28 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   and open as the run is first read. Which rows are open is kept by the tab (`openedAs`). A run with no step says how
   it ended and what it answered (`noStepsSaid`). It is drawn again as `run.*` and `step.*` say something of it, and
   on no timer. `pipelines.mjs`, `failedrun.mjs` and `returned.mjs` check it.
+- **Over a run's steps, its process's steps laid out** (card 904): a row of boxes, each lit by how the run came to
+  it (`laidout.ts`, from `GET /api/processes/{id}/steps`): as its blueprint lays them out (`steps` of its meta), else
+  learned from its runs; one never decided hollow, one nothing lays out where it began. Nothing is drawn there until
+  the layout is read. A step's row opens under three heads: Received (what it was handed, kept once it ended cut to
+  what the factory keeps, and for the run's first step what set the run off: `received.ts`), Gave and Log.
+- **Each step says what it is meant to reach, and where it stands** (card 904, M1): a run read alone hands each
+  step's `track` (`runs::track`, worked out before what is kept from a reader is taken away), drawn as the steps'
+  Desired (its blueprint's words, else the runner's own: ended, the called run ended, the process running, waiting;
+  none to a reader the run is kept from) and Track (reached, not reached, on track, stuck, running, waiting, failed,
+  skipped, cancelled) columns, each only where some step says it. A step said on track becomes stuck at its
+  `stuck_at`, which no event says: the page draws itself again then (`nextStuck`), its one timer.
+- **A process's page is its lead and tabs of tables** (`views/processpage.tsx`, card 904): Runs first, Steps,
+  Triggers, Settings and Versions. The process of a pipeline that fills a table gathers that pipeline's rounds on its
+  Runs, as its pipelines list them, since a pipeline's rounds are runs of more than one process until they are one's.
+  A table's Automations name each process that feeds it, by its name and nothing else, opening its page, which the
+  path over the table's place names by what the process does. `behaving.mjs` and `fedby.mjs` check it.
+- **A part read as it is drawn holds its place** (card 912; the owner: "a loader for the automations being retrieved
+  here because the block shifts around"): until its answer comes, it draws the words it is usually filled with,
+  hidden, so that it is the size it will be, with a quiet bar over them that comes once reading has taken a moment
+  (`.held-place`, `held.css`), and says it is busy (`aria-busy`). The Automations panel holds the line of what feeds
+  the table and what is said of its automations so (`HeldLine` in `views/rowsource.tsx`, `views/automations.tsx`):
+  nothing in it moves as they come, which `automations.mjs` checks by boxes with the reads held back.
 
 ## A file of this machine in a tab
 

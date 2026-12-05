@@ -51,6 +51,11 @@ struct Kept {
     decisions: BTreeMap<String, Value>,
     /// The steps whose record has what they were decided as, whole.
     written: std::collections::BTreeSet<String>,
+    /// The steps whose record has what is kept of them as they ended
+    /// (`runs::received`): written once, by the first write that says
+    /// the step settled. Apart from `written`, which a step taken up in
+    /// hand is in already and still has its ending to write.
+    settled: std::collections::BTreeSet<String>,
     ended: Option<(String, Value)>,
 }
 
@@ -63,14 +68,23 @@ impl Decided {
     /// What a step's record is written with of what it was decided as, by
     /// where it has got to: whole the first time it is written in hand,
     /// which is what it is taken up as after a stop, and nothing new each
-    /// time after (what it saves as it goes); once it has ended, only its
-    /// key and action, which is all that is shown of it. So a long `with`
-    /// (a prompt) is written once, and not again with each record.
-    pub fn kept(&self, step: &str, status: StepStatus) -> Option<Value> {
+    /// time after (what it saves as it goes); once it has ended, what is
+    /// kept of it (`runs::received`: its key, its action, and what it was
+    /// handed cut to `most` bytes), once, and nothing new after. So a long
+    /// `with` (a prompt) is written whole once, and cut once.
+    ///
+    /// A step in hand again after it was written as ended (a step of a
+    /// run decided again in the same running, never one taken up) is
+    /// written whole again: what it is taken up as is never the cut.
+    pub fn kept(&self, step: &str, status: StepStatus, most: usize) -> Option<Value> {
         let mut kept = self.0.lock().expect("decided lock");
         let decided = kept.decisions.get(step)?.clone();
         match status.is_settled() {
-            true => Some(runs::asked::key_and_action(&decided)),
+            true => kept.settled.insert(step.to_string()).then(|| runs::received::kept(&decided, most)),
+            false if kept.settled.remove(step) => {
+                kept.written.insert(step.to_string());
+                Some(decided)
+            }
             false => kept.written.insert(step.to_string()).then_some(decided),
         }
     }
@@ -78,6 +92,11 @@ impl Decided {
     /// `step`'s record has what it was decided as already.
     fn written(&self, step: &str) {
         self.0.lock().expect("decided lock").written.insert(step.to_string());
+    }
+
+    /// `step`'s record has what is kept of it as it ended already.
+    fn ended_already(&self, step: &str) {
+        self.0.lock().expect("decided lock").settled.insert(step.to_string());
     }
 
     fn note(&self, decision: &Decision) {
@@ -414,7 +433,10 @@ pub(crate) async fn steps(cx: &Arc<RunCx>, prior: Vec<StepInfo>, resumed: bool) 
         cx.decided.note(&decision);
         cx.decided.written(&row.step);
         match row.status.is_settled() {
-            true => drop(settled.insert(row.step.clone(), StepResult::from_info(row))),
+            true => {
+                cx.decided.ended_already(&row.step);
+                drop(settled.insert(row.step.clone(), StepResult::from_info(row)));
+            }
             false => begin(cx, &mut running, &decision, Some(row.clone())),
         }
     }
