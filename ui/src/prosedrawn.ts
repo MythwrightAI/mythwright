@@ -14,6 +14,8 @@
 // and nowhere else, so that a topic reads the same in the factory and on
 // its site.
 
+import { bookmarkPieces } from './bookmarks.ts';
+import type { Bookmark } from './bookmarks.ts';
 import { boxedOf } from './boxes.ts';
 import type { InfoBox, Note as BoxNote, Series } from './boxes.ts';
 import { lists } from './boxes.ts';
@@ -78,6 +80,8 @@ export interface Own<N> {
   undrawn(lang: string, text: string, wrong: string): N;
   /** A paragraph that is nothing but a link to a page, drawn as that page's block where it is a sub-page of the page the text is (card 905, B1); nothing where it is a link. */
   held?(topic: string): N | null;
+  /** A run of bookmarks, as a feed (`bookmarks.ts`); where a place draws none, each is the link it is written as. */
+  feed?(marks: Bookmark[]): N;
 }
 
 export type Table = Extract<Block, { is: 'table' }>;
@@ -214,8 +218,9 @@ export function proseDrawn<N>(text: string, d: Drawing<N>): N {
   // What a layout block holds is a text of its own, drawn as this one is, but for the article's headings and boxes.
   const held = (text: string) => proseDrawn(text, { ...d, apart: false, beside: null, notes: 'here', noted: null });
   const among = (block: Block) => (d.pageOf && block.is === 'text' ? pagesIn(block.spans, d.pageOf) : null);
+  const marked = (block: Block) => (own.feed && block.is === 'text' ? bookmarkPieces(block.spans) : null);
   const only = blocks.length === 1 ? blocks[0] : undefined;
-  if (only?.is === 'text' && noted.list.length === 0 && !among(only) && !(own.held && heldOf(only.spans, own.held))) return m.el('span', null, drawn(only.spans));
+  if (only?.is === 'text' && noted.list.length === 0 && !among(only) && !marked(only) && !(own.held && heldOf(only.spans, own.held))) return m.el('span', null, drawn(only.spans));
   // What stands at the side has the words after it go round it, and nothing after the text.
   const aside = blocks.some((block) => block.is === 'figure' && block.place === 'side');
   const headings = d.beside ? headingsOf(blocks) : [];
@@ -224,14 +229,39 @@ export function proseDrawn<N>(text: string, d: Drawing<N>): N {
     const heading = block.is === 'heading' && d.beside ? headings[nth++] : undefined;
     return heading && d.beside ? { heading, beside: d.beside(heading) } : undefined;
   };
-  const kids: N[] = blocks.map((block, index) => {
+  // Words, with each line of them that is nothing but a link to a page of a project run there as that page.
+  const words = (block: Block, inner: N[]) => {
     const page = among(block);
+    if (!page) return false;
+    page.forEach((piece, at) => inner.push('page' in piece ? own.among(piece.page, at) : m.el('div', { key: at, class: 'prose-text' }, drawn(piece.words))));
+    return true;
+  };
+  const kids: N[] = blocks.map((block, index) => {
+    const bookmarks = marked(block);
     const inner: N[] = [];
     if (gapped.has(block)) inner.push(m.el('div', { class: 'prose-gap', 'aria-hidden': 'true' }));
     const sub = own.held && block.is === 'text' ? heldOf(block.spans, own.held) : null;
     if (sub) inner.push(sub);
-    else if (page) page.forEach((piece, at) => inner.push('page' in piece ? own.among(piece.page, at) : m.el('div', { key: at, class: 'prose-text' }, drawn(piece.words))));
-    else {
+    else if (bookmarks && own.feed) {
+      // Each run of bookmarks one feed, and the words between them as they are drawn anywhere.
+      let run: Bookmark[] = [];
+      const fed = (key: string) => {
+        if (run.length > 0) inner.push(m.all([own.feed!(run)], key));
+        run = [];
+      };
+      bookmarks.forEach((piece, at) => {
+        if ('bookmark' in piece) {
+          run.push(piece.bookmark);
+          return;
+        }
+        fed(`feed${at}`);
+        const text: Block = { is: 'text', spans: piece.words };
+        const some: N[] = [];
+        if (!words(text, some)) some.push(m.el('div', { class: 'prose-text' }, drawn(piece.words)));
+        inner.push(m.all(some, `words${at}`));
+      });
+      fed('feed');
+    } else if (!words(block, inner)) {
       const one = blockDrawn(block, m, own, drawn, held, atOf(block));
       if (one !== null) inner.push(one);
     }

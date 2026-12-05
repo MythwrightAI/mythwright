@@ -41,8 +41,13 @@ import { cellStart } from '../tables.ts';
 
 /** What draws a block of the document as the page read draws it. */
 export interface Drawing {
-  /** What a block is drawn as: `table`, or the language of a block of code drawn as something else; nothing for a block that is its text. */
-  kindOf(node: Doc): string | null;
+  /**
+   * What a block is drawn as: `table`, the language of a block of code drawn as something else, or `bookmark`; nothing
+   * for a block that is its text. `top`: whether it stands at the top of the document, in nothing else.
+   */
+  kindOf(node: Doc, top: boolean): string | null;
+  /** What a block of a kind is drawn from, where it is not its words (a bookmark's link, `write/bookmarked.ts`). */
+  textOf?(node: Doc, kind: string): string;
   /**
    * Draws a block of that kind from its text into `host`, under that text where it is being written, with the document
    * it is in (`page`) for what it takes of the page round it; what takes it away.
@@ -100,7 +105,7 @@ function touches(state: EditorState, pos: number, node: Doc): boolean {
 /** Where the drawn block the selection chooses whole begins, where it chooses one. */
 function chosenAt(state: EditorState, drawing: Drawing): number | null {
   const { selection } = state;
-  return selection instanceof NodeSelection && selection.node.isTextblock && drawing.kindOf(selection.node) ? selection.from : null;
+  return selection instanceof NodeSelection && selection.node.isTextblock && drawing.kindOf(selection.node, selection.$from.depth === 0) ? selection.from : null;
 }
 
 /** Whether the block at `pos` is being written: its text was asked for, the editor has the keyboard, and the selection is in it. */
@@ -191,16 +196,16 @@ const TEXT_ICON = 'M4.5 3.5 1.5 7l3 3.5M9.5 3.5l3 3.5-3 3.5';
 
 /** What a drawing of a kind is called on its buttons. */
 function calledOf(kind: string): string {
-  return kind === 'table' ? 'table' : kind === 'mermaid' ? 'diagram' : 'box';
+  return kind === 'table' ? 'table' : kind === 'mermaid' ? 'diagram' : kind === 'bookmark' ? 'bookmark' : 'box';
 }
 
 function found(state: EditorState, was: { focused: boolean; open: number | null }, drawing: Drawing): DecorationSet {
   const drawn: Decoration[] = [];
-  state.doc.descendants((node, pos) => {
+  state.doc.descendants((node, pos, parent) => {
     if (!node.isTextblock) return true;
-    const kind = drawing.kindOf(node);
+    const kind = drawing.kindOf(node, parent === state.doc);
     if (!kind) return false;
-    const text = node.textContent;
+    const text = drawing.textOf?.(node, kind) ?? node.textContent;
     const written = writing(state, was, pos, node);
     const called = calledOf(kind);
     if (written) {
@@ -228,7 +233,7 @@ function found(state: EditorState, was: { focused: boolean; open: number | null 
       host.contentEditable = 'false';
       host.dataset.drawn = kind;
       // Its words may be chosen to be commented on (`views/pagewords.tsx`), as the part of the page they are in.
-      host.dataset.part = kind === 'table' ? 'table' : kind === 'mermaid' ? 'diagram' : 'boxes';
+      host.dataset.part = kind === 'table' ? 'table' : kind === 'mermaid' ? 'diagram' : kind === 'bookmark' ? 'bookmark' : 'boxes';
       // The block begins where the drawing stands, or ends where it stands under the text.
       const blockAt = () => {
         const at = getPos();
@@ -311,7 +316,7 @@ function closeAt(view: EditorView, pos: number): void {
 function besideAt(state: EditorState, edge: number, by: 1 | -1, drawing: Drawing): number | null {
   const $edge = state.doc.resolve(edge);
   const next = by > 0 ? $edge.nodeAfter : $edge.nodeBefore;
-  if (!next?.isTextblock || !drawing.kindOf(next)) return null;
+  if (!next?.isTextblock || !drawing.kindOf(next, $edge.depth === 0)) return null;
   return by > 0 ? edge : edge - next.nodeSize;
 }
 
@@ -324,7 +329,7 @@ function past(state: EditorState, from: number, to: number, by: 1 | -1, drawing:
   if (!next) return null;
   // Into the text of a drawn block deeper down (a list's item): chosen whole too.
   const $at = next.$head;
-  if ($at.parent.isTextblock && drawing.kindOf($at.parent)) return NodeSelection.create(state.doc, $at.before());
+  if ($at.parent.isTextblock && drawing.kindOf($at.parent, $at.depth === 1)) return NodeSelection.create(state.doc, $at.before());
   return next;
 }
 
@@ -340,7 +345,7 @@ function aimedAt(state: EditorState, drawing: Drawing): { pos: number; open: boo
   const { $head } = state.selection;
   if (!$head.parent.isTextblock) return null;
   const own = $head.before();
-  if (drawing.kindOf($head.parent)) return { pos: own, open: plugin.open === own };
+  if (drawing.kindOf($head.parent, $head.depth === 1)) return { pos: own, open: plugin.open === own };
   const after = besideAt(state, $head.after(), 1, drawing);
   if (after !== null) return { pos: after, open: false };
   const before = besideAt(state, own, -1, drawing);
@@ -387,7 +392,7 @@ export function drawnAsRead(drawing: Drawing): Plugin<Drawn> {
     const { selection } = state;
     if (!plugin?.focused || selection instanceof NodeSelection) return null;
     const { $from, $to } = selection;
-    if ($from.parent !== $to.parent || !$from.parent.isTextblock || !drawing.kindOf($from.parent)) return null;
+    if ($from.parent !== $to.parent || !$from.parent.isTextblock || !drawing.kindOf($from.parent, $from.depth === 1)) return null;
     const pos = $from.before();
     if (plugin.open === pos) return null;
     const back = was?.mapping.invert().mapResult(pos, 1);

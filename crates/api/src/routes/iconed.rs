@@ -41,7 +41,7 @@ pub fn routes() -> Router<App> {
 }
 
 /// Whether the factory fetches sites' icons.
-async fn fetching(app: &App) -> kernel::Result<bool> {
+pub(crate) async fn fetching(app: &App) -> kernel::Result<bool> {
     Ok(app.journal.kv_get(NAMESPACE, FETCHING).await?.and_then(|value| value.as_bool()).unwrap_or(false))
 }
 

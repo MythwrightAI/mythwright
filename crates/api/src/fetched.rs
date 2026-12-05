@@ -62,32 +62,53 @@ impl Fetcher {
         (most, fits): (usize, fn(&[u8]) -> bool),
         said: impl FnOnce(bool) -> (&'static str, Value) + Send + 'static,
     ) -> Result<bool> {
+        let made = move |bytes: Vec<u8>| fits(&bytes).then_some(bytes);
+        let said = move |kept: bool| {
+            let (topic, data) = said(kept);
+            (topic, data, Source::actor("system"))
+        };
+        self.once_made((key, file), url, (most, Read::Whole), made, said).await
+    }
+
+    /// The same, keeping what `make` makes of what it gave (a page's head read for what it says of itself, kept as
+    /// that), nothing where it makes nothing; read whole or only its first `most` bytes as `read` says; and said as
+    /// what `said` says it is from, which says who may hear it (what the page it was written in takes).
+    pub async fn once_made(
+        &self,
+        (key, file): (&str, &str),
+        url: &str,
+        (most, read): (usize, Read),
+        make: impl FnOnce(Vec<u8>) -> Option<Vec<u8>> + Send,
+        said: impl FnOnce(bool) -> (&'static str, Value, Source) + Send + 'static,
+    ) -> Result<bool> {
         if let Some(kept) = self.tried(key).await? {
             return Ok(kept);
         }
-        let got = self.fetch(url, most).await.filter(|bytes| fits(bytes));
+        let got = self.fetch(url, most, read).await.and_then(make);
         let kept = match got {
             Some(bytes) => std::fs::create_dir_all(&self.folder)
                 .and_then(|()| std::fs::write(self.folder.join(file), bytes))
                 .is_ok(),
             None => false,
         };
-        let (topic, data) = said(kept);
+        let (topic, data, source) = said(kept);
         let (kind, key) = (self.kind, key.to_string());
         self.journal
             .write(move |writing| {
                 writing.keep(kind, &key, &json!(kept))?;
-                writing.say(topic, Source::actor("system"), data)
+                writing.say(topic, source, data)
             })
             .await?;
         Ok(kept)
     }
 
-    /// What `url` answers, where it answers well with no more than `most` bytes.
-    async fn fetch(&self, url: &str, most: usize) -> Option<Vec<u8>> {
+    /// What `url` answers, where it answers well: with no more than `most` bytes, or its first `most` where only its
+    /// head is wanted.
+    async fn fetch(&self, url: &str, most: usize, read: Read) -> Option<Vec<u8>> {
         let answer = self.client.get(url).send().await.ok()?;
+        let whole = read == Read::Whole;
         if !answer.status().is_success()
-            || answer.content_length().is_some_and(|length| length as usize > most)
+            || (whole && answer.content_length().is_some_and(|length| length as usize > most))
         {
             return None;
         }
@@ -97,9 +118,20 @@ impl Fetcher {
         while let Some(piece) = answer.chunk().await.ok()? {
             bytes.extend_from_slice(&piece);
             if bytes.len() > most {
-                return None;
+                if whole {
+                    return None;
+                }
+                bytes.truncate(most);
+                break;
             }
         }
         (!bytes.is_empty()).then_some(bytes)
     }
+}
+
+/// How much of what is fetched is read: all of it, refused where it is more than may be kept; or its head alone.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Read {
+    Whole,
+    Head,
 }

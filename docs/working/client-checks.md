@@ -599,7 +599,9 @@ part of itself; that one is not run alone.
   page, its title nowhere on the table; at a phone's width the picker inside the window.
 - `dependencies.mjs`: a board's dependencies (card 726): a card given what it waits on from its drawer, the
   other said to block it (Blocking in its drawer, and as the terminal reads it), the quiet `blocked` mark on the
-  board naming it on hover and on the keyboard, the drawer saying it is blocked; moved to Doing by keys under
+  board naming it on hover and on the keyboard in a line under the marks that eases open over 180 ms (at once with
+  less motion) and lets the card down without moving the mark, with no tooltip saying the names again, the drawer
+  saying it is blocked; moved to Doing by keys under
   each of the board's Dependencies (allowed with a notice; Ask first, Cancel leaving it and Move it anyway
   moving it; refused by the daemon with its sentence and put back); a ring refused; at a phone's width the mark
   within its card and the part within the screen.
@@ -703,12 +705,27 @@ part of itself; that one is not run alone.
   of `build-budget.toml` and said by thread, with the events said meanwhile (card 956).
   `HISTORY=1` adds its line to `docs/rest-history.csv`, `PERIOD=1` says when the daemon wakes a
   tenth of a second at a time, `MEASURE=1` only says what it measured. Linux only.
-- `linkclicks.mjs`: a page's links as Notion has them (cards 963, 964): an outside link with its
+- `linkclicks.mjs`: a page's links as Notion has them (cards 963, 964, 966): an outside link with its
   site's icon just before it on its line, read from the factory, which fetched it once as the page
-  was written, from a site on the loopback; a click on it opening it in a new tab; a click on the
-  link the caret is in placing the caret and opening nothing; Ctrl with a click on a paragraph
-  placing the caret there and choosing nothing whole; Ctrl with a click on the link opening it; the
-  site asked nothing as the page is viewed; and, turned off, a plain mark before the link.
+  was written, from a site on the loopback; a click on it reading it in the drawer, and, the reader's
+  setting the browser, opening it in a new tab; a click on the link the caret is in placing the caret
+  and opening nothing; Ctrl with a click on a paragraph placing the caret there and choosing nothing
+  whole; Ctrl with a click on the link opening it the other way; the site asked nothing as the page is
+  viewed; and, turned off, a plain mark before the link.
+- `articles.mjs` (card 966): a link read in the drawer: a click on a page's link opening its article as
+  the factory read it out of the page it fetched once, its headline and site at its head, its words,
+  lists, quote and links made whole, nothing of the page's menus or footer; Open in browser at its head
+  opening a tab; a page kept for subscribers and one drawn by its own scripts each saying so; set to
+  the browser, a click opening a tab and Ctrl with a click the drawer, read again from what was kept
+  (`articles-1-read.png`, `articles-2-kept.png`).
+- `bookmarks.mjs` (card 967): a daily note as LifeOS writes one, each pick a paragraph that is only its link with the
+  reader's line as its title: each drawn as a card of what its page said of itself, which the factory fetched once as
+  the note was written from a site on the loopback (its headline, the reader's line over the page's own summary, the
+  site's name and icon, the picture); a page that said nothing a plain card of the link's words; the run a feed, two to
+  a line where the page is wide and one where it is narrow; a press reading the link in the drawer and Ctrl with
+  a press opening it in a new tab; from the keyboard
+  the card chosen whole and Enter showing its line; the site asked nothing as the page is viewed; and, turned off,
+  plain cards (`bookmarks-1-feed.png`, `bookmarks-3-off.png`).
 - `metered.mjs`: the client's frame meter (card 960): off, nothing of it on the page and no frame
   drawn at rest; turned on from the command palette, its readout in the bottom right corner, by its
   box, saying the gaps between frames while the pointer crossed the board's table and at rest; on,

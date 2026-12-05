@@ -1,0 +1,268 @@
+//! A page's bookmarks (card 967), as plain text: which paragraph of a page is a bookmark, what a fetched page says of
+//! itself to be drawn by (its headline, its summary, its site's name, its picture), and the name what is fetched for
+//! an address is kept by. Pure: what reads a page and what fetches are the daemon's. The client reads a bookmark the
+//! same way, case for case (`ui/src/bookmarkcases.json`, `ui/src/bookmarks.ts`).
+//!
+//! **A bookmark** is a paragraph at the top of a page that is nothing but one link to an address outside, over `http`
+//! or `https`, as a person writes one or a blueprint does (LifeOS's daily note, `bookmarkLine`):
+//!
+//! ```text
+//! [What it is called](https://example.com/article "What the reader made of it")
+//! ```
+//!
+//! Its words are what it is called until the page is fetched; its link's title, where it has one, is the summary
+//! somebody wrote for it, which stands over the page's own. A link inside a sentence, a list, a quote or a fenced block
+//! is a link.
+
+/// One bookmark: the address, the words of the link, and the summary its title says, where it says one.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Bookmark {
+    pub url: String,
+    pub words: String,
+    pub summary: Option<String>,
+}
+
+/// What a page fetched says of itself, to be drawn by: each where it says it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Read {
+    pub title: Option<String>,
+    pub summary: Option<String>,
+    pub site: Option<String>,
+    /// Its picture, as an address over `http` or `https`, made whole from where the page is.
+    pub picture: Option<String>,
+}
+
+/// The most of a page that is read for what it says of itself: its head, and then some.
+pub const PAGE_MOST: usize = 512 * 1024;
+/// The most a picture may be.
+pub const PICTURE_MOST: usize = 2 * 1024 * 1024;
+/// The longest a headline, a summary or a site's name is kept.
+const LONGEST: usize = 300;
+
+/// The bookmarks of `body`, in the order they stand.
+pub fn held(body: &str) -> Vec<Bookmark> {
+    let lines: Vec<&str> = body.lines().collect();
+    let mut found = Vec::new();
+    let mut fence: Option<(char, usize)> = None;
+    for (nth, line) in lines.iter().enumerate() {
+        let trimmed = line.trim_start();
+        let opens = fence_of(trimmed);
+        if let Some((mark, long)) = fence {
+            if opens.is_some_and(|(one, length)| one == mark && length >= long) {
+                fence = None;
+            }
+            continue;
+        }
+        if opens.is_some() {
+            fence = opens;
+            continue;
+        }
+        // Apart from what is round it: a blank line, a heading or the text's edge on each side.
+        let apart = |at: Option<&&str>| at.is_none_or(|line| line.trim().is_empty() || heading(line));
+        let alone =
+            apart(nth.checked_sub(1).and_then(|before| lines.get(before))) && apart(lines.get(nth + 1));
+        if alone && !line.starts_with([' ', '\t']) {
+            found.extend(linked_alone(line.trim_end()));
+        }
+    }
+    found
+}
+
+/// Whether a line is a heading (`## Reading`), which a paragraph ends at.
+fn heading(line: &str) -> bool {
+    let marks = line.chars().take_while(|one| *one == '#').count();
+    (1..=6).contains(&marks) && line[marks..].starts_with([' ', '\t'])
+}
+
+/// The mark and length of a fence a line opens or closes.
+fn fence_of(line: &str) -> Option<(char, usize)> {
+    let mark = line.chars().next().filter(|one| *one == '`' || *one == '~')?;
+    let long = line.chars().take_while(|one| *one == mark).count();
+    (long >= 3).then_some((mark, long))
+}
+
+/// The bookmark a line is, where it is nothing but one link outside: `[words](url)` or `[words](url "summary")`.
+fn linked_alone(line: &str) -> Option<Bookmark> {
+    let rest = line.strip_prefix('[')?;
+    let close = rest.find("](")?;
+    let words = &rest[..close];
+    if words.is_empty() || words.contains(['[', ']']) {
+        return None;
+    }
+    let inside = rest[close + 2..].strip_suffix(')')?;
+    let (url, summary) = match inside.find(char::is_whitespace) {
+        Some(at) => {
+            let titled = inside[at..].trim();
+            let summary = titled.strip_prefix('"')?.strip_suffix('"')?;
+            (&inside[..at], Some(summary))
+        }
+        None => (inside, None),
+    };
+    let outside = url.starts_with("https://") || url.starts_with("http://");
+    if !outside || url.contains(['(', ')', '"', '<', '>']) || crate::sites::linked(url).is_empty() {
+        return None;
+    }
+    let summary = summary.map(str::trim).filter(|said| !said.is_empty()).map(str::to_string);
+    Some(Bookmark { url: url.to_string(), words: words.to_string(), summary })
+}
+
+/// What a page fetched from `url` says of itself, from its `<meta>`s (Open Graph's first, then the plain ones) and its
+/// `<title>`. Read from its text as it came: nothing of it is run.
+pub fn read(html: &str, url: &str) -> Read {
+    let head = match html.to_ascii_lowercase().find("</head") {
+        Some(at) => &html[..at],
+        None => &html[..html.len().min(PAGE_MOST)],
+    };
+    let metas = metas(head);
+    let meta = |names: &[&str]| {
+        names
+            .iter()
+            .find_map(|name| metas.iter().find(|(key, _)| key == name).map(|(_, value)| value.clone()))
+    };
+    let kept =
+        |said: Option<String>| said.map(|said| shortened(&words(&said))).filter(|said| !said.is_empty());
+    let title = kept(meta(&["og:title", "twitter:title"]).or_else(|| title_of(head)));
+    let summary = kept(meta(&["og:description", "twitter:description", "description"]));
+    let site = kept(meta(&["og:site_name", "application-name"]));
+    let picture =
+        meta(&["og:image", "og:image:url", "twitter:image"]).and_then(|said| whole(&words(&said), url));
+    Read { title, summary, site, picture }
+}
+
+/// Each `<meta>` of `head` that names itself (`property` or `name`) and says something (`content`): its name in
+/// lowercase and what it says, in the order they stand.
+fn metas(head: &str) -> Vec<(String, String)> {
+    let lower = head.to_ascii_lowercase();
+    let mut found = Vec::new();
+    let mut from = 0;
+    while let Some(at) = lower[from..].find("<meta") {
+        let start = from + at;
+        let Some(end) = lower[start..].find('>').map(|end| start + end) else { break };
+        let tag = &head[start..end];
+        let name = attribute(tag, "property").or_else(|| attribute(tag, "name"));
+        if let (Some(name), Some(content)) = (name, attribute(tag, "content")) {
+            found.push((name.to_ascii_lowercase(), content));
+        }
+        from = end;
+    }
+    found
+}
+
+/// The value of `name` in a tag's text, quoted or not.
+fn attribute(tag: &str, name: &str) -> Option<String> {
+    let lower = tag.to_ascii_lowercase();
+    let mut from = 0;
+    while let Some(at) = lower[from..].find(name) {
+        let start = from + at;
+        from = start + name.len();
+        let before = lower[..start].chars().next_back();
+        if !before.is_some_and(char::is_whitespace) {
+            continue;
+        }
+        let rest = tag[from..].trim_start();
+        let Some(rest) = rest.strip_prefix('=') else { continue };
+        let rest = rest.trim_start();
+        let value = match rest.chars().next() {
+            Some(quote @ ('"' | '\'')) => rest[1..].split(quote).next().unwrap_or_default(),
+            // Unquoted, to the next space; a tag closed by `/>` leaves its slash.
+            _ => {
+                let value =
+                    rest.split(|one: char| one.is_whitespace() || one == '>').next().unwrap_or_default();
+                if rest[value.len()..].trim_start().is_empty() { value.trim_end_matches('/') } else { value }
+            }
+        };
+        return Some(entities(value));
+    }
+    None
+}
+
+/// The page's `<title>`, where it has one.
+fn title_of(head: &str) -> Option<String> {
+    let lower = head.to_ascii_lowercase();
+    let open = lower.find("<title")?;
+    let start = open + lower[open..].find('>')? + 1;
+    let end = start + lower[start..].find("</title")?;
+    Some(entities(&head[start..end]))
+}
+
+/// The few named and numbered entities a page's head uses in what it says.
+fn entities(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(at) = rest.find('&') {
+        out.push_str(&rest[..at]);
+        rest = &rest[at..];
+        let Some(end) = rest.find(';').filter(|end| *end <= 10) else {
+            out.push('&');
+            rest = &rest[1..];
+            continue;
+        };
+        let named = &rest[1..end];
+        let said = match named {
+            "amp" => Some('&'),
+            "lt" => Some('<'),
+            "gt" => Some('>'),
+            "quot" => Some('"'),
+            "apos" => Some('\''),
+            "nbsp" => Some(' '),
+            _ => named
+                .strip_prefix("#x")
+                .or_else(|| named.strip_prefix("#X"))
+                .and_then(|hex| u32::from_str_radix(hex, 16).ok())
+                .or_else(|| named.strip_prefix('#').and_then(|decimal| decimal.parse().ok()))
+                .and_then(char::from_u32),
+        };
+        match said {
+            Some(one) => {
+                out.push(one);
+                rest = &rest[end + 1..];
+            }
+            None => {
+                out.push('&');
+                rest = &rest[1..];
+            }
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+/// Words with their spaces and lines made single spaces.
+fn words(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// At most [`LONGEST`] letters, cut at a word with an ellipsis where it was longer.
+fn shortened(text: &str) -> String {
+    if text.chars().count() <= LONGEST {
+        return text.to_string();
+    }
+    let cut: String = text.chars().take(LONGEST).collect();
+    let at = cut.rfind(' ').unwrap_or(cut.len());
+    format!("{}…", cut[..at].trim_end())
+}
+
+/// `said` made a whole address over `http` or `https` from the page at `url`: whole already, from the site's top
+/// (`/a.png`), or with no scheme (`//cdn.example/a.png`); nothing where it is none of those.
+fn whole(said: &str, url: &str) -> Option<String> {
+    if said.starts_with("https://") || said.starts_with("http://") {
+        return Some(said.to_string());
+    }
+    let scheme = url.split("://").next()?;
+    if let Some(rest) = said.strip_prefix("//") {
+        return Some(format!("{scheme}://{rest}"));
+    }
+    let after = url.split("://").nth(1)?;
+    let site = after.split(['/', '?', '#']).next()?;
+    said.starts_with('/').then(|| format!("{scheme}://{site}{said}"))
+}
+
+/// The name what is fetched for `url` is kept by: 32 letters of a hash of it (FNV-1a, 128 bits), as file names go.
+pub fn key_of(url: &str) -> String {
+    let mut hash: u128 = 0x6c62_272e_07bb_0142_62b8_2175_6295_c58d;
+    for byte in url.bytes() {
+        hash ^= u128::from(byte);
+        hash = hash.wrapping_mul(0x0000_0000_0100_0000_0000_0000_0000_013b);
+    }
+    format!("{hash:032x}")
+}

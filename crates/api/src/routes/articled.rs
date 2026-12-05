@@ -1,0 +1,115 @@
+//! A link to somewhere outside read in the drawer (card 966): the article of the page it leads to, read out of it as
+//! plain words (`kernel::article`), fetched once by the factory and kept, behind the same setting as links' icons and
+//! bookmarks (`routes::iconed`), since fetching tells a site a link to it is kept here.
+//!
+//! Asked for by whoever presses a link on a page they may read (`POST /api/articles`), and only for an address that
+//! page says: a person makes the factory fetch nothing but what a page they read already links to. Fetched once, at
+//! most [`MOST`] of it read, whether it answered or not; asked again, what was kept is answered and nothing is
+//! fetched. What is kept says what the page let be read (`said`: the article, kept for subscribers, drawn by its
+//! scripts, or nothing), and the drawer says so and offers the browser where it has little.
+
+use axum::extract::State;
+use axum::routing::post;
+use axum::{Json, Router};
+use kernel::principal::own;
+use kernel::{Error, Source};
+use serde::Deserialize;
+use serde_json::{Value, json};
+
+use crate::fetched::{Fetcher, Read};
+use crate::http::ApiResult;
+use crate::routes::iconed::fetching;
+use crate::state::{App, Auth};
+
+/// What an article is kept as, by the hash of its address.
+const KIND: &str = "articles";
+/// The most of a page that is read for its article.
+const MOST: usize = 3 * 1024 * 1024;
+/// What is said of an article fetched, or of a page that could not be.
+pub const KEPT: &str = "article.kept";
+pub const MISSING: &str = "article.missing";
+
+pub fn routes() -> Router<App> {
+    Router::new().route("/articles", post(article))
+}
+
+#[derive(Deserialize)]
+struct Asked {
+    url: String,
+    /// The page the link was pressed on, which must say the address.
+    page: String,
+}
+
+/// What a page fetched is kept as: its article, and what it says of itself.
+fn made(url: &str) -> impl FnOnce(Vec<u8>) -> Option<Vec<u8>> + Send + use<> {
+    let url = url.to_string();
+    move |bytes| {
+        let html = String::from_utf8_lossy(&bytes);
+        let article = kernel::article::read(&html, &url);
+        let about = kernel::bookmarks::read(&html, &url);
+        let kept = json!({
+            "said": article.said,
+            "title": about.title,
+            "summary": about.summary,
+            "site": about.site,
+            "letters": article.letters,
+            "blocks": article.blocks,
+        });
+        serde_json::to_vec(&kept).ok()
+    }
+}
+
+/// `POST /api/articles`: `{ "url", "page" }`, the article of the page at `url`, which the page `page` links to, as the
+/// factory read it: fetched the first time it is asked for, kept after. `said` is `read`, `kept` (for subscribers),
+/// `scripted`, `empty`, or `unreachable` where the page did not answer; nothing is fetched with the setting off.
+async fn article(
+    State(app): State<App>,
+    Auth(who): Auth,
+    Json(asked): Json<Asked>,
+) -> ApiResult<Json<Value>> {
+    if !fetching(&app).await? {
+        return Err(Error::conflict(
+            "the factory fetches no pages from the web: whoever manages it turns that on in Settings, Links",
+        )
+        .into());
+    }
+    let url = asked.url.trim().to_string();
+    if kernel::sites::linked(&url).is_empty() || !(url.starts_with("https://") || url.starts_with("http://"))
+    {
+        return Err(Error::invalid(format!(
+            "`{url}` is no address of a page on the web: http:// or https://"
+        ))
+        .into());
+    }
+    let pages = topics::Topics::new(app.journal.clone(), app.studio.clone(), Some(app.engine.clone()));
+    let page = pages.find(&asked.page, &who).await?;
+    let says = ["body", "summary"].iter().filter_map(|field| page.data.get(*field).and_then(Value::as_str));
+    if !says.into_iter().any(|said| said.contains(&url)) {
+        return Err(Error::invalid(format!(
+            "the page {} has no link to {url}: a page is read in the drawer from a link of a page you read",
+            asked.page
+        ))
+        .into());
+    }
+    let fetcher = Fetcher::new(&app.journal, &app.place.data, KIND)?;
+    let key = kernel::bookmarks::key_of(&url);
+    let file = format!("{key}.json");
+    let (address, actor) = (url.clone(), who.actor());
+    // Which pages somebody reads is theirs: only they are told.
+    let said = move |kept: bool| {
+        let source = Source::actor(actor.clone()).taking(Some(&own(&actor)));
+        (if kept { KEPT } else { MISSING }, json!({ "url": address }), source)
+    };
+    let kept = fetcher.once_made((&key, &file), &url, (MOST, Read::Head), made(&url), said).await?;
+    let read = kept
+        .then(|| fetcher.kept(&file))
+        .flatten()
+        .and_then(|bytes| serde_json::from_slice::<Value>(&bytes).ok());
+    Ok(Json(match read {
+        Some(mut read) => {
+            read["url"] = json!(url);
+            read
+        }
+        None => json!({ "url": url, "said": "unreachable", "blocks": [] }),
+    }))
+}

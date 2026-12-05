@@ -7,7 +7,9 @@ import { signal } from '@preact/signals';
 import { call } from './api.ts';
 import { stream } from './events.ts';
 
-export { siteOf } from './siteof.ts';
+import { siteOf } from './siteof.ts';
+
+export { siteOf };
 
 export const iconsFetched = signal(false);
 
@@ -36,3 +38,10 @@ export async function turnIcons(on: boolean): Promise<void> {
 
 /** Sites whose icon the factory has none of, as this page found: asked once a page and not again. */
 export const without = new Set<string>();
+
+/** Opens an outside address in a new tab, which the desktop window hands to the system's browser. */
+export function openOutside(href: string): boolean {
+  if (!siteOf(href) && !/^mailto:/i.test(href)) return false;
+  window.open(href, '_blank', 'noopener');
+  return true;
+}
