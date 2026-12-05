@@ -291,7 +291,17 @@ struct Site<'a> {
     /// What the pages use, copied: where it goes, and what it is.
     copied: BTreeMap<String, Vec<u8>>,
     left_out: Vec<LeftOut>,
+    /// Whether a file of the library is kept from whoever reads the pages.
+    kept: Kept<'a>,
 }
+
+/// Whether a file of a library, from its folder, is kept from whoever reads
+/// what is written out: in a folder a private table keeps (card 911).
+pub type Kept<'a> = &'a dyn Fn(&str) -> bool;
+
+/// Why a page or a file kept from whoever reads the pages is not written out.
+const KEPT_WHY: &str =
+    "it is kept private, and the pages are written as whoever reads them may read the library";
 
 impl Site<'_> {
     fn leave(&mut self, page: &str, link: &str, why: &str) -> Leads {
@@ -357,6 +367,9 @@ impl Site<'_> {
         if self.copied.contains_key(target) {
             return Ok(());
         }
+        if (self.kept)(target) {
+            return Err(KEPT_WHY);
+        }
         let ending = target.rsplit('.').next().unwrap_or_default().to_ascii_lowercase();
         if !COPIED.contains(&ending.as_str()) {
             return Err("a file of that kind is not written out");
@@ -421,12 +434,22 @@ pub struct Built {
     pub left_out: Vec<LeftOut>,
 }
 
-pub fn build(root: &Path, called: &str, all: bool, title: Titled<'_>) -> Built {
+pub fn build(root: &Path, called: &str, all: bool, kept: Kept<'_>, title: Titled<'_>) -> Built {
     let read_now = texts(root);
     let public =
         |text: &str| all || setting(text, "public").is_some_and(|said| said.eq_ignore_ascii_case("true"));
-    let documents: BTreeMap<String, bool> =
-        read_now.iter().map(|(path, text, _)| (path.clone(), public(text))).collect();
+    // A document asked for that is kept from whoever reads the pages is not written, and is said to be left out.
+    let mut left_out = Vec::new();
+    let documents: BTreeMap<String, bool> = read_now
+        .iter()
+        .map(|(path, text, _)| {
+            let asked = public(text);
+            if asked && kept(path) {
+                left_out.push(LeftOut { page: path.clone(), link: String::new(), why: KEPT_WHY.to_string() });
+            }
+            (path.clone(), asked && !kept(path))
+        })
+        .collect();
     let mut folders = BTreeSet::from([String::new()]);
     for path in documents.iter().filter(|(_, published)| **published).map(|(path, _)| path) {
         let mut at = folder_of(path);
@@ -435,7 +458,7 @@ pub fn build(root: &Path, called: &str, all: bool, title: Titled<'_>) -> Built {
             at = folder_of(at);
         }
     }
-    let mut site = Site { root, called, documents, folders, copied: BTreeMap::new(), left_out: Vec::new() };
+    let mut site = Site { root, called, documents, folders, copied: BTreeMap::new(), left_out, kept };
     let published: Vec<(&str, &str)> = read_now
         .iter()
         .filter(|(path, _, _)| site.documents.get(path) == Some(&true))
