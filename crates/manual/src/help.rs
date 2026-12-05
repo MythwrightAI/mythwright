@@ -68,7 +68,7 @@ finding and measuring
 more than one device
   device list                         this device's fleet, and its hub if it has one
   device invite <name>                on the hub: an invitation for a device, with its join command
-  device join <invitation> | device leave | device remove <name>     on the device: join that hub's fleet | leave it | take one out
+  device join <invitation> | device leave | device remove <name> | device hub --link 1     on the device: join that hub's fleet | leave it | take one out | link in version 1 again, for a hub put back on an older program
 
   help views                          how to show a chart or a page in a channel
   help stores                         keeping a table in a database of a project's own

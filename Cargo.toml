@@ -95,11 +95,15 @@ reqwest = { version = "0.13.5", default-features = false, features = ["json", "s
 rustls = { version = "0.23.48", default-features = false, features = ["aws-lc-rs", "std", "tls12", "prefer-post-quantum"] }
 sha2 = "0.11.1"
 hmac = "0.13.0"
-# The Noise handshake between two installations (`link::sealed`). Only
-# what `Noise_IK_25519_ChaChaPoly_BLAKE2s` needs, in Rust throughout: no C or
-# assembly is built for it.
+# The Noise handshake between two installations (`link::sealed`): snow has
+# only what `Noise_IK_25519_ChaChaPoly_BLAKE2s` and its `psk2` form need, in
+# Rust. The hybrid handshake's ML-KEM-768 is aws-lc-rs's, C and assembly,
+# which TLS builds already with the same features (ledger 0008, card 969);
+# zeroize clears the psk made of it.
 chacha20poly1305 = { version = "0.10.1", default-features = false, features = ["alloc"] }
 snow = { version = "0.10.0", default-features = false, features = ["default-resolver", "use-curve25519", "use-chacha20poly1305", "use-blake2", "use-getrandom"] }
+aws-lc-rs = { version = "1.19.0", default-features = false, features = ["aws-lc-sys", "prebuilt-nasm"] }
+zeroize = { version = "1.9.1", default-features = false }
 # An invitation as one string, and a sealed frame as a line of the link.
 base64 = "0.23.1"
 sysinfo = { version = "0.40.1", default-features = false, features = ["system", "disk"] }

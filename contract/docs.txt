@@ -434,6 +434,7 @@ page events/device.disconnected.md
 page events/device.invited.md
 page events/device.joined.md
 page events/device.left.md
+page events/device.link.version.md
 page events/device.refused.md
 page events/device.removed.md
 page events/device.sample.md
