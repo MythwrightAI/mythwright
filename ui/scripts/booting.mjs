@@ -9,8 +9,10 @@
 // in the words' faint grey on the theme's ground over the whole window, nothing turning, no accent; let go, it fades
 // out frame by frame and the sign-in is there. Signed in, the daemon is stopped and started again on the same data:
 // the same screen over the page, saying it waits for the daemon, and once the events arrive again it fades out, the
-// page signed in as it was and answering a press. Where less movement is asked for, the held start's screen appears
-// and goes without a frame between. The environment variables are those of walkthrough.mjs.
+// page signed in as it was and answering a press. The start's screen goes as a slight, calm fade (card 938): about 300 ms,
+// easing out, read by its opacity frame by frame, nothing of the page under it moving meanwhile. Where less movement is
+// asked for, it goes by a shorter fade of about 120 ms, never a cut. The environment variables are those of
+// walkthrough.mjs.
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import { createServer, request } from 'node:http';
@@ -103,7 +105,12 @@ try {
       const frame = () => {
         const [start, again] = [document.getElementById('booting'), document.querySelector('.booting-again')];
         const seen = (one) => (one ? Number(getComputedStyle(one).opacity) : null);
-        window.screens.push({ t: Math.round(performance.now()), start: seen(start), again: seen(again), drawn: Boolean(document.querySelector('.shell, .auth, form')) });
+        // Anything animated that is not a screen: what is under it does not move or scale as it goes.
+        const others = document.getAnimations().filter((one) => {
+          const target = one.effect?.target;
+          return target && !target.closest?.('#booting, .booting-again') && one.playState === 'running';
+        }).length;
+        window.screens.push({ t: Math.round(performance.now()), start: seen(start), again: seen(again), drawn: Boolean(document.querySelector('.shell, .auth, form')), others });
         requestAnimationFrame(frame);
       };
       requestAnimationFrame(frame);
@@ -175,8 +182,24 @@ try {
   letGo();
   await page.getByLabel('Email').waitFor();
   await until(page, () => !document.getElementById('booting'), 'the screen gone once the sign-in is drawn');
-  const going = (await framesOf(page)).slice(heldAt).filter((one) => one.start !== null).map((one) => one.start);
+  const goingFrames = (await framesOf(page)).slice(heldAt);
+  const going = goingFrames.filter((one) => one.start !== null).map((one) => one.start);
   expect(`the screen fading out, never brighter frame by frame: ${JSON.stringify(going)}`, going.every((one, at) => at === 0 || one <= going[at - 1] + 0.001) && going.some((one) => one > 0.001 && one < 0.999));
+  /** A fade as its frames read it: when it began (the last frame whole) and ended (the first frame gone), and its frames between. */
+  const fadeOf = (frames, which) => {
+    const whole = frames.findLastIndex((one) => one[which] !== null && one[which] >= 0.999);
+    const gone = frames.findIndex((one, at) => at > whole && (one[which] === null || one[which] <= 0.001));
+    return { began: frames[whole]?.t, ended: frames[gone]?.t, between: frames.slice(whole + 1, gone) };
+  };
+  const fade = fadeOf(goingFrames, 'start');
+  const took = fade.ended - fade.began;
+  // A slight fade of about 300 ms: never quicker than its time, and on a busy machine a frame or two slower.
+  expect(`the start's screen fading out over about 300 ms, got ${took} ms: ${JSON.stringify(fade)}`, took >= 280 && took <= 900);
+  // Easing out: most of it goes early, so the first half of its time is on the whole fainter than a straight line's.
+  const firstHalf = fade.between.filter((one) => one.t - fade.began <= took / 2).map((one) => one.start);
+  const mean = firstHalf.reduce((sum, one) => sum + one, 0) / Math.max(1, firstHalf.length);
+  expect(`the fade easing out, its first half fainter than a straight line's, got ${JSON.stringify(firstHalf)}`, firstHalf.length > 0 && mean < 0.72);
+  expect(`nothing of the page moving under the screen as it fades: ${JSON.stringify(fade.between.map((one) => one.others))}`, fade.between.every((one) => one.others === 0));
 
   // ── Signed in, the daemon started again under the page ─────────────────
   await page.getByLabel('Email').fill('ada@example.com');
@@ -205,7 +228,7 @@ try {
   await page.getByRole('navigation', { name: 'Resources' }).waitFor();
   await page.screenshot({ path: `${out}/booting-3-back-${scheme}.png` });
 
-  // ── Less movement asked for: there and gone, no frame between ──────────
+  // ── Less movement asked for: a shorter fade, never a cut ───────────────
   holding = true;
   const still = await opened({ reducedMotion: 'reduce' });
   await still.goto(pageAt);
@@ -214,8 +237,9 @@ try {
   letGo();
   await still.getByLabel('Email').waitFor();
   await until(still, () => !document.getElementById('booting'), 'the screen gone once the sign-in is drawn, with less movement');
-  const stillFrames = (await framesOf(still)).filter((one) => one.start !== null && one.start > 0.001 && one.start < 0.999);
-  expect(`no frame of the screen between there and gone, with less movement: ${JSON.stringify(stillFrames)}`, stillFrames.length === 0 && stillAt > 0);
+  const stillFade = fadeOf((await framesOf(still)).slice(stillAt), 'start');
+  const stillTook = stillFade.ended - stillFade.began;
+  expect(`a short fade of the screen with less movement, not a cut, got ${stillTook} ms: ${JSON.stringify(stillFade)}`, stillFade.between.some((one) => one.start > 0.001 && one.start < 0.999) && stillTook >= 100 && stillTook < took && stillTook <= 600);
 
   if (problems.length) throw new Error(`errors in the page:\n${problems.join('\n')}`);
 } catch (err) {

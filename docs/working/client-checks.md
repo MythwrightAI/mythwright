@@ -713,8 +713,9 @@ part of itself; that one is not run alone.
   start, the screen coming after 400 ms, fading in, over the whole window on the theme's ground with the mark in the
   faint grey, no words, nothing turning, never the accent, then fading out as it is let go; signed in, the daemon
   stopped and started again on the same data, the screen over the page saying it waits for the daemon and fading out
-  once the events arrive, the page signed in and answering a press; with less movement asked for, no frame between
-  there and gone (`booting-*-<scheme>.png`).
+  once the events arrive, the page signed in and answering a press; the start's screen going as a slight fade of about
+  300 ms, easing out (its first half fainter than a straight line's), nothing under it animated meanwhile (card 938);
+  with less movement asked for, a shorter fade of about 120 ms, never a cut (`booting-*-<scheme>.png`).
 - `docpeek.mjs` (card 872): a library's document peeked at in the drawer: its line pressed, the page itself there,
   the library beside it and never under it, its line marked, the drawer's head with no name of its own and Open in new
   tab, no gear of the page's; Public switched on there kept, its title changed in its path the library's line's, words
