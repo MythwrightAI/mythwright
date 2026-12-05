@@ -37,6 +37,8 @@ async fn rig() -> (Rig, ManualClock) {
     let rig =
         Rig::owned(Rig::with("api-letgo", move |config, _| config.clock = Some(Arc::new(ticking))).await)
             .await;
+    // What the factory's conductor runs as it begins is over before anything here hears what ends.
+    crate::conductors::listened(&rig, "@").await;
     (rig, clock)
 }
 

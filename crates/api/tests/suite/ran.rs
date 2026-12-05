@@ -24,8 +24,15 @@ fn named<'a>(listed: &'a Value, name: &str) -> Option<&'a Value> {
 async fn a_project_lists_the_behaviours_it_runs_with_what_each_is_written_in_its_settings_and_its_runs() {
     let rig = Rig::new().await;
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
+    // A project runs its conductor from when it is made (card 859), which may have begun by now or not:
+    // whatever else it lists, nothing of its own is there before anything is applied.
     let none = rig.read("/api/projects/shop/blueprints").await;
-    assert_eq!(none["blueprints"], json!([]), "a project that runs nothing lists nothing: {none}");
+    let names: Vec<&str> =
+        none["blueprints"].as_array().unwrap().iter().filter_map(|one| one["name"].as_str()).collect();
+    assert!(
+        names.iter().all(|name| *name == "std/conductor"),
+        "a project that runs nothing of its own lists nothing else: {none}"
+    );
     rig.send("/api/blueprints", json!({ "source": GREETER, "file": "greeter.js" })).await;
     let applied = rig
         .send(

@@ -42,6 +42,17 @@ pub(crate) async fn conducted(rig: &Rig, place: &str) -> Value {
     }
 }
 
+/// Once `place`'s conductor has looked again at what it owes as it began
+/// to listen (`std/conductor` 4): for a test that counts what was run or
+/// said, which that look would otherwise fall among.
+pub(crate) async fn listened(rig: &Rig, place: &str) {
+    let conductor = conducted(rig, place).await["process"]["id"].clone();
+    rig.event("run.finished", |event| {
+        event.data["flow"] == "on.listening" && event.source.instance.as_deref() == conductor.as_str()
+    })
+    .await;
+}
+
 fn blueprints(said: &Value) -> Vec<String> {
     let mut all: Vec<String> = said["looks_after"]
         .as_array()
@@ -356,4 +367,59 @@ async fn a_project_made_with_the_daemon_stopped_before_it_was_said_is_given_its_
     rig.start().await;
     let yard = conducted(&rig, "yard").await;
     assert_eq!(yard["actor"], "conductor:yard");
+}
+
+/// The factory's conductor reads what it owes first in its first run, and
+/// listens only once that run is over: a project made between the two
+/// (as one made just as a new factory starts is) was heard by nobody, and had
+/// no conductor until the next start. It looks again once it listens.
+#[tokio::test]
+async fn a_project_made_after_the_factorys_conductor_first_read_what_it_owes_is_given_its_conductor() {
+    let (reached, go) = (kernel::Cancel::new(), kernel::Cancel::new());
+    let held = (reached.clone(), go.clone());
+    let rig = Rig::with("api-conductor-held", |config, _| config.conductor_held = Some(held)).await;
+    let rig = Rig::owned(rig).await;
+    let read = tokio::time::timeout(crate::PATIENCE, reached.cancelled()).await;
+    assert!(read.is_ok(), "the factory's conductor never read what it owes");
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": ["board"] })).await;
+    go.cancel();
+    let factorys = conducted(&rig, "@").await["process"]["id"].as_str().unwrap().to_string();
+    let made = rig.event("project.created", |event| event.data["project"] == "shop").await;
+    let active = rig
+        .event("instance.active", |event| event.source.instance.as_deref() == Some(factorys.as_str()))
+        .await;
+    assert!(made.seq < active.seq, "the project was made before its first run was over");
+    let shop = conducted(&rig, "shop").await;
+    assert_eq!(shop["actor"], "conductor:shop", "{shop}");
+    assert_eq!(shop["process"]["supervisor"].as_str(), Some(factorys.as_str()), "{shop}");
+}
+
+/// Conductors a program from before left at 3 are carried to the newest as
+/// the daemon starts: the factory's is applied again over its own, and its
+/// first steps on the new text apply each project's again.
+#[tokio::test]
+async fn conductors_left_at_version_three_are_carried_to_the_newest_as_the_daemon_starts() {
+    let third = behaviours::conducts::THIRD.to_string();
+    let rig = Rig::with("api-conductors-third", |config, _| config.conductor_at = Some(third)).await;
+    let mut rig = Rig::owned(rig).await;
+    rig.send("/api/projects", json!({ "name": "Shop", "set_up": ["board"] })).await;
+    let mut ids = Vec::new();
+    for place in ["@", "shop"] {
+        let id = conducted(&rig, place).await["process"]["id"].as_str().unwrap().to_string();
+        let one = rig.read(&format!("/api/processes/{id}")).await;
+        assert_eq!(one["instance"]["version"], behaviours::conducts::THIRD, "{one}");
+        ids.push(id);
+    }
+    rig.config.conductor_at = None;
+    let mark = rig.mark();
+    rig.restart().await;
+    for id in &ids {
+        rig.event("instance.active", |event| {
+            event.seq > mark && event.source.instance.as_deref() == Some(id)
+        })
+        .await;
+        let now = rig.read(&format!("/api/processes/{id}")).await;
+        assert_eq!(now["instance"]["version"], behaviours::conducts::VERSION, "{now}");
+    }
+    assert_eq!(conducted(&rig, "shop").await["process"]["id"], ids[1].as_str());
 }
