@@ -317,7 +317,10 @@ part of itself; that one is not run alone.
 - `menukeys.mjs` (the owner, 2026-12-04): the menu of workspaces opened by its key with the keyboard on the workspace
   showing; Down, Up, k and j each moving the keyboard a line, read by the line that has it, and Up, Down, k and j going
   round at both ends; nothing under the menu scrolled; played by Alt, Shift and W, and again by a key of the person's own
-  (Ctrl, Shift and W) with Vim mode on, over Settings › Keys (`menukeys-*.png`).
+  (Ctrl, Shift and W) with Vim mode on, over Settings › Keys (`menukeys-*.png`). And (card 943) opened by the key, then
+  Down three times, j and k: after each exactly one line drawn chosen, by computed outline or ground, the one with the
+  keyboard; again with `:focus-visible` drawing nothing (the page's rules rewritten, the engine's ring put away), so
+  only the menu's own mark shows it; and again with the pointer resting on another line (`menukeys-lit-*.png`).
 - `blanklines.mjs` (card 927): three Enters at the end of a page's paragraph and a paragraph typed under them (and one
   more after it): two empty lines shown between, the page kept as `Plan.`, two lines of `&nbsp;` and `After.` (the last
   not kept), the two back once reloaded and taking room; a reader shown the empty lines and no `&nbsp;`
