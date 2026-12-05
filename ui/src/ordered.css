@@ -29,7 +29,8 @@
 .card > .row:not(:has(> :not(.grow))) { display: none; }
 .card > .row > .badge { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* A card's labels are a line of their own, the last: as wide as the card, so that the line they were in ends before them. */
-.card > .row > .card-tags { flex: none; width: 100%; display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+/* Further from the faces over them than the card's other lines are apart (the owner, 2026-12-04: still too close at 6px). */
+.card > .row > .card-tags { flex: none; width: 100%; display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; margin-top: calc(4px * var(--density)); }
 .card-tags > .tag { max-width: 100%; }
 /* Whom a card is given to, a line of its own before the labels, as words: on one line where the card has room, and
    where it has not the kind goes onto the next, the name whole (cut short it was a letter or two in a column's width). */
