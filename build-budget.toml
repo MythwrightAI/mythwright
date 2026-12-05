@@ -480,6 +480,15 @@ remeasure_after_growth_percent = 10
 # as a row with no program outside the factory. That is two events more a
 # plain card, the measures and the step that reads them: it came to 233,
 # so `plain_events` is 233. The others stayed under theirs.
+# Raised on 2026-12-05 to 945 (train 113 came to 931 once): twelve runs of
+# the budget test, six at release b78d61884 and six at train 113's tip
+# efa1b414b, gave the plain card the same events (233), stored events (62),
+# runs (23), writes (217 or 218) and decided bytes (28330) in both, so no
+# card of the train added an event or a write to a card. Its frames came to
+# 909 to 928 at release and 923 to 933 in the train, with no line between
+# a run's frames and its writes: what spreads is how many pages SQLite
+# writes for the same rows, not what a card does. 930 sat inside that
+# spread; 945 is the spread and a little over, as the others are set.
 [card]
 plain_events = 233
 plain_stored = 65
@@ -488,7 +497,7 @@ plain_runs = 27
 plain_done = 620
 plain_writes = 215
 plain_commits = 215
-plain_frames = 930
+plain_frames = 945
 plain_decided = 28740
 command_events = 240
 command_stored = 67
