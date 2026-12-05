@@ -25,7 +25,7 @@ fn main() -> ExitCode {
     if asked.help {
         println!(
             "{name}: the desktop app.\n\n\
-             usage: desktop [--url ADDRESS] [--no-start] [--system-frame]\n\n\
+             usage: desktop [--url ADDRESS] [--no-start] [--wsl] [--link LINK] [--system-frame]\n\n\
              Opens the client in a window. The daemon is looked for at --url, then\n\
              {prefix}_URL, then where you last signed in, then {default}. If it is\n\
              on this machine and not running, it is started, and it keeps running\n\
@@ -34,9 +34,15 @@ fn main() -> ExitCode {
              answering at the address already, and where none is it says so and\n\
              ends. For an address that only looks as if it is on this machine, as\n\
              a daemon in WSL does from Windows (--url http://127.0.0.1:7700).\n\n\
+             --wsl is for the window on Windows and the daemon in WSL: it starts\n\
+             nothing, and signs in by a link it asks WSL's own {cli} for, as\n\
+             `{cli} open --link` gives one there (127.0.0.1:7700 unless --url says).\n\n\
+             --link LINK opens a link `{cli} open --link` printed, signed in by it,\n\
+             onto the daemon it is of. It is good once, within a minute.\n\n\
              The window draws its own top bar. --system-frame gives it the\n\
              system's title bar instead, for a system on which that works better.",
             name = brand::DISPLAY,
+            cli = brand::CLI,
             prefix = brand::ENV_PREFIX,
             default = brand::DEFAULT_URL
         );
@@ -44,7 +50,12 @@ fn main() -> ExitCode {
     }
     let env = std::env::var(brand::env_var("URL")).ok();
     let saved = desktop::saved_address(&brand::config_dir());
-    let url = desktop::address(asked.url.as_deref(), env.as_deref(), saved.as_deref());
+    // A sign-in link carries its daemon's address; told nothing, the window on Windows given `--wsl` is for WSL's.
+    let url = match &asked.link {
+        Some(link) => desktop::link_address(link).unwrap_or_else(|| brand::DEFAULT_URL.to_string()),
+        None if asked.wsl => desktop::address(asked.url.as_deref(), None, None),
+        None => desktop::address(asked.url.as_deref(), env.as_deref(), saved.as_deref()),
+    };
 
     // With links followed: the app is installed as a copy in a folder of
     // its own, beside the daemon it starts, and run through a link to it.
@@ -53,7 +64,7 @@ fn main() -> ExitCode {
         .map(|exe| kernel::whole::whole(&exe).unwrap_or(exe))
         .and_then(|exe| exe.parent().map(std::path::Path::to_path_buf));
     let program = desktop::daemon_program(beside.as_deref());
-    let trouble = if asked.no_start {
+    let trouble = if asked.starts_none() {
         // Asked of the address and of nothing else, and before anything
         // of a window is made: where nobody answers, nothing is shown.
         if !desktop::answers(&url) {
@@ -65,9 +76,11 @@ fn main() -> ExitCode {
         desktop::ensure_running(&url, &program, Duration::from_secs(15)).err()
     };
     // Opened signed in, by a link the daemon's own program asks for.
-    let opening = match &trouble {
-        None => desktop::signed_in_address(&url, &program),
-        Some(_) => url.clone(),
+    let opening = match (&trouble, &asked.link) {
+        (None, Some(link)) => link.clone(),
+        (None, None) if asked.wsl => desktop::signed_in_through_wsl(&url),
+        (None, None) => desktop::signed_in_address(&url, &program),
+        (Some(_), _) => url.clone(),
     };
     let framing = Framing::choose(asked.system_frame);
 
