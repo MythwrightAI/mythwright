@@ -1,6 +1,8 @@
 //! `std/conductor` 3 raced against 2 (card 860): 3 is 2 with the factory's
 //! conductor saying once ever, in its own channel, what the factory is and
-//! what it offers. Everything else 2 does, 3 is to do the same.
+//! what it offers. Everything else 2 does, 3 is to do the same. And 4
+//! raced against 3: 4 is 3 that looks again at what it owes once it
+//! listens, and is to do here what 3 did.
 //!
 //! The same work is played twice, each in a new factory of its own whose
 //! every conductor is applied at the version raced (`Config::conductor_at`):
@@ -12,6 +14,11 @@
 //! factories rather than two ways of one comparison. Counted and never
 //! scored, and to come out the same but for what 3 adds: the greeting,
 //! said once across both starts.
+//!
+//! The project is made once the factory's conductor listens: 3 and before
+//! do not hear one made while their first run is under way, which is what
+//! 4 puts right (`conductors.rs` plays that), and the race is of what each
+//! does with the same work.
 
 use serde_json::{Value, json};
 
@@ -30,6 +37,8 @@ async fn played(label: &str, version: Option<&str>) -> Value {
     })
     .await;
     rig.token = rig.node().made.as_ref().expect("the start made the owner").token.clone();
+    let first = conducted(&rig, "@").await["process"]["id"].as_str().unwrap().to_string();
+    rig.event("instance.active", |event| event.source.instance.as_deref() == Some(first.as_str())).await;
     rig.send("/api/projects", json!({ "name": "Shop" })).await;
     rig.send("/api/channels", json!({ "name": "shop", "project": "shop" })).await;
     let shops = conducted(&rig, "shop").await["process"]["id"].as_str().unwrap().to_string();
@@ -84,7 +93,7 @@ async fn played(label: &str, version: Option<&str>) -> Value {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn version_three_does_what_version_two_did_and_greets_once_besides() {
     let two = played("api-conducted-2", Some(behaviours::conducts::BEFORE)).await;
-    let three = played("api-conducted-3", None).await;
+    let three = played("api-conducted-3", Some(behaviours::conducts::THIRD)).await;
     assert_eq!(two["versions"], json!(["2", "2"]), "{two}");
     assert_eq!(three["versions"], json!(["3", "3"]), "{three}");
     for counted in [
@@ -103,4 +112,18 @@ async fn version_three_does_what_version_two_did_and_greets_once_besides() {
         (Some(0), Some(1)),
         "2 {two}, 3 {three}"
     );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn version_four_does_what_version_three_did() {
+    let three = played("api-conducted-3", Some(behaviours::conducts::THIRD)).await;
+    let four = played("api-conducted-4", None).await;
+    assert_eq!(three["versions"], json!(["3", "3"]), "{three}");
+    assert_eq!(four["versions"], json!(["4", "4"]), "{four}");
+    let (mut three, mut four) = (three, four);
+    for each in [&mut three, &mut four] {
+        each.as_object_mut().unwrap().remove("versions");
+    }
+    assert_eq!(three, four, "3 came to {three}, 4 to {four}");
+    assert_eq!((four["told"].as_u64(), four["offered"].as_u64()), (Some(1), Some(1)), "{four}");
 }

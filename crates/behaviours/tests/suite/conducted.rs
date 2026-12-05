@@ -65,3 +65,22 @@ fn the_factorys_conductor_offers_the_tour_and_a_project_and_reads_its_two_files_
         assert!(behaviours::words::words(&name).is_some(), "{name} ships");
     }
 }
+
+#[test]
+fn a_conductor_of_version_three_answers_its_own_cases_and_does_not_look_again_once_it_listens() {
+    let third = conducts::third();
+    assert_eq!(third.meta().version, conducts::THIRD);
+    third.meta().check_cases(&third).unwrap();
+    assert!(!third.meta().hears.iter().any(|one| one.name.as_deref() == Some("listening")));
+    assert_eq!(third.meta().words, [conducts::GREETING, conducts::NOTE]);
+}
+
+#[test]
+fn a_conductor_looks_again_at_what_it_owes_as_it_begins_to_listen() {
+    let conductor = conducts::behaviour();
+    assert_eq!(conductor.meta().version, conducts::VERSION);
+    let listening =
+        conductor.meta().hears.iter().find(|one| one.name.as_deref() == Some("listening")).cloned();
+    let listening = listening.expect("it hears itself become active");
+    assert_eq!((listening.on.as_str(), listening.scope.as_deref()), ("instance.active", Some("own")));
+}
