@@ -7,25 +7,27 @@
 //
 //   - the table's Tools panel, at Automations, holds its place as it is read
 //     (card 912): with what feeds the table and its automations held back,
-//     each released in turn, how its rows get here, the line of what feeds
-//     it, what acts on its rows and New automation stand where they stood
-//     at first draw, by their boxes;
-//   - the table's Tools panel, at Automations, has none, and New automation;
+//     each released in turn, its one list, the line of what feeds it and New
+//     automation stand where they stood at first draw, by their boxes;
+//   - the table's Tools panel, at Automations, is one list (card 970): what
+//     fills it, and New automation, with no headings and nothing said of none;
 //   - New automation opens its editor, with When a row comes to match, every
 //     row, and an inbox message to me, the words filled in; a condition of
 //     Seconds greater than 1200 is added and the sentence says it, the words
 //     following it; it offers nothing that sets a property of such a table;
 //     Try it on a row says the newest does not match and what would be said,
 //     another chosen does match, and nobody is told;
-//   - saved, it is on, and the list says it in a sentence, not acted yet;
+//   - saved, it is a line of the list like the line of what fills it, which
+//     opens its controls: on, said in a sentence, not acted yet;
 //   - a row over it recorded, the inbox counts it, its line says the words
 //     and opens the row; a row under it, none; a second over it, one more;
 //     the panel says when it last acted and on what, which opens that row;
-//   - switched off, none; Edit has it as it was made and goes back by Escape
-//     with nothing lost; Duplicate makes another; Delete takes it away;
+//   - switched off, none, and its line says Off; Edit has it as it was made
+//     and goes back by Escape with nothing lost; Duplicate makes another;
+//     Delete takes it away, back to the list;
 //   - by keys alone another is made;
-//   - a member who may not change records reads them, with no switch, no Edit
-//     and no New automation;
+//   - a member who may not change records reads what each does, opening it,
+//     with no switch, no Edit and no New automation;
 //   - and its boxes at three widths of the panel and at a phone's.
 //
 // The environment variables are those of walkthrough.mjs.
@@ -167,10 +169,8 @@ try {
     await openPart(page, 'Automations');
     const held = partOf(page);
     const parts = {
-      'how its rows get here': held.getByRole('group', { name: 'How its rows get here' }),
-      'the line of what feeds it': held.locator('.rows-source .table-details-lines > :last-child'),
-      'what acts on its rows': held.getByRole('group', { name: 'What acts on its rows' }),
-      'what is said of its automations': held.locator('.automations > p').first(),
+      'its one list': held.getByRole('group', { name: 'What fills it and what acts on its rows' }),
+      'the line of what feeds it': held.locator('.rows-source .table-details-lines > :first-child'),
       'New automation': held.locator('.automation-new'),
     };
     const boxes = async () => {
@@ -182,10 +182,9 @@ try {
       return at;
     };
     await held.locator('.rows-source [data-held]').waitFor();
-    await held.locator('.automations [data-held]').waitFor();
     const first = await boxes();
     expect(`each part drawn as it is read, got ${JSON.stringify(first)}`, Object.values(first).every(Boolean));
-    expect('the panel said to be busy as it is read', (await held.locator('[aria-busy="true"]').count()) === 2);
+    expect('the list said to be busy as it is read', (await held.locator('[aria-busy="true"]').count()) === 1);
     await page.screenshot({ path: `${out}/automations-0-held.png` });
     await releaseAutomations();
     await held.locator('.automations[data-automations="0"]').waitFor();
@@ -205,7 +204,9 @@ try {
   const part = partOf(page);
   if ((await part.count()) === 0) await openPart(page, 'Automations');
   await part.locator('[data-automations="0"]').waitFor();
-  expect('an empty panel to say nothing happens by itself yet', (await part.innerText()).includes('Nothing happens by itself yet'));
+  // One list, no headings and nothing said of none: the line of what fills it, then New automation (card 970).
+  const listed = (await part.innerText()).trim();
+  expect(`an empty panel to be the line of what fills it and New automation, got "${listed}"`, listed.replace(/\s+/g, ' ') === 'Build times New automation');
   await page.screenshot({ path: `${out}/automations-1-empty.png` });
 
   // ── How its rows get here ──
@@ -250,12 +251,18 @@ try {
 
   // ── Saved: it is on ──
   await editor.getByRole('button', { name: 'Save', exact: true }).click();
-  const one = part.locator('.automation').first();
+  // A line of the list, as the line of what fills it is; pressed, its controls.
+  const line1 = part.locator('.automation-line').first();
+  await line1.waitFor();
+  expect('its line to look as the line of what fills it does', (await line1.getAttribute('class')).includes('table-detail') && (await part.locator('[data-fed]').getAttribute('class')).includes('table-detail'));
+  await apart(page, 'the list');
+  await line1.click();
+  const one = part.locator('section.automation').first();
   await one.waitFor();
   expect(`it to be said in a sentence, got "${await one.locator('.automation-says').innerText()}"`, (await one.locator('.automation-says').innerText()) === 'When a row comes to match Seconds is greater than 1200, send you an inbox message.');
   expect('it to be on', await one.getByRole('switch').isChecked());
   expect('it not to have acted yet, on the rows there before it', (await one.innerText()).includes('Not acted yet'));
-  await apart(page, 'the list');
+  await apart(page, 'its controls');
 
   // ── A row over it, one under it, a second over it ──
   await build('w3', 1265);
@@ -290,6 +297,7 @@ try {
   await page.keyboard.press('Escape');
   await builds(page);
   if ((await partOf(page).count()) === 0) await openPart(page, 'Automations');
+  if ((await one.count()) === 0) await part.locator('.automation-line').first().click();
   await one.waitFor();
   await one.getByRole('switch').click();
   await one.getByText('Off', { exact: true }).waitFor();
@@ -310,9 +318,14 @@ try {
   await one.getByText('Slow builds', { exact: true }).waitFor();
   expect('changing it to leave it off', !(await one.getByRole('switch').isChecked()));
   await one.getByRole('button', { name: 'Duplicate', exact: true }).click();
-  const copy = part.locator('.automation', { hasText: 'Slow builds copy' });
+  await page.locator('.tools-back').click();
+  const copy = part.locator('.automation-line', { hasText: 'Slow builds copy' });
   await copy.waitFor();
-  await copy.getByRole('button', { name: 'Delete Slow builds copy' }).click();
+  expect('the one switched off to say so on its line', (await part.locator('.automation-line', { hasText: /^Slow buildsOff$/ }).count()) === 1);
+  await copy.click();
+  await part.getByRole('button', { name: 'Delete Slow builds copy' }).click();
+  // Back to the list, which no longer has it.
+  await part.locator('.automation-line', { hasText: /^Slow buildsOff$/ }).waitFor();
   await copy.waitFor({ state: 'detached' });
 
   // ── By keys alone ──
@@ -331,7 +344,9 @@ try {
   await says.getByText('When a row comes to match Result is any of failed, send you an inbox message.').waitFor();
   await editor.getByRole('button', { name: 'Save', exact: true }).focus();
   await page.keyboard.press('Enter');
-  await part.locator('.automation', { hasText: 'Failed builds' }).waitFor();
+  await part.locator('.automation-line', { hasText: 'Failed builds' }).waitFor();
+  await part.locator('[data-fed]').waitFor();
+  await page.screenshot({ path: `${out}/automations-6b-list.png` });
   expect('the page never to have been read again', loads === 0);
 
   // ── Its boxes as the panel is narrower, and light ──
@@ -339,7 +354,8 @@ try {
     await page.setViewportSize({ width, height: 900 });
     await apart(page, `the list at ${width}px`);
   }
-  await part.locator('.automation', { hasText: 'Failed builds' }).getByRole('button', { name: 'Edit', exact: true }).click();
+  await part.locator('.automation-line', { hasText: 'Failed builds' }).click();
+  await part.getByRole('button', { name: 'Edit', exact: true }).click();
   await editor.waitFor();
   await apart(page, 'the editor at 900px');
   await page.screenshot({ path: `${out}/automations-7-narrow.png` });
@@ -352,7 +368,7 @@ try {
   expect(`the bot's page to say each, where it is and how it is, got "${await own.innerText()}"`, /Shop · .*Off/.test(await own.innerText()) && (await own.innerText()).includes('When a row comes to match Result is any of failed'));
   await page.screenshot({ path: `${out}/automations-9-bot.png` });
   await own.locator('[data-automation]').first().click();
-  await toolsOf(page).locator('.automation', { hasText: 'Slow builds' }).waitFor();
+  await toolsOf(page).locator('.automation-line', { hasText: 'Slow builds' }).waitFor();
 
   // ── A member who may not change records reads them ──
   const nell = await signedIn('ada@example.com', { viewport: { width: 1360, height: 900 } }, async (context) =>
@@ -367,6 +383,9 @@ try {
   await openPart(nell, 'Automations');
   await partOf(nell).locator('[data-automations="2"]').waitFor();
   const hers = partOf(nell);
+  expect('and to be offered no New automation', (await hers.getByRole('button', { name: 'New automation' }).count()) === 0);
+  await hers.locator('.automation-line', { hasText: 'Slow builds' }).click();
+  await hers.locator('section.automation').waitFor();
   expect('a member who may not change records to read what each does', (await hers.innerText()).includes('When a row comes to match Seconds is greater than 1200'));
   expect('and to be offered no switch, no Edit and no New automation', (await hers.getByRole('switch').count()) + (await hers.getByRole('button', { name: 'Edit', exact: true }).count()) + (await hers.getByRole('button', { name: 'New automation' }).count()) === 0);
   await nell.screenshot({ path: `${out}/automations-8-member.png` });
