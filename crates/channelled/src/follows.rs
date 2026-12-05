@@ -17,11 +17,11 @@ use serde_json::{Value, json};
 use talk::following::{Follow, Setting};
 use topics::Topics;
 
+use crate::ApiResult;
 use crate::followers::told;
-use crate::http::ApiResult;
-use crate::state::{App, Auth};
+use crate::{App, Auth};
 
-pub(super) fn routes() -> Router<App> {
+pub(crate) fn routes() -> Router<App> {
     Router::new().route("/following", get(list).post(follow)).route("/inbox/{id}/changes", get(changes))
 }
 
@@ -75,13 +75,7 @@ async fn resolve(
 /// `pages`, `often`, `at`), or no longer where `follows` is false: what is
 /// not said is as it was. A page is followed by its own door too, which
 /// says who follows it.
-pub(crate) async fn followed(
-    app: &App,
-    who: &Principal,
-    kind: &str,
-    named: &str,
-    body: &Value,
-) -> Result<Value> {
+pub async fn followed(app: &App, who: &Principal, kind: &str, named: &str, body: &Value) -> Result<Value> {
     let kind = kind_of(kind).map_err(Error::invalid)?;
     // A page is followed in two writes, its own and the follow's, each
     // asking something else; everything either asks is asked before

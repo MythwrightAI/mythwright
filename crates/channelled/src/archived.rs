@@ -12,10 +12,10 @@ use kernel::Error;
 use runner::InstanceFilter;
 use serde_json::{Value, json};
 
-use crate::http::ApiResult;
-use crate::state::{App, Auth};
+use crate::ApiResult;
+use crate::{App, Auth};
 
-pub(super) fn routes() -> Router<App> {
+pub(crate) fn routes() -> Router<App> {
     Router::new()
         .route("/channels/{id}/archive", post(archive))
         .route("/channels/{id}/unarchive", post(unarchive))
@@ -30,7 +30,7 @@ async fn archive(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>
     if channel.archived.is_none() {
         let filter = InstanceFilter { live_only: true, limit: 10_000, ..InstanceFilter::default() };
         let live = app.engine.instances(filter).await?;
-        let posting = super::talk::posts_in(&channel, &live);
+        let posting = crate::channels::posts_in(&channel, &live);
         if let Some(first) = posting.first() {
             let named: Vec<String> =
                 posting.iter().map(|one| format!("`{}` ({}, {})", one.key, one.behaviour, one.id)).collect();

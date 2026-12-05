@@ -108,7 +108,7 @@ async fn place_channel(
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     let reader = app.studio.channels.may_write(&id, &who).await?;
-    let belongs = belonging(&body)?;
+    let belongs = channelled::belonging(&body)?;
     let channel = app.studio.channels.get(&reader, &id).await?;
     if belongs == Belongs::Nothing {
         return Err(studio::workspaces::to_nothing(&channel.name).into());
@@ -118,7 +118,7 @@ async fn place_channel(
     {
         let filter = InstanceFilter { live_only: true, limit: 10_000, ..InstanceFilter::default() };
         let live = app.engine.instances(filter).await?;
-        let posting = super::talk::posts_in(&channel, &live);
+        let posting = channelled::posts_in(&channel, &live);
         if let Some(first) = posting.iter().find(|one| one.project.as_deref() == Some(project.as_str())) {
             return Err(Error::conflict(format!(
                 "#{} is the channel of `{project}`: `{}` ({}, {}) is running for that project and posts there. \
@@ -138,19 +138,4 @@ async fn place_channel(
     Ok(Json(
         json!({ "channel": channel.id, "name": channel.name, "project": channel.project, "workspace": workspace }),
     ))
-}
-
-/// What a request says a channel belongs to: a project or a workspace,
-/// and never both. With neither, nothing is said: which a channel that
-/// is being made takes for the usual workspace, and one that is there
-/// is refused.
-pub(super) fn belonging(body: &Value) -> Result<Belongs<'_>, Error> {
-    match (text(body, "project"), text(body, "workspace")) {
-        (Some(_), Some(_)) => Err(Error::invalid(
-            "a channel belongs to a project or to a workspace, and not to both: say one of `project` and `workspace`",
-        )),
-        (Some(project), None) => Ok(Belongs::Project(project)),
-        (None, Some(workspace)) => Ok(Belongs::Workspace(workspace)),
-        (None, None) => Ok(Belongs::Nothing),
-    }
 }

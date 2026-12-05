@@ -13,15 +13,15 @@ use kernel::Error;
 use runner::{InstanceFilter, InstanceInfo};
 use serde_json::{Value, json};
 
-use super::{required, text};
-use crate::http::ApiResult;
-use crate::state::{App, Auth};
+use crate::ApiResult;
+use crate::{App, Auth};
+use kernel::body::{required, text};
 
 /// Calls a channel what `name` says, and has it say it is for what
 /// `topic` says, either or both, as whoever manages it. A name is refused
 /// while something that is running names it by what it is called, and
 /// while an agent is asked something there (`Agents::rename_channel`).
-pub(super) async fn rename(
+pub(crate) async fn rename(
     State(app): State<App>,
     Auth(who): Auth,
     Path(id): Path<String>,
@@ -73,7 +73,7 @@ pub(super) async fn rename(
 
 /// Makes somebody in a channel one of its managers (`manages: true`) or
 /// no longer one, as whoever manages it.
-pub(super) async fn managers(
+pub(crate) async fn managers(
     State(app): State<App>,
     Auth(who): Auth,
     Path(id): Path<String>,

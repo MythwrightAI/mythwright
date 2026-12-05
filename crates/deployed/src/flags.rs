@@ -16,7 +16,7 @@
 //! where a variable of the environment written by itself, which may hold
 //! anything, takes `shell` and `secrets:use` too. A variable that is a
 //! flag's is changed as a flag and never by itself
-//! (`super::environments`).
+//! (`crate::environs`).
 
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
@@ -28,8 +28,8 @@ use runner::environs::{Environment, Flagging};
 use serde_json::{Value, json};
 use studio::collections::Record;
 
-use crate::http::ApiResult;
-use crate::state::{App, Auth};
+use crate::ApiResult;
+use crate::{App, Auth};
 
 pub fn routes() -> Router<App> {
     Router::new()
@@ -82,7 +82,7 @@ fn row_of<'a>(rows: &'a [Record], project: &str, flag: &str) -> kernel::Result<&
 
 /// `name` of `project`, as `who` may see it (`environments::members`).
 async fn environment(app: &App, who: &Principal, project: &str, name: &str) -> kernel::Result<Environment> {
-    super::environments::seen(app, who, project, name).await
+    crate::environs::seen(app, who, project, name).await
 }
 
 /// Each flag with what it says in each environment, the environments, and

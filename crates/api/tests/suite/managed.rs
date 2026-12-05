@@ -1,5 +1,5 @@
 //! A channel's details through the daemon's routes (`talk::managed`,
-//! `routes/renamed.rs`): what it is called and what it says it is for,
+//! `channelled/src/renamed.rs`): what it is called and what it says it is for,
 //! changed by its managers (whoever made it, whoever a manager names one)
 //! and whoever manages the factory, and by nobody else in it, whichever
 //! door they come by (a route, a key that holds less, the bot); who
