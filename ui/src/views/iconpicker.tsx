@@ -21,7 +21,7 @@
 // the field's, for everybody (`icons.ts`): choosing one asks the daemon,
 // and every page that shows the table follows what it then says.
 
-import { createPortal } from 'preact/compat';
+import { createPortal } from 'preact';
 import { tabRound } from '../ui.tsx';
 import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
 import { calledEmoji, emojiFound } from '../emoji.ts';

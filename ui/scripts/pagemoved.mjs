@@ -7,7 +7,7 @@
 //
 // A wiki of Ada's workspace, Handbook, with Deploying under it and To staging
 // under that, and a wiki of the project Shop, Payments. On Ada's page, with
-// Handbook open (its Pages in it listing Deploying) and every page
+// Handbook open (Deploying a block of its body, card 905) and every page
 // unfolded: Deploying carried over the middle of Payments is drawn landing
 // nowhere and, let go, asks nothing of the daemon and moves nothing. Move
 // to… of Deploying offers Handbook's pages and the top, never Payments,
@@ -150,8 +150,9 @@ try {
 
   // Handbook open, listing the page under it.
   await itemOf(page, 'Handbook').click();
-  const pagesIn = page.locator('section[aria-label="Pages in it"]');
-  await pagesIn.locator('.topic-pages-title', { hasText: 'Deploying' }).waitFor();
+  // Its sub-page a block of its body (card 905, B1), drawn by its title.
+  const blockIn = page.locator('.topic-article .page-block', { hasText: 'Deploying' });
+  await blockIn.waitFor();
 
   // ── A drag over another project's page lands nowhere ──────────────────────
   const from = await middleOf(itemOf(page, 'Deploying'));
@@ -190,7 +191,8 @@ try {
   const after = ['Handbook', 'Payments', 'Deploying', 'Deploying/To staging'];
   await drawn(page, after, 'Deploying a wiki of Shop at the end, with To staging under it');
   await drawn(second, after, 'the second page following, read again by nobody');
-  await pagesIn.waitFor({ state: 'detached' });
+  // Its block taken out of Handbook's body by the keeper, and nothing listed under it.
+  await blockIn.waitFor({ state: 'detached' });
   expect('Handbook listing nothing under it now', (await page.locator('.topic-pages-title', { hasText: 'Deploying' }).count()) === 0);
   const shown = (await cli('page', 'show', 'Deploying')).stdout;
   expect(`the daemon saying it is Shop's, got ${shown}`, /project shop/.test(shown));

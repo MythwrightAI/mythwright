@@ -3,8 +3,7 @@
 
 import type { Offered as LayoutOffered } from '../layoutoffered.ts';
 import type { ComponentChildren } from 'preact';
-import { render } from 'preact';
-import { createPortal } from 'preact/compat';
+import { createPortal, render } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { marginOf, roomy } from '../anchored.ts';
 import type { OnWords } from '../anchored.ts';
@@ -289,6 +288,8 @@ function drawingOf(record: string | null, apart: boolean, bookmarks: boolean): D
       if (node.type.name === 'pipe_table') return tableAt(node.textContent.split('\n'), 0) ? 'table' : null;
       if (node.type.name !== 'code_block') return null;
       const lang = typeof node.attrs.params === 'string' ? (node.attrs.params.trim().split(/\s+/)[0] ?? '') : '';
+      // A table block (card 905, B2) is no table written out in Markdown, which `table` is the kind of here.
+      if (lang.toLowerCase() === 'table') return TABLE_BLOCK;
       return lang && drawerOf(lang, RENDERERS) ? lang : null;
     },
     // A bookmark is drawn from its link, which its words alone do not say.
@@ -316,7 +317,11 @@ function drawingOf(record: string | null, apart: boolean, bookmarks: boolean): D
  * A table's footnotes are the page's (`page`): numbered as the page read numbers them, their sources the page's, listed
  * where the page's are and not under it.
  */
+/** The kind a table block is drawn as in the editor, apart from a table written out in Markdown. */
+const TABLE_BLOCK = 'table-block';
+
 function drawnAs(kind: string, text: string, code: ComponentChildren, record: string | null, apart: boolean, page: Doc): ComponentChildren {
+  if (kind === TABLE_BLOCK) return RENDERERS.table?.(text, code, record) ?? null;
   if (kind === 'table') return <Prose text={text} attached={record ?? undefined} notes="apart" noted={pageNotesOf(page)} />;
   if (apart && isBoxLanguage(kind) && apartSaid(kind, text)) return <p class="writer-drawn-apart faint">{apartSaid(kind, text)}</p>;
   // Until a diagram is drawn it is nothing here, not its code: code shown meanwhile would read as a diagram that was

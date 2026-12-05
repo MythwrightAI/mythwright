@@ -193,7 +193,7 @@ export function TokensPanel({ raw, tokens, writes, wrong, busy, onSet, onSave, o
           if (event.key === 'Enter') void named(token, event.currentTarget.value);
           if (event.key === 'Escape') ((settled.current = true), setNaming(null));
         }}
-        onBlur={(event) => void named(token, event.currentTarget.value)}
+        onFocusOut={(event) => void named(token, event.currentTarget.value)}
       />
       {naming?.refused && (
         <span class="design-wrong dt-refused" role="alert">

@@ -1,5 +1,5 @@
-// How a table's rows get here, the first of its Automations part
-// (`tableparts.tsx`): that people write them, where they do, and a line for
+// How a table's rows get here, the first lines of its Automations part's
+// one list (`tableparts.tsx`): that people write them, where they do, and a line for
 // each process that feeds it, by its name and nothing else (card 904):
 // **Build times ›**, opening that process's page on its runs, in the
 // table's place under a path back (`views/sametab.tsx`). What it hears,
@@ -56,12 +56,13 @@ function Feeds({ name, process, mark, data }: { name: string; process: string | 
 }
 
 /**
- * How a table's rows get here: that people write them, where they do, and each process that feeds it, by its name and
+ * How a table's rows get here, as the first lines of its Automations part's one list (card 970): that people write
+ * them, where they do, and each process that feeds it, by its name and
  * nothing else (card 904, the owner's word: "just show the pipeline"). What it hears, when it last ran and what it
  * wrote are read on the process's page, which its line opens. A pipeline that fills the table is read from the
  * project's pipelines until processes say which tables they feed; any other table is fed by what declared it.
  */
-export function RowSource({ table, what }: { table: Collection; what: string }) {
+export function RowSourceLines({ table, what }: { table: Collection; what: string }) {
   const fills = useFills(table.project);
   const fed = fedBy(fills ?? [], table.name);
   // Until the pipelines are read, nothing is said of where the rows come from: the blueprint that declared the table
@@ -77,33 +78,28 @@ export function RowSource({ table, what }: { table: Collection; what: string }) 
   // Until what feeds it is read, a line of the size one takes, held quietly (card 912): nothing moves as it comes.
   const reading = !read || (fed.length === 0 && declares === undefined && (typed ? process !== null : !!table.owner));
   return (
-    <div class="tools-group rows-source" role="group" aria-label={`How its ${what === 'card' ? 'cards' : 'rows'} get here`} data-heading="How its rows get here">
-      <div class="tools-heading" aria-hidden="true">
-        How its {what === 'card' ? 'cards' : 'rows'} get here
-      </div>
-      <div class="table-details-lines" aria-busy={reading ? 'true' : undefined}>
-        {people_write && (
-          <p class="table-detail rows-source-people">
-            <span class="table-detail-mark" aria-hidden="true">
-              {signs.person()}
-            </span>
-            <span>People write its {what === 'card' ? 'cards' : 'rows'}</span>
-          </p>
-        )}
-        {reading && <HeldLine />}
-        {fed.map((fill) => (
-          // A file kept in sync has its rounds as processes of their own: its line opens the latest, whose runs gather them all.
-          <Feeds key={fill.id} name={fill.name} process={fill.instance ?? roundOf(fill)} data={{ 'data-fed': fill.name }} />
-        ))}
-        {reading || fed.length > 0 ? null : declares ? (
-          <Feeds name={declared ?? ''} process={declares.instance.id} mark={line?.mark as string | undefined} data={{ 'data-source': '' }} />
-        ) : line ? (
-          <Feeds name={line.hint ?? line.label} process={null} mark={line.mark as string | undefined} data={{ 'data-source': '' }} />
-        ) : (
-          <p class="faint tools-said">Declared by no blueprint that is running</p>
-        )}
-      </div>
-    </div>
+    <>
+      {people_write && (
+        <p class="table-detail rows-source-people">
+          <span class="table-detail-mark" aria-hidden="true">
+            {signs.person()}
+          </span>
+          <span>People write its {what === 'card' ? 'cards' : 'rows'}</span>
+        </p>
+      )}
+      {reading && <HeldLine />}
+      {fed.map((fill) => (
+        // A file kept in sync has its rounds as processes of their own: its line opens the latest, whose runs gather them all.
+        <Feeds key={fill.id} name={fill.name} process={fill.instance ?? roundOf(fill)} data={{ 'data-fed': fill.name }} />
+      ))}
+      {reading || fed.length > 0 ? null : declares ? (
+        <Feeds name={declared ?? ''} process={declares.instance.id} mark={line?.mark as string | undefined} data={{ 'data-source': '' }} />
+      ) : line ? (
+        <Feeds name={line.hint ?? line.label} process={null} mark={line.mark as string | undefined} data={{ 'data-source': '' }} />
+      ) : (
+        <p class="faint tools-said">Declared by no blueprint that is running</p>
+      )}
+    </>
   );
 }
 

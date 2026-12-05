@@ -7,8 +7,9 @@
 // Ada's shop has a table of stock and a channel, yard. On the stock's page its Tools panel, opened by the head's gear,
 // stands at the right; a row opened then puts it away, and the row's drawer is all there is at the right. The gear
 // pressed again puts the drawer away and the panel is all there is, and another row opened puts the panel away again.
-// The panel's head and the drawer's are one head (`.panel-top`): as tall, the title in the one size and weight on the
-// same line as the page's own title, the » the same size and as far from the right edge. Beside yard, its Tools panel
+// The panel's head and the drawer's are one head (`.panel-top`): the title in the one size and weight, the » the same
+// size and as far from the right edge; the panel's on the line of the page's own title, the drawer's, which runs from
+// the window's top beside the page (card 971), on the line of the row of tabs and as tall. Beside yard, its Tools panel
 // is opened and put away by the channel's button. (A drawer opened beside a channel puts its panel away the
 // same way, `views/oneside.ts`; what opens one there now opens it over its own table's tab.) The Pipelines page's
 // settings panel giving way to a drawer is `pipelinesettings.mjs`'s. Pictures of each, dark and (`SCHEME=light`) light. The environment variables are those of walkthrough.mjs.
@@ -124,10 +125,16 @@ try {
   await page.mouse.move(0, 0);
   await page.screenshot({ path: `${out}/oneside-1-row-${scheme}.png` });
   const drawerHead = await headOf('.main > .drawer .panel-top');
-  const said = JSON.stringify({ toolsHead, drawerHead, pageTitle });
-  expect(`the two heads as tall, got ${said}`, Math.abs(toolsHead.height - drawerHead.height) < 0.5 && Math.abs(toolsHead.top - drawerHead.top) < 0.5);
+  const row = await page.locator('.panes > .tabs').first().evaluate((one) => {
+    const box = one.getBoundingClientRect();
+    return { top: box.top, height: box.height, middle: box.top + box.height / 2 };
+  });
+  const said = JSON.stringify({ toolsHead, drawerHead, pageTitle, row });
+  // The Tools panel is the page's, under its row of tabs, its head on the line of the page's own; the drawer runs from the
+  // window's top beside the page and its row, its head on the row's line and as tall (card 971).
+  expect(`the Tools panel's head on the page's own title's line, got ${said}`, Math.abs(toolsHead.middle - pageTitle) <= 2);
+  expect(`the drawer's head as tall as the row of tabs, at the window's top, its » on the row's line, got ${said}`, Math.abs(drawerHead.height - row.height) < 0.5 && Math.abs(drawerHead.top - row.top) < 0.5 && Math.abs(drawerHead.away.middle - row.middle) <= 1.5);
   expect(`the two titles in one size and weight, got ${said}`, toolsHead.size === drawerHead.size && toolsHead.weight === drawerHead.weight);
-  expect(`the two titles on one line, the page's own title's, got ${said}`, Math.abs(toolsHead.middle - drawerHead.middle) < 0.5 && Math.abs(toolsHead.middle - pageTitle) <= 2);
   expect(`the » of each as big, as far from the right edge and on the title's line, got ${said}`, Math.abs(toolsHead.away.width - drawerHead.away.width) < 0.5 && Math.abs(toolsHead.away.height - drawerHead.away.height) < 0.5 && Math.abs(toolsHead.away.fromRight - drawerHead.away.fromRight) < 0.5 && Math.abs(drawerHead.away.middle - drawerHead.middle) <= 1);
 
   await gear.click();

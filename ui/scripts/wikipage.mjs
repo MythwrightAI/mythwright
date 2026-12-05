@@ -14,11 +14,11 @@
 // saying which they are, each a link that opens it. A page of a wiki two
 // share is said by that wiki's id. Moved within its wiki from a terminal,
 // the page left open says where it is now and keeps its address, which
-// opens it on another page. Deploying says nothing and holds pages: a
+// opens it on another page. Deploying holds pages and says nothing else: a
 // wiki's page, it is an article, opened as its article; Ada, who may write it,
 // has its post to write in; somebody who may not (a page told it holds no
-// `records:write`) is shown its path, its title as words, the pages in it
-// and no post, and its replies in its drawer's Comments. Named in a reply on
+// `records:write`) is shown its path, its title as words, its article as the
+// blocks of the pages in it (card 905), and its replies in its drawer's Comments. Named in a reply on
 // the page three deep, Nell's inbox line says the page by its path (where
 // it is now, which it follows on a page never read again), and
 // pressed opens it with its drawer at Comments at that reply, marked and in view, the chain it
@@ -167,8 +167,9 @@ try {
   const page = await signedIn('ada@example.com', at('Handbook', 'Rolling back'));
   const deep = await opened(page, back, 'Rolling back', ['Handbook', 'Deploying'], 'the page three deep opened by its address');
   await addressed(page, '/page/Handbook/Rolling%20back');
-  await shown(deep.locator('.topic-pages-line', { hasText: 'With a database' }), 'the pages in it');
-  expect('the pages in it in the order they stand', (await deep.locator('.topic-pages-title').allInnerTexts()).join(' | ') === 'With a database | Without one');
+  // The pages in it, blocks of its body (card 905, B1), each drawn by its title.
+  await shown(deep.locator('.topic-article .page-block', { hasText: 'With a database' }), 'the pages in it');
+  expect('the pages in it in the order they stand', (await deep.locator('.topic-article .page-block-title').allInnerTexts()).join(' | ') === 'With a database | Without one');
   await page.screenshot({ path: `${out}/wikipage-01-deep.png` });
 
   // Every address there was: its title alone is two pages now, so the page says which; its id; one from before paths.
@@ -217,14 +218,16 @@ try {
   await cli('page', 'move', back, '--under', deploying);
   await opened(page, back, 'Rolling back', ['Handbook', 'Deploying'], 'moved back where it was');
 
-  // ── A page that says nothing and holds pages ────────────────────────────
+  // ── A page that holds pages and says nothing else ───────────────────────
   await page.goto(at('Handbook', 'Deploying'));
   const writes = await opened(page, deploying, 'Deploying', ['Handbook'], 'the page that says nothing, for whoever may write it');
   expect('its post to write in', (await writes.locator('.topic-post .ProseMirror').count()) === 1);
   const reader = await signedIn('ada@example.com', at('Handbook', 'Deploying'), { reads: true });
   const reads = await opened(reader, deploying, 'Deploying', ['Handbook'], 'the page that says nothing, for whoever may only read it');
+  // What it says is its pages' blocks, given by the keeper (card 905, B1): drawn as the article, by their titles.
+  await shown(reads.locator('.topic-post .page-block', { hasText: 'Rolling back' }), 'the pages in it as blocks of its article, for whoever may only read it');
   const parts = await reads.locator('.topic-article-main').evaluate((one) => [...one.querySelectorAll(':scope > section')].map((part) => part.getAttribute('aria-label')).join(' | '));
-  expect(`its path, its title and the pages in it and no post on Article, got ${parts}`, parts === 'Pages in it');
+  expect(`its path, its title and its article holding the pages in it, got ${parts}`, parts === 'Article');
   const readsComments = await openPane(reader, 'comments', 'its drawer at Comments, for whoever may only read it');
   await shown(readsComments.locator('.topic-talk .topic-replies-part'), 'its replies in Comments');
   await closePane(reader);

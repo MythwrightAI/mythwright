@@ -340,7 +340,7 @@ export function RelationPick({ project, field, value, others, self, label, focus
           aria-activedescendant={open && shown.length > 0 ? `${list}-${at}` : undefined}
           value={typed}
           placeholder={held.length === 0 && placeholder ? placeholder : many ? `Add ${an(words.one)}` : held.length === 0 ? `Choose ${an(words.one)}` : `Change the ${words.one}`}
-          onFocus={() => {
+          onFocusIn={() => {
             if (open) return;
             setOpen(true);
             setOffers(null);

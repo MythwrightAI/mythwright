@@ -682,7 +682,7 @@ function Writing({ editor, writing }: { editor: Editor; writing: NonNullable<Mar
           editor.wrote(event.currentTarget.value);
         }
       }}
-      onBlur={(event) => !done.current && ((done.current = true), editor.wrote(event.currentTarget.value))}
+      onFocusOut={(event) => !done.current && ((done.current = true), editor.wrote(event.currentTarget.value))}
     />
   );
 }

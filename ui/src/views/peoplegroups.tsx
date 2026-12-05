@@ -138,7 +138,7 @@ function GroupLine({ group, groups, known, mine }: { group: PeopleGroup; groups:
             setName(event.currentTarget.value);
           }}
           onKeyDown={(event) => event.key === 'Enter' && void rename()}
-          onBlur={() => void rename()}
+          onFocusOut={() => void rename()}
         />
         <span class="faint group-count">{countSaid(group)}</span>
         <span class="grow" />

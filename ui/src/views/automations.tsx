@@ -1,7 +1,8 @@
 // A table's automations, in the Automations part of its Tools panel
-// (`tableparts.tsx`): each said as a sentence with its switch, Edit,
-// Duplicate and Delete, and when it last acted and on what; and the editor
-// of one (`automations/new`, `automations/<id>`), three steps in plain words:
+// (`tableparts.tsx`): each a line of the part's one list, opening its
+// controls (`automations/<id>`: its sentence with its switch, Edit,
+// Duplicate and Delete, and when it last acted and on what); and the editor
+// of one (`automations/new`, `automations/<id>/edit`), three steps in plain words:
 // When, If (a view's filter, by its own editor, `filtermenu.tsx`) and Then,
 // with the sentence of what it will do as it is built, and Try it on a row,
 // which shows what would be said and does nothing. What is being made is
@@ -76,26 +77,35 @@ function useAutomations(table: Collection): { list: Automation[] | null; running
   return { list: found?.automations ?? null, running: found?.running ?? false, read };
 }
 
-/** What acts on a table's rows: its automations, and a way to make another. */
-export function AutomationsList({ table, tune, what, open }: Of) {
-  const { list, running, read } = useAutomations(table);
-  const as = useSaying({ table, tune, what });
+/**
+ * What fills a table and what acts on its rows, as one list (the owner, card 970: "just show this as a list, don't
+ * overcomplicate it"): the lines of what fills it (`children`, `rowsource.tsx`), then each of its automations, the same
+ * look as every line there, opening its controls on a click; then New automation.
+ */
+export function AutomationsListed({ table, what, open, children }: Pick<Of, 'table' | 'what' | 'open'> & { children: ComponentChildren }) {
+  const { list, running } = useAutomations(table);
   const may = mayMake();
+  const rows = what === 'card' ? 'cards' : 'rows';
   return (
-    <div class="automations" data-automations={list === null ? 'reading' : list.length} aria-busy={list === null ? 'true' : undefined}>
-      {/* Until its automations are read, the place the usual answer takes (none yet), held quietly (card 912). */}
-      {list === null && (
-        <p class="faint tools-said held-place" data-held aria-hidden="true">
-          Nothing happens by itself yet. An automation does something when a {rowCalled(what)} is added, changes or comes to match, such as sending you a message.
-        </p>
-      )}
-      {list !== null && list.length === 0 && <p class="faint tools-said">Nothing happens by itself yet. An automation does something when a {rowCalled(what)} is added, changes or comes to match, such as sending you a message.</p>}
+    <div class="tools-group rows-source automations" role="group" aria-label={`What fills it and what acts on its ${rows}`} data-automations={list === null ? 'reading' : list.length}>
+      <div class="table-details-lines" aria-busy={list === null ? 'true' : undefined}>
+        {children}
+        {(list ?? []).map((one) => (
+          <button key={one.id} type="button" class={classes('ghost table-detail automation-line', !one.on && 'automation-off')} data-automation={one.id} data-line={`automations/${one.id}`} title={one.title} onClick={() => open(`automations/${one.id}`)}>
+            <span class="table-detail-mark" aria-hidden="true">
+              {signs.bolt()}
+            </span>
+            <span class="truncate">{one.title}</span>
+            {!one.on && <span class="faint automation-line-off">Off</span>}
+            <span class="table-detail-more" aria-hidden="true">
+              {signs.on()}
+            </span>
+          </button>
+        ))}
+      </div>
       {list !== null && list.length > 0 && !running && <p class="tools-said automation-grave">What does them is not running: saving one starts it.</p>}
-      {(list ?? []).map((one) => (
-        <AutomationLine key={one.id} one={one} as={as} may={may} open={open} read={read} table={table} />
-      ))}
       {may && (
-        <button type="button" class="automation-new" data-line="automations/new" data-first={list?.length === 0 ? true : undefined} onClick={() => open('automations/new')}>
+        <button type="button" class="automation-new" data-line="automations/new" onClick={() => open('automations/new')}>
           {signs.plus()} New automation
         </button>
       )}
@@ -103,8 +113,14 @@ export function AutomationsList({ table, tune, what, open }: Of) {
   );
 }
 
-/** One automation: its sentence, its switch, what is done with it, and when it last acted. */
-function AutomationLine({ one, as, may, open, read, table }: { one: Automation; as: Saying; may: boolean; open: (at: string) => void; read: () => void; table: Collection }) {
+/** One automation opened from the list: its controls. Its sentence, its switch, when it last acted and on what, and Edit, Duplicate and Delete. */
+export function AutomationShown({ which, table, tune, what, open }: Of & { which: string }) {
+  const { list, read } = useAutomations(table);
+  const as = useSaying({ table, tune, what });
+  const may = mayMake();
+  if (list === null) return <p class="faint tools-said">Reading the automation</p>;
+  const one = list.find((each) => each.id === which);
+  if (!one) return <p class="faint tools-said">This automation is gone.</p>;
   const made = making(one);
   const says = made ? sentence(made, as) : one.title;
   const turn = (on: boolean) => void attempt(async () => (await changeAutomation(one.id, { on }), read()));
@@ -117,6 +133,7 @@ function AutomationLine({ one, as, may, open, read, table }: { one: Automation; 
     const gone = await attempt(() => api.removeRecord(one.id));
     if (gone === undefined) return;
     const trash = (gone as { trash?: string | null } | null)?.trash;
+    open('automations');
     toast('Automation deleted.', false, trash ? () => void attempt(() => restore(trash)) : undefined);
   };
   return (
@@ -136,7 +153,7 @@ function AutomationLine({ one, as, may, open, read, table }: { one: Automation; 
       <LastActed one={one} onRow={(id) => void openActed(table, id)} />
       {may && (
         <div class="automation-acts">
-          <button type="button" class="ghost" data-line={`automations/${one.id}`} disabled={!made} onClick={() => open(`automations/${one.id}`)}>
+          <button type="button" class="ghost" data-line={`automations/${one.id}/edit`} disabled={!made} onClick={() => open(`automations/${one.id}/edit`)}>
             Edit
           </button>
           <button type="button" class="ghost" disabled={!made} onClick={() => void copy()}>
@@ -215,7 +232,7 @@ function Editor({ which, start, table, tune, what, open }: Of & { which: string;
   const says = sentence(made, as);
   const leave = () => {
     drafts.delete(key);
-    open('automations');
+    open(which === 'new' ? 'automations' : `automations/${which}`);
   };
   const save = async () => {
     setSaving(true);

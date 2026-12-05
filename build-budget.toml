@@ -526,3 +526,40 @@ behaved_writes = 215
 behaved_commits = 215
 behaved_frames = 945
 behaved_decided = 28810
+
+# A factory at rest (card 956): four projects with their fleets and stand-in
+# agents, nothing asked of it, measured by `ui/scripts/restrate.mjs` from
+# `/proc` for three minutes with no page open and three with a page open on
+# a board laid out as a table, and the line of each run in
+# docs/rest-history.csv. A factory nobody is using is on all day on the
+# person's machine: what it spends then is spent for nothing, and is the
+# first thing a laptop's fan and battery say. Each figure is a minute's.
+#
+# Measured on 2026-12-05 at 672e2ed46 before card 956: 392 wakes and 27 ms
+# of a processor a minute, nearly all of it the daemon looking at nothing
+# once a second (three followers of no folders yet, and the resource types'
+# follower looking for a folder of types a factory with none has not got).
+# After it: 38 wakes and 3 ms, which are the timers left at rest (the
+# journal's every 10 s, the device's load every 30 s, `Being told, not
+# looking` in docs/architecture.md). Each ceiling is about twice what was
+# measured, a minute being short enough for what the machine does beside
+# it to show: a ceiling met is a timer added or a look come back, to be
+# found by `PERIOD=1` (when, a tenth of a second at a time) and the
+# threads it names, not a figure to raise.
+[rest]
+# The daemon's processor time a minute, no page open, in ms (3 measured).
+daemon_ms = 10
+# The daemon's threads woken a minute, no page open (38 measured).
+daemon_wakes = 80
+# The same with a page open on a board's table: the stream's keep-alive is
+# the one timer the page adds (7 ms and 38 measured).
+daemon_page_ms = 20
+daemon_page_wakes = 80
+# What the page's renderer process spends a minute at rest, in ms (27
+# measured, about one wake of its main thread a second: the client's own
+# timers, which card 960 will name).
+page_ms = 60
+# Frames the page draws in ten seconds at rest: none, as nothing on it
+# moves (0 measured; a mark that breathed for ever drew 606 in five, card
+# 955). A few are let by for a cursor's blink in a field that has the focus.
+page_frames = 5

@@ -26,6 +26,7 @@ import { useEvents } from '../ui.tsx';
 import { classes } from '../util.ts';
 import { openRow } from './records.tsx';
 import { openTurnLog } from './turnlog.tsx';
+import { useAwayRef } from '../away.ts';
 
 /** The card's path, with `tried` (a query of `triedQuery`) tried over it: read at once as that changes. */
 export function usePath(id: string, project: string, tried: string): Laid | null {
@@ -96,9 +97,10 @@ export function PathGraph({ path, rounds, onRound }: { path: Laid; rounds: numbe
   const doing = found?.live && found.opens ? { ...found, said: doingSaid(working.value[found.opens.slot]?.plan, found.said) } : found;
   // How long a turn has been in hand is said again each second while it is: a clock of the page's own, which asks nothing.
   const live = doing?.live === true;
+  const awayRef = useAwayRef();
   useEffect(() => {
     if (!live) return;
-    const tick = window.setInterval(() => setNow(Date.now()), 1000);
+    const tick = window.setInterval(() => awayRef.current || setNow(Date.now()), 1000);
     return () => window.clearInterval(tick);
   }, [live]);
   const marker = useMemo(() => `path-arrow-${(drawn += 1)}`, []);

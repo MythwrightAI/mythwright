@@ -3609,6 +3609,34 @@ refused), so there is no same work to race them on. The race of 2
 against 1 (`syncedraced.rs`) hands 1 its row as 3's keeper hands it, and
 still holds.
 
+### Every council's sessions in one table (card 962)
+
+`std/council` 3 keeps a council's sessions and its seats' answers in two
+tables of its channel's project that every council of the project keeps
+its own in, Review councils (`review-councils`) and Review council seats
+(`review-council-seats`), each row saying its council (`council`) and
+each table with a shared view of each council's rows (`@<name>`), saved
+by `council.carried` (`agents::councilled`). It hears the daemon start
+(`system.started`) as well as its channel: a council of 2, which kept
+`<channel>-<name>-sessions` and `-seats` of its own, is answered by 3
+(`behaviours::WAS`), and as the daemon starts, or as it is next asked,
+has their rows carried into the project's tables once (one write a table,
+each row its council and its next number there, a seat's `session` its
+session's id now; `record.created` and `record.removed` with `carried`)
+and the emptied tables put in the Trash, from where each is given back
+as any table is. While one of its sessions is under way it carries
+nothing and keeps writing where that session began, and carries the next
+time. `std/council-session` 3 writes the row's council, and counts its
+rounds among its council's alone, where its council's tables are the
+project's; a session begun under 2 writes as 2 did.
+
+**Not raced**: what a session is asked, what its seats say and what it
+comes to are the same, step for step; only the table each row is written
+to and one cell of it differ, which a race would count as the same
+outcome and could not tell apart. What changes is where rows are kept,
+which the API suite holds (`sat.rs`, `councilsone.rs`) and the upgrade
+play takes up on a factory whose councils ran under 2.
+
 ## Questions the design left open, answered
 
 Each may be answered otherwise later:

@@ -289,7 +289,7 @@ try {
   await source.locator('[data-fed="Clients"]').waitFor();
   const automations = await source.innerText();
   // The process that keeps it, by its name and nothing else (card 904): how it syncs is on its page.
-  expect(`its Automations name the process that keeps it, got "${automations}"`, automations.trim().split('\n').at(-1)?.trim() === 'Clients' && !automations.includes('Kept in sync') && !automations.includes('People write its rows'));
+  expect(`its Automations name the process that keeps it, got "${automations}"`, automations.trim().split('\n')[0]?.trim() === 'Clients' && !automations.includes('Kept in sync') && !automations.includes('People write its rows'));
   await page.screenshot({ path: `${out}/synced-5-table.png` });
 
   expect(`the page never read again, got ${loads} loads`, loads === 0);

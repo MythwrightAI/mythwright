@@ -539,6 +539,9 @@ Each of these answers `404`, saying running blocks is off, while no package that
 | `GET /api/pages/{id}/revisions` | `records:read` | What a page said before, oldest first. |
 | `POST /api/pages/{id}/move` | `records:write` | Moves a page among its own project's (or workspace's) pages: `under`, `before`. Under another owner's page it is refused. |
 | `POST /api/pages/{id}/place` | `records:write` | Gives a page and the pages under it to another `workspace` or `project`, which is said; a page under another comes out from under it. |
+| `DELETE /api/pages/{id}/unplaced` | `records:arrange` (which `records:write` stands in for) | Clears the mark that a page's block was taken out of the body of the page it is under (the note's ×), said as `topic.unplaced` with `cleared`. `{ "page" }`, as it is now. |
+| `GET /api/pages/{id}/part` | `records:read`, and reading the part's table | Which part a part's row is the row of: `{ "page", "kind", "project", "word", "name", "table"? }`. To whoever may not read the table, a part gone and an id that is no part's row, "nothing there", as a page that is not there. |
+| `GET /api/collections/{project}/{name}/page` | `records:read`, the table's own | The row of a table, for a page's table block: `{ "page", "project", "table" }`; "nothing there" to whoever may not read the table, and for a table with no row (a private one). |
 
 ## Secrets and the Trash
 

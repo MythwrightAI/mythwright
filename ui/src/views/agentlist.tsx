@@ -21,7 +21,7 @@
 // channel, in the Tools panel, or in its fleet's row. Pressed, the few
 // words open the whole by area in one panel over the page.
 
-import { createPortal } from 'preact/compat';
+import { createPortal } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { banded } from '../agentbands.ts';
 import { api } from '../api.ts';

@@ -73,6 +73,7 @@ page actions/contest.talked.md
 page actions/contest.tally.md
 page actions/contest.ways.md
 page actions/council.about.md
+page actions/council.carried.md
 page actions/council.seated.md
 page actions/council.tally.md
 page actions/day.after.md
@@ -446,6 +447,7 @@ page events/document.moved.md
 page events/drafted.kept.md
 page events/form.senders.md
 page events/form.sent.md
+page events/frames.measured.md
 page events/handler.failed.md
 page events/handler.runaway.md
 page events/hook.failed.md
@@ -632,6 +634,7 @@ page events/theme.kept.md
 page events/theme.offered.md
 page events/theme.withdrawn.md
 page events/topic.answered.md
+page events/topic.blocks.kept.md
 page events/topic.closed.md
 page events/topic.discussion.off.md
 page events/topic.discussion.on.md
@@ -643,6 +646,7 @@ page events/topic.opened.md
 page events/topic.placed.md
 page events/topic.revised.md
 page events/topic.standing.md
+page events/topic.unplaced.md
 page events/topic.untracked.md
 page events/topic.visual.md
 page events/train.cancel.md

@@ -148,7 +148,7 @@ function Title({ id, title, renaming }: { id: string; title: string; renaming?: 
                 setNaming(false);
               }
             }}
-            onBlur={(event) => {
+            onFocusOut={(event) => {
               if (settled.current) return;
               const own = event.currentTarget;
               // Not left by the person (the editor took the keyboard, or the window went behind another): the field stays

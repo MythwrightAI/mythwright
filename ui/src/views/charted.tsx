@@ -393,7 +393,7 @@ function PanelChart({ plot, panel, kind, log, tall, small, onPick, held, onKeep 
             setHover(null);
           } else if (event.key === '0' && zoom) setZoom(null);
         }}
-        onBlur={() => setHover(null)}
+        onFocusOut={() => setHover(null)}
         data-picks={onPick && plot.rows ? '' : undefined}
         data-zoomed={zoom ? '' : undefined}
         data-held={!zoom && clipped ? '' : undefined}

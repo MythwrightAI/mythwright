@@ -1,0 +1,70 @@
+# What `cargo deny` holds the crates the programs are built of to (card 968), in the hosted CI alone
+# (its workflow `dependencies.yml`): on each pull request from `release` to `main`, and once a week on `main`. The
+# gate run where a change is made (`cargo xtask check`) never downloads anything, and this needs the advisory database
+# and the tool, so it is never run there.
+#
+# Each exception below is written with its reason, as `about.toml`'s are.
+
+# Which crates count: those built into a program for a system a package is made for (`about.toml`'s `targets`,
+# `xtask/src/package.rs`). What only the tests use is in no program, and is not asked of.
+[graph]
+targets = [
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu",
+    "x86_64-apple-darwin",
+    "aarch64-apple-darwin",
+    "x86_64-pc-windows-msvc",
+    "aarch64-pc-windows-msvc",
+    "x86_64-pc-windows-gnu",
+]
+exclude-dev = true
+all-features = false
+no-default-features = false
+
+# A crate with a known vulnerability fails the run. One that is unmaintained or yanked is said and fails nothing: the
+# workflow asks it so (`--warn unmaintained --warn yanked`), since the levels of those two are not settings of this
+# file. Unsound fails, as a vulnerability does.
+[advisories]
+unmaintained = "all"
+yanked = "warn"
+ignore = []
+
+# The licences a crate built into a program may be under: those `about.toml` accepts (`accepted`), which
+# THIRD-PARTY-NOTICES.md is written by, and nothing more. A licence is added to both or to neither.
+[licenses]
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-3-Clause",
+    "BSD-2-Clause",
+    "ISC",
+    "Unicode-3.0",
+    "Zlib",
+    "CC0-1.0",
+]
+confidence-threshold = 0.8
+exceptions = [
+    # Accepted for this crate alone on 2026-11-19 (`about.toml`, `[option-ext]`): copyleft by the file, in the window's
+    # program on Linux and macOS through `dirs`, its source said where THIRD-PARTY-NOTICES.md lists it.
+    { allow = ["MPL-2.0"], crate = "option-ext" },
+]
+
+# The product's own crates are published nowhere (`publish = false`): they are not somebody else's.
+[licenses.private]
+ignore = true
+
+# Two versions of one crate are said and fail nothing: they cost build time, which `build-budget.toml` measures, and
+# are for the crate that brings the second to settle.
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+highlight = "all"
+
+# crates.io alone (the registry it allows where none is named): a crate from anywhere else (another registry, a
+# repository named by its address) fails.
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-git = []

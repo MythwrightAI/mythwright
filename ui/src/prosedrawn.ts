@@ -78,6 +78,8 @@ export interface Own<N> {
   embed(embed: Embed): N;
   /** A layout block that cannot be read: its code, and what is wrong with it. */
   undrawn(lang: string, text: string, wrong: string): N;
+  /** A paragraph that is nothing but a link to a page, drawn as that page's block where it is a sub-page of the page the text is (card 905, B1); nothing where it is a link. */
+  held?(topic: string): N | null;
   /** A run of bookmarks, as a feed (`bookmarks.ts`); where a place draws none, each is the link it is written as. */
   feed?(marks: Bookmark[]): N;
 }
@@ -218,7 +220,7 @@ export function proseDrawn<N>(text: string, d: Drawing<N>): N {
   const among = (block: Block) => (d.pageOf && block.is === 'text' ? pagesIn(block.spans, d.pageOf) : null);
   const marked = (block: Block) => (own.feed && block.is === 'text' ? bookmarkPieces(block.spans) : null);
   const only = blocks.length === 1 ? blocks[0] : undefined;
-  if (only?.is === 'text' && noted.list.length === 0 && !among(only) && !marked(only)) return m.el('span', null, drawn(only.spans));
+  if (only?.is === 'text' && noted.list.length === 0 && !among(only) && !marked(only) && !(own.held && heldOf(only.spans, own.held))) return m.el('span', null, drawn(only.spans));
   // What stands at the side has the words after it go round it, and nothing after the text.
   const aside = blocks.some((block) => block.is === 'figure' && block.place === 'side');
   const headings = d.beside ? headingsOf(blocks) : [];
@@ -238,7 +240,9 @@ export function proseDrawn<N>(text: string, d: Drawing<N>): N {
     const bookmarks = marked(block);
     const inner: N[] = [];
     if (gapped.has(block)) inner.push(m.el('div', { class: 'prose-gap', 'aria-hidden': 'true' }));
-    if (bookmarks && own.feed) {
+    const sub = own.held && block.is === 'text' ? heldOf(block.spans, own.held) : null;
+    if (sub) inner.push(sub);
+    else if (bookmarks && own.feed) {
       // Each run of bookmarks one feed, and the words between them as they are drawn anywhere.
       let run: Bookmark[] = [];
       const fed = (key: string) => {
@@ -266,6 +270,13 @@ export function proseDrawn<N>(text: string, d: Drawing<N>): N {
   if (aside) kids.push(m.el('div', { class: 'prose-after-side', 'aria-hidden': 'true' }));
   if ((d.notes ?? 'here') === 'here' && noted.list.length > 0) kids.push(own.notes(noted, (note) => drawn(note.spans ?? [])));
   return m.all(kids);
+}
+
+/** A sub-page's block, where a paragraph is nothing but one link to a page and that page is one of the text's page's sub-pages. */
+function heldOf<N>(spans: Span[], drawn: (topic: string) => N | null): N | null {
+  const said = spans.filter((span) => !(span.is === 'text' && !span.text.trim()));
+  const only = said.length === 1 ? said[0] : undefined;
+  return only?.is === 'page' && only.reply === null ? drawn(only.topic) : null;
 }
 
 /** Words with each line of them that is nothing but a link to a page of a project taken out as that page; nothing where they have none. */

@@ -589,7 +589,7 @@ export interface Draft {
   public?: boolean;
 }
 
-// A view is only on the page while its tab is showing. What was typed in it
+// A view is only on the page while its tab is showing, or for a while after in the desktop window (`awake.ts`). What was typed in it
 // is kept here, so that looking at another tab does not throw it away. It is
 // not kept across a reload of the page.
 const drafts = new Map<string, Draft>();

@@ -41,8 +41,11 @@ pub mod live;
 mod made;
 pub mod named;
 mod narrowed;
+mod parted;
 mod partrows;
 mod picked;
+mod placed;
+mod placing;
 pub mod printed;
 mod revised;
 mod shelf;
@@ -349,6 +352,10 @@ impl Topics {
             let mut said = json!({ "id": id, "title": page(id).map(tree::Page::title) });
             if more {
                 said["status"] = json!(page(id).and_then(|page| kernel::topics::status_of(&page.cells)));
+                // Its block taken out of the body (card 905, B1): who took it out, nothing where that is not known.
+                if let Some(by) = page(id).and_then(|page| page.text(kernel::topics::UNPLACED)) {
+                    said["unplaced"] = json!((by != kernel::topics::UNPLACED_BY_NOBODY).then_some(by));
+                }
             }
             said
         };
@@ -550,6 +557,13 @@ impl Topics {
             if sitting.as_deref().is_some_and(|sitting| rooms.own(&found.id, field, sitting, there)) {
                 continue;
             }
+            // A change of sub-page blocks alone, on either side, never conflicts (card 905, B1).
+            if field == "body"
+                && let Some(text) = self.blocks_merged(&table, &found.id, (began, mine, there)).await?
+            {
+                fields.insert(field.to_string(), json!(text));
+                continue;
+            }
             let merged = kernel::merged::merge_both(began, mine, there);
             if merged.conflicts > 0 {
                 conflicts.insert(
@@ -608,7 +622,7 @@ impl Topics {
         rooms: &live::Rooms,
         named: &str,
         (field, room, client, version): (&str, &str, &str, u64),
-        steps: Vec<Value>,
+        (steps, took_out): (Vec<Value>, &[String]),
         by: &Principal,
     ) -> Result<Value> {
         by.require("records:write")?;
@@ -620,6 +634,10 @@ impl Topics {
         let field = live_field(field)?;
         match rooms.send(&record.id, field, (room, client), version, steps) {
             Ok((now, taken)) => {
+                // Which sub-pages' blocks these steps took out, for the note that says so and the mark (card 905, B1).
+                if field == "body" && !took_out.is_empty() {
+                    placed::took_out(&record.id, took_out, &by.actor());
+                }
                 let mut said = revised::about_of(&record);
                 said["field"] = json!(field);
                 said["from"] = json!(version);

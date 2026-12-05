@@ -159,7 +159,10 @@ impl studio::factory::Written for Revised {
             return Ok(());
         }
         let sitting = taken(&record.id, data);
-        if kernel::topics::revised(before, data) {
+        // What it leaves for the keeper of its sub-pages' places (card 905, B1); the keeper's own write makes no revision.
+        let placing =
+            crate::placed::marked(writing, collection, before, record, (by.as_deref(), sitting.as_deref()))?;
+        if !placing && kernel::topics::revised(before, data) {
             let last = latest(writing, &record.id)?;
             if kernel::topics::folds(last.as_ref(), sitting.as_deref(), by.as_deref(), record.updated) {
                 // Saved again in the same sitting: what the revision says is now this, and nothing more is said of it
@@ -230,6 +233,35 @@ impl studio::factory::Written for Revised {
     /// given back never makes a page another project's (card 905).
     fn given_back(
         &self,
+        writing: &mut Writing<'_>,
+        collection: &Collection,
+        records: &mut [Record],
+    ) -> rusqlite::Result<Option<String>> {
+        let said = self.back_under(writing.transaction(), collection, records)?;
+        // Under its page again, it is left for the keeper of places to give it its block (card 905, B1).
+        crate::placed::given_back(writing, records)?;
+        Ok(said)
+    }
+
+    /// A page whose discussion is off takes nothing said on it as a whole: what is said on its words is its own.
+    fn quiet(&self, record: &Record) -> Option<String> {
+        (!kernel::topics::discussion_of(&record.data))
+            .then(|| kernel::topics::no_discussion(brand::CLI, text(&record.data, "title"), &record.id))
+    }
+
+    /// Each page's revisions.
+    fn forgotten(&self, writing: &mut Writing<'_>, ids: &[String]) -> rusqlite::Result<()> {
+        for id in ids {
+            writing.transaction().execute("DELETE FROM topic_revisions WHERE topic = ?1", [id])?;
+        }
+        Ok(())
+    }
+}
+
+impl Revised {
+    /// Where the first given back stands: under its page, or a wiki of its own, said.
+    fn back_under(
+        &self,
         connection: &rusqlite::Connection,
         collection: &Collection,
         records: &mut [Record],
@@ -265,20 +297,6 @@ impl studio::factory::Written for Revised {
         records[0].data.insert(PARENT.into(), Value::Null);
         records[0].position = last + 1.0;
         Ok(Some(said))
-    }
-
-    /// A page whose discussion is off takes nothing said on it as a whole: what is said on its words is its own.
-    fn quiet(&self, record: &Record) -> Option<String> {
-        (!kernel::topics::discussion_of(&record.data))
-            .then(|| kernel::topics::no_discussion(brand::CLI, text(&record.data, "title"), &record.id))
-    }
-
-    /// Each page's revisions.
-    fn forgotten(&self, writing: &mut Writing<'_>, ids: &[String]) -> rusqlite::Result<()> {
-        for id in ids {
-            writing.transaction().execute("DELETE FROM topic_revisions WHERE topic = ?1", [id])?;
-        }
-        Ok(())
     }
 }
 

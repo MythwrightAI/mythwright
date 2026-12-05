@@ -171,8 +171,20 @@ try {
   await runButton.click();
   const ran = loaded.locator('.envs-ran');
   const stage = (key) => ran.locator('tr', { has: page.locator('code', { hasText: new RegExp(`^${key}$`) }) });
-  await stage('checked-out').locator('.badge.ok').waitFor({ timeout: 30_000 });
-  await stage('ran').locator('.badge.ok').waitFor({ timeout: 30_000 });
+  // Each stage's ok waited for by name: where it does not come, the run's table is said as it stands (each stage, its
+  // badge and what it said) and the run as the daemon has it, so that a wait that ends tells why (it timed out once, in a
+  // run of many checks one after another, and not in forty crowded: card 957).
+  const stageOk = async (key) => {
+    try {
+      await stage(key).locator('.badge.ok').waitFor({ timeout: 30_000 });
+    } catch (err) {
+      const table = await ran.innerText().catch(() => '(no table of the run)');
+      const runs = await cli('runs').then((done) => done.stdout.split('\n').slice(0, 8).join(' | '), (failed) => String(failed));
+      throw new Error(`expected the stage ${key} of the run ok within 30 s; the run's table: ${table.replace(/\s+/g, ' ')}; mw runs: ${runs}`, { cause: err });
+    }
+  };
+  await stageOk('checked-out');
+  await stageOk('ran');
   await ran.getByText(/^Last run of tests: feature at [0-9a-f]{7}/).waitFor();
   await page.screenshot({ path: `${out}/envbuilder-4-ran.png` });
 

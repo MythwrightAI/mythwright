@@ -69,7 +69,7 @@ export function LoadPart({ said, as, onPages, onDone }: { said: number | null; a
           placeholder={own ? String(now) : `1 to ${PAGES_MOST}`}
           value={typed}
           onInput={(event) => setTyped(event.currentTarget.value)}
-          onBlur={typedIn}
+          onFocusOut={typedIn}
           onKeyDown={(event) => {
             if (event.key !== 'Enter') return;
             // Leaving the box says it, once; the key is not also a press of what the keyboard then goes to.

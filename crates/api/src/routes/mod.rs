@@ -58,6 +58,7 @@ mod offered;
 mod outlined;
 mod outside;
 mod parts;
+mod placed;
 mod posted;
 mod profiles;
 mod recordfiles;
@@ -172,6 +173,7 @@ pub fn router(app: App) -> Router {
         .merge(behaved::routes())
         .merge(outlined::routes())
         .merge(topics::routes())
+        .merge(placed::routes())
         .merge(automated::routes())
         .merge(saved::routes())
         .merge(crate::letgo::routes())
@@ -187,6 +189,8 @@ pub fn router(app: App) -> Router {
         // A workspace's tree, by the same crate (G3).
         .route_service("/workspaces/{id}/tree", resourced::trees(&app))
         .route_service("/projects/{id}/insights", resourced::trees(&app))
+        .route_service("/client/frames", resourced::trees(&app))
+        .route_service("/client/frames/kept", resourced::trees(&app))
         .nest_service("/types", resourced::types(&app))
         .nest_service("/agent/templates", resourced::templates(&app))
         .fallback(no_such_route);
@@ -531,7 +535,10 @@ async fn events(
     let since = from.clone().unwrap_or_else(|| app.journal.now());
     // What every journal says: each one's events in its own order, and
     // the journals' as they come.
-    let follow = app.journal.follow_every(since.clone(), query.topics.unwrap_or_default());
+    let named = query.topics.unwrap_or_default();
+    // What is said to watchers that ask for it by name, and to no page: unasked, it is not handed on (`ASKED_ONLY`).
+    let quiet = named.is_empty();
+    let follow = app.journal.follow_every(since.clone(), named);
     // Gone on from a place handed back, what was passed on since it and
     // never kept is in nothing the stream can read back: whoever follows
     // is told first that it is to read again what it shows of those
@@ -555,7 +562,7 @@ async fn events(
     let held = (follow, app, who, bearing, withdrawn, first);
     let stream = futures_util::stream::unfold(
         held,
-        |(mut follow, app, mut who, bearing, mut withdrawn, first)| async move {
+        move |(mut follow, app, mut who, bearing, mut withdrawn, first)| async move {
             if let Some(frame) = first {
                 return Some((Ok(frame), (follow, app, who, bearing, withdrawn, None)));
             }
@@ -582,7 +589,7 @@ async fn events(
                         None => return Some((Ok(behind()), (follow, app, who, bearing, withdrawn, None))),
                     },
                 };
-                if !app.may_hear(&who, &event) {
+                if !app.may_hear(&who, &event) || (quiet && ASKED_ONLY.contains(&event.topic.as_str())) {
                     continue;
                 }
                 let mut frame = SseEvent::default().json_data(&*event).unwrap_or_default();
@@ -606,6 +613,11 @@ async fn events(
 fn behind() -> SseEvent {
     SseEvent::default().event("behind").json_data(json!({ "topics": runner::PASSED_ON })).unwrap_or_default()
 }
+
+/// What the stream hands on only to whoever names it in `topics`: said every so often whether or not anything
+/// happens, and read by no page. A page at rest was handed this device's sample every half minute, which woke the
+/// daemon's stream and the page for nothing (card 972); `mw events --follow --topics device.sample` still has it.
+const ASKED_ONLY: &[&str] = &["device.sample"];
 
 /// The most events handed at once by [`recent_events`], whatever is asked.
 const MOST_RECENT: usize = 1000;

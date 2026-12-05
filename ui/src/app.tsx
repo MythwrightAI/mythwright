@@ -117,6 +117,7 @@ import { API_GLYPH } from './tryroute.ts';
 import { RowActs } from './views/rowacts.tsx';
 import { ActivityLine, ApiLine, MetricsLine, TrashLine } from './views/factoryparts.tsx';
 import { SlideMark } from './views/slidemark.tsx';
+import { MeterReadout } from './views/meterreadout.tsx';
 
 // The desktop window on Linux takes Ctrl and Tab, with Shift or not, before its web view can (GTK moves the keyboard
 // between widgets with them), and turns the tabs by this.
@@ -244,6 +245,7 @@ export function App() {
         )}
       </div>
       {paletteOpen.value && <Palette />}
+      <MeterReadout />
       {shortcutsOpen.value && <Shortcuts />}
       {commandsOpen.value && <Commands />}
       <VimLine />

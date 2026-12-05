@@ -178,7 +178,7 @@ export function SitePanel({ project, text: told, screens, components = null, wri
   const field = (label: string, value: string, set: (value: string) => void, more: { list?: string; wide?: boolean } = {}) => (
     <label class={`site-field${more.wide ? ' site-field-wide' : ''}`}>
       <span class="inspect-label">{label}</span>
-      <input aria-label={label} value={value} list={more.list} readOnly={!writes} spellcheck={false} onChange={(event) => set(event.currentTarget.value)} onKeyDown={(event) => event.stopPropagation()} />
+      <input aria-label={label} value={value} list={more.list} readOnly={!writes} spellcheck={false} onInput={(event) => set(event.currentTarget.value)} onKeyDown={(event) => event.stopPropagation()} />
     </label>
   );
   return (

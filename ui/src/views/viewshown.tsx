@@ -6,7 +6,7 @@
 // beside its name opened larger, is the place's own.
 
 import type { ComponentChildren } from 'preact';
-import { createPortal } from 'preact/compat';
+import { createPortal } from 'preact';
 import { useState } from 'preact/hooks';
 import type { Attachment } from '../api.ts';
 import { Modal } from '../ui.tsx';

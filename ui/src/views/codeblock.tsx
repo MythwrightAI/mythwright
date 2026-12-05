@@ -28,6 +28,7 @@ import { BoxBlock } from './boxes.tsx';
 import { layoutRenderer } from './layoutblocks.tsx';
 import { Diagram } from './diagram.tsx';
 import { LinkedEntries } from './namedhere.tsx';
+import { TableBlock } from './pageblock.tsx';
 import { PathsIn, useAskedPaths } from './pathlink.tsx';
 
 // How long the button says what it did before it says Copy again. Nothing
@@ -67,6 +68,8 @@ export const RENDERERS: Record<string, (text: string, code: ComponentChildren, r
   infobox: (text, code, record) => <BoxBlock lang="infobox" text={text} code={code} record={record} />,
   series: (text, code, record) => <BoxBlock lang="series" text={text} code={code} record={record} />,
   note: (text, code, record) => <BoxBlock lang="note" text={text} code={code} record={record} />,
+  // A table on the page, by its part's row, laid out as the block says (card 905, B2, `pageblock.tsx`).
+  table: (text, code) => <TableBlock text={text} code={code} />,
   // The rows of a table that name the page, as they change (card 851, `namedhere.tsx`).
   linked: (text, _code, record) => <LinkedEntries text={text} page={record} />,
   // A layout block is drawn as the page reads it, its blocks and all (`layoutdrawn.ts`).

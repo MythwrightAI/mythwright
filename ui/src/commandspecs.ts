@@ -27,6 +27,8 @@ export const COMMANDS: CommandSpec[] = [
   { id: 'secrets.add', name: 'Add a secret', context: 'anywhere' },
   // The rail at the frame's left, its places still reached by their keys and from here (`railshown.ts`).
   { id: 'rail.fold', name: 'Show or hide the rail', context: 'anywhere' },
+  // How far apart this page's frames come, shown in a corner and kept a minute at a time (`meter.ts`, card 960).
+  { id: 'meter.toggle', name: "Measure this page's frames", context: 'anywhere' },
   { id: 'side.channels', name: `Show ${CHANNELS_CALLED} in the side panel`, context: 'anywhere' },
   { id: 'side.resources', name: 'Show Resources in the side panel', context: 'anywhere' },
   { id: 'side.inbox', name: 'Show the inbox in the side panel', context: 'anywhere' },

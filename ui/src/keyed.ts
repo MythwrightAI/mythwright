@@ -28,6 +28,7 @@ import { keymap, mac } from './keymapkept.ts';
 import { me } from './store.ts';
 import { lineAt, treeTyped } from './treekeys.ts';
 import { vimContexts, vimTakes } from './vimkeys.ts';
+import { SHOWN_VIEW } from './away.ts';
 
 
 /** Whether something is being typed in `element`. */
@@ -47,7 +48,7 @@ function chosenIn(element: Element): boolean {
 
 /** The pane the keyboard is in, or that has it: what a board or a table is looked for in. */
 function paneOf(element: Element | null): Element | null {
-  return element?.closest('.view') ?? document.querySelector('.view[data-focused="true"]') ?? (document.querySelectorAll('.view').length === 1 ? document.querySelector('.view') : null);
+  return element?.closest('.view') ?? document.querySelector('.view[data-focused="true"]') ?? (document.querySelectorAll(SHOWN_VIEW).length === 1 ? document.querySelector(SHOWN_VIEW) : null);
 }
 
 /** The contexts that apply where `element` has the keyboard (nothing, or the page itself: the page). */

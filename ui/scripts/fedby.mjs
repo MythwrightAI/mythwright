@@ -220,7 +220,7 @@ try {
   const panel = await part.innerText();
   // The process that fills it, by its name and nothing else (card 904): what it hears, when it last ran and what it
   // wrote are read on its page, which the line opens on its runs.
-  expect(`the process that fills it first, by its name alone, got "${panel}"`, panel.trim().split('\n')[1]?.trim() === 'Build times');
+  expect(`the process that fills it first, by its name alone, got "${panel}"`, panel.trim().split('\n')[0]?.trim() === 'Build times');
   expect(`nothing of what it hears or how it last ran, got "${panel}"`, !/Hears|said by|added/.test(panel));
   expect(`nothing of what fills other tables, got "${panel}"`, !panel.includes('train.landed') && !panel.includes('release.installed'));
   await page.screenshot({ path: `${out}/fedby-4-fed.png` });

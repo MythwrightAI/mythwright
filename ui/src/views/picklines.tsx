@@ -10,6 +10,7 @@ import { useLayoutEffect, useRef } from 'preact/hooks';
 import { typingIn } from '../keyed.ts';
 import { classes } from '../util.ts';
 import { signs } from './signs.tsx';
+import { useAwayRef } from '../away.ts';
 
 /** A line to pick: what it is known by, its mark, its title and a line under it; `apart` draws a rule over it. */
 export interface Pickable<K extends string> {
@@ -22,6 +23,7 @@ export interface Pickable<K extends string> {
 
 /** The lines to pick from, the keyboard on `first` (the line picked before, coming back to them), each picked by its figure too. */
 export function PickLines<K extends string>({ lines, label, onPick, first }: { lines: Pickable<K>[]; label: string; onPick: (key: K) => void; first?: K | null }) {
+  const awayRef = useAwayRef();
   const list = useRef<HTMLDivElement>(null);
   // The keyboard on the line picked before, or the first: the dialog is then gone through by Tab and the arrows as a list is.
   useLayoutEffect(() => {
@@ -32,6 +34,7 @@ export function PickLines<K extends string>({ lines, label, onPick, first }: { l
   // pressed straight after coming back to them.
   useLayoutEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (awayRef.current) return;
       if (event.ctrlKey || event.altKey || event.metaKey || event.defaultPrevented || typingIn(event.target)) return;
       const nth = /^[1-9]$/.test(event.key) ? Number(event.key) - 1 : -1;
       if (nth >= 0 && lines[nth]) {

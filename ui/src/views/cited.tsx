@@ -111,8 +111,8 @@ export function Cite({ note, source }: { note: Note; source: ComponentChildren |
         aria-expanded={card.open}
         onMouseEnter={card.show}
         onMouseLeave={card.hideSoon}
-        onFocus={card.show}
-        onBlur={card.hide}
+        onFocusIn={card.show}
+        onFocusOut={card.hide}
         onKeyDown={(event) => {
           if (event.key !== 'Escape' || !card.open) return;
           event.stopPropagation();
