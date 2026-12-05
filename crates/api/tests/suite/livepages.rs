@@ -64,7 +64,7 @@ async fn opened(rig: &Rig, path: &str) -> String {
 
 /// Asks for something with no credential at all, following nothing.
 async fn fetch(rig: &Rig, path: &str) -> reqwest::Response {
-    let plain = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).build().unwrap();
+    let plain = crate::client_builder().redirect(reqwest::redirect::Policy::none()).build().unwrap();
     plain.get(format!("{}{path}", rig.url)).send().await.unwrap()
 }
 
@@ -224,7 +224,7 @@ async fn a_page_is_read_only_by_whoever_may_read_the_projects_files_and_what_a_t
     // Its own address sends whoever is signed in to the page under a way in, and nobody else.
     let nobody = fetch(&rig, "/pages/sim/web/index.html").await;
     assert_eq!(nobody.status(), StatusCode::UNAUTHORIZED);
-    let plain = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).build().unwrap();
+    let plain = crate::client_builder().redirect(reqwest::redirect::Policy::none()).build().unwrap();
     let signed_in = plain
         .get(format!("{}/pages/sim/web/index.html", rig.url))
         .bearer_auth(&rig.token)
@@ -270,7 +270,7 @@ async fn a_page_belongs_to_nowhere_and_its_way_in_opens_nothing_of_the_api() {
         assert_eq!(asked.status(), StatusCode::UNAUTHORIZED, "{route} took a way in said beside the address");
     }
     // Asked from inside the page, as a browser asks from a sandbox, with nothing of the session.
-    let plain = reqwest::Client::new();
+    let plain = crate::client();
     let from_the_page = plain
         .get(format!("{}/api/me", rig.url))
         .header(header::ORIGIN, "null")

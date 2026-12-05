@@ -360,14 +360,8 @@ async fn when_conductors_first_ran_is_read_before_anything_is_taken_up_and_so_be
     clock.advance(std::time::Duration::from_secs(3600));
     held.go();
     let node = crate::in_time("the node to take up what it was doing", starting).await.unwrap().unwrap();
-    let mut rig = Rig {
-        url: node.url(),
-        node: Some(node),
-        dir,
-        token: String::new(),
-        config,
-        client: reqwest::Client::new(),
-    };
+    let mut rig =
+        Rig { url: node.url(), node: Some(node), dir, token: String::new(), config, client: crate::client() };
     let asked = json!({ "email": "ada@example.invalid", "password": "correct horse battery" });
     let (status, signed) = rig.post("/api/auth/login", asked).await;
     assert_eq!(status, reqwest::StatusCode::OK, "{signed}");

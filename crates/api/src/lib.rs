@@ -14,6 +14,7 @@ pub mod commands;
 pub mod documented;
 mod documents;
 pub mod events;
+pub(crate) mod fetched;
 mod filed;
 mod handed;
 mod http;
@@ -543,6 +544,7 @@ impl Node {
         tasks.push(tokio::spawn(app.shaped.clone().follow(app.hosting.watch().clone())).abort_handle());
         tasks.push(tokio::spawn(routes::resourced::follow_types(app.clone())).abort_handle());
         tasks.push(tokio::spawn(routes::git::follow(app.clone())).abort_handle());
+        tasks.push(tokio::spawn(routes::iconed::follow(app.clone())).abort_handle());
         let pages = topics::Topics::new(app.journal.clone(), app.studio.clone(), Some(app.engine.clone()));
         tasks.push(tokio::spawn(pages.clone().follow_places()).abort_handle());
         tasks.push(tokio::spawn(pages.clone().follow_writers()).abort_handle());

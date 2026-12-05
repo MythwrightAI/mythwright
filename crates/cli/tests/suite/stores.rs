@@ -53,7 +53,7 @@ impl Program {
 }
 
 async fn ask(method: reqwest::Method, url: &str, body: Option<&str>) -> (StatusCode, Value) {
-    let mut request = reqwest::Client::new().request(method, url);
+    let mut request = crate::client().request(method, url);
     if let Some(body) = body {
         request = request.body(body.to_string());
     }
@@ -174,7 +174,7 @@ async fn the_store_program_asked_to_stop_as_it_says_where_it_is_stops_as_one_tha
         .unwrap();
     let health = format!("http://127.0.0.1:{port}/health");
     let serving = async {
-        while reqwest::get(&health).await.is_err() {
+        while crate::client().get(&health).send().await.is_err() {
             tokio::task::yield_now().await;
         }
     };

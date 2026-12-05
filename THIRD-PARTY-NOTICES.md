@@ -12,7 +12,7 @@ this file, and nothing here is about them.
 
 <!--
 Made by `cargo xtask notices` and never by hand. What it was made from:
-  crates  877a87e895e31329f9b21530bc100d65d539cce9e5641428cedfd96b267ac510
+  crates  4ad511b019515912762ee576bbf259211fe04fc10471973748693829b3ea03f4
   about.toml  8c6e78369e8e40f9a44dc26e31ad3455c56bcd3440f14c88e36be48a3ec1416f
   about.hbs  fdacbc38123737b5b5681631748e90db740bb6c1e27ed355deabea6f69036a87
 A test of the tooling's fails where these are no longer so, and says to
@@ -21,15 +21,15 @@ run that command again.
 
 ## What is here
 
-The programs are built from 334 crates, for Linux, macOS and Windows
+The programs are built from 351 crates, for Linux, macOS and Windows
 together: a crate that is one system's is here too. By the licence each is
 taken under, a crate that is under two of them at once counted under each:
 
-- `Apache-2.0`: 30
-- `BSD-3-Clause`: 3
+- `Apache-2.0`: 31
+- `BSD-3-Clause`: 4
 - `CC0-1.0`: 2
-- `ISC`: 2
-- `MIT`: 279
+- `ISC`: 6
+- `MIT`: 293
 - `MPL-2.0`: 1
 - `Unicode-3.0`: 19
 - `Zlib`: 1
@@ -52,6 +52,8 @@ only the tests use is in no program and is not here.
 These carry no file of their licence. What follows them is the standard text of the
 licence their manifests name, and each is the work of those its manifest names.
 
+- `aws-lc-sys` 0.47.0, https://github.com/aws/aws-lc-rs
+  By: AWS-LC
 - `cranelift-assembler-x64` 0.138.0
 - `cranelift-assembler-x64-meta` 0.138.0
 - `cranelift-bitset` 0.138.0, https://github.com/bytecodealliance/wasmtime
@@ -956,6 +958,26 @@ END OF TERMS AND CONDITIONS
 
 ### BSD 3-Clause "New" or "Revised" License (`BSD-3-Clause`)
 
+These carry no file of their licence. What follows them is the standard text of the
+licence their manifests name, and each is the work of those its manifest names.
+
+- `aws-lc-sys` 0.47.0, https://github.com/aws/aws-lc-rs
+  By: AWS-LC
+
+````text
+Copyright (c) <year> <owner>.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+````
+
 - `curve25519-dalek` 4.1.3, https://github.com/dalek-cryptography/curve25519-dalek/tree/main/curve25519-dalek
 
 ````text
@@ -1270,6 +1292,24 @@ For these and/or other purposes and motivations, and without any expectation of 
 
 ### ISC License (`ISC`)
 
+These carry no file of their licence. What follows them is the standard text of the
+licence their manifests name, and each is the work of those its manifest names.
+
+- `aws-lc-rs` 1.19.0, https://github.com/aws/aws-lc-rs
+  By: AWS-LibCrypto
+- `aws-lc-sys` 0.47.0, https://github.com/aws/aws-lc-rs
+  By: AWS-LC
+
+````text
+ISC License
+
+Copyright <year> <owner>
+
+Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+````
+
 - `inotify` 0.11.5, https://github.com/hannobraun/inotify-rs
 - `inotify-sys` 0.1.8, https://github.com/hannobraun/inotify-sys
 
@@ -1287,6 +1327,48 @@ INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
 OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
 TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
+````
+
+- `rustls-webpki` 0.103.17, https://github.com/rustls/webpki
+
+````text
+Except as otherwise noted, this project is licensed under the following
+(ISC-style) terms:
+
+Copyright 2015 Brian Smith.
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHORS DISCLAIM ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+The files under third-party/chromium are licensed as described in
+third-party/chromium/LICENSE.
+````
+
+- `untrusted` 0.9.0, https://github.com/briansmith/untrusted
+
+````text
+// Copyright 2015-2016 Brian Smith.
+//
+// Permission to use, copy, modify, and/or distribute this software for any
+// purpose with or without fee is hereby granted, provided that the above
+// copyright notice and this permission notice appear in all copies.
+//
+// THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHORS DISCLAIM ALL WARRANTIES
+// WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+// MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR
+// ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+// WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+// ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+// OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ````
 
 ### MIT License (`MIT`)
@@ -1574,6 +1656,33 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
+````
+
+- `aws-lc-sys` 0.47.0, https://github.com/aws/aws-lc-rs
+
+````text
+The MIT License (MIT)
+
+Copyright (c) 2015-2020 the fiat-crypto authors (see
+https://github.com/mit-plv/fiat-crypto/blob/master/AUTHORS).
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ````
 
 - `axum` 0.8.9, https://github.com/tokio-rs/axum
@@ -1966,7 +2075,10 @@ DEALINGS IN THE SOFTWARE.
 
 - `cc` 1.11.1, https://github.com/rust-lang/cc-rs
 - `cfg-if` 1.0.5, https://github.com/rust-lang/cfg-if
+- `cmake` 0.1.58, https://github.com/rust-lang/cmake-rs
 - `find-msvc-tools` 0.1.15, https://github.com/rust-lang/cc-rs
+- `jobserver` 0.1.35, https://github.com/rust-lang/jobserver-rs
+- `openssl-probe` 0.2.2, https://github.com/rustls/openssl-probe
 - `pkg-config` 0.3.34, https://github.com/rust-lang/pkg-config-rs
 - `socket2` 0.6.5, https://github.com/rust-lang/socket2
 - `toml_datetime` 0.6.3, https://github.com/toml-rs/toml
@@ -2835,6 +2947,32 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 ````
 
+- `fs_extra` 1.3.0, https://github.com/webdesus/fs_extra
+
+````text
+MIT License
+
+Copyright (c) 2017 Denis Kurilenko
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+````
+
 - `futures-channel` 0.3.34, https://github.com/rust-lang/futures-rs
 - `futures-core` 0.3.34, https://github.com/rust-lang/futures-rs
 - `futures-executor` 0.3.34, https://github.com/rust-lang/futures-rs
@@ -3189,6 +3327,38 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+````
+
+- `hyper-rustls` 0.27.10, https://github.com/rustls/hyper-rustls
+- `rustls` 0.23.48, https://github.com/rustls/rustls
+- `rustls-native-certs` 0.8.5, https://github.com/rustls/rustls-native-certs
+
+````text
+Copyright (c) 2016 Joseph Birr-Pixton <jpixton@gmail.com>
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
 ````
 
 - `hyper-util` 0.1.21, https://github.com/hyperium/hyper-util
@@ -4069,6 +4239,62 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ````
 
+- `rustls-pki-types` 1.16.0, https://github.com/rustls/pki-types
+
+````text
+Copyright (c) 2023 Dirkjan Ochtman <dirkjan@ochtman.nl>
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+````
+
+- `rustls-platform-verifier` 0.7.1, https://github.com/rustls/rustls-platform-verifier
+
+````text
+MIT License
+
+Copyright (c) 2022 1Password
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+````
+
 - `same-file` 1.0.6, https://github.com/BurntSushi/same-file
 - `winapi-util` 0.1.11, https://github.com/BurntSushi/winapi-util
 
@@ -4094,6 +4320,18 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+````
+
+- `schannel` 0.1.29, https://github.com/steffengy/schannel-rs
+
+````text
+Copyright (c) 2015 steffengy
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ````
 
 - `scopeguard` 1.2.0, https://github.com/bluss/scopeguard
@@ -4124,6 +4362,32 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
+````
+
+- `security-framework` 3.7.0, https://github.com/kornelski/rust-security-framework
+- `security-framework-sys` 2.17.0, https://github.com/kornelski/rust-security-framework
+
+````text
+The MIT License (MIT)
+
+Copyright (c) 2015 Steven Fackler
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software is furnished to do so,
+subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ````
 
 - `serde_spanned` 0.6.9, https://github.com/toml-rs/toml
@@ -4536,6 +4800,36 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+````
+
+- `tokio-rustls` 0.26.6, https://github.com/rustls/tokio-rustls
+
+````text
+Copyright (c) 2017 quininer kel
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
 ````
 
 - `tower` 0.5.3, https://github.com/tower-rs/tower
@@ -8690,226 +8984,4 @@ NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
 LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-````
-
-In the file `examples/jsm/libs/basis/README.md` of `three` 0.187.0:
-
-````text
-# Basis Universal GPU Texture Compression
-
-Basis Universal is a "[supercompressed](http://gamma.cs.unc.edu/GST/gst.pdf)"
-GPU texture and texture video compression system that outputs a highly
-compressed intermediate file format (.basis) that can be quickly transcoded to
-a wide variety of GPU texture compression formats.
-
-[GitHub](https://github.com/BinomialLLC/basis_universal)
-
-## Transcoders
-
-Basis Universal texture data may be used in two different file formats:
-`.basis` and `.ktx2`, where `ktx2` is a standardized wrapper around basis texture data.
-
-For further documentation about the Basis compressor and transcoder, refer to
-the [Basis GitHub repository](https://github.com/BinomialLLC/basis_universal).
-
-The folder contains two files required for transcoding `.basis` or `.ktx2` textures:
-
-* `basis_transcoder.js` — JavaScript wrapper for the WebAssembly transcoder.
-* `basis_transcoder.wasm` — WebAssembly transcoder.
-
-Both are dependencies of `KTX2Loader`:
-
-```js
-const ktx2Loader = new KTX2Loader();
-ktx2Loader.detectSupport( renderer );
-ktx2Loader.load( 'diffuse.ktx2', function ( texture ) {
-
-	const material = new THREE.MeshStandardMaterial( { map: texture } );
-
-}, function () {
-
-	console.log( 'onProgress' );
-
-}, function ( e ) {
-
-	console.error( e );
-
-} );
-```
-
-## License
-
-[Apache License 2.0](https://github.com/BinomialLLC/basis_universal/blob/master/LICENSE)
-````
-
-In the file `examples/jsm/libs/draco/README.md` of `three` 0.187.0:
-
-````text
-# Draco 3D Data Compression
-
-Draco is an open-source library for compressing and decompressing 3D geometric meshes and point clouds. It is intended to improve the storage and transmission of 3D graphics.
-
-[Website](https://google.github.io/draco/) | [GitHub](https://github.com/google/draco)
-
-## Contents
-
-This folder contains three utilities:
-
-* `draco_decoder.js` — Emscripten-compiled decoder, compatible with any modern browser.
-* `draco_decoder.wasm` — WebAssembly decoder, compatible with newer browsers and devices.
-* `draco_wasm_wrapper.js` — JavaScript wrapper for the WASM decoder.
-
-Each file is provided in two variations:
-
-* **Default:** Latest stable builds, tracking the project's [master branch](https://github.com/google/draco).
-* **glTF:** Builds targeted by the [glTF mesh compression extension](https://github.com/KhronosGroup/glTF/tree/master/extensions/2.0/Khronos/KHR_draco_mesh_compression), tracking the [corresponding Draco branch](https://github.com/google/draco/tree/gltf_2.0_draco_extension).
-
-Either variation may be used with `DRACOLoader`:
-
-```js
-var dracoLoader = new DRACOLoader();
-dracoLoader.setDecoderPath('path/to/decoders/');
-```
-
-Further [documentation on GitHub](https://github.com/google/draco/tree/master/javascript/example#static-loading-javascript-decoder).
-
-## License
-
-[Apache License 2.0](https://github.com/google/draco/blob/master/LICENSE)
-````
-
-In the file `examples/jsm/libs/fflate.module.js` of `three` 0.187.0:
-
-````text
-/*!
-fflate - fast JavaScript compression/decompression
-<https://101arrowz.github.io/fflate>
-Licensed under MIT. https://github.com/101arrowz/fflate/blob/master/LICENSE
-version 0.8.3
-*/
-````
-
-In the file `examples/jsm/libs/ktx-parse.module.js` of `three` 0.187.0:
-
-````text
-ktx-parse, by Don McCurdy, under the MIT License
-````
-
-In the file `examples/jsm/libs/lil-gui.module.min.js` of `three` 0.187.0:
-
-````text
-/**
- * lil-gui
- * https://lil-gui.georgealways.com
- * @version 0.17.0
- * @author George Michael Brower
- * @license MIT
- */
-````
-
-In the file `examples/jsm/libs/meshopt_clusterizer.module.js` of `three` 0.187.0:
-
-````text
-// This file is part of meshoptimizer library and is distributed under the terms of MIT License.
-// Copyright (C) 2016-2026, by Arseny Kapoulkine (arseny.kapoulkine@gmail.com)
-````
-
-In the file `examples/jsm/libs/meshopt_decoder.module.js` of `three` 0.187.0:
-
-````text
-// This file is part of meshoptimizer library and is distributed under the terms of MIT License.
-// Copyright (C) 2016-2026, by Arseny Kapoulkine (arseny.kapoulkine@gmail.com)
-````
-
-In the file `examples/jsm/libs/meshopt_simplifier.module.js` of `three` 0.187.0:
-
-````text
-// This file is part of meshoptimizer library and is distributed under the terms of MIT License.
-// Copyright (C) 2016-2026, by Arseny Kapoulkine (arseny.kapoulkine@gmail.com)
-````
-
-In the file `examples/jsm/libs/mikktspace.module.js` of `three` 0.187.0:
-
-````text
-/*!
- * Copyright (C) 2011 by Morten S. Mikkelsen
- *
- * This software is provided 'as-is', without any express or implied
- * warranty. In no event will the authors be held liable for any damages
- * arising from the use of this software.
- *
- * Permission is granted to anyone to use this software for any purpose,
- * including commercial applications, and to alter it and redistribute it
- * freely, subject to the following restrictions:
- *
- * 1. The origin of this software must not be misrepresented; you must not
- *    claim that you wrote the original software. If you use this software
- *    in a product, an acknowledgment in the product documentation would be
- *    appreciated but is not required.
- * 2. Altered source versions must be plainly marked as such, and must not be
- *    misrepresented as being the original software.
- * 3. This notice may not be removed or altered from any source distribution.
- */
-````
-
-In the file `examples/jsm/libs/motion-controllers.module.js` of `three` 0.187.0:
-
-````text
-@webxr-input-profiles/motion-controllers 1.0.0, under the MIT License
-````
-
-In the file `examples/jsm/libs/potpack.module.js` of `three` 0.187.0:
-
-````text
-potpack, by Volodymyr Agafonkin, under the ISC License
-````
-
-In the file `examples/jsm/libs/stats.module.js` of `three` 0.187.0:
-
-````text
-stats.js, by mrdoob, under the MIT License
-````
-
-In the file `examples/jsm/libs/tween.module.js` of `three` 0.187.0:
-
-````text
-tween.js, under the MIT License
-````
-
-In the file `examples/jsm/libs/utif.module.js` of `three` 0.187.0:
-
-````text
-UTIF.js, by Photopea, under the MIT License
-````
-
-In the file `examples/jsm/libs/zstddec.module.js` of `three` 0.187.0:
-
-````text
-zstddec, by Don McCurdy, under the MIT License; Zstandard by Meta, under the BSD License
-````
-
-In the file `examples/jsm/misc/SculptGL.LICENSE.txt` of `three` 0.187.0:
-
-````text
-MIT License
-
-Copyright (c) 2019 Stéphane GINIER
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
 ````

@@ -683,6 +683,12 @@ part of itself; that one is not run alone.
   of `build-budget.toml` and said by thread, with the events said meanwhile (card 956).
   `HISTORY=1` adds its line to `docs/rest-history.csv`, `PERIOD=1` says when the daemon wakes a
   tenth of a second at a time, `MEASURE=1` only says what it measured. Linux only.
+- `linkclicks.mjs`: a page's links as Notion has them (cards 963, 964): an outside link with its
+  site's icon just before it on its line, read from the factory, which fetched it once as the page
+  was written, from a site on the loopback; a click on it opening it in a new tab; a click on the
+  link the caret is in placing the caret and opening nothing; Ctrl with a click on a paragraph
+  placing the caret there and choosing nothing whole; Ctrl with a click on the link opening it; the
+  site asked nothing as the page is viewed; and, turned off, a plain mark before the link.
 - `boardspeed.mjs`: a board of a thousand cards, eight hundred in Done, with ten changes of its
   cards a second coming through the API, the browser four times slower: a press on a card to its
   drawer within 100 ms (the first, which reads the form's code, 200), no frame over 100 ms and at

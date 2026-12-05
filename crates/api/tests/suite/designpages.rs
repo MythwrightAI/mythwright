@@ -145,7 +145,7 @@ async fn the_site_draws_a_topic_in_the_template_its_settings_choose_coloured_and
 
 /// A form sent to the live site as a sandboxed page sends it: from nowhere.
 async fn post(rig: &Rig, way: &str, path: &str, body: &str) -> reqwest::Response {
-    reqwest::Client::builder()
+    crate::client_builder()
         .redirect(reqwest::redirect::Policy::none())
         .build()
         .unwrap()

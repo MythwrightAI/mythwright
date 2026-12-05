@@ -34,6 +34,7 @@ import type { Linking } from './linked.ts';
 import { parsed, schema } from './markdown.ts';
 import { keptDoc } from './kept.ts';
 import { pressedStays } from './pressed.ts';
+import { linksClicked } from './clicked.ts';
 import type { Kept } from './kept.ts';
 import { footnoteRules, numbered, sourceCards } from './noted.ts';
 import type { Block } from './blocks.ts';
@@ -365,6 +366,8 @@ export function createWriter(options: {
         blockMenu(options.parent, options.picturing, Boolean(options.linking), () => options.offered?.() ?? []),
         ...(options.picturing ? [picturesTaken(options.picturing)] : []),
         ...(options.linking ? [pageLinks(options.parent, options.linking)] : []),
+        // A link opens as it is clicked, with its site's icon before it; Ctrl or Cmd and a click never choose a block whole.
+        linksClicked(),
         ...(options.pages ? [pagesAmong(options.pages)] : []),
         ...(options.linking?.subPages ? [subPagesHeld(options.linking.subPages)] : []),
         ...(options.running ? [blocksRun(options.running)] : []),

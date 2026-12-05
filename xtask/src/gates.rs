@@ -116,6 +116,14 @@ pub const ALL: &[Gate] = &[
               in the old codebase)",
         run: sleeps,
     },
+    Gate {
+        name: "tls",
+        slow: false,
+        why: "an HTTP client built before TLS's provider is installed stops the process, on a path no test may take; \
+              every one is built by `link::tls`, on rustls 0.23.48 or later with `aws-lc-rs` and its post-quantum \
+              key exchange, and no `ring`",
+        run: crate::tls::tls,
+    },
     Gate { name: "fmt", slow: false, why: "formatting is not a matter of opinion here", run: fmt },
     Gate { name: "clippy", slow: true, why: "lints are errors", run: clippy },
     Gate { name: "test", slow: true, why: "the tests are the specification", run: test },
