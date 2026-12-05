@@ -632,8 +632,7 @@ fn building_for_another_system_asks_cargo_for_that_target_by_the_word_said() {
     // a build would have left is in the tree already.
     let tools = tree.root.join("tools");
     let asked = tree.root.join("asked.txt");
-    write(&tools.join("cargo"), &format!("#!/bin/sh\necho \"$@\" >> '{}'\n", asked.display()));
-    fs::set_permissions(tools.join("cargo"), fs::Permissions::from_mode(0o755)).unwrap();
+    crate::program(&tools.join("cargo"), &format!("#!/bin/sh\necho \"$@\" >> '{}'\n", asked.display()));
 
     let (ok, said) = tree.asked(&["--target", WINDOWS, "--cargo-build", "zigbuild"], Some(&tools));
     assert!(ok, "{said}");
