@@ -319,7 +319,7 @@ function StepsTable({ run, graph, instance, now, depth, onStep }: { run: Run; gr
       {depth === 0 && (
         <div class="view-head run-steps-head">
           <h2 class="grow">Steps</h2>
-          <ViewsHead views={views} rows={rows} what="step" />
+          <ViewsHead views={views} rows={rows} what="step" drawnHere={['graph']} />
         </div>
       )}
       <div class="table-body run-steps-body">
