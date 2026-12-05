@@ -338,7 +338,17 @@ test_run_s = 450
 # verifier's for Windows, macOS and Android (windows-*, schannel,
 # security-framework, jni, ...) are compiled only there; on Linux it is
 # rustls, ring, the verifier, tokio-rustls and hyper-rustls and their few.
-packages = 519
+# Raised to 535 on 2026-12-05 on the owner's word, aws-lc-rs in place of ring
+# (the Rust Foundation's post-quantum note of 4 December: ring has no
+# post-quantum key exchange, and rustls 0.23.48 deprecates it as a
+# provider). reqwest's `rustls` with rustls 0.23.48 on aws-lc-rs, preferring
+# X25519MLKEM768. Of the 16 names more, aws-lc-rs and aws-lc-sys are the
+# cryptography (C, built with cmake and jobserver); quinn, quinn-proto,
+# quinn-udp, lru-slab, rand, rand_core, rand_pcg, tinyvec and web-time are
+# written in the lockfile by a feature reqwest says weakly (`quinn?/…`) and
+# are built by nothing (`cargo tree` names none of them), as `ring` stays
+# written there and is built by nothing, which the `tls` gate holds.
+packages = 535
 
 # How much the Rust may grow, in percent, before a build has to be measured
 # again for the history to mean anything.
