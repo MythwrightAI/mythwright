@@ -668,7 +668,8 @@ async fn agents(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value
     // What is running that brings each up and counts it, where something
     // does: its project is that one's, and it is not moved from here.
     let brought = app.agents.bringing(&app.engine).await?;
-    for slot in app.agents.slots().await? {
+    // Of the projects whoever asks opens: one of no project is the factory's (decision 0008, D8).
+    for slot in app.agents.slots().await?.into_iter().filter(|slot| slot.shown_to(&who)) {
         let mut described = json!(slot);
         described["model_name"] = json!(app.agents.model_name(&slot));
         // The id its program last said it used, so that a message that names it is said by the name above.
@@ -975,6 +976,12 @@ async fn agent_turns(
     // What an agent was asked holds what was said where it listens, and
     // what it answered was said there: both are the channels' to show.
     who.require("channels:read")?;
+    // Of an agent listed to whoever asks, and of no other, which is not there for them (decision 0008, D8).
+    if let Some(slot) = app.agents.find(&kernel::text::slug(&name)).await?
+        && !slot.shown_to(&who)
+    {
+        return Err(Error::not_found(format!("there is no agent called `{name}`")).into());
+    }
     // One asked in a channel kept to its members is shown whole to whoever
     // reads that channel, and to anybody else without its words.
     Ok(Json(json!({ "turns": app.agents.turns_for(&name, 50, &who).await? })))

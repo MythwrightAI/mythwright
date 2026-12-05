@@ -99,7 +99,7 @@ with the kind `elevate`.
 
 | Route | Scope | What it does |
 |---|---|---|
-| `GET /api/projects` | `projects:read` | Lists the projects. |
+| `GET /api/projects` | `projects:read` | Lists the projects whoever asks opens (decision 0008). A route whose path names a project answers whoever does not open it as for a project that is not there. |
 | `POST /api/projects` | `projects:write`; `admin` for a `path` of one's own | Makes a project: `name`, `path`, `workspace`, what it is set up with, and `channel`: a channel there is for its fleet to report in, in the place of one of its own, which is then not made (`blueprints:run`, and read of the channel). |
 | `GET /api/projects/{id}` | `projects:read` | One project. |
 | `PATCH /api/projects/{id}` | `projects:write` | Renames a project (`name`); its id stays. |
@@ -126,7 +126,7 @@ with the kind `elevate`.
 | `POST /api/projects/{id}/branches/fetch` | `projects:write`, `shell` | Fetches from the remotes, and lists the branches again. |
 | `POST /api/examples/{name}` | `blueprints:run` | Loads an example's blueprints into the factory, each kept as a version and made current. |
 | `GET /api/examples` | signed in | The examples that come with the program. |
-| `GET /api/workspaces` | `projects:read` | Lists workspaces and what is in each, and which is `usual`. |
+| `GET /api/workspaces` | `projects:read` | Lists workspaces and what is in each, and which is `usual`: those whoever asks is a member of, or opens a project in, with the projects they open (decision 0008). |
 | `POST /api/workspaces` | `projects:write` | Makes a workspace: `name`. |
 | `GET /api/workspaces/{id}` | `projects:read` | One workspace and what is in it. |
 | `PATCH /api/workspaces/{id}` | `projects:write` | Renames a workspace: `name`. |

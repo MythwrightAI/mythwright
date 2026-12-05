@@ -91,7 +91,7 @@ fn beside_api(mod_rs: &str) -> BTreeSet<(String, String)> {
 }
 
 /// Every route served, as `METHOD /path`.
-fn served() -> BTreeSet<String> {
+pub(crate) fn served() -> BTreeSet<String> {
     let mut files = Vec::new();
     for crate_ in MERGED {
         sources(&repo().join("crates").join(crate_).join("src"), &mut files);

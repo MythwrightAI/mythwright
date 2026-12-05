@@ -49,11 +49,14 @@ async fn who_opens_what_is_said_and_read_by_whoever_manages_the_factory_alone() 
         (Method::PATCH, "/api/projects/shop/reach".to_string(), Some(json!({ "open_to_workspace": false }))),
         (Method::PUT, put.clone(), Some(json!({ "reach": "named" }))),
         (Method::PATCH, format!("/api/workspaces/{home}/reach"), Some(json!({ "new_projects_open": false }))),
-        (Method::PUT, "/api/projects/nowhere/members/agent:nobody".to_string(), None),
     ] {
         let (status, said) = asked(&rig, &theirs, method.clone(), &path, body).await;
         assert_eq!(status, StatusCode::FORBIDDEN, "{method} {path}: {said}");
     }
+    // Of a project that is not there she is told so first, as of one she does not open (decision 0008, D1).
+    let (status, _) =
+        asked(&rig, &theirs, Method::PUT, "/api/projects/nowhere/members/agent:nobody", None).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
 
     // Whoever does: she is `whole` in the workspace, as an account invited with nothing said is.
     let kept = rig.read("/api/members").await;

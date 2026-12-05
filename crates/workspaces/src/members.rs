@@ -4,8 +4,10 @@
 //! project, in the write that moves them.
 
 use journal::Writing;
-use kernel::Source;
+use kernel::{Principal, Source};
 use people::Membered;
+
+use crate::Workspace;
 
 /// [`crate::place_new`], with what a project made is given of who opens it: what `studio` hands its projects.
 pub fn place_new_with(
@@ -30,4 +32,15 @@ pub fn forget_with(
         membered.forgot(writing, project);
         Ok(())
     }
+}
+
+/// `workspace` as `by` may see it (decision 0008, D8): listed to its members and to whoever opens a project of it,
+/// with only the projects they open, and its own channels only to its members. Nothing, to anybody else.
+pub fn seen(mut workspace: Workspace, by: &Principal) -> Option<Workspace> {
+    workspace.projects.retain(|project| by.opens(project));
+    if by.opens.workspace_opened(&workspace.id) {
+        return Some(workspace);
+    }
+    workspace.channels.clear();
+    (!workspace.projects.is_empty()).then_some(workspace)
 }
