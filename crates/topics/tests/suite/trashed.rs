@@ -152,7 +152,8 @@ async fn given_back_a_page_is_under_its_page_again_with_every_page_that_went_wit
 }
 
 #[tokio::test]
-async fn a_page_given_back_whose_page_is_gone_or_in_another_workspace_is_a_wiki_of_its_own_and_says_so() {
+async fn a_page_given_back_whose_page_is_gone_or_now_of_another_owner_is_a_wiki_of_its_own_keeping_its_owner_and_says_so()
+ {
     let rig = Rig::new().await;
     let (_, deploying, _, _) = handbook(&rig).await;
     rig.studio.records.remove(&deploying, &ada(), None).await.unwrap();
@@ -182,24 +183,46 @@ async fn a_page_given_back_whose_page_is_gone_or_in_another_workspace_is_a_wiki_
     let research = rig.studio.workspaces.create("Research", &ada()).await.unwrap();
     rig.topics.place("Handbook", (Some(&research.id), None), &ada()).await.unwrap();
     let said = rig.studio.collections.restore_record(&rig.journal, &entry, &ada()).await.unwrap();
-    assert!(said.as_deref().unwrap_or_default().contains("is in another workspace now"), "{said:?}");
+    assert_eq!(
+        said.as_deref(),
+        Some(
+            "The page `Deploying` was under, `Handbook`, is another workspace's now, so `Deploying` is a wiki of its own."
+        )
+    );
     assert_eq!(under(&rig, None).await, ["Handbook", "Deploying"]);
     assert_eq!(under(&rig, Some("Handbook")).await, ["Getting started"]);
 
-    // And one whose wiki went to a project of its workspace is under it, of that place.
+    // And one whose wiki went to a project of its workspace meanwhile: given back, it is never made that project's
+    // (card 905), but a wiki of its own, at the end of the pages, with every page that went with it.
     let rig = Rig::new().await;
     rig.studio.projects.create("Shop", None, &ada()).await.unwrap();
     let (_, deploying, staging, _) = handbook(&rig).await;
     rig.studio.records.remove(&deploying, &ada(), None).await.unwrap();
     let entry = trash(&rig.journal).await.remove(0);
     rig.topics.place("Handbook", (None, Some("shop")), &ada()).await.unwrap();
+    let last = rig
+        .topics
+        .list(&ada())
+        .await
+        .unwrap()
+        .iter()
+        .map(|page| page["position"].as_f64().unwrap())
+        .fold(0.0, f64::max);
     let said = rig.studio.collections.restore_record(&rig.journal, &entry, &ada()).await.unwrap();
-    assert_eq!(said, None);
-    assert_eq!(under(&rig, Some("Handbook")).await, ["Getting started", "Deploying"]);
+    assert_eq!(
+        said.as_deref(),
+        Some(
+            "The page `Deploying` was under, `Handbook`, is another project's now, so `Deploying` is a wiki of its own."
+        )
+    );
+    assert_eq!(under(&rig, Some("Handbook")).await, ["Getting started"]);
+    assert_eq!(under(&rig, None).await, ["Handbook", "Deploying"]);
+    let back = rig.topics.read(&deploying, &ada()).await.unwrap();
+    assert!(back["page"]["position"].as_f64().unwrap() > last, "{back}");
     for page in [deploying, staging] {
         let read = rig.topics.read(&page, &ada()).await.unwrap();
-        assert_eq!(read["page"]["data"]["project"], json!("shop"), "{page} is where its wiki is");
-        assert_eq!(read["page"]["data"]["workspace"], Value::Null);
+        assert_eq!(read["page"]["data"]["project"], Value::Null, "{page} is not made the project's");
+        assert_eq!(read["page"]["data"]["workspace"], json!("ada-s-workspace"), "{page} keeps its owner");
     }
 }
 
