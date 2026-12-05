@@ -54,7 +54,7 @@ impl Field {
         let Some(value) = value.filter(|value| self.stands && !nothing(value)) else { return Vec::new() };
         let written = kernel::text::display(value);
         let mut scopes: Vec<&str> = self.takes.scopes().iter().map(String::as_str).collect();
-        for scope in self.takes_of.get(&written).map(Takes::scopes).unwrap_or_default() {
+        for scope in self.takes_for(&written).map(Takes::scopes).unwrap_or_default() {
             if !scopes.contains(&scope.as_str()) {
                 scopes.push(scope);
             }
@@ -73,7 +73,7 @@ pub fn held(collection: &Collection, record: &Map<String, Value>, by: &Principal
             continue;
         }
         let written = value.map(kernel::text::display).unwrap_or_default();
-        let says = if field.takes_of.contains_key(&written) {
+        let says = if field.takes_for(&written).is_some() {
             format!("says `{written}`")
         } else {
             "says anything".to_string()

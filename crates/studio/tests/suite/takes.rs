@@ -239,3 +239,46 @@ fn what_a_field_takes_is_a_scope_or_a_list_of_them_and_anything_else_is_refused_
         (vec!["shell".to_string()], vec!["shell".to_string()])
     );
 }
+
+#[tokio::test]
+async fn a_word_a_text_does_not_suggest_takes_what_its_takes_says_of_any_other_word_and_its_own_words_take_theirs()
+ {
+    let rig = Rig::new().await;
+    rig.studio.projects.create("Shop", None, &ada()).await.unwrap();
+    let (collections, records) = (&rig.studio.collections, &rig.studio.records);
+    // An agent's approval mode (card 918): its program's own word may hold it to nothing, as `full` does.
+    let fields = json!({
+        "title": { "type": "text", "required": true },
+        "permission": { "type": "text", "suggests": ["read", "edit", "full"], "takes": { "full": "shell", "*": "shell" } },
+    });
+    collections
+        .ensure("shop", "agents", Spec::read(&fields, &json!(null), None).unwrap(), None, &ada())
+        .await
+        .unwrap();
+    for (mode, taken) in
+        [("read", true), ("edit", true), ("full", false), ("bypassPermissions", false), ("", true)]
+    {
+        let row = data(json!({ "title": "worker", "permission": mode }));
+        let made = records.add("shop", "agents", row, &holding(&[]), None).await;
+        assert_eq!(made.is_ok(), taken, "{mode}: {:?}", made.err());
+        if let Err(err) = made {
+            assert!(err.message.contains("takes `shell`"), "{}", err.message);
+        }
+    }
+    assert!(
+        records
+            .add(
+                "shop",
+                "agents",
+                data(json!({ "title": "w", "permission": "bypassPermissions" })),
+                &holding(&["shell"]),
+                None
+            )
+            .await
+            .is_ok()
+    );
+    // Only of a text that suggests words: what any other word takes is said of nothing else.
+    let fields = json!({ "note": { "type": "text", "takes": { "*": "shell" } } });
+    let err = Spec::read(&fields, &json!(null), None).unwrap_err();
+    assert!(err.message.contains("which a choice or a flag can say"), "{}", err.message);
+}

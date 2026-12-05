@@ -14,7 +14,16 @@ agent:
   # none of its own modes (ask when needed, never ask, plan) can be combined
   # with running that way. So it cannot be held to looking only, or to
   # changing files only, and an agent on it has to be given `full` knowingly.
-  permissions: [full]
+  # Its own approval modes, in its own words (card 918): how much it does
+  # without asking, which the program enforces and not the factory. Run for
+  # one turn nobody can answer it, so whatever a mode would have it ask
+  # about is refused, never waited on. Each stands for one of the factory's
+  # words (`is`), by which a turn is started below.
+  modes:
+    - name: yolo
+      is: full
+      default: true
+      says: 'Run for one request it asks leave of nobody: it makes every change and runs every command unasked, as whoever runs the daemon.'
 
   # How one turn is started. `turn` is what the slot asks for.
   args:

@@ -308,13 +308,13 @@ export interface Provider {
   models: 'asked' | 'listed' | 'none';
   /** The permission modes an agent on it can be held to. */
   permissions?: string[];
+  modes?: import('./programmodes.ts').ProgramMode[]; // its program's own approval modes, in its words (`programmodes.ts`)
 }
 /** How much an agent may do unasked: `read`, `edit` or `full`, and what each means. */
 export interface PermissionMode {
   name: string;
   means: string;
 }
-/** An extension package, installed or on offer. */
 /** A secret the factory keeps, by name, and what names it. What it is, nothing says. */
 export interface Secret {
   name: string;

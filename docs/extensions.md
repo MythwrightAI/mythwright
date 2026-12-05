@@ -362,6 +362,42 @@ refused, with what it can be given instead. If `permissions` is left out,
 the program is taken to honour every mode, so leave it out only when
 `args` really does hold it to each.
 
+### `modes`: its program's own approval modes
+
+How much a program does without asking is its own approval mode: the
+program enforces it, not the factory, and it differs from one program to
+another (card 918). A package says its program's modes in the program's own
+words, each with a sentence of what it may do unasked, which of the
+factory's three words it stands for (`is`: `read`, `edit` or `full`, which a
+slot keeps and `args` start a turn by), and which is its default:
+
+```yaml
+  modes:
+    - name: plan
+      is: read
+      says: 'It reads and plans, and changes nothing: a change or a command it would ask about is refused.'
+    - name: acceptEdits
+      is: edit
+      default: true
+      says: 'It changes files where it works without asking.'
+    - name: bypassPermissions
+      is: full
+      says: 'It does anything unasked, as whoever runs the daemon.'
+```
+
+Run for one turn, nobody can answer the program, so whatever a mode would
+have it ask about is refused: say so in `says`. A package that says `modes`
+says no `permissions`: the words its modes stand for are what it can be
+held to. The client offers an agent's program's modes under *Approval mode,
+set by <program>*, apart from what the agent holds (what it may ask of the
+factory, which the daemon enforces) and its wall (what of the device it is
+shown, which the system enforces); `mw package modes <name>` lists them;
+`mw agent add --permission <mode>` and a fleet row's `permission` take a
+mode by its name or by the factory's word, and one the program lacks is
+refused, naming the modes it has. A row's `permission` that is any word
+but `read` or `edit` takes `shell`, as `full` always did. A package that
+says neither has the three words as its modes.
+
 ### `signin`: a sign-in the factory holds
 
 Started with nothing said, a program signs in as the user who runs the

@@ -10,6 +10,23 @@ description: Agents that run on the Codex command line, signed in as whoever run
 agent:
   program: codex
 
+  # Its own approval modes, in its own words (card 918): how much it does
+  # without asking, which the program enforces and not the factory. Run for
+  # one turn nobody can answer it, so whatever a mode would have it ask
+  # about is refused, never waited on. Each stands for one of the factory's
+  # words (`is`), by which a turn is started below.
+  modes:
+    - name: read-only
+      is: read
+      says: 'Its sandbox lets it read and change nothing; whatever it would ask leave for is refused.'
+    - name: workspace-write
+      is: edit
+      default: true
+      says: 'Its sandbox lets it change files where it works, and reach the network for the command of the factory; anything beyond it would ask about is refused.'
+    - name: danger-full-access
+      is: full
+      says: 'Its approvals and its sandbox are set aside: it does anything unasked, as whoever runs the daemon.'
+
   # How one turn is started. `turn` is what the slot asks for.
   args:
     - ["exec", "--json", "--skip-git-repo-check"]

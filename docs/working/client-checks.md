@@ -1213,6 +1213,11 @@ part of itself; that one is not run alone.
 ### Agents, people and settings
 
 - `providers.mjs`: choosing what an agent runs on, and its model.
+- `modes.mjs` (card 918): an agent's approval mode as its program's own, in the dialog that adds one: two stand-in
+  packages with modes of their own; on Loom, "Approval mode, set by Loom" with a ? whose words say Loom enforces it, not
+  the factory, apart from what it holds (the daemon) and its wall (the system), inside the dialog, and Loom's three modes
+  offered with its default chosen; changing the program offers the other's modes and keeps the nearest that does no more
+  (`look` to `peek` and back, `tidy` to `peek`) (`modes-*.png`).
 - `modelpick.mjs`: an agent's model from a stand-in's list whose usual one names a model: the dialog's first line, as it opened, saved as that model's id; its setup showing it chosen again, and again after being put on another program and back, with nothing to save; one given no model showing Default; a list of nine showing five, See more and Another model, See more showing the rest in place with the line chosen staying chosen, and one chosen further down kept in sight beside the five.
 - `agents.mjs`: the Members page's Agents tab: bands, permissions, history in the drawer, removal; runs
   `agentmenu.mjs`.
