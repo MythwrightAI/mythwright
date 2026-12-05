@@ -10,7 +10,7 @@ ceilings, one test binary per crate) are at the end.
 
 - Dependencies point one way. A crate may use the crates before it and
   never those after it:
-  `brand`, `link` → `kernel` → `journal`, `behaviour` → `runs`, `people`,
+  `brand`, `link`, `work` → `kernel` → `journal`, `behaviour` → `runs`, `people`,
   `manual`, `windowed` → `environments` → `runner`, `projects` →
   `blocks`, `talk`, `pages`, `design` → `workspaces`, `search`, `typed` →
   `comparisons`, `hosting`, `studio` → `deciding`, `trash`, `places`,
@@ -44,10 +44,19 @@ ceilings, one test binary per crate) are at the end.
   installation's secret, its keys, the Noise handshake, sealed frames).
   Stands on nothing else here. `gateway::own` and `gateway::sealed`
   re-export it.
+- **`work`**: how a factory's work is given out and taken up, as plain
+  values and functions of them, each with a table of cases in its suite:
+  what a card keeps (`cards`), what a column asks before a thing is taken
+  up (`pressed`), a plan's tickets (`tickets`, `gathered`), who is given a
+  place (`pool`), an agent's queue (`queues`) and whose turn it is in a
+  discussion (`discussed`). Stands on nothing else here; split out of
+  `kernel` when it reached its size, which offers each module under the
+  name it had (`kernel::cards`, …), so nothing that uses them changed. A
+  new function of how work goes that needs nothing of `kernel` goes here.
 - **`kernel`**: plain values and functions of plain values, standing on
-  nothing in the workspace, each with a table of cases in its suite:
-  `Clock`, `principal`, `pool`, `why`, `git`, `gathered`, `sides`, `rows`,
-  `tickets`, `first`, `pressed`, `cards`, `addressed`, `given`, `walked`,
+  nothing in the workspace but `work`, each with a table of cases in its suite:
+  `Clock`, `principal`, `why`, `git`, `sides`, `rows`,
+  `first`, `addressed`, `given`, `walked`,
   `outline`, `go`, `flags`, durations (`duration`), what a value
   is as text (`text`: `display`, `slug`, `truthy`, `revision`) and the
   words a block answers with (`kernel::came!`, `answered`).
