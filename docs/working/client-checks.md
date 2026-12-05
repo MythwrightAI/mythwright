@@ -1334,7 +1334,7 @@ part of itself; that one is not run alone.
 
 ### Environments and git
 
-- `projectenvs.mjs`: a project's environments page and drawer, variables, secrets, rules; a member added by nobody may run one under its rules, with no Add an environment, and reads the standard rights in the page's settings.
+- `projectenvs.mjs`: a project's environments page and drawer, variables, secrets (a name typed as a program reads it, `HOOK`, offered as `Use hook` with where its variable is chosen said under it, and a secret's line saying the agent whose own row hands it as another variable, card 941), rules; a member added by nobody may run one under its rules, with no Add an environment, and reads the standard rights in the page's settings.
 - `flags.mjs`: a project's feature flags per environment, including one waiting for approval.
 - `deployed.mjs`: an environment run from a branch in its drawer (its builder chosen in the picker, Run said in words), and its runs.
 - `envbuilder.mjs`: an environment's Source and builder: a builder that is not there said missing with New offered, New's shapes moved through by the keyboard, a command made with the stand-in and run from a branch, a static site made and served by `site serve`, at three widths. Takes `STANDIN`.
