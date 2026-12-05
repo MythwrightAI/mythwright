@@ -200,6 +200,7 @@ pub fn register(into: &mut Shipped) {
     into.add(Arc::new(later::behaviour()));
     into.add(Arc::new(asks::behaviour()));
     into.add(Arc::new(conducts::behaviour()));
+    into.add(Arc::new(conducts::third()));
     into.add(Arc::new(conducts::before()));
     into.add(Arc::new(conducts::was()));
 }
