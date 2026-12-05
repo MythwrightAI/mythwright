@@ -563,3 +563,11 @@ page_ms = 60
 # moves (0 measured; a mark that breathed for ever drew 606 in five, card
 # 955). A few are let by for a cursor's blink in a field that has the focus.
 page_frames = 5
+# Each other page a person leaves open, a minute each (card 49): the start
+# page, a channel, a board laid out as a board, a project's table, Activity
+# and the agents. The most any of them spends a minute (60 to 110 ms
+# measured, a minute each), and the most frames any draws in ten seconds:
+# none, once the caret a channel's composer opens with is let go of (it
+# drew 20 with it: the browser's blink, not the page's).
+other_pages_ms = 200
+other_pages_frames = 5
