@@ -661,6 +661,10 @@ part of itself; that one is not run alone.
   as wrapped text) with nothing to write in, no toolbar, Save or Remove; its history says
   `conductor (Build times)`, and something said on it is kept; a note of a table people write is a
   form as it always was; a phone (`credited-*.png`, `SCHEME` dark or light).
+- `scrollbar.mjs` (card 977): a wide table of 400 runs drawn as it is scrolled, its scrollbars drawn (`--hide-scrollbars`
+  left off): the head's measured height said to the track (`--grid-head`); beside the head nothing of the scrollbar and
+  just under it the thumb, at its top; scrolled down the head staying and the thumb come down; scrolled sideways the
+  head coming with the rows (`scrollbar-*.png`).
 - `rowfound.mjs` (card 976): a table of 2,500 runs read a page at a time, opened at the address of the 2,000th: the row
   in sight under its head and marked within the first frames after the drawer shows; its mark one layer's `transform`
   over the whole row, 450 ms, coming across from the left at three moments (`rowfound-sweep-*.png`), then held over

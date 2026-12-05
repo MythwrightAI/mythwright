@@ -6,6 +6,16 @@
    it stays inside the room it leaves at its sides and foot, so what is
    to stay at its very edge is told how much room that is (`heads.css`). */
 .grid-scroll { --side: 20px; --foot: 20px; min-height: 0; overflow: auto; padding: 0 var(--side) var(--foot); }
+/* Its scrollbar is beside the rows alone and never over the head, which stays as the rows scroll under it (card 977; the
+   owner, 2026-12-05): the track's top is held in by the head's height, measured (`--grid-head`, `views/windowed.tsx`).
+   A track can be held in only where the scrollbar is drawn by these rules, so here it is, as thin and as quiet as
+   everywhere else (`style.css`'s `scrollbar-width: thin`, which would otherwise win over them). */
+.grid-scroll { scrollbar-width: auto; scrollbar-color: auto; }
+.grid-scroll::-webkit-scrollbar { width: 10px; height: 10px; }
+.grid-scroll::-webkit-scrollbar-thumb { background: var(--line-strong); background-clip: content-box; border: 2px solid transparent; border-radius: calc(5px * var(--round)); }
+.grid-scroll::-webkit-scrollbar-track { background: transparent; }
+.grid-scroll::-webkit-scrollbar-track:vertical { margin-top: var(--grid-head, 0px); }
+.grid-scroll::-webkit-scrollbar-corner { background: transparent; }
 /* Read a window at a time it takes the keys that scroll; it is the table, and is not marked as having them. */
 .grid-scroll:focus:not(:focus-visible) { outline: none; }
 .grid { border-collapse: separate; border-spacing: 0; min-width: 100%; }
