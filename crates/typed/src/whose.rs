@@ -100,6 +100,11 @@ pub fn put(
         Some(was) => (view.visibility, view.owner) = (was.visibility, was.owner.clone()),
         None => (view.visibility, view.owner) = (Visibility::Private, Some(actor.to_string())),
     }
+    // Which form it is and who may send it are the daemon's, carried over as the owner is (`forms`).
+    let was = found.and_then(|found| views[found].form.as_ref());
+    if let Some(form) = view.form.as_mut() {
+        form.carry(was);
+    }
     if saving.share {
         view.visibility = Visibility::Shared;
     }

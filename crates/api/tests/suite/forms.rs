@@ -74,3 +74,44 @@ async fn views_saved_at_once_are_each_kept_and_each_said() {
         assert!(said.contains(&json!(name)), "{name} said, among {said:?}");
     }
 }
+
+/// The form `Talk` of `leads`, asking a name (needed), an email and a budget, saved and shared by the owner: its id.
+pub(crate) async fn talk(rig: &Rig) -> String {
+    let form = json!({
+        "title": "Talk to us",
+        "questions": [
+            { "field": "name", "ask": "Your name", "required": true },
+            { "field": "email", "ask": "Where we write back" },
+            { "field": "budget" }
+        ],
+        "thanks": "Thank you."
+    });
+    let body = json!({ "name": "Talk", "kind": "form", "form": form });
+    rig.send("/api/collections/shop/leads/views", body).await;
+    let shared = rig.send("/api/collections/shop/leads/views/Talk/share", json!({})).await;
+    let view =
+        shared["views"].as_array().unwrap().iter().find(|view| view["name"] == "Talk").unwrap().clone();
+    view["form"]["id"].as_str().expect("an id once shared").to_string()
+}
+
+#[tokio::test]
+async fn a_form_is_saved_as_a_view_given_an_id_as_it_is_shared_and_refused_in_its_sentence_where_it_cannot_be()
+ {
+    let rig = Rig::new().await;
+    shop(&rig).await;
+    let id = talk(&rig).await;
+    assert!(id.starts_with("form_"), "{id}");
+    // Saved again with an id and senders of its own: neither is kept.
+    let body = json!({ "name": "Talk", "kind": "form", "form": {
+        "id": "form_mine", "senders": ["members"], "questions": [{ "field": "name", "required": true }]
+    } });
+    let saved = rig.send("/api/collections/shop/leads/views", body).await;
+    let view = saved["views"].as_array().unwrap().iter().find(|view| view["name"] == "Talk").unwrap().clone();
+    assert_eq!((&view["form"]["id"], view["form"].get("senders")), (&json!(id), None), "{view}");
+    // One that does not ask what the table needs is refused, naming it.
+    let body = json!({ "name": "Short", "kind": "form", "form": { "questions": [{ "field": "email" }] } });
+    let (status, said) =
+        rig.call(Method::POST, "/api/collections/shop/leads/views", Some(&rig.token), Some(body)).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "{said}");
+    assert!(said.to_string().contains("does not ask `name` as needed"), "{said}");
+}

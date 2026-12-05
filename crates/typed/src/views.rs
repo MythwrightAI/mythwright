@@ -136,6 +136,10 @@ pub struct View {
     /// Who made it, as an actor, where somebody did: whose a private one is.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub owner: Option<String>,
+    /// Laid out as a form: what it asks, and who may send it (`crate::forms`). Kept however it is laid out, as a
+    /// chart is; sent only where it is laid out as one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub form: Option<crate::forms::Form>,
 }
 
 /// Who sees a view of a table.
@@ -210,6 +214,7 @@ impl View {
             pages: View::pages_read(name, body.get("pages"))?,
             chart: Chart::read(name, body.get("chart"))?,
             colours: Colouring::read(name, body.get("colours"))?,
+            form: crate::forms::Form::read(name, body.get("form"))?,
             // Whose it is and who sees it are the table's to say (`whose::put`), never what is sent.
             ..View::default()
         })
