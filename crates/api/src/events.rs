@@ -75,6 +75,21 @@ pub fn events() -> Vec<EventSpec> {
         .field("by", String, "who turned it, as an actor")
         .field("by_name", String, "who turned it, by name"),
         EventSpec::new(
+            "system.icons",
+            "Whether the factory fetches the small icons of the sites pages link to was turned on or off, in \
+             Settings: on, it asks a site once, as a link to it is first written into a page.",
+        )
+        .field("on", Bool, "whether it fetches them now")
+        .field("by", String, "who turned it, as an actor")
+        .field("by_name", String, "who turned it, by name"),
+        EventSpec::new("site.icon.kept", "A site's small icon was fetched, once, and kept for the links to it.")
+            .field("site", String, "the site, as its host and the port it says"),
+        EventSpec::new(
+            "site.icon.missing",
+            "A site linked to was asked for its small icon, once, and gave none: its links keep a plain mark.",
+        )
+        .field("site", String, "the site, as its host and the port it says"),
+        EventSpec::new(
             "caller.set",
             "A caller was described, or described again: a service outside that signs what it sends.",
         )
@@ -113,6 +128,9 @@ pub fn events() -> Vec<EventSpec> {
             ("system.across", ANYONE),
             ("system.stopped", ANYONE),
             ("system.experiment", ANYONE),
+            ("system.icons", ANYONE),
+            // Which sites pages link to is the factory's own to see: a page's links are read as the page is.
+            ("site.icon", "admin"),
             // Who is let in from outside is the owner's to say and to see.
             ("caller", "admin"),
             ("project.git", "projects:read"),

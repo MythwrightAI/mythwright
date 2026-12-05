@@ -306,7 +306,7 @@ async fn what_a_projects_journal_says_is_read_and_followed_with_the_factorys_fro
     // The stream opened at the place hears what each journal said since,
     // each journal's in its order, and every frame has a place of its own.
     let stream = format!("{}/api/events?topics=kept.here&since={cursor}", rig.url);
-    let mut response = reqwest::Client::new().get(stream).bearer_auth(&rig.token).send().await.unwrap();
+    let mut response = crate::client().get(stream).bearer_auth(&rig.token).send().await.unwrap();
     let mut text = String::new();
     let frames = loop {
         let frames: Vec<(String, u64)> = text

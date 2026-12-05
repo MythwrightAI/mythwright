@@ -13,7 +13,7 @@ use crate::daemon::signal;
 use crate::{BINARY, scratch, soon};
 
 async fn got(url: &str) -> (StatusCode, String, String) {
-    let answer = soon(url, reqwest::get(url)).await.unwrap();
+    let answer = soon(url, crate::client().get(url).send()).await.unwrap();
     let kind = answer
         .headers()
         .get("content-type")

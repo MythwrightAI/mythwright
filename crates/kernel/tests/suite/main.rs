@@ -30,6 +30,7 @@ mod ranked;
 mod repository;
 mod scopes;
 mod shared;
+mod sites;
 mod sought;
 mod talked;
 mod text;

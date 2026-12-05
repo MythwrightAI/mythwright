@@ -465,3 +465,13 @@ impl Rig {
         self.dir.join("data").join("blueprints").join("projects").join(id)
     }
 }
+
+/// An HTTP client for a test, built where every client is (`link::tls`).
+pub fn client() -> reqwest::Client {
+    link::tls::client()
+}
+
+/// The same, to be built as the test says.
+pub fn client_builder() -> reqwest::ClientBuilder {
+    link::tls::builder()
+}

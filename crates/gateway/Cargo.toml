@@ -41,6 +41,8 @@ futures-util = { workspace = true }
 # it, and nothing that packages or installs copies it.
 [dev-dependencies]
 runs = { workspace = true }
+# What `link::tls` offers in its key exchanges is read in the suite (`tls.rs`).
+rustls = { workspace = true }
 
 [[bin]]
 name = "gateway-standin"

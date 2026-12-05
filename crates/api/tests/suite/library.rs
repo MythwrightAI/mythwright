@@ -66,7 +66,7 @@ async fn fetch(
     token: Option<&str>,
     wanted: header::HeaderName,
 ) -> (StatusCode, String, String) {
-    let client = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).build().unwrap();
+    let client = crate::client_builder().redirect(reqwest::redirect::Policy::none()).build().unwrap();
     let mut request = client.get(format!("{}{path}", rig.url));
     if let Some(token) = token {
         request = request.bearer_auth(token);

@@ -276,7 +276,7 @@ impl Client {
             url,
             token,
             json: args.has("json"),
-            http: reqwest::Client::new(),
+            http: link::tls::client(),
             named,
             agent: as_agent,
             heed: args.heed(),

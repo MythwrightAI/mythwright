@@ -90,7 +90,7 @@ impl Started {
     }
 
     async fn get(&self, path: &str) -> String {
-        reqwest::get(format!("{}{path}", self.url)).await.unwrap().text().await.unwrap()
+        crate::client().get(format!("{}{path}", self.url)).send().await.unwrap().text().await.unwrap()
     }
 
     pub(crate) async fn runs_from(&self) -> String {

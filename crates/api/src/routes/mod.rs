@@ -46,6 +46,7 @@ mod forms;
 pub mod git;
 mod grouped;
 mod holding;
+pub(crate) mod iconed;
 mod keymap;
 mod kinds;
 mod laidout;
@@ -162,6 +163,7 @@ pub fn router(app: App) -> Router {
                 .route_layer(middleware::from_fn_with_state(app.clone(), resourced::caller)),
         )
         .merge(experiments::routes())
+        .merge(iconed::routes())
         .merge(git::routes())
         .merge(outside::routes())
         .merge(machine::routes())

@@ -105,7 +105,7 @@ pub(crate) struct Told {
 
 impl Told {
     pub(crate) async fn of(rig: &Rig, token: &str) -> Told {
-        let asked = reqwest::Client::new().get(format!("{}/api/events", rig.url)).bearer_auth(token);
+        let asked = crate::client().get(format!("{}/api/events", rig.url)).bearer_auth(token);
         let stream = asked.send().await.unwrap();
         assert_eq!(stream.status(), StatusCode::OK);
         Told { stream, heard: String::new() }
@@ -128,7 +128,7 @@ impl Told {
 /// Puts a file in a channel for a message that is about to be said: its id.
 async fn attach(rig: &Rig, token: &str, channel: &str, name: &str, holds: &str) -> String {
     let to = format!("{}/api/channels/{channel}/attachments?name={name}", rig.url);
-    let sent = reqwest::Client::new().post(to).bearer_auth(token).body(holds.to_string());
+    let sent = crate::client().post(to).bearer_auth(token).body(holds.to_string());
     let kept: Value = sent.send().await.unwrap().json().await.unwrap();
     kept["id"].as_str().unwrap_or_else(|| panic!("the file is kept: {kept}")).to_string()
 }
@@ -781,7 +781,7 @@ async fn a_channel_from_before_is_open_as_it_always_was_and_kept_is_said_as_so_o
                 "/api/channels/general/messages",
                 "/api/agents/helper/turns",
             ] {
-                let asked = reqwest::Client::new().get(format!("{url}{path}")).bearer_auth(&member);
+                let asked = crate::client().get(format!("{url}{path}")).bearer_auth(&member);
                 answers.push(asked.send().await.unwrap().text().await.unwrap());
             }
             answers

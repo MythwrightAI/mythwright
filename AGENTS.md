@@ -331,6 +331,8 @@ From the top of the repository:
 - `cargo xtask check`: every gate. It must pass before work is called done.
 - `cargo xtask check --changed`: only what local changes affect.
 - `cargo xtask check --fast`: the static gates, in under a second.
+- `cargo xtask check --only <gate>`: one gate alone, as `offline`; never in
+  place of the whole check.
 - `cargo xtask crowd <crate> <module::test>`: run one test many times at
   once on few processors, to find a test that fails now and then. Name the
   test whole; failing runs' output is kept under `target/xtask/crowd/`.
@@ -402,6 +404,10 @@ When a gate fails it says why it exists.
   sent outside.
 - **No sleeping in tests** (`sleeps`). Time is a `kernel::Clock`; tests
   use `ManualClock` and wait on events.
+- **Every HTTP client is built by `link::tls`** (`tls`). The client has
+  TLS with no provider of its own, and one built before the provider is
+  installed stops the process; `link::tls::client()` and `builder()`
+  install it first, and no other Rust names how a client is made.
 - **Formatting and lints** (`fmt`, `clippy`): `cargo fmt` and
   `clippy -D warnings`, no exceptions and no `#[allow]`, but the one
   `#[expect(unsafe_code)]` said next.

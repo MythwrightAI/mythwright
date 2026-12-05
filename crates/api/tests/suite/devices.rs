@@ -405,7 +405,7 @@ async fn joining_is_refused_with_a_reason_when_it_cannot_work() {
     // And the link's own doors open to nothing but what is sealed for them:
     // no session of a person's, no words, no bytes of somebody's choosing.
     let raw = async |path: &str, body: Vec<u8>, token: Option<&str>| {
-        let mut request = reqwest::Client::new().post(format!("{}{path}", hub.url)).body(body);
+        let mut request = crate::client().post(format!("{}{path}", hub.url)).body(body);
         if let Some(token) = token {
             request = request.bearer_auth(token);
         }
@@ -462,7 +462,7 @@ async fn a_report_that_crossed_once_is_not_taken_again() {
     .await;
     // Whoever is on the wire has the report as it crossed, and sends it again.
     let report = wire.sent_to(gateway::wire::REPORT_PATH);
-    let again = reqwest::Client::new()
+    let again = crate::client()
         .post(format!("{}{}", hub.url, gateway::wire::REPORT_PATH))
         .body(report.clone())
         .send()
@@ -475,11 +475,8 @@ async fn a_report_that_crossed_once_is_not_taken_again() {
     let mut changed = report;
     let last = changed.len() - 1;
     changed[last] ^= 1;
-    let changed = reqwest::Client::new()
-        .post(format!("{}{}", hub.url, gateway::wire::REPORT_PATH))
-        .body(changed)
-        .send()
-        .await;
+    let changed =
+        crate::client().post(format!("{}{}", hub.url, gateway::wire::REPORT_PATH)).body(changed).send().await;
     assert_eq!(changed.unwrap().status(), StatusCode::UNAUTHORIZED);
 }
 
