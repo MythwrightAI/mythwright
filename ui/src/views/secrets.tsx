@@ -10,6 +10,7 @@ import { nameOf } from '../behaving.ts';
 import { me, meta, openTab, toast } from '../store.ts';
 import { Empty, Modal, useEvents } from '../ui.tsx';
 import { factoryAdding } from './projectsecrets.tsx';
+import { SecretNameSaid } from './secretname.tsx';
 import { ago } from '../util.ts';
 
 /** Whether whoever is signed in may set and take away secrets. */
@@ -240,6 +241,7 @@ export function SetSecret(props: { name: string; replaces: boolean; onClose: () 
               Lowercase letters, digits, <code>-</code>, <code>_</code> and <code>.</code>: what a blueprint or an agent's row names it by.
             </span>
           )}
+          {props.name === '' && <SecretNameSaid name={name} onUse={setName} />}
         </label>
         <label>
           Value

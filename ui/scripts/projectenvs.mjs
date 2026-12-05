@@ -198,9 +198,14 @@ try {
   const stripe = opened.locator('[data-secret="stripe"]');
   await stripe.getByText(/^set .* by Ada$/).waitFor();
   await stripe.getByText('Not handed to agents', { exact: true }).waitFor();
+  // An agent whose own row hands it as a variable of its own: the line says so, beside what agents are handed it as (card 941).
+  await cli('agent', 'add', 'crawler', '--project', 'shop', '--environment', 'staging', '--secret', 'STRIPE_API=stripe');
   await stripe.getByLabel('What an agent is handed stripe as').fill('STRIPE_KEY');
   await stripe.getByRole('button', { name: 'Hand to agents', exact: true }).click();
   await stripe.getByText('Handed to agents as STRIPE_KEY', { exact: true }).waitFor();
+  await stripe.getByText('Handed to the agent crawler as STRIPE_API', { exact: true }).waitFor();
+  // It runs under the environment, which is counted below as what runs there: it goes once it has been said.
+  await cli('agent', 'remove', 'crawler');
   await row.getByText('2 entries', { exact: true }).waitFor();
   await stripe.getByRole('button', { name: 'Replace…', exact: true }).click();
   await dialog.getByRole('heading', { name: 'Replace stripe' }).waitFor();
@@ -208,7 +213,14 @@ try {
   await dialog.waitFor({ state: 'detached' });
   // A second, to be taken away.
   await opened.getByRole('button', { name: 'Set a secret…', exact: true }).click();
-  await dialog.getByLabel('Name').fill('hook');
+  // Named as a program reads it, which a secret's name is not: what it may be called is offered, and where the
+  // variable is chosen is said (card 941).
+  await dialog.getByLabel('Name').fill('HOOK');
+  await dialog.getByText('The variable a program reads, as HOOK, is chosen where the secret is handed: HOOK=hook.').waitFor();
+  await page.screenshot({ path: `${out}/projectenvs-1-refused-name.png` });
+  await dialog.getByRole('button', { name: 'Use hook', exact: true }).click();
+  expect(`the name its lowercase form once Use is pressed, got ${await dialog.getByLabel('Name').inputValue()}`, (await dialog.getByLabel('Name').inputValue()) === 'hook');
+  expect('nothing offered for a name that is right', (await dialog.getByRole('button', { name: /^Use / }).count()) === 0);
   await dialog.getByLabel('Value').fill('whsec_projectenvs_hook');
   await dialog.getByRole('button', { name: 'Set it', exact: true }).click();
   await dialog.waitFor({ state: 'detached' });
