@@ -1311,7 +1311,10 @@ part of itself; that one is not run alone.
   after another four nodes left to right in order with three edges, every node inside the canvas as it opens, the four
   listed with how long each took; the second node pressed chosen in both and opened in the drawer (Status Ended, Action
   shell, Took, what it gave); j choosing the next line and Enter opening it; Zoom in growing the nodes and Fit fitting
-  them again; Table showing the steps' table, kept across a reload, and Graph again; a run whose fourth step failed
+  them again; the path of boxes over the views; one tablist on the page, its views Graph and All steps (card 975), All
+  steps showing the steps' table, kept across a reload, and Graph again drawing the same four nodes and edges; a view
+  of their own filtered to the middle two steps and laid out as a graph drawing those two and the edge between them; a
+  run whose fourth step failed
   showing that node failed and the three before it ended; a run waiting on an event its wait running, and once the
   event is said from a terminal the wait and the last step ended with no reload (`rungraph-*-<scheme>.png`). Run it with
   `SCHEME=light` too.
