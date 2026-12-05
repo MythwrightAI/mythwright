@@ -3,8 +3,9 @@
 //
 // - A link to somewhere outside opens where the reader said (card 966, `linksopen.ts`): its article read in the
 //   drawer, or a new tab (the system's browser from the desktop window, which opens every outside address there);
-//   Ctrl or Cmd with a click opens it the other way. The caret is put in a link from the keyboard, or by a click on a link the caret is
-//   in already: a click there places it, as in Notion. A link to a page opens it (`linked.ts`).
+//   Ctrl or Cmd with a click opens it the other way. A press that opens a link leaves the caret where it was, so the
+//   same link pressed again opens again. The caret is put in a link from the keyboard, or by a click on a link the
+//   caret is in already: a click there places it, as in Notion. A link to a page opens it (`linked.ts`).
 // - Ctrl (Cmd on macOS) with a click is how the editor chooses the block clicked as a whole, which drew a box round
 //   a paragraph nobody asked for. On a link it opens the link; anywhere else it places the caret, as a click does.
 // - Before each outside link, its site's small icon, as the factory fetched it once the link was written
@@ -20,9 +21,11 @@ import { iconsFetched, openOutside, readIcons, siteOf, without } from '../siteic
 import { openLink } from '../linksopen.ts';
 import { schema } from './markdown.ts';
 
-/** Where the link of `href` the caret was in when the press began runs: a click inside it places the caret. */
+/** As the press began: the link the caret was in (`href`; a click inside it places the caret), and the outside link
+ *  the press opens as it ends (`opening`), where it is one. */
 interface Held {
   href: string | null;
+  opening: string | null;
 }
 
 /** The outside link at `pos`, by its address, where there is one. */
@@ -85,7 +88,7 @@ function iconsOf(doc: EditorState['doc'], shown: boolean): DecorationSet {
 /** The links of the document being written, which is the page `page`'s where it is one's (its outside links read in the drawer). */
 export function linksClicked(page: string | null = null): Plugin {
   void readIcons();
-  const held: Held = { href: null };
+  const held: Held = { href: null, opening: null };
   let shown = iconsFetched.peek();
   return new Plugin<DecorationSet>({
     key,
@@ -110,23 +113,37 @@ export function linksClicked(page: string | null = null): Plugin {
     props: {
       decorations: (state) => key.getState(state),
       handleDOMEvents: {
-        // Which link the caret was in as the press began, before the press moves it.
-        mousedown(view) {
+        // As the press begins: which link the caret was in, and whether the press is on an outside link that it opens.
+        // One that opens is the link's alone: the editor is not told of it, so the caret stays where it was, put
+        // there by the person and never by the press, and the same link pressed again opens again.
+        mousedown(view, event) {
           held.href = caretIn(view.state);
-          return false;
+          held.opening = null;
+          if (event.button !== 0 || event.shiftKey || event.altKey) return false;
+          const at = view.posAtCoords({ left: event.clientX, top: event.clientY });
+          const link = at ? linkAt(view.state, at.pos) : null;
+          const href = (link?.attrs.href as string | undefined) ?? null;
+          // On the link's own words only: beside it, a press is the editor's.
+          const onLink = (event.target as Element | null)?.closest?.('a[href]');
+          // An outside link opens, unless the caret was already in it and this press is to place it there.
+          if (!href || !onLink || !siteOf(href) || (!(event.ctrlKey || event.metaKey) && held.href === href)) return false;
+          held.opening = href;
+          event.preventDefault();
+          return true;
+        },
+        click(_view, event) {
+          const href = held.opening;
+          held.opening = null;
+          if (!href || event.button !== 0) return false;
+          event.preventDefault();
+          // Where the reader said, the other way with Ctrl or Cmd (card 966).
+          openLink(href, page, event.ctrlKey || event.metaKey);
+          return true;
         },
       },
       handleClick(view: EditorView, pos: number, event: MouseEvent) {
         if (event.button !== 0) return false;
-        const link = linkAt(view.state, pos);
-        const href = (link?.attrs.href as string | undefined) ?? null;
         const chosenWhole = event.ctrlKey || event.metaKey;
-        // An outside link opens, unless the caret was already in it and this click is to place it there.
-        if (href && siteOf(href) && (chosenWhole || held.href !== href)) {
-          event.preventDefault();
-          // Where the reader said, the other way with Ctrl or Cmd (card 966).
-          return openLink(href, page, chosenWhole);
-        }
         // Ctrl or Cmd anywhere else: the caret where it was clicked, never a block chosen whole. A link to a page opens
         // all the same, from the click that follows (`linked.ts`).
         if (chosenWhole) {

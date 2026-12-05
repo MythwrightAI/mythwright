@@ -103,23 +103,27 @@ try {
   await page.screenshot({ path: `${out}/linkclicks-1-icon.png`, clip: { x: linkBox.x - 60, y: linkBox.y - 30, width: 520, height: 120 } });
 
   // ---- a click on the link reads it in the drawer, as the reader's setting is first (card 966) ---------------
-  await link.click();
-  await page.locator('.drawer .article-read').waitFor();
-  expect(`no tab opened for a click that reads the link in the drawer (${opened.length})`, opened.length === 0);
-  await page.locator('.drawer .drawer-fold').click();
-  await page.locator('.drawer').waitFor({ state: 'detached' });
+  // Twice: a press that opens a link leaves the caret where it was, so the same link pressed again opens again.
+  for (let time = 1; time <= 2; time += 1) {
+    await link.click();
+    await page.locator('.drawer .article-read').waitFor();
+    expect(`no tab opened for a click that reads the link in the drawer, time ${time} (${opened.length})`, opened.length === 0);
+    expect(`the caret not put in the link by the press, time ${time}`, await page.evaluate(() => !getSelection()?.anchorNode?.parentElement?.closest('.ProseMirror a[href^="http"]')));
+    await page.locator('.drawer .drawer-fold').click();
+    await page.locator('.drawer').waitFor({ state: 'detached' });
+  }
 
   // ---- set to the browser, a click on the link opens it in a new tab -------------------------------------------
-  // The caret put somewhere else first: a click on the link the caret is in places it (below).
-  await writer.locator('p', { hasText: 'A paragraph to press in' }).click();
   await asking('/appearance', { method: 'PUT', body: JSON.stringify({ links: 'browser' }) });
   await page.waitForFunction(() => JSON.parse(localStorage.getItem('client.appearance') ?? '{}').links === 'browser');
-  const tab = context.waitForEvent('page');
-  await link.click();
-  const article = await tab;
-  await article.waitForLoadState();
-  expect(`the article opened in a new tab (${article.url()})`, article.url() === `http://${where}/article`);
-  await article.close();
+  for (let time = 1; time <= 2; time += 1) {
+    const tab = context.waitForEvent('page');
+    await link.click();
+    const article = await tab;
+    await article.waitForLoadState();
+    expect(`the article opened in a new tab, time ${time} (${article.url()})`, article.url() === `http://${where}/article`);
+    await article.close();
+  }
   opened = [];
 
   // ---- a click on the link with the caret in it already places the caret ---------------------------------------
@@ -164,7 +168,7 @@ try {
   await page.locator('.drawer').waitFor({ state: 'detached' });
 
   // ---- viewing a page asks the site nothing more than the tabs did; turned off, a plain mark --------------------
-  expect(`the site asked by the drawer once and the tab, never for its icon by the page (${asked - askedBefore} asked)`, asked - askedBefore === 2);
+  expect(`the site asked by the drawer once and the two tabs, never for its icon by the page (${asked - askedBefore} asked)`, asked - askedBefore === 3);
   const off = await asking('/icons/fetching', { method: 'PUT', body: JSON.stringify({ on: false }) });
   if (!off.ok) throw new Error('fetching icons was not turned off');
   await page.waitForFunction(() => document.querySelector('.ProseMirror .link-site') !== null && document.querySelector('.ProseMirror .link-site img') === null);
