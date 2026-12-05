@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Step } from './gave.ts';
 import type { Box } from './laidout.ts';
-import { calledOf, extentOf, fitted, NODE, placeOf, runGraphOf, zoomed } from './rungraph.ts';
+import { calledOf, extentOf, fitted, NODE, placeOf, runGraphOf, shownBoxes, zoomed } from './rungraph.ts';
 
 const step = (key: string, started: number, finished: number | null, status: Step['status'] = 'ok', action?: string): Step => ({
   run: 'r',
@@ -109,4 +109,12 @@ test('nodes are placed left to right, a column about the middle of the tallest; 
   const twice = zoomed({ k: 1, dx: 0, dy: 0 }, 2, { x: 100, y: 50 });
   assert.deepEqual(twice, { k: 2, dx: -100, dy: -50 }, 'the point zoomed about stays where it is');
   assert.equal(zoomed({ k: 2.9, dx: 0, dy: 0 }, 2, { x: 0, y: 0 }).k, 3);
+});
+
+test('a view that leaves steps out draws only the boxes of those it shows, a fan by any step of it; one that leaves none out draws every box', () => {
+  const boxes: Box[] = ['read', 'check-', 'write'].map((key) => ({ key, says: '', lit: 'ok', step: null, extra: false }));
+  assert.deepEqual(shownBoxes(boxes, null).map((one) => one.key), ['read', 'check-', 'write']);
+  assert.deepEqual(shownBoxes(boxes, new Set(['check-2'])).map((one) => one.key), ['check-']);
+  assert.deepEqual(shownBoxes(boxes, new Set(['read', 'write'])).map((one) => one.key), ['read', 'write']);
+  assert.deepEqual(shownBoxes(boxes, new Set()).map((one) => one.key), []);
 });

@@ -1,11 +1,13 @@
 // One run of any blueprint as a pipeline run, a page of its own with an
 // address (`#/run/<id>`): what ran and how it stands, the rows it wrote,
-// and its steps as a graph beside their list (card 930, `rungraph.tsx`), or,
-// switched to (Table, kept in this browser), its process's steps laid out as
-// a row of boxes lit by the run (card 904, `processpage.tsx`) over its steps
-// as one table (`steprows.ts`, laid out by the one table
-// view): how each stands, the action it did, when it began, how long it
-// took and what it made (`made.ts`). A row opens, where there is more to
+// its process's steps laid out as a row of boxes lit by the run (card 904,
+// `processpage.tsx`), its summary, and under it its steps as one table
+// (`steprows.ts`) with one row of views, as any table's (card 975): first
+// Graph, which draws them as a graph beside their list (card 930,
+// `rungraph.tsx`), then All steps, laid out as a table: how each stands,
+// the action it did, when it began, how long it took and what it made
+// (`made.ts`). Others are made with + and laid out by the Layout menu, a
+// graph among them. A row opens, where there is more to
 // it than its line, into what it received (`received.ts`), why it failed,
 // the whole of what it gave, what it wrote to its log (`stepout.tsx`) and, for a call, the called blueprint's
 // own steps, in a table of their own.
@@ -23,14 +25,14 @@ import type { Graph, Instance, Run, Step } from '../api.ts';
 import { coalesce } from '../events.ts';
 import { keptFrom, letGo } from '../gave.ts';
 import { namesOf } from '../envsheld.ts';
-import { KEPT_HERE, listTable } from '../listviews.ts';
+import { KEPT_HERE, listTable, offerOnce } from '../listviews.ts';
 import { rowsWritten } from '../made.ts';
 import type { MadeRow } from '../made.ts';
 import { underSaid } from '../projectenvs.ts';
 import { tell } from '../running.ts';
 import { appliedBy, graphOf, runIs, runsOf } from '../runread.ts';
 import { childAt, childOf, childRun, failedAt, stagesOf } from '../staged.ts';
-import { FIRST_VIEW, nextStuck, noStepsSaid, opensInto, STEP_FIELDS, stepFields, stepLines, stepRows, STEPS_AT, STEPS_LIST, underStep } from '../steprows.ts';
+import { CALLED_LIST, FIRST_VIEW, GRAPH_VIEW, nextStuck, noStepsSaid, opensInto, STEP_FIELDS, stepFields, stepLines, stepRows, STEPS_AT, STEPS_LIST, underStep } from '../steprows.ts';
 import type { StepLine } from '../steprows.ts';
 import type { Row } from '../table.ts';
 import { Badge, Empty, useEvents } from '../ui.tsx';
@@ -57,17 +59,6 @@ const DEEPEST = 5;
 
 /** The run's first step, by its key: the one handed what set the run off. */
 const firstOf = (run: Run): string | null => run.steps?.reduce<Step | null>((first, one) => (!first || one.started < first.started ? one : first), null)?.step ?? null;
-
-/** How the page shows a run's steps: as a graph beside their list, or as a table; kept in this browser. */
-type Shown = 'graph' | 'table';
-const SHOWN = 'client.run.shown';
-function shownKept(): Shown {
-  try {
-    return localStorage.getItem(SHOWN) === 'table' ? 'table' : 'graph';
-  } catch {
-    return 'graph';
-  }
-}
 
 /** What each step needs, where the graph of what it runs says so; nothing for a behaviour, which says none. */
 const needsOf = (graph: Graph | null): Edge[] => (graph?.edges ?? []).filter((one) => one.kind === 'needs').map(({ from, to }) => ({ from, to }));
@@ -158,15 +149,6 @@ export function PipelineRun({ id }: { id: string }) {
   const [kept, setRead] = useKept<Read | null>('pipelinerun.read', null);
   const read = kept?.run.id === id ? kept : null;
   const [missing, setMissing] = useState('');
-  const [shown, setShown] = useState<Shown>(shownKept);
-  const show = (way: Shown) => {
-    setShown(way);
-    try {
-      localStorage.setItem(SHOWN, way);
-    } catch {
-      /* not remembered */
-    }
-  };
   const reload = useMemo(
     () =>
       coalesce(
@@ -270,24 +252,9 @@ export function PipelineRun({ id }: { id: string }) {
         <RunAsks run={run.id} />
         {keptFrom(run) && <p class="faint">{keptFrom(run)}</p>}
         {letGo(run) && <p class="faint">{letGo(run)}</p>}
-        {/* As a graph beside its list, as a CI service's run summary draws a workflow's (card 930), or as the table it was. */}
-        <div class="view-tabs tabs-ruled run-shown">
-          <div class="view-tabs-list" role="tablist" aria-label="Its steps shown">
-            {(['graph', 'table'] as const).map((way) => (
-              <button key={way} type="button" role="tab" class="view-tab" data-run-shown={way} aria-selected={shown === way} onClick={() => show(way)}>
-                {way === 'graph' ? 'Graph' : 'Table'}
-              </button>
-            ))}
-          </div>
-        </div>
-        {shown === 'graph' ? (
-          <RunGraph run={run} instance={instance.id} needs={needsOf(graph)} now={now} onOpen={openStep} />
-        ) : (
-          <>
-            <RunBoxes instance={instance.id} run={run} onStep={openStep} />
-            <StepsTable run={run} graph={graph} instance={instance} now={now} depth={0} />
-          </>
-        )}
+        {/* Its path in one line, its summary, over its steps with their one row of views (card 975). */}
+        <RunBoxes instance={instance.id} run={run} onStep={openStep} />
+        <StepsTable run={run} graph={graph} instance={instance} now={now} depth={0} onStep={openStep} />
       </div>
     </div>
   );
@@ -301,7 +268,7 @@ type Lines = ReadonlyMap<string, StepLine>;
  * views head over it where it is the page's own, none where it is a call's, opened in its row. The step whose failure
  * is the run's is marked, and brought into view as the run is read: a run that failed is opened to read why.
  */
-function StepsTable({ run, graph, instance, now, depth }: { run: Run; graph: Graph | null; instance: Instance; now: number; depth: number }) {
+function StepsTable({ run, graph, instance, now, depth, onStep }: { run: Run; graph: Graph | null; instance: Instance; now: number; depth: number; onStep?: (step: string) => void }) {
   const lines = useMemo(() => stepLines(run, graph, now), [run, graph]);
   const byId: Lines = useMemo(() => new Map(lines.map((line) => [line.id, line])), [lines]);
   // A step said on track becomes stuck at a moment no event says: the page draws itself again then, and on no other
@@ -315,8 +282,15 @@ function StepsTable({ run, graph, instance, now, depth }: { run: Run; graph: Gra
   }, [run, tick]);
   const rows = useMemo(() => stepRows(lines, graph, run.flow, Math.max(now, Date.now())), [lines, tick]);
   const fields = useMemo(() => stepFields(rows), [rows]);
-  const table = useMemo(() => listTable(STEPS_AT, STEPS_LIST, STEP_FIELDS, FIRST_VIEW), []);
-  const views = useViews(STEPS_AT, table, STEPS_LIST, 'table', KEPT_HERE);
+  // A run's own steps begin at Graph, offered once too where this browser kept views of them from before it was one; a
+  // call's, opened in its row, are a table of their own, with no row of views.
+  const top = depth === 0;
+  const list = top ? STEPS_LIST : CALLED_LIST;
+  const table = useMemo(() => {
+    if (top) offerOnce(STEPS_AT, STEPS_LIST, { ...GRAPH_VIEW, by: null });
+    return top ? listTable(STEPS_AT, STEPS_LIST, STEP_FIELDS, GRAPH_VIEW, [{ ...FIRST_VIEW, by: null }]) : listTable(STEPS_AT, CALLED_LIST, STEP_FIELDS, FIRST_VIEW);
+  }, [top]);
+  const views = useViews(STEPS_AT, table, list, 'table', KEPT_HERE);
   // The steps heard writing to their logs since the run was read: a step under way is opened into its log once it writes.
   const [heard, setHeard] = useState<ReadonlySet<string>>(new Set());
   useEvents('log.line', (event) => event.source?.run === run.id && typeof event.source.step === 'string' && !heard.has(event.source.step) && setHeard(new Set([...heard, event.source.step])), [run.id, heard]);
@@ -351,6 +325,13 @@ function StepsTable({ run, graph, instance, now, depth }: { run: Run; graph: Gra
       <div class="table-body run-steps-body">
         <Laid
           views={views}
+          // Laid out as a graph, the steps the view shows are drawn as card 930 draws a run's: all of them, where it
+          // leaves none out.
+          own={
+            onStep && {
+              graph: (shown) => <RunGraph run={run} instance={instance.id} needs={needsOf(graph)} now={now} onOpen={onStep} only={shown.length === rows.length ? null : new Set(shown.map((row) => lineOf(row)?.key ?? row.id))} />,
+            }
+          }
           fields={fields}
           rows={rows}
           people={[]}

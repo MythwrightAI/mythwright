@@ -86,7 +86,6 @@ button.running-id:hover code, button.running-id:focus-visible code { text-decora
    summary lists a workflow's jobs, the canvas the main room, its tools in its corner. Each mark says how its step stands
    as the row of boxes does: what ended green, what failed in the colour of what is wrong, what runs in the accent, what
    was skipped or never ran faint and dashed. */
-.run-shown { margin-top: 4px; }
 .run-graph { display: grid; grid-template-columns: minmax(200px, 260px) minmax(0, 1fr); gap: 14px; min-height: 0; height: var(--graph-tall, 420px); max-height: 70vh; }
 .run-list { margin: 0; padding: 4px 0; list-style: none; overflow: auto; border-right: 1px solid var(--line); }
 .run-list ol { margin: 0; padding: 0 0 0 18px; list-style: none; }
