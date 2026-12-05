@@ -843,7 +843,11 @@ environment holds.
   (`modules::Loading`, vouched as any load is), refusing a name the
   project has. What a person said is written as the defaults of its
   settings, as JSON. Each checks the branch out as a worktree in
-  `.builds/<environment>` first. A static site is served by the program's
+  `.builds/<environment>` first, by the daemon's `place.checkout`
+  (`places::checkout`: detached, in place of what was there, under the
+  repository's turn as a card's place is made; card 914), not by `git
+  worktree` in a `shell` step of its own, which could meet a card's place
+  being made. One made before keeps its own text until it is made again. A static site is served by the program's
   own `site serve` (`served::plain`), as the store program is hosted.
   Played with the stand-in in the API suite's `builders.rs`; a container
   image is asked what it would run (`/try`), with nothing run.

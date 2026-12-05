@@ -118,6 +118,7 @@ page actions/noop.md
 page actions/outline.put.md
 page actions/page.make.md
 page actions/place.changed.md
+page actions/place.checkout.md
 page actions/place.clear.md
 page actions/place.follows.md
 page actions/place.forward.md
