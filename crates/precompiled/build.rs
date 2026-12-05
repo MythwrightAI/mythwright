@@ -35,6 +35,9 @@ const ENGINE: &str = "../modules/engine/javy-plugin-9.1.0.wasm";
 /// The engine's settings, which `modules::engine()` reads as well.
 const SETTINGS: &str = "../modules/src/configured.rs";
 
+/// The stack the engine is compiled on.
+const STACK: usize = 256 * 1024 * 1024;
+
 fn main() {
     let manifest = PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("cargo sets this"));
     let engine = manifest.join(ENGINE);
@@ -44,7 +47,16 @@ fn main() {
 
     let bytes = fs::read(&engine).unwrap_or_else(|err| panic!("cannot read {}: {err}", engine.display()));
     let target = env::var("TARGET").expect("cargo sets this");
-    let compiled = compiled(&bytes, &target).unwrap_or_else(|err| {
+    // Compiled on a thread of its own with room to work: compiling the engine goes deeper than the main thread's stack
+    // allows on Windows (1 MiB there, 8 on Linux and macOS), where the build script overflowed it (v0.4.0's package).
+    let made = std::thread::Builder::new()
+        .name("compiling the engine".into())
+        .stack_size(STACK)
+        .spawn(move || compiled(&bytes, &target).map_err(|err| (err.to_string(), target)))
+        .expect("a thread to compile the engine on")
+        .join()
+        .expect("compiling the engine does not panic");
+    let compiled = made.unwrap_or_else(|(err, target)| {
         println!(
             "cargo:warning=the JavaScript engine is not compiled ahead of time for {target} ({err}): a \
              program built so compiles it as it starts"
