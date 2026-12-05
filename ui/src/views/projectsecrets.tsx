@@ -75,11 +75,13 @@ export function openSecrets(add: boolean): boolean {
 /** Whether the palette offers them: to whoever manages the factory's, or where an environment is in view. */
 export const offersSecrets = (): boolean => managesSecrets() || environmentInView() !== null;
 
-/** The line Secrets, for a project's gear and its menu in the side panel. */
-export function secretsLine(project: string): Offered {
+/** The line Secrets, for a project's gear and its menu in the side panel: offered only to whoever may set an
+ * environment's secrets (`environments:secrets`), so nobody is offered a door that would refuse them. */
+export function secretsLine(project: string): Offered[] {
+  if (!mayOf(me.value?.principal.scopes ?? []).secrets) return [];
   const known = environmentsOf.value[project];
   const hint = known === undefined ? undefined : known.length === 0 ? 'none kept yet' : `in ${chosenOf(known.map((one) => one.name))}`;
-  return { label: 'Secrets', hint, mark: <span class="glyph">{signs.lock(13)}</span>, act: () => void openProjectSecrets(project) };
+  return [{ label: 'Secrets', hint, mark: <span class="glyph">{signs.lock(13)}</span>, act: () => void openProjectSecrets(project) }];
 }
 
 /** Asked where a project has no environment: it keeps its secrets per environment, and the first is made here in one step. */
