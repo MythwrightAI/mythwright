@@ -52,7 +52,6 @@ pub mod pressed;
 pub mod principal;
 pub mod queues;
 pub mod ranked;
-pub mod remembered;
 pub mod rows;
 pub mod shared;
 pub mod sought;

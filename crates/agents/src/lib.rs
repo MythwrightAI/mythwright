@@ -66,6 +66,7 @@ mod plans;
 pub mod present;
 pub mod prompts;
 pub mod real;
+mod remembered;
 pub mod removed;
 pub mod repository;
 pub mod rule;

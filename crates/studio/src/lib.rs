@@ -69,7 +69,7 @@ pub mod site;
 mod through;
 mod titled;
 pub mod trash;
-pub mod typedrule;
+pub use ::typed::typedrule;
 mod unsaid;
 pub mod whole;
 pub mod window;

@@ -791,7 +791,7 @@ external agent is in a kept channel as a person is.
   handle), but on a card whose Members name one; another program begins them
   afresh (what is kept of a conversation names the program that held it, and
   a slot put on another program forgets its handles in the write that puts
-  it there: `write_slot`, `kernel::remembered`); another project begins those
+  it there: `write_slot`, `agents::remembered`); another project begins those
   held in the old folder afresh; full leave and no wall say what they let it
   do, in `mw help wall`'s words. It sends what the drawer's setup sends (the
   whole setup with the one change, `POST /api/agents`; a move alone,
