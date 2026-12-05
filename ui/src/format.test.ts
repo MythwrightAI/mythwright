@@ -111,3 +111,15 @@ test('the keys that ask for a tool', () => {
   assert.equal(toolFor(press('b')), null, 'a letter typed is a letter');
   assert.equal(toolFor(press('k', { ctrlKey: true })), null, 'a key that is somebody else\'s');
 });
+
+test('a to-do list is begun as a task list of Markdown is written, taken away again, and made a plain list by Bulleted list', () => {
+  assert.equal(after('todo', 'buy| milk'), '- [ ] buy| milk');
+  assert.equal(after('todo', '- [ ] buy| milk'), 'buy| milk');
+  assert.equal(after('todo', '- buy| milk'), '- [ ] buy| milk');
+  assert.equal(after('bullets', '- [x] done|'), '- done|');
+});
+
+test('a new line on a thing to do begins the next, not yet done, and on one with nothing in it the list ends', () => {
+  assert.equal(drawn(newline(written('- [x] one|'))!), '- [x] one\n- [ ] |');
+  assert.equal(drawn(newline(written('- [ ] one\n- [ ] |'))!), '- [ ] one\n|');
+});

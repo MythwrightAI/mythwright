@@ -318,6 +318,15 @@ part of itself; that one is not run alone.
   showing; Down, Up, k and j each moving the keyboard a line, read by the line that has it, and Up, Down, k and j going
   round at both ends; nothing under the menu scrolled; played by Alt, Shift and W, and again by a key of the person's own
   (Ctrl, Shift and W) with Vim mode on, over Settings › Keys (`menukeys-*.png`).
+- `blanklines.mjs` (card 927): three Enters at the end of a page's paragraph and a paragraph typed under them (and one
+  more after it): two empty lines shown between, the page kept as `Plan.`, two lines of `&nbsp;` and `After.` (the last
+  not kept), the two back once reloaded and taking room; a reader shown the empty lines and no `&nbsp;`
+  (`blanklines-*.png`).
+- `todo.mjs` (card 924): a to-do list in a page: made by `[] `, `- [ ] `, To-do list in the `/` menu and the tool
+  beside the two lists (pressed again, the line is text again); Enter the next one not done, Tab nesting, Enter on an
+  empty one out a step and then out of the list; ticked by a press on the box (its words struck, the caret kept) and by
+  Ctrl and Enter; kept as a GitHub task list, byte for byte as expected, and ticked as left once reloaded; read by one
+  who may not change the page, four boxes, two ticked, none to be ticked, a press changing nothing (`todo-*.png`).
 - `startscreen.mjs` (card 776): Start closes as any tab does and stays closed; with no tab open the pane shows the start
   screen the factory's own `start/screen.toml` says (`views/startscreen.tsx`): the product's mark in grey and its name, buttons
   that run commands with their keys, Recent with Shop, the Setup Guide, nothing in the accent, dark and light; Open Settings run
