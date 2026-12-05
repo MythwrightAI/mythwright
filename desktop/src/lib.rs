@@ -40,6 +40,13 @@ pub struct Asked {
     /// daemon in WSL is at `localhost` from Windows, and a daemon started
     /// in its place on Windows would be another factory.
     pub no_start: bool,
+    /// A link the daemon's program printed to sign a browser in once (`open --link`), to open the window at
+    /// (`--link`): signed in by it, onto the daemon it is of, starting none. Never a password: it is good for one
+    /// sign-in, within a minute of being made.
+    pub link: Option<String>,
+    /// The daemon runs in WSL, and this window on Windows (`--wsl`): it starts none, and asks WSL's own program for
+    /// the link it signs in by, as `open --link` gives one there, so nothing of a session is kept on Windows.
+    pub wsl: bool,
 }
 
 impl Asked {
@@ -63,6 +70,17 @@ impl Asked {
                         ));
                     }
                 },
+                "--link" => match args.next().filter(|link| link_address(link).is_some()) {
+                    Some(link) => asked.link = Some(link.trim().to_string()),
+                    None => {
+                        return Err(format!(
+                            "`--link` needs a link `{cli} open --link` printed after it, such as `--link {}/#once=…`.",
+                            brand::DEFAULT_URL,
+                            cli = brand::CLI
+                        ));
+                    }
+                },
+                "--wsl" => asked.wsl = true,
                 "--system-frame" => asked.system_frame = true,
                 "--no-start" => asked.no_start = true,
                 other => {
@@ -72,7 +90,19 @@ impl Asked {
                 }
             }
         }
+        if asked.link.is_some() && (asked.url.is_some() || asked.wsl) {
+            return Err(
+                "`--link` says the daemon's address itself: give it alone, without `--url` or `--wsl`."
+                    .to_string(),
+            );
+        }
         Ok(asked)
+    }
+
+    /// Whether the window is to start no daemon: told so, or told of a daemon that is somewhere else (a link a
+    /// running daemon made, or WSL's).
+    pub fn starts_none(&self) -> bool {
+        self.no_start || self.link.is_some() || self.wsl
     }
 }
 
@@ -80,7 +110,7 @@ impl Asked {
 /// answers at its address.
 pub fn unanswered(url: &str) -> String {
     format!(
-        "Nothing is answering at {url} as {name}'s daemon, and the window was told to start none (`--no-start`), so it opens nothing. Start the daemon that is to be there, then open the window again.",
+        "Nothing is answering at {url} as {name}'s daemon, and the window was told to start none (`--no-start`, `--wsl` or `--link`), so it opens nothing. Start the daemon that is to be there, then open the window again.",
         name = brand::DISPLAY
     )
 }
@@ -290,6 +320,35 @@ pub fn signed_in_address(url: &str, program: &Path) -> String {
         .stdin(Stdio::null())
         .stderr(Stdio::null())
         .output();
+    asked
+        .ok()
+        .and_then(|said| link_in(&String::from_utf8_lossy(&said.stdout), url))
+        .unwrap_or_else(|| url.to_string())
+}
+
+/// The address of the daemon a sign-in link is of (`http://127.0.0.1:7700/#once=…`): none for anything else.
+pub fn link_address(link: &str) -> Option<String> {
+    let (address, once) = link.trim().split_once("/#once=")?;
+    (address.starts_with("http") && !once.is_empty() && authority(address).is_some())
+        .then(|| address.to_string())
+}
+
+/// What is run on Windows to have WSL's own program make the link the window signs in by: its program where it is
+/// installed for the user (`~/.local/bin`), else whatever the command is on WSL's path, told the daemon's address.
+/// A login shell, so that WSL's path is the user's.
+pub fn wsl_asking(url: &str) -> Vec<String> {
+    let script = format!(
+        "p=\"$HOME/.local/bin/{cli}\"; [ -x \"$p\" ] || p={cli}; exec \"$p\" open --link --url \"$1\"",
+        cli = brand::CLI
+    );
+    ["--exec", "sh", "-lc", &script, "sh", url].iter().map(|one| one.to_string()).collect()
+}
+
+/// Signed in through WSL: the link WSL's program said, or the address where it said none (and the client then asks
+/// to be signed in, as a browser's would).
+pub fn signed_in_through_wsl(url: &str) -> String {
+    let asked =
+        Command::new("wsl.exe").args(wsl_asking(url)).stdin(Stdio::null()).stderr(Stdio::null()).output();
     asked
         .ok()
         .and_then(|said| link_in(&String::from_utf8_lossy(&said.stdout), url))
