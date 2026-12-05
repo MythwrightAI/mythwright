@@ -125,7 +125,7 @@ export function ProjectHome({ id }: { id: string }) {
           more={() => [
             { label: headWord(id, 'environments', 'Environments'), hint: environmentsHint(id), mark: glyph('◇'), act: () => openTab({ kind: 'environments', project: id }) },
             // Its keys, always reached from here, where it has environments or none (card 939, `projectsecrets.tsx`).
-            secretsLine(id),
+            ...secretsLine(id),
             // Its pipelines are a line of the side panel once one runs: here they are reached before then.
             { label: headWord(id, 'pipelines', 'Pipelines'), hint: pipelinesHint(id), mark: <span class="glyph">{signs.pipeline(14)}</span>, act: () => openTab({ kind: 'pipelines', project: id }) },
             // Called something else, for whoever may arrange it (`outline.tsx`): its id stays as it is.

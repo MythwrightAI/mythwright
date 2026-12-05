@@ -115,7 +115,7 @@ function forProject(project: Project): Offered[] {
   // A folder of its arrangement made, and it called something else, for whoever may arrange it (`outline.tsx`).
   // Trusting it, or taking that back, for whoever manages the factory (`trusted.tsx`).
   // Its keys, from its row too (card 939, `projectsecrets.tsx`).
-  const items: Offered[] = [pinning({ kind: 'project', id: project.id }), ...projectLines(project), secretsLine(project.id), ...trustLines(project), ...shownLine(project), ...newTabLines({ kind: 'project', id: project.id })];
+  const items: Offered[] = [pinning({ kind: 'project', id: project.id }), ...projectLines(project), ...secretsLine(project.id), ...trustLines(project), ...shownLine(project), ...newTabLines({ kind: 'project', id: project.id })];
   if (!holds('projects:write')) return items;
   const sub = placesMenu(
     projectPlaces(project.id, workspaces.value),
