@@ -320,6 +320,8 @@ async fn an_environments_last_run_says_what_ran_under_it_however_it_was_started_
             "nothing has run under it, and no builder is chosen to load it from a branch: {command} chooses one"
         )
     );
+    // And beside the sentence, for the page to say Never in a word: every run of the project was read (card 939).
+    assert_eq!((&last(&dev)["ran"], &last(&dev)["among"]), (&json!("never"), &Value::Null), "{dev}");
 
     // Something applied under it by its own key, and not through Run: its run is what it last ran.
     write(&rig, "plain", PLAIN).await;
