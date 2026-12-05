@@ -352,6 +352,7 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
   'format.link': { run: tooled('link') },
   'format.numbers': { run: tooled('numbers') },
   'format.bullets': { run: tooled('bullets') },
+  'format.todo': { run: tooled('todo') },
   'format.quote': { run: tooled('quote') },
   'format.block': { run: tooled('block') },
   'format.text': { run: tooled('text') },

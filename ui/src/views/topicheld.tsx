@@ -62,7 +62,7 @@ export interface Holding {
 export const HeldBy = createContext<Holding | null>(null);
 
 /** The composer's tools that a document's block editor takes: a link there is to a page, written with `[[`. */
-const TOOLS: Tool[] = ['bold', 'italic', 'underline', 'strike', 'numbers', 'bullets', 'quote', 'code', 'block', 'text', 'h1', 'h2', 'h3'];
+const TOOLS: Tool[] = ['bold', 'italic', 'underline', 'strike', 'numbers', 'bullets', 'todo', 'quote', 'code', 'block', 'text', 'h1', 'h2', 'h3'];
 
 /** Where a key was pressed, as `pressOf` reads it: in a document on this page, elsewhere on it, in another field of it, or outside it. */
 function whereOf(target: EventTarget | null, page: Element | null): 'doc' | 'page' | 'field' | 'away' {

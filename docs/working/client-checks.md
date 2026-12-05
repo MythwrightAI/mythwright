@@ -314,6 +314,11 @@ part of itself; that one is not run alone.
   palette offering Switch to workspace for Ada's and not for Yard, the one showing, Enter on it switching back; with the side
   panel folded away, Alt, Shift and W bringing it back with the menu; Alt, Shift and H opening Start once closed; Settings ›
   Keys listing both keys with no clash (`spacekeys-*.png`).
+- `todo.mjs` (card 924): a to-do list in a page: made by `[] `, `- [ ] `, To-do list in the `/` menu and the tool
+  beside the two lists (pressed again, the line is text again); Enter the next one not done, Tab nesting, Enter on an
+  empty one out a step and then out of the list; ticked by a press on the box (its words struck, the caret kept) and by
+  Ctrl and Enter; kept as a GitHub task list, byte for byte as expected, and ticked as left once reloaded; read by one
+  who may not change the page, four boxes, two ticked, none to be ticked, a press changing nothing (`todo-*.png`).
 - `startscreen.mjs` (card 776): Start closes as any tab does and stays closed; with no tab open the pane shows the start
   screen the factory's own `start/screen.toml` says (`views/startscreen.tsx`): the product's mark in grey and its name, buttons
   that run commands with their keys, Recent with Shop, the Setup Guide, nothing in the accent, dark and light; Open Settings run

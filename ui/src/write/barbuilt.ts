@@ -84,6 +84,7 @@ export const TURNS: [Tool, string][] = [
   ['h3', 'Heading 3'],
   ['bullets', 'Bulleted list'],
   ['numbers', 'Numbered list'],
+  ['todo', 'To-do list'],
   ['quote', 'Quote'],
 ];
 

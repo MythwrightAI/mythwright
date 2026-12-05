@@ -170,7 +170,7 @@ try {
   await grip.click();
   await menu.waitFor();
   const lines = await menu.locator('button, .menu-said').allInnerTexts();
-  expect(`the menu to say Turn into and then the blocks and what is done, got ${JSON.stringify(lines)}`, same(lines.map((one) => one.replace('✓', '').trim()), ['Turn into', 'Text', 'Heading 1', 'Heading 2', 'Heading 3', 'Bulleted list', 'Numbered list', 'Quote', 'Code', 'Duplicate', 'Move up', 'Move down', 'Delete']));
+  expect(`the menu to say Turn into and then the blocks and what is done, got ${JSON.stringify(lines)}`, same(lines.map((one) => one.replace('✓', '').trim()), ['Turn into', 'Text', 'Heading 1', 'Heading 2', 'Heading 3', 'Bulleted list', 'Numbered list', 'To-do list', 'Quote', 'Code', 'Duplicate', 'Move up', 'Move down', 'Delete']));
   expect('what the block is to be marked', (await menu.getByRole('menuitemradio', { name: 'Text' }).getAttribute('aria-checked')) === 'true');
   const opened = await drawn();
   expect('nothing of the text to have moved as the menu opened', same(opened.blocks, atRest.blocks));

@@ -11,7 +11,10 @@
 // composer writes them and the page reads them (`prose.ts`), and words in a
 // colour of the palette, or on one, as the one piece of HTML read
 // (`inks.ts`): only that form and only those names, never HTML of any
-// other kind, which stays the text it was.
+// other kind, which stays the text it was. An item of a list may be a thing
+// to do (`checked`: ticked or not; `null` for an item that is none), kept as
+// a task list of Markdown is written (`- [ ] words`, `- [x] words`) and read so by a
+// rule of our own (`tasks`).
 //
 // Nothing of the page is in it, so that what goes in and comes out can be
 // tried as plain text (`markdown.test.ts`).
@@ -42,8 +45,16 @@ const inkAt = (dom: HTMLElement | string, name: string) => {
   return ink ? { ink } : false;
 };
 
+/** What begins the words of an item that is a thing to do: `[ ]` or `[x]`, then a space or nothing more. */
+const TASK = /^\[([ xX])\](?:[ \t]+|$)/;
+
 export const schema: Schema<Nodes, Marks> = new Schema<Nodes, Marks>({
-  nodes: plain.spec.nodes.append({
+  nodes: plain.spec.nodes.update('list_item', {
+    ...plain.spec.nodes.get('list_item')!,
+    attrs: { checked: { default: null } },
+    toDOM: (node) => (node.attrs.checked === null ? ['li', 0] : ['li', { class: 'todo-item', 'data-checked': String(node.attrs.checked) }, 0]),
+    parseDOM: [{ tag: 'li', getAttrs: (dom) => ({ checked: (dom as HTMLElement).hasAttribute('data-checked') ? (dom as HTMLElement).getAttribute('data-checked') === 'true' : null }) }],
+  }).append({
     footnote_ref: {
       inline: true,
       group: 'inline',
@@ -184,6 +195,24 @@ function underlined(state: StateInline, silent: boolean): boolean {
   return false;
 }
 
+/**
+ * Items that are things to do, as a task list of Markdown is read: an item whose words begin `[ ]` or `[x]`. Read after the
+ * blocks and before their words, so that the box is no part of the words.
+ */
+export function tasks(md: MarkdownIt): void {
+  md.core.ruler.after('block', 'tasks', (state) => {
+    const tokens = state.tokens;
+    for (let at = 0; at + 2 < tokens.length; at++) {
+      if (tokens[at]!.type !== 'list_item_open' || tokens[at + 1]!.type !== 'paragraph_open' || tokens[at + 2]!.type !== 'inline') continue;
+      const words = tokens[at + 2]!;
+      const found = TASK.exec(words.content);
+      if (!found) continue;
+      tokens[at]!.meta = { ...tokens[at]!.meta, checked: found[1] !== ' ' };
+      words.content = words.content.slice(found[0].length);
+    }
+  });
+}
+
 /** Colours, underlining and striking through, as the page reads them. */
 export function marked(md: MarkdownIt): void {
   md.enable('strikethrough');
@@ -208,7 +237,7 @@ export function footnotes(md: MarkdownIt): void {
 // A reader of its own, made as the library makes its own, so that the library's is left as it was.
 export const Reader = defaultMarkdownParser.tokenizer.constructor as typeof MarkdownIt;
 
-export const parser = new MarkdownParser(schema, new Reader('commonmark', { html: false }).use(footnotes).use(marked), {
+export const parser = new MarkdownParser(schema, new Reader('commonmark', { html: false }).use(footnotes).use(marked).use(tasks), {
   ...defaultMarkdownParser.tokens,
   s: { mark: 'strike' },
   underline: { mark: 'underline' },
@@ -217,6 +246,7 @@ export const parser = new MarkdownParser(schema, new Reader('commonmark', { html
   footnote_ref: { node: 'footnote_ref', getAttrs: (token) => ({ label: token.meta?.label ?? '1' }) },
   footnote_def: { block: 'footnote_def', getAttrs: (token) => ({ label: token.meta?.label ?? '1' }) },
   pipe_table: { block: 'pipe_table', noCloseToken: true },
+  list_item: { block: 'list_item', getAttrs: (token) => ({ checked: (token.meta?.checked as boolean | undefined) ?? null }) },
 });
 
 /** What the library's writer keeps of the block it closed last, which it does not offer by name. */
@@ -313,6 +343,11 @@ export const serializer = new Sparing(
     ...defaultMarkdownSerializer.nodes,
     bullet_list(state, node) {
       state.renderList(node, '  ', () => '- ');
+    },
+    // A thing to do says whether it is done before its words; with none yet, the box alone, no space after it.
+    list_item(state, node) {
+      if (node.attrs.checked !== null) state.write(`${node.attrs.checked ? '[x]' : '[ ]'}${node.firstChild?.content.size ? ' ' : ''}`);
+      state.renderContent(node);
     },
     footnote_ref(state, node) {
       state.write(`[^${node.attrs.label}]`);

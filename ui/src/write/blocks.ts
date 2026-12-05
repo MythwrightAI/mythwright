@@ -7,7 +7,7 @@ import type { BoxLanguage } from '../boxes.ts';
 import type { Offered } from '../layoutoffered.ts';
 
 export interface Block {
-  id: 'text' | 'h1' | 'h2' | 'h3' | 'bullets' | 'numbers' | 'quote' | 'code' | 'divider' | 'picture' | 'offered' | BoxLanguage;
+  id: 'text' | 'h1' | 'h2' | 'h3' | 'bullets' | 'numbers' | 'todo' | 'quote' | 'code' | 'divider' | 'picture' | 'offered' | BoxLanguage;
   label: string;
   hint: string;
   /** Other words someone might type for it. */
@@ -27,6 +27,7 @@ export const BLOCKS: Block[] = [
   { id: 'h3', label: 'Heading 3', hint: 'A smaller part', also: 'h3 small' },
   { id: 'bullets', label: 'Bulleted list', hint: 'Points in no order', also: 'unordered ul dash' },
   { id: 'numbers', label: 'Numbered list', hint: 'Steps in order', also: 'ordered ol steps' },
+  { id: 'todo', label: 'To-do list', hint: 'Things to tick off', also: 'todo task checkbox checklist tick' },
   { id: 'quote', label: 'Quote', hint: 'Someone else\'s words', also: 'blockquote cite' },
   { id: 'code', label: 'Code', hint: 'Kept exactly as typed', also: 'pre snippet monospace' },
   { id: 'divider', label: 'Divider', hint: 'A line between parts', also: 'rule hr line separator' },

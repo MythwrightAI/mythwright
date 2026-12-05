@@ -55,7 +55,12 @@ export interface Item {
   depth: number;
   mark: string;
   spans: Span[];
+  /** A thing to do, as a task list of Markdown writes one (`- [ ] words`, `- [x] words`): whether it is done. Nothing for any other item. */
+  done?: boolean;
 }
+
+/** What begins the words of an item that is a thing to do (`write/markdown.ts` reads it the same). */
+const TASK = /^\[([ xX])\](?:[ \t]+|$)/;
 
 export type Block =
   | { is: 'text'; spans: Span[] }
@@ -182,7 +187,16 @@ function lines(part: string): Block[] {
     const text = words.join('\n').replace(/^\n+|\s+$/g, '');
     if (text !== '') blocks.push({ is: 'text', spans: spans(text) });
     if (quoted.length > 0) blocks.push({ is: 'quote', spans: spans(quoted.join('\n')) });
-    if (items.length > 0) blocks.push({ is: 'list', items: items.map((item) => ({ depth: item.depth, mark: item.mark, spans: spans(item.lines.join('\n').replace(/\s+$/, '')) })) });
+    if (items.length > 0) {
+      blocks.push({
+        is: 'list',
+        items: items.map((item) => {
+          const words = item.lines.join('\n').replace(/\s+$/, '');
+          const task = TASK.exec(words);
+          return { depth: item.depth, mark: item.mark, spans: spans(task ? words.slice(task[0].length) : words), ...(task ? { done: task[1] !== ' ' } : {}) };
+        }),
+      });
+    }
     words = [];
     quoted = [];
     items = [];
