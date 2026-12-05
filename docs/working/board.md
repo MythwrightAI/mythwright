@@ -558,6 +558,15 @@ reviews, segments and its tables) is in `fleet.md`.
   API suite `timeline.rs` (and `timed.rs` for the table), client check
   `cardtimes.mjs`.
 
+- **A card's measures as it is done** (card 915). A turn on a card says the card as it finishes
+  (`card` of `agent.turn.finished`, by its conversation: `deciding::spent::card_in`), and a card that comes to its
+  board's last column says what it came to, once (`cards.measured`, `std/cards@9` over the action `board.measures`
+  in `agents::timeline`): what its turns cost and took (`board cost`'s `spent`), its rounds, how often it was sent
+  back and how often that was a verdict (`verdicts`, also in `board times`: a move back whose note begins `Not a
+  verdict:` is none), its time in each column and from added to done (`board times`). Whoever may read the board
+  hears it, and a pipeline keeps it as a row with no program of its own (`examples/insights/card-measures.toml`;
+  `measured.rs` in the API suite).
+
 ## Assignees
 
 - A card names one agent (its assignee). Each stage honours the name only

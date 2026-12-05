@@ -1,0 +1,62 @@
+# A row for each card as it comes to its board's last column (`cards.measured`, which the board's own `std/cards`
+# says): what its agents' turns cost and took, its rounds, how often it was sent back and how often that was a
+# verdict, and the time from added to done. Nothing outside the factory says it: no program of its own is needed.
+name = "Card measures"
+fills = "card-measures"
+
+[source]
+kind = "event"
+topic = "cards.measured"
+
+[sync]
+when = "each"
+key = "card"
+deletes = "trash"
+history = true
+
+[[fields]]
+from = "card"
+to = "card"
+kind = "text"
+
+[[fields]]
+from = "title"
+to = "title"
+kind = "text"
+
+[[fields]]
+from = "cost_usd"
+to = "cost_usd"
+kind = "number"
+
+[[fields]]
+from = "turns"
+to = "turns"
+kind = "number"
+
+[[fields]]
+from = "work_ms"
+to = "work_seconds"
+kind = "number"
+change = "seconds-from-ms"
+
+[[fields]]
+from = "rounds"
+to = "rounds"
+kind = "number"
+
+[[fields]]
+from = "back"
+to = "sent_back"
+kind = "number"
+
+[[fields]]
+from = "verdicts"
+to = "verdicts"
+kind = "number"
+
+[[fields]]
+from = "whole_ms"
+to = "whole_seconds"
+kind = "number"
+change = "seconds-from-ms"
