@@ -181,7 +181,7 @@ export function movedTo(had) {
     await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
     // Opened by keys, it has the keyboard at its first line; past a folder made in it, it called something else, its
     // folder moved on the disk and taking back that it is trusted.
-    for (let n = 0; n < 5; n += 1) await page.keyboard.press('ArrowDown');
+    for (let n = 0; n < 6; n += 1) await page.keyboard.press('ArrowDown');
     expect(`the arrows to reach the line, got ${await focused()}`, (await focused()) === 'menu:Move to…');
     await page.keyboard.press('ArrowRight');
     await beside().waitFor();
