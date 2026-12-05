@@ -129,7 +129,7 @@ pub const ALL: &[Gate] = &[
 /// Lower layers first. A crate may depend only on crates in layers above its
 /// own line here. Adding a crate means adding it to exactly one line.
 const LAYERS: &[&[&str]] = &[
-    &["brand", "link"],
+    &["brand", "link", "work"],
     &["kernel"],
     &["journal", "behaviour"],
     &["runs", "people", "manual", "windowed"],
@@ -156,6 +156,7 @@ const LAYERS: &[&[&str]] = &[
     &["setup", "served", "modules", "requests", "automations", "conducting"],
     &["shaped"],
     &["resources"],
+    &["channelled", "deployed"],
     &["api", "mcp"],
     &["cli", "desktop", "xtask", "kv-cache"],
 ];

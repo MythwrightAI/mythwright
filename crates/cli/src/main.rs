@@ -47,10 +47,10 @@ mod inbox;
 mod joined;
 mod keymapped;
 mod kinded;
+mod measured;
 mod membered;
 mod moved;
 mod noticed;
-mod offered;
 mod opened;
 mod outlined;
 mod parted;
@@ -186,6 +186,8 @@ async fn act(args: &Args) -> ExitCode {
         }
         // A program written out as pages, which asks no daemon either.
         "docs" if !args.has("help") => return docs::docs(args).await,
+        // A command run and measured: it runs and exits as it would alone, whether a daemon answers or not.
+        "measure" if !args.has("help") => return measured::measure(args).await,
         "help" => {
             return match args.word(1) {
                 // Every command, its flags and the topics, as values.
@@ -293,6 +295,7 @@ async fn act(args: &Args) -> ExitCode {
         "history" => histories::history(&client, args).await,
         "events" => collab::events(&client, args).await,
         "emit" => collab::emit(&client, args).await,
+        "insights" => measured::insights(&client, args).await,
         "api" => sent::api(&client, args).await,
         "metrics" => collab::metrics(&client, args).await,
         "compare" | "comparisons" => compare::compare(&client, args).await,
@@ -326,7 +329,7 @@ async fn act(args: &Args) -> ExitCode {
                     agent: client.agent.clone(),
                     url: client.url.clone(),
                     version: api::place::version(),
-                    refused: offered::refused,
+                    refused: manual::offered::refused,
                 })
                 .await
             }

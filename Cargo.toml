@@ -31,6 +31,7 @@ new_without_default = "allow"
 [workspace.dependencies]
 brand = { path = "crates/brand" }
 link = { path = "crates/link" }
+work = { path = "crates/work" }
 kernel = { path = "crates/kernel" }
 journal = { path = "crates/journal" }
 behaviour = { path = "crates/behaviour" }
@@ -75,6 +76,8 @@ served = { path = "crates/served" }
 modules = { path = "crates/modules" }
 shaped = { path = "crates/shaped" }
 resources = { path = "crates/resources" }
+channelled = { path = "crates/channelled" }
+deployed = { path = "crates/deployed" }
 api = { path = "crates/api" }
 mcp = { path = "crates/mcp" }
 

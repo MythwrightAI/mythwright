@@ -1,0 +1,19 @@
+//! How a factory's work is given out and taken up, as plain values and
+//! functions of them, each with a table of cases: what a card keeps and
+//! what follows from it (`cards`), what a column asks before a thing is
+//! taken up (`pressed`), the tickets a plan lists (`tickets`) and those
+//! that are things already (`gathered`), who is given a place (`pool`),
+//! what an agent's queue does (`queues`), and whose turn it is when agents
+//! talk something over (`discussed`).
+//!
+//! It stands on nothing in the workspace, and is below `kernel`, which
+//! offers each module under the name it always had (`kernel::cards`, …):
+//! split out of `kernel` to keep that crate under its size (card 905).
+
+pub mod cards;
+pub mod discussed;
+pub mod gathered;
+pub mod pool;
+pub mod pressed;
+pub mod queues;
+pub mod tickets;

@@ -504,7 +504,10 @@ environment holds.
   each field as its write asks (`typed::fields::fits`, and a record it
   names readable and there: `Collections::may_name`, `pointed`), left out
   and said the same way, so a round fails only for what loses a row), and
-  `rows.read` by the key and `record.update` of the fields that differ, or `record.add`. What it came
+  `rows.keyed` by the key (the rows whose key cell says it, read a window at a time as a filtered
+  view is, through an index made on the column where the table is large; never the table whole,
+  which stopped every round of `std/fill` 2 once its rows came to more than a round may hold,
+  64 MB: card 843) and `record.update` of the fields that differ, or `record.add`. What it came
   to is the run's `said`: `added`, `changed`, `removed`, `refused` and,
   with `history = true`, its `diff` (each row with its fields, or each
   field's `was` and `now`). Nothing new is kept beside runs.
@@ -781,7 +784,7 @@ environment holds.
   through `change_environment`, never by a write of its own.
 - Changing one takes `projects:write`, `shell` and `secrets:use`, since what
   it says reaches the commands and secret names of what is applied as whoever
-  applied it (`CHANGING` in `crates/api/src/routes/environments.rs`).
+  applied it (`CHANGING` in `crates/deployed/src/environs.rs`).
 - An agent is shown, and handed, only what is marked for agents
   (`Variable::agents`, off unless set; `Environment::shown` and `values` with
   `to_an_agent`). A name the application itself sets in a program's
@@ -803,7 +806,7 @@ environment holds.
 - Who sees is one rule, `members::Looking` (`sees_page`, `sees`): whoever
   holds `environments:secrets` manages them and sees all; anybody else
   where every list that names somebody names them. The routes ask it
-  through `seen` and `page_seen` (`routes/environments.rs`): the page kept
+  through `seen` and `page_seen` (`deployed/src/environs.rs`): the page kept
   from somebody is refused with a sentence (`page_kept_from`), an
   environment kept from them is answered as one not there (`missing`) and
   left out of lists (environments, flags). Something new that hands out an
@@ -832,7 +835,7 @@ environment holds.
 
 - An environment's builder is the behaviour it says it is loaded by
   (`Environment::deploy`), one of those the project finds that take a
-  `branch` (`GET /api/projects/{id}/builders`, `routes/builders.rs`; Run
+  `branch` (`GET /api/projects/{id}/builders`, `deployed/src/builders.rs`; Run
   and `PUT …/deploy` find it with the project, `behaviour_params_in`).
 - New writes one of a few shapes (`behaviours::builders`, `SHAPES`, a
   template each with its tests in the behaviours suite) as JavaScript and
@@ -982,7 +985,7 @@ environment holds.
   through `Engine::set_flag`: `project.environment.changed` and
   `project.flag.changed`, which names the row so its history keeps the
   change). Its variable is changed only as the flag, by the route
-  (`routes/flags.rs`) or `flag.set`; the route that sets variables refuses one
+  (`deployed/src/flags.rs`) or `flag.set`; the route that sets variables refuses one
   beginning `FLAG_`.
 - What a change evaluates to is one rule, `kernel::flags::change`, with its
   cases. A turning on or widening (`widens`) where the environment's rule

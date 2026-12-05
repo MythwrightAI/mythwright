@@ -925,7 +925,8 @@ stays in doing, and the channel says that no agent is available."
                 .or_else(|| crate::help_limits::topic(name))
                 .or_else(|| crate::help_queue::topic(name))
                 .or_else(|| crate::help_templates::topic(name))
-                .or_else(|| crate::help_notices::topic(name));
+                .or_else(|| crate::help_notices::topic(name))
+                .or_else(|| crate::help_measured::topic(name));
         }
     })
 }

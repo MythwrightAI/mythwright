@@ -33,15 +33,15 @@ with more authority than whoever asked for it.
 - A change is never refused once it is made. A route that changes
   something and then reads for its answer, or makes a second change,
   under another scope either asks everything that takes before the first
-  change (the documents a channel keeps, `routes/channeldocs.rs`; an ask
-  decided or taken back, `may_be_shown` in `routes/asked.rs`; a page
+  change (the documents a channel keeps, `channelled/src/channeldocs.rs`; an ask
+  decided or taken back, `may_be_shown` in `channelled/src/asked.rs`; a page
   followed, `follows::followed`; a card passed from a told line, which is
   approved in the one write of its move or press, after all either asks,
   `told::press` over `Board::move_approved` and `Board::press`; a card changed and moved at
   once, `item_change` in `routes/collab.rs`; an agent given scopes and
   moved at once, `byhand::may_give_and_move`), or answers with what the
   scope it changed with may know (the inbox's marks, `changed` in
-  `routes/inbox.rs`: a key with `inbox:write` alone is told the line's id,
+  `channelled/src/inbox.rs`: a key with `inbox:write` alone is told the line's id,
   `read` and `away`, and no count). Each has a test in which the second
   part is refused (a key holding only one of the scopes, a column the
   board has not got, work in hand) and nothing is written or said.
@@ -819,6 +819,19 @@ session. So whoever could have a command run could be the owner.
   (`projects::trashed::not_trashed`). Removing it and giving it back take
   `projects:write`, `records:write`, `columns` and what changing its rows
   takes (`takes`).
+- What is published is read as whoever will read it, never as whoever
+  publishes it (card 911): a site (`design.publish`, `served::sites`, and
+  the files handed to the command line) and a library written out as
+  pages (`library.export`, `std/site`) are read as
+  `Principal::public()`, which holds `PUBLIC_SCOPES` (reading what any
+  member reads) and nothing a table, a field or a folder is kept private
+  under, and as the publisher too: nobody publishes what they may not read
+  themselves. A private table draws no records, a page of a private library
+  and a file of a folder kept private are not written, a library kept
+  private is not written out at all, and the answer names each the
+  publisher may read in `left_out`. The design itself is the publisher's,
+  and is what they publish. `docs.export` writes the program's own pages
+  and reads nothing of a factory.
 - An event about a private record or file is emitted with
   `Source::taking`, and whatever hands an event to somebody calls
   `App::may_hear` or `Engine::hears`, never the topic alone. What an event
@@ -958,7 +971,7 @@ session. So whoever could have a command run could be the owner.
 - No route, command or page reads a secret back. Listed are the name, when
   it was set and by whom (`secret.set`), and for `admin` where it is named
   (`/api/secrets?named=true`), read from agents' rows, services' specs and
-  live instances' texts (`names_in` in `crates/api/src/routes/secrets.rs`).
+  live instances' texts (`names_in` in `crates/deployed/src/secrets.rs`).
   A new place a secret can be named is added there.
 - A saved request of the API (`requests`) names an environment's secret
   as `{{name}}`; the daemon fills it into the request it hands its own

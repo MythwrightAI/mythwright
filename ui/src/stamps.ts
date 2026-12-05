@@ -109,12 +109,13 @@ export function line(stamp: Pick<Field, 'name'>, value: unknown, named: (actor: 
   return null;
 }
 
-/** How far back a view held to a time of the four reaches, each as the daemon says it (`kernel::stamped::SINCE`), and as the menu offers it. */
+/** How far back a view held to a time of the four reaches, each as the daemon says it (`kernel::stamped::SINCE`), and as the menu offers it: the last 90 days too, which a board's insights are read over (card 946). */
 export const REACHES: { word: string; ms: number; says: string }[] = [
   { word: 'hour', ms: 3_600_000, says: 'in the last hour' },
   { word: 'day', ms: 86_400_000, says: 'in the last day' },
   { word: 'week', ms: 7 * 86_400_000, says: 'in the last week' },
   { word: 'month', ms: 30 * 86_400_000, says: 'in the last month' },
+  { word: 'quarter', ms: 90 * 86_400_000, says: 'in the last 90 days' },
 ];
 
 /** What a view held to somebody in one of the four says for whoever reads it. */

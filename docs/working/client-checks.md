@@ -340,6 +340,14 @@ part of itself; that one is not run alone.
   1280 and 760 (its columns fit) and cards at 390; what was run on its page a table at 1280 and cards at 390; at every
   width nothing scrolled sideways, every cell inside its row and not cut, and a card's lines said by their columns'
   heads; dark and light (`tablecards-*.png`).
+- `viewonce.mjs` (card 944): a board with more cards in its backlog than a column's first window, its Board shown and
+  then its Table pressed: every frame for a second after, the table's first rows are one order only, the view's own
+  (`Card 001 | Card 002 | Card 003`), never those of the columns' windows first (`viewonce-*.png`).
+- `boardinsights.mjs` (card 946): a board's six cards counted in the Chart of its Tools panel, read as a table at first
+  by status (backlog 4, 66.7%; done 2, 33.3%), by label with a card of three labels in each (`bug 3 50% | ui 2 33.3% |
+  docs 2 33.3% | (none) 1 16.7%`, each bar as long as its share), by kind and by assignee by name; switched to a chart
+  of bars 3 2 2 1 and back; ten days on, none added in the last 7 days and every one in the last 30 and 90; and on a
+  view filtered to Ada's cards, only theirs (`boardinsights-*.png`).
 - `startscreen.mjs` (card 776): Start closes as any tab does and stays closed; with no tab open the pane shows the start
   screen the factory's own `start/screen.toml` says (`views/startscreen.tsx`): the product's mark in grey and its name, buttons
   that run commands with their keys, Recent with Shop, the Setup Guide, nothing in the accent, dark and light; Open Settings run
@@ -522,6 +530,7 @@ part of itself; that one is not run alone.
   call opened into its child's steps, rows open as left when the tab is shown again), and a project's Pipelines page (its own
   behaviours that ran there and what its triggers name, rows of its table, each opened in the
   drawer; its All processes view with the board's process among the pipelines) with Run, asked of the triggers where they are kept, and a refusal of theirs said.
+- `measured.mjs` (cards 948, 949): a project's Pipelines page has the switch Builds, tests and deploys, off; pressed, it is on and lists Builds, Test runs and Deploys; a build measured from a terminal (`measure client --project shop -- <program> version`) passes the program's output through as it was and is a row of Builds, client and passed; its views Time over days and Passed and failed each draw a mark, the second coloured by result; pressed again the switch is off and the row stays; at 390 px the switch is inside the window (`measured-*.png`). Run it with `SCHEME=light` too.
 - `pipelinetable.mjs` (card 809): the Pipelines page as one table and a view of it laid out as a
   graph: headed with the pipelines mark, as its side panel line is (not ▶); Build times, Merge
   trains and a pipeline of the project's own as rows, Name, Does and Blueprint first, each saying
@@ -1335,7 +1344,7 @@ part of itself; that one is not run alone.
 
 ### Environments and git
 
-- `projectenvs.mjs`: a project's environments page and drawer, variables, secrets, rules; a member added by nobody may run one under its rules, with no Add an environment, and reads the standard rights in the page's settings.
+- `projectenvs.mjs`: a project's environments page and drawer, variables, secrets (a name typed as a program reads it, `HOOK`, offered as `Use hook` with where its variable is chosen said under it, and a secret's line saying the agent whose own row hands it as another variable, card 941), rules; a member added by nobody may run one under its rules, with no Add an environment, and reads the standard rights in the page's settings.
 - `flags.mjs`: a project's feature flags per environment, including one waiting for approval.
 - `deployed.mjs`: an environment run from a branch in its drawer (its builder chosen in the picker, Run said in words), and its runs.
 - `envbuilder.mjs`: an environment's Source and builder: a builder that is not there said missing with New offered, New's shapes moved through by the keyboard, a command made with the stand-in and run from a branch, a static site made and served by `site serve`, at three widths. Takes `STANDIN`.

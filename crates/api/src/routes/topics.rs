@@ -304,7 +304,7 @@ async fn follow(
     Path(id): Path<String>,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
-    super::follows::followed(&app, &who, "page", &id, &body).await?;
+    channelled::follows::followed(&super::channels(&app), &who, "page", &id, &body).await?;
     Ok(Json(keeper(&app).read(&id, &who).await?["page"].take()))
 }
 

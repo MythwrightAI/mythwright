@@ -74,10 +74,43 @@ pub fn routes() -> Router<Handles> {
     Router::new().route("/{*address}", get(resolved))
 }
 
-/// The routes of a workspace's tree, at their whole paths under `/api` (`/workspaces/{id}/tree`), which `api` hands to
-/// this router as they come.
+/// The routes at their whole paths under `/api`, which `api` hands to this router as they come: a workspace's tree
+/// (`/workspaces/{id}/tree`) and a project's insights (`/projects/{id}/insights`).
 pub fn trees() -> Router<Handles> {
-    Router::new().route("/workspaces/{id}/tree", get(tree).post(arrange))
+    Router::new()
+        .route("/workspaces/{id}/tree", get(tree).post(arrange))
+        .route("/projects/{id}/insights", get(insights).put(insights_switch))
+}
+
+/// `GET /api/projects/{id}/insights`: each of the project's insights, and whether it is on.
+async fn insights(
+    State(handles): State<Handles>,
+    Extension(caller): Extension<Caller>,
+    Path(said): Path<Said>,
+) -> Result<Json<Value>, Refused> {
+    Ok(Json(handles.insights(workspace(&said), &caller.who).await?))
+}
+
+/// What switching insights says: on or off, and which (every one where none is said).
+#[derive(Deserialize)]
+struct Switched {
+    on: bool,
+    #[serde(default)]
+    insights: Vec<String>,
+}
+
+/// `PUT /api/projects/{id}/insights`: `{ "on": true, "insights": ["builds"] }`.
+async fn insights_switch(
+    State(handles): State<Handles>,
+    Extension(caller): Extension<Caller>,
+    Path(said): Path<Said>,
+    Json(asked): Json<Switched>,
+) -> Result<Json<Value>, Refused> {
+    let project = workspace(&said);
+    Ok(Json(match asked.on {
+        true => handles.insights_on(project, &asked.insights, &caller.who).await?,
+        false => handles.insights_off(project, &asked.insights, &caller.who).await?,
+    }))
 }
 
 /// `GET /api/workspaces/{id}/tree`: the tree as whoever asks may see it, the implied nodes in place.
@@ -92,7 +125,7 @@ async fn tree(
 /// What the path says: `api` hands this router the route it matched, whose parameters come with this one's.
 type Said = std::collections::HashMap<String, String>;
 
-/// The workspace the path names.
+/// The workspace, or the project, the path names.
 fn workspace(said: &Said) -> &str {
     said.get("id").map(String::as_str).unwrap_or_default()
 }

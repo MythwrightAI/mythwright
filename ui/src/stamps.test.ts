@@ -62,7 +62,7 @@ test('a view held to when rows were last edited and by whom shows what the daemo
   assert.deepEqual(rows.filter((one) => holds(one, stamp('edited_by'), ['me'], 'user:ada', NOW)).map((one) => one.id), ['r-1', 'r-2']);
   assert.deepEqual(rows.filter((one) => holds(one, stamp('edited_by'), ['agent:worker'], 'user:ada', NOW)).map((one) => one.id), ['r-3']);
   assert.equal(shown(rows, { edited_by: ['agent:worker'] }, fields).length, 1, 'a board holds its cards in hand the same');
-  assert.deepEqual(holding(stamp('edited'), rows, null).things, ['hour', 'day', 'week', 'month']);
+  assert.deepEqual(holding(stamp('edited'), rows, null).things, ['hour', 'day', 'week', 'month', 'quarter']);
   assert.deepEqual(holding(stamp('edited_by'), rows, null).things.slice(0, 1), ['me'], 'the reader first');
   assert.equal(thingSaid(stamp('edited'), 'day', whoSaid), 'in the last day');
   assert.equal(thingSaid(stamp('edited_by'), 'me', whoSaid), 'Me');

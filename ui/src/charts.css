@@ -153,3 +153,16 @@
 .chart-range { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 6px; min-width: 0; min-height: calc(30px * var(--tall)); padding: 0 2px; font-weight: 600; }
 .chart-range > .faint { font-weight: 400; }
 .chart-range > .chart-end { width: 100%; min-width: 0; font-weight: 400; }
+
+/* What is counted read as a table (`views/counttable.tsx`, card 946): each value, its numbers, and its share of every
+   row with a bar as long as it. */
+.count-table-frame { overflow-x: auto; }
+.count-table { width: 100%; border-collapse: collapse; font-size: calc(13px * var(--size)); }
+.count-table th, .count-table td { padding: calc(5px * var(--density)) 8px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+.count-table thead th { color: var(--dim); font-weight: 500; }
+.count-table tbody th { font-weight: 400; text-transform: none; letter-spacing: normal; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.count-table .count-number { text-align: right; font-variant-numeric: tabular-nums; }
+.count-share { display: flex; align-items: center; gap: 8px; min-width: 140px; }
+.count-bar { flex: 1 1 auto; height: 8px; border-radius: calc(4px * var(--round)); background: var(--bg3); overflow: hidden; }
+.count-bar > span { display: block; height: 100%; background: var(--chart-1); }
+.count-share > .count-number { flex: none; min-width: 3.5em; }
