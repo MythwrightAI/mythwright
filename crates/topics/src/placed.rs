@@ -60,20 +60,26 @@ impl Entry {
 
 static TICKETS: AtomicU64 = AtomicU64::new(1);
 
-/// Something a door says of a write it is about to make, by the row's id, found by the hook by what the row holds,
-/// so that a write of a row of the same id in another factory of the same program (a test's) never takes it.
+/// Something a door says of a write it is about to make, by its factory and the row's id ([`journal::Journal::factory`]),
+/// and found by the hook by what the row holds as well. By the factory, because another factory of the same program (a
+/// test's) has rows of the same ids holding the same, and a write of one of them took what was said of this one.
 struct Said {
     ticket: u64,
     /// The row's `position` (a move), or its body (the keeper's own write).
     holds: Value,
 }
 
+/// What is said of writes in flight, by the factory and the row.
+type Sayings = LazyLock<Mutex<HashMap<(usize, String), Vec<Said>>>>;
+/// Who took a sub-page's block out of a page, by the factory, the page and the sub-page.
+type TookOut = HashMap<(usize, String, String), String>;
+
 /// The rows moved among their siblings by a write in flight.
-static MOVING: LazyLock<Mutex<HashMap<String, Vec<Said>>>> = LazyLock::new(Mutex::default);
+static MOVING: Sayings = LazyLock::new(Mutex::default);
 /// The pages the keeper is writing, each with the body it writes.
-static PLACING_NOW: LazyLock<Mutex<HashMap<String, Vec<Said>>>> = LazyLock::new(Mutex::default);
-/// Which sub-pages' blocks a person's editor took out of a page, by the page and the sub-page: who.
-static TOOK_OUT: LazyLock<Mutex<HashMap<(String, String), String>>> = LazyLock::new(Mutex::default);
+static PLACING_NOW: Sayings = LazyLock::new(Mutex::default);
+/// Which sub-pages' blocks a person's editor took out of a page, by its factory, the page and the sub-page: who.
+static TOOK_OUT: LazyLock<Mutex<TookOut>> = LazyLock::new(Mutex::default);
 
 fn locked<T>(all: &'static LazyLock<Mutex<T>>) -> MutexGuard<'static, T> {
     all.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
@@ -81,8 +87,8 @@ fn locked<T>(all: &'static LazyLock<Mutex<T>>) -> MutexGuard<'static, T> {
 
 /// Something said of writes in flight, forgotten however they end.
 pub(crate) struct Saying {
-    of: &'static LazyLock<Mutex<HashMap<String, Vec<Said>>>>,
-    rows: Vec<String>,
+    of: &'static Sayings,
+    rows: Vec<(usize, String)>,
     ticket: u64,
 }
 
@@ -100,40 +106,40 @@ impl Drop for Saying {
     }
 }
 
-fn saying(of: &'static LazyLock<Mutex<HashMap<String, Vec<Said>>>>, rows: Vec<(String, Value)>) -> Saying {
+fn saying(of: &'static Sayings, factory: usize, rows: Vec<(String, Value)>) -> Saying {
     let ticket = TICKETS.fetch_add(1, Ordering::Relaxed);
     let mut all = locked(of);
     for (row, holds) in &rows {
-        all.entry(row.clone()).or_default().push(Said { ticket, holds: holds.clone() });
+        all.entry((factory, row.clone())).or_default().push(Said { ticket, holds: holds.clone() });
     }
-    Saying { of, rows: rows.into_iter().map(|(row, _)| row).collect(), ticket }
+    Saying { of, rows: rows.into_iter().map(|(row, _)| (factory, row)).collect(), ticket }
 }
 
-fn said(of: &'static LazyLock<Mutex<HashMap<String, Vec<Said>>>>, row: &str, holds: &Value) -> bool {
-    locked(of).get(row).is_some_and(|some| some.iter().any(|one| one.holds == *holds))
+fn said(of: &'static Sayings, factory: usize, row: &str, holds: &Value) -> bool {
+    locked(of).get(&(factory, row.to_string())).is_some_and(|some| some.iter().any(|one| one.holds == *holds))
 }
 
-/// Says that the rows about to be written are moved among their siblings, each to the position given.
-pub(crate) fn moving(rows: Vec<(String, f64)>) -> Saying {
-    saying(&MOVING, rows.into_iter().map(|(row, position)| (row, json!(position))).collect())
+/// Says that the rows about to be written in `factory` are moved among their siblings, each to the position given.
+pub(crate) fn moving(factory: usize, rows: Vec<(String, f64)>) -> Saying {
+    saying(&MOVING, factory, rows.into_iter().map(|(row, position)| (row, json!(position))).collect())
 }
 
 /// Says that the write about to be made of each page is the keeper's own, with the body given.
-pub(crate) fn placing(rows: Vec<(String, String)>) -> Saying {
-    saying(&PLACING_NOW, rows.into_iter().map(|(row, body)| (row, json!(body))).collect())
+pub(crate) fn placing(factory: usize, rows: Vec<(String, String)>) -> Saying {
+    saying(&PLACING_NOW, factory, rows.into_iter().map(|(row, body)| (row, json!(body))).collect())
 }
 
 /// Says that `by` took the blocks of `pages` out of the body of `page` (the editor's `took_out`), until a write of its
 /// body finds them gone.
-pub(crate) fn took_out(page: &str, pages: &[String], by: &str) {
+pub(crate) fn took_out(factory: usize, page: &str, pages: &[String], by: &str) {
     let mut all = locked(&TOOK_OUT);
     for one in pages {
-        all.insert((page.to_string(), one.clone()), by.to_string());
+        all.insert((factory, page.to_string(), one.clone()), by.to_string());
     }
 }
 
-fn taken_out(page: &str, one: &str) -> Option<String> {
-    locked(&TOOK_OUT).remove(&(page.to_string(), one.to_string()))
+fn taken_out(factory: usize, page: &str, one: &str) -> Option<String> {
+    locked(&TOOK_OUT).remove(&(factory, page.to_string(), one.to_string()))
 }
 
 fn parent_of(data: Option<&Map<String, Value>>) -> Option<&str> {
@@ -177,12 +183,13 @@ pub(crate) fn marked(
     (by, sitting): (Option<&str>, Option<&str>),
 ) -> rusqlite::Result<bool> {
     let data = &record.data;
-    if said(&PLACING_NOW, &record.id, &json!(body_of(data))) {
+    let factory = writing.factory();
+    if said(&PLACING_NOW, factory, &record.id, &json!(body_of(data))) {
         writing.forget(PLACING, &record.id)?;
         return Ok(true);
     }
     let (was, now) = (parent_of(before), parent_of(Some(data)));
-    let moved = said(&MOVING, &record.id, &json!(record.position));
+    let moved = said(&MOVING, factory, &record.id, &json!(record.position));
     match (before.is_some(), was, now) {
         (false, _, Some(now)) => add(writing, now, |entry| {
             entry.arrived.insert(record.id.clone(), "made".into());
@@ -221,7 +228,7 @@ pub(crate) fn marked(
         .filter(|page| !after.contains(page))
         .map(|page| {
             // Who took it out: the editor that said so; else whoever wrote a whole text from a door with no room.
-            let who = taken_out(&record.id, page)
+            let who = taken_out(factory, &record.id, page)
                 .or_else(|| sitting.is_none().then(|| by.map(str::to_string)).flatten());
             (page.clone(), who)
         })

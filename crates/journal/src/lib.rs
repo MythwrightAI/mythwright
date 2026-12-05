@@ -396,6 +396,13 @@ impl Journal {
         &self.inner.name
     }
 
+    /// Which factory it is a journal of, as a number that is the same for every journal of one factory and another for
+    /// every other factory open in the same program (a test's): for what is said in memory of a write in flight, so
+    /// that a write of a row of the same id in another factory never takes it.
+    pub fn factory(&self) -> usize {
+        Arc::as_ptr(&self.inner.shut) as usize
+    }
+
     /// The giver this journal's numbers come from, for another journal to
     /// draw from as well ([`Journal::open_drawing`]).
     pub fn giver(&self) -> Giver {
