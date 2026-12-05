@@ -7,8 +7,12 @@
 // at the root, the projects' conductors and what was applied for no
 // project under it, what each looks after under that, and what each
 // started under that. Laid out as a graph, each is linked to what it is
-// under. Its first views are All processes and Pipelines (held to the
-// label `pipeline`).
+// under. Its first views are Processes, All processes and Pipelines (held
+// to the label `pipeline`). A row is called for what it does, and a
+// pipeline's says what it does as the project's Pipelines page says it,
+// from the same rows (`withPipelines`, `pipelinesread.ts`). A keeper
+// (`std/fills`, `std/pipeline`) is out of the way but in All processes,
+// unless it failed, which is always seen (`aside`, card 901).
 //
 // A row opens the process in the page's place, a conductor its page
 // (`conductor.tsx`); its Details… button opens its details in the drawer,
@@ -21,12 +25,14 @@ import type { Instance } from '../api.ts';
 import { actorNamed } from '../actornamed.ts';
 import { conductorActor, isConductor } from '../conductors.ts';
 import { namesOf } from '../envsheld.ts';
-import { KEPT_HERE, listTable } from '../listviews.ts';
-import { ALL_PROCESSES, drawnFields, FIRST_VIEWS, labelsAmong, PROCESSES_AT, PROCESSES_LIST, processFields, processRows, underRow } from '../processrows.ts';
+import { KEPT_HERE, listTable, offerOnce } from '../listviews.ts';
+import { withPipelines } from '../pipelineprocesses.ts';
+import { aside, drawnFields, FIRST_VIEWS, labelsAmong, PROCESSES_AT, PROCESSES_LIST, PROCESSES_VIEW, processFields, processRows, showsKeepers, underRow } from '../processrows.ts';
 import { projectName } from '../store.ts';
 import { Empty } from '../ui.tsx';
 import { showDetails } from './instance.tsx';
 import { Laid, ViewsHead, useViews } from './laid.tsx';
+import { usePipelinesRead } from './pipelinesread.ts';
 import { listPressed } from './pressed.tsx';
 import { placeFrom } from './sametab.tsx';
 import { readAbout } from './seen.tsx';
@@ -53,9 +59,20 @@ export function ProcessesPanel({ instances, live, over, more }: { instances: Ins
   const all = instances ?? [];
   const labels = labelsAmong(all);
   const fields = useMemo(() => processFields(labels), [labels.join('\n')]);
-  const table = useMemo(() => listTable(PROCESSES_AT, PROCESSES_LIST, fields, FIRST_VIEWS[0] ?? { name: ALL_PROCESSES, kind: 'table' }, FIRST_VIEWS.slice(1)), [fields]);
+  const table = useMemo(() => {
+    // Views kept here from before it began with Processes are offered it, once.
+    const [first = { name: PROCESSES_VIEW, kind: 'table', by: null }, ...also] = FIRST_VIEWS;
+    offerOnce(PROCESSES_AT, PROCESSES_LIST, first);
+    return listTable(PROCESSES_AT, PROCESSES_LIST, fields, first, also);
+  }, [fields]);
   const views = useViews(PROCESSES_AT, table, PROCESSES_LIST, 'table', KEPT_HERE);
-  const listed = useMemo(() => processRows(all, { project: projectName, conductor: (actor) => actorNamed(actor) ?? actor, hasEnvironments: (project) => namesOf(project).length > 0 }), [instances]);
+  const pipelines = usePipelinesRead(instances);
+  const keepers = showsKeepers(views.view.name);
+  const listed = useMemo(() => {
+    const shown = keepers ? all : aside(all);
+    const rows = processRows(shown, { project: projectName, conductor: (actor) => actorNamed(actor) ?? actor, hasEnvironments: (project) => namesOf(project).length > 0 });
+    return { ...rows, rows: withPipelines(rows.rows, shown, pipelines) };
+  }, [instances, keepers, pipelines]);
   const byId = useMemo(() => new Map(all.map((one) => [one.id, one])), [instances]);
   const drawn = useMemo(() => drawnFields(fields, listed.rows, over === 'project' ? ['project'] : []), [fields, listed, over]);
   // A row's Details…: its details in the drawer, its note whole and its labels changed there.

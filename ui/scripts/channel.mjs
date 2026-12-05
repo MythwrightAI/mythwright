@@ -185,7 +185,7 @@ try {
     // Asked as the page that is signed in asks: with the key it keeps.
     const mine = { 'x-page-key': localStorage.getItem('page-key') ?? '' };
     const channels = await (await fetch('/api/channels', { headers: mine })).json();
-    const body = JSON.stringify({ name: 'reviewer', adapter: 'builtin', model: 'careful-1' });
+    const body = JSON.stringify({ name: 'reviewer', adapter: 'builtin', model: 'careful-1', template: 'helper' });
     const general = channels.channels.find((one) => one.name === 'general');
     const added = await fetch(`/api/channels/${general.id}/agents`, { method: 'POST', headers: { ...mine, 'content-type': 'application/json' }, body });
     if (!added.ok) throw new Error(await added.text());
@@ -382,7 +382,7 @@ try {
   const requests = [];
   page.on('request', (request) => requests.push(request.url()));
   await composer.getByLabel('Files to attach').setInputFiles([{ name: 'build-times.html', mimeType: 'text/html', buffer: Buffer.from(chart) }]);
-  await composer.locator('.attaching-one', { hasText: 'build-times.html' }).waitFor();
+  await composer.locator('.attaching-one[title^="build-times.html ("]').waitFor();
   await composer.getByLabel('Message').fill('build times this week');
   await page.keyboard.press('Enter');
   const shown = inChannel.filter({ hasText: 'build times this week' }).locator('iframe.view-frame');

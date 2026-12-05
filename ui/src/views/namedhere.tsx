@@ -2,7 +2,8 @@
 // turned on to show on its table, each a property of the row whose value is
 // the rows that name it, a chip each that opens it, in Details of a page's
 // tool window (rows of its list, `topicdrawer.tsx`) and in a row's form
-// (`records.tsx`); and a page's Linked entries block, a small table of the
+// (`records.tsx`), or drawn there as a small chart where its column says so
+// (`shownchart.tsx`, card 886); and a page's Linked entries block, a small table of the
 // rows of one table that name the page, its columns chosen from the block.
 // Each is read once and again as rows of its project change, never polled.
 
@@ -19,6 +20,7 @@ import type { Field, Named, Row } from '../table.ts';
 import { useEvents } from '../ui.tsx';
 import { openNamed, RelationLinks } from './relation.tsx';
 import { Shown } from './table.tsx';
+import { NamedChart } from './shownchart.tsx';
 
 /** Which Linked entries block has Columns open, by its page, table and column: it is drawn anew as a column is chosen. */
 let choosingIn: string | null = null;
@@ -79,6 +81,27 @@ export function NamedLines({ record, project, inList = false }: { record: string
         const others: Named = { [one.table]: { fields: fieldsOf(project, one.table), rows: one.rows } };
         const value = one.rows.length ? <RelationLinks project={project} field={field} value={one.rows.map((row) => row.id)} others={others} /> : <span class="doc-prop-empty">Empty</span>;
         const key = `${one.table}:${one.field}`;
+        // Shown as a chart (card 886), the rows are drawn under the label the property's whole width.
+        const chart = fieldOf(one.table, one.field)?.shown_chart;
+        if (chart && one.rows.length > 0) {
+          const drawn = <NamedChart fields={fieldsOf(project, one.table)} said={chart} rows={one.rows} label={label} onOpen={(row) => openNamed(project, one.table, row.id, one.rows)} />;
+          return inList ? (
+            <div key={key} class="doc-prop named-here named-charted" data-named={key}>
+              {/* Its words alone say what it is on pointing at them: over the chart, only a mark says anything (card 879). */}
+              <dt class="faint" title={tip}>
+                {label}
+              </dt>
+              <dd class="named-chart-room">{drawn}</dd>
+            </div>
+          ) : (
+            <div key={key} class="field-read named-here named-charted" data-named={key} role="group" aria-label={label}>
+              <span class="field-read-name" title={tip}>
+                {label}
+              </span>
+              <div class="named-chart-room">{drawn}</div>
+            </div>
+          );
+        }
         return inList ? (
           <div key={key} class="doc-prop named-here" data-named={key}>
             <dt class="faint" title={tip}>

@@ -1,0 +1,11 @@
+# An agent template: where a new agent starts. The door that adds one
+# fills its form from this file, and what is said there goes over it.
+# Nothing follows the template once the agent is made.
+
+title = "Visual maker"
+says = "Makes the pictures and simulations a page asks for, and answers replies on pages. Of no project: asked from any."
+project = "none"  # its resource group: "ask" or "none"
+works = "asked"   # where an agent of no project works: "asked" (the project of what it is asked about) or "own"
+role = "tutor"
+holds = ["records:read", "records:write"]
+permission = "read"

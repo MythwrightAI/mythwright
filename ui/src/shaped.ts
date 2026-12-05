@@ -4,6 +4,7 @@
 
 import type { Place } from './added.ts';
 import type { Button } from './buttons.ts';
+import type { ChartSaid } from './table.ts';
 import { call } from './api.ts';
 import type { Collection } from './api.ts';
 
@@ -66,6 +67,11 @@ export function showOn(project: string, table: string, field: string, on: boolea
   return call('PATCH', at(project, table, field), { shown_on: on });
 }
 
+/** Says the chart the rows that name a row are drawn as there, of a relation shown on it, or with nothing that they are listed (`shown_chart`, card 886). */
+export function showChart(project: string, table: string, field: string, chart: ChartSaid | null): Promise<Collection> {
+  return call('PATCH', at(project, table, field), { shown_chart: chart });
+}
+
 /** Turns a table's dependencies on: two columns, Blocked by and Blocking, each the other's reverse (`blocked.ts`). */
 export function turnOnDependencies(project: string, table: string): Promise<{ table: Collection; field: string }> {
   return call('POST', at(project, table), { kind: 'dependencies' });
@@ -76,7 +82,7 @@ export function startBlocked(project: string, table: string, field: string, star
   return call('PATCH', at(project, table, field), { blocked_start: start });
 }
 
-/** Says what a press of a button somebody added does. */
-export function pressButton(project: string, table: string, field: string, button: Button): Promise<Collection> {
+/** Says what a press of a button somebody added does: of each of its column's, where it holds several. */
+export function pressButton(project: string, table: string, field: string, button: Button | Button[]): Promise<Collection> {
   return call('PATCH', at(project, table, field), { button });
 }

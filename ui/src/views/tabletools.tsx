@@ -40,12 +40,14 @@ import { tuneOf } from './laid.tsx';
 import type { Views } from './laid.tsx';
 import type { LayoutMenuProps } from './layouts.tsx';
 import type { Tool } from './pagehead.tsx';
+import { useOneAtATime } from './oneside.ts';
 import { useScope } from './returned.tsx';
 import type { Slides } from './toolsslide.ts';
 import { useSlid } from './toolsslide.ts';
+import { PanelHead } from './panelhead.tsx';
 import { signs } from './signs.tsx';
 import { TableDetails } from './tabledetails.tsx';
-import type { DetailsOf, ToolLine } from './tabledetails.tsx';
+import type { Detail, DetailsOf, ToolLine } from './tabledetails.tsx';
 import { ArchivedPart, AutomationsPart, EditPart } from './tableparts.tsx';
 import { viewHas, viewLines, ViewPart } from './viewparts.tsx';
 import { useTuned } from './viewtune.tsx';
@@ -85,6 +87,14 @@ export function useTableTools(chart = false, off = false): Tools {
   const at = atOf(kept?.at, (part) => part !== 'chart' || chart);
   const slid = useSlid(beside, TABLE_SLIDES);
   const put = (open: boolean, at: ToolsAt) => key !== null && keepTools(key, { open, at });
+  // One thing at a time at the right of the page (card 881): opened, it puts away a drawer; a drawer opened puts it away,
+  // and it comes back where it was as that drawer is put away.
+  const keptAt = () => (key === null ? '' : atOf(toolsKept.peek()[key]?.at, () => true));
+  useOneAtATime(
+    beside,
+    () => key !== null && keepTools(key, { open: false, at: keptAt() }),
+    () => key !== null && keepTools(key, { open: true, at: keptAt() }),
+  );
   const said = toolSaid(beside);
   return {
     beside,
@@ -99,19 +109,8 @@ export function useTableTools(chart = false, off = false): Tools {
     },
     away: () => put(false, at),
     key,
-    tool: key === null ? undefined : { ...said, mark: <PanelMark open={beside} />, pressed: beside, onPress: () => put(!beside, at) },
+    tool: key === null ? undefined : { ...said, mark: signs.gear(), pressed: beside, onPress: () => put(!beside, at) },
   };
-}
-
-/** A panel at the right of a box, filled where it is open: the drawing of the head's button, as beside a channel. */
-function PanelMark({ open }: { open: boolean }) {
-  return (
-    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
-      <rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.3" />
-      <path d="M10 2.75v10.5" fill="none" stroke="currentColor" stroke-width="1.3" />
-      {open && <path d="M10.6 3.4h2.2a1 1 0 0 1 1 1v7.2a1 1 0 0 1-1 1h-2.2z" fill="currentColor" />}
-    </svg>
-  );
 }
 
 /** What holds a page (its head and its table) and, where it is open, its panel beside it, as tall as the page. */
@@ -135,8 +134,14 @@ interface Props {
   of: { project: string; name: string };
   /** The page's chart, where it has one. */
   chart?: () => ComponentChildren;
-  /** What else is done with the page, which its head's gear once held (`TableDetails`). */
-  details: DetailsOf;
+  /** What else is done with the page, which its head's gear once held (`TableDetails`); none where the page draws its own list. */
+  details?: DetailsOf;
+  /**
+   * The list in place of a table's Details, where the page is no table of the daemon's (the Pipelines page, card 883): handed
+   * the view's name and its View settings, and what opens a part. Such a page has no table's parts (its properties,
+   * automations, rows in the Trash).
+   */
+  list?: (view: { top: ComponentChildren; group: Detail }, open: (at: ToolsAt) => void) => ComponentChildren;
   /** Read again once the table's columns change, where the page does not follow them by itself. */
   then?: () => void;
 }
@@ -146,11 +151,11 @@ function written(target: HTMLElement): boolean {
   return target.matches('textarea, select, [contenteditable], [contenteditable] *, input:not([type="checkbox"]):not([type="radio"]):not([type="button"])');
 }
 
-export function TableTools({ tools, layout, tune, view, of, chart, details, then }: Props) {
+export function TableTools({ tools, layout, tune, view, of, chart, details, list, then }: Props) {
   const tuned = useTuned(tune);
   const viewOf = { layout, tune: tuned, of, chart: tools.chart && chart !== undefined };
   // A part the page does not have now (a chart of a board, Group of a gallery) shows the list.
-  const has = (part: string) => (part === 'types' ? layout.settings !== undefined : part === 'edit' || part === 'automations' || part === 'archived' ? true : viewHas(viewOf, part));
+  const has = (part: string) => (part === 'types' ? layout.settings !== undefined : part === 'edit' || part === 'automations' || part === 'archived' ? details !== undefined : viewHas(viewOf, part));
   const at = tools.at !== '' && has(tools.at.split('/')[0]!) ? tools.at : '';
   const body = useRef<HTMLDivElement>(null);
   // Where it was before it was last moved here, to give the keyboard to what opened what it came back from.
@@ -198,16 +203,16 @@ export function TableTools({ tools, layout, tune, view, of, chart, details, then
   const first = at.split('/')[0];
   const part =
     at === '' ? (
-      <TableDetails {...details} open={go} view={viewLines(viewOf, go)} settings={settings} />
+      details ? <TableDetails {...details} open={go} view={viewLines(viewOf, go)} settings={settings} /> : list?.(viewLines(viewOf, go), go)
     ) : first === 'chart' ? (
       chart?.()
     ) : first === 'types' ? (
       <div class="layout-panel tools-types">{layout.settings}</div>
-    ) : first === 'edit' ? (
+    ) : first === 'edit' && details ? (
       <EditPart at={at} table={details.table} view={view} rows={details.rows} open={go} then={then} />
-    ) : first === 'automations' ? (
+    ) : first === 'automations' && details ? (
       <AutomationsPart at={at} table={details.table} board={details.tab.kind === 'board'} tune={tuned} what={details.what ?? 'record'} open={go} />
-    ) : first === 'archived' ? (
+    ) : first === 'archived' && details ? (
       <ArchivedPart table={details.table} what={details.what ?? 'record'} />
     ) : (
       <ViewPart at={at} view={viewOf} open={go} />
@@ -217,26 +222,25 @@ export function TableTools({ tools, layout, tune, view, of, chart, details, then
     // It says when it is where it will be, as the other panels do: at once where nothing slides it in.
     <aside class={tools.coming ? `table-tools ${TABLE_SLIDES.coming}` : 'table-tools'} aria-label="Table tools" ref={drawn} onKeyDown={onKeyDown}>
       <Edge what="tools panel" usual={DEFAULT_WIDTH} onWidth={toolsWidth.set} />
-      <div class="context-tabs tabs-ruled tools-head" data-at={at}>
-        {/* On a phone it lies over the page: at the list the way back is to the table; in a part, to the list. */}
-        {phone.value && at === '' && (
-          <button class="ghost icon context-away" aria-label="Back to the table" onClick={tools.away}>
-            {signs.back(20)}
-          </button>
-        )}
-        {at !== '' && (
-          <button type="button" class="ghost icon tools-back" aria-label={`Back to ${headOf(backOf(at))}`} title={`Back to ${headOf(backOf(at))}: Escape`} onClick={() => go(backOf(at))}>
-            {signs.back(phone.value ? 20 : 16)}
-          </button>
-        )}
-        <h2 class="tools-title truncate">{named}</h2>
-        {!phone.value && (
-          // Put away to the right, the way it came, by the drawing the drawer's has.
-          <button class="ghost icon context-away" aria-label="Close the tools panel" title="Close the tools panel" onClick={tools.away}>
-            {signs.foldRight()}
-          </button>
-        )}
-      </div>
+      {/* Its head is every right panel's, the drawer's too (card 881): the way back where a part shows, what shows (Details, or
+          the part's name), and the » that puts it away; on a phone, where it lies over the page, the way back at the list is to the table. */}
+      <PanelHead
+        class="tools-head"
+        first={
+          phone.value && at === '' ? (
+            <button class="ghost icon context-away" aria-label="Back to the table" onClick={tools.away}>
+              {signs.back(20)}
+            </button>
+          ) : at !== '' ? (
+            <button type="button" class="ghost icon tools-back" aria-label={`Back to ${headOf(backOf(at))}`} title={`Back to ${headOf(backOf(at))}: Escape`} onClick={() => go(backOf(at))}>
+              {signs.back(phone.value ? 20 : 16)}
+            </button>
+          ) : null
+        }
+        title={named}
+        titleClass="tools-title"
+        away={phone.value ? null : { class: 'context-away', label: 'Close the tools panel', title: 'Close the tools panel', onPress: tools.away }}
+      />
       <div class={`context-body table-tools-body${at === '' ? ' tools-at-list' : ' tools-at-part'}`} role="group" aria-label={named} data-part={first || undefined} ref={body}>
         {part}
       </div>
@@ -248,7 +252,7 @@ export function TableTools({ tools, layout, tune, view, of, chart, details, then
  * The panel of a table's page that is not a board (`laid.tsx`): its view's settings as its popover and the row under
  * its tabs have them, its chart where the page hands one (`rowschart.tsx`), and its Details.
  */
-export function ViewsTools({ tools, views, rows, what, chart, details, counted, own = [] }: { tools: Tools; views: Views; rows: Row[] | null; what: string; chart?: () => ComponentChildren; details: DetailsOf; counted?: { count: number; of: number } | null; own?: string[] }) {
+export function ViewsTools({ tools, views, rows, what, chart, details, list, counted, own = [] }: { tools: Tools; views: Views; rows: Row[] | null; what: string; chart?: () => ComponentChildren; details?: DetailsOf; list?: Props['list']; counted?: { count: number; of: number } | null; own?: string[] }) {
   const tune = tuneOf(views, rows, counted ?? null, what);
   return (
     <TableTools
@@ -261,6 +265,7 @@ export function ViewsTools({ tools, views, rows, what, chart, details, counted, 
       of={views.of}
       chart={chart}
       details={details}
+      list={list}
     />
   );
 }

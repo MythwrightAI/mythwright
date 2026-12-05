@@ -78,7 +78,8 @@ async fn an_agent_from_outside_is_invited_joins_from_its_own_home_and_its_comman
 
     // Invited by whoever is signed in: the invitation is printed once,
     // with the command that reads it from standard input.
-    let printed = rig.run(&["agent", "invite", "walls", "--project", "shop"]).await.ok();
+    let printed =
+        rig.run(&["agent", "invite", "walls", "--project", "shop", "--template", "helper"]).await.ok();
     assert!(printed.starts_with("`walls` is invited, as an agent this factory does not start."), "{printed}");
     assert!(printed.contains(&format!("  {cli} agent join --url {}", rig.url)), "{printed}");
     assert!(printed.contains("within the next 24 hours"), "{printed}");
@@ -220,7 +221,7 @@ async fn an_agent_from_outside_is_invited_joins_from_its_own_home_and_its_comman
 async fn a_person_and_an_agent_on_one_machine_never_use_each_others_credential() {
     let rig = Rig::signed_in().await;
     let cli = brand::CLI;
-    let first = invitation(&rig.run(&["agent", "invite", "walls"]).await.ok());
+    let first = invitation(&rig.run(&["agent", "invite", "walls", "--template", "helper"]).await.ok());
     // The agent joins from the home Ada is signed in from.
     let session = rig.dir.join("config").join(brand::ID).join("session.json");
     let before = std::fs::read_to_string(&session).unwrap();

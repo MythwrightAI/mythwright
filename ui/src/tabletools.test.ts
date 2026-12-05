@@ -72,7 +72,7 @@ test('the arrows go a line at a time and stop at either end, Home and End to the
   assert.equal(steppedTo('ArrowDown', 0, 0), null);
 });
 
-test('the head button is called Tools, and says what it opens or puts away', () => {
-  assert.deepEqual(toolSaid(false), { label: 'Tools', title: 'The settings of this view and table, in a panel beside it' });
-  assert.deepEqual(toolSaid(true), { label: 'Tools', title: 'Put away the settings of this view and table' });
+test('the head button is the gear called Page settings, and says whether it opens or closes them', () => {
+  assert.deepEqual(toolSaid(false), { label: 'Page settings', title: 'Settings' });
+  assert.deepEqual(toolSaid(true), { label: 'Page settings', title: 'Close settings' });
 });

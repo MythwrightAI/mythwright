@@ -34,7 +34,7 @@ under a name as it starts:
 mw up --command mytool="mytool --quiet"
 mw agent adapters
 mw channel create lab
-mw agent add helper --adapter mytool --channel lab
+mw agent add helper --adapter mytool --channel lab --template helper --yes
 mw post lab "@helper what is in this project?"
 mw read lab
 ```
@@ -234,8 +234,10 @@ mw --as walls inbox
 ```
 
 What it does says it did it. What it may ask is what its slot holds: with
-nothing said, what an agent usually holds, and changed as any agent's is
-(`mw agent add walls --scope ...`, or the Tools panel beside a channel).
+nothing said, its own inbox alone (one invited before card 870 held what
+an agent usually holds besides), from a template what that gives
+(`mw agent invite walls --template helper`), and changed as any agent's
+is (`mw agent add walls --scope ...`, or the Tools panel beside a channel).
 A message that names it, and a conversation written to it, waits in its
 inbox; a card given to it is its to take up. `mw agent stop walls`
 withdraws its credential, and inviting it again lets it in again.

@@ -2,14 +2,20 @@
 // laid out by the one table view as a project's pipelines are): a row
 // for each process (a blueprint at work, kept by the daemon as an
 // instance), in the tree's order (`conductors.ts`): rooted at the factory's
-// conductor, each followed by what is under it. A row says what it runs,
-// how it stands, what was decided of it where it failed, what its row has
+// conductor, each followed by what is under it. A row says what it is
+// called for what it does (its Name: what its blueprint says its processes
+// are called, card 901, `process_name`), what it does where it is a
+// pipeline's (`pipelineprocesses.ts` joins it as the project's Pipelines
+// page does), the blueprint it runs, how it stands, what was decided of it where it failed, what its row has
 // to say beside (`noted.ts`), its labels, its key, project and
 // environment, the conductor that looks after it, what it is under in
 // the tree (a relation to the list's own rows, which the view laid out as
 // a graph draws as a line), what it holds and when it last changed.
 //
-// The list's first views are All processes and Pipelines, the second held
+// A keeper (labelled `keeper`: what keeps a project's pipelines going) is
+// out of the way in every view but All processes, unless it failed: what
+// it keeps is set under the project's conductor (`aside`). The list's
+// first views are Processes, All processes and Pipelines, the last held
 // to the label `pipeline` (the Pipelines page beside a project's tables
 // keeps what it shows of each pipeline: its source, reads, shapes and
 // writes, which the processes list does not say). Its note is red where
@@ -29,13 +35,17 @@ export const PROCESSES_LIST = '@processes';
 /** Where its views are kept: of no project, whichever projects Activity shows. */
 export const PROCESSES_AT = '@';
 
-/** The label of a pipeline's processes, as `std/fill`, `std/connect`, `std/synced` and `std/pipeline` say. */
+/** The label of a process that is one pipeline's, as `std/fill`, `std/connect` and `std/synced` say. */
 export const PIPELINE = 'pipeline';
+
+/** The label of a process that only keeps others going, as `std/fills` and `std/pipeline` say: out of the way but in All processes. */
+export const KEEPER = 'keeper';
 
 /** The ways a process stands, in the order a status column offers them. */
 export const STATUSES: Instance['status'][] = ['starting', 'active', 'done', 'failed', 'stopped'];
 
-/** The view everything is in, and the one held to pipelines. */
+/** The view the list begins in, the one everything is in, keepers too, and the one held to pipelines. */
+export const PROCESSES_VIEW = 'Processes';
 export const ALL_PROCESSES = 'All processes';
 export const PIPELINES_VIEW = 'Pipelines';
 
@@ -48,15 +58,18 @@ export function labelsOf(one: { labels?: unknown }): string[] {
 
 /** Each label the processes carry, in the order first met, after those every list offers. */
 export function labelsAmong(processes: readonly { labels?: unknown }[]): string[] {
-  const seen = new Set<string>(['pipeline', 'conductor']);
+  const seen = new Set<string>(['pipeline', 'keeper', 'conductor']);
   for (const one of processes) for (const label of labelsOf(one)) seen.add(label);
   return [...seen];
 }
 
 /** The list's columns, in the order they stand: its labels offer each label there is among `processes`. */
-export function processFields(labels: readonly string[] = ['pipeline', 'conductor']): Field[] {
+export function processFields(labels: readonly string[] = ['pipeline', 'keeper', 'conductor']): Field[] {
   return [
-    field('title', 'text', { label_chosen: 'Blueprint', required: true }),
+    // What it is called for what it does (Build times), then, where it is a pipeline's, what that does, then the blueprint.
+    field('title', 'text', { label_chosen: 'Name', required: true }),
+    field('does', 'text', { label_chosen: 'Does' }),
+    field('blueprint', 'text', { label_chosen: 'Blueprint' }),
     field('status', 'choice', { of: [...STATUSES], colours: { starting: 'blue', active: 'green', done: 'grey', failed: 'red', stopped: 'grey' } }),
     field('decided', 'text', { label_chosen: 'Decided' }),
     field('note', 'text', { label_chosen: 'Note' }),
@@ -79,8 +92,9 @@ export const NOTE_COLOURS: Colouring[] = [
   { field: 'note', is: 'filled', colour: 'amber', cell: 'note' },
 ];
 
-/** The views the list begins with, before its reader keeps any of their own: everything, and its pipelines. */
+/** The views the list begins with, before its reader keeps any of their own: what is at work, everything, and its pipelines. */
 export const FIRST_VIEWS: View[] = [
+  { name: PROCESSES_VIEW, kind: 'table', by: null, hides: ['under'], colours: NOTE_COLOURS },
   { name: ALL_PROCESSES, kind: 'table', by: null, hides: ['under'], colours: NOTE_COLOURS },
   { name: PIPELINES_VIEW, kind: 'table', by: null, hides: ['under', 'decided'], filter: [{ field: 'labels', is: 'any', value: [PIPELINE] }], colours: NOTE_COLOURS },
 ];
@@ -93,6 +107,26 @@ export interface Calling {
   conductor: (actor: string) => string;
   /** Whether the project of a process has environments, where its row says it runs under none. */
   hasEnvironments?: (project: string | null) => boolean;
+}
+
+/** Whether a process only keeps others going: labelled a keeper. */
+export const isKeeper = (one: { labels?: unknown }): boolean => labelsOf(one).includes(KEEPER);
+
+/**
+ * `processes` with the keepers out of the way, as every view but All processes has them: a keeper that failed stays, so
+ * that what stopped is seen. What a keeper left out started is set under what looks after it, its project's conductor.
+ */
+export function aside<T extends Pick<Instance, 'status'> & { labels?: unknown }>(processes: readonly T[]): T[] {
+  return processes.filter((one) => !isKeeper(one) || one.status === 'failed');
+}
+
+/** Whether the view called `view` shows the keepers: All processes alone, as its name says. */
+export const showsKeepers = (view: string | null | undefined): boolean => view === ALL_PROCESSES;
+
+/** What a process is called: what the daemon says (`process_name`), a conductor as it is named, else as a daemon from before said it, by its blueprint. */
+export function nameOf(one: Pick<Instance, 'blueprint' | 'project' | 'process_name'> & { labels?: unknown }, calling: Pick<Calling, 'conductor'>): string {
+  if (isConductor(one)) return calling.conductor(conductorActor(one.project));
+  return one.process_name || unversioned(one.blueprint);
 }
 
 /** The rows, in the tree's order, and what their relation names (the list's own rows), of `processes`. */
@@ -109,7 +143,9 @@ export function processRows(processes: readonly Instance[], calling: Calling): {
       created: instance.created,
       updated: instance.updated,
       data: {
-        title: unversioned(instance.blueprint),
+        title: nameOf(instance, calling),
+        does: null,
+        blueprint: unversioned(instance.blueprint),
         status: instance.status,
         decided: decidedSaid(instance, processes),
         note: note ? note.says.replace(/`/g, '') : null,
@@ -125,8 +161,8 @@ export function processRows(processes: readonly Instance[], calling: Calling): {
     };
   });
   const titles = [field('title', 'text', { required: true })];
-  // A row is named by what it runs and its key, as the tree says it under its parent.
-  const named = rows.map((row) => ({ ...row, data: { title: row.data.key && row.data.key !== row.data.title ? `${String(row.data.title)} (${String(row.data.key)})` : row.data.title } }));
+  // A row is named as it is called, as the tree says it under its parent.
+  const named = rows.map((row) => ({ ...row, data: { title: row.data.title } }));
   return { rows, named: { [PROCESSES_LIST]: { fields: titles, rows: named } } };
 }
 
@@ -138,10 +174,10 @@ function placeHint(one: Pick<Instance, 'project' | 'blueprint' | 'labels'>): str
   return isConductor(one) ? null : one.project;
 }
 
-/** The columns a list of these rows draws: what no row says anything in (a note, what was decided) is no column until one does. */
+/** The columns a list of these rows draws: what no row says anything in (a note, what was decided, what a pipeline does) is no column until one does. */
 export function drawnFields(fields: readonly Field[], rows: readonly Row[], leave: readonly string[] = []): Field[] {
   const said = (name: string) => rows.some((row) => row.data[name] !== null && row.data[name] !== undefined && row.data[name] !== '');
-  return fields.filter((one) => !leave.includes(one.name) && (!['note', 'decided'].includes(one.name) || said(one.name)));
+  return fields.filter((one) => !leave.includes(one.name) && (!['note', 'decided', 'does'].includes(one.name) || said(one.name)));
 }
 
 /** What a row is under in the tree, for the table to set it in by: nothing at a root. */

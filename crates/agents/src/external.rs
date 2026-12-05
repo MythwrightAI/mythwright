@@ -45,7 +45,6 @@
 
 use std::time::Duration;
 
-use kernel::principal::AGENT_SCOPES;
 use kernel::{Error, Principal, PrincipalKind, Result, Source};
 use serde::Serialize;
 use serde_json::json;
@@ -64,11 +63,12 @@ impl Slot {
     }
 }
 
-/// What an external agent holds unless whoever invites it says: what an
-/// agent usually holds, and its own inbox, which is where what names it
-/// waits for it, since nothing is started to tell it.
+/// What a new external agent holds unless whoever invites it says, or
+/// starts it from a template: its own inbox alone, which is where what
+/// names it waits for it, since nothing is started to tell it. Like any
+/// agent added by hand, it holds nothing else until it is given it.
 pub fn usual() -> Vec<String> {
-    AGENT_SCOPES.iter().copied().chain(["inbox"]).map(str::to_string).collect()
+    vec!["inbox".to_string()]
 }
 
 /// Why nothing is given to the external agent `name`, and what to do.

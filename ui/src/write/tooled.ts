@@ -10,6 +10,7 @@ import { liftListItem, wrapInList } from 'prosemirror-schema-list';
 import type { Command, EditorState, Transaction } from 'prosemirror-state';
 import type { Tool } from '../format.ts';
 import { schema } from './markdown.ts';
+import { todoList, untodo } from './todo.ts';
 
 const { nodes, marks } = schema;
 
@@ -63,7 +64,8 @@ const unwrapped: Command = (state, dispatch) => {
 function listOf(type: NodeType): Command {
   return (state, dispatch) => {
     const at = around(state, [nodes.bullet_list, nodes.ordered_list]);
-    if (at?.type === type) return liftListItem(nodes.list_item)(state, dispatch);
+    // Things to do in a bulleted list are made plain items of it.
+    if (at?.type === type) return untodo(state, dispatch) || liftListItem(nodes.list_item)(state, dispatch);
     if (at) {
       const pos = state.selection.$from.before(at.depth);
       dispatch?.(state.tr.setNodeMarkup(pos, type, { ...state.doc.nodeAt(pos)!.attrs, tight: true }));
@@ -145,6 +147,8 @@ export function commandOf(tool: Tool): Command | null {
       return listOf(nodes.bullet_list);
     case 'numbers':
       return listOf(nodes.ordered_list);
+    case 'todo':
+      return todoList;
     case 'quote':
       return quote;
     case 'block':

@@ -8,7 +8,7 @@ pub fn topic(name: &str) -> Option<String> {
     let cli = brand::CLI;
     Some(match name {
         "agent" | "agents" => format!(
-            "{cli} agent list | adapters | add <name> [...] | try <name> | stop <name> [--idle|--queue W] | remove <name> [--look]
+            "{cli} agent list | adapters | add <name> [--template T] [...] | templates | try <name> | stop <name> [--idle|--queue W] | remove <name> [--look]
 {cli} agent move <name> <project>|--none     another project to work in, and nothing else of it changed
 {cli} agent invite <name> [...] | join [<invitation>] --url ADDRESS | leave     one this factory does not start
 
@@ -26,10 +26,14 @@ brings in one that was stopped. Nobody gives an agent what they do not hold
 themselves: one that is not held is refused by name. And an agent changes
 nothing of its own slot, by this command or by its row in a fleet, even
 within what it holds: a person, or another agent, sets it. With no `--scope` an
-agent that is there holds what it held, and a new one what an agent usually
-does: it reads and changes projects, channels, the board and records, reads
-blueprints, agents and the fleet, and searches. It starts no blueprint,
-which setting a project up takes. This gives it that:
+agent that is there holds what it held, and a new one holds nothing unless it
+is made from a template (`--template`, `{cli} help templates`): it answers
+what it is asked and asks nothing of the factory. `--no-scopes` takes
+everything away. The template `helper` gives what a new agent held before:
+it reads and changes projects, channels, the board and records, reads
+blueprints, agents and the fleet, and searches. Scopes reach every project
+the agent may read, whatever project it works in. This gives it that, and
+setting a project up besides:
 
   {cli} agent add helper --scope projects --scope channels --scope board --scope records --scope blueprints --scope agents:read --scope fleet:read --scope search
 

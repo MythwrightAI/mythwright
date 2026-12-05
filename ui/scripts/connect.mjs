@@ -11,7 +11,7 @@
 //
 //   - while it waits, the Pipelines page has a row of it saying Waits for
 //     you and the file, which opens the drawer where it is approved; once
-//     made, that row is the pipeline, a file connected once;
+//     made, that row is the pipeline, saying its file into its table, Once;
 //   - the Pipelines page's Smart connect… opens the drawer; a CSV chosen from
 //     this computer is put in the project (`imports/`) and chosen;
 //   - Connect follows it as it goes, to "Waits for you to approve it": the
@@ -21,8 +21,8 @@
 //   - Approve: it comes to "Made clients: 3 rows added, 2 values left out",
 //     each left out with its row and why, and Open clients opens the table
 //     with its three rows;
-//   - the table's Automations say Came from: imports/customers.csv, connected
-//     once, which does not sync, and pressed opens what connected it;
+//   - the table's Automations name what made it, Clients, and nothing else
+//     (card 904), and pressed open its page, on its runs;
 //   - the table's columns in the contract's order, its title column (bold)
 //     the file's first, Name, and not the first text by name;
 //   - on a phone, the line in the inbox opens what came of it;
@@ -38,7 +38,7 @@ import { pageCrowded } from './crowded.mjs';
 import { sideSettled } from './drawer.mjs';
 import { endsWithThis } from './ends.mjs';
 import { unfoldAll } from './folded.mjs';
-import { openPart, partOf } from './gear.mjs';
+import { detailLine, openPart, partOf } from './gear.mjs';
 import { saysWhere } from './where.ts';
 
 const run = promisify(execFile);
@@ -101,7 +101,7 @@ let last = null;
 try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', '--bare', 'Shop');
-  await cli('agent', 'add', 'scout', '--adapter', 'proposer', '--project', 'shop');
+  await cli('agent', 'add', 'scout', '--adapter', 'proposer', '--project', 'shop', '--template', 'helper', '--yes');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();
@@ -131,13 +131,23 @@ try {
   await page.evaluate(() => (location.hash = '/pipelines/shop'));
   const list = page.locator('.pipelines-page');
   await list.locator('h1', { hasText: 'Shop pipelines' }).waitFor();
-  await list.getByRole('button', { name: 'Smart connect…', exact: true }).click();
+  // Smart connect… is a line of the page's settings, in the panel its gear opens beside it (card 883).
+  await detailLine(page, 'Smart connect…');
   const drawn = page.locator('.drawer');
   const form = drawn.locator('.connect-form');
   await form.waitFor();
   await form.locator('input[type="file"]').setInputFiles(csv);
   const chosen = form.getByLabel('File');
-  await page.waitForFunction(() => document.querySelector('.connect-form select')?.value === 'imports/customers.csv');
+  // Named, and said with what the form's file list held when it was given up on.
+  const fileList = () => page.evaluate(() => {
+    const select = document.querySelector('.connect-form select');
+    return { value: select?.value ?? null, options: [...(select?.options ?? [])].map((one) => one.value), busy: document.querySelector('.connect-form input[type="file"]')?.disabled ?? null };
+  });
+  await page
+    .waitForFunction(() => document.querySelector('.connect-form select')?.value === 'imports/customers.csv', null, { timeout: 30_000 })
+    .catch(async () => {
+      throw new Error(`expected the file it was given chosen in the form's list, got ${JSON.stringify(await fileList())}`);
+    });
   expect('the file it was given chosen', (await chosen.inputValue()) === 'imports/customers.csv');
   await page.screenshot({ path: `${out}/connect-1-chosen.png` });
   await form.getByRole('button', { name: 'Connect', exact: true }).click();
@@ -200,7 +210,8 @@ try {
     const page = document.querySelector('.view:not([hidden]) .pipelines-page');
     return !!page?.querySelector('tr[data-row="fill:Clients"]') && !page.querySelector('tr[data-row^="connect:"]');
   });
-  expect(`its row a file connected once, got "${await cellOf('fill:Clients', 'kind')}" and "${await cellOf('fill:Clients', 'state')}"`, (await cellOf('fill:Clients', 'kind')) === 'File, connected once' && (await cellOf('fill:Clients', 'state')) === 'Once');
+  // What it does, its file into its table (card 901: no kind), connected once.
+  expect(`its row its file into its table, connected once, got "${await cellOf('fill:Clients', 'does')}" and "${await cellOf('fill:Clients', 'state')}"`, (await cellOf('fill:Clients', 'does')) === 'imports/customers.csv → Clients' && (await cellOf('fill:Clients', 'state')) === 'Once');
   await view.getByRole('button', { name: 'Open clients', exact: true }).click();
   await page.getByText('Edsger', { exact: true }).first().waitFor();
   // Its columns in the order the contract says them, the first what a row is known by: the file's first, not the first text by name.
@@ -217,24 +228,26 @@ try {
   await unfoldAll(page);
   await openPart(page, 'Automations');
   const part = partOf(page).locator('.rows-source');
-  const came = part.locator('[data-came="imports/customers.csv"]');
+  // The process that made it, by its name and nothing else (card 904), and that people write its rows.
+  const came = part.locator('[data-fed="Clients"]');
   await came.waitFor();
   const panel = await part.innerText();
-  expect(`Came from first, and that people write its rows, got "${panel}"`, panel.includes('People write its rows') && panel.includes('Came from: imports/customers.csv'));
-  expect(`connected once and not synced, got "${panel}"`, /Connected once, .+: it does not sync\./.test(panel) && !panel.includes('Fed by'));
+  expect(`the process that made it by its name, and that people write its rows, got "${panel}"`, panel.includes('People write its rows') && (await came.innerText()).trim() === 'Clients');
+  expect(`nothing else of it, got "${panel}"`, !/Came from|Connected once|Fed by/.test(panel));
   await page.screenshot({ path: `${out}/connect-5-came.png` });
   await came.click();
-  await drawn.locator('.connect-view[data-stage="loaded"]').waitFor();
+  const made = page.locator('.view:not([hidden]) .blueprint-page[data-blueprint="std/connect"]');
+  await made.locator('.process-runs tbody tr[data-row]').first().waitFor();
 
-  // ── Its boxes, with the drawer open at what it came to ──
+  // ── Its boxes, with the page of what made it open ──
   for (const [width, height] of [
     [1280, 860],
     [1000, 860],
     [820, 860],
   ]) {
     await page.setViewportSize({ width, height });
-    const crowded = await pageCrowded(page, '.drawer');
-    expect(`nothing over anything else in the drawer at ${width} wide: ${crowded.join('; ')}`, crowded.length === 0);
+    const crowded = await pageCrowded(page, '.view:not([hidden])');
+    expect(`nothing over anything else on its page at ${width} wide: ${crowded.join('; ')}`, crowded.length === 0);
     const sideways = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(`nothing scrolling sideways at ${width} wide, by ${sideways}`, sideways <= 0);
   }

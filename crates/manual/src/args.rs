@@ -23,8 +23,12 @@ use std::sync::{Arc, Mutex};
 /// a switch.
 const TAKES_VALUE: &[&str] = &[
     "url",
+    // The template an agent is made from, and what one saved is offered as (`agent add --template`, `agent template save --title`).
+    "template",
+    "title",
     // What `table column` asks of a column: whether a relation shows on what it names, a dependency's start, a button's press.
     "show-on",
+    "show-chart",
     "blocked-start",
     "button",
     // A kind of notice: of which events, to whom, in what words, opening what (`notices kind`).
@@ -147,6 +151,10 @@ const TAKES_VALUE: &[&str] = &[
     "goes",
     "lands",
     "keep",
+    // How many bytes of what each step received are kept once it has ended (`logs --received-kept`).
+    "received-kept",
+    // How many times its usual time a step may take before it is said to be stuck (`logs --stuck-after`).
+    "stuck-after",
     "count",
     "prompt",
     "to",

@@ -82,7 +82,7 @@ try {
     { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('Flour, salt.\n') },
     { name: 'stock.html', mimeType: 'text/html', buffer: Buffer.from('<!doctype html><p id="said">The stock, drawn.</p>') },
   ]);
-  await composer.locator('.attaching-one', { hasText: 'stock.html' }).waitFor();
+  await composer.locator('.attaching-one[title^="stock.html ("]').waitFor();
   await composer.getByLabel('Message').fill('what we have');
   await page.keyboard.press('Enter');
   await page.locator('.channel > .split .message', { hasText: 'what we have' }).waitFor();

@@ -252,7 +252,7 @@ impl View {
         kinds.extend(stamps_of(fields).map(|stamp| (stamp.name, stamp.kind)));
         self.shown.check(&self.name, &self.kind, &kinds)?;
         if let Some(chart) = &self.chart {
-            chart.fits(&self.name, fields, &kinds)?;
+            chart.fits(&format!("the view `{}`", self.name), fields, &kinds)?;
         }
         Colouring::fits(&self.name, self.colours.as_deref().unwrap_or_default(), &kinds)?;
         for named in self.stamps.iter().flatten() {
@@ -490,6 +490,10 @@ impl View {
             widths.remove(name);
         }
         self.shown.widths.take_if(|widths| widths.is_empty());
+        if let Some(unheaded) = &mut self.shown.unheaded {
+            unheaded.retain(|one| one != name);
+        }
+        self.shown.unheaded.take_if(|unheaded| unheaded.is_empty());
         self.forget_column(name);
         self.group.take_if(|group| group == name);
         self.done.take_if(|done| done == name);

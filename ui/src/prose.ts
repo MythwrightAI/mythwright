@@ -55,7 +55,12 @@ export interface Item {
   depth: number;
   mark: string;
   spans: Span[];
+  /** A thing to do, as a task list of Markdown writes one (`- [ ] words`, `- [x] words`): whether it is done. Nothing for any other item. */
+  done?: boolean;
 }
+
+/** What begins the words of an item that is a thing to do (`write/markdown.ts` reads it the same). */
+const TASK = /^\[([ xX])\](?:[ \t]+|$)/;
 
 export type Block =
   | { is: 'text'; spans: Span[] }
@@ -182,7 +187,16 @@ function lines(part: string): Block[] {
     const text = words.join('\n').replace(/^\n+|\s+$/g, '');
     if (text !== '') blocks.push({ is: 'text', spans: spans(text) });
     if (quoted.length > 0) blocks.push({ is: 'quote', spans: spans(quoted.join('\n')) });
-    if (items.length > 0) blocks.push({ is: 'list', items: items.map((item) => ({ depth: item.depth, mark: item.mark, spans: spans(item.lines.join('\n').replace(/\s+$/, '')) })) });
+    if (items.length > 0) {
+      blocks.push({
+        is: 'list',
+        items: items.map((item) => {
+          const words = item.lines.join('\n').replace(/\s+$/, '');
+          const task = TASK.exec(words);
+          return { depth: item.depth, mark: item.mark, spans: spans(task ? words.slice(task[0].length) : words), ...(task ? { done: task[1] !== ' ' } : {}) };
+        }),
+      });
+    }
     words = [];
     quoted = [];
     items = [];
@@ -226,7 +240,8 @@ function lines(part: string): Block[] {
       items.push({ depth: Math.min(Math.floor(item[1]!.length / 2), 4), mark: item[2] ? `${item[2]}.` : '•', lines: [item[3]!], at: wordsOfItemAt(line) ?? 0 });
     } else {
       if (quoted.length > 0 || items.length > 0) close();
-      words.push(line);
+      // An empty line a page's writer left (`BLANK` in `write/markdown.ts`): drawn as one, the entity not shown.
+      words.push(line.trim() === '&nbsp;' ? '\u00a0' : line);
     }
   });
   close();

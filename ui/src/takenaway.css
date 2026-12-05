@@ -1,6 +1,6 @@
 /* The agents listed in Settings, each with what can be done with it at the end of its line, and the question asked before one is taken away. */
-/* What can be done with one beyond its buttons is a menu at the line's end, there to be found and no louder than the line. */
-.agent-line .row-more { opacity: 0.7; margin-right: 0; }
+/* What can be done with one beyond its buttons is a menu at the line's end, in the text's colour so it is seen at a glance on a dark theme, a little quieter than the line until pointed at. */
+.agent-line .row-more { opacity: 0.85; margin-right: 0; color: var(--text); }
 .agent-line .row-more:hover, .agent-line .row-more:focus-visible { opacity: 1; }
 .take-away h2 { margin: 0; overflow-wrap: anywhere; }
 .take-away p { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }

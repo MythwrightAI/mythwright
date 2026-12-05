@@ -27,10 +27,14 @@ table, and recommends one way.
    names a blueprint of the project's own to shape what came first
    (`[shape]`). `mw help pipeline` has the whole contract.
 
-The project's Pipelines page shows each pipeline's four steps (where the
-rows came from, what was read, how they were shaped, what was written),
-what each came to today and each round's diff, and the table's
-Automations says first which pipeline feeds it.
+A pipeline turns something that happened into something kept: what sets
+it off and what it writes or runs, which is how it is listed
+(`build.ran → build-times`). The project's Pipelines page shows each
+pipeline so, with its four steps (where the rows came from, what was
+read, how they were shaped, what was written), what each came to today
+and each round's diff; Activity's Processes calls the process that fills
+it by the pipeline's name (Build times), and the table's Automations says
+first which pipeline feeds it.
 
 Never write the rows from a script. A script that writes rows:
 
@@ -126,15 +130,16 @@ MW_TOKEN=$(cat ~/.config/insights.key) mw emit release.installed --data "$(print
 
 ## From the factory's own pipelines
 
-A project's pipeline is a blueprint of its own, so it says the same topic
-with an `emit` decision, and needs no key:
+A pipeline that runs something (a blueprint of the project's own, run as
+a row of its `triggers` says: `as main moves → gates`) says the same
+topic with an `emit` decision, and needs no key:
 
 ```js
 { key: "said", do: "emit", with: { topic: "release.installed", commit: about.commit, result: "up", branch: "main", environment: "prod" } }
 ```
 
-The pipeline that fills the table hears it as it hears what a script
-says. So the same table holds what happens outside the factory and what
+The pipeline that fills the table (`release.installed → deployments`)
+hears it as it hears what a script says. So the same table holds what happens outside the factory and what
 its own pipelines did.
 
 ## Changing the rules

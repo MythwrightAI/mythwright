@@ -411,7 +411,7 @@ async fn a_browser_signs_in_with_a_cookie_that_scripts_cannot_read_and_that_coun
 async fn an_agents_credential_does_what_its_slot_may_and_nothing_else() {
     let rig = Rig::new().await;
     rig.send("/api/channels", json!({ "name": "general" })).await;
-    rig.send("/api/channels/general/agents", json!({ "name": "helper" })).await;
+    rig.send("/api/channels/general/agents", json!({ "name": "helper" , "template": "helper" })).await;
     let token = std::fs::read_to_string(rig.dir.join("data/slots/helper/token")).unwrap();
     let as_agent = |method: Method, path: &'static str, body: Option<Value>| {
         let (rig, token) = (&rig, token.clone());

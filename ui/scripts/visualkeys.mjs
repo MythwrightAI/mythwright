@@ -85,7 +85,7 @@ try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('keymap', 'vim', 'on');
   await cli('project', 'create', '--bare', 'Learn');
-  await cli('agent', 'add', 'tutor', '--adapter', 'visualiser', '--project', 'learn', '--role', 'tutor');
+  await cli('agent', 'add', 'tutor', '--adapter', 'visualiser', '--project', 'learn', '--role', 'tutor', '--template', 'helper', '--yes');
   await cli('file', 'write', 'learn', 'sandboxes/sale.html', '--from', sandbox);
   const topic = JSON.parse((await cli('page', 'make', '--discussion', 'Linear maps', '--body', ARTICLE, '--project', 'learn', '--json')).stdout).id;
   await cli('page', 'visualise', topic, 'moves every point');

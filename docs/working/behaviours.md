@@ -104,7 +104,8 @@ as a text's was:
 | `most_in_hand` | How many decisions may be in hand at once (16 where not said) | `max_parallel` |
 | `keeps` | What its instance keeps as it begins (`{ "n": "${params.start}" }`) | `state` |
 | `keeps_nothing`, `one_at_a_time`, `env`, `uses`, `holds` | As before | `durable: false`, `one_at_a_time`, `env`, `uses`, `permissions` |
-| `labels` | What each of its processes is labelled where a person sees them (`pipeline`, `conductor`), with what a person adds and removes (`PUT /api/processes/{id}/labels`, card 858) | none |
+| `labels` | What each of its processes is labelled where a person sees them (`pipeline`, `keeper`, `conductor`), with what a person adds and removes (`PUT /api/processes/{id}/labels`, card 858) | none |
+| `process_name` | What each of its processes is called where a person sees it (`${params.pipeline}`), filled from its settings as each is read (`Engine::process_name_of`, the API's `process_name`), so a process running is named as the blueprint says now; none, its blueprint and key (card 901) | none |
 | `hears[].every`, `.when`, `.debounce`, `.at`, `.poll` | A handler on a timer; one that begins nothing where its condition (`event.data.n > 0`) does not hold, asked as the event comes and again when its turn comes; one that takes a burst as one run after a quiet | `every`, `when`, `debounce`, `at`, `poll` |
 
 What a text's steps gave as its `outputs` a behaviour says with `said` as
@@ -215,6 +216,7 @@ done as a text's step was):
 | `measure` | A name its step's time and outcome are measured under too | `measure` |
 | `code` | What its failure is called, beside why (`error.data.code`) | `else` |
 | `description` | What it is for, shown with its step | `description` |
+| `desired` | The state its step is meant to reach (card 904): `says` (in at most 300 characters), and as may be `check` (a path of its output there once it is reached), `by` (how long, from its beginning) and `waits` (for a person or an event: never stuck). Nothing the runner does: kept with the step and read where a run is read alone (`runs::track`) | none |
 
 And two more of the runner's own: `end` (`{ "status": "ok" | "failed",
 "reason" }`), which ends the run where it is done, inside a list too;
@@ -236,12 +238,23 @@ a run may carry.
   endings of `runner::holds`). A daemon stopped anywhere comes back,
   takes up the steps that were in hand as it takes up any step (told
   `again`, from its checkpoint: *Taking up a step* in `restarts.md`),
-  makes the view again from the rows, and asks again. The rows are what
+  makes the view again from the rows, and asks again where the stop came
+  before the asking that was due was answered. Where it came after, with
+  that asking's answer in hand and nothing ended since, it is not asked
+  as it comes back but when one of what it has in hand ends, as it would
+  have been had it not been stopped: the view then, that asking's with
+  what it decided in hand, is one a run never stopped is never shown
+  (`runs::asked::answered`; each decision's record keeps how many had
+  ended when it was decided and how many its asking began, `asked`). A
+  reminder that read its `wait` in the view as over, in hand or not, told
+  as the daemon came back two hours early (card 889). The rows are what
   they were, so the view is what it was (or one where a step in hand has
   since ended), so the answer is what it was: nothing done is done again,
   and what was in hand is asked once more, never more. That is the
   runner's rule, now held for a behaviour by construction, with nothing
-  the behaviour writes for it.
+  the behaviour writes for it. A run whose decisions were made by a
+  program from before `asked` was kept is asked as it comes back, as it
+  always was.
 - **The asking itself writes nothing.** It is a decision of the runner's,
   held as a `deciding` action's record is (`RunCx::hush`): what an answer
   sets off is written with the first step it begins. A card's cost goes
@@ -257,7 +270,7 @@ a run may carry.
   (fuel and memory), not around what it may touch.
 
 What a behaviour may not rely on: being asked once per change (it is asked
-again after a stop and whenever a step ends); being asked at a time; any
+again after a stop that cut an asking short, and whenever a step ends); being asked at a time; any
 order of two steps in hand ending; anything kept between two askings but
 the view. A script that keeps something at its top level between calls
 does not get it back (each call is a fresh instance; *Fresh or warm*).
@@ -1323,8 +1336,14 @@ departs from above, and why:
 - **What a step's record keeps** (one table step at the end, `conductor` 22:
   `steps.decided`, `runs.asked_again`): what it was decided as, whole the
   first time it is written in hand (what it is taken up as after a stop,
-  `with` and all), and only its key and action once it has ended, which
-  is all a view shows of it. A run taken up at a start with nothing in
+  `with` and all), and once it has ended its key, its action, its
+  `timeout` and what it was handed (`with`, `each`) cut to the owner's
+  `received_kept` (16 KB unless said; its largest values first, each made
+  `… cut: <n> bytes`, so the row still reads as a decision), written once,
+  by the first write that says it settled (`runs::received`, card 904). A
+  view shows only its key and action; a run's page shows the rest as the
+  step's Received, and whoever the run is kept from is handed its key and
+  action alone (`runs::asked::key_and_action`, card 906). A run taken up at a start with nothing in
   hand (so an asking was due or under way) is counted, in a write of its
   own; at the third time running it fails with the sentence of section 1,
   and the count begins again once an asking after a start is answered.
@@ -3550,6 +3569,45 @@ stopped. Crowded 40 at once on two processors, 0 failed. The tests:
 `selfsynced`'s file written as its following begins (on 1, 2 failed of
 80; on 2, 0 of 160) and written before it began (36 of 40 failed on 1; 0
 of 80 on 2).
+
+## As built: processes named for what they do, and keepers (card 901)
+
+From the council's question on what a pipeline is (P5, the owner's
+choice, with the owner's word of 2026-12-04 that a pipeline has no kind:
+a row says what it does). A blueprint's meta may say what each of its
+processes is called (`process_name`, a text with holes naming its
+settings: `"${params.pipeline}"`), checked as it is loaded (`needs_of`)
+and filled as a process is read (`Engine::process_name_of`): from the
+version it runs, else from the one its name finds now, so a process begun
+before its blueprint said one is named with nothing run again; none, and
+it is its blueprint and key. The API's process rows say it as
+`process_name`, `mw processes` first. What ships says one: `std/fill`,
+`std/synced` (its pipeline's name), `std/connect` (its file: a pipeline is
+named only once its contract is approved), `std/agent`, `std/council`
+(`@name`), `std/table`, `std/pipeline-at` (`At 02:00 UTC`), the
+conductors (by their place) and the keepers by their role.
+
+A **keeper** keeps others going and does nothing a person acts on:
+`std/fills` and `std/pipeline` are labelled `keeper` (the label `pipeline`
+now means a process that is one pipeline's, and `std/pipeline` lost it).
+`std/automations` and `std/flags` were looked at and are not keepers:
+each does its table's work itself and starts nothing. The client leaves
+keepers out of every view of Activity's Processes but All processes, what
+they keep set under the project's conductor, unless one failed.
+
+**Versions.** A name or a label changes nothing an instance does: the
+texts that gained only those keep their versions (a change of words that
+does what it did is the same version, `texts.rs`), and no race is owed.
+`std/fills` 3 hands a `std/synced` its pipeline by its name and the row as
+`row` (2 handed the row as `pipeline`), and `std/synced` 3 takes both,
+acting on `row` where it is said and on `pipeline` where it is not: each
+2 is answered by 3 (`behaviours::WAS`), and 3's cases hold an instance
+begun under 2 to what 2 decided. **Not raced**: given the same row, 3
+decides what 2 did, step for step, and only the words it is handed
+differ; a 2 cannot be handed `row` (a setting it does not name is
+refused), so there is no same work to race them on. The race of 2
+against 1 (`syncedraced.rs`) hands 1 its row as 3's keeper hands it, and
+still holds.
 
 ## Questions the design left open, answered
 

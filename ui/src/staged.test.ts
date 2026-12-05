@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { GraphNode, Step } from './api.ts';
-import { childAt, childOf, childRun, failedAt, drawnOf, earlierAsked, earlierSaid, earlierThan, stageCalled, stageOf, stagesOf, stageTook, WINDOW } from './staged.ts';
+import { childAt, childOf, childRun, failedAt, drawnOf, earlierAsked, earlierSaid, earlierThan, stageOf, stagesOf, WINDOW } from './staged.ts';
 
 const step = (name: string, status: Step['status'], started: number, finished: number | null, more: Partial<Step> = {}): Step => ({
   run: 'run_1',
@@ -66,8 +66,6 @@ test('a run of a text that is drawn is its stages in the order of the graph’s 
   assert.deepEqual(stages.map((one) => one.beside), [false, false, true, false]);
   assert.equal(stages[2]!.tolerated, true);
   assert.equal(stages[3]!.child, 'in_child');
-  assert.equal(stageCalled(stages[2]!), 'Run the tests.');
-  assert.equal(stageCalled(stages[1]!), 'lint');
   // Of one layer in the order the text says them, however they happened to begin.
   const swapped = stagesOf({ ...run, steps: [...steps].reverse() }, graph, 1000);
   assert.deepEqual(swapped.map((one) => one.key), ['build', 'lint', 'tests', 'deploy']);
@@ -79,8 +77,6 @@ test('each stage has its share of the run’s time, and a stage under way is mea
   assert.equal(stages[3]!.share, 100 / 200);
   const going = stagesOf({ ...run, finished: null, status: 'running', steps: [step('build', 'running', 100, null)] }, graph, 150);
   assert.equal(going[0]!.share, 1);
-  assert.equal(stageTook(going[0]!, 150, (ms) => `${ms}ms`), '50ms so far');
-  assert.equal(stageTook(stages[0]!, 1000, (ms) => `${ms}ms`), '60ms');
 });
 
 test('the stages a run has not come to yet are waiting while it goes on, and not run once it is over', () => {

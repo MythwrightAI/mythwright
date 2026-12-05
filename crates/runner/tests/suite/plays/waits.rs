@@ -48,6 +48,20 @@ fn naps(view: &View) -> Value {
     staged(view, &stages, json!({ "end": "done" }))
 }
 
+/// Waits a while, and then marks, reading its wait as over once it is in
+/// the view at all, in hand or ended, as a person's own script may: so it
+/// is to be asked no view a run never stopped is asked, which a run
+/// taken up with its wait in hand would be.
+fn naps_heedless(view: &View) -> Value {
+    if view.done("nap").is_none() {
+        return json!({ "do": [one("nap", "wait", json!({ "for": "2m" }))] });
+    }
+    if view.done("after").is_none() {
+        return json!({ "do": [one("after", "test.mark", json!({ "key": "after-nap" }))] });
+    }
+    json!({ "end": "done" })
+}
+
 /// Starts three side by side, one of them over at once, and waits for
 /// them together, with a name nothing was started under.
 fn gathers(view: &View) -> Value {
@@ -90,6 +104,7 @@ pub(super) fn behaviours(shipped: &mut Shipped) {
     add(shipped, meta("test/asks", &["test.echo"], &["done"]), asks);
     add(shipped, meta("test/gives-up", &["test.echo"], &["done"]), gives_up);
     add(shipped, meta("test/naps", &["test.mark"], &["done"]), naps);
+    add(shipped, meta("test/naps-heedless", &["test.mark"], &["done"]), naps_heedless);
     add(shipped, meta("test/gathers", &["test.mark"], &["done"]), gathers);
     add(shipped, meta("test/slow", &["test.sleep", "test.mark"], &["done"]), |view| {
         slept(view, "1m", "slow-done")
@@ -118,6 +133,17 @@ async fn a_wait_for_a_while_and_one_that_gives_up_end_when_they_would_wherever_t
     assert_eq!(after, &json!({ "gave_up": true }), "{}", found.usual);
     found.held();
     let found = anywhere(Scenario::of("naps", "behaviour:test/naps@1").over("4m", "1m")).await;
+    assert_eq!(asked(&found, "after:test.mark"), 1);
+    found.held();
+}
+
+#[tokio::test]
+async fn a_wait_its_behaviour_reads_as_over_while_in_hand_still_ends_when_it_would_wherever_the_conductor_is_stopped()
+ {
+    let found =
+        anywhere(Scenario::of("naps-heedless", "behaviour:test/naps-heedless@1").over("4m", "1m")).await;
+    let run = &found.usual["runs"]["test/naps-heedless@1[test/naps-heedless]"]["main"][0];
+    assert_eq!(run["steps"]["nap"]["status"], "ok", "{}", found.usual);
     assert_eq!(asked(&found, "after:test.mark"), 1);
     found.held();
 }

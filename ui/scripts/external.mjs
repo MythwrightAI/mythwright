@@ -104,7 +104,7 @@ try {
   await cli('apply', 'std/board', '--project', 'shop');
   await cli('channel', 'create', 'yard', '--project', 'shop');
   // An agent this factory starts, beside which the other is listed.
-  await cli('agent', 'add', 'helper', '--project', 'shop', '--channel', 'yard');
+  await cli('agent', 'add', 'helper', '--project', 'shop', '--channel', 'yard', '--template', 'helper', '--yes');
   const first = JSON.parse((await cli('board', 'add', 'shop', 'Hang the gate', '--json')).stdout).id;
   const second = JSON.parse((await cli('board', 'add', 'shop', 'Oil the latch', '--json')).stdout).id;
 
@@ -237,8 +237,13 @@ try {
         }),
       ),
     );
+  // It begins on its own inbox alone (card 870); started from Helper, on what an agent usually held and that inbox.
+  const bare = await lines(table);
+  expect(`a new one to begin on its own inbox alone, got ${JSON.stringify(bare)}`, bare.inbox === 'read and change' && bare.board === 'nothing' && bare.projects === 'nothing');
+  await dialog.getByLabel('The template it starts from').selectOption({ label: 'Helper' });
+  await page.waitForFunction(() => [...document.querySelectorAll('.holds-table select')].some((one) => one.getAttribute('aria-label') === 'What it may do with board' && one.options[one.selectedIndex].textContent.trim() === 'read and change'));
   const usual = await lines(table);
-  expect(`a new one to be offered what an agent usually holds, got ${JSON.stringify(usual)}`, usual.board === 'read and change' && usual.blueprints === 'read' && usual.agents === 'read' && usual.shell === 'nothing' && usual.admin === 'nothing');
+  expect(`a new one started from Helper to be offered what an agent usually holds, got ${JSON.stringify(usual)}`, usual.board === 'read and change' && usual.blueprints === 'read' && usual.agents === 'read' && usual.shell === 'nothing' && usual.admin === 'nothing');
   expect(`a new one to be offered its own inbox with that, got ${JSON.stringify(usual)}`, usual.inbox === 'read and change');
   await table.getByLabel('What it may do with channels').selectOption({ label: 'read' });
   expect('a line changed to be what is asked', (await lines(table)).channels === 'read');
@@ -310,8 +315,8 @@ try {
   // page has heard of both.
   await cli('workspace', 'create', 'Annex');
   await cli('project', 'create', 'Quarry', '--bare', '--workspace', 'annex');
-  await cli('agent', 'add', 'quarry-hand', '--project', 'quarry');
-  await cli('agent', 'add', 'rover');
+  await cli('agent', 'add', 'quarry-hand', '--project', 'quarry', '--template', 'helper', '--yes');
+  await cli('agent', 'add', 'rover', '--template', 'helper', '--yes');
   await until('an agent that is no project\'s to be offered', async () => (await giving.locator('option').allInnerTexts()).includes('rover (agent)') || 'not yet');
   const givenTo = await giving.locator('option').allInnerTexts();
   expect(`no agent of another workspace's project to be offered, got ${givenTo}`, !givenTo.includes('quarry-hand (agent)'));
@@ -553,7 +558,7 @@ try {
   expect('it to begin on the channel’s project', (await inChannel.getByLabel('The project it is listed with').inputValue()) === 'shop');
   await nameHere('Gate Keeper');
   expect(`what it will be called to be said, got "${await inChannel.locator('.invite-called').innerText()}"`, (await inChannel.locator('.invite-called').innerText()) === 'It will be called gate-keeper.');
-  expect(`what an agent usually holds to be offered, got ${JSON.stringify(await lines(inChannel.locator('.holds-table')))}`, (await lines(inChannel.locator('.holds-table'))).inbox === 'read and change');
+  expect(`its own inbox to be offered, got ${JSON.stringify(await lines(inChannel.locator('.holds-table')))}`, (await lines(inChannel.locator('.holds-table'))).inbox === 'read and change');
   // What it may ask is set here, as the Tools panel sets it, and is what it is invited with.
   // What it may do in the channel is folded until opened (card 829).
   await unfoldMay(inChannel);
@@ -579,7 +584,8 @@ try {
   expect(`an invitation and the command to be shown, each with Copy, got "${gateInvitation}"`, /^enrol_[a-z0-9]{40,}$/.test(gateInvitation) && (await invitedHere.locator('.invite-join').innerText()).trim() === `${meta.cli} agent join --url ${url}` && (await invitedHere.getByRole('button', { name: 'Copy', exact: true }).count()) === 2);
   expect('it to say that it works within three days', (await invitedHere.innerText()).includes('once, within the next 3 days'));
   const gateHolds = (await agentsSaid(page)).find((one) => one.name === 'gate-keeper')?.scopes ?? [];
-  expect(`it to hold what was set in the dialog, got ${gateHolds}`, gateHolds.includes('board:read') && !gateHolds.includes('board') && gateHolds.includes('channels'));
+  // Begun on its own inbox alone (card 870), it holds that and what was set.
+  expect(`it to hold what was set in the dialog, got ${gateHolds}`, gateHolds.includes('board:read') && !gateHolds.includes('board') && gateHolds.includes('inbox') && !gateHolds.includes('channels'));
   await atWidths(page, 'the invitation shown beside a channel', '11-channel-invited');
   await invitedHere.getByRole('button', { name: 'Done', exact: true }).click();
   await invitedHere.waitFor({ state: 'detached' });
@@ -609,7 +615,7 @@ try {
     return (await on.getByRole('menuitem').allInnerTexts()).map((one) => one.trim());
   };
   const offeredHelper = await menuOf(page, 'helper');
-  expect(`one added by hand to be offered moving it, got ${offeredHelper}`, offeredHelper.join('|') === 'Edit…|History|Stop|Move to project…|Remove…');
+  expect(`one added by hand to be offered moving it, got ${offeredHelper}`, offeredHelper.join('|') === 'Edit…|History|Stop|Move to project…|Save as template…|Remove…');
   await page.getByRole('menuitem', { name: 'Move to project…', exact: true }).click();
   const moving = page.locator('.modal .agent-move[data-agent="helper"]');
   await moving.getByRole('heading', { name: 'Move helper to another project' }).waitFor();
@@ -707,7 +713,10 @@ try {
   await narrowing.selectOption('shop');
   await page.getByRole('heading', { name: 'Shop', level: 2 }).waitFor();
   await openAdding();
-  expect('it to begin on the project the page is narrowed to', (await addOf('The project it works in').inputValue()) === 'shop');
+  // It begins on None (card 870), which is of no project; a template that asks for one begins on the one in view.
+  expect('it to begin on no project, starting from None', (await addOf('The project it works in').inputValue()) === '');
+  await addOf('The template it starts from').selectOption({ label: 'Project worker' });
+  expect('Project worker to begin on the project the page is narrowed to', (await addOf('The project it works in').inputValue()) === 'shop');
   await addOf('Name').fill('Helper');
   const takenSaid = await addDialog.locator('.add-agent-closed').innerText();
   expect(`a name an agent has to be said, got "${takenSaid}"`, takenSaid.startsWith('There is already an agent called helper.') && (await addDialog.getByRole('button', { name: 'Add agent', exact: true }).isDisabled()));
@@ -722,6 +731,7 @@ try {
   await narrowing.selectOption('cafe');
   await page.getByRole('heading', { name: 'Cafe', level: 2 }).waitFor();
   await openAdding();
+  await addOf('The template it starts from').selectOption({ label: 'Project worker' });
   expect('it to begin on Cafe', (await addOf('The project it works in').inputValue()) === 'cafe');
   await until('its environments to be offered', async () => (await addOf('The environment it works under').count()) === 1 || 'not yet');
   const envs = await addOf('The environment it works under').locator('option').allInnerTexts();

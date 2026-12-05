@@ -6,7 +6,7 @@
 export type Folded = string;
 
 /** What drops first from the row's end, as it narrows: the block of code first, Comment last. */
-export const DROPS: readonly Folded[] = ['block', 'code', 'quote', 'bullets', 'numbers', 'lines', 'strike', 'underline', 'italic', 'bold', 'comment'];
+export const DROPS: readonly Folded[] = ['block', 'code', 'quote', 'todo', 'bullets', 'numbers', 'lines', 'strike', 'underline', 'italic', 'bold', 'comment'];
 
 /** The things off the row where `count` of them have dropped, of those the row has (`has`). */
 export function droppedOf(count: number, has: readonly Folded[]): Folded[] {

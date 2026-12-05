@@ -78,6 +78,8 @@ pub fn behaviour() -> Stands {
         &["collection.ensure", "rows.defaults"],
         &["projects", "board", "records", "blueprints"],
     );
+    // Called so where a person sees its process (card 901).
+    meta.process_name = "The board".into();
     meta.keeps_nothing = false;
     Stands { meta, next }
 }

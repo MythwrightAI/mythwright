@@ -12,6 +12,16 @@ those headings.
 What is on the line since 0.4.0 and in no release yet. It becomes the
 next release's notes when that is made.
 
+**Processes named for what they do.** A process is called what it does
+(Build times, an agent's name, The board), with the blueprint that does
+it beside, in Activity's Processes and `mw processes`; a blueprint of
+your own says how its processes are called with `process_name` in its
+meta. A pipeline says what it does, what sets it off and what it writes
+or runs (`build.ran → Build times`), the same in Activity and on its
+project's Pipelines page, and `mw pipeline list` lists every pipeline so.
+What only keeps others going (labelled `keeper`) is out of the way but
+in All processes, and always shown when it fails.
+
 ## 0.4.0: conductors, resources and tables that fill themselves
 
 The fourth version, and still a preview. Every project, and the factory

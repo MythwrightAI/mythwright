@@ -38,7 +38,19 @@ pub fn settings() -> Vec<behaviour::Setting> {
             "holds",
             "list",
             list(),
-            "What its credential holds, as scopes; what an agent usually holds, if empty.",
+            "What its credential holds, as scopes; if empty, what an agent usually holds, unless `usual` is `off`.",
+        ),
+        (
+            "usual",
+            "text",
+            text("on"),
+            "Whether `holds` left empty means what an agent usually holds (`on`) or nothing (`off`, as for an agent added by hand).",
+        ),
+        (
+            "template",
+            "text",
+            text(""),
+            "The template it was made from, for reading only: nothing follows it. None, if empty.",
         ),
         (
             "wall",
@@ -92,9 +104,12 @@ pub fn behaviour() -> Stands {
     let settings = one_of(settings, "leave", &["", "finish", "now"]);
     let settings = one_of(settings, "on_stop", &["", "fail", "keep", "hand_on"]);
     let settings = one_of(settings, "order", &["", "oldest", "people_first", "cards_first"]);
+    let settings = one_of(settings, "usual", &["on", "off"]);
     let mut meta = meta(NAME, VERSION, DESCRIPTION, settings, &["agent.ensure", "agent.stop"], &["agents"]);
     // It holds its slot as long as it stands: kept as it goes, as its text.
     meta.keeps_nothing = false;
+    // Called by the agent's name where a person sees its process (card 901).
+    meta.process_name = "${params.name}".into();
     Stands { meta, next }
 }
 
@@ -118,6 +133,7 @@ fn brought(steps: &mut Steps) -> Option<()> {
     let with = json!({
         "name": a("name"), "role": a("role"), "rank": a("rank"), "instructions": a("instructions"),
         "adapter": a("adapter"), "model": a("model"), "permission_mode": a("permission"), "scopes": a("holds"),
+        "usual": a("usual"),
         "wall": a("wall"), "reads": a("reads"), "changes": a("changes"), "git": a("git"),
         "secrets": a("secrets"), "signins": a("signins"), "outlives": a("outlives"), "web": a("web"),
         "steps": a("steps"), "on_stop": a("on_stop"), "order": a("order"), "channel": a("joins"),

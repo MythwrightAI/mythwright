@@ -127,3 +127,29 @@
 .chart-settings .chart-kind { font-size: calc(12.5px * var(--size)); }
 .chart-ys { padding: 2px; }
 .chart-option > select { max-width: 60%; }
+
+/* A panel's head (card 879): its title, what its axes are held or zoomed to, and Keep range and Reset zoom at its right,
+   on one line as tall as a button so that the plot under it stands where it stood with none of them. */
+.chart-panel-head { display: flex; align-items: center; gap: 4px 10px; min-width: 0; min-height: calc(22px * var(--tall)); }
+.chart-panel-head > .chart-panel-title { flex: 0 1 auto; min-width: 0; }
+.chart-held { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(11.5px * var(--size)); font-variant-numeric: tabular-nums; }
+.chart-keep, .chart-reset { flex: none; height: calc(22px * var(--tall)); padding: 0 8px; color: var(--dim); font-size: calc(12px * var(--size)); }
+.chart-keep:hover, .chart-reset:hover { color: var(--text); }
+/* Over the plot the pointer is a crosshair, for a box to be dragged, which selects no words (a selection dragged is the
+   browser's own drag, which takes the pointer away); the page's ring where keys brought the keyboard to it. */
+.chart-plot { cursor: crosshair; user-select: none; -webkit-user-select: none; }
+.chart-plot:focus-visible { border-radius: calc(4px * var(--round)); }
+.chart-zoom-box { fill: color-mix(in srgb, var(--text) 8%, transparent); stroke: var(--line-strong); stroke-width: 1; stroke-dasharray: 3 2; pointer-events: none; }
+/* Zoomed in, the marks settle into their new places by their opacity alone, and not where less motion is asked for. */
+@media (prefers-reduced-motion: no-preference) {
+  .chart-marks.chart-zoomed { animation: chart-settle 160ms ease-out; }
+}
+@keyframes chart-settle { from { opacity: 0.35; } to { opacity: 1; } }
+/* The range each axis is held to, under the chart's settings: each axis a line, its name, from and to, the two fields
+   sharing what room there is (a time's field wider than a number's), so that nothing wraps in a narrow panel. */
+.chart-ranges { display: grid; gap: 4px; margin-top: 4px; }
+.chart-range-head { display: flex; align-items: center; min-height: calc(22px * var(--tall)); padding: 0 2px; font-size: calc(12.5px * var(--size)); }
+.chart-auto { height: calc(22px * var(--tall)); padding: 0 8px; color: var(--dim); font-size: calc(12px * var(--size)); }
+.chart-range { display: grid; grid-template-columns: auto minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 6px; min-width: 0; min-height: calc(30px * var(--tall)); padding: 0 2px; font-weight: 600; }
+.chart-range > .faint { font-weight: 400; }
+.chart-range > .chart-end { width: 100%; min-width: 0; font-weight: 400; }

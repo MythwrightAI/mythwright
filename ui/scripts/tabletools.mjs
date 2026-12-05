@@ -146,7 +146,7 @@ try {
   };
   const panel = (page) => page.locator('.table-with > .table-tools');
   const atRest = (page) => page.locator('.table-with > .table-tools[data-rest]');
-  const toolsButton = (page) => page.locator('.view .split > .view-head .head-acts').getByRole('button', { name: 'Tools', exact: true });
+  const toolsButton = (page) => page.locator('.view .split > .view-head .head-acts').getByRole('button', { name: 'Page settings', exact: true });
   /** The list's groups, each by its heading and what its lines say. */
   const groups = (page) =>
     panel(page)

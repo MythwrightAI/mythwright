@@ -89,7 +89,7 @@ async fn the_assistant_named_on_a_projects_card_is_given_the_card_and_answers_th
     // Says back what it was handed: what it was given is what it answers.
     let rig = rig("api-talkedon-named", &[("echo", &["cat"])]).await;
     // The factory's own agent, of no project.
-    rig.send("/api/agents", json!({ "name": "assistant", "adapter": "echo" })).await;
+    rig.send("/api/agents", json!({ "name": "assistant", "adapter": "echo" , "template": "helper" })).await;
     let id = card(&rig, "Sell mugs", "Mugs with the shop's name on them.").await;
     for change in [json!({ "labels": ["merch"], "seats": 2 }), json!({ "status": "ready" })] {
         let (status, changed) =
@@ -131,7 +131,7 @@ async fn the_assistant_named_on_a_projects_card_is_given_the_card_and_answers_th
 #[tokio::test]
 async fn an_agent_named_on_a_card_answers_what_is_said_after_without_being_named_until_it_is_told_to_stop() {
     let rig = rig("api-talkedon-follows", &[("plain", &["swallow", "say", "Noted."])]).await;
-    rig.send("/api/agents", json!({ "name": "helper", "adapter": "plain" })).await;
+    rig.send("/api/agents", json!({ "name": "helper", "adapter": "plain" , "template": "helper" })).await;
     let id = card(&rig, "Sell mugs", "").await;
     say(&rig, &id, "@helper hello").await;
     said(&rig, &id, 2).await;
@@ -156,7 +156,7 @@ async fn a_board_that_says_agents_follow_nothing_has_an_agent_answer_only_where_
     let rig = rig("api-talkedon-unfollowed", &[("plain", &["swallow", "say", "Noted."])]).await;
     let set = json!({ "blueprint": "std/cards", "project": "shop", "params": { "project": "shop", "follows": "off" }, "wait": true });
     rig.send("/api/apply", set).await;
-    rig.send("/api/agents", json!({ "name": "helper", "adapter": "plain" })).await;
+    rig.send("/api/agents", json!({ "name": "helper", "adapter": "plain" , "template": "helper" })).await;
     let id = card(&rig, "Sell mugs", "").await;
     say(&rig, &id, "@helper hello").await;
     said(&rig, &id, 2).await;
@@ -181,7 +181,7 @@ async fn two_agents_that_name_each_other_on_a_card_are_each_asked_once_and_go_no
     )
     .await;
     for (name, adapter) in [("helper", "one"), ("scout", "two"), ("clerk", "three")] {
-        rig.send("/api/agents", json!({ "name": name, "adapter": adapter })).await;
+        rig.send("/api/agents", json!({ "name": name, "adapter": adapter , "template": "helper" })).await;
     }
     let id = card(&rig, "Sell mugs", "").await;
     say(&rig, &id, "@helper start, please").await;
@@ -200,7 +200,7 @@ async fn two_agents_that_name_each_other_on_a_card_are_each_asked_once_and_go_no
 #[tokio::test]
 async fn what_an_agent_asked_on_a_card_changes_with_its_own_credential_is_its_own_in_the_cards_history() {
     let rig = rig("api-talkedon-moved", &[("plain", &["swallow", "say", "Moved it on."])]).await;
-    rig.send("/api/agents", json!({ "name": "assistant", "adapter": "plain" })).await;
+    rig.send("/api/agents", json!({ "name": "assistant", "adapter": "plain" , "template": "helper" })).await;
     let id = card(&rig, "Sell mugs", "").await;
     say(&rig, &id, "@assistant this is ready to work, move it on").await;
     said(&rig, &id, 2).await;
@@ -244,7 +244,7 @@ async fn an_agent_that_may_not_change_the_card_is_told_so_and_to_say_so_and_is_r
 async fn an_agent_is_asked_on_a_card_only_by_whoever_holds_what_it_holds_and_only_where_it_may_read_the_card()
 {
     let rig = rig("api-talkedon-held", &[("plain", &["swallow", "say", "Noted."])]).await;
-    rig.send("/api/agents", json!({ "name": "assistant", "adapter": "plain" })).await;
+    rig.send("/api/agents", json!({ "name": "assistant", "adapter": "plain" , "template": "helper" })).await;
     let blind = json!({ "name": "blind", "adapter": "plain", "scopes": ["channels"] });
     rig.send("/api/agents", blind).await;
     let id = card(&rig, "Sell mugs", "").await;
@@ -352,7 +352,7 @@ impl Scenario for Named {
         let (rig, at) = node_with_stand_ins("api-talkedon").await;
         rig.send("/api/projects", json!({ "name": "Shop" })).await;
         rig.send("/api/apply", json!({ "blueprint": "std/board", "project": "shop", "wait": true })).await;
-        rig.send("/api/agents", json!({ "name": "helper", "adapter": "critic" })).await;
+        rig.send("/api/agents", json!({ "name": "helper", "adapter": "critic", "template": "helper" })).await;
         let id = card(&rig, "Sell mugs", "").await;
         let mut play = Play::on(rig, &at).await;
         play.notes.insert("card", id);
@@ -436,7 +436,7 @@ fn as_kept(name: &str, text: &str) {
 #[tokio::test]
 async fn what_an_agent_asked_on_a_card_is_told_of_it_as_the_words_ship_is_what_was_kept() {
     let rig = rig("api-talkedon-kept", &[("echo", &["cat"])]).await;
-    rig.send("/api/agents", json!({ "name": "assistant", "adapter": "echo" })).await;
+    rig.send("/api/agents", json!({ "name": "assistant", "adapter": "echo" , "template": "helper" })).await;
     // One with nothing said of it, and one given, labelled, wanted by a day, held to a policy and worked on a branch.
     let bare = card(&rig, "Sell cups", "").await;
     let id = card(&rig, "Sell mugs", "Mugs with the shop's name on them.").await;

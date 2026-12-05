@@ -127,7 +127,7 @@ try {
   await writeFile(join(home, 'stepper', 'extension.yaml'), PACKAGE);
   await cli('package', 'add', join(home, 'stepper'));
   await cli('project', 'create', '--bare', 'Learn');
-  await cli('agent', 'add', 'tutor', '--adapter', 'stepper', '--project', 'learn', '--role', 'tutor');
+  await cli('agent', 'add', 'tutor', '--adapter', 'stepper', '--project', 'learn', '--role', 'tutor', '--template', 'helper', '--yes');
 
   const cache = `${homedir()}/.cache/ms-playwright`;
   const shells = (await readdir(cache)).filter((entry) => entry.startsWith('chromium_headless_shell')).sort();

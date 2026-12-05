@@ -9,10 +9,10 @@
 // (as the fleet says one: the reason, the whole of it as detail, and the
 // run it is about). Opened, the message offers the run that failed first
 // and what was running after it; the first opens the run's page as a tab,
-// with the stage that failed marked, in view, saying why and what it
-// wrote. A message about a run that is not kept says so in its place and
+// its steps one table with the step that failed marked, in view and open,
+// saying why in its row and what it wrote under it. A message about a run that is not kept says so in its place and
 // offers nothing to press for it. Nothing of the details lies over
-// anything else of them, and the stage is in view, at three widths and a
+// anything else of them, and nothing of the run scrolls sideways, at three widths and a
 // phone's, plainly and at whatever look the check is run with.
 
 import { blueprint, loaded } from './behaved.mjs';
@@ -109,43 +109,38 @@ export async function failedRun({ page, out, expect, cli, binary }) {
   await said.locator('.said-by').scrollIntoViewIfNeeded();
   await open.click();
 
-  // The run's page, a tab of its own, the stage that failed marked and in view, with why and what it wrote.
+  // The run's page, a tab of its own, its steps one table: the step that failed marked, open, in view, with why and what it wrote.
   const run = page.locator('.pipeline-run');
   await run.waitFor();
-  const stage = run.locator('.pipeline-stage[aria-current="step"]');
+  const stage = run.locator('tr[data-row][aria-current="true"]');
   await stage.waitFor();
-  expect(`the stage marked to be the one that failed, got ${await stage.getAttribute('data-stage')}`, (await stage.getAttribute('data-stage')) === 'onward');
-  expect('only that stage marked', (await run.locator('[aria-current="step"]').count()) === 1);
-  await stage.locator('.step-error').waitFor();
-  await page.waitForFunction(() => document.querySelector('.pipeline-stage[aria-current="step"] .step-log [data-first], .pipeline-stage[aria-current="step"] .step-log')?.textContent.includes('--no-such-flag'), null, { timeout: 15_000 });
-  // Every step's output read, which is what pushed the stage down as it came.
-  await page.waitForFunction(() => document.querySelectorAll('.pipeline-run .step-log').length >= 4 && !document.querySelector('.pipeline-run .step-log.faint'));
+  const marked = await stage.getAttribute('data-row');
+  expect(`the step marked to be the one that failed, got ${marked}`, marked?.endsWith('/onward'));
+  expect('only that step marked', (await run.locator('[aria-current]').count()) === 1);
+  const why = await stage.locator('td').evaluateAll((cells) => cells.map((one) => one.textContent).join(' '));
+  expect(`why it failed said in its row, got "${why}"`, /exited|code|fail/i.test(why));
+  expect('its row open as the run is read', (await stage.locator('button.grid-turn').getAttribute('aria-expanded')) === 'true');
+  const inside = stage.locator('xpath=following-sibling::tr[1][contains(@class, "grid-within")]');
+  await inside.locator('.step-log', { hasText: '--no-such-flag' }).waitFor({ timeout: 15_000 });
   const inView = async () =>
     run.evaluate((root) => {
-      const marked = root.querySelector('[aria-current="step"]');
-      // What the page scrolls in: the nearest part above the stage that scrolls.
+      const marked = root.querySelector('tr[aria-current]');
+      // What the page scrolls in: the nearest part above the row that scrolls.
       let scroller = marked.parentElement;
       while (scroller && !(/(auto|scroll)/.test(getComputedStyle(scroller).overflowY) && scroller.scrollHeight > scroller.clientHeight)) scroller = scroller.parentElement;
       const seen = (scroller ?? document.documentElement).getBoundingClientRect();
       const box = marked.getBoundingClientRect();
-      // Its band, and why it failed, in sight: brought to the top, or as far as the page scrolls.
-      const why = marked.querySelector('.step-error').getBoundingClientRect();
-      return box.top >= Math.max(seen.top, 0) - 1 && why.bottom <= Math.min(seen.bottom, innerHeight) + 1 && (!scroller || box.top < seen.top + 60 || scroller.scrollTop >= scroller.scrollHeight - scroller.clientHeight - 1);
+      return box.top >= Math.max(seen.top, 0) - 1 && box.bottom <= Math.min(seen.bottom, innerHeight) + 1;
     });
-  // Brought there once what is above it is laid out, which is a moment after the last of its output is read: waited for, a frame at a time.
   let seen = await inView();
   for (const until = Date.now() + 10_000; !seen && Date.now() < until; seen = await inView()) await page.evaluate(() => new Promise(requestAnimationFrame));
-  expect('the stage that failed in view as the run is opened', seen);
+  expect('the step that failed in view as the run is opened', seen);
   await page.screenshot({ path: `${out}/failedrun-run.png` });
   for (const [width, height] of widths) {
     await page.setViewportSize({ width, height });
     await stage.scrollIntoViewIfNeeded();
-    const over = await stage.evaluate((one) => {
-      const kids = [...one.querySelectorAll(':scope > .stage-band, :scope > .stage-inside')].map((el) => el.getBoundingClientRect());
-      const own = one.getBoundingClientRect();
-      return kids.some((b) => b.left < own.left - 1 || b.right > own.right + 1) || document.scrollingElement.scrollWidth > window.innerWidth;
-    });
-    expect(`the stage that failed inside itself and nothing scrolling sideways at ${width} wide`, !over);
+    const sideways = await page.evaluate(() => document.scrollingElement.scrollWidth > window.innerWidth || [...document.querySelectorAll('.pipeline-run .step-log')].some((log) => log.scrollWidth > log.clientWidth + 1));
+    expect(`nothing of the page nor of a log scrolling sideways at ${width} wide`, !sideways);
     await page.screenshot({ path: `${out}/failedrun-run-${width}.png` });
   }
   await page.setViewportSize({ width: 1280, height: 860 });

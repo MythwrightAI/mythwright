@@ -28,108 +28,26 @@
 //! used. This module is the mechanism under that: keeping, holding, giving
 //! back, setting aside and handing over.
 
-use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::Duration;
 
 use kernel::{Cancel, Error, Principal, Result, Source};
 use rusqlite::params;
-use serde::{Deserialize, Serialize};
 use serde_json::json;
 use tokio::sync::Notify;
+
+use extensions::signins::write_private;
+pub use extensions::signins::{
+    Handed, Holder, KEY, Kept, NewSignIn, Pool, SUBSCRIPTION, SignIn, folder_kept,
+};
 
 use crate::handed::{Handing, Kind, Limit};
 use crate::rule::{Asked, Decision, Offered};
 use crate::{Agents, Slot};
 
-/// What a slot says to draw any subscription of its package, or any key.
-/// No sign-in can be called one of these, or a kind's name.
-pub const SUBSCRIPTION: &str = "subscription";
-pub const KEY: &str = "key";
-
-/// A turn that holds a sign-in.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Holder {
-    pub slot: String,
-    pub turn: String,
-    /// When it was handed over, in milliseconds since 1970.
-    pub since: i64,
-}
-
-/// A sign-in as it is listed. It never has the value.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-pub struct SignIn {
-    pub name: String,
-    /// The agent package whose program it signs in.
-    #[serde(rename = "for")]
-    pub package: String,
-    /// `key`, `token` or `folder`.
-    pub kind: &'static str,
-    /// How many turns may hold it at once.
-    pub at_once: u32,
-    /// For a folder: where it is.
-    pub folder: Option<String>,
-    /// When it was last handed out.
-    pub last_used: Option<i64>,
-    pub held_by: Vec<Holder>,
-    /// Set aside until then, having reached its limit.
-    pub aside_until: Option<i64>,
-    pub aside_why: Option<String>,
-    pub created: i64,
-}
-
-/// A sign-in to add, or to put in place of the one of its name.
-#[derive(Clone, Debug, Default)]
-pub struct NewSignIn {
-    pub name: String,
-    pub package: String,
-    pub kind: String,
-    /// The value of a key or a token.
-    pub value: Option<String>,
-    /// Where a folder is.
-    pub folder: Option<String>,
-    pub at_once: Option<u32>,
-}
-
-struct Kept {
-    kind: Kind,
-    shown: SignIn,
-}
-
-impl Kept {
-    fn aside(&self, now: i64) -> Option<i64> {
-        self.shown.aside_until.filter(|until| *until > now)
-    }
-
-    fn free(&self, now: i64) -> bool {
-        self.aside(now).is_none() && self.shown.held_by.len() < self.shown.at_once as usize
-    }
-}
-
-/// Every sign-in, and what tells a waiting turn that something changed.
-#[derive(Default)]
-pub(crate) struct Pool {
-    kept: Mutex<BTreeMap<String, Kept>>,
-    changed: Notify,
-}
-
 const SIGNIN: &str =
     "name, package, kind, at_once, folder, last_used, held_by, aside_until, aside_why, created";
-
-/// A sign-in's folder as its row has it, said as a whole path is said
-/// now. On Windows a program from before whole paths were said plainly
-/// (`kernel::whole`) wrote the system's long form of it (`\\?\C:\…`),
-/// which is the same folder and other text: the folder added again
-/// under another name was not seen to be a sign-in already, and a
-/// program was handed the long form to keep its sign-in in. Read so, a
-/// row is the folder that was written down, wherever it is compared or
-/// handed on. Only there (`windows`): anywhere else a name may begin as
-/// a long form does, and is left as it is, as `whole::said_plainly`
-/// leaves it.
-pub fn folder_kept(written: String, windows: bool) -> String {
-    if windows { kernel::whole::plainly(&written) } else { written }
-}
 
 fn read_signin(row: &rusqlite::Row<'_>) -> rusqlite::Result<Kept> {
     let kind = Kind::parse(&row.get::<_, String>(2)?).unwrap_or(Kind::Key);
@@ -162,59 +80,6 @@ pub(crate) struct Drawn {
     given_back: bool,
 }
 
-/// What a program is started with for a turn that holds a sign-in.
-pub(crate) struct Handed {
-    /// The variables its environment gains, and those it loses.
-    pub gains: BTreeMap<String, String>,
-    pub loses: Vec<String>,
-    /// The value of a key or a token, and the name it is said by instead.
-    secret: Option<(String, String)>,
-    /// The folders it was handed: the sign-in's own, where it is one, and
-    /// the slot's in place of the program's usual. Behind a wall these are
-    /// what it is shown to sign in with.
-    pub folders: Vec<std::path::PathBuf>,
-}
-
-impl Handed {
-    /// Whether its program is told a folder to keep its own things in,
-    /// in place of where it usually keeps them in its home: what it reads
-    /// there is then found there and not under its home.
-    pub(crate) fn moves_its_folder(&self) -> bool {
-        self.gains
-            .values()
-            .any(|value| self.folders.iter().any(|folder| folder.as_path() == std::path::Path::new(value)))
-    }
-
-    /// The same as [`Handed::unsaid`] for something that has the program's
-    /// environment and not this: the variables the value is in, and what
-    /// it is said as in its place. `None` where it was handed a value that
-    /// is in no variable, which only what holds the value can take out.
-    pub(crate) fn unsay(&self) -> Option<Vec<(String, String)>> {
-        let Some((value, name)) = &self.secret else { return Some(Vec::new()) };
-        let within: Vec<(String, String)> = self
-            .gains
-            .iter()
-            .filter(|(_, held)| *held == value)
-            .map(|(variable, _)| (variable.clone(), format!("[the sign-in `{name}`]")))
-            .collect();
-        (!within.is_empty()).then_some(within)
-    }
-
-    /// What the program said, with the value it was handed taken out. A
-    /// program that repeats its key, in an answer or in the words it fails
-    /// with, would otherwise have it written down with the turn.
-    pub(crate) fn unsaid(&self, said: &str) -> String {
-        match &self.secret {
-            // Too short to be told from ordinary words is too short to
-            // be a secret.
-            Some((value, name)) if value.len() >= 6 && said.contains(value.as_str()) => {
-                said.replace(value.as_str(), &format!("[the sign-in `{name}`]"))
-            }
-            _ => said.to_string(),
-        }
-    }
-}
-
 impl Drop for Drawn {
     fn drop(&mut self) {
         if !self.given_back {
@@ -223,45 +88,20 @@ impl Drop for Drawn {
     }
 }
 
-impl Pool {
-    /// Reads what the factory holds. Nothing is held by anyone when a
-    /// daemon starts: a turn's program ends with the daemon that ran it.
-    pub(crate) async fn open(journal: &journal::Journal) -> Result<Pool> {
-        let kept = journal
-            .db()
-            .call(|connection| {
-                connection.execute("UPDATE signins SET held_by = '[]' WHERE held_by != '[]'", [])?;
-                let mut statement = connection.prepare(&format!("SELECT {SIGNIN} FROM signins"))?;
-                let rows = statement.query_map([], read_signin)?;
-                rows.collect::<rusqlite::Result<Vec<Kept>>>()
-            })
-            .await?;
-        let kept = kept.into_iter().map(|kept| (kept.shown.name.clone(), kept)).collect();
-        Ok(Pool { kept: Mutex::new(kept), changed: Notify::new() })
-    }
-}
-
-/// Makes a file that only its owner can read from the moment it exists.
-fn write_private(path: &std::path::Path, value: &[u8]) -> std::io::Result<()> {
-    use std::io::Write;
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir)?;
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))?;
-        }
-    }
-    // Never there with what it had and another's leave to read it.
-    let _ = std::fs::remove_file(path);
-    let mut options = std::fs::OpenOptions::new();
-    options.write(true).create_new(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.mode(0o600);
-    }
-    options.open(path)?.write_all(value)
+/// Reads what the factory holds. Nothing is held by anyone when a
+/// daemon starts: a turn's program ends with the daemon that ran it.
+pub(crate) async fn open(journal: &journal::Journal) -> Result<Pool> {
+    let kept = journal
+        .db()
+        .call(|connection| {
+            connection.execute("UPDATE signins SET held_by = '[]' WHERE held_by != '[]'", [])?;
+            let mut statement = connection.prepare(&format!("SELECT {SIGNIN} FROM signins"))?;
+            let rows = statement.query_map([], read_signin)?;
+            rows.collect::<rusqlite::Result<Vec<Kept>>>()
+        })
+        .await?;
+    let kept = kept.into_iter().map(|kept| (kept.shown.name.clone(), kept)).collect();
+    Ok(Pool { kept: Mutex::new(kept), changed: Notify::new() })
 }
 
 impl Agents {

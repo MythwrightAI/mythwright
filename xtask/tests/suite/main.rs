@@ -11,6 +11,7 @@ mod clock;
 // made a program by its mode.
 #[cfg(unix)]
 mod crowd;
+mod decisions;
 mod general;
 mod generations;
 // Unix's: what stands in for a build here is that system's (programs

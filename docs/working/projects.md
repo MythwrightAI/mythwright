@@ -454,10 +454,13 @@ environment holds.
 
 ### Pipelines that fill a table
 
-- A project's pipelines are of two kinds, listed together on its
-  Pipelines page as rows of one table: those that run (above: its own
+- A project's pipelines are listed together on its Pipelines page as rows
+  of one table, each said by what it does, what sets it off and what it
+  writes or runs (card 901: `build.ran → Build times`, `as main moves →
+  gates`), with no kind beside: those that run (above: its own
   blueprints, run as its triggers say) and those that fill a table (card
-  805; `compare/target/connect/PIPELINES.md` is the design). One that
+  805; `compare/target/connect/PIPELINES.md` is the design). `mw pipeline
+  list` lists both so (`settings::printed::runs` for the triggers'). One that
   fills is a **contract**: a row of the project's `fills` (model `fill`:
   `title`, `contract`, the contract as TOML, and `on`), said in its
   pipelines settings file beside the triggers (`settings::file::KINDS`).
@@ -469,12 +472,16 @@ environment holds.
 - Its versions are the row's history: each change of `contract` is a line
   with who made it, its text before kept in `record_earlier`; the version
   is one more than those lines (`Fills::show`).
-- What runs them is two blueprints that ship as JavaScript: `std/fills`,
+- What runs them is two blueprints that ship as JavaScript: `std/fills`
+  (labelled `keeper`, called "Keeps the pipelines that fill", card 901),
   one a project, applied as whoever sets the first contract
   (`settings::Fills::set`, as `automations` applies `std/automations`),
   declares `fills` and keeps a child `std/fill` going for each contract
   that is on and can run (`as: fill-<row id>`, given the project, the
-  pipeline and its topic), stops it when paused or removed and starts it
+  pipeline by its name and its topic; its process is called by that name,
+  `process_name`), and since 3 a `std/synced` given the pipeline by its
+  name and its row as `row` (2 gave it the row as `pipeline`, which an
+  instance begun so keeps), stops it when paused or removed and starts it
   again when the contract changes. A `std/fill` hears its contract's topic
   (`on: "${params.topic}"`, `outside: true`: the runner fills a setting in
   what an outside handler hears, `runner`'s `trigger/heard.rs`, and
@@ -513,12 +520,12 @@ environment holds.
   to (when it last began, how often and how many failed since a moment,
   its latest runs) is `/api/pipelines/ran?project=&since=&name=…`
   (`settings::ran`, as far as 500 runs of each, as a fill's steps are
-  counted). The client's Pipelines page is one table of both kinds
+  counted). The client's Pipelines page is one table of both
   (card 809; `pipelinerows.ts`, `views/pipelines.tsx`; *Lists that are
   no table* in client-tables.md), each row opening the pipeline in the
   drawer (`views/pipelinedrawer.tsx`: its steps, Pause or Resume, Edit,
-  Runs, Run); a table's Automations says **Fed by** first
-  (`views/rowsource.tsx`). API suite `filled.rs`
+  Runs, Run); a table's Automations name the process that fills it,
+  by its name alone, opening its page (`views/rowsource.tsx`, card 904). API suite `filled.rs`
   and `outside.rs` (the insights example as four contracts), client check
   `filled.mjs`.
 

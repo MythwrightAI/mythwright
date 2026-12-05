@@ -58,6 +58,58 @@ the stand-in program (`crates/hosting/standin`).
   default; `ensure` gives a new one a wall). Do not wall them in a migration:
   their programs were never run behind one.
 
+### Holding nothing until given, and templates (card 870)
+
+- **A new agent added by hand holds nothing** unless it is given scopes or
+  made from a template: at `POST /api/agents`, the channel's
+  `POST /api/channels/{id}/agents`, `mw agent add` and an invitation (which
+  gives an external agent its own `inbox` alone). It answers what it is asked
+  all the same: its answers are said on the asker's leave (*Answers and
+  posts*). One that is there keeps what it holds where nothing is said, and
+  `scopes: []` (`--no-scopes`) takes everything away.
+- How: `std/agent`'s `usual` (`on` unless said) says whether `holds` left
+  empty is what an agent usually holds or nothing, and `agent.ensure` takes it
+  as `usual`. `byhand` always says `usual: off`, and `params_of` says it with
+  the slot's scopes whole, so an agent holding nothing is applied again as it
+  is. **A fleet's row and a blueprint that brings agents up are unchanged**:
+  `usual` is `on` for them, so an emptied `holds` cell is still the usual (the
+  row is the fleet's template), and every instance from before reads as it did
+  (`setup::followed` finds nothing to apply). `Agents::ensure`'s own fallback
+  is reached only for slots that are there. `template` is a param for reading
+  only, shown as the agent's *Made from*; nothing follows it.
+- **Templates** are parts of the application project, `agents/<name>.toml`
+  (`shaped::catalog::Kind::Template`); five ship, the texts
+  `behaviours/std/agents/*.toml` (`behaviours::TEMPLATES`). One is read by
+  `shaped::templates::read`: a template's own keys (`title`, `says`,
+  `project` `ask`|`none`, `offered`, `first`, `works`) and the settings of
+  `std/agent` it may give many agents; never what the door asks each time
+  (name, adapter, model, channel) nor what lets a program past its wall, at a
+  secret or beyond the factory (`wall`, `reads`, `changes`, `outlives`, `web`,
+  `secrets`, `signins`, `permission = "full"`), and `holds` only within
+  `settings::allowed()` and never what is held only while elevated. An unfit
+  one is said once (`part.refused`) and not offered. `works` is read and kept,
+  and applied once agents of no project can work where they are asked (A3).
+- A template is used only where its text is vouched for
+  (`shaped::templated`, `State::vouched`: the text's hash and who): what ships
+  by shipping; one saved by `PUT /api/agent/templates/{name}` (from `text`, or
+  `from` an agent's settings) as the saver; one written any other way by
+  `POST /api/agent/templates/{name}/vouch`; an upgrade's merge taken
+  (`mw part take`) as whoever takes it. Each takes `admin` (the owner and
+  whoever manages the factory, security.md), `agents:write` and holding
+  every scope it gives; one changed since is refused at every door with what to
+  do. The routes are `resources`' (`template_routes`), merged by `api` under
+  `/api/agent/templates` behind its caller layer, like the resource types'.
+- Applied at a door (`Shaped::from_template`, then `byhand::add`): the template
+  fills what the door did not say, its holds always; a template of no project
+  says `project: ""`, which is none, the channel's door included. The client's
+  add dialog begins on **Start from: None** (no shipped template says
+  `first`), and `mw agent add --template` prints what it gives first.
+- **Work that hands a folder goes only to an agent that can work in one**:
+  `assign`'s `ours` and `freest` leave out an agent of no project this
+  factory starts, and a step that hands `cwd` chooses among agents of a
+  project (`pick`). Until such an agent can work where it is asked, it works
+  in its own folder (`workdir`).
+
 ### Empty cells
 
 - A cell emptied in the client is kept as empty text; one never filled is
@@ -684,8 +736,8 @@ external agent is in a kept channel as a person is.
   (`views/invite.tsx`). Narrowed like Activity and Measurements (`Narrow`, in
   the page's head while the Agents tab shows: the workspace, a project, or All
   workspaces). Bands (`banded` in `ui/src/agentbands.ts`):
-  projects in panel order, the factory's own last and only under All
-  workspaces, stopped agents last. A check reading every agent picks All
+  projects in panel order, the factory's own last under every narrowing
+  (they work for any workspace, card 870), stopped agents last. A check reading every agent picks All
   workspaces (`agentsPage` in `ui/scripts/apart.mjs`).
 - What an agent is doing is `doingNow` (`ui/src/doing.ts`), from turn events
   read once with `Arriving` and followed after; a kept channel's turn shows

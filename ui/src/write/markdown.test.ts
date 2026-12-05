@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parsed, written } from './markdown.ts';
+import { parsed, schema, written } from './markdown.ts';
 
 const again = (markdown: string) => written(parsed(markdown));
 
@@ -106,4 +106,80 @@ test('struck and underlined words go through the editor as the composer writes t
     [line.child(0), line.child(2)].map((child) => child.marks.map((mark) => mark.type.name)),
     [['strike'], ['underline']],
   );
+});
+
+test('a to-do list goes through the editor as a task list of Markdown is written, each item ticked or not', () => {
+  const text = '- [ ] Buy milk\n- [x] Call Ada\n  - [ ] Ask about frogs\n- plain item\n';
+  assert.equal(again(text), text);
+  const items = parsed(text).firstChild!;
+  assert.deepEqual([0, 1, 2].map((at) => items.child(at).attrs.checked), [false, true, null]);
+  assert.equal(items.child(0).textContent, 'Buy milk', 'the box is no part of the words');
+  assert.equal(items.child(1).child(1).firstChild!.attrs.checked, false, 'a nested item is one too');
+});
+
+test('a ticked item is written ticked, an untouched one as it was, and [X] is read as ticked', () => {
+  const doc = parsed('- [X] Done\n- [ ] Not yet\n');
+  assert.equal(doc.firstChild!.child(0).attrs.checked, true);
+  const ticked = doc.firstChild!.child(1).type.create({ checked: true }, doc.firstChild!.child(1).content);
+  const list = doc.firstChild!.copy(doc.firstChild!.content.replaceChild(1, ticked));
+  assert.equal(written(doc.copy(doc.content.replaceChild(0, list))), '- [x] Done\n- [x] Not yet\n');
+});
+
+test('an empty thing to do is its box alone, and words that only look like a box in a plain item stay words', () => {
+  assert.equal(again('- [ ] One\n- [ ]\n'), '- [ ] One\n- [ ]\n');
+  assert.equal(parsed('- [ ]\n').firstChild!.child(0).attrs.checked, false);
+  // Not a box: no space after it, or not at the start of the item.
+  assert.equal(parsed('- [ ]x\n').firstChild!.child(0).attrs.checked, null);
+  assert.equal(parsed('- see [ ] here\n').firstChild!.child(0).attrs.checked, null);
+  const plain = parsed('- \\[ \\] not a box\n');
+  assert.equal(plain.firstChild!.child(0).attrs.checked, null);
+  assert.equal(again('- \\[ \\] not a box\n'), '- \\[ \\] not a box\n');
+});
+
+test('a numbered list may hold things to do too', () => {
+  const text = '1. [ ] First\n2. [x] Second\n';
+  assert.equal(again(text), text);
+});
+
+// Empty lines a writer leaves between the blocks of a page (card 927).
+const p = (words?: string) => schema.node('paragraph', null, words ? [schema.text(words)] : []);
+const docOf = (...blocks: ReturnType<typeof p>[]) => schema.node('doc', null, blocks);
+const words = (doc: ReturnType<typeof parsed>) => doc.content.content.map((block) => (block.type.name === 'paragraph' ? block.textContent : block.type.name));
+
+test('an empty line between two paragraphs is kept as a line of &nbsp; and read back as an empty paragraph', () => {
+  const one = written(docOf(p('Before.'), p(), p('After.')));
+  assert.equal(one, 'Before.\n\n&nbsp;\n\nAfter.\n');
+  assert.deepEqual(words(parsed(one)), ['Before.', '', 'After.']);
+  assert.equal(parsed(one).child(1).content.size, 0, 'an empty paragraph, not one holding a space');
+  assert.equal(again(one), one);
+});
+
+test('three empty lines are three, and one at the start is kept too', () => {
+  const three = written(docOf(p('Before.'), p(), p(), p(), p('After.')));
+  assert.equal(three, 'Before.\n\n&nbsp;\n\n&nbsp;\n\n&nbsp;\n\nAfter.\n');
+  assert.deepEqual(words(parsed(three)), ['Before.', '', '', '', 'After.']);
+  const first = written(docOf(p(), p('After.')));
+  assert.equal(first, '&nbsp;\n\nAfter.\n');
+  assert.deepEqual(words(parsed(first)), ['', 'After.']);
+});
+
+test('empty lines at the very end are not kept, and a page with none is written as it always was', () => {
+  assert.equal(written(docOf(p('Last.'), p(), p())), 'Last.\n');
+  const plain = '# Title\n\nWords.\n\n- one\n- two\n\n> said\n';
+  assert.equal(again(plain), plain);
+});
+
+test('in a list item and a quote an empty paragraph is nothing, as Markdown has it, and &nbsp; there stays what it was', () => {
+  const item = schema.node('list_item', null, [p('one'), p()]);
+  const list = schema.node('bullet_list', { tight: true }, [item]);
+  const quote = schema.node('blockquote', null, [p('said'), p()]);
+  assert.equal(written(schema.node('doc', null, [list, quote])), '- one\n\n> said\n');
+  assert.equal(parsed('- &nbsp;\n').firstChild!.firstChild!.firstChild!.textContent, '\u00a0');
+  assert.equal(parsed('> &nbsp;\n').firstChild!.firstChild!.textContent, '\u00a0');
+});
+
+test('the words &nbsp; typed in a paragraph stay words', () => {
+  const text = written(docOf(p('&nbsp;')));
+  assert.equal(text, '\\&nbsp;\n');
+  assert.equal(parsed(text).firstChild!.textContent, '&nbsp;');
 });

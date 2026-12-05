@@ -187,6 +187,28 @@ with more authority than whoever asked for it.
   held only while elevated (*Elevated access*).
 - An agent holds no `blueprints:run` unless its slot says so
   (`AGENT_SCOPES`). A test that has an agent apply gives it `blueprints`.
+- A new agent added by hand holds nothing until it is given something or
+  made from a template (card 870; agents.md, *Holding nothing until given,
+  and templates*), and an invited one its own `inbox` alone. A test whose
+  agent acts on the factory with its own credential says what it holds, or
+  names a template. A fleet's row and a blueprint that brings agents up
+  still give `AGENT_SCOPES` where they say nothing (`usual`).
+- A template is written by one hand and applied by another, so it never
+  gives what a file heard saved may not be applied with (`settings::allowed`)
+  nor what lets a program past its wall, and one whose text nobody holding
+  all it gives vouched for is refused at every door (`shaped::templated`): an
+  agent that may write the application project's files cannot have the next
+  person who adds from a template give what they did not read. Applying one
+  is applying as whoever adds the agent, every check of `Agents::ensure`
+  included. Scopes stay factory-wide whatever project an agent works in.
+  Saving a template (`PUT /api/agent/templates/{name}`, Save as template…)
+  and vouching for one take `admin` besides `agents:write` and holding all
+  it gives: only the factory's owner and whoever manages it (the owner's
+  word, card 870). A template is where every agent made from it starts,
+  for whoever adds one later, so it is held as the factory's own settings
+  are, not as one agent is; a member who may add agents makes one from a
+  template as it is, and the client offers them no Save as template….
+  Tests: the API suite's `templated.rs`.
 - An agent's answer to what it was asked in a channel, a topic or on a card is said
   by the daemon as the agent, on the leave of whoever asked it there
   (`Channels::post_answer`, `Records::answer`): its own scopes are not
@@ -785,7 +807,11 @@ session. So whoever could have a command run could be the owner.
   returned, so a run leaves the daemon only through `api::handed`: whole
   to whoever may be told that event, otherwise without the event's data,
   outputs and failure reasons (`kept_from`), its step logs refused as for
-  a missing run.
+  a missing run. A step still in hand keeps its whole decision, `with`
+  included (a prompt, what it read of the event), which is what it is
+  taken up as after a stop; to such a reader it is cut to its key and
+  action, as every step is once it has ended (`runs::asked::key_and_action`;
+  card 906, `toldinhand.rs`).
 - A run of a pipeline that fills a table (`std/fill`) keeps the rows it
   wrote (its diff, the row its key named), and one of a file connected
   (`std/connect`) what it read of the file and the agent's proposal. Such

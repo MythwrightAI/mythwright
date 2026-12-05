@@ -392,7 +392,11 @@ record, or anything that deletes.
   reverse (`typed::depends::reversed`, which pairs two columns of one table
   in the write that changes either): a reverse across tables would write a
   line into the history of every row named. API suite `shownon.rs`, studio
-  suite `shownon.rs`, client `namedhere.ts` and check `namedhere.mjs`.
+  suite `shownon.rs`, client `namedhere.ts` and check `namedhere.mjs`. The rows that name a row may be
+  drawn there as a small chart instead (`shown_chart` of the field, card 886: a view's
+  `typed::charted::Chart` of the naming table's columns, checked by `Chart::fits` as it is said,
+  kept through a declaration as `shown_on` is, a column taken away taken out of it; a chart said
+  turns `shown_on` on); `namedchart.mjs` checks it.
 
 ## A field that is pressed
 

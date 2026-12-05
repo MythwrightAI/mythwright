@@ -179,10 +179,14 @@ struct Cost {
     /// and a turn read by whoever waits for it, as the wait begins and as
     /// it is woken (`agents::TURN_WAITED`).
     read_back: u64,
+    /// The bytes the card's steps keep of what each was decided as, once
+    /// ended (`runs::received`): what a run's page shows each step
+    /// received (card 904).
+    decided: u64,
 }
 
 impl Cost {
-    fn figures(&self) -> [(&'static str, u64); 8] {
+    fn figures(&self) -> [(&'static str, u64); 9] {
         [
             ("events", self.events),
             ("stored", self.stored),
@@ -192,6 +196,7 @@ impl Cost {
             ("writes", self.writes),
             ("commits", self.commits),
             ("frames", self.frames),
+            ("decided", self.decided),
         ]
     }
 
@@ -305,6 +310,7 @@ async fn card(rig: &Rig, watching: &mut Watching, title: &str) -> (Cost, BTreeMa
         looked: 0,
         beside: 0,
         read_back: 0,
+        decided: decided(rig, &said).await,
     };
     let (kept_now, looked_now, beside_now, read_back_now) = apart(rig).await;
     let cost = Cost {
@@ -345,6 +351,20 @@ struct Ran {
 
 /// The runs said to have started in `said`, each by what it is a run of
 /// and what set it off (`RunInfo.event`, as `rows.rs` tells runs apart).
+/// The bytes the steps of the runs begun in `said` keep of what each was
+/// decided as.
+async fn decided(rig: &Rig, said: &[kernel::Event]) -> u64 {
+    let mut bytes = 0;
+    for event in said.iter().filter(|event| event.topic == "run.started") {
+        let run = event.source.run.clone().unwrap_or_default();
+        let Ok(info) = rig.node().app.engine.run(&run).await else { continue };
+        for step in &info.steps {
+            bytes += step.decided.as_ref().map_or(0, |decided| decided.to_string().len() as u64);
+        }
+    }
+    bytes
+}
+
 async fn ran(rig: &Rig, said: &[kernel::Event]) -> Vec<Ran> {
     let numbers: BTreeSet<u64> = said.iter().map(|event| rig.number(event.seq)).collect();
     let mut ran = Vec::new();
@@ -546,6 +566,12 @@ async fn what_a_card_costs_is_the_same_beside_three_cards_as_beside_two_hundred_
         if figure == "frames" {
             continue;
         }
+        // What a card's steps keep of what each was handed names the card
+        // and its rows by their ids, which are longer on a board of 254:
+        // a few bytes, of no read of the board.
+        if figure == "decided" {
+            continue;
+        }
         // Played with gathering forced (`ways gathered`), a commit keeps
         // whatever was waiting as it was begun, so how many there are is
         // how the machine's work fell from one run to the next (the same
@@ -731,6 +757,11 @@ async fn what_a_card_costs_the_factory_is_held_to_its_budget() {
     for (kind, what, (cost, whose, _)) in &costs {
         let bytes = cost.frames * FRAME_BYTES;
         println!("a card {what} ({kind}): {cost:?}, {bytes} bytes to the project's log");
+        println!(
+            "  of what its steps were decided as, {} bytes kept, {} a run",
+            cost.decided,
+            cost.decided / cost.runs.max(1)
+        );
         println!("  pieces of work that wrote, by database and by whose: {whose:?}");
         // What the factory does whichever card's moment it falls in is
         // counted apart (`Cost::own`), as beside many cards: with it a

@@ -172,6 +172,8 @@ pub fn was() -> Stands {
                 .into(),
         // What a person finds its processes by.
         labels: vec![KEY.into()],
+        // And what each is called where a person sees it (card 901).
+        process_name: "The conductor of ${params.project ? params.project : 'the factory'}".into(),
         takes,
         hears: heard_by().iter().map(Handler::hears).collect(),
         does: DID.iter().map(|one| one.to_string()).collect(),

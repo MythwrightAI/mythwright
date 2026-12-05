@@ -186,7 +186,7 @@ async fn an_agent_writes_a_document_into_a_library_with_its_own_credential() {
     rig.run(&["project", "create", "Shop", "--bare"]).await.ok();
     rig.run(&["apply", "std/docs", "--project", "shop"]).await.ok();
     // An agent this factory does not start, of no project, holding what one usually does.
-    let printed = rig.run(&["agent", "invite", "writer"]).await.ok();
+    let printed = rig.run(&["agent", "invite", "writer", "--template", "helper"]).await.ok();
     let home = scratch("writer");
     let joined = handed(&home, &rig.url, &["agent", "join"], &invitation(&printed)).await;
     assert_eq!(joined.code, 0, "{}{}", joined.out, joined.err);

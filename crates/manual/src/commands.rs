@@ -154,6 +154,7 @@ pub const TOPICS: &[&[&str]] = &[
     &["apart"],
     &["repack"],
     &["agent", "agents"],
+    &["template", "templates"],
     &["wall", "walls"],
     &["web"],
     &["steps"],

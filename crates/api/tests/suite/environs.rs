@@ -103,7 +103,9 @@ async fn a_project_says_its_environments_and_their_variables_and_each_change_say
     assert_eq!(status, StatusCode::FORBIDDEN, "{refused}");
 
     // An agent is shown the variables marked for agents, and nothing of the rest.
-    let invited = rig.send("/api/agent/invite", json!({ "name": "scout", "project": "shop" })).await;
+    let invited = rig
+        .send("/api/agent/invite", json!({ "name": "scout", "project": "shop" , "template": "helper" }))
+        .await;
     let (status, joined) = rig
         .call(Method::POST, "/api/agent/join", None, Some(json!({ "invitation": invited["invitation"] })))
         .await;
@@ -233,7 +235,9 @@ async fn an_environments_secret_is_set_marked_and_taken_away_by_whoever_holds_th
     let reader = key(&rig, &["projects:read"]).await;
     let (_, read) = rig.call(Method::GET, &format!("{base}/prod"), Some(&reader), None).await;
     assert!(read.get("secrets").is_none(), "{read}");
-    let invited = rig.send("/api/agent/invite", json!({ "name": "scout", "project": "shop" })).await;
+    let invited = rig
+        .send("/api/agent/invite", json!({ "name": "scout", "project": "shop" , "template": "helper" }))
+        .await;
     let (_, joined) = rig
         .call(Method::POST, "/api/agent/join", None, Some(json!({ "invitation": invited["invitation"] })))
         .await;

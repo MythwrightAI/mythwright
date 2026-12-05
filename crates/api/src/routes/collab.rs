@@ -403,7 +403,7 @@ async fn column_add(
 /// a press of a button does (`button`), the colour of each option of a
 /// choice (`colours`: `{"failed": "red"}`, `null` for as declared), or of
 /// a board's dependency what moving a blocked card does (`blocked_start`), or of a relation whether the
-/// rows it names show the rows that name them (`shown_on`, card 851).
+/// rows it names show the rows that name them (`shown_on`, card 851) and as what chart (`shown_chart`, card 886).
 async fn column_change(
     State(app): State<App>,
     Auth(who): Auth,
@@ -417,6 +417,7 @@ async fn column_change(
         _ if body.get("button").is_some() => Change::Button(body["button"].clone()),
         _ if body.get("colours").is_some() => Change::Colours(body["colours"].clone()),
         _ if body.get("shown_on").is_some() => Change::ShownOn(body["shown_on"].as_bool().unwrap_or(false)),
+        _ if body.get("shown_chart").is_some() => Change::ShownChart(body["shown_chart"].clone()),
         _ if body.get("blocked_start").is_some() => {
             Change::BlockedStart(text(&body, "blocked_start").unwrap_or("").into())
         }
@@ -433,8 +434,9 @@ async fn column_change(
                 "say one thing of the column: `label` (what it is called, or null for its name again), `kind` (what it \
                  holds, with `of` where that kind needs it), `of` (what a choice offers, in order) or `rename` (one \
                  thing it offers called something else: `from` and `to`), `file` (whether its words name a file), `button` (what \
-                 a press of a button does), `colours` (the colour of each option of a choice) or `shown_on` (whether \
-                 the rows a relation names show the rows that name them)",
+                 a press of a button does), `colours` (the colour of each option of a choice), `shown_on` (whether \
+                 the rows a relation names show the rows that name them) or `shown_chart` (the chart they are drawn as \
+                 there, or null to list them)",
             )
             .into());
         }
@@ -680,7 +682,11 @@ async fn agents(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Value
         match brought.get(&slot.name) {
             Some(agents::Brought::By(by)) => described["held_by"] = json!(by.key),
             // One added by hand, with the text of its own it was applied as.
-            Some(agents::Brought::Own(own)) => described["instance"] = json!(own.id),
+            Some(agents::Brought::Own(own)) => {
+                described["instance"] = json!(own.id);
+                // The template it was made from, for reading only (`Made from`).
+                described["template"] = own.params.get("template").cloned().unwrap_or(Value::Null);
+            }
             _ => {}
         }
         // Of one this factory does not start: whether it has joined, and
@@ -832,8 +838,8 @@ async fn agent_add(
     Auth(who): Auth,
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
-    let spec = slot_asked(&body)?;
-    let more = crate::byhand::more_of(&body);
+    let (spec, more) = (slot_asked(&body)?, crate::byhand::more_of(&body));
+    let (spec, more) = app.shaped.from_template(text(&body, "template"), spec, more).await?;
     let before = app.agents.find(&kernel::text::slug(&spec.name)).await?;
     let slot = crate::byhand::add(&app.engine, &app.agents, spec, more, &who).await?;
     Ok(Json(seen(&app, crate::byhand::answered(before.as_ref(), &slot), &slot)))

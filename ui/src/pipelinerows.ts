@@ -1,8 +1,10 @@
 // A project's pipelines as the rows of one table (`views/pipelines.tsx`,
-// laid out by the one table view): a row for each, of both kinds. One that
-// runs is a blueprint of the project's own, or one its triggers name; one
-// that fills a table is a contract (`fills.ts`). Each row says its name,
-// its kind, its source (for one that fills, the event and who said it
+// laid out by the one table view): a row for each. One that runs is a
+// blueprint of the project's own, or one its triggers name; one that fills
+// a table is a contract (`fills.ts`). Each row says its name, what it does
+// (card 901: what sets it off and what it writes or runs, `build.ran →
+// Build times`, `as main moves → gates`, with no kind beside: the owner's
+// word, 2026-12-04), its source (for one that fills, the event and who said it
 // last: the key, the script, the device; for one that runs, what starts
 // it, as its triggers' rows say), the table it fills, whether it is on,
 // when it last ran or filled, how often today, how many values were
@@ -20,6 +22,7 @@ import type { Fill } from './fills.ts';
 import type { Mark } from './pipelines.ts';
 import { shortName } from './pipelines.ts';
 import type { Field, Named, Row } from './table.ts';
+import type { Button } from './buttons.ts';
 
 /** What the list is called, as its views are kept (`listviews.ts`). */
 export const PIPELINES_LIST = 'pipelines';
@@ -28,12 +31,6 @@ export const SOURCES = '@sources';
 /** The tables a pipeline fills, by their names. */
 export const TABLES = '@tables';
 
-export const RUNS = 'Runs';
-export const FILLS = 'Fills';
-/** A table filled once from a file (`origin: connect`): never on or paused, nor synced again. */
-export const CONNECTED = 'File, connected once';
-/** A table kept in sync with a file: read again by its key each time somebody asks (Sync now). */
-export const SYNCED = 'File, kept in sync';
 /** A round of one kept in sync under way. */
 export const SYNCING = 'Syncing';
 export const ON = 'On';
@@ -64,10 +61,21 @@ export const connectedOnce = once;
 
 const field = (name: string, kind: string, more: Partial<Field> = {}): Field => ({ name, kind, of: [], required: false, ...more });
 
+/** What a pipeline's row is pressed for, in the order its buttons stand: Sync now, then Pause, or Resume where it is paused. */
+export const ACTIONS: Button[] = [
+  { label: 'Sync now', icon: 'refresh-cw', shows: 'icon', open: 'row', in: 'drawer' },
+  // Pause on a pipeline that runs, Resume with a play icon on one that is paused (its State says Paused).
+  { label: 'Pause', icon: 'circle-pause', shows: 'icon', open: 'row', in: 'drawer', face: { field: 'state', is: ['Paused'], label: 'Resume', icon: 'circle-play' } },
+];
+
+/** Which of them a press of the `which`th button of the Actions column is, counted from 1. */
+export const actionOf = (which: number): 'sync' | 'switch' => (which === 1 ? 'sync' : 'switch');
+
 /** The list's columns, in the order they stand. */
 export const PIPELINE_FIELDS: Field[] = [
   field('title', 'text', { label_chosen: 'Name', required: true }),
-  field('kind', 'choice', { of: [RUNS, FILLS, CONNECTED, SYNCED] }),
+  // What it does: what sets it off, and what it writes or runs (`doesOf`).
+  field('does', 'text', { label_chosen: 'Does' }),
   field('source', 'records', { of: [SOURCES] }),
   field('fills', 'record', { of: [TABLES] }),
   field('state', 'choice', { of: [ON, PAUSED, ONCE, WAITS, CONNECTING, SYNCING] }),
@@ -79,9 +87,9 @@ export const PIPELINE_FIELDS: Field[] = [
   // A file kept in sync: when it syncs (`Every hour`, `At 02:00`, `When the file changes`), and when next by itself.
   field('syncs', 'text'),
   field('next', 'time'),
-  // Pressed from a row: a file kept in sync read again now, and one paused or resumed (`views/pipelines.tsx`).
-  { ...field('sync', 'button', { label_chosen: 'Sync now' }), button: { label: 'Sync now', open: 'row', in: 'drawer' } },
-  { ...field('switch', 'button', { label_chosen: 'Pause or resume' }), button: { label: 'Pause or resume', open: 'row', in: 'drawer' } },
+  // Pressed from a row: a file kept in sync read again now, and one paused or resumed (`views/pipelines.tsx`), two icon
+  // buttons side by side in one column, each called by its words (card 882).
+  { ...field('actions', 'button', { label_chosen: 'Actions' }), button: ACTIONS },
 ];
 
 /** What a pipeline that runs came to today, as `/api/pipelines/ran` says (`settings::ran`). */
@@ -121,6 +129,9 @@ export function fillSource(fill: Fill): { id: string; title: string } | null {
   return { id: `event:${topic}${by ? `|${by}` : ''}`, title: by ? `${topic}, said by ${by}` : topic };
 }
 
+/** What a pipeline does, in a few words: what sets it off, and what it writes or runs (`build.ran → Build times`). */
+export const doesOf = (setsOff: string, writes: string): string => `${setsOff || '…'} → ${writes || '…'}`;
+
 /** What a pipeline that runs is started by, each a thing of `@sources`: by hand where nothing else starts it. */
 export function runSources(one: Running): { id: string; title: string }[] {
   const said = one.starts.length > 0 ? one.starts : ['by hand'];
@@ -150,10 +161,12 @@ export function pipelineRows(
     // A round of it under way: waiting for whoever began it, or syncing.
     const round = connects.find((one) => one.round && one.pipeline === fill.name && UNDER_WAY.includes(one.stage));
     const state = connectedOnce(fill) ? ONCE : round ? (round.waits || round.stage === 'waiting' ? WAITS : SYNCING) : fill.on ? ON : PAUSED;
+    // A file's is its file; any other's the event it hears.
+    const setsOff = fill.contract?.source.kind === 'file' ? (fill.contract.source.path ?? '') : (fill.contract?.source.topic ?? '');
     rows.push(
       row(rowIdOf('fill', fill.name), {
         title: fill.name,
-        kind: connectedOnce(fill) ? CONNECTED : keptInSync(fill) ? SYNCED : FILLS,
+        does: doesOf(setsOff, table ? called(table) : ''),
         source: source ? [source.id] : [],
         fills: table,
         state,
@@ -175,7 +188,7 @@ export function pipelineRows(
     rows.push(
       row(rowIdOf('runs', one.name), {
         title: shortName(one.name),
-        kind: RUNS,
+        does: doesOf(one.starts.length > 0 ? one.starts.join('; ') : 'by hand', shortName(one.name)),
         source: starts.map((source) => source.id),
         fills: null,
         state: one.paused === null ? null : one.paused ? PAUSED : ON,
@@ -197,7 +210,7 @@ export function pipelineRows(
     rows.push(
       row(rowIdOf('connect', one.instance), {
         title: one.pipeline ?? one.path.split('/').pop() ?? one.path,
-        kind: CONNECTED,
+        does: doesOf(one.path, one.table ? called(one.table) : ''),
         source: [source.id],
         fills: one.table,
         state: one.waits || one.stage === 'waiting' ? WAITS : CONNECTING,

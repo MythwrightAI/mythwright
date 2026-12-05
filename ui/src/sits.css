@@ -51,8 +51,7 @@
 }
 /* The way back from a row's form to the table it was opened from. */
 .sits-back { justify-self: start; padding: 0; }
-/* Over a row's form: the way back to its table where there is one, and its address to copy at the right. Never
+/* Over a row's form opened from its table in the drawer: the way back to that table (its address to copy is on its row of tabs, card 880). Never
    shorter than what is in it, so that a long form does not squeeze it under the row of tabs (`.drawer-body`). */
 .row-acts { display: flex; align-items: center; gap: calc(8px * var(--density)); }
-.row-acts .row-link { margin-left: auto; }
 .rule-said .avatar.face { display: inline-grid; place-items: center; width: calc(20px * var(--tall)); height: calc(20px * var(--tall)); font-size: calc(8.5px * var(--size)); }

@@ -43,8 +43,8 @@ const moved = (before, now) => {
   return `${was.length} then ${is.length} boxes; ${differ.slice(0, 6).join('; ')}`;
 };
 
-/** Whether the head's buttons have no gear and none for a board's tables or its layout, and one Tools, which opens the panel beside it. */
-const onlyThePanel = (buttons) => !buttons.some((one) => /^(Its tables|Layout|More for this page)/.test(one)) && buttons.filter((one) => /^Tools/.test(one)).length === 1;
+/** Whether the head's buttons have no gear of its own lines and none for a board's tables or its layout, and one gear, Page settings, which opens the panel beside it. */
+const onlyThePanel = (buttons) => !buttons.some((one) => /^(Its tables|Layout|More for this page)/.test(one)) && buttons.filter((one) => /^Page settings/.test(one)).length === 1;
 
 /** Each group as a line of words: its heading, and what its lines say. */
 const said = async (page) => (await detailGroups(page)).map((group) => `${group.heading}: ${group.lines.join(' | ')}`);
@@ -86,7 +86,7 @@ async function framed(page, expect, where) {
 /** The board's Details at the usual width: its groups, their boxes, and what each line does. */
 export async function boardDetails({ page, out, expect }) {
   // Its one Tools button opens the panel beside it (`tabletools.mjs`), whose Details hold what can be done to it.
-  expect(`the board's head to have no gear and no button for its tables or its layout, and one Tools, for its panel; got ${(await headButtons(page)).join(' | ')}`, onlyThePanel(await headButtons(page)));
+  expect(`the board's head to have no gear and no button for its tables or its layout, and one gear, Page settings, for its panel; got ${(await headButtons(page)).join(' | ')}`, onlyThePanel(await headButtons(page)));
   await page.locator('.column').first().waitFor();
   // The table beside the board has been read by the time its line says how many rows it has.
   const tables = await detailTables(page);
@@ -217,7 +217,7 @@ export async function boardDetailsAt({ page, out, expect }, where, pictured = fa
 export async function boardDetailsOnPhone({ page, out, expect }) {
   const room = page.viewportSize();
   await page.locator('.column').first().waitFor();
-  expect(`a phone's head of the board to have no gear and no button for its tables or its layout, and one Tools, for its panel; got ${(await headButtons(page)).join(' | ')}`, onlyThePanel(await headButtons(page)));
+  expect(`a phone's head of the board to have no gear and no button for its tables or its layout, and one gear, Page settings, for its panel; got ${(await headButtons(page)).join(' | ')}`, onlyThePanel(await headButtons(page)));
   await openDetails(page, 'tap');
   const at = await toolsOf(page).boundingBox();
   expect(`the panel to have the screen on a phone: ${JSON.stringify(at)}`, at.x <= 0.5 && at.x + at.width >= room.width - 0.5);

@@ -17,7 +17,7 @@ use std::collections::HashMap;
 use std::fs::{self, File, OpenOptions};
 use std::io::{BufRead, BufReader, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 
 use serde::Serialize;
@@ -47,6 +47,9 @@ pub struct Logs {
     /// How far what runs' steps printed was last let go of, for what says
     /// so of a run without asking the journal ([`crate::letgo`]).
     went: Arc<RwLock<Option<crate::letgo::Went>>>,
+    /// How many bytes of what a step was handed are kept once it has
+    /// ended, as the owner said ([`crate::letgo::Keeping::received_kept`]).
+    received: Arc<AtomicUsize>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -62,7 +65,18 @@ pub struct LogLine {
 impl Logs {
     pub fn new(root: impl Into<PathBuf>) -> Self {
         let (open, handed, written, runs) = (Arc::default(), Arc::default(), Arc::default(), Arc::default());
-        Self { root: root.into(), open, handed, written, runs, went: Arc::default() }
+        let received = Arc::new(AtomicUsize::new(crate::letgo::RECEIVED_KEPT));
+        Self { root: root.into(), open, handed, written, runs, went: Arc::default(), received }
+    }
+
+    /// How many bytes of what a step was handed are kept once it has ended.
+    pub fn received_kept(&self) -> usize {
+        self.received.load(Ordering::Relaxed)
+    }
+
+    /// Has that many kept from now on.
+    pub fn receives(&self, bytes: usize) {
+        self.received.store(bytes, Ordering::Relaxed);
     }
 
     /// How far what runs' steps printed was last let go of.
@@ -184,6 +198,14 @@ impl Logs {
             .filter_map(|(index, raw)| parse_line(index as u64 + 1, &raw))
             .take(limit)
             .collect()
+    }
+
+    /// Whether anything is written in the log for `id` of `kind`,
+    /// wherever it is: a look at the file's size, nothing of it read.
+    pub fn holds(&self, kind: &str, id: &str) -> bool {
+        let path = self.found(kind, id);
+        let written = |path: &Path| fs::metadata(path).is_ok_and(|meta| meta.len() > 0);
+        written(&path) || written(&path.with_extension("log.1"))
     }
 
     /// The last `limit` lines.

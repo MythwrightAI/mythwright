@@ -134,6 +134,7 @@ export const COMMANDS: CommandSpec[] = [
   { id: 'format.link', name: 'Link', context: 'selection', bindIn: 'editor' },
   { id: 'format.numbers', name: 'Numbered list', context: 'selection', bindIn: 'editor' },
   { id: 'format.bullets', name: 'Bulleted list', context: 'selection', bindIn: 'editor' },
+  { id: 'format.todo', name: 'To-do list', context: 'selection', bindIn: 'editor' },
   { id: 'format.quote', name: 'Quotation', context: 'selection', bindIn: 'editor' },
   { id: 'format.block', name: 'Block of code', context: 'selection', bindIn: 'editor' },
   { id: 'format.text', name: 'Turn into text', context: 'selection', bindIn: 'editor' },

@@ -82,7 +82,13 @@ export function AutomationsList({ table, tune, what, open }: Of) {
   const as = useSaying({ table, tune, what });
   const may = mayMake();
   return (
-    <div class="automations" data-automations={list === null ? 'reading' : list.length}>
+    <div class="automations" data-automations={list === null ? 'reading' : list.length} aria-busy={list === null ? 'true' : undefined}>
+      {/* Until its automations are read, the place the usual answer takes (none yet), held quietly (card 912). */}
+      {list === null && (
+        <p class="faint tools-said held-place" data-held aria-hidden="true">
+          Nothing happens by itself yet. An automation does something when a {rowCalled(what)} is added, changes or comes to match, such as sending you a message.
+        </p>
+      )}
       {list !== null && list.length === 0 && <p class="faint tools-said">Nothing happens by itself yet. An automation does something when a {rowCalled(what)} is added, changes or comes to match, such as sending you a message.</p>}
       {list !== null && list.length > 0 && !running && <p class="tools-said automation-grave">What does them is not running: saving one starts it.</p>}
       {(list ?? []).map((one) => (

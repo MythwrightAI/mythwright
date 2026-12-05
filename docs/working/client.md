@@ -278,8 +278,12 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   gone to as it is drawn.
 - **Menus, pickers and dialogs**: a dialog (`Modal`) takes the keyboard as it opens, keeps Tab inside it (`tabRound`,
   which the pickers over the page use too) and gives the keyboard back as it closes. The one menu (`rowmenu.tsx`)
-  opened by keys takes the keyboard; it and the menus drawn in place (`menukeys.ts`) go by the arrows and by a letter
-  to a line it begins, and Escape gives the keyboard back to what opened it (or to what had it, where that cannot).
+  opened by keys takes the keyboard (at the line chosen, where one is: the workspace showing in the menu of workspaces);
+  it and the menus drawn in place (`menukeys.ts`) go by the arrows and by a letter to a line it begins, and Escape gives
+  the keyboard back to what opened it (or to what had it, where that cannot). In the one menu j and k go down and up,
+  round again, as the arrows do (the owner, 2026-12-04), so they are no letters of a name there; a box being typed in
+  keeps them. Vim mode's page keys (`vim`) are not heard in a menu (`contextsAt`): j and k there never move the page
+  under it. `menukeys.mjs` checks it.
   Alt and F10 goes from a box written in to its tools (`format.tools`). What lies over the page answers its own keys:
   none of the page's contexts apply in it (`contextsAt`).
 - **A long page's editor keeps the reader's place** (`ui/src/write/placed.ts`, with cases; card 758):
@@ -349,8 +353,8 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   the owner, 2026-12-02: "created on the same tab you're already on but show a breadcrumb ... just
   make it easy to go back to where you were"). Its blueprint and that blueprint's runs (How its rows
   get here, Its blueprint), its Analytics (a board's head button too), the Activity and
-  Measurements of its project, and the project's Pipelines page from the table's Fed by (card 805:
-  at that pipeline, its row marked, as `showPipeline` opens it), pressed in a table's, a library's or a
+  Measurements of its project, and the page of the process that fills it from the table's line of it (card 904:
+  on its runs), pressed in a table's, a library's or a
   board's page, are opened by `placeFrom`: shown in the same tab, under a path back (`Trail`,
   `Build-times › insights › Run`, `Build times › Pipelines › Run`, drawn by `workbench.tsx` over
   the view). What is pressed in one of them of the same kinds (a run of the blueprint, a process
@@ -386,8 +390,7 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   `WithinKeys`): an effect after the paint missed keys pressed as the path came, which crowding
   `sametab.mjs` found in the window now and then. A table's Analytics has an address now: `/<project>/analytics/<table>`
   (`analytics` is one of the words under a project, so a table called so is `tables/analytics`).
-  In a browser a page shown again is shown as it was left, drawer and all: the Pipelines page
-  gone back to, or opened again from Fed by, has the Runs drawer open where a run was opened from it.
+  In a browser a page shown again is shown as it was left, drawer and all.
   `ui/scripts/sametab.mjs` checks both ways and a phone.
 - **Split is a command, not a button** (card 706): `tab.split` (Alt, Shift and S, in the desktop
   window: `splitTab` in `commandlist.ts`) shows the tab of the group with the keyboard beside the
@@ -592,6 +595,19 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   from line to line, Escape puts it away and gives the words the keyboard back. Checked by `planbar.mjs`, `carried.mjs`, `channel.mjs`, `tools.mjs`, `phone.mjs` and
   `external.mjs`.
 
+## The composer's Send, and what waits to go
+
+- **Send is the composer's primary** (card 896; the owner, 2026-12-04: "send button should be orange"): an arrow on
+  the accent's ground, as a primary button is (`.composer-box .send`), fainter while there is nothing to send. It is
+  one of the few places the accent is worn.
+- **What waits to go is a small square each, in a row over the box** (`Attaching` in `views/attaching.tsx`): a picture
+  a small one of itself, anything else a sheet's mark over its kind (`kindOf` in `filekind.ts`, with cases: what its
+  name ends in, else its type), each called by its name and size where it is pointed at and to a screen reader, with
+  × on its corner. Several wrap, and the row scrolls in itself past three lines. A long bar with the name in it read
+  as something else; the name is a hover away.
+- **On a phone the box has no edge or ground of its own**, as at a desk: it is part of the channel.
+- `attaching.mjs` checks all three.
+
 ## Changes made in turn
 
 - A change to something the daemon keeps whole is computed from the thing as it is when the
@@ -625,9 +641,45 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - A run the reader may not be told the trigger of arrives without step output and its logs are
   refused (`kept_from`); the page says so above the steps (`keptFrom` in `ui/src/gave.ts`) and
   offers no log.
-- A run's page draws it by its stages and steps (`views/pipelinerun.tsx` over `staged.ts`); there
-  is no graph of a run. It is drawn again as `run.*` and `step.*` say something of it, and on no
-  timer.
+- **A run's page is a table of its steps, each saying what it made** (card 899; the owner, 2026-12-04: "we need
+  to make it more clear whats going on here"; `views/pipelinerun.tsx` over `steprows.ts`, `made.ts` and `staged.ts`).
+  Its head says how it went and names the rows it wrote, each opened over the page in the drawer (`openMade`; Ctrl or
+  the middle button in its table's tab). Its steps are one table laid out by the one table view (`listTable`, views
+  kept in this browser), a row each in the order its stages run, a task's steps set in under it, a stage not come to
+  as a row that has not begun: Step (what it says it is for, its key beside it, `runsaid.ts`), Status, Action (what
+  its blueprint decided it as, or its text says; a call with what it calls), Started, Took, and **Made**: why it
+  failed, the row it wrote (`Added row shop-builds-4 ›`, a link, where its output is a row the daemon handed back:
+  added where the row was made once the step began, changed where written then), what a call's blueprint answered,
+  else what it gave in a line, each part by its name and nothing of what is empty (`madeOf`, with cases). A row
+  opens in place (`within`, `opens` of the table) only where there is more to it than its line: what it gave whole,
+  why it failed whole, what it wrote to its log where it wrote anything (`logged`, which a run read alone says of
+  each step, so that no log is read to learn it; a step heard writing as it goes is opened then), and a call's own
+  steps, a table of their own (none past `DEEPEST`). The step whose failure is the run's is marked, brought into view
+  and open as the run is first read. Which rows are open is kept by the tab (`openedAs`). A run with no step says how
+  it ended and what it answered (`noStepsSaid`). It is drawn again as `run.*` and `step.*` say something of it, and
+  on no timer. `pipelines.mjs`, `failedrun.mjs` and `returned.mjs` check it.
+- **Over a run's steps, its process's steps laid out** (card 904): a row of boxes, each lit by how the run came to
+  it (`laidout.ts`, from `GET /api/processes/{id}/steps`): as its blueprint lays them out (`steps` of its meta), else
+  learned from its runs; one never decided hollow, one nothing lays out where it began. Nothing is drawn there until
+  the layout is read. A step's row opens under three heads: Received (what it was handed, kept once it ended cut to
+  what the factory keeps, and for the run's first step what set the run off: `received.ts`), Gave and Log.
+- **Each step says what it is meant to reach, and where it stands** (card 904, M1): a run read alone hands each
+  step's `track` (`runs::track`, worked out before what is kept from a reader is taken away), drawn as the steps'
+  Desired (its blueprint's words, else the runner's own: ended, the called run ended, the process running, waiting;
+  none to a reader the run is kept from) and Track (reached, not reached, on track, stuck, running, waiting, failed,
+  skipped, cancelled) columns, each only where some step says it. A step said on track becomes stuck at its
+  `stuck_at`, which no event says: the page draws itself again then (`nextStuck`), its one timer.
+- **A process's page is its lead and tabs of tables** (`views/processpage.tsx`, card 904): Runs first, Steps,
+  Triggers, Settings and Versions. The process of a pipeline that fills a table gathers that pipeline's rounds on its
+  Runs, as its pipelines list them, since a pipeline's rounds are runs of more than one process until they are one's.
+  A table's Automations name each process that feeds it, by its name and nothing else, opening its page, which the
+  path over the table's place names by what the process does. `behaving.mjs` and `fedby.mjs` check it.
+- **A part read as it is drawn holds its place** (card 912; the owner: "a loader for the automations being retrieved
+  here because the block shifts around"): until its answer comes, it draws the words it is usually filled with,
+  hidden, so that it is the size it will be, with a quiet bar over them that comes once reading has taken a moment
+  (`.held-place`, `held.css`), and says it is busy (`aria-busy`). The Automations panel holds the line of what feeds
+  the table and what is said of its automations so (`HeldLine` in `views/rowsource.tsx`, `views/automations.tsx`):
+  nothing in it moves as they come, which `automations.mjs` checks by boxes with the reads held back.
 
 ## A file of this machine in a tab
 
@@ -740,6 +792,24 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   kept (`parseDOM` takes only the palette). The daemon's search drops them (`kernel::inked`, case
   for case with `ui/src/inkcases.json`), as `plainOf` does. Struck through (`~~`) and underlined
   (`++`, the composer's form) are marks of the editor too.
+- **To-do lists** (card 924; the owner, 2026-12-04, as Notion's to-do block): an item of a list may be a thing to do,
+  `checked` on `list_item` (`null` for any other item; `write/markdown.ts`), kept as GitHub writes a task list (`- [ ]
+  words`, `- [x] words`) and read so by a core rule of our own (`tasks`), so the file reads plainly elsewhere. In the
+  block editor (`write/todo.ts`) the item is drawn with its box (a node view); a press on it, or Ctrl and Enter in the
+  item, ticks it, as a change of the document like any other (saved, sent to the room), and a ticked item's own words
+  are struck and faint. It is made by `[] ` or `[ ] ` at a line's start (so `- [ ] ` too), To-do list in the `/` menu,
+  the tool of that name beside the two lists (pages only: a message could not be ticked) and Turn into; Enter makes
+  the next one not done, Enter on an empty one ends the list, Tab nests, and Backspace at its start makes it a plain
+  item. Read where it cannot be changed (the editor read-only, or `prose.ts`, `done` on an item) the boxes are drawn
+  and cannot be ticked. `todo.mjs` checks it.
+- **Empty lines between blocks** (card 927; the owner, 2026-12-04, as Notion keeps empty blocks): Markdown has no empty
+  paragraph, and blank lines collapse, so each empty paragraph a writer leaves between a document's blocks is kept as a
+  line holding only `&nbsp;` (`BLANK` in `write/markdown.ts`), which other readers show as an empty line, and read back
+  as an empty paragraph (`blanks`), as many as there were; those at the very end are not kept (`untrailed`). In a list
+  or a quote an empty paragraph is nothing, as before, and a box written as a document (`kept`) still drops them: only
+  a document's text (`keptDoc`) keeps them, so a page with none is written byte for byte as before. `prose.ts` reads
+  such a line as an empty line, and an article of words alone keeps its lines for a reader (`.topic-doc-read > span`).
+  `blanklines.mjs` checks it.
 - **The bar over words chosen** (`write/barbuilt.ts`, plain DOM): Bold, Italic, Underline,
   Strikethrough, Code, Link, Text colour and Background colour (Default and the palette), Turn into
   (text, three headings, lists, quote) and Comment where the page takes comments. In the block
@@ -1174,10 +1244,24 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   at the start of its row of tabs, the drawer's own in the same grey, its tip saying its keys as
   the keymap has them (`tools.fold`); on a phone, where the panel lies over the channel, the way
   back stands there instead.
-- It slides in from the right (`ui/src/drawer.css`): `transform` only, about a quarter of a
-  second, by the style sheet's animation, no timer, no relayout of the page under it, not kept
-  after it ends, not done where reduced motion is asked for. It stays the same element while
-  open, so new contents do not slide in again: nothing may key it by its contents.
+- **It comes in lightly** (`ui/src/drawer.css`, card 874; the owner, 2026-12-03: "i just want the transition to feel
+  light and flowery", after backtracking on the page following its edge): a short way from the right (`--peek-from`,
+  40 px; the whole way on a phone, where it has the screen) and faded in, by `transform` and `opacity` alone, about a
+  fifth of a second eased softly (`--peek`), going out a little quicker (`--peek-out`), by the style sheet's animation, no
+  timer, not kept after it ends, not done where reduced motion is asked for. The page beside it is laid out once, at its
+  new width, and never follows the drawer's edge; it settles as it is laid out, faded a little and back by its opacity
+  alone (`settle`), over before the drawer is at rest, only where the drawer takes room beside it. The Tools panels come
+  and go the same, the table's page and the channel's text settling beside them. `lightly.mjs` reads every frame. It
+  stays the same element while open, so new contents do not slide in again: nothing may key it by its contents.
+- **One thing at a time at the right** (card 881; the owner: "I'd prefer just one active at a time"): the drawer and a
+  Tools panel beside a channel or a table are one place, the last opened the one there (`views/oneside.ts`,
+  `useOneAtATime`): a panel coming puts away the drawer, and a drawer opened afresh beside the tab a panel is of
+  (`drawerOpened` in `drawerkept.ts`, never one given back to its tab) puts the panel away, each going as it goes when
+  somebody puts it away. `oneside.mjs` checks it.
+- **Every one has one head** (`PanelHead` in `views/panelhead.tsx`, `.panel-top` in `drawer.css`, card 881): the drawer
+  and a table's, a library's, a board's and the Pipelines page's Tools panel, as tall, the title in one size and weight
+  on the line of the page's own title beside it, what it holds to press at its right and then the », as far in. A
+  channel's Tools panel has no title: its head is its row of tabs, the » first in it (card 873).
 - Put away, it leaves the page at once. What slides out is a still copy
   (`ui/src/drawerleaves.ts`; `stillOf` and `goesOut` in `ui/src/still.ts`): same boxes and
   words, each field showing what it held (`holdsAsItStands`; never a password), inert, removed
@@ -1226,7 +1310,8 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   put away, or another tab shown, starts afresh. Alt+Left goes back in the drawer before the panel.
 - A drawer of something that can be removed says how to check (`gone` of `Drawer`, `goneBy`);
   brought back, it is checked, and discarded if gone.
-- The slide's time and easing is one style-sheet measure (`--slide` in `drawer.css`).
+- The drawer's and the Tools panels' time and easing are style-sheet measures (`--peek`, `--peek-out`, `--peek-from` in
+  `drawer.css`); the side panel and a card moving slide in `--slide`.
 - Something that asks for many things beside a text is asked in the drawer (`Compare` in
   `ui/src/views/compared.tsx`, `Applying` in `ui/src/views/applying.tsx`). Each field is a
   label, a box, and its help, with an explicit width (`.comparing-field`; a `<select>` otherwise

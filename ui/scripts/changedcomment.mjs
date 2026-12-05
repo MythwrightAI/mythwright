@@ -64,7 +64,7 @@ try {
   const code = (await cli('invite', 'nell@example.com')).stdout.split('\n')[0].replace('invitation code: ', '').trim();
   await nell('register', '--email', 'nell@example.com', '--name', 'Nell', '--password', 'correct horse', '--invite', code);
   await cli('project', 'create', 'Learn');
-  await cli('agent', 'add', 'tutor', '--adapter', 'answerer', '--project', 'learn', '--role', 'tutor');
+  await cli('agent', 'add', 'tutor', '--adapter', 'answerer', '--project', 'learn', '--role', 'tutor', '--template', 'helper', '--yes');
   const made = JSON.parse((await cli('page', 'make', '--discussion', 'Weighing', '--body', 'First we weigh the crates as they come in.\n', '--project', 'learn', '--json')).stdout);
   const id = made.id;
   await cli('record', 'comment', id, '--on', 'weigh the crates', '@tutor who is it for?');

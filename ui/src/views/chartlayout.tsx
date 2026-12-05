@@ -4,7 +4,9 @@
 // values, each point saying its row on pointing at it and opening it when
 // pressed. What it draws is the view's, kept with it, the reader's draft of
 // a view everybody sees until saved for everyone like any change to a view;
-// it is changed in the Layout part of the Tools panel (`ChartSettings`).
+// it is changed in the Layout part of the Tools panel (`ChartSettings`),
+// where the range each axis is held to is set too, or kept from a box
+// dragged over the chart (Keep range, card 879).
 //
 // A table small enough to be read whole (`WHOLE`) is drawn from the rows
 // the page holds, filtered and searched as the view is. One larger is read
@@ -14,7 +16,7 @@
 
 import { many } from '../util.ts';
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { changedChart, choiceFor, chartColumns, CHART_MOST, latestFirst } from '../chartviews.ts';
+import { changedChart, choiceFor, chartColumns, CHART_MOST, heldFor, keptRange, latestFirst } from '../chartviews.ts';
 import { plotted } from '../charts.ts';
 import { worn } from '../clock.ts';
 import { coalesce } from '../events.ts';
@@ -96,6 +98,8 @@ export function ChartLayout({ views, rows, of, what, onOpen }: { views: Views; r
   const plot = useMemo(() => (columns && choice ? plotted(columns, choice) : null), [columns, JSON.stringify(choice)]);
   if (!drawn || !columns || !choice || !plot) return <div class="empty">Reading the table</div>;
   const capped = rows === null && read?.capped === true;
+  // A zoom is kept as the range the view holds its axes to, a change to the view as any made in its settings is.
+  const onChart = views.menu.chart?.onChart;
   const several = what === 'record' ? 'rows' : many(what);
   const shown = plot.panels.length > 0 && plot.labels.length > 0;
   return (
@@ -110,7 +114,7 @@ export function ChartLayout({ views, rows, of, what, onOpen }: { views: Views; r
         {shown ? (
           <>
             <Legend plot={plot} kind={choice.kind} />
-            <Panels plot={plot} kind={choice.kind} log={choice.log} tall onPick={(at) => drawn[at] && onOpen(drawn[at])} />
+            <Panels plot={plot} kind={choice.kind} log={choice.log} tall onPick={(at) => drawn[at] && onOpen(drawn[at])} held={heldFor(said)} onKeep={onChart && ((range) => onChart((was) => changedChart(was, fields, keptRange(range, plot.time === true))))} />
           </>
         ) : (
           <p class="faint chart-none">

@@ -34,10 +34,11 @@ use crate::{Automations, scope};
 pub const WHY: &str = "button";
 
 impl Automations {
-    /// Presses the button `field` of the row `id` as `by`: what it does
-    /// is done, and what was done is said back. One that opens something
-    /// does nothing here, and says so.
-    pub async fn press(&self, id: &str, field: &str, by: &Principal) -> Result<Value> {
+    /// Presses the button `field` of the row `id` as `by`, the `which`th
+    /// of its column's buttons counted from 1: what it does is done, and
+    /// what was done is said back. One that opens something does nothing
+    /// here, and says so.
+    pub async fn press(&self, id: &str, field: &str, which: usize, by: &Principal) -> Result<Value> {
         let (table, _) = self.studio.collections.record(id).await?;
         // A card's change holds its turn itself (`Board::update`).
         let _turn = match table.name == BOARD {
@@ -50,7 +51,17 @@ impl Automations {
             return Err(Error::not_found(format!("there is no row `{id}` you may read")));
         }
         let button = match table.field(field).filter(|one| one.kind == KIND) {
-            Some(one) => Button::of(one),
+            Some(one) => match Button::nth(one, which) {
+                Some(button) => button,
+                None => {
+                    let has = one.button.as_ref().map_or(1, |all| all.0.len());
+                    return Err(Error::not_found(format!(
+                        "`{field}` of `{}` has {has} button{}, and no button {which}",
+                        table.name,
+                        if has == 1 { "" } else { "s" }
+                    )));
+                }
+            },
             None => {
                 return Err(Error::not_found(format!("`{}` has no button called `{field}`", table.name)));
             }

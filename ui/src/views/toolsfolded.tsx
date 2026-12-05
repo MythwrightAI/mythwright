@@ -13,7 +13,7 @@ import { useMenuKeys } from './menukeys.ts';
 import { besideTool, Floating } from './offered.tsx';
 
 /** The row's things in its own order, as `toolsfold.ts` names them. */
-const ORDER = ['bold', 'italic', 'underline', 'strike', 'lines', 'numbers', 'bullets', 'quote', 'code', 'block', 'comment'];
+const ORDER = ['bold', 'italic', 'underline', 'strike', 'lines', 'numbers', 'bullets', 'todo', 'quote', 'code', 'block', 'comment'];
 /** The kinds the kind of line's menu offers, said one by one under "…". */
 const KINDS = ['text', 'h1', 'h2', 'h3'];
 
@@ -31,17 +31,21 @@ export function FoldedTools({ offers, apply, comment, commentMark }: { offers: T
     const at = row.current;
     if (at && at.scrollWidth > at.clientWidth + 0.5 && count < has.length) setCount(count + 1);
   });
-  // As the room changes, all are tried again.
+  // As the room changes, all are tried again. The room is what the row is laid in: the row itself is only as wide as
+  // what is on it (its line under it no wider), so it does not grow as the room does. Tried again even where nothing had
+  // dropped (`tried`), since a narrower room may now take something off.
+  const [, setTried] = useState(0);
   useLayoutEffect(() => {
-    const at = row.current;
-    if (!at || typeof ResizeObserver === 'undefined') return;
-    let width = at.clientWidth;
+    const room = row.current?.parentElement ?? row.current;
+    if (!room || typeof ResizeObserver === 'undefined') return;
+    let width = room.clientWidth;
     const changed = new ResizeObserver(() => {
-      if (Math.abs(at.clientWidth - width) < 1) return;
-      width = at.clientWidth;
+      if (Math.abs(room.clientWidth - width) < 1) return;
+      width = room.clientWidth;
       setCount(0);
+      setTried((was) => was + 1);
     });
-    changed.observe(at);
+    changed.observe(room);
     return () => changed.disconnect();
   }, []);
   useMenuKeys(menu, open, () => setOpen(false), more);

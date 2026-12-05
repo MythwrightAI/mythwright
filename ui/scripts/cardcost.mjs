@@ -223,7 +223,7 @@ try {
   expect('no parts said while nobody answered on the card', (await cost.locator('.card-cost-part').count()) === 0);
 
   // ── An agent named on the card answers there, counted apart from its rounds ──
-  await cli('agent', 'add', 'shop-helper', '--adapter', 'answerer', '--project', 'shop');
+  await cli('agent', 'add', 'shop-helper', '--adapter', 'answerer', '--project', 'shop', '--template', 'helper', '--yes');
   await cli('record', 'comment', 'shop-1', '@shop-helper', 'anything', 'left?');
   // Into the drawer as it is open, as its turn is said.
   const answering = cost.getByRole('group', { name: 'Answering on the card' });

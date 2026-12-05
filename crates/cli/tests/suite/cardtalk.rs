@@ -27,9 +27,14 @@ fn mover() -> String {
 async fn an_agent_named_on_a_card_moves_it_as_itself_and_one_that_may_not_says_so_in_its_answer() {
     let rig = rig_running("cardtalk", mover()).await;
     rig.run(&["project", "create", "shop"]).await.ok();
-    rig.run(&["agent", "add", "triager", "--adapter", "poster"]).await.ok();
+    rig.run(&["agent", "add", "triager", "--adapter", "poster", "--template", "helper", "--yes"]).await.ok();
     let held = ["--scope", "projects", "--scope", "board:read", "--scope", "records:read"];
-    rig.run(&[&["agent", "add", "looker", "--adapter", "poster"], &held[..]].concat()).await.ok();
+    rig.run(
+        &[&["agent", "add", "looker", "--adapter", "poster", "--template", "helper", "--yes"], &held[..]]
+            .concat(),
+    )
+    .await
+    .ok();
     rig.run(&["board", "add", "shop", "Sell", "mugs"]).await.ok();
 
     let before = now(&rig);
@@ -60,7 +65,7 @@ async fn an_agent_named_on_a_card_moves_it_as_itself_and_one_that_may_not_says_s
 async fn an_agent_a_cards_members_set_only_to_read_is_refused_moving_it_and_the_members_say_so() {
     let rig = rig_running("cardmembers", mover()).await;
     rig.run(&["project", "create", "shop"]).await.ok();
-    rig.run(&["agent", "add", "triager", "--adapter", "poster"]).await.ok();
+    rig.run(&["agent", "add", "triager", "--adapter", "poster", "--template", "helper", "--yes"]).await.ok();
     rig.run(&["board", "add", "shop", "Sell", "mugs"]).await.ok();
     let set = rig
         .run(&["board", "members", "shop-1", "add", "triager", "--may", "read", "--turns", "5"])

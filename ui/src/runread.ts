@@ -66,3 +66,24 @@ export function runTitle(run: string): string {
   const of = runsKnown.value[run];
   return of ? `${nameOf(of)} run` : run;
 }
+
+/** A process's steps laid out by flow, with what each came to in its last runs (card 904, `laidout.ts`). */
+export function processSteps(instance: string): Promise<import('./laidout.ts').LaidOut> {
+  return call('GET', `/processes/${id(instance)}/steps`);
+}
+
+/** One definition a process was given, as its Versions tab lists it. */
+export interface Version {
+  version: number;
+  revision: string;
+  params: Record<string, unknown>;
+  by: string;
+  by_name: string;
+  applied: number;
+  outcome: string;
+}
+
+/** Every definition a process was given, the latest first. */
+export function processVersions(instance: string): Promise<Version[]> {
+  return call<{ versions: Version[] }>('GET', `/processes/${id(instance)}/versions`).then((read) => read.versions);
+}

@@ -62,7 +62,7 @@ export interface Holding {
 export const HeldBy = createContext<Holding | null>(null);
 
 /** The composer's tools that a document's block editor takes: a link there is to a page, written with `[[`. */
-const TOOLS: Tool[] = ['bold', 'italic', 'underline', 'strike', 'numbers', 'bullets', 'quote', 'code', 'block', 'text', 'h1', 'h2', 'h3'];
+const TOOLS: Tool[] = ['bold', 'italic', 'underline', 'strike', 'numbers', 'bullets', 'todo', 'quote', 'code', 'block', 'text', 'h1', 'h2', 'h3'];
 
 /** Where a key was pressed, as `pressOf` reads it: in a document on this page, elsewhere on it, in another field of it, or outside it. */
 function whereOf(target: EventTarget | null, page: Element | null): 'doc' | 'page' | 'field' | 'away' {
@@ -239,10 +239,14 @@ function useOverColumn(line: { current: HTMLDivElement | null }) {
       const style = getComputedStyle(main);
       const line = head.getBoundingClientRect();
       const headStyle = getComputedStyle(head);
-      // Never past the head's own edges: nothing of the page scrolls sideways for it.
+      // Never past the head's own edges, the line under the tools reaching past their ends included (`--tools-reach`):
+      // nothing of the page scrolls sideways for it. Into the head's own room at a side only, never into the room it
+      // leaves at its right for a drawer that lies over the page (`topicpage.css`), where the tools would be under it.
+      const reach = parseFloat(headStyle.getPropertyValue('--tools-reach')) || 0;
       const [padLeft, padRight] = [parseFloat(headStyle.paddingLeft), parseFloat(headStyle.paddingRight)];
-      const left = Math.max(-padLeft, column.left + parseFloat(style.paddingLeft) - (line.left + padLeft));
-      const right = Math.max(-padRight, line.right - padRight - (column.right - parseFloat(style.paddingRight)));
+      const side = Math.min(padLeft, padRight);
+      const left = Math.max(reach - side, column.left + parseFloat(style.paddingLeft) - (line.left + padLeft));
+      const right = Math.max(reach - side, line.right - padRight - (column.right - parseFloat(style.paddingRight)));
       const px = (value: number) => `${Math.round(value * 100) / 100}px`;
       tools.style.setProperty('--over-left', px(left));
       tools.style.setProperty('--over-right', px(right));

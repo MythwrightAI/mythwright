@@ -1,6 +1,7 @@
 // A run as a pipeline run: its stages, worked out from the run's steps and
 // the graph of the text it ran. Functions of plain values, with their
-// cases in `staged.test.ts`; what is drawn is `views/pipelinerun.tsx`.
+// cases in `staged.test.ts`; what is drawn of them is the rows of
+// `steprows.ts`, in `views/pipelinerun.tsx`.
 //
 // A pipeline is a blueprint, and every run of every blueprint is a
 // pipeline run: nothing here is of one kind of blueprint. A stage is what
@@ -143,17 +144,6 @@ export function stagesOf(run: Ran, graph: Pick<Graph, 'nodes'> | null, now: numb
   };
   if (graph) stages.sort((a, b) => (a.stage.layer ?? Infinity) - (b.stage.layer ?? Infinity) || written(a.stage.key) - written(b.stage.key) || a.at - b.at);
   return stages.map(({ stage }, at, all) => ({ ...stage, beside: at > 0 && stage.layer !== null && all[at - 1]!.stage.layer === stage.layer }));
-}
-
-/** What a stage is called on its band: what it says it is for, else what the text calls it. */
-export function stageCalled(stage: Pick<Stage, 'says' | 'key'>): string {
-  return stage.says || stage.key;
-}
-
-/** How a stage's time is said: how long it took, how long it has gone on, or nothing where it has not begun. */
-export function stageTook(stage: Pick<Stage, 'started' | 'finished'>, now: number, took: (ms: number) => string): string {
-  if (stage.started === null) return '';
-  return stage.finished === null ? `${took(now - stage.started)} so far` : took(stage.finished - stage.started);
 }
 
 /** The run a `call` stage unfolds into: of the child's runs, its own steps' latest that began once the stage did. */

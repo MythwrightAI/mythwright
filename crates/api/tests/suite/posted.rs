@@ -93,7 +93,11 @@ async fn a_project_file_an_agent_attaches_is_posted_as_that_file_and_read_as_eac
     rig.send("/api/tier", json!({ "tier": "premium" })).await;
     let root = shop(&rig).await;
     rig.send("/api/channels", json!({ "name": "shop-talk", "project": "shop" })).await;
-    rig.send("/api/agents", json!({ "name": "writer", "project": "shop", "channel": "shop-talk" })).await;
+    rig.send(
+        "/api/agents",
+        json!({ "name": "writer", "project": "shop", "channel": "shop-talk" , "template": "helper" }),
+    )
+    .await;
     let writer = token(&rig, "writer");
     let holds = "# Distribution\n\nBy the river.\n";
 

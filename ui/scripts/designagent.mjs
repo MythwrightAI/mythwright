@@ -81,7 +81,7 @@ try {
   await cli('register', '--email', 'ada@example.com', '--name', 'Ada', '--password', 'correct horse');
   await cli('project', 'create', '--bare', 'Shop');
   await cli('design', 'init', 'shop');
-  await cli('agent', 'add', 'designer', '--adapter', 'drawer', '--project', 'shop', '--role', 'designer');
+  await cli('agent', 'add', 'designer', '--adapter', 'drawer', '--project', 'shop', '--role', 'designer', '--template', 'helper', '--yes');
   const canvasBefore = JSON.parse(await fileNow('design/canvas.json'));
   const signIn = JSON.parse(await fileNow('design/screens/sign-in.json'));
 

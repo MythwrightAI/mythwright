@@ -58,10 +58,9 @@ decline it, and the factory makes the table and loads the rows.
    that does not fit its field is left out and said, with its row; a row
    whose key a row before it said is left out whole. A line in your inbox
    says what came of it.
-6. The table's Automations say **Came from: customers.csv**, connected once:
-   it does not sync (or, kept in sync, **Fed by** its pipeline, and what a
-   change made there becomes). The contract stays as the pipeline the table
-   came from, listed with the project's pipelines.
+6. The table's Automations name what made it, by its name, which opens its
+   page: its runs, and what each step received and gave. The contract stays
+   as the pipeline the table came from, listed with the project's pipelines.
 
 ## Kept in sync
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bounded, loadSaid, OFF, pageSize, pageIn, pageSaid, pageSizeOf, pagesOf, PAGES_MOST, spanOf, turned } from './paging.ts';
+import { bounded, loadSaid, OFF, pageSize, pageIn, pagesSaid, pageSizeOf, pagesOf, pageTyped, PAGES_MOST, spanOf, turned } from './paging.ts';
 
 test('a size typed is a whole number from one to what one reading answers, else nothing', () => {
   assert.equal(pageSizeOf('40'), 40);
@@ -40,10 +40,18 @@ test('rows come to pages of a size, an empty view to one page, and a page asked 
   assert.deepEqual(spanOf(0, 0, 50), { from: 0, to: 0 });
 });
 
-test('the pager says which page of how many, and of at least how many while the rows are being counted', () => {
-  assert.equal(pageSaid(0, 6000, 50), 'Page 1 of 120');
-  assert.equal(pageSaid(1, 6000, 50, false), 'Page 2 of at least 120');
-  assert.equal(pageSaid(300, 6000, 50), 'Page 120 of 120');
+test('the pager says of how many pages, and of at least how many while the rows are being counted', () => {
+  assert.equal(pagesSaid(6000, 50), 'of 120');
+  assert.equal(pagesSaid(6000, 50, false), 'of at least 120');
+  assert.equal(pagesSaid(0, 50), 'of 1');
+});
+
+test('a page typed is a whole number from one to the last page, counted from nought, else nothing', () => {
+  assert.equal(pageTyped('1', 6000, 50), 0);
+  assert.equal(pageTyped(' 37 ', 6000, 50), 36);
+  assert.equal(pageTyped('120', 6000, 50), 119);
+  assert.equal(pageTyped('1', 0, 50), 0, 'an empty view has its one page');
+  for (const wrong of ['0', '121', '2.5', '-3', 'ten', '', '1e2']) assert.equal(pageTyped(wrong, 6000, 50), null, wrong);
 });
 
 test('a reading is never asked past the ends of the page it fills', () => {

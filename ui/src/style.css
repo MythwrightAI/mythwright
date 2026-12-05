@@ -437,7 +437,6 @@ code .path-link, .code-block-text .path-link, code .commit-link, .code-block-tex
 .drawer-edge::after { content: ""; position: absolute; top: 12px; bottom: 12px; left: 0; width: 2px; border-radius: calc(2px * var(--round)); background: transparent; transition: background 0.12s; }
 .drawer-edge:focus-visible::after { background: var(--line-strong); }
 .drawer-edge:focus-visible { outline: none; }
-.drawer-head { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
 /* Its body scrolls. Its grid's rows are as tall as their content may be made (auto): what scrolls in a box of its own
    (a file's log, `.machinefile-text`) is held to the drawer's height and scrolls itself. So whatever stands above a
    record's tabs keeps the height of what is in it (`.row-acts`, `sits.css`): an auto row of something that may be as
@@ -669,19 +668,16 @@ textarea.mono { font-family: var(--mono, ui-monospace, monospace); font-size: ca
 .attached-view-foot { display: flex; align-items: center; gap: 8px; padding: 5px 10px; border-top: 1px solid var(--line); font-size: calc(12px * var(--size)); color: var(--dim); }
 .attached-view-foot svg { flex: none; color: var(--faint); }
 .attached-view-foot button.link { height: auto; padding: 0; font-size: calc(12px * var(--size)); }
-.attached-file, .attaching-one { display: inline-flex; align-items: center; gap: 7px; max-width: 320px; height: calc(30px * var(--tall)); padding: 0 10px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); background: var(--bg1); color: var(--text); font-size: calc(12.5px * var(--size)); }
+.attached-file { display: inline-flex; align-items: center; gap: 7px; max-width: 320px; height: calc(30px * var(--tall)); padding: 0 10px; border: 1px solid var(--line); border-radius: calc(8px * var(--round)); background: var(--bg1); color: var(--text); font-size: calc(12.5px * var(--size)); }
 .attached-file:hover { border-color: var(--line-strong); text-decoration: none; }
-.attached-file svg, .attaching-one svg { flex: none; color: var(--faint); }
+.attached-file svg { flex: none; color: var(--faint); }
 .attaching { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px; padding: 0 2px 6px; font-size: calc(12px * var(--size)); }
-.attaching-one { padding-right: 2px; }
-.attaching-one button { width: calc(22px * var(--tall)); height: calc(22px * var(--tall)); }
 .picture-opened { display: grid; gap: 10px; padding: 14px; }
 .picture-opened img { max-width: 100%; max-height: 70vh; justify-self: center; border-radius: calc(6px * var(--round)); }
-/* Sending is a mark, not a word, and always in the accent: it is what the
-   box is for. With nothing to send it only does not answer the pointer. */
-.composer-box .send { align-self: flex-end; width: 32px; height: calc(30px * var(--tall)); color: var(--text); }
-.composer-box .send:hover:not(:disabled) { background: var(--bg3); }
-.composer-box .send:disabled { color: var(--faint); opacity: 1; cursor: default; }
+/* Sending is a mark, not a word (card 896), drawn in the accent with no ground of its own (the owner, 2026-12-04: "it
+   should just be an orange icon"). With nothing to send it is the same, fainter, and does not answer the pointer. */
+.composer-box .send { align-self: flex-end; width: 32px; height: calc(30px * var(--tall)); border-color: transparent; background: transparent; color: var(--accent); }
+.composer-box .send:disabled { opacity: 0.4; cursor: default; }
 /* The keys the client answers to: by where, each with what it does. */
 .shortcuts-head { padding: 14px 18px; font-weight: 700; border-bottom: 1px solid var(--line); }
 .shortcuts { max-height: min(64vh, 620px); overflow: auto; padding: 4px 18px 14px; }
