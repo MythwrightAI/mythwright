@@ -413,6 +413,8 @@ interface LaidProps extends Rows {
   unheld?: number | null;
   /** The row marked as the one asked for, by its id: in a table and a graph. */
   current?: string | null;
+  /** Whether the table is brought to `current` (`TableLayout`'s `brings`). */
+  brings?: boolean;
   /** Laid out as a graph, what a thing of another table opens as, where it is no table the client opens, and what that table is called. */
   onBeside?: (of: string, id: string) => void;
   called?: (of: string) => string;
@@ -424,7 +426,7 @@ interface LaidProps extends Rows {
 }
 
 /** A table's records, laid out as the view being looked at says. */
-export function Laid({ views, own, adding, onChange, onAdd, byHand, reads, unheld, current, onBeside, called, under, ...all }: LaidProps) {
+export function Laid({ views, own, adding, onChange, onAdd, byHand, reads, unheld, current, brings, onBeside, called, under, ...all }: LaidProps) {
   const { layout, by } = views;
   // What colours each row, worked out once a row as rows are read (`colourpart.tsx`).
   const tint = useTint(views.colours, views.fields, sayIn(views.heads.fields)) ?? undefined;
@@ -478,7 +480,7 @@ export function Laid({ views, own, adding, onChange, onAdd, byHand, reads, unhel
   // Rows that make a tree are set in under what they are under where the table is in the tree's order: neither sorted nor gathered.
   if (layout === 'table' && under && views.sorts.length === 0 && !views.group) shown.depth = depthsOf(shown.rows, all.rows, under);
   if (layout === 'table') {
-    return <TableLayout {...shown} of={views.of} heads={{ ...views.heads, rows: all.rows, named: all.named }} lines={views.lines} wrap={views.wrap} adding={adding ?? false} onChange={onChange ?? unchanged} onAdd={onAdd ?? unchanged} byHand={byHand} reads={reads} sought={views.find} current={current} />;
+    return <TableLayout {...shown} of={views.of} heads={{ ...views.heads, rows: all.rows, named: all.named }} lines={views.lines} wrap={views.wrap} adding={adding ?? false} onChange={onChange ?? unchanged} onAdd={onAdd ?? unchanged} byHand={byHand} reads={reads} sought={views.find} current={current} brings={brings} />;
   }
   // A list and a gallery say a record's fields side by side in the order the view's columns stand in.
   shown.fields = banded(shown.fields, all.groups, views.view.columns).flatMap((band) => band.fields);

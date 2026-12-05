@@ -11,6 +11,11 @@ export interface Unshown {
   show: () => void;
 }
 
+/** A row asked to be shown by where it is (its address, a link, a search's hit, a new tab), which its table is brought
+ *  to as it shows; one opened over a table already showing (a press, what an automation acted on) is marked where it
+ *  is, and the table is left where it was. */
+export const bringing = signal<string | null>(null);
+
 /** The row of the drawer the view of its table leaves out, while that is so. */
 export const notInView = signal<Unshown | null>(null);
 
