@@ -1,0 +1,206 @@
+//! Every route the daemon serves, held to what whoever asks opens (decision 0008, §2): by the layer before its handler
+//! where its path names a project (D1, `api::doors`), by a door its handler asks of what it hands out or changes, or
+//! as the factory's own, or whoever asks alone, with why. A route this does not classify fails here, so that one added
+//! later says how it is held before it lands; and so does a line that classifies no route. The leak suite asks every
+//! route classified as handing out rows (`leaks.rs`).
+
+use std::collections::BTreeMap;
+
+/// How a route is held to what whoever asks opens.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Held {
+    /// Its path names a project: the layer answers whoever does not open it before its handler (D1).
+    Layered,
+    /// Its handler asks a door, by what each thing it hands out or changes is of (§2's doors, D2 to D11, and §3's).
+    Door(&'static str),
+    /// Of the factory's own, or of whoever asks alone, and of no project: with why.
+    Factory(&'static str),
+}
+
+use Held::{Door, Factory};
+
+const PROGRAM: &str = "what the program is and offers, of no project";
+const OWN: &str =
+    "what whoever asks keeps for themselves: their account, sessions, look and keys, of no project";
+const MANAGED: &str = "the factory's people, settings, machine and devices, held to `admin` or to the owner's own scopes, of no project";
+const PUBLISHED: &str = "what is published is read by whoever reads it (L16)";
+const OUTSIDE: &str = "a way in for a program outside, proved by what it holds: what it says names a project only by an emit, held as one";
+
+/// Each path, or the start of one at a `/`, with how what it begins is held; the longest that a route begins with
+/// classifies it. A route whose path names a project is `Layered` whatever is said here.
+pub(crate) const CLASSIFIED: &[(&str, Held)] = &[
+    ("/api/about", Factory(PROGRAM)),
+    ("/api/meta", Factory(PROGRAM)),
+    ("/api/routes", Factory(PROGRAM)),
+    ("/api/icons", Factory(PROGRAM)),
+    ("/api/actions", Factory(PROGRAM)),
+    ("/api/examples", Factory("an example is loaded as the factory's blueprints, which are no project's")),
+    ("/api/experiments", Factory(PROGRAM)),
+    ("/api/releases", Factory(PROGRAM)),
+    ("/api/packages", Factory(MANAGED)),
+    ("/api/providers", Factory(MANAGED)),
+    ("/api/auth", Factory(OWN)),
+    ("/api/me", Factory(OWN)),
+    ("/api/elevations", Factory(OWN)),
+    ("/api/arranged", Door("D9: the side panel's things, each left out where it is not opened")),
+    ("/api/appearance", Factory(OWN)),
+    ("/api/clock", Factory(OWN)),
+    ("/api/keymap", Factory(OWN)),
+    ("/api/themes", Factory(OWN)),
+    ("/api/accounts", Factory(MANAGED)),
+    ("/api/invites", Factory(MANAGED)),
+    ("/api/tier", Factory(MANAGED)),
+    ("/api/groups", Factory(MANAGED)),
+    ("/api/members", Factory(MANAGED)),
+    ("/api/credentials", Factory(OWN)),
+    ("/api/devices", Factory(MANAGED)),
+    ("/api/gateway", Factory(MANAGED)),
+    ("/api/callers", Factory(MANAGED)),
+    ("/api/secrets", Factory(MANAGED)),
+    ("/api/signins", Factory(MANAGED)),
+    ("/api/system", Factory(MANAGED)),
+    ("/api/machine", Factory(MANAGED)),
+    ("/api/profiles", Factory(MANAGED)),
+    ("/api/setups", Factory(MANAGED)),
+    ("/api/parts", Factory(MANAGED)),
+    ("/api/bots", Factory(MANAGED)),
+    ("/api/channel-limits", Factory(MANAGED)),
+    ("/api/metrics", Factory("the daemon's own measurements, by route and kind, held to `admin`")),
+    ("/api/people", Factory("shows people, never membership (L13)")),
+    ("/api/blueprints", Factory("the factory's catalog of blueprints, which are no project's")),
+    ("/api/projects", Door("D8: the list, of the projects opened; one made is its maker's")),
+    (
+        "/api/workspaces",
+        Door("D8: a workspace listed to its members and to whoever opens a project in it, with those"),
+    ),
+    ("/api/workspaces/{id}/graph", Door("D5: each page, document, card and record by its place")),
+    ("/api/workspaces/{id}/members", Factory(MANAGED)),
+    ("/api/workspaces/{id}/reach", Factory(MANAGED)),
+    ("/api/workspaces/{id}/tree", Door("D9: the tree, of what is opened")),
+    ("/api/resources", Door("D9: an address resolves to nothing where what it names is not opened")),
+    ("/api/types", Factory("the resource types the factory keeps, of no project")),
+    ("/api/agent/templates", Factory("the templates an agent is made from, of no project")),
+    ("/api/client/frames", Factory(OWN)),
+    ("/api/agents", Door("D8 and §3: an agent listed, made, moved and asked by whoever opens what it opens")),
+    ("/api/agent", Door("§3: an agent's own way in, as its slot")),
+    ("/api/fleet", Door("D8: the fleets, of the projects opened")),
+    ("/api/conductors", Door("D8: the conductors, of the projects opened")),
+    ("/api/processes", Door("D7: a process by its project")),
+    ("/api/runs", Door("D7: a run by its process's project")),
+    ("/api/apply", Door("D7: a process applied in a project takes opening it")),
+    ("/api/comparisons", Door("D7: a comparison's processes by their project")),
+    ("/api/pipelines", Door("D7: a pipeline's runs by their project")),
+    ("/api/starts", Door("D7: what was started, by its project")),
+    ("/api/board/items", Door("D2: a card by its project")),
+    ("/api/records", Door("D2: a record by its project, a page's by its place (D5)")),
+    ("/api/collections", Door("D2: the tables, of the projects opened")),
+    ("/api/fills", Door("D2: a table's pipelines, by its project")),
+    ("/api/connect", Door("D2: what smart connect proposes, by its table's project")),
+    ("/api/automations", Door("D2: a table's automations, by its project")),
+    ("/api/asked", Door("D2: an ask, by the record it changes")),
+    ("/api/following", Door("D2 and D4: what is followed, by its project")),
+    ("/api/channels", Door("D4: a channel by its project")),
+    ("/api/messages", Door("D4: a message by its channel")),
+    ("/api/attachments", Door("D4: an attachment by its channel or record")),
+    ("/api/saved", Door("D4: a saved message by its channel")),
+    ("/api/inbox", Door("D11: a line by what it is of")),
+    ("/api/notices", Door("D11: a notice by its event's project")),
+    ("/api/pages", Door("D5: a page by its place")),
+    ("/api/code", Door("D5: a page's code by its place")),
+    ("/api/search", Door("D2, D3, D4 and D5: every hit by what it is of")),
+    ("/api/search/settings", Factory(MANAGED)),
+    ("/api/search/reindex", Factory(MANAGED)),
+    ("/api/search/status", Factory("how many things the index holds, held to `admin`")),
+    ("/api/events", Door("D6: an event by its project, its process or its row's place")),
+    ("/api/history", Door("D6: what happened, by its project")),
+    ("/api/trash", Door("D10: an entry by its project, a page's by its place")),
+    ("/api/environments", Door("§6: an environment by its project (`Looking`)")),
+    ("/api/services", Door("L11: a service by the project it is named for")),
+    ("/api/emit", Door("§3: an emit naming a project takes opening it")),
+    ("/api/livepages", Factory(PUBLISHED)),
+    ("/api/sites", Factory(PUBLISHED)),
+    ("/api/mockups", Factory(PUBLISHED)),
+    ("/api/preview", Factory(PUBLISHED)),
+    ("/pages/in", Factory(PUBLISHED)),
+    ("/sites/in", Factory(PUBLISHED)),
+    ("/mockups", Factory(PUBLISHED)),
+    ("/in", Factory(OUTSIDE)),
+];
+
+/// How `route` (`METHOD /path`) is held, or none where nothing classifies it.
+pub(crate) fn held(route: &str) -> Option<Held> {
+    let path = route.split_once(' ').map_or(route, |(_, path)| path);
+    if api::doors::named(path, path).is_some() {
+        return Some(Held::Layered);
+    }
+    CLASSIFIED
+        .iter()
+        .filter(|(start, _)| path == *start || path.starts_with(&format!("{start}/")))
+        .max_by_key(|(start, _)| start.len())
+        .map(|(_, held)| *held)
+}
+
+/// What the API serves by a crate below it as a service, routed whole (`route_service`, `nest_service` in
+/// `routes/mod.rs`), each as `ANY /api/<path>`: what the route test of the guide does not read.
+fn services() -> Vec<String> {
+    let mod_rs =
+        std::fs::read_to_string(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/routes/mod.rs"))
+            .unwrap();
+    let mut found = Vec::new();
+    for call in [".route_service(\"", ".nest_service(\""] {
+        for (at, _) in mod_rs.match_indices(call) {
+            let rest = &mod_rs[at + call.len()..];
+            found.push(format!("ANY /api{}", &rest[..rest.find('"').unwrap()]));
+        }
+    }
+    assert!(!found.is_empty(), "routes/mod.rs routes services by `route_service` and `nest_service`");
+    found
+}
+
+#[test]
+fn every_route_the_daemon_serves_is_held_to_what_whoever_asks_opens_and_says_how() {
+    let mut served = crate::routed::served();
+    served.extend(services());
+    let unheld: Vec<&String> = served.iter().filter(|route| held(route).is_none()).collect();
+    assert!(
+        unheld.is_empty(),
+        "these routes are not classified by how they are held to what whoever asks opens (decision 0008): add each \
+         to CLASSIFIED in this file, with the door its handler asks, or why it is of the factory or of whoever asks \
+         alone: {unheld:#?}"
+    );
+    // And every line classifies a route that is there, and is not one the layer holds whatever it says.
+    let mut used: BTreeMap<&str, usize> = BTreeMap::new();
+    for route in &served {
+        let path = route.split_once(' ').map_or(route.as_str(), |(_, path)| path);
+        if api::doors::named(path, path).is_some() {
+            continue;
+        }
+        let start = CLASSIFIED
+            .iter()
+            .filter(|(start, _)| path == *start || path.starts_with(&format!("{start}/")))
+            .max_by_key(|(start, _)| start.len());
+        if let Some((start, _)) = start {
+            *used.entry(start).or_default() += 1;
+        }
+    }
+    let stale: Vec<&str> =
+        CLASSIFIED.iter().map(|(start, _)| *start).filter(|start| !used.contains_key(start)).collect();
+    assert!(stale.is_empty(), "these lines of CLASSIFIED classify no route served: {stale:?}");
+}
+
+#[test]
+fn a_route_is_layered_where_its_path_names_a_project_and_by_nothing_else() {
+    let cases: &[(&str, &str, Option<&str>)] = &[
+        ("/api/projects/{id}/board", "/api/projects/shop/board", Some("shop")),
+        ("/api/projects/{id}", "/api/projects/shop", Some("shop")),
+        ("/api/collections/{project}/{name}/rows", "/api/collections/shop/notes/rows", Some("shop")),
+        ("/api/board/{project}/items", "/api/board/yard/items", Some("yard")),
+        ("/api/board/items/{id}", "/api/board/items/shop-1", None),
+        ("/api/projects", "/api/projects", None),
+        ("/api/workspaces/{id}", "/api/workspaces/home", None),
+        ("/api/channels/{id}/messages", "/api/channels/c1/messages", None),
+    ];
+    for (route, path, meant) in cases {
+        assert_eq!(api::doors::named(route, path).as_deref(), *meant, "{route} as {path}");
+    }
+}

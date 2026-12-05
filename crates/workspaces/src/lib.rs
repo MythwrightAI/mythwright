@@ -798,7 +798,11 @@ impl Workspaces {
     /// still grouping and nothing else: every channel anybody reads is
     /// listed for everybody, whichever workspace it is of, and what is
     /// left out is left out by the channel, which is asked.
-    pub async fn shown_to(&self, mut workspace: Workspace, by: &Principal) -> Result<Workspace> {
+    pub async fn shown_to(&self, workspace: Workspace, by: &Principal) -> Result<Workspace> {
+        let id = workspace.id.clone();
+        let Some(mut workspace) = members::seen(workspace, by) else {
+            return Err(Error::not_found(format!("there is no workspace `{id}`")));
+        };
         if !workspace.channels.is_empty() {
             let kept = self.channels.unlisted_for(by).await?;
             workspace.channels.retain(|channel| !kept.contains(channel));
@@ -808,7 +812,8 @@ impl Workspaces {
 
     /// Every workspace as `by` is shown it ([`Self::shown_to`]).
     pub async fn list_for(&self, by: &Principal) -> Result<Vec<Workspace>> {
-        let mut all = self.list().await?;
+        let mut all: Vec<Workspace> =
+            self.list().await?.into_iter().filter_map(|one| members::seen(one, by)).collect();
         if all.iter().any(|one| !one.channels.is_empty()) {
             let kept = self.channels.unlisted_for(by).await?;
             for one in &mut all {

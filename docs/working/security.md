@@ -251,6 +251,43 @@ with more authority than whoever asked for it.
   slot, or writes such a row, checks the same; tests in the API suite's
   `slotted.rs`.
 
+## Who opens which project
+
+Decision 0008 (card 934). Beside what a principal may do (its scopes) is
+what it may do it to: `Principal.opens`, `Every` or `Only { projects,
+workspaces }` (`kernel::Opens`). Membership gives nobody a scope; a scope
+gives nothing in a project not opened.
+
+- Who is a member of what is kept in two tables of the factory's
+  (`people::membered`): a project's named members, and a workspace's
+  members with their reach, `whole` (every project of it open to it) or
+  `named` (only those named on). A project may be closed to its workspace.
+  A row naming somebody directly decides their reach over a group's. Every
+  change is one write with its `identity.member.*` event, heard by `admin`,
+  and says `withdrawn`, so that an open stream asks again.
+- `admin` changes it (`/api/members`, `/api/projects/{id}/members`,
+  `/api/workspaces/{id}/members`, the `reach` routes). Admins are no
+  boundary: they may name themselves anywhere, and each change says who.
+- What each principal opens is worked out where it is made, and `Every`
+  is never a default in Rust: the owner by role; an account, an agent and
+  a group from their rows; a key from its maker's, and a device from
+  whoever linked it, at each request; a project's conductor its own
+  project. Kept in memory with the rows, as groups are.
+- What is made after the upgrade is given its rows in the write that
+  makes it (a project's maker named, a workspace's maker `whole`, a slot
+  named on its project and `whole` everywhere, an account invited `whole`
+  everywhere, in its own write); moving a project or removing a workspace
+  into another takes `admin` and says who gains and loses it
+  (`identity.member.moved`).
+- **Doors.** A route whose path names a project (`{project}`, or the `{id}`
+  after `/projects`) answers whoever does not open it as for a project that
+  is not there, one layer before its handler (`api::doors`, D1). The lists
+  hand out what is opened (D8): projects, processes, agents and their turns,
+  workspaces (listed to their members and to whoever opens a project in
+  them, with those projects). Every route is classified by how it is held
+  (`classified.rs` in the API suite), and a route added later fails there
+  until it says so.
+
 ## Elevated access: what the owner holds for minutes
 
 The factory's owner holds every scope (`Account::principal_with`), and

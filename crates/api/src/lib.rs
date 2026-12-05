@@ -13,6 +13,7 @@
 pub mod commands;
 pub mod documented;
 mod documents;
+pub mod doors;
 pub mod events;
 pub(crate) mod fetched;
 mod filed;

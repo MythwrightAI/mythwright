@@ -285,6 +285,12 @@ impl Slot {
         self.principal_opening(opens)
     }
 
+    /// Whether it is listed to `who`: an agent of a project they open, or of no project, which is the factory's
+    /// (decision 0008, D8).
+    pub fn shown_to(&self, who: &Principal) -> bool {
+        self.project.as_deref().filter(|project| !project.is_empty()).is_none_or(|project| who.opens(project))
+    }
+
     /// The same, opening `opens`.
     pub fn principal_opening(&self, opens: Opens) -> Principal {
         Principal {

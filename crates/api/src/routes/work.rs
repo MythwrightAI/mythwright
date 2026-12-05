@@ -43,7 +43,10 @@ async fn projects(State(app): State<App>, Auth(who): Auth) -> ApiResult<Json<Val
     // paths: the folders a person arranged them in under it are a client's
     // to list them by.
     let made_in = app.studio.projects.made_in().to_string_lossy().into_owned();
-    Ok(Json(json!({ "projects": app.studio.projects.list().await?, "projects_folder": made_in })))
+    // The projects whoever asks opens, and no other (decision 0008, D8).
+    let mut listed = app.studio.projects.list().await?;
+    listed.retain(|project| who.opens(&project.id));
+    Ok(Json(json!({ "projects": listed, "projects_folder": made_in })))
 }
 
 async fn project_create(
@@ -486,10 +489,13 @@ async fn instances(
             all
         }
     };
+    // Of the projects whoever asks opens: one of no project is the factory's, and listed to whoever may read
+    // processes (decision 0008, D8).
+    let mut found = found;
+    found.retain(|one| one.project.as_deref().is_none_or(|project| who.opens(project)));
     // A list cut at so many says so, or whoever reads it takes it for all
     // there is (`mw instances` said 200 and nothing more).
     let more = found.len() > listed;
-    let mut found = found;
     found.truncate(listed);
     // Each with the version its text says, and whether the text now there
     // for its behaviour is another: worked out now, from the texts; and its
