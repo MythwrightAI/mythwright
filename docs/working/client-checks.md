@@ -314,6 +314,10 @@ part of itself; that one is not run alone.
   palette offering Switch to workspace for Ada's and not for Yard, the one showing, Enter on it switching back; with the side
   panel folded away, Alt, Shift and W bringing it back with the menu; Alt, Shift and H opening Start once closed; Settings ›
   Keys listing both keys with no clash (`spacekeys-*.png`).
+- `menukeys.mjs` (the owner, 2026-12-04): the menu of workspaces opened by its key with the keyboard on the workspace
+  showing; Down, Up, k and j each moving the keyboard a line, read by the line that has it, and Up, Down, k and j going
+  round at both ends; nothing under the menu scrolled; played by Alt, Shift and W, and again by a key of the person's own
+  (Ctrl, Shift and W) with Vim mode on, over Settings › Keys (`menukeys-*.png`).
 - `startscreen.mjs` (card 776): Start closes as any tab does and stays closed; with no tab open the pane shows the start
   screen the factory's own `start/screen.toml` says (`views/startscreen.tsx`): the product's mark in grey and its name, buttons
   that run commands with their keys, Recent with Shop, the Setup Guide, nothing in the accent, dark and light; Open Settings run
