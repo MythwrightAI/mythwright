@@ -20,6 +20,7 @@ import { DrawerGear, DrawerTabs, openPageDrawer, pageOfDrawer, PageTop } from '.
 import { savedIn, savedShown, SavedList } from './savedlist.tsx';
 import { openTry, Ticked, TriedList } from './tryroute.tsx';
 import { scrollToPart, usePartAsked } from '../pageparts.ts';
+import { Cardable } from './cardable.tsx';
 
 export function ApiPage() {
   // An area or the saved requests, asked for from the side panel (`pageparts.ts`): scrolled into view.
@@ -66,15 +67,17 @@ export function ApiPage() {
             <div class="panel-head">
               <h2 class="grow">{area}</h2>
             </div>
-            <table class="api-routes">
-              <tbody>
-                {shown
-                  .filter((route) => route.area === area)
-                  .map((route) => (
-                    <RouteRow key={`${route.method} ${route.path}`} route={route} />
-                  ))}
-              </tbody>
-            </table>
+            <Cardable at={640}>
+              <table class="api-routes">
+                <tbody>
+                  {shown
+                    .filter((route) => route.area === area)
+                    .map((route) => (
+                      <RouteRow key={`${route.method} ${route.path}`} route={route} />
+                    ))}
+                </tbody>
+              </table>
+            </Cardable>
           </section>
         ))}
       </div>

@@ -27,6 +27,7 @@ import { PageActs } from './pagehead.tsx';
 import { signs } from './signs.tsx';
 import { FlagsPart } from './projectflags.tsx';
 import { headWord, ThingWas } from './thingwas.tsx';
+import { Cardable } from './cardable.tsx';
 
 export function ProjectEnvironments({ project }: { project: string }) {
   const may = mayOf(me.value?.principal.scopes ?? []);
@@ -98,45 +99,47 @@ export function ProjectEnvironments({ project }: { project: string }) {
               <p class="muted">A project with none runs everything as it always did. Once it has one, everything applied for it says which it runs under.</p>
             </Empty>
           ) : (
-            <table class="envs-table">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Variables</th>
-                  <th>Secrets</th>
-                  <th>For agents</th>
-                  <th>In use</th>
-                  <th>Last run</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr
-                    key={row.name}
-                    class={classes('clickable', open === row.name && 'current')}
-                    data-environment={row.name}
-                    aria-selected={open === row.name}
-                    tabIndex={0}
-                    onClick={() => press(row.name)}
-                    onKeyDown={(event) => (event.key === 'Enter' || event.key === ' ') && (event.preventDefault(), press(row.name))}
-                  >
-                    <td>
-                      <span class="envs-row-name">
-                        <code>{row.name}</code>
-                        {row.kept && <KeptMark what={row.name} />}
-                      </span>
-                    </td>
-                    <td class="muted">{counted(row.vars, 'variable')}</td>
-                    <td class="muted">{row.secrets === null ? 'not shown' : counted(row.secrets, 'secret')}</td>
-                    <td class="muted">{counted(row.agents, 'entry', 'entries')}</td>
-                    <td class="muted">{row.running === 0 ? 'nothing runs under it' : `${row.running} running`}</td>
-                    <td class="muted" data-last-run>
-                      <LastRun last={environments?.find((one) => one.name === row.name)?.last} />
-                    </td>
+            <Cardable at={820}>
+              <table class="envs-table">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Variables</th>
+                    <th>Secrets</th>
+                    <th>For agents</th>
+                    <th>In use</th>
+                    <th>Last run</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr
+                      key={row.name}
+                      class={classes('clickable', open === row.name && 'current')}
+                      data-environment={row.name}
+                      aria-selected={open === row.name}
+                      tabIndex={0}
+                      onClick={() => press(row.name)}
+                      onKeyDown={(event) => (event.key === 'Enter' || event.key === ' ') && (event.preventDefault(), press(row.name))}
+                    >
+                      <td>
+                        <span class="envs-row-name">
+                          <code>{row.name}</code>
+                          {row.kept && <KeptMark what={row.name} />}
+                        </span>
+                      </td>
+                      <td class="muted">{counted(row.vars, 'variable')}</td>
+                      <td class="muted">{row.secrets === null ? 'not shown' : counted(row.secrets, 'secret')}</td>
+                      <td class="muted">{counted(row.agents, 'entry', 'entries')}</td>
+                      <td class="muted">{row.running === 0 ? 'nothing runs under it' : `${row.running} running`}</td>
+                      <td class="muted" data-last-run>
+                        <LastRun last={environments?.find((one) => one.name === row.name)?.last} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Cardable>
           )}
         </div>
         {(environments?.length ?? 0) > 0 && <FlagsPart project={project} />}

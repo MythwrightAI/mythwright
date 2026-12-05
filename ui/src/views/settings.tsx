@@ -30,6 +30,7 @@ import { YouPanel } from './you.tsx';
 import { ElevationPanel, elevateNow } from './elevated.tsx';
 import { FoldersPanel } from './machinefolders.tsx';
 import { useInviting } from './invite.tsx';
+import { Cardable } from './cardable.tsx';
 
 const TIERS: [string, string][] = [
   ['free', 'One person and their agents.'],
@@ -195,28 +196,30 @@ export function Settings() {
               {inviting.button}
             </div>
             {inviting.under}
-            <table>
-              <tbody>
-                {accounts.map((account) => (
-                  <Fragment key={account.id}>
-                    <tr class="account-line">
-                      <td>
-                        <strong>{account.name}</strong>
-                      </td>
-                      <td class="muted">{account.email}</td>
-                      <td>{account.role}</td>
-                      <td class="muted">joined {ago(account.created)}</td>
-                    </tr>
-                    {/* What they hold, beyond their role, on a line of its own under theirs. */}
-                    <tr class="account-holds">
-                      <td colSpan={4}>
-                        <Beyond account={account} changed={(now) => setAccounts((all) => all.map((one) => (one.id === now.id ? now : one)))} />
-                      </td>
-                    </tr>
-                  </Fragment>
-                ))}
-              </tbody>
-            </table>
+            <Cardable at={640}>
+              <table>
+                <tbody>
+                  {accounts.map((account) => (
+                    <Fragment key={account.id}>
+                      <tr class="account-line">
+                        <td>
+                          <strong>{account.name}</strong>
+                        </td>
+                        <td class="muted">{account.email}</td>
+                        <td>{account.role}</td>
+                        <td class="muted">joined {ago(account.created)}</td>
+                      </tr>
+                      {/* What they hold, beyond their role, on a line of its own under theirs. */}
+                      <tr class="account-holds">
+                        <td colSpan={4}>
+                          <Beyond account={account} changed={(now) => setAccounts((all) => all.map((one) => (one.id === now.id ? now : one)))} />
+                        </td>
+                      </tr>
+                    </Fragment>
+                  ))}
+                </tbody>
+              </table>
+            </Cardable>
           </div>
         )}
 
@@ -276,36 +279,38 @@ export function Settings() {
                 </p>
               </div>
             )}
-            <table>
-              <thead>
-                <tr>
-                  <th>Kind</th>
-                  <th>Speaks for</th>
-                  <th>Name</th>
-                  <th>Made</th>
-                  <th />
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {keys
-                  .filter((key) => !key.revoked)
-                  .map((key) => (
-                  <tr key={key.id}>
-                    <td>{key.kind}</td>
-                    <td>
-                      <code>{key.subject}</code>
-                    </td>
-                    <td>{key.name}</td>
-                    <td class="muted">{ago(key.created)}</td>
-                    <td>
-                      <Badge status="active">in use</Badge>
-                    </td>
-                    <td class="key-line-acts">{key.kind === 'key' && <KeyActs credential={key} onChanged={reload} />}</td>
+            <Cardable at={640}>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Kind</th>
+                    <th>Speaks for</th>
+                    <th>Name</th>
+                    <th>Made</th>
+                    <th />
+                    <th />
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {keys
+                    .filter((key) => !key.revoked)
+                    .map((key) => (
+                    <tr key={key.id}>
+                      <td>{key.kind}</td>
+                      <td>
+                        <code>{key.subject}</code>
+                      </td>
+                      <td>{key.name}</td>
+                      <td class="muted">{ago(key.created)}</td>
+                      <td>
+                        <Badge status="active">in use</Badge>
+                      </td>
+                      <td class="key-line-acts">{key.kind === 'key' && <KeyActs credential={key} onChanged={reload} />}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Cardable>
             {keys.some((key) => key.revoked) && (
               <p class="faint" style="padding:8px 14px">
                 {keys.filter((key) => key.revoked).length} earlier credentials have been revoked and no longer work.
@@ -394,54 +399,56 @@ function Devices({ admin }: { admin: boolean }) {
         )}
       </div>
       {devices.length > 0 && (
-        <table>
-          <thead>
-            <tr>
-              <th>Device</th>
-              <th>Link</th>
-              <th>Its key</th>
-              <th>It is</th>
-              <th>Running</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {devices.map((device) => (
-              <tr key={device.name}>
-                <td>
-                  <strong>{device.name}</strong>
-                </td>
-                <td>
-                  {device.invited ? (
-                    <>
-                      <Badge status="idle">invited</Badge>
-                      <span class="faint"> has yet to use its invitation</span>
-                    </>
-                  ) : (
-                    <>
-                      <Badge status={device.connected ? 'active' : 'failed'}>{device.connected ? 'linked' : 'not linked'}</Badge>
-                      {!device.connected && (
-                        <span class="faint"> {device.last_seen ? `last heard from ${ago(device.last_seen)}` : 'never heard from'}</span>
-                      )}
-                    </>
-                  )}
-                </td>
-                <td class="muted">
-                  <code title="The short name of the key this device proved. It shows the same one as its own.">{device.id ?? ''}</code>
-                </td>
-                <td class="muted">{device.info ? `${device.info.os} ${device.info.arch}, ${device.info.cpus} CPU` : ''}</td>
-                <td class="muted">{device.info ? `${device.info.instances} instances, ${device.info.services.length} services` : ''}</td>
-                <td style="text-align:right">
-                  {admin && (
-                    <button class="danger" onClick={() => void attempt(() => api.removeDevice(device.name)).then(reload)}>
-                      Remove
-                    </button>
-                  )}
-                </td>
+        <Cardable at={820}>
+          <table>
+            <thead>
+              <tr>
+                <th>Device</th>
+                <th>Link</th>
+                <th>Its key</th>
+                <th>It is</th>
+                <th>Running</th>
+                <th />
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {devices.map((device) => (
+                <tr key={device.name}>
+                  <td>
+                    <strong>{device.name}</strong>
+                  </td>
+                  <td>
+                    {device.invited ? (
+                      <>
+                        <Badge status="idle">invited</Badge>
+                        <span class="faint"> has yet to use its invitation</span>
+                      </>
+                    ) : (
+                      <>
+                        <Badge status={device.connected ? 'active' : 'failed'}>{device.connected ? 'linked' : 'not linked'}</Badge>
+                        {!device.connected && (
+                          <span class="faint"> {device.last_seen ? `last heard from ${ago(device.last_seen)}` : 'never heard from'}</span>
+                        )}
+                      </>
+                    )}
+                  </td>
+                  <td class="muted">
+                    <code title="The short name of the key this device proved. It shows the same one as its own.">{device.id ?? ''}</code>
+                  </td>
+                  <td class="muted">{device.info ? `${device.info.os} ${device.info.arch}, ${device.info.cpus} CPU` : ''}</td>
+                  <td class="muted">{device.info ? `${device.info.instances} instances, ${device.info.services.length} services` : ''}</td>
+                  <td style="text-align:right">
+                    {admin && (
+                      <button class="danger" onClick={() => void attempt(() => api.removeDevice(device.name)).then(reload)}>
+                        Remove
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Cardable>
       )}
       <div class="stack" style="padding:14px;border-top:1px solid var(--line)">
         {hub ? (
