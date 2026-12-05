@@ -12,6 +12,7 @@ mod placing;
 #[path = "../../../runs/tests/suite/plan.rs"]
 pub mod plan;
 mod sealed;
+mod tls;
 
 /// The stand-in for a program that the tests here start
 /// (`crates/hosting/standin`): this crate's own copy, built with this

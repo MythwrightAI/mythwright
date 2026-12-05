@@ -1,16 +1,23 @@
-//! The HTTP clients this program builds, each with the cryptography TLS is made of (card 963, the owner's choice of
-//! rustls on `ring`). The client is built with no provider of its own (`rustls-no-provider`), and building one before
-//! a provider is installed for the process stops it, on whatever path first builds one. So every client is built
-//! here, which installs it first; the `tls` gate refuses a client built anywhere else (`xtask/src/tls.rs`).
+//! The HTTP clients this program builds, each with the cryptography TLS is made of (card 963): rustls on `aws-lc-rs`,
+//! the owner's choice of 2026-12-05 for its post-quantum key exchange, which it prefers (`X25519MLKEM768` first,
+//! the `prefer-post-quantum` feature), over `ring`, which has none. The provider is installed for the process before
+//! any client is built, so that every client of it, and any library that builds one, agrees on it; every client is
+//! built here, and the `tls` gate refuses a client built anywhere else, and a `ring` back in the lockfile
+//! (`xtask/src/tls.rs`).
 
 use std::sync::Once;
 
 static READY: Once = Once::new();
 
-/// Installs `ring` as the process's provider, once; a provider installed already is left as it is.
+/// The provider every client is built with: `aws-lc-rs`, its key exchanges post-quantum first.
+pub fn provider() -> rustls::crypto::CryptoProvider {
+    rustls::crypto::aws_lc_rs::default_provider()
+}
+
+/// Installs [`provider`] as the process's, once; a provider installed already is left as it is.
 fn ready() {
     READY.call_once(|| {
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        let _ = provider().install_default();
     });
 }
 
