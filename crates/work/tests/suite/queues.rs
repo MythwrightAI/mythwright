@@ -1,6 +1,6 @@
-//! What an agent's queue does, as its slot says (`kernel::queues`).
+//! What an agent's queue does, as its slot says (`work::queues`).
 
-use kernel::queues::{OnStop, Order, asked_by_a_message};
+use work::queues::{OnStop, Order, asked_by_a_message};
 
 #[test]
 fn each_word_of_stopping_is_read_back_as_it_is_said_and_anything_else_is_refused_naming_the_words() {
@@ -58,7 +58,7 @@ fn the_oldest_order_ranks_everything_alike_and_the_others_put_one_kind_first() {
 
 #[test]
 fn what_is_held_of_a_queue_is_what_its_slot_said_last() {
-    let held = kernel::queues::Held::default();
+    let held = work::queues::Held::default();
     assert_eq!((held.order("a"), held.stopped("a")), (Order::Oldest, false));
     held.is("a", Order::PeopleFirst, false);
     assert_eq!((held.order("a"), held.stopped("a")), (Order::PeopleFirst, true));

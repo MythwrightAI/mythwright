@@ -1,7 +1,7 @@
 //! What a channel's discussions come to, by their cases.
 
-use kernel::discussed::{Message, Next, Settings, Stretch, Takes, Thread, ending, next, takes};
 use serde_json::json;
+use work::discussed::{Message, Next, Settings, Stretch, Takes, Thread, ending, next, takes};
 
 fn peers() -> Settings {
     Settings::read(
@@ -49,7 +49,7 @@ fn shipped(part: &str, with: &[(&str, &str)]) -> String {
 
 /// A brief, told as the words ship.
 fn brief(settings: &Settings, name: &str) -> String {
-    kernel::discussed::brief(settings, name, &shipped)
+    work::discussed::brief(settings, name, &shipped)
 }
 
 fn names(list: &[&str]) -> Vec<String> {
@@ -291,9 +291,8 @@ fn as_kept(name: &str, text: &str) {
         std::fs::write(&at, text).unwrap();
         return;
     }
-    let kept = std::fs::read_to_string(&at).unwrap_or_else(|_| {
-        panic!("nothing is kept as `{name}`: WRITE_TOLD=1 cargo test -p kernel writes it")
-    });
+    let kept = std::fs::read_to_string(&at)
+        .unwrap_or_else(|_| panic!("nothing is kept as `{name}`: WRITE_TOLD=1 cargo test -p work writes it"));
     assert!(text == kept, "what was told is not what is kept as `{name}`:\n{text}\n--- kept:\n{kept}");
 }
 
