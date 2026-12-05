@@ -16,6 +16,7 @@ import { attempt, me, meta, openTab, toast } from '../store.ts';
 import { grab } from '../titlebar.tsx';
 import { Badge, Empty, Prose, SideFold } from '../ui.tsx';
 import { askUpdate } from './came.tsx';
+import { Cardable } from './cardable.tsx';
 
 const installed = signal<Extension[]>([]);
 const offered = signal<Extension[]>([]);
@@ -233,19 +234,21 @@ export function ExtensionView({ name }: { name: string }) {
                   : 'there for blueprints to do once it is installed'}
               </span>
             </div>
-            <table>
-              <tbody>
-                {extension.actions.map((action) => (
-                  <tr key={action.name}>
-                    <td>
-                      <code>{action.name}</code>
-                    </td>
-                    <td class="muted">{shapeOf(action)}</td>
-                    <td>{action.summary}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <Cardable at={640}>
+              <table>
+                <tbody>
+                  {extension.actions.map((action) => (
+                    <tr key={action.name}>
+                      <td>
+                        <code>{action.name}</code>
+                      </td>
+                      <td class="muted">{shapeOf(action)}</td>
+                      <td>{action.summary}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Cardable>
           </div>
         )}
         {(extension.blueprints ?? []).length > 0 && (
@@ -254,17 +257,19 @@ export function ExtensionView({ name }: { name: string }) {
               <h2>Blueprints</h2>
               <span class="muted grow">{here ? 'applied to a project by name, as any other is' : 'there to be applied once it is installed'}</span>
             </div>
-            <table>
-              <tbody>
-                {(extension.blueprints ?? []).map((blueprint) => (
-                  <tr key={blueprint}>
-                    <td>
-                      <code>{blueprint}</code>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <Cardable at={480}>
+              <table>
+                <tbody>
+                  {(extension.blueprints ?? []).map((blueprint) => (
+                    <tr key={blueprint}>
+                      <td>
+                        <code>{blueprint}</code>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Cardable>
           </div>
         )}
         {extension.agent && <Models extension={extension} here={Boolean(here)} usable={usable} models={models} trouble={trouble} ask={ask} />}
@@ -324,22 +329,24 @@ function Models({
           It does not say; a model is named by hand when an agent is brought in.
         </p>
       ) : (
-        <table>
-          <tbody>
-            {models.map((model) => (
-              <tr key={model.id}>
-                <td>
-                  <strong>{model.label}</strong>
-                  {model.default && <span class="faint"> its default</span>}
-                </td>
-                <td>
-                  <code>{model.id}</code>
-                </td>
-                <td class="muted">{model.note}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <Cardable at={480}>
+          <table>
+            <tbody>
+              {models.map((model) => (
+                <tr key={model.id}>
+                  <td>
+                    <strong>{model.label}</strong>
+                    {model.default && <span class="faint"> its default</span>}
+                  </td>
+                  <td>
+                    <code>{model.id}</code>
+                  </td>
+                  <td class="muted">{model.note}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Cardable>
       )}
     </div>
   );

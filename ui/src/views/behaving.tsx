@@ -26,6 +26,7 @@ import { openTab } from '../store.ts';
 import type { Run } from '../gave.ts';
 import { Field } from '../ui.tsx';
 import { ProcessTabs } from './processpage.tsx';
+import { Cardable } from './cardable.tsx';
 
 /** Settings past this many have a box to find one by. */
 const MANY = 8;
@@ -58,27 +59,29 @@ function Settings({ takes }: { takes: Setting[] }) {
         <h2>Takes</h2>
         {takes.length > MANY && <input class="blueprint-find" type="search" aria-label="Find a setting" placeholder="Find a setting" value={typed} onInput={(event) => setTyped(event.currentTarget.value)} />}
       </div>
-      <table>
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Kind</th>
-            <th>Default</th>
-            <th>What it is</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows(shown.first)}
-          {(more || typed) && rows(shown.more)}
-          {shown.first.length + shown.more.length === 0 && (
+      <Cardable at={640}>
+        <table>
+          <thead>
             <tr>
-              <td colSpan={4} class="faint">
-                No setting says that.
-              </td>
+              <th>Name</th>
+              <th>Kind</th>
+              <th>Default</th>
+              <th>What it is</th>
             </tr>
-          )}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows(shown.first)}
+            {(more || typed) && rows(shown.more)}
+            {shown.first.length + shown.more.length === 0 && (
+              <tr>
+                <td colSpan={4} class="faint">
+                  No setting says that.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </Cardable>
       {shown.more.length > 0 && !typed && (
         <button type="button" class="ghost blueprint-more" aria-expanded={more} onClick={() => setMore(!more)}>
           {more ? 'Fewer settings' : `More settings (${shown.more.length})`}

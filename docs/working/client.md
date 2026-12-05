@@ -239,6 +239,24 @@ that is not a single page. The side panel and page heads are in `client-panels.m
   `:` the palette. The status line (`views/vimline.tsx`) stands over a short box and at the window's foot beside a
   long one.
 
+## Tables that become cards
+
+- **A plain table of the client becomes cards where its own room is narrow** (card 942; the owner, 2026-12-04: "lets
+  make it so tables are responsive and become cards when squished / mobile view"). It is drawn inside `Cardable`
+  (`views/cardable.tsx`), whose box is a container (`cardable.css`), so the width asked is the table's own room and not
+  the window's: a drawer beside the page turns it as a phone does. `at` says below which width (480, 640 or 820) it is
+  cards, about what its columns need. As cards each row is a card: its first cell the title, each other cell a line
+  said by its column's head (`data-label`, given each cell as the table is drawn and as its rows change: `cardable.ts`),
+  a cell of actions alone (no head, only something to press) at the card's corner; nothing scrolls sideways and nothing
+  is cut. Something new that draws a list as a `<table>` draws it inside `Cardable`.
+- Not so: a table that says one thing's values a row each (a card's times, what an agent holds, a request's headers),
+  one laid out as a matrix (a project's flags, Measurements), a change's lines (a diff) and a page's peek at a table,
+  each read as it is at any width; and the told tables of the inbox, which become cards their own way
+  (`reviewed.css`). The data tables with views (the grid, `views/table*.tsx`, `windowed.tsx`) keep their own phone
+  layout: a row there is a row of cells under heads that stay and are scrolled across, since a grid is changed cell by
+  cell and its columns are what a view is made of; `Cardable` is for lists that are only read and pressed.
+- `tablecards.mjs` checks it.
+
 ## Keys everywhere
 
 The client is used without a pointer (card 664). Every key below is a command of the registry, in the palette and in

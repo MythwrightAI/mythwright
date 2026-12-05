@@ -15,6 +15,7 @@ import type { Asked } from '../elevate.ts';
 import { attempt, me, meta, refreshChannels, toast } from '../store.ts';
 import { Modal, useEvents } from '../ui.tsx';
 import { when } from '../util.ts';
+import { Cardable } from './cardable.tsx';
 
 /** What this session holds and until when, read again: after it began or ended, here or from a terminal. */
 async function readAgain(): Promise<void> {
@@ -244,41 +245,43 @@ export function ElevationPanel() {
         <h3>Audit log</h3>
         {kept && kept.length === 0 && <p class="faint">Nobody has been elevated yet.</p>}
         {kept && kept.length > 0 && (
-          <table class="audit-log">
-            <thead>
-              <tr>
-                <th>When</th>
-                <th>Who</th>
-                <th>Confirmed by</th>
-                <th>Ended</th>
-                <th>What was done</th>
-              </tr>
-            </thead>
-            <tbody>
-              {kept.map((one) => (
-                <tr key={one.id}>
-                  <td>{when(one.began)}</td>
-                  <td>{one.name}</td>
-                  <td>{provedSaid(one.proved)}</td>
-                  <td>{one.ended ? endedSaid(one.how) : 'still elevated'}</td>
-                  <td>
-                    {one.did.length === 0 ? (
-                      <span class="faint">{one.why ?? 'nothing'}</span>
-                    ) : (
-                      one.did.map((did, at) => (
-                        <div key={at} class="audit-did">
-                          <code>
-                            {did.method} {did.path}
-                          </code>{' '}
-                          <span class="faint">{did.status}</span>
-                        </div>
-                      ))
-                    )}
-                  </td>
+          <Cardable at={640}>
+            <table class="audit-log">
+              <thead>
+                <tr>
+                  <th>When</th>
+                  <th>Who</th>
+                  <th>Confirmed by</th>
+                  <th>Ended</th>
+                  <th>What was done</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {kept.map((one) => (
+                  <tr key={one.id}>
+                    <td>{when(one.began)}</td>
+                    <td>{one.name}</td>
+                    <td>{provedSaid(one.proved)}</td>
+                    <td>{one.ended ? endedSaid(one.how) : 'still elevated'}</td>
+                    <td>
+                      {one.did.length === 0 ? (
+                        <span class="faint">{one.why ?? 'nothing'}</span>
+                      ) : (
+                        one.did.map((did, at) => (
+                          <div key={at} class="audit-did">
+                            <code>
+                              {did.method} {did.path}
+                            </code>{' '}
+                            <span class="faint">{did.status}</span>
+                          </div>
+                        ))
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Cardable>
         )}
       </div>
     </div>
