@@ -335,6 +335,11 @@ part of itself; that one is not run alone.
 - `viewonce.mjs` (card 944): a board with more cards in its backlog than a column's first window, its Board shown and
   then its Table pressed: every frame for a second after, the table's first rows are one order only, the view's own
   (`Card 001 | Card 002 | Card 003`), never those of the columns' windows first (`viewonce-*.png`).
+- `boardinsights.mjs` (card 946): a board's six cards counted in the Chart of its Tools panel, read as a table at first
+  by status (backlog 4, 66.7%; done 2, 33.3%), by label with a card of three labels in each (`bug 3 50% | ui 2 33.3% |
+  docs 2 33.3% | (none) 1 16.7%`, each bar as long as its share), by kind and by assignee by name; switched to a chart
+  of bars 3 2 2 1 and back; ten days on, none added in the last 7 days and every one in the last 30 and 90; and on a
+  view filtered to Ada's cards, only theirs (`boardinsights-*.png`).
 - `startscreen.mjs` (card 776): Start closes as any tab does and stays closed; with no tab open the pane shows the start
   screen the factory's own `start/screen.toml` says (`views/startscreen.tsx`): the product's mark in grey and its name, buttons
   that run commands with their keys, Recent with Shop, the Setup Guide, nothing in the accent, dark and light; Open Settings run

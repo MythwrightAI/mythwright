@@ -61,6 +61,7 @@ import { DESIGNS } from '../designagent.ts';
 import { DesignReview } from './designagent.tsx';
 import { releasesOf } from '../releasing.ts';
 import { ReleaseCards } from './releasecards.tsx';
+import { thingCalled } from './viewfind.tsx';
 
 /** Shows a table in the drawer, beside whatever page is showing. */
 export function openAside(project: string, name: string): void {
@@ -315,7 +316,7 @@ export function RecordsView({ project, name, aside }: { project: string; name: s
           rows={rows}
           what={what}
           counted={counted}
-          chart={() => <RowsChart views={views} rows={rows} what={what} />}
+          chart={() => <RowsChart views={views} rows={rows} what={what} say={thingCalled(views.heads.fields, named, people)} people={people} />}
           details={{ tab: { kind: 'table', project, name }, table, rows, what, every, own }}
         />
       )}
