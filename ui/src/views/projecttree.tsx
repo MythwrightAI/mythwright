@@ -24,6 +24,7 @@ import { More } from './grouped.tsx';
 import { droppedInLibrary } from './bringing.tsx';
 import { Line } from './navtree.tsx';
 import { ThingRows } from './thingrows.tsx';
+import { TableViews } from './viewrows.tsx';
 import { LibraryPages } from './wikitree.tsx';
 import { Inside } from './inside.tsx';
 import { hiddenNow } from '../arrangedkept.ts';
@@ -216,8 +217,9 @@ function pageOf(id: string, thing: string): Tab | null {
 
 /**
  * A thing's line: its toggle, its mark, its name, which opens its page,
- * and its menu. A board, a table, a library and mockups unfold into their
- * first rows, read as they are unfolded; Environments, Blueprints and Git
+ * and its menu. A board and a table unfold into their views and those into
+ * their rows (`viewrows.tsx`), a library into its pages and mockups into
+ * their first rows, read as they are unfolded; Environments, Blueprints and Git
  * into the project's environments, what it runs and its branches, read
  * the same (`inside.tsx`); anything else is a page and nothing more, and
  * unfolded says that nothing is inside.
@@ -235,9 +237,11 @@ function ThingLine({ project, thing, more }: { project: Project; thing: string; 
   return (
     <Line at={thingFold(id, thing)} place={thing} mark={lined.mark} label={label} tab={tab} more={more} onFiles={onFiles} empty={lined.under === 'nothing'}>
       {/* While something is typed the panel draws what its box found, which no row of these is among. */}
-      {/* A library unfolds into its pages, as the Pages panel draws them (`shelf.ts`); any other table into its first rows. */}
+      {/* A library unfolds into its pages, as the Pages panel draws them (`shelf.ts`); mockups into their first rows; any
+          other table into its views, each into its rows, or into its rows where it has one view (card 929). */}
       {tab.kind === 'library' && !found && <LibraryPages project={id} library={tab.name} />}
-      {table && tab.kind !== 'library' && !found && <ThingRows project={id} name={table} page={tab} />}
+      {table && tab.kind === 'mockups' && !found && <ThingRows project={id} name={table} page={tab} />}
+      {table && tab.kind !== 'library' && tab.kind !== 'mockups' && !found && <TableViews project={id} name={table} thing={thing} page={tab} />}
       {lined.under === 'held' && !found && <Inside project={id} thing={thing} page={tab} />}
     </Line>
   );
