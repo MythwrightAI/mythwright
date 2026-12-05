@@ -445,6 +445,11 @@ impl Fills {
         Ok(trash)
     }
 
+    /// Whether the pipeline `name` of `project` is on, as `by` may read it: nothing where there is none.
+    pub async fn is_on(&self, project: &str, name: &str, by: &Principal) -> Result<Option<bool>> {
+        Ok(named(&rows(&self.studio, project, by).await?, name).map(on))
+    }
+
     async fn row(&self, project: &str, name: &str, by: &Principal) -> Result<Record> {
         let rows = rows(&self.studio, project, by).await?;
         named(&rows, name).cloned().ok_or_else(|| {

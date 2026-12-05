@@ -46,6 +46,29 @@ impl Agents {
         self.inner.config.home.join(slot).join("token")
     }
 
+    /// Where a project's measuring key is kept for its agents (`measure`, card 950): beside their own folders, in
+    /// one no slot can be called (a slot's name has no dot).
+    pub fn measure_key_path(&self, project: &str) -> PathBuf {
+        measure_key_in(&self.inner.config.home, project)
+    }
+
+    /// Keeps a project's measuring key for its agents, private as it is made, or takes it away (`None`).
+    pub fn keep_measure_key(&self, project: &str, key: Option<&str>) -> Result<()> {
+        let path = self.measure_key_path(project);
+        match key {
+            Some(key) => {
+                if let Some(dir) = path.parent() {
+                    std::fs::create_dir_all(dir)?;
+                }
+                private_token(&path, key)?;
+            }
+            None => {
+                let _ = std::fs::remove_file(&path);
+            }
+        }
+        Ok(())
+    }
+
     /// The slot's credential, in a file only whoever runs the daemon can
     /// read from the moment it is there: written first and closed off
     /// afterwards, it was anybody's on the machine in between.
@@ -73,4 +96,10 @@ fn private_token(path: &std::path::Path, token: &str) -> std::io::Result<()> {
         options.mode(0o600);
     }
     options.open(path)?.write_all(token.as_bytes())
+}
+
+/// Where a project's measuring key is kept under the folder of the agents' own (`slots` of the data folder): what
+/// `measure` reads on the factory's own machine, as its agents are handed it.
+pub fn measure_key_in(home: &std::path::Path, project: &str) -> PathBuf {
+    home.join(".measure").join(format!("{project}.key"))
 }

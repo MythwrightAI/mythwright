@@ -227,6 +227,12 @@ impl Agents {
 
         // Who it is to the factory, and the program it asks the factory with.
         shown.read(&self.token_path(&slot.name));
+        // And its project's measuring key, where it is handed one (`Agents::environment`).
+        if let Some(project) = &slot.project
+            && self.measure_key_path(project).is_file()
+        {
+            shown.read(&self.measure_key_path(project));
+        }
         // The program is the one at the path the daemon was started from,
         // and never what the system says of it now: installed again since,
         // it says a name that is not there (`hosting::program`). What is
