@@ -2,7 +2,10 @@
 
 #[test]
 fn a_table_blocks_kinds_are_the_kinds_of_view_a_table_has() {
-    assert_eq!(kernel::topics::tabled::LAYOUTS, typed::LAYOUTS);
+    // But a form: a form is a view (card 926), and putting one on a page is its own later step (forms F4 to F7), which
+    // adds it here.
+    let views: Vec<&str> = typed::LAYOUTS.iter().copied().filter(|kind| *kind != "form").collect();
+    assert_eq!(kernel::topics::tabled::LAYOUTS, views.as_slice());
 }
 
 #[test]
