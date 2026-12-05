@@ -25,7 +25,7 @@ pub fn name_of(path: &str) -> Option<&str> {
 /// The type as its file says it.
 pub fn render(one: &Type) -> String {
     let mut text = format!(
-        "# A resource type: a table with a shape, used in a resource group with `{} type use`. The factory keeps\n\
+        "# A resource type: a table with a shape, used in a project with `{} type use`. The factory keeps\n\
          # it, and this file says it: a change here is taken where it reads, and a change of meaning is a new version.\n\
          name = {}\nversion = {}\n",
         brand::CLI,

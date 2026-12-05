@@ -11,7 +11,7 @@
 
 title = "Project worker"
 says = "Works the cards of one project's board, one at a time."
-project = "ask"  # its resource group: "ask" (the door asks, beginning on the one in view) or "none"
+project = "ask"  # its project: "ask" (the door asks, beginning on the one in view) or "none"
 role = "worker"
 holds = ["projects", "channels", "board", "records", "blueprints:read", "agents:read", "fleet:read", "search"]
 permission = "edit"

@@ -1,4 +1,4 @@
-//! The one door that uses a type in a resource group, and updates it there (design §7, *Using a type in a group*):
+//! The one door that uses a type in a project, and updates it there (design §7, *Using a type in a group*):
 //! `type use` and `type update`, their routes and New → *type* in the side panel all come here.
 //!
 //! It is two steps. It declares the table itself, owned by the type (`type:<name>`, which `Collections::ensure`
