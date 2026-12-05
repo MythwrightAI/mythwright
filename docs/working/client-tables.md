@@ -933,6 +933,14 @@ Read it before changing anything under `ui/src/views/records.tsx`, `laid.tsx`, `
 - A table laid out as a table, on its page and in the drawer, is read a window at a time
   (`ui/src/window.ts`, plain functions with cases; `rowsread.ts` reads; `rowsapi.ts` the two
   routes; `views/windowed.tsx` draws it and holds `TableLayout`).
+- **A row is drawn again only where it changed** (`Kept` in `windowed.tsx`): every row is drawn from
+  its own row and from what the table is drawn with (`shape`), and anything new among the latter
+  draws every row again. So whoever draws a table keeps both steady: a board keeps each card's row
+  by the card it was made of (a `WeakMap`), and its `of`, `named` (new only where what a card is
+  known by changed), `onOpen`, `onChange` and columns the same from one drawing to the next.
+  Before that, each card changed drew every row shown two or three times, about 27 ms of the main
+  thread a change here and far more in the desktop window, which left the row under the pointer
+  lit well behind it while the fleet worked (card 955, `hovering.mjs`).
 - Its keys are the WAI-ARIA grid's (`gridkeys.ts`): Tab stops once at the scroller, the cells
   are tabbed past (`tabIndex` -1) and gone through by the arrows and h, j, k, l, a move past the
   rows drawn scrolls the next in and goes to it as it is drawn. *Keys everywhere* in `client.md`.
