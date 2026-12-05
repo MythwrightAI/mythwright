@@ -63,6 +63,9 @@ import { titled } from './running.ts';
 import { whatIs } from './views/running.tsx';
 import { Returned } from './views/returned.tsx';
 import { forgetReturned } from './returned.ts';
+import { Away } from './away.ts';
+import type { AwayOf } from './away.ts';
+import { awayNow, keepWithin, letGoOfAway } from './awaketabs.ts';
 import { channelsWait } from './conversed.ts';
 import { lineSentence, lineTitle } from './inboxed.ts';
 import { Bell } from './views/bell.tsx';
@@ -282,6 +285,15 @@ function letGo(apply: boolean): void {
   }
 }
 
+/** What a tab's view is told of being away, the same each time for each tab and each way (`away.ts`). */
+const awayValues = new Map<string, AwayOf>();
+const awayOf = (key: string, away: boolean): AwayOf => {
+  const name = `${away ? 1 : 0}${key}`;
+  let value = awayValues.get(name);
+  if (!value) awayValues.set(name, (value = { away, overflowed: () => letGoOfAway(key) }));
+  return value;
+};
+
 export function Workbench() {
   const dragging = carried.value;
   useEffect(() => {
@@ -314,7 +326,16 @@ export function Workbench() {
       const tab = entry.active ? open.get(entry.active) : undefined;
       return tab ? [{ key: entry.active!, tab, box: placed.groups.find((box) => box.id === entry.id)! }] : [];
     })
-    .sort((a, b) => (a.key < b.key ? -1 : 1));
+    .map((one) => ({ ...one, away: false }));
+  // The tabs shown lately, kept drawn and hidden in their groups' places (`awaketabs.ts`): shown again, each is there.
+  const awake = awayNow().flatMap((key) => {
+    const tab = open.get(key);
+    const box = placed.groups.find((one) => one.id === holding(arranged, key)?.id) ?? placed.groups[0];
+    return tab && box && !views.some((one) => one.key === key) ? [{ key, tab, box, away: true }] : [];
+  });
+  const drawn = [...views, ...awake].sort((a, b) => (a.key < b.key ? -1 : 1));
+  // What those away draw between them is held to a figure: past it, the one shown longest ago is let go of.
+  useLayoutEffect(() => keepWithin((key) => area?.querySelector(`.view[data-away][data-tab="${CSS.escape(key)}"]`)?.getElementsByTagName('*').length ?? 0));
   // A window with no tab open (Start closed too) shows the start screen in the one group there is then, as an editor's
   // empty window does. In a browser something always shows: the start page at `/`.
   const bare = !inPlace && tabs.value.length === 0 ? placed.groups[0] : undefined;
@@ -334,14 +355,18 @@ export function Workbench() {
       {inPlace
         ? bar && <PlaceBar shown={views[0]?.tab} />
         : all.map((entry) => <Strip key={entry.id} entry={entry} box={placed.groups.find((box) => box.id === entry.id)!} open={open} />)}
-      {views.map(({ key, tab, box }) => (
+      {drawn.map(({ key, tab, box, away }) => (
         <div
           key={key}
           class="view"
           // Which tab it is of, for what is kept by the tab while its view is away.
           data-tab={key}
+          // Kept drawn while another shows: nothing of it laid out, painted, pressed or reached (`awake.ts`).
+          data-away={away || undefined}
+          inert={away}
+          aria-hidden={away || undefined}
           // Which of the panes has the keyboard, for a key that goes to what is in it.
-          data-focused={focused.value === box.id}
+          data-focused={!away && focused.value === box.id}
           data-group={box.id}
           style={{
             left: percent(box.x),
@@ -349,13 +374,15 @@ export function Workbench() {
             top: `calc(${percent(box.y)} + var(--strip))`,
             height: `calc(${percent(box.h)} - var(--strip))`,
           }}
-          onPointerDownCapture={() => focusGroup(box.id)}
+          onPointerDownCapture={() => away || focusGroup(box.id)}
         >
           {/* What it showed is kept by its tab, and it is drawn again as it was left when its tab shows again. */}
-          <Returned scope={key} find={() => document.querySelector(`.view[data-tab="${CSS.escape(key)}"]`)}>
-            {fromOf(tab) && <Trail tab={tab} />}
-            <View tab={tab} />
-          </Returned>
+          <Away.Provider value={awayOf(key, away)}>
+            <Returned scope={key} find={() => document.querySelector(`.view[data-tab="${CSS.escape(key)}"]`)}>
+              {fromOf(tab) && <Trail tab={tab} />}
+              <View tab={tab} />
+            </Returned>
+          </Away.Provider>
         </div>
       ))}
       {bare && (

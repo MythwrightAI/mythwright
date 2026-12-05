@@ -13,6 +13,7 @@ import { signal } from '@preact/signals';
 import { heardFrom, helloOf, scrubbed, SCRUB, speedFor, stopAfter, toldAs } from './simproto.ts';
 import type { Heard, SimDo } from './simproto.ts';
 import { meta } from './store.ts';
+import { SHOWN_VIEW } from './away.ts';
 
 /** The word the protocol's messages are known by: the product's id, as the daemon says it. */
 const key = (): string => meta.value?.id ?? '';
@@ -101,7 +102,7 @@ let stageWanted: string | null = null;
 
 /** The stops of the page in the pane that has the keyboard, in the order they stand, none in the drawer. */
 function stopsOf(element: Element | null): HTMLElement[] {
-  const pane = element?.closest('.view') ?? document.querySelector('.view[data-focused="true"]') ?? document.querySelector('.view');
+  const pane = element?.closest('.view') ?? document.querySelector('.view[data-focused="true"]') ?? document.querySelector(SHOWN_VIEW);
   return pane ? [...pane.querySelectorAll<HTMLElement>(STOPS)].filter((one) => !one.closest('.drawer')) : [];
 }
 

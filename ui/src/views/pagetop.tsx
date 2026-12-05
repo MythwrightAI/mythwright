@@ -135,7 +135,17 @@ export function useDrawerGoesWith(of: string): void {
 }
 
 /** What each page says last of its thing to its drawer, by the thing: `say` as the page is drawn, read by the drawer. */
-export function saidTo<T>(): { said: Signal<Record<string, T>>; say: (of: string, now: T) => void } {
+export function saidTo<T>(): { said: Signal<Record<string, T>>; say: (of: string, now: T) => void; forget: (of: string) => void } {
   const said = signal<Record<string, T>>({});
-  return { said, say: (of, now) => void (said.value = { ...said.peek(), [of]: now }) };
+  return {
+    said,
+    say: (of, now) => void (said.value = { ...said.peek(), [of]: now }),
+    // What a page said holds what it draws (each setter of it): let go of as the page goes, or every page shown since
+    // the window was opened would be kept with all it drew (card 961).
+    forget: (of) => {
+      if (!(of in said.peek())) return;
+      const { [of]: _gone, ...rest } = said.peek();
+      said.value = rest;
+    },
+  };
 }

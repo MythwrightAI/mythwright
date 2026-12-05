@@ -11,6 +11,7 @@ import { goesBack, holdAt, lineWords } from '../toolsback.ts';
 import type { Step } from '../toolsback.ts';
 import { partAt } from './returned.tsx';
 import { openedFrom } from './rowmenu.tsx';
+import { useAwayRef } from '../away.ts';
 
 /**
  * Where a press or a key was, as a way back goes by: one in the menu is in
@@ -74,8 +75,10 @@ const typing = (target: EventTarget | null): boolean => target instanceof HTMLEl
  * something is being typed, and not where something else went back already.
  */
 export function useBackKey(selector: string, back: () => boolean): void {
+  const awayRef = useAwayRef();
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (awayRef.current) return;
       if (event.defaultPrevented || !goesBack(event, typing(event.target))) return;
       const at = document.activeElement;
       if (at && at !== document.body && !at.closest(selector)) return;
