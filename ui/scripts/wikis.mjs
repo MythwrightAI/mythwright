@@ -354,7 +354,7 @@ try {
   // ── A wiki moved to another workspace, behind its question ─────────────────
   await cli('workspace', 'create', 'Back office');
   await menuOf(panel, 'Payment provider options', 'Move to…');
-  await dialog.locator('.wiki-moves-head', { hasText: 'Another workspace, with the 3 pages under it' }).waitFor();
+  await dialog.locator('.wiki-moves-head', { hasText: 'Another project or workspace, with the 3 pages under it' }).waitFor();
   await dialog.locator('.wiki-move', { hasText: 'Back office' }).click();
   await dialog.getByRole('heading', { name: 'Move Payment provider options to Back office?' }).waitFor();
   expect('the question saying what goes with it', (await dialog.innerText()).includes("Payment provider options and its 3 pages are listed in Back office from now on, for everybody. They are Shop's no longer."));
