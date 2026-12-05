@@ -672,7 +672,7 @@ impl Collections {
         Err(missing())
     }
 
-    /// One record of a table its address names whole (`record:<group>/<table>/<id>`, the crate `resources`): within one
+    /// One record of a table its address names whole (`record:<project>/<table>/<id>`, the crate `resources`): within one
     /// known table its id reads one way, whatever it holds, so nothing is tried in turn as `record` tries prefixes. A
     /// document or a mockup is found by its file and held to be of this table; any other by the number at its end.
     pub async fn record_in(&self, table: &Collection, id: &str) -> Result<Option<Record>> {

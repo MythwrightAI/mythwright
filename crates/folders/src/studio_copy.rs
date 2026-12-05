@@ -135,7 +135,7 @@ pub const KEPT: &[&str] = &[
     journal::letgo::KEEPS,
     studio::trash::KEEPS,
     kernel::outline::NAMESPACE,
-    // And how each workspace's resource groups, pages, channels, folders and links are arranged (card 865, G3).
+    // And how each workspace's projects, pages, channels, folders and links are arranged (card 865, G3).
     studio::workspaces::TREE,
     // The resource types people made (card 865, G4; `resources::types`).
     studio::typedrule::KEPT,

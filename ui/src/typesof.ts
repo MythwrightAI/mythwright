@@ -1,5 +1,5 @@
 // Resource types (card 865, G4) as the client reads them: a type is a table with a shape, kept by the factory under its
-// name (`/api/types`), used in a resource group as a table of its name owned by it (`type:<name>`), and kept there by
+// name (`/api/types`), used in a project as a table of its name owned by it (`type:<name>`), and kept there by
 // its blueprint's process under the key `type.<name>`. Holds nothing of the page, so that its tests can read it.
 //
 // A table owned by a type has no instance for an owner: what declares it is said as the type, and its process is

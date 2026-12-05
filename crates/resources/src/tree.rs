@@ -1,4 +1,4 @@
-//! A workspace's tree as plain values (card 865, G3; design §6): how its resource groups, its own pages and channels,
+//! A workspace's tree as plain values (card 865, G3; design §6): how its projects, its own pages and channels,
 //! folders of its own and links to any resource are arranged in the side panel, above each group's outline.
 //!
 //! What a tree holds, by key:

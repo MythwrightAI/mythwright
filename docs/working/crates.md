@@ -513,8 +513,8 @@ ceilings, one test binary per crate) are at the end.
   (`api::routes::offered`, through `apply`'s own door).
 - **`resources`** (card 865, G1; the design `docs/design/primitives.md`,
   §1): a resource's address, which says every part outright
-  (`page:<topic id>`, `table:<group>/<name>`, `record:<group>/<table>/<id>`,
-  `channel:<id>`, `repository:<group>`, `library:<group>/<name>`,
+  (`page:<topic id>`, `table:<project>/<name>`, `record:<project>/<table>/<id>`,
+  `channel:<id>`, `repository:<project>`, `library:<project>/<name>`,
   `agent:<name>`, `process:<instance id>`, `project:<id>`,
   `type:<name>`; `addresses`),
   and what one resolves to for whoever asks (`resolved`): the type's

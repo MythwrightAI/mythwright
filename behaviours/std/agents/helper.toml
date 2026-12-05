@@ -4,7 +4,7 @@
 
 title = "Helper"
 says = "Holds what an agent added by hand held before templates: it may set up projects, work boards and records, and talk in channels. Of no project."
-project = "none"  # its resource group: "ask" or "none"
+project = "none"  # its project: "ask" or "none"
 works = "asked"   # where an agent of no project works: "asked" or "own"
 holds = ["projects", "channels", "board", "records", "blueprints:read", "agents:read", "fleet:read", "search"]
 permission = "edit"
