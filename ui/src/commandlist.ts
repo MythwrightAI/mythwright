@@ -24,6 +24,7 @@ import { keepVim, vimOn } from './keymapkept.ts';
 import { groups } from './panes.ts';
 import { RAIL, tabAfter } from './shortcuts.ts';
 import { active, closeTab, dockTab, drawer, focused, foldContext, foldSide, layout, me, openTab, paletteOpen, select, settingsPart, shortcutsOpen, showSide, tabs } from './store.ts';
+import { foldRail } from './railshown.ts';
 import { tabKey } from './tab.ts';
 import { newTab } from './blanktab.ts';
 import { spaceOf, spaceSpecs } from './spacecommands.ts';
@@ -220,6 +221,7 @@ const RUNS: Record<string, Pick<Command, 'run' | 'offered' | 'lets'>> = {
   'search.open': { run: () => ((paletteOpen.value = true), true) },
   'search.side': { run: () => (showSide('search', false), true) },
   'side.fold': { run: () => (foldSide(), true) },
+  'rail.fold': { run: () => (foldRail(), true) },
   'tools.fold': { run: () => (foldContext(), true) },
   'side.channels': { run: sideShown('channels') },
   'side.resources': { run: sideShown('resources') },

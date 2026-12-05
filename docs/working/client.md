@@ -313,6 +313,28 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
 - Something new that draws a time calls `clock` or `when`, never `toLocaleTimeString`, the hours
   of a `Date`, or a zone written out. A test of a drawn time sets the zone first (`worn.value`).
 
+## Writing quiets the frame, and the rail's key
+
+- **Typing in a page fades the tabs and the rail away** (card 925; the owner, 2026-12-04, of Notion's: "if you
+  focus and start typing, the top tab row disappears (fades away)"; `ui/src/quietwriting.ts` with its cases,
+  `quietwriting.css`). Only what is typed in a long-form writer does it (`LONG_FORM`: the writer of a page or a
+  document, and the code editor of a file opened as a page), and nothing while a dialog, a menu or a picker is open
+  (`OVER`); reading and scrolling never do. The page's root is marked `data-quiet` and the rows of tabs (or, in a
+  browser, the bar over what shows), the desktop window's corner and the rail fade over 600 ms. The pointer moved
+  four pixels or more from where it was (`STIRRED`), a press, Escape, or the keyboard leaving the writer brings them
+  back at once (120 ms). Where the system asks for less motion nothing fades: they are hidden and shown.
+- **They keep their room.** Had the page grown into it, its column would move and its lines wrap anew under the
+  caret as they came and went, which reads as the page jumping; Notion keeps its bar's room too. Where the side
+  panel is folded away, the frame's ground the rail leaves turns the page's, so no band of another grey stands at
+  the left; beside an open side panel it is the panel's already.
+- Nothing else goes: a dialog, a menu, the drawer and a toast are none of these. *While writing* in Settings ›
+  Appearance (`writing`, above) keeps them.
+- **The rail is hidden and shown by a key** (`rail.fold`, *Show or hide the rail*, Ctrl, Alt and `\`; the owner
+  asked for one beside Ctrl and `\`, and Ctrl, Shift and `\` folds the Tools panel already). It is kept in this
+  browser as the side panel's fold is (`railshown.ts`, `client.rail`). Hidden, the side panel or the page takes its
+  room (`.shell.rail-hidden`), and its places are still reached by Alt and 1 to 6 and from the palette. Never on a
+  phone, where the rail lies over the page with the side panel and goes with it. `quietwriting.mjs` checks all of it.
+
 ## Tabs: in a browser and in the desktop window
 
 - **In a browser, the browser's tabs are the tabs** (`ui/src/inplace.ts`, with its cases): one
@@ -1078,7 +1100,9 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   nothing of it, *Rows per page*, in Settings alone; `client-tables.md`, *A view read a page at a time*;
   a setting kept before it was a word reads as `50`) and `properties` (`shown`, `hidden`: a document's
   properties in the panel at its page's right, shown or hidden by its toggle and `page.properties`, and in
-  Settings; a setting kept before it was a word reads as `shown`; `client-tables.md`).
+  Settings; a setting kept before it was a word reads as `shown`; `client-tables.md`) and `writing`
+  (`fades`, `stays`: whether the tabs and the rail fade away while somebody writes, *While writing*, in
+  Settings alone; *Writing quiets the frame*, below; a setting kept before it was a word reads as `fades`).
 - A page that is read wraps its reading column in the class `reading-column` (`READING`) and mounts
   `<Appearance />` (`views/appearance.tsx`) in its head, one line each: the topic page and a
   library's document do. Wide sets `--column` there to `--wide-column`; a text size sets `--size`
