@@ -158,6 +158,7 @@ mod filledlarge;
 mod forms;
 mod framed;
 mod iconed;
+mod leaks;
 mod opening;
 mod ownwalled;
 pub use fileholders::holding;

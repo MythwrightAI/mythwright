@@ -287,6 +287,18 @@ gives nothing in a project not opened.
   them, with those projects). Every route is classified by how it is held
   (`classified.rs` in the API suite), and a route added later fails there
   until it says so.
+- **Rows** (D2, D5). A table of a project not opened is answered as one
+  that is not there (`Collection::open_to`). The pages are rows of the
+  factory's own table at `@`, each held to its place: a window of them is
+  read with the place held beside the view (`studio::window`), a list,
+  a count of what was said and who said it leave out what is not opened,
+  and a card, a record or a page named by a route's path is answered as
+  not there by the same layer as a project (`api::doors`). The pages'
+  Analytics name every page, and are answered as not there to anybody who
+  opens less than everything. The search holds every hit to its project,
+  and a workspace's own page to its place (`Rows::row_opened`). The leak
+  suite (`leaks.rs`) asks every route classified as handing out rows, as a
+  member given one project, of another's card and page.
 
 ## Elevated access: what the owner holds for minutes
 

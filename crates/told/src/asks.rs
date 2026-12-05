@@ -549,11 +549,14 @@ impl Asks {
         let (collection, record) = kept.expect("a record that is there");
         let fields = ask.fields();
         self.may_make(&collection, &ask.record, &fields, by).await?;
-        self.studio.collections.not_its_own(&collection, &ask.record, &ask.asker()).await?;
+        // A change is made as whoever asked, opening what their rows say now (decision 0008): what they no longer open
+        // is not made as them.
+        let asker =
+            Principal { opens: self.studio.identity.opens_of_actor(&ask.asker().actor()), ..ask.asker() };
+        self.studio.collections.not_its_own(&collection, &ask.record, &asker).await?;
         // A change is made as whoever asked, so only while they can act:
         // one taken away, stopped, or whose key was withdrawn is not made
         // anything as. It may still be declined.
-        let asker = ask.asker();
         let now_as = asker.key.as_ref().map_or_else(|| asker.actor(), |key| format!("key:{key}"));
         if approve && self.studio.identity.holder(&now_as).await?.is_none() {
             return Err(Error::conflict(format!(

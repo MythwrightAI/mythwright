@@ -63,7 +63,8 @@ impl Rig {
             .register("grace@example.com", "Grace", "correct horse", Some(&code), false)
             .await
             .unwrap();
-        let grace = grace.account.principal();
+        // As she is let in: opening what her rows say (decision 0008).
+        let grace = identity.principal_of(&grace.account);
         Rig { studio, journal, clock, ada, grace, dir }
     }
 

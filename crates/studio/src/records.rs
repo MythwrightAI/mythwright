@@ -692,7 +692,7 @@ impl Records {
         }
         // A card is the board's to show, as it is the board's to change.
         let (collection, record) = self.collections.record(id).await?;
-        collection.may_read(by)?;
+        collection.may_read_row(&record.id, &record.data, by)?;
         Ok(record)
     }
 
@@ -721,7 +721,31 @@ impl Records {
         }
         let collection = self.collections.get(project, &kernel::text::slug(collection)).await?;
         collection.may_read(by)?;
-        self.collections.records(&collection).await
+        let mut records = self.collections.records(&collection).await?;
+        // A page by its place (decision 0008, D5).
+        records.retain(|record| by.opens.row_opened(&collection.project, &collection.name, &record.data));
+        Ok(records)
+    }
+
+    /// The ids of the rows of `collection` whoever asks may not read by where each is (a page of a project they do not
+    /// open, D5): none for any other table, or for whoever opens everything.
+    async fn unopened(
+        &self,
+        collection: &crate::Collection,
+        by: &Principal,
+    ) -> Result<std::collections::BTreeSet<String>> {
+        if by.opens.every()
+            || collection.project != kernel::place::FACTORY
+            || collection.name != kernel::topics::TOPICS
+        {
+            return Ok(Default::default());
+        }
+        let records = self.collections.records(collection).await?;
+        Ok(records
+            .into_iter()
+            .filter(|record| !by.opens.row_opened(&collection.project, &collection.name, &record.data))
+            .map(|record| record.id)
+            .collect())
     }
 
     /// How many things were said on each record of a collection, by the
@@ -738,7 +762,10 @@ impl Records {
         }
         let collection = self.collections.get(project, &kernel::text::slug(collection)).await?;
         collection.may_read(by)?;
-        self.collections.commented(&collection).await
+        let unopened = self.unopened(&collection, by).await?;
+        let mut commented = self.collections.commented(&collection).await?;
+        commented.retain(|record, _| !unopened.contains(record));
+        Ok(commented)
     }
 
     /// Who said something on each record of a collection, for whoever may
@@ -754,7 +781,10 @@ impl Records {
         }
         let collection = self.collections.get(project, &kernel::text::slug(collection)).await?;
         collection.may_read(by)?;
-        self.collections.talked(&collection).await
+        let unopened = self.unopened(&collection, by).await?;
+        let mut talked = self.collections.talked(&collection).await?;
+        talked.retain(|record, _| !unopened.contains(record));
+        Ok(talked)
     }
 
     /// Takes a record away, into the Trash where the factory keeps what
