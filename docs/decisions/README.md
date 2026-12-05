@@ -74,3 +74,4 @@ index lists every entry with its status and date.
 | [0004](0004-a-published-site-is-read-as-whoever-will-read-it.md) | A published site is read as whoever will read it | proposed | 2026-12-05 |
 | [0005](0005-three-is-the-one-library-the-app-ships-to-pages.md) | three.js is the one library the app ships to pages | proposed | 2026-12-05 |
 | [0006](0006-sub-pages-as-blocks.md) | A page's sub-pages are blocks of its body, kept in step after the write | accepted | 2026-12-05 |
+| [0007](0007-the-windows-last-tabs-stay-drawn-while-away.md) | The desktop window's last few tabs stay drawn while away | accepted | 2026-12-05 |

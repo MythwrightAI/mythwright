@@ -13,6 +13,7 @@ import { cardsIn, saidOf } from './prose.ts';
 import { proseDrawn } from './prosedrawn.ts';
 import type { Own } from './prosedrawn.ts';
 import { MADE } from './views/prosemade.tsx';
+import { Away, HELD_MOST } from './away.ts';
 import { foldSide, hasBoard, meta, projects, showCard, side } from './store.ts';
 import { classes } from './util.ts';
 import { Cite, NotesList } from './views/cited.tsx';
@@ -191,7 +192,31 @@ export function useEvents(patterns: string | string[], handler: Handler, deps: u
   latest.current = handler;
   const reread = useRef(again);
   reread.current = again;
-  useEffect(() => stream.on(patterns, (event) => latest.current(event), again ? () => reread.current?.() : undefined), deps);
+  // Away in the desktop window (`away.ts`), what is said is held and handed over in order as the tab shows again:
+  // nothing is drawn for a tab nobody sees. Past what is held, the tab is let go of, to be drawn anew as it shows.
+  const away = useContext(Away);
+  const awayNow = useRef(away);
+  awayNow.current = away;
+  const held = useRef<Parameters<Handler>[0][]>([]);
+  useEffect(
+    () =>
+      stream.on(
+        patterns,
+        (event) => {
+          if (!awayNow.current?.away) return latest.current(event);
+          if (held.current.length < HELD_MOST) held.current.push(event);
+          else awayNow.current.overflowed();
+        },
+        again ? () => reread.current?.() : undefined,
+      ),
+    deps,
+  );
+  useLayoutEffect(() => {
+    if (away?.away || held.current.length === 0) return;
+    const now = held.current;
+    held.current = [];
+    for (const event of now) latest.current(event);
+  }, [away?.away]);
 }
 
 /**

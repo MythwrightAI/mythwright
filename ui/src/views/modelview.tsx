@@ -26,6 +26,7 @@ import type { Drawn, Look } from '../model/drawing.ts';
 import { followedFiles, goneSaid, unreadNowSaid, whole } from '../resaved.ts';
 import { trees } from '../store.ts';
 import { fileNow, resaved, resavedNow } from './resaved.ts';
+import { useAwayRef } from '../away.ts';
 
 const nameOf = (path: string) => path.split('/').pop() ?? path;
 
@@ -72,6 +73,7 @@ type State = { now: 'reading' } | { now: 'drawn'; measured: Measured; unread?: s
  * `foot` is what else stands in the bar.
  */
 export function ModelStage({ project, path, onStep, count, foot }: { project: string; path: string; onStep?: (by: 1 | -1) => void; count?: string; foot?: ComponentChildren }) {
+  const awayRef = useAwayRef();
   const kind = modelKind(path) ?? 'glb';
   const [state, setState] = useState<State>({ now: 'reading' });
   const [floor, setFloor] = useState(true);
@@ -189,6 +191,7 @@ export function ModelStage({ project, path, onStep, count, foot }: { project: st
   // Heard from as soon as it is drawn: a key pressed the moment it shows is its own.
   useLayoutEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (awayRef.current) return;
       const on = event.target instanceof HTMLElement ? event.target : null;
       if (on && (on.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(on.tagName))) return;
       if (event.ctrlKey || event.metaKey || event.altKey) return;

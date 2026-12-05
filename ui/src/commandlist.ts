@@ -46,6 +46,7 @@ import { offersSecrets, openSecrets } from './views/projectsecrets.tsx';
 import { toggleBell } from './views/bell.tsx';
 import { boardGive, boardMove, boardMoved, boardPick, boardSearch, boardUnpick } from './views/boardkeys.tsx';
 import { askProperties, propertiesOffered } from './propsasked.ts';
+import { SHOWN_VIEW } from './away.ts';
 
 
 /** What a command is run on: the element that had the keyboard, and the contexts that applied there. */
@@ -92,7 +93,7 @@ export function closeShown(): boolean {
 
 /** What scrolls the page in the pane that has the keyboard: the tallest thing in it that scrolls up and down. */
 function pageScroller(): HTMLElement | null {
-  const pane = document.querySelector<HTMLElement>('.view[data-focused="true"]') ?? document.querySelector<HTMLElement>('.view');
+  const pane = document.querySelector<HTMLElement>('.view[data-focused="true"]') ?? document.querySelector<HTMLElement>(SHOWN_VIEW);
   if (!pane) return null;
   let best: HTMLElement | null = null;
   for (const one of [pane, ...pane.querySelectorAll<HTMLElement>('*')]) {
@@ -123,7 +124,7 @@ function pageEnd(foot: boolean): boolean {
 function composer(): boolean {
   const box =
     document.querySelector<HTMLTextAreaElement>('.view[data-focused="true"] textarea[aria-label="Message"]') ??
-    (document.querySelectorAll('.view textarea[aria-label="Message"]').length === 1 ? document.querySelector<HTMLTextAreaElement>('.view textarea[aria-label="Message"]') : null);
+    (document.querySelectorAll(`${SHOWN_VIEW} textarea[aria-label="Message"]`).length === 1 ? document.querySelector<HTMLTextAreaElement>(`${SHOWN_VIEW} textarea[aria-label="Message"]`) : null);
   if (!box) return false;
   box.focus();
   return true;

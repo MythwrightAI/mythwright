@@ -101,7 +101,7 @@ export function keepPlace(): void {
  */
 export function holding(on: boolean): void {
   if (on) {
-    keeping = [...document.querySelectorAll('.messages')].flatMap((list) => {
+    keeping = [...document.querySelectorAll('.messages:not(.view[data-away] .messages)')].flatMap((list) => {
       const foot = list.getBoundingClientRect().bottom;
       // The last thing said that begins above the foot of the list is what is read at its foot.
       const seen = [...list.children].reverse().find((each) => each.getBoundingClientRect().top < foot);

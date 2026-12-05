@@ -33,6 +33,7 @@ import { FoldedTools } from './toolsfolded.tsx';
 import { runCommand } from '../commandlist.ts';
 import { contextsAt } from '../keyed.ts';
 import { HELD_HEAD } from '../write/placed.ts';
+import { useAwayRef } from '../away.ts';
 
 /** What a document hands the page: how it stands as to saving, what saves it now (`leaving`: as the page goes), and what uses a tool on it. */
 export interface Field {
@@ -82,6 +83,7 @@ export type Saver = (name: DocName, text: string, base: string, sitting: string,
  * save; `writes` is whether whoever reads it may change it.
  */
 export function useHolding(head: RefObject<HTMLElement | null>, saver: Saver, writes: boolean) {
+  const awayRef = useAwayRef();
   const fields = useRef(new Map<DocName, { current: Field }>());
   const [states, setStates] = useState<Partial<Record<DocName, SaveState>>>({});
   const [ever, setEver] = useState(false);
@@ -177,6 +179,7 @@ export function useHolding(head: RefObject<HTMLElement | null>, saver: Saver, wr
       over = document.querySelector('.scrim, [role="menu"]') !== null;
     };
     const then = (event: KeyboardEvent) => {
+      if (awayRef.current) return;
       const where = whereOf(event.target, head.current?.closest('.topic-page') ?? null);
       const act = pressOf({ key: event.key, ctrl: event.ctrlKey, meta: event.metaKey, alt: event.altKey, shift: event.shiftKey, used: event.defaultPrevented, where, over }, true);
       if (act === null) return;

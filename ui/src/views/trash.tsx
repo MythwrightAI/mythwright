@@ -12,6 +12,7 @@ import { Empty, Modal, useEvents } from '../ui.tsx';
 import { ago } from '../util.ts';
 import { useKept } from './returned.tsx';
 import { scrollToPart, usePartAsked } from '../pageparts.ts';
+import { SHOWN_VIEW } from '../away.ts';
 
 /** What every page that deletes says once the daemon has answered: moved to the Trash, with Undo, or deleted at once. */
 export function saidDeleted(answer: { trash?: string | null; kept?: number | null; with?: number } | undefined, called: string): void {
@@ -28,7 +29,7 @@ const projectName = (id: string) => projects.value.find((project) => project.id 
 
 export function TrashView() {
   // A kind asked for from the side panel (`pageparts.ts`): its part scrolled into view.
-  usePartAsked('trash', (part) => scrollToPart(document.querySelector('.view'), part));
+  usePartAsked('trash', (part) => scrollToPart(document.querySelector(SHOWN_VIEW), part));
   // As it was last read, while it is read again.
   const [all, setAll] = useKept<Trashed[] | null>('trash.all', null);
   const [days, setDays] = useState<number | null>(30);
