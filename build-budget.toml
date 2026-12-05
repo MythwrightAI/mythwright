@@ -328,7 +328,9 @@ test_run_s = 450
 # our own and no library besides: `api`'s routes of channels and of a
 # project's environments, moved below it when it was two lines under its
 # ceiling, which gave it some 3,000 lines of room (card 954).
-packages = 488
+# Raised to 489 on 2026-12-05 for `forms`, a crate of our own and no library besides: a form's send and
+# who may send it (card 926), beside `studio`, which is at its ceiling.
+packages = 489
 
 # How much the Rust may grow, in percent, before a build has to be measured
 # again for the history to mean anything.
