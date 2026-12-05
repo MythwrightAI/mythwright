@@ -63,9 +63,9 @@ async fn saved(
     Path(name): Path<String>,
     Json(body): Json<Value>,
 ) -> Result<Json<Value>, Refused> {
-    let one = match body.get("from") {
+    let (one, notices) = match body.get("from") {
         Some(_) => of_table(&handles, &name, &body, &caller).await?,
-        None => Type::read(&body)?,
+        None => (Type::read(&body)?, Vec::new()),
     };
     if one.name != name {
         return Err(Error::invalid(format!(
@@ -76,11 +76,17 @@ async fn saved(
     }
     let changed = handles.save_type(one, &caller.who).await?;
     let kept = handles.type_named(&name, &caller.who).await?;
-    Ok(Json(json!({ "type": kept, "changed": changed })))
+    Ok(Json(json!({ "type": kept, "changed": changed, "notices": notices })))
 }
 
-/// The type `name` of a group's table as it is declared now, at the kept type's next version, or 1.
-async fn of_table(handles: &Handles, name: &str, body: &Value, caller: &Caller) -> kernel::Result<Type> {
+/// The type `name` of a group's table as it is declared now, at the kept type's next version, or 1, with what is said
+/// of what it does not keep.
+async fn of_table(
+    handles: &Handles,
+    name: &str,
+    body: &Value,
+    caller: &Caller,
+) -> kernel::Result<(Type, Vec<String>)> {
     let saving: Saving = serde_json::from_value(body.clone()).map_err(|err| {
         Error::invalid(format!(
             "saving a table as a type says `from: {{ group, table }}` and may say `says`: {err}"
@@ -95,7 +101,19 @@ async fn of_table(handles: &Handles, name: &str, body: &Value, caller: &Caller) 
         one.blueprint = handles.kept_type(name).await?.and_then(|kept| kept.blueprint);
         one.icon = handles.kept_type(name).await?.and_then(|kept| kept.icon);
     }
-    Ok(one)
+    // What its records steer is kept only by a type with a blueprint, the one thing that reads both tables (card 907,
+    // K1): decided once what keeps it is put back, and said where it is dropped.
+    let mut notices = Vec::new();
+    if one.blueprint.is_none()
+        && let Some(steered) = one.steers.take()
+    {
+        notices.push(format!(
+            "the records of `{}` steer those of `{steered}`, and the type `{name}` has no blueprint to read both, so it \
+             keeps no `steers`: a table of it steers nothing",
+            saving.from.table
+        ));
+    }
+    Ok((one, notices))
 }
 
 async fn removed(
@@ -138,12 +156,10 @@ async fn updated(
     Json(asked): Json<Group>,
 ) -> Result<Json<Value>, Refused> {
     let table = handles.studio.collections.find(&asked.group, &name).await?;
-    if table.as_ref().and_then(|table| table.owner.as_deref()) != Some(owner_of(&name).as_str()) {
-        return Err(Error::not_found(format!(
-            "`{}` has no table of the type `{name}` to update: use the type there first",
-            asked.group
-        ))
-        .into());
+    // One kept from whoever asks is not there for them, in the same words.
+    let ours = table.as_ref().filter(|table| table.open_to(&caller.who).is_ok());
+    if ours.and_then(|table| table.owner.as_deref()) != Some(owner_of(&name).as_str()) {
+        return Err(Error::not_found(crate::used::not_yours(&asked.group, &name)).into());
     }
     Ok(Json(handles.use_type(&asked.group, &name, &caller.who).await?))
 }
