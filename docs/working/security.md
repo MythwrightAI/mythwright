@@ -33,15 +33,15 @@ with more authority than whoever asked for it.
 - A change is never refused once it is made. A route that changes
   something and then reads for its answer, or makes a second change,
   under another scope either asks everything that takes before the first
-  change (the documents a channel keeps, `routes/channeldocs.rs`; an ask
-  decided or taken back, `may_be_shown` in `routes/asked.rs`; a page
+  change (the documents a channel keeps, `channelled/src/channeldocs.rs`; an ask
+  decided or taken back, `may_be_shown` in `channelled/src/asked.rs`; a page
   followed, `follows::followed`; a card passed from a told line, which is
   approved in the one write of its move or press, after all either asks,
   `told::press` over `Board::move_approved` and `Board::press`; a card changed and moved at
   once, `item_change` in `routes/collab.rs`; an agent given scopes and
   moved at once, `byhand::may_give_and_move`), or answers with what the
   scope it changed with may know (the inbox's marks, `changed` in
-  `routes/inbox.rs`: a key with `inbox:write` alone is told the line's id,
+  `channelled/src/inbox.rs`: a key with `inbox:write` alone is told the line's id,
   `read` and `away`, and no count). Each has a test in which the second
   part is refused (a key holding only one of the scopes, a column the
   board has not got, work in hand) and nothing is written or said.
@@ -933,7 +933,7 @@ session. So whoever could have a command run could be the owner.
 - No route, command or page reads a secret back. Listed are the name, when
   it was set and by whom (`secret.set`), and for `admin` where it is named
   (`/api/secrets?named=true`), read from agents' rows, services' specs and
-  live instances' texts (`names_in` in `crates/api/src/routes/secrets.rs`).
+  live instances' texts (`names_in` in `crates/deployed/src/secrets.rs`).
   A new place a secret can be named is added there.
 - A saved request of the API (`requests`) names an environment's secret
   as `{{name}}`; the daemon fills it into the request it hands its own

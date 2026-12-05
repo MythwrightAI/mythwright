@@ -27,12 +27,13 @@ use axum::routing::get;
 use axum::{Json, Router};
 use environments::asked::{SECRETS, flags_own, handed_as, marked, may_change, missing, removing, rules_said};
 use environments::members::Looking;
+use kernel::body::required;
 use kernel::{Error, Fields, Principal, PrincipalKind, Source};
 use runner::environs::Environment;
 use serde_json::{Value, json};
 
-use crate::http::ApiResult;
-use crate::state::{App, Auth};
+use crate::ApiResult;
+use crate::{App, Auth};
 
 pub fn routes() -> Router<App> {
     Router::new()
@@ -67,7 +68,7 @@ async fn project(app: &App, id: &str) -> kernel::Result<()> {
 /// `project`'s environment `name` as `who` may see it: refused with a
 /// sentence where the project's environments are kept from them, and as
 /// one that is not there where it is (`environments::members`).
-pub(super) async fn seen(
+pub(crate) async fn seen(
     app: &App,
     who: &Principal,
     project: &str,
@@ -83,7 +84,7 @@ pub(super) async fn seen(
 }
 
 /// Who `project`'s environments are kept to, refused where `who` is not let in.
-pub(super) async fn page_seen(app: &App, who: &Principal, project: &str) -> kernel::Result<Vec<String>> {
+pub(crate) async fn page_seen(app: &App, who: &Principal, project: &str) -> kernel::Result<Vec<String>> {
     let page = app.engine.environments_page(project).await?;
     match Looking::of(who).sees_page(&page) {
         true => Ok(page),
@@ -93,7 +94,7 @@ pub(super) async fn page_seen(app: &App, who: &Principal, project: &str) -> kern
 
 /// An environment as `who` is shown it: each of its secrets they may see
 /// said with whether a value is kept for it.
-pub(super) fn shown(app: &App, project: &str, environment: &Environment, who: &Principal) -> Value {
+pub(crate) fn shown(app: &App, project: &str, environment: &Environment, who: &Principal) -> Value {
     // Whoever may name secrets is shown what an environment lists, and an
     // agent the ones it is to be handed, since it is told those by name.
     let agent = for_an_agent(who);
@@ -114,11 +115,11 @@ async fn listed(State(app): State<App>, Auth(who): Auth, Path(id): Path<String>)
     let page = page_seen(&app, &who, &id).await?;
     let looking = Looking::of(&who);
     let environments = app.engine.environments_of(&id).await?;
-    let under = super::deploys::under(&app, &who, &id).await;
+    let under = crate::deploys::under(&app, &who, &id).await;
     let mut shown = Vec::new();
     for environment in environments.iter().filter(|one| looking.sees(&page, one)) {
         let one = self::shown(&app, &id, environment, &who);
-        shown.push(super::deploys::with_ran(&app, &who, &id, under.as_ref(), one).await);
+        shown.push(crate::deploys::with_ran(&app, &who, &id, under.as_ref(), one).await);
     }
     let manages = looking.manages;
     Ok(Json(json!({ "project": id, "environments": shown, "members": page, "manages": manages })))
@@ -132,9 +133,9 @@ async fn one(
     who.require("projects:read")?;
     project(&app, &id).await?;
     let environment = seen(&app, &who, &id, &name).await?;
-    let under = super::deploys::under(&app, &who, &id).await;
+    let under = crate::deploys::under(&app, &who, &id).await;
     let shown = shown(&app, &id, &environment, &who);
-    Ok(Json(super::deploys::with_ran(&app, &who, &id, under.as_ref(), shown).await))
+    Ok(Json(crate::deploys::with_ran(&app, &who, &id, under.as_ref(), shown).await))
 }
 
 async fn make(
@@ -286,7 +287,7 @@ async fn secrets_named(
             let instances: Vec<Value> = under
                 .iter()
                 .filter(|instance| {
-                    let said = super::secrets::said_by(&app, &instance.source);
+                    let said = crate::secrets::said_by(&app, &instance.source);
                     hosting::secrets::names_in(&said, &instance.params).contains(secret)
                 })
                 .map(|instance| json!({ "id": instance.id, "blueprint": instance.behaviour, "key": instance.key }))
@@ -356,7 +357,7 @@ async fn set_secret(
     if let Some(why) = runner::environs::secret_refused(&name) {
         return Err(Error::invalid(why).into());
     }
-    let value = super::required(&body, "value")?;
+    let value = required(&body, "value")?;
     let agents = handed_as(&body)?;
     // The value first: a stop before it is listed leaves a file nothing reads.
     app.hosting.secrets()?.set_of(&id, &environment, &name, value)?;
@@ -452,9 +453,9 @@ async fn say_rules(
     };
     let source = Source::actor(who.actor());
     let (listed, changed) = app.engine.change_environment(&id, &environment, change, &who, source).await?;
-    let under = super::deploys::under(&app, &who, &id).await;
+    let under = crate::deploys::under(&app, &who, &id).await;
     let shown =
-        super::deploys::with_ran(&app, &who, &id, under.as_ref(), shown(&app, &id, &listed, &who)).await;
+        crate::deploys::with_ran(&app, &who, &id, under.as_ref(), shown(&app, &id, &listed, &who)).await;
     Ok(Json(json!({ "environment": shown, "changed": changed })))
 }
 

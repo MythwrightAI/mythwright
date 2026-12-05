@@ -8,10 +8,10 @@ use axum::routing::get;
 use axum::{Json, Router};
 use serde_json::{Value, json};
 
-use crate::http::ApiResult;
-use crate::state::{App, Auth};
+use crate::ApiResult;
+use crate::{App, Auth};
 
-pub(super) fn routes() -> Router<App> {
+pub(crate) fn routes() -> Router<App> {
     Router::new()
         .route("/channels/{id}/limits", get(held).put(limit))
         .route("/channel-limits", get(usual).put(limit_usual))

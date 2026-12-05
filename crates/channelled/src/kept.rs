@@ -13,11 +13,11 @@ use axum::{Json, Router};
 use kernel::{Error, Principal};
 use serde_json::{Value, json};
 
-use super::{required, text};
-use crate::http::ApiResult;
-use crate::state::{App, Auth};
+use crate::ApiResult;
+use crate::{App, Auth};
+use kernel::body::{required, text};
 
-pub(super) fn routes() -> Router<App> {
+pub(crate) fn routes() -> Router<App> {
     Router::new()
         .route("/channels/{id}/keep", post(keep))
         .route("/channels/{id}/open", post(open))
@@ -28,7 +28,7 @@ pub(super) fn routes() -> Router<App> {
 /// Whether `key` of a request says so: said as anything but so or not
 /// so, it is not taken for not so, or an open channel would be made
 /// where a kept one was asked for.
-pub(super) fn flag(body: &Value, key: &str) -> Result<bool, Error> {
+pub(crate) fn flag(body: &Value, key: &str) -> Result<bool, Error> {
     match body.get(key) {
         None | Some(Value::Null) => Ok(false),
         Some(Value::Bool(said)) => Ok(*said),
@@ -37,7 +37,7 @@ pub(super) fn flag(body: &Value, key: &str) -> Result<bool, Error> {
 }
 
 /// The person with an account here who is `actor`.
-pub(super) async fn person(app: &App, actor: &str) -> Result<studio::Member, Error> {
+pub(crate) async fn person(app: &App, actor: &str) -> Result<studio::Member, Error> {
     let accounts = app.studio.identity.accounts().await?;
     let found = accounts.into_iter().find(|account| account.principal().actor() == actor).ok_or_else(|| {
         Error::not_found(format!(
@@ -50,7 +50,7 @@ pub(super) async fn person(app: &App, actor: &str) -> Result<studio::Member, Err
 /// Who a request says is in a channel that is being made, beside
 /// whoever makes it (`members`, each an actor): the people, and the
 /// agents by name.
-pub(super) async fn members(
+pub(crate) async fn members(
     app: &App,
     who: &Principal,
     body: &Value,

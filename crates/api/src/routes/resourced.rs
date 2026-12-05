@@ -51,7 +51,7 @@ fn handles(app: &App) -> resources::Handles {
 }
 
 /// Puts who is asking on the request, or answers that nobody is signed in.
-async fn caller(State(app): State<App>, request: Request, next: Next) -> Response {
+pub(crate) async fn caller(State(app): State<App>, request: Request, next: Next) -> Response {
     let (mut parts, body) = request.into_parts();
     match who(&parts, &app).await {
         Ok(principal) => {

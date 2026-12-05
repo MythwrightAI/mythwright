@@ -76,6 +76,8 @@ served = { path = "crates/served" }
 modules = { path = "crates/modules" }
 shaped = { path = "crates/shaped" }
 resources = { path = "crates/resources" }
+channelled = { path = "crates/channelled" }
+deployed = { path = "crates/deployed" }
 api = { path = "crates/api" }
 mcp = { path = "crates/mcp" }
 
