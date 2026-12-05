@@ -68,7 +68,7 @@ export function YouPanel() {
         {who.password === false && (
           <form class="stack" onSubmit={set}>
             <p class="muted">
-              You have no password: <code>{opensWith(meta.value?.cli ?? '', meta.value?.profile)}</code> on this machine signs you in. Set one to sign
+              You have no password: <code>{opensWith(meta.value?.cli ?? '', meta.value?.profile, location)}</code> on this machine signs you in. Set one to sign
               in another way, from another device.
             </p>
             {!account.email && (

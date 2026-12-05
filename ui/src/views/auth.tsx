@@ -57,7 +57,7 @@ export function Auth() {
         <WhereChip />
       </div>
       <p class="opens-with">
-        To begin, run <code>{opensWith(meta.value?.cli ?? '', meta.value?.profile)}</code> in a terminal on this machine: it opens
+        To begin, run <code>{opensWith(meta.value?.cli ?? '', meta.value?.profile, location)}</code> in a terminal on this machine: it opens
         this page signed in.
       </p>
       {onceRefused.value && (

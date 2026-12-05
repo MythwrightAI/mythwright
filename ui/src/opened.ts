@@ -18,8 +18,17 @@ export function onceIn(hash: string): string | null {
   return found?.[1] ?? null;
 }
 
-/** What opens the client signed in, for whoever reads the page with no session: the factory's own command. */
-export function opensWith(cli: string, profile?: string | null): string {
+/**
+ * What opens the client signed in, for whoever reads the page with no session: the factory's own command. Read on
+ * this machine, it is told this factory by its address (`--url`): the daemon tells a command on this machine which
+ * data folder it is proved by, so it is so whatever home or profile the command is run with, and of a copy served
+ * with a home of its own (the nightly's staging, card 936) as of any other. By its profile, the usual home's would
+ * name another factory or none. Read from elsewhere, by its profile, as it was.
+ */
+export function opensWith(cli: string, profile?: string | null, at?: { hostname: string; port: string; protocol: string }): string {
+  const here = at && ['127.0.0.1', 'localhost', '[::1]', '::1'].includes(at.hostname);
+  // What the daemon says it is served at is a number, never `localhost`: the command finds the folder that says so.
+  if (here) return `${cli} open --url ${at.protocol}//${at.hostname === 'localhost' ? '127.0.0.1' : at.hostname}${at.port ? `:${at.port}` : ''}`;
   return profile ? `${cli} --profile ${profile} open` : `${cli} open`;
 }
 
