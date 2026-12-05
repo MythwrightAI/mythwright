@@ -183,16 +183,16 @@ export async function attaching({ page, out, expect, composer, inChannel, asked 
     expect(`each waiting a small square, the picture and the file alike, got ${JSON.stringify(squares)}`, squares.length === 2 && squares.every(([w, h]) => w <= 60 && Math.abs(w - h) <= 0.5));
     expect('the file shown by its kind', (await file('notes.txt').innerText()).includes('TXT'));
     expect('its name said where it is pointed at', (await file('notes.txt').getAttribute('title')) === 'notes.txt (18 B)');
-    // Send is the composer's primary: on the accent's ground, as a primary button is.
+    // Send is an icon in the accent, with no ground of its own (the owner, 2026-12-04).
     const send = await composer.getByRole('button', { name: 'Send' }).evaluate((one) => {
       const accent = document.createElement('span');
-      accent.style.background = 'var(--accent)';
+      accent.style.color = 'var(--accent)';
       one.parentElement.append(accent);
-      const said = [getComputedStyle(one).backgroundColor, getComputedStyle(accent).backgroundColor];
+      const said = [getComputedStyle(one).color, getComputedStyle(accent).color, getComputedStyle(one).backgroundColor];
       accent.remove();
       return said;
     });
-    expect(`Send on the accent's ground, got ${send[0]} for ${send[1]}`, send[0] === send[1] && send[1] !== 'rgba(0, 0, 0, 0)');
+    expect(`Send drawn in the accent with no ground, got ${send[0]} for ${send[1]} on ${send[2]}`, send[0] === send[1] && send[2] === 'rgba(0, 0, 0, 0)');
     const now = await standOneOverAnother(page, expect, 'with something waiting');
     // Nothing the reader looks at moved as it came: the box, what is written, the line of who is writing, the list and what was said last.
     for (const name of ['box', 'written', 'typing', 'list', 'last'])
