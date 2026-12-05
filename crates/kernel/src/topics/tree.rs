@@ -14,14 +14,16 @@ use std::collections::{HashMap, HashSet};
 pub const PARENT: &str = "parent";
 
 /// A page as the tree is read from: its id, the page above it as its row
-/// says, where it stands among the pages beside it, and the workspace its
-/// place is of (a project's being its project's), where that is known.
+/// says, where it stands among the pages beside it, and its owner, the
+/// project or workspace it is of (`project:<id>`, `workspace:<id>`), where
+/// it has one and that is asked: a page goes under a page of its own owner
+/// alone, so that placing a page never changes whose it is (card 905).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Line {
     pub id: String,
     pub parent: Option<String>,
     pub position: f64,
-    pub space: Option<String>,
+    pub owner: Option<String>,
 }
 
 /// The pages as one tree. A `parent` that names no page there is, and
@@ -156,7 +158,10 @@ pub enum Refused {
     Gone(String),
     /// It was asked under itself or a page under it.
     Itself,
-    /// It was asked into a wiki of another workspace.
+    /// It was asked under a page of another owner: another project, or a
+    /// workspace where it is a project's, or a project where it is a
+    /// workspace's. Whose a page is changes only as it is put somewhere else
+    /// on purpose (`place`), never as it is moved.
     Elsewhere,
     /// It was asked before a page that is not under the page it goes under.
     Beside,
@@ -201,8 +206,8 @@ pub fn landing(
         if tree.under(under, page) {
             return Err(Refused::Itself);
         }
-        let space = |id: &str| tree.line(id).and_then(|line| line.space.clone());
-        if space(under) != space(page) {
+        let owner = |id: &str| tree.line(id).and_then(|line| line.owner.clone());
+        if owner(under) != owner(page) {
             return Err(Refused::Elsewhere);
         }
     }
