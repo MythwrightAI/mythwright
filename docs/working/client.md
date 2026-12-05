@@ -682,7 +682,12 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   Triggers, Settings and Versions. The process of a pipeline that fills a table gathers that pipeline's rounds on its
   Runs, as its pipelines list them, since a pipeline's rounds are runs of more than one process until they are one's.
   A table's Automations name each process that feeds it, by its name and nothing else, opening its page, which the
-  path over the table's place names by what the process does. `behaving.mjs` and `fedby.mjs` check it.
+  path over the table's place names by what the process does. Its Triggers say what it hears as its own settings fill
+  what its blueprint writes for it (card 928; the owner: "should say the event it hears", not `${params.topic}`): the
+  daemon fills each `on`, `at` and `where` of the meta it hands with a process (`GET /api/processes/{id}`) as the runner
+  fills what a handler hears (`runs::holes::hears_filled`), and says in `unfilled` why one could not be; `saidOf` in
+  `behaving.ts` says that plainly, and says a hole nothing filled (a blueprint's own page) in words, never as written.
+  `behaving.mjs` and `fedby.mjs` check it.
 - **A part read as it is drawn holds its place** (card 912; the owner: "a loader for the automations being retrieved
   here because the block shifts around"): until its answer comes, it draws the words it is usually filled with,
   hidden, so that it is the size it will be, with a quiet bar over them that comes once reading has taken a moment

@@ -227,7 +227,7 @@ try {
     // ── The pipeline that fills it, in its place ──
     await fedBy(page).click();
     await pipelineMarked(page);
-    await pathIs(page, ['Build times', 'Build times'], `${how}: the process that fills it`);
+    await pathIs(page, ['Shop', 'Build times', 'Build times'], `${how}: the process that fills it`);
     expect(`${how}: the table gone from the page`, (await page.locator(TABLE).count()) === 0);
     if (windowed) expect(`${how}: no tab more`, (await tabCount(page)) === tabsBefore);
     else {
@@ -240,7 +240,7 @@ try {
     await page.screenshot({ path: `${out}/sametab-${how}-1-pipeline.png` });
     // A round's run goes on along the path.
     await roundRun(page);
-    await pathIs(page, ['Build times', 'Build times', 'Run'], `${how}: a round's run`);
+    await pathIs(page, ['Shop', 'Build times', 'Build times', 'Run'], `${how}: a round's run`);
     await marked(page, true, `${how}: a round's run along the path`);
     if (!windowed) expect(`${how}: the run's address to say the path, got ${new URL(page.url()).search}`, /^\?from=\/shop\/build-times&from=\/instance\/[^&]+$/.test(new URL(page.url()).search));
     if (windowed) expect(`${how}: still no tab more, along the path`, (await tabCount(page)) === tabsBefore);
@@ -256,7 +256,7 @@ try {
     const listed = await leftAs(page);
     await toolsOf(page).locator('.table-detail', { hasText: 'Analytics' }).first().click();
     await page.locator('.view .analytics-page').waitFor();
-    await pathIs(page, ['Build times', 'Analytics'], `${how}: its Analytics`);
+    await pathIs(page, ['Shop', 'Build times', 'Analytics'], `${how}: its Analytics`);
     if (!windowed) expect(`${how}: Analytics' address, got ${new URL(page.url()).pathname}${new URL(page.url()).search}`, `${new URL(page.url()).pathname}${new URL(page.url()).search}` === '/shop/analytics/build-times?from=/shop/build-times');
     await page.keyboard.press('Alt+ArrowLeft');
     await backAs(page, listed, `${how}: Alt and the left arrow, from Analytics`);
@@ -264,7 +264,7 @@ try {
     // ── Activity, back by the path; Measurements, back by the keys ──
     await toolsOf(page).locator('.table-detail', { hasText: 'Activity of Shop' }).first().click();
     await page.locator('.view .activity-tabs').waitFor();
-    await pathIs(page, ['Build times', 'Activity'], `${how}: Activity of its project`);
+    await pathIs(page, ['Shop', 'Build times', 'Activity'], `${how}: Activity of its project`);
     await narrowedTo(page, 'shop', `${how}: Activity in the table's place`);
     await marked(page, true, `${how}: Activity in the table's place`);
     if (!windowed) {
@@ -280,13 +280,13 @@ try {
     await instance.locator('td.grid-title').hover();
     await instance.locator('.grid-open').click();
     await page.locator('.view .blueprint-page').waitFor();
-    await pathIs(page, ['Build times', 'Activity', blueprint], `${how}: a process from Activity`);
+    await pathIs(page, ['Shop', 'Build times', 'Activity', blueprint], `${how}: a process from Activity`);
     if (!windowed) expect(`${how}: the process's address to say the path, got ${new URL(page.url()).search}`, /^\?from=\/shop\/build-times&from=\/activity$/.test(new URL(page.url()).search));
     await trail(page).getByRole('button', { name: 'Build times' }).first().click();
     await backAs(page, listed, `${how}: the path, from Activity`);
     await toolsOf(page).locator('.table-detail', { hasText: 'Measurements of Shop' }).first().click();
     await page.locator('.view').getByRole('heading', { name: 'Measurements', exact: true }).waitFor();
-    await pathIs(page, ['Build times', 'Measurements'], `${how}: Measurements of its project`);
+    await pathIs(page, ['Shop', 'Build times', 'Measurements'], `${how}: Measurements of its project`);
     await page.keyboard.press('Alt+ArrowLeft');
     await backAs(page, listed, `${how}: Alt and the left arrow, from Measurements`);
     await marked(page, true, `${how}: the table back from Measurements`);
@@ -376,16 +376,16 @@ try {
     await fedBy(page).click();
     await pipelineMarked(page);
     await roundRun(page);
-    await pathIs(page, ['Build times', 'Build times', 'Run'], `${how}: a round's run, before the page is read again`);
+    await pathIs(page, ['Shop', 'Build times', 'Build times', 'Run'], `${how}: a round's run, before the page is read again`);
     const address = page.url();
     await page.reload();
     await page.locator('.view .pipeline-run').waitFor();
-    await pathIs(page, ['Build times', 'Build times', 'Run'], `${how}: the round's run, read again`);
+    await pathIs(page, ['Shop', 'Build times', 'Build times', 'Run'], `${how}: the round's run, read again`);
     if (!windowed) expect(`${how}: the same address, got ${page.url()}`, page.url() === address);
     await marked(page, true, `${how}: the round's run, read again`);
     await page.screenshot({ path: `${out}/sametab-${how}-4-reloaded.png` });
     await trail(page).getByRole('button', { name: 'Build times' }).nth(1).click();
-    await pathIs(page, ['Build times', 'Build times'], `${how}: the path's middle part`);
+    await pathIs(page, ['Shop', 'Build times', 'Build times'], `${how}: the path's middle part`);
     await pipelineMarked(page);
     await trail(page).getByRole('button', { name: 'Build times' }).first().click();
     await page.locator(TABLE).waitFor();
@@ -402,7 +402,7 @@ try {
   await openPart(phone, 'Automations');
   await fedBy(phone).click();
   await pipelineMarked(phone);
-  await pathIs(phone, ['Build times', 'Build times'], 'a phone: the process that fills it');
+  await pathIs(phone, ['Shop', 'Build times', 'Build times'], 'a phone: the process that fills it');
   await fitsAcross(phone, 'a phone, under the path');
   const crumb = await trail(phone).getByRole('button', { name: 'Build times' }).first().boundingBox();
   expect(`a phone: the path's part tall enough to touch, got ${JSON.stringify(crumb)}`, crumb && crumb.height >= 32);

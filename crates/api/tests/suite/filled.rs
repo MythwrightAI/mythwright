@@ -474,3 +474,26 @@ async fn a_contract_says_the_colour_each_option_is_drawn_in_its_table_is_declare
         assert!(refused["error"]["message"].as_str().unwrap().contains(words), "{words}: {refused}");
     }
 }
+
+#[tokio::test]
+async fn a_pipeline_process_says_the_event_it_hears_as_its_settings_fill_it_and_never_the_hole() {
+    let rig = shop().await;
+    let (status, made) = set(&rig, BUILDS).await;
+    assert_eq!(status, StatusCode::OK, "{made}");
+    let token = key(&rig, "build.ran").await;
+    let round = said(
+        &rig,
+        &token,
+        "build.ran",
+        "gate.sh",
+        json!({ "name": "check", "secs": 12, "result": "passed" }),
+    )
+    .await;
+    let instance = round["instance"].as_str().unwrap();
+    let read = rig.read(&format!("/api/processes/{instance}")).await;
+    let hears = &read["blueprint"]["hears"];
+    // What it is given says the event (`std/fill` hears `${params.topic}`), as the runner fills it (card 928).
+    assert!(hears.as_array().is_some_and(|all| all.iter().any(|one| one["on"] == "build.ran")), "{hears}");
+    assert!(!hears.to_string().contains("${"), "no hole is shown: {hears}");
+    assert!(hears.as_array().unwrap().iter().all(|one| one.get("unfilled").is_none()), "{hears}");
+}
