@@ -165,7 +165,9 @@ impl Topics {
         let last = self.studio.collections.last_position(table).await?;
         let system = Principal::system();
         let said = |record: &Record| {
-            let about = json!({ "id": record.id, "project": FACTORY, "collection": TOPICS });
+            let mut about = json!({ "id": record.id, "project": FACTORY, "collection": TOPICS });
+            // Told by no history: a part's row is drawn nowhere until its project's tree is.
+            about[studio::events::HELD] = json!(true);
             vec![Say::new(
                 "record.created",
                 (Source::actor(system.actor()).taking(table.reads.as_deref()), about),
@@ -204,7 +206,8 @@ impl Topics {
         key: Option<String>,
     ) -> Result<()> {
         let system = Principal::system();
-        let about = json!({ "id": row.id, "project": FACTORY, "collection": TOPICS });
+        let mut about = json!({ "id": row.id, "project": FACTORY, "collection": TOPICS });
+        about[studio::events::HELD] = json!(true);
         let said = vec![Say::new(
             "record.removed",
             (Source::actor(system.actor()).taking(table.reads.as_deref()), about),

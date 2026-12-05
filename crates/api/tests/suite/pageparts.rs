@@ -167,6 +167,10 @@ async fn a_projects_parts_are_rows_called_by_their_kinds_that_hold_no_name_and_a
     let space = rig.read("/api/workspaces").await["usual"].as_str().unwrap().to_string();
     let graph = rig.read(&format!("/api/workspaces/{space}/graph")).await.to_string();
     assert!(!graph.contains(board.as_str()), "drawn in no graph: {graph}");
+    // Told by no history, once what made them is written in it: the first page's own line.
+    rig.event("collection.history", |event| event.data["record"] == first.as_str()).await;
+    let history = rig.read("/api/history").await.to_string();
+    assert!(kept.values().all(|id| !history.contains(&format!("\"{id}\""))), "{history}");
 }
 
 /// A factory with running blocks on where a package says runners, a project Shop with a board and a table of

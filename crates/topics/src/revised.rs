@@ -154,6 +154,10 @@ impl studio::factory::Written for Revised {
             let now = Record { data: held(data), ..record.clone() };
             return self.status(writing, before.as_ref(), &now, &by, source);
         }
+        // A part's row (card 905, B3) is the keeper's and says nothing of its own: no revision, nor any line of one.
+        if kernel::topics::home_of(data).is_some() {
+            return Ok(());
+        }
         let sitting = taken(&record.id, data);
         if kernel::topics::revised(before, data) {
             let last = latest(writing, &record.id)?;

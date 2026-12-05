@@ -46,7 +46,10 @@ use studio::{Collection, Store, Workspace};
 use crate::{FACTORY, Topics};
 
 /// The cells of a page a graph is read from.
-const PAGE: &[&str] = &["title", "body", "summary", "workspace", "project", kernel::topics::HOME];
+const PAGE: &[&str] = &["title", "body", "summary", "workspace", "project"];
+
+/// The same, with what says a row is a part's (card 905, B3), which is read to leave it out and is no link.
+const READ: &[&str] = &["title", "body", "summary", "workspace", "project", kernel::topics::HOME];
 
 fn text<'a>(cells: &'a Map<String, Value>, field: &str) -> &'a str {
     cells.get(field).and_then(Value::as_str).unwrap_or_default()
@@ -125,7 +128,7 @@ impl Topics {
         if table.may_read(by).is_err() {
             return Ok(false);
         }
-        for (id, _, cells) in self.studio.collections.cells(&table, PAGE).await? {
+        for (id, _, cells) in self.studio.collections.cells(&table, READ).await? {
             // A part's row is drawn nowhere until its project's tree is (card 905, B3).
             if kernel::topics::home_of(&cells).is_some() {
                 continue;

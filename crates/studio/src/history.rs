@@ -218,7 +218,9 @@ impl Collections {
     async fn line(&self, collection: &Collection, event: &Event, identity: &Identity) -> Option<Noted> {
         let rule = rule_for(&collection.history, &event.topic)?;
         let record = about(collection, &event.data)?;
-        if typed::changed::not_news(collection, &event.data) {
+        if typed::changed::not_news(collection, &event.data)
+            || event.data.get(crate::events::HELD) == Some(&json!(true))
+        {
             return None;
         }
         // What a behaviour's step did is the factory's doing, said as its
