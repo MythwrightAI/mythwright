@@ -165,6 +165,7 @@ pub async fn board(client: &Client, args: &Args) -> Result<(), String> {
         // pressed, or taken back: by whoever this terminal is signed in as.
         Some("route") => crate::routed::route(client, args).await?,
         Some("review" | "asks") => crate::routed::review(client, args).await?,
+        Some("approve") => crate::routed::approve(client, args).await?,
         Some("diff" | "talking" | "holding" | "members" | "rules") => {
             crate::routed::talked(client, args).await?
         }

@@ -4,6 +4,7 @@
 // the board and is about its columns (`sentback.ts`); this reads the rows
 // and draws the box.
 
+import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { api } from '../api.ts';
 import type { Item } from '../api.ts';
@@ -55,7 +56,7 @@ export function useStages(project: string): Row[] | null | undefined {
  * it is sent: the drawer closes on a key, and opens for another card on
  * a click.
  */
-export function SendBack({ item, columns, stages, onSent }: { item: Item; columns: string[]; stages: Row[] | null; onSent: () => void }) {
+export function SendBack({ item, columns, stages, onSent, beside }: { item: Item; columns: string[]; stages: Row[] | null; onSent: () => void; beside?: ComponentChildren }) {
   const to = backTo(item.status, columns, stages);
   const unsent = `send-back:${item.id}`;
   const [wrong, setWrong] = useState(to ? (draftOf(unsent)?.text ?? '') : '');
@@ -95,6 +96,8 @@ export function SendBack({ item, columns, stages, onSent }: { item: Item; column
             One more round
           </button>
         )}
+        {/* Where the card waits on a person, its Approve stands beside (`cardwork.tsx`). */}
+        {beside}
         <button type="button" onClick={() => send(0)}>
           Send back
         </button>

@@ -119,6 +119,7 @@ import './analytics.css';
 import './history.css';
 import './tryroute.css';
 import './cardtabs.css';
+import './cardwork.css';
 import './cardmembers.css';
 import './recordfiles.css';
 import './writebox.css';

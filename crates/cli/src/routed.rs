@@ -39,7 +39,15 @@ pub async fn review(client: &Client, args: &Args) -> Result<(), String> {
         return asks(client, args).await;
     }
     let id = args.need(2, "the card")?;
-    let laid = client.get(&format!("/api/board/items/{}/review", encode(id))).await?;
+    let mut laid = client.get(&format!("/api/board/items/{}/review", encode(id))).await?;
+    // What its worker handed back, and what its work changed, as the card's Details show them over its fields.
+    // Each only where whoever asks may read it: a key that holds the board and not the project's files is told the rest.
+    laid["handed"] = handed_back(client, id).await.unwrap_or(Value::Null);
+    let diff = client.get(&format!("/api/board/items/{}/diff", encode(id))).await.unwrap_or(Value::Null);
+    laid["stat"] = diff["worked"]["stat"]
+        .as_str()
+        .and_then(|stat| stat.lines().last())
+        .map_or(Value::Null, |last| json!(last.trim()));
     show(client, &laid, || {
         let stage = laid["stage"].as_str().map(|stage| format!(" in {stage}")).unwrap_or_default();
         let mut lines = vec![format!("{id} is reviewed{stage}:")];
@@ -55,7 +63,67 @@ pub async fn review(client: &Client, args: &Args) -> Result<(), String> {
             };
             lines.push(format!("  {:<8} {value:<10} {from}", text(cell, "name")));
         }
+        if let Some(stat) = laid["stat"].as_str() {
+            lines.push(format!("its work changed: {stat} (`board diff {id}` shows it)"));
+        }
+        if let Some(handed) = laid["handed"].as_object() {
+            let who = handed.get("by").and_then(Value::as_str).unwrap_or("its worker");
+            lines.push(format!("{who} handed it back:"));
+            for line in handed.get("says").and_then(Value::as_str).unwrap_or_default().lines() {
+                lines.push(format!("  {line}").trim_end().to_string());
+            }
+        }
+        if laid["person"] == true {
+            let pass = text(&laid, "pass");
+            let merges = if laid["by_hand"] == "merge" { ", merging its branch" } else { "" };
+            lines.push(format!(
+                "it waits on a person: `board approve {id}` passes it to {pass}{merges}; `board move {id} <column> --note TEXT` sends it back"
+            ));
+        }
         lines.join("\n")
+    });
+    Ok(())
+}
+
+/// What a card's worker handed back last, as it was said on the card (`std/asks`): its words and who said them;
+/// nothing where it has said none there.
+async fn handed_back(client: &Client, id: &str) -> Result<Value, String> {
+    let read = client.get(&format!("/api/records/{}/history", encode(id))).await?;
+    let lines = read["history"].as_array().cloned().unwrap_or_default();
+    let last = lines.iter().rev().find(|line| {
+        line["topic"] == "record.commented"
+            && line["data"]["through"].as_str().is_some_and(|through| through.starts_with("std/asks"))
+    });
+    Ok(match last {
+        Some(line) => json!({ "by": line["who"], "says": line["data"]["body"] }),
+        None => Value::Null,
+    })
+}
+
+/// `board approve <card>`: a card that waits on a person passed by them, as Approve on the card does: moved to
+/// where its stage hands what passes (the row's `pass`), which merges its branch where the row says so.
+pub async fn approve(client: &Client, args: &Args) -> Result<(), String> {
+    let id = args.need(2, "the card")?;
+    let laid = client.get(&format!("/api/board/items/{}/review", encode(id))).await?;
+    let Some(pass) = laid["pass"].as_str().filter(|pass| !pass.is_empty()) else {
+        return Err(format!(
+            "{id} has nowhere to be passed to: no stage of its project reviews where it is and says where what passes goes; move it yourself with `board move {id} <column>`"
+        ));
+    };
+    let card = client
+        .call(
+            reqwest::Method::PATCH,
+            &format!("/api/board/items/{}", encode(id)),
+            Some(json!({ "status": pass })),
+        )
+        .await?;
+    show(client, &card, || {
+        let merges = if laid["by_hand"] == "merge" {
+            ": its branch is merged into the project's as it is passed"
+        } else {
+            ""
+        };
+        format!("{} is now in {}{merges}", text(&card, "id"), text(&card, "status"))
     });
     Ok(())
 }

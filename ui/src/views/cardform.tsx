@@ -40,6 +40,8 @@ import { CardHere } from './present.tsx';
 import { useJourney } from './journey.tsx';
 import { TagBox } from './tagbox.tsx';
 import { SendBack, useStages } from './sendback.tsx';
+import { backTo } from '../sentback.ts';
+import { HandedBack, WaitingOnYou, WorkChanges, useWorked } from './cardwork.tsx';
 import { among } from '../cardactions.ts';
 import type { Action } from '../cardactions.ts';
 import { CardActions } from './cardactions.tsx';
@@ -169,6 +171,10 @@ export function CardForm({ item, about: given, at, onChanged, onDone }: { item: 
   const asked = question ? { who: lines ? asker(lines) : null, words: question } : null;
   // Whether its round left it for a person, and why: what its row keeps, said and not filled in.
   const left = leftFor(item.more?.again, item.moved, item.more?.taken);
+  // What its work changed on its branch, read as a pull request is (`cardwork.tsx`); and whether it waits on a person
+  // to pass it or send it back where it is: nobody of its stage's role to look at it, or left there for a person.
+  const worked = useWorked(item.id);
+  const waiting = changes && review !== null && (review.person === true || (left !== null && review.column === item.status)) && Boolean(review.pass);
   // What is being said on the card is kept like what is wrong with it.
   const unsaid = `say:${item.id}`;
   const [saying, setSaying] = useState(draftOf(unsaid)?.text ?? '');
@@ -266,6 +272,18 @@ export function CardForm({ item, about: given, at, onChanged, onDone }: { item: 
     // A/B tests): `cardtabs.tsx`.
     <CardTabs project={item.project} card={item.id} lines={lines} next={[{ which: STAGES.key, label: STAGES.label, panel: () => process }]} head={<CardHere card={item.id} lines={lines} />} box={changes ? sayBox : <CardTalk id={item.id} may={false} onSaid={onChanged} />} at={at} asking={asked && lines ? questionOf(lines) : null} may={changes} reply={changes ? { record: item.id, among: 'card', onSaid: onChanged } : null}>
     <form class="stack card-form" onSubmit={save} style={flagColumn(about.extras) ? { '--flag-column': flagColumn(about.extras) } : undefined}>
+      {waiting && review && (
+        <WaitingOnYou
+          review={review}
+          worked={worked}
+          approve={async () => {
+            if (await attempt(() => api.changeItem(item.id, { status: review.pass! }))) sent();
+          }}
+          sendBack={(beside) => (backTo(item.status, columns, about.stages) ? <SendBack item={item} columns={columns} stages={about.stages} onSent={sent} beside={beside} /> : null)}
+        />
+      )}
+      <HandedBack card={item.id} lines={lines} />
+      <WorkChanges project={item.project} worked={worked} />
       {asked && (
         // The question is in Comments, said there by whoever asked and naming whom it was put to; it is answered
         // there, and here is only a line that says so and leads there with the box having the keyboard.
@@ -311,7 +329,7 @@ export function CardForm({ item, about: given, at, onChanged, onDone }: { item: 
       )}
       {/* A card that is being looked over can be sent back to whoever worked on it, saying what is wrong: where to is its stage's to say. */}
       <CardActions item={item} actions={about.actions} />
-      {changes && <SendBack item={item} columns={columns} stages={about.stages} onSent={sent} />}
+      {changes && !waiting && <SendBack item={item} columns={columns} stages={about.stages} onSent={sent} />}
       {/* What it holds, shown and closed to whoever may not change a card: the inputs a card being added has too (`cardinputs.tsx`). */}
       <CardInputs
         project={item.project}

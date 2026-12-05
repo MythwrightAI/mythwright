@@ -69,7 +69,9 @@ export function spoken(line: HistoryLine): Spoken | null {
  * and kept with which asking it is.
  */
 export function isQuestion(line: HistoryLine): boolean {
-  return SAID.includes(line.topic) && typeof line.data?.once === 'string' && viaOf(line) !== null;
+  // What a card's round says on it for its worker (`std/asks`: what it did, handed back, or why it left it for a
+  // person) is said through the same step, and is what the worker said, not a question (card 921).
+  return SAID.includes(line.topic) && typeof line.data?.once === 'string' && viaOf(line) !== null && !viaOf(line)!.startsWith('std/asks');
 }
 
 /**
