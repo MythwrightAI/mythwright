@@ -6,7 +6,7 @@
 use axum::extract::{Extension, Path, State};
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
-use axum::routing::get;
+use axum::routing::{get, post};
 use axum::{Json, Router};
 use kernel::{Error, ErrorKind, Principal};
 use serde::Deserialize;
@@ -75,11 +75,47 @@ pub fn routes() -> Router<Handles> {
 }
 
 /// The routes at their whole paths under `/api`, which `api` hands to this router as they come: a workspace's tree
-/// (`/workspaces/{id}/tree`) and a project's insights (`/projects/{id}/insights`).
+/// (`/workspaces/{id}/tree`), a project's insights (`/projects/{id}/insights`), and what a page measured of its own
+/// frames (`/client/frames`) and whether it is kept (`/client/frames/kept`).
 pub fn trees() -> Router<Handles> {
     Router::new()
         .route("/workspaces/{id}/tree", get(tree).post(arrange))
         .route("/projects/{id}/insights", get(insights).put(insights_switch))
+        .route("/client/frames", post(frames_said))
+        .route("/client/frames/kept", get(frames_kept).put(frames_keep))
+}
+
+/// `POST /api/client/frames`: what a page measured of its frames for the minute just gone (`crate::frames`).
+async fn frames_said(
+    State(handles): State<Handles>,
+    Extension(caller): Extension<Caller>,
+    Json(said): Json<Value>,
+) -> Result<StatusCode, Refused> {
+    handles.frames_said(&said, &caller.who, &caller.actor).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// `GET /api/client/frames/kept`: whether what pages measure is kept as rows, and where.
+async fn frames_kept(
+    State(handles): State<Handles>,
+    Extension(caller): Extension<Caller>,
+) -> Result<Json<Value>, Refused> {
+    Ok(Json(handles.frames_kept(None, &caller.who).await?))
+}
+
+/// What keeping them says: on or off.
+#[derive(Deserialize)]
+struct Keep {
+    on: bool,
+}
+
+/// `PUT /api/client/frames/kept`: `{ "on": true }` keeps what pages measure as rows of Client frames.
+async fn frames_keep(
+    State(handles): State<Handles>,
+    Extension(caller): Extension<Caller>,
+    Json(asked): Json<Keep>,
+) -> Result<Json<Value>, Refused> {
+    Ok(Json(handles.frames_kept(Some(asked.on), &caller.who).await?))
 }
 
 /// `GET /api/projects/{id}/insights`: each of the project's insights, and whether it is on.

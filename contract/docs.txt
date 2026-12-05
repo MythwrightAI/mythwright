@@ -442,6 +442,7 @@ page events/document.moved.md
 page events/drafted.kept.md
 page events/form.senders.md
 page events/form.sent.md
+page events/frames.measured.md
 page events/handler.failed.md
 page events/handler.runaway.md
 page events/hook.failed.md

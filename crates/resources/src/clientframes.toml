@@ -1,0 +1,94 @@
+# Client frames: a row for each minute a page measured its own frames with the client's frame meter on (card 960),
+# said by the daemon as `frames.measured` and filled by this pipeline into the application project's table, so that
+# the desktop window and a browser are compared over days. Kept so by the meter's "Keep in Client frames"; nothing of
+# it leaves the machine.
+name = "Client frames"
+fills = "client-frames"
+
+[source]
+kind = "event"
+topic = "frames.measured"
+
+[sync]
+when = "each"
+
+[[fields]]
+from = "date"
+to = "date"
+kind = "date"
+
+[[fields]]
+from = "at"
+to = "at"
+kind = "text"
+
+[[fields]]
+from = "engine"
+to = "engine"
+kind = "text"
+
+[[fields]]
+from = "window"
+to = "window"
+kind = "choice"
+of = ["desktop", "tab"]
+
+[[fields]]
+from = "pointer_middle"
+to = "pointer_middle"
+kind = "number"
+
+[[fields]]
+from = "pointer_p95"
+to = "pointer_p95"
+kind = "number"
+
+[[fields]]
+from = "pointer_slowest"
+to = "pointer_slowest"
+kind = "number"
+
+[[fields]]
+from = "pointer_frames"
+to = "pointer_frames"
+kind = "number"
+
+[[fields]]
+from = "rest_middle"
+to = "rest_middle"
+kind = "number"
+
+[[fields]]
+from = "rest_p95"
+to = "rest_p95"
+kind = "number"
+
+[[fields]]
+from = "rest_slowest"
+to = "rest_slowest"
+kind = "number"
+
+[[fields]]
+from = "rest_frames"
+to = "rest_frames"
+kind = "number"
+
+[[fields]]
+from = "render_longest"
+to = "render_longest"
+kind = "number"
+
+[[fields]]
+from = "renders_over_16"
+to = "renders_over_16"
+kind = "number"
+
+[[fields]]
+from = "cause"
+to = "cause"
+kind = "text"
+
+[[fields]]
+from = "by"
+to = "by"
+kind = "text"
