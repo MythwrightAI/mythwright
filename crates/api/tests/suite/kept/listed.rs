@@ -212,7 +212,7 @@ pub(super) const READS_WHAT_WAS_SAID: &[(&str, &str, usize, &str)] = &[
     ),
     (
         "crates/api/src/routes/mod.rs",
-        "let follow = app.journal.follow_every(since.clone(), query.topics.unwrap_or_default());",
+        "let follow = app.journal.follow_every(since.clone(), named);",
         1,
         "the stream (row 20): each event is handed on only where `App::may_hear` says so",
     ),
