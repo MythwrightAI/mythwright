@@ -156,6 +156,12 @@ pub struct Config {
     /// said by every program that runs one. Unsaid, it has none, which is
     /// how a test's own node is, whose channels its tests count.
     pub greets: bool,
+    /// The factory's conductor held, the first time it has read what it
+    /// owes: the first cancelled there, and it goes on once the second
+    /// is (`conducting::Conducting::holds_once`). For a factory that is
+    /// its own test, which makes something between that reading and the
+    /// conductor listening. Never said for a factory that is run.
+    pub conductor_held: Option<(kernel::Cancel, kernel::Cancel)>,
 }
 
 impl Config {
@@ -194,6 +200,7 @@ impl Config {
             most_decided: None,
             conductor_at: None,
             greets: false,
+            conductor_held: None,
         }
     }
 }
