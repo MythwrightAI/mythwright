@@ -1,6 +1,6 @@
 // What is attached to a message, where the message is drawn: pictures and
 // pages shown (a page, a view, with the ways to look at it larger of
-// `viewshown.tsx`), other files by name to be saved, and a file of a project
+// `viewshown.tsx`), other files by name, looked at (`peek.tsx`) and saved, and a file of a project
 // posted as that file (`posted.ts`) as a chip that opens it in the Docs
 // tab of the Tools panel beside the channel, read in place there and kept
 // to hand for everybody in it (`docshown.ts`). A copy is offered to be
@@ -22,6 +22,7 @@ import { Clip } from './attaching.tsx';
 import { signs } from './signs.tsx';
 import { settle } from './viewframe.tsx';
 import { ShownView } from './viewshown.tsx';
+import { Peek } from './peek.tsx';
 
 /** What a view is: an attachment that is a page, drawn where it is posted. */
 const VIEW = 'text/html';
@@ -41,6 +42,8 @@ function writer() {
 export function Attached({ attachments, channel }: { attachments: Attachment[]; channel: string }) {
   const [opened, setOpened] = useState<Attachment | null>(null);
   const [placing, setPlacing] = useState<Attachment | null>(null);
+  // A file that is no picture and no page, looked at before it is saved (`peek.tsx`, card 932).
+  const [looked, setLooked] = useState<Attachment | null>(null);
   const known = channels.value.find((one) => one.id === channel);
   const places = !!known && mayPlace({ channel: known, by: writer() });
   const add = (one: Attachment) => (
@@ -96,7 +99,18 @@ export function Attached({ attachments, channel }: { attachments: Attachment[]; 
           </button>
         ) : (
           <span key={one.id} class="attached-copy">
-            <a class="attached-file" href={api.attachmentUrl(one.id)} download={one.name} title="Save a copy of it">
+            <a
+              class="attached-file"
+              href={api.attachmentUrl(one.id)}
+              download={one.name}
+              title="Look at it; Save a copy is there (or Ctrl and press to save it now)"
+              onClick={(event) => {
+                // Pressed with a key held it is saved, as the browser saves a link.
+                if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                setLooked(one);
+              }}
+            >
               <Clip />
               <span class="truncate">{one.name}</span>
               <span class="faint">{fileSize(one.size)}</span>
@@ -105,6 +119,7 @@ export function Attached({ attachments, channel }: { attachments: Attachment[]; 
           </span>
         ),
       )}
+      {looked && <Peek one={looked} saves onClose={() => setLooked(null)} />}
       {opened && (
         <Modal wide onClose={() => setOpened(null)}>
           <div class="picture-opened">

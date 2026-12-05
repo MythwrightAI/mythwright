@@ -626,9 +626,22 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   a small one of itself, anything else a sheet's mark over its kind (`kindOf` in `filekind.ts`, with cases: what its
   name ends in, else its type), each called by its name and size where it is pointed at and to a screen reader, with
   × on its corner. Several wrap, and the row scrolls in itself past three lines. A long bar with the name in it read
-  as something else; the name is a hover away.
+  as something else. Under each is its name (card 932; the owner, 2026-12-04, of a CSV whose square said only CSV: "we
+  still need a title"), on one line as wide as the item, cut short with its ending kept (`endKept` in `peeked.ts`:
+  `quarter…2026.csv`) and whole where it is pointed at.
+- **A file is looked at before it goes** (card 932; `views/peek.tsx`, `peeked.ts` with its cases): its square pressed,
+  or Enter on it, opens it in a dialog that changes nothing (× stays its own button): a picture as itself, a CSV or TSV
+  as a table (its header, the first 500 rows, scrolled both ways, and how many more there are), text, Markdown, JSON and
+  code as their lines, numbered, a PDF in a frame where the browser shows one (the daemon serves an attachment
+  `sandbox`ed, which a browser may refuse a PDF under; Save a copy opens it then), and anything else its name, kind and
+  size and that it cannot be shown here. Its head has the name, kind and size, and Close (Esc). It is read from the
+  daemon's copy (`api.attachmentUrl`) and only as far as is shown (`TABLE_ROWS`, `TEXT_MOST`): how many more rows is
+  exact where the file was read to its end, and reckoned from its size where it was not. A file posted that is no
+  picture and no page (`attached.tsx`) opens the same, with Save a copy, on a press; pressed with Ctrl (or ⌘, Shift,
+  Alt) it is saved at once, as a link is. It is put on the page's body: the strip over the box is a layer of its own,
+  under the drawer and the panels.
 - **On a phone the box has no edge or ground of its own**, as at a desk: it is part of the channel.
-- `attaching.mjs` checks all three.
+- `attaching.mjs` checks the first three, `peek.mjs` what waits named and looked at.
 
 ## Changes made in turn
 
@@ -695,7 +708,12 @@ keyboard is `treekeys.ts`, `gridkeys.ts`, `views/boardkeys.tsx` and `panekeys.ts
   Triggers, Settings and Versions. The process of a pipeline that fills a table gathers that pipeline's rounds on its
   Runs, as its pipelines list them, since a pipeline's rounds are runs of more than one process until they are one's.
   A table's Automations name each process that feeds it, by its name and nothing else, opening its page, which the
-  path over the table's place names by what the process does. `behaving.mjs` and `fedby.mjs` check it.
+  path over the table's place names by what the process does. Its Triggers say what it hears as its own settings fill
+  what its blueprint writes for it (card 928; the owner: "should say the event it hears", not `${params.topic}`): the
+  daemon fills each `on`, `at` and `where` of the meta it hands with a process (`GET /api/processes/{id}`) as the runner
+  fills what a handler hears (`runs::holes::hears_filled`), and says in `unfilled` why one could not be; `saidOf` in
+  `behaving.ts` says that plainly, and says a hole nothing filled (a blueprint's own page) in words, never as written.
+  `behaving.mjs` and `fedby.mjs` check it.
 - **A part read as it is drawn holds its place** (card 912; the owner: "a loader for the automations being retrieved
   here because the block shifts around"): until its answer comes, it draws the words it is usually filled with,
   hidden, so that it is the size it will be, with a quiet bar over them that comes once reading has taken a moment

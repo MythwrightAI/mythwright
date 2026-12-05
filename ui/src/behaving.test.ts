@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { decidedAs, defaultSaid, saidOf, settingsShown, writtenSaid } from './behaving.ts';
+import type { Meta } from './behaving.ts';
 
 test('what a blueprint says of itself is said a part a label, leaving out what it says nothing of', () => {
   const said = saidOf({
@@ -69,4 +70,18 @@ test('what a blueprint is written in is said with what it means for changing it'
   assert.match(writtenSaid('rust'), /^Written in Rust/);
   assert.match(writtenSaid('javascript'), /^Written in JavaScript, which you may change/);
   assert.equal(writtenSaid(undefined), '');
+});
+
+test('what a process hears is said as its settings filled it, a hole never shown, and what could not be filled said plainly', () => {
+  const meta = (hears: Meta['hears']): Meta => ({ name: 'std/fill', version: '1', hears });
+  const begun = (one: Meta) => saidOf(one).find((part) => part.label === 'Begun for')?.lines;
+  // Filled by the daemon from the process's own settings (`runs::holes::hears_filled`).
+  assert.deepEqual(begun(meta([{ on: 'build.ran' }])), ['build.ran']);
+  // On a blueprint's own page, where nothing fills it: in words.
+  assert.deepEqual(begun(meta([{ on: '${params.topic}' }])), ['the event its topic setting names']);
+  assert.deepEqual(begun(meta([{ at: '${params.at}', where: { table: '${params.table}' } }])), ['each day at the time its at setting names where table the value its table setting names']);
+  assert.deepEqual(begun(meta([{ on: 'row.${params.kind}' }])), ['the event worked out from its settings']);
+  assert.deepEqual(begun(meta([{ on: '${params.missing}', unfilled: 'its `on` names a setting this process is not given' }])), [
+    'What it hears cannot be worked out: its on names a setting this process is not given',
+  ]);
 });

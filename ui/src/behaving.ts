@@ -27,6 +27,8 @@ export interface Hears {
   at?: string | null;
   where?: Record<string, unknown>;
   scope?: string | null;
+  /** Why what it hears could not be filled from the process's own settings, where it could not (`runs::holes::hears_filled`). */
+  unfilled?: string;
 }
 
 /** What a blueprint says of itself, as the daemon shows it (without its cases). */
@@ -54,6 +56,20 @@ const word = (value: unknown): string => (typeof value === 'string' ? value : JS
 
 const WHOSE: Record<string, string> = { own: ' (its own)', fleet: " (the factory's)", target: ' (what it is attached to)' };
 
+/** One hole that is a setting and nothing else (`${params.topic}`): the setting's name. */
+const SETTING = /^\$\{\s*params\.([A-Za-z_][\w-]*)\s*\}$/;
+
+/**
+ * What a blueprint hears, where it is written with a hole and nothing filled it (on a blueprint's own page, where no
+ * process gives it settings): said in words, never as the hole (card 928). `what` is what the setting names.
+ */
+export function holeSaid(written: unknown, what: string): string {
+  const text = word(written);
+  if (!text.includes('${')) return text;
+  const setting = SETTING.exec(text)?.[1];
+  return setting ? `the ${what} its ${setting} setting names` : `the ${what} worked out from its settings`;
+}
+
 /** What a blueprint says of itself, a part a label, leaving out a part it says nothing in. */
 export function saidOf(meta: Meta): Said[] {
   const parts: Said[] = [];
@@ -68,8 +84,10 @@ export function saidOf(meta: Meta): Said[] {
   add(
     'Begun for',
     (meta.hears ?? []).map((one) => {
-      const what = one.at ? `each day at ${one.at}` : (one.on ?? '');
-      const where = Object.entries(one.where ?? {}).map(([field, value]) => `${field} ${word(value)}`);
+      // A process's own are filled from its settings by the daemon, as the runner fills them; one it could not fill says why.
+      if (one.unfilled) return `What it hears cannot be worked out: ${one.unfilled.replaceAll('`', '')}`;
+      const what = one.at ? `each day at ${holeSaid(one.at, 'time')}` : holeSaid(one.on ?? '', 'event');
+      const where = Object.entries(one.where ?? {}).map(([field, value]) => `${field} ${holeSaid(value, 'value')}`);
       return `${what}${where.length ? ` where ${where.join(', ')}` : ''}${WHOSE[one.scope ?? ''] ?? ''}`;
     }),
   );
