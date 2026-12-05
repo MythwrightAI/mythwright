@@ -43,6 +43,10 @@ are in `client.md`.
 - `CARDS=<n>`, `DONE=<n>` and `RATE=<n>` on `boardspeed.mjs` set how many cards, how many of
   them in Done and how many changes a second; `THROTTLE=1` has the browser go at its own pace,
   `MEASURE=1` only says what it measured, and `PROFILE=<file>` keeps a profile of the carry.
+- `CARDS=<n>`, `RATE=<n>` and `HAPPEN=cards|messages|both` on `hovering.mjs` set how many cards,
+  how many things happen a second and which; `THROTTLE=<n>` how many times slower the browser
+  goes (four), `UI=<folder>` serves another build, `PROFILE=1` says where the script's time went,
+  and `MEASURE=1` only says what it measured.
 - `CARDS=<n>` on `boardrows.mjs` sets how many cards the board has (three thousand by default);
   `MEASURE=1` only says what the wheel and the pointer cost there and on the list and gallery,
   `UI=<folder>` serves another build of the client to measure against, and `TRACE=<file>` keeps
@@ -655,6 +659,15 @@ part of itself; that one is not run alone.
   as the pointer moves, the row under it lit the next frame; at rest anywhere, at the end, after
   End and Home from a cell, sorted, in bands (folded and opened), a cell changed in place and a
   card opened by its row's Open; and the same cards as a list and as a gallery, to the same budget.
+- `hovering.mjs`: the board's table of three hundred cards crossed by the pointer one row a frame,
+  with the factory quiet and with ten things a second happening in it (cards moved, messages
+  posted), the browser four times slower: every row lit at the frame after the pointer got there;
+  with cards changing, no frame of the crossing over 100 ms and at most ten over 50; the cards
+  changed drawing again their own rows and those whose place they changed, never every row shown;
+  and the page at rest with the agents' mark on it drawing nothing once it has breathed (card
+  955). It says, from the browser's trace, the frames, the longest tasks and the time spent
+  working out styles, laying out, painting and running script, at rest and per change of the row
+  pointed at.
 - `boardspeed.mjs`: a board of a thousand cards, eight hundred in Done, with ten changes of its
   cards a second coming through the API, the browser four times slower: a press on a card to its
   drawer within 100 ms (the first, which reads the form's code, 200), no frame over 100 ms and at
