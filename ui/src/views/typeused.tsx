@@ -142,7 +142,8 @@ function SaveAsType({ table, onClose }: { table: Collection; onClose: () => void
     try {
       const saved = await typesApi.save(named.name, { from: { group: table.project, table: table.name }, says });
       onClose();
-      toast(`The type ${named.name} is kept, at version ${saved.type.version}.`);
+      // What it does not keep of the table is said with it (`steers`, with no blueprint to read both: card 907, K1).
+      toast([`The type ${named.name} is kept, at version ${saved.type.version}.`, ...(saved.notices ?? []).map((one) => `${one[0]?.toUpperCase() ?? ''}${one.slice(1)}.`)].join(' '));
       openTab({ kind: 'type', name: named.name });
     } catch (refused) {
       setBusy(false);

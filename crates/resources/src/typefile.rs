@@ -38,8 +38,13 @@ pub fn render(one: &Type) -> String {
     if let Some(icon) = &one.icon {
         text.push_str(&format!("icon = {}\n", written(&Value::String(icon.clone()))));
     }
-    if let Some(blueprint) = &one.blueprint {
-        text.push_str(&format!("blueprint = {}\n", written(&Value::String(blueprint.clone()))));
+    // Each said where it is something, in this one order, so that a type without them is the bytes it was.
+    for (said, value) in
+        [("blueprint", &one.blueprint), ("takes", &one.takes), ("reads", &one.reads), ("steers", &one.steers)]
+    {
+        if let Some(value) = value.as_ref().filter(|value| !value.is_empty()) {
+            text.push_str(&format!("{said} = {}\n", written(&Value::String(value.clone()))));
+        }
     }
     for (table, each) in [("fields", &one.fields), ("views", &one.views), ("actions", &one.actions)] {
         for (name, about) in each {
